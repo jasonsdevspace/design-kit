@@ -219,6 +219,39 @@ export const HELD = {
             ],
         },
     ],
+    'Checkbox field': [
+        {
+            file: 'src/react.test.tsx',
+            titles: [
+                'the checkbox field draws one box in a label that wraps it and points at it, with no fieldset or legend',
+                'the checkbox field draws the hint after the label and outside it, and describes the box by it',
+                'the checkbox field draws the error before the label, marks the box invalid and describes it by the hint, then the error, then its own',
+                'the checkbox field marks a required box by aria-required, with its mark hidden from a screen reader',
+                'the checkbox field passes disabled to the box, and never aria-disabled',
+                'the checkbox field draws a read-only field as its state in words, with a hidden field only while checked',
+                'the checkbox field draws a read-only box that is off in the words offWords gives, and sends nothing',
+            ],
+        },
+        {
+            file: 'e2e/checkbox.spec.tsx',
+            titles: [
+                'names the box by its label alone, describes it by its hint, and draws no group',
+                'refuses a consent box left unchecked above the box alone, and takes the error away once it is checked',
+                'refuses a consent box in a form React draws, handing the box itself and drawing the error the page gives',
+                'makes the label a target the field is tall on a wide screen and a thumb is on a phone, hugging its words',
+                'takes a line of its own in a row of fields',
+                'starts the hint under the words, and toggles the box by its words and never by its hint',
+                'draws an invalid box with a dashed line and one that is off in the system color for it, in forced colors',
+                'passes the audit unchecked, checked, refused, off and read only, in both themes',
+                'draws a read-only field as its state in words, sent as the box would be',
+                'wraps a long label at 320 wide and twice the text size, under the wider text spacing, with nothing pushed sideways or cut off',
+            ],
+        },
+        {
+            file: 'e2e/controls.spec.tsx',
+            titles: [...EVERY_CONTROL],
+        },
+    ],
     Callouts: [
         {
             file: 'src/react.test.tsx',

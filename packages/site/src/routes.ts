@@ -44,7 +44,7 @@ export const ROUTES = [
         nav: 'Controls',
         card: 'Buttons, fields, waits, progress and dialogs in every state.',
         description:
-            'Each state of the design kit’s buttons, busy buttons, marked and read-only fields, steppers, callouts with Try again, loading lines, progress and dialogs in both themes, with the code behind it, and its toast.',
+            'Each state of the design kit’s buttons, busy buttons, marked and read-only fields, checkbox fields, steppers, callouts with Try again, loading lines, progress and dialogs in both themes, with the code behind it, and its toast.',
     },
     {
         file: 'app-pieces/index.html',
