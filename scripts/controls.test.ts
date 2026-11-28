@@ -68,7 +68,7 @@ const BUDGET = 26.75 * 1024;
  */
 const ENTRY_BUDGETS = [
     ['the module imported bare', [], 2.75 * 1024],
-    ['attachTable alone', ['attachTable'], 4 * 1024],
+    ['attachTable alone', ['attachTable'], 3.75 * 1024],
     ['attachForm alone', ['attachForm'], 11.5 * 1024],
 ] as const;
 

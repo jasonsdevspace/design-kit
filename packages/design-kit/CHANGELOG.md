@@ -29,9 +29,9 @@ and its tests change. No public token is added or renamed and the theme script i
 `themeScriptHash` is the same. The budgets are set under record 13's rule and measured from the
 package as npm ships it, with one median. The release measured whole left less room than a function
 of the usual size under each budget of the controls, so each is set again: the controls within 26.75
-KB as a bundler sends every function, at 26,533 bytes with a median function of 670, the module
-imported bare within 2.75 KB, at 2,047 bytes, `attachTable` alone within 4 KB, at 3,290, and
-`attachForm` alone within 11.5 KB, at 10,989. The sheets stay within 13.25 KB, at 13,253 bytes with
+KB as a bundler sends every function, at 26,537 bytes with a median function of 664, the module
+imported bare within 2.75 KB, at 1,925 bytes, `attachTable` alone within 3.75 KB, at 3,175, and
+`attachForm` alone within 11.5 KB, at 11,075. The sheets stay within 13.25 KB, at 13,253 bytes with
 a median piece of 179, and the theme script within 1 KB of its own, at 757.
 
 - **Upgrading.** A page's own `fieldset` of settings that holds checkbox fields, each a `.dk-field`
@@ -54,7 +54,10 @@ a median piece of 179, and the theme script within 1 KB of its own, at 757.
   or the pressed control there finds it inside the root or on the heading. A focus request that a
   widget in a closed shadow root asks with its own control as `from` now lands, so a page that moved
   focus itself to work around its drop can leave that to the request. `./react` gains
-  `CheckboxField` and its props type, and exports nothing less.
+  `CheckboxField` and its props type, and exports nothing less. A panel the page draws after
+  attaching its button, in a root other than the one its panel was found in as the button was
+  attached, or the button's own where none was, is no longer found, so a page attaches the button
+  once its panel is drawn.
 - **Sheets.** At 48rem wide or less a table's cells keep a step closer to each other, so a table
   of a word and four short figures fits a 320px phone at the usual text size. A `.dk-field`
   holding a `label.dk-choice` itself is a checkbox field. Its label hugs its words, its hint
@@ -113,7 +116,12 @@ a median piece of 179, and the theme script within 1 KB of its own, at 757.
   through still counts for nothing, and so does one inside an open root within a closed root the
   kit has not read focus in. The helper that reads which options an attach was given returns
   nothing in plain words where no key of its own has a value, as the stricter check that every
-  path returns asks, with no change to what any control does.
+  path returns asks, with no change to what any control does. `attachPanel` finds a button's panel
+  root once, as the button is attached, and keeps it, so no read moves a panel's state between
+  roots. The code that hears a closed shadow root sits in the module a piece that reads focus loads,
+  not the one every page that imports the controls loads. The search for a frame across another
+  origin keeps the frame it finds, a key press is checked once, and an input is kept for a closed
+  root's listener only once one is heard.
 - **React.** `CheckboxField` draws a checkbox field, its label wrapping the box and pointing at
   it, its error before the label and its hint after it, both describing the box. With `readOnly`
   it draws the box's state in words, "On" or "Off" unless `onWords` and `offWords` give others,
@@ -170,7 +178,9 @@ a median piece of 179, and the theme script within 1 KB of its own, at 757.
   lifts, name the first press in a closed root the kit has not read focus in and a form a script
   submits in an open root that focus never entered, and say a screen reader hears only the expanded
   state of a button whose panel sits in a root around its own. The package README's links, and the
-  reference's link to the accessibility statement, point at the `design-kit-v0.9.5` tag.
+  reference's link to the accessibility statement, point at the `design-kit-v0.9.5` tag. Record 19
+  and the reference's panel section name a panel drawn later in another root as out of reach, and
+  record 13 says why the module imported bare grew in this release.
 - **Tests.** The focus grid's squares for a closed shadow root pass for every piece drawn there.
   Browser tests land a request a widget's button in a closed root asks with itself as `from`, and
   one a dialog's own button there asks as it closes the dialog, move focus off a dialog's corner
@@ -258,7 +268,15 @@ a median piece of 179, and the theme script within 1 KB of its own, at 757.
   stopped clock and run it on purpose, so a pause between keys on a loaded machine never reads as
   typing that stopped. The test of a search that matches nothing finds a pause shorter than the wait
   saying nothing, since each key starts the wait again, and finds the line still empty a moment
-  before the words are due after the last key.
+  before the words are due after the last key. Browser tests give a checkbox field a line of its own
+  in a row of fields, draw a refused box's error right before its label, order views brought by one
+  press through a frame of the page's origin, refuse each of two forms in a closed shadow root for
+  its own submit alone, read focus in a frame of the page's origin inside one of another origin as
+  that frame while the browser's window has no focus, and stop the panel's walk at a closed details'
+  summary. A unit test draws a read-only box that is off in the words given, the checkbox field's
+  markup is checked by its parts, and the panel walk's cost is counted by its own selector against a
+  tight bound. A button attached before the page puts it beside its panel, and one moved out of a
+  widget, taken down and attached again, each find their panel.
 
 ## 0.9.4
 
