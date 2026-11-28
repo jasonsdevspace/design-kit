@@ -13,6 +13,7 @@ type Components = Pick<
     typeof React,
     | 'Button'
     | 'Callout'
+    | 'CheckboxField'
     | 'ChoiceField'
     | 'CopyButton'
     | 'DemoFooter'
@@ -485,6 +486,87 @@ export const CONTROLS: readonly Control[] = [
                             { value: 'color', label: 'Color' },
                         ]}
                     />
+                ),
+            },
+        ],
+    },
+    {
+        name: 'Checkbox field',
+        laidOut: true,
+        states: [
+            {
+                name: 'A setting turned on or off',
+                attribute: 'class="dk-choice"',
+                react: `<CheckboxField id="sale" name="sale" label="Show sale prices" />`,
+                draw: ({ CheckboxField }, id) => (
+                    <CheckboxField id={id('sale')} name={id('sale')} label="Show sale prices" />
+                ),
+            },
+            {
+                name: 'A setting with a hint',
+                attribute: 'class="dk-field-hint"',
+                react: `<CheckboxField
+    id="sold-out"
+    name="sold-out"
+    label="Hide sold-out items"
+    hint="They show again once restocked"
+    defaultChecked
+/>`,
+                draw: ({ CheckboxField }, id) => (
+                    <CheckboxField
+                        id={id('sold-out')}
+                        name={id('sold-out')}
+                        label="Hide sold-out items"
+                        hint="They show again once restocked"
+                        defaultChecked
+                    />
+                ),
+            },
+            {
+                name: 'A box that must be checked, refused',
+                attribute: 'aria-invalid="true"',
+                react: `<CheckboxField
+    id="terms"
+    name="terms"
+    label="I agree to the terms"
+    mark="required"
+    error="Check the box to go on."
+    required
+/>`,
+                draw: ({ CheckboxField }, id) => (
+                    <CheckboxField
+                        id={id('terms')}
+                        name={id('terms')}
+                        label="I agree to the terms"
+                        mark="required"
+                        error="Check the box to go on."
+                        required
+                    />
+                ),
+            },
+            {
+                name: 'A setting to read but not change',
+                attribute: 'readonly',
+                react: `<>
+    <CheckboxField id="sounds" name="sounds" label="Sounds" readOnly defaultChecked />
+    <CheckboxField id="vibration" name="vibration" label="Vibration" readOnly />
+</>`,
+                draw: ({ CheckboxField }, id) => (
+                    <>
+                        <CheckboxField
+                            id={id('sounds')}
+                            name={id('sounds')}
+                            label="Sounds"
+                            readOnly
+                            defaultChecked
+                        />
+                        <CheckboxField
+                            id={id('vibration')}
+                            name={id('vibration')}
+                            label="Vibration"
+                            readOnly
+                        />
+                    </>
                 ),
             },
         ],

@@ -1374,6 +1374,126 @@ test.describe('the controls page, with its values to read but not change', () =>
     });
 });
 
+test.describe('the controls page, with its checkbox fields', () => {
+    /** The live copy of the checkbox field's state named `name`. */
+    const live = (page: Page, name: string) =>
+        page
+            .locator('.site-state')
+            .filter({ has: page.getByRole('heading', { name, exact: true }) })
+            .locator('.site-copy:not([inert])');
+
+    test('draws a plain box, one with a hint, a refused one and a read-only one, each named by its words', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/controls/');
+        await expect(page.getByRole('heading', { level: 2, name: 'Checkbox field' })).toBeVisible();
+        const plain = live(page, 'A setting turned on or off').getByRole('checkbox', {
+            name: 'Show sale prices',
+            exact: true,
+        });
+        await expect(plain).not.toBeChecked();
+        await live(page, 'A setting turned on or off').getByText('Show sale prices').click();
+        await expect(plain).toBeChecked();
+        const hinted = live(page, 'A setting with a hint').getByRole('checkbox', {
+            name: 'Hide sold-out items',
+            exact: true,
+        });
+        await expect(hinted).toBeChecked();
+        await expect(hinted).toHaveAccessibleDescription('They show again once restocked');
+        const refused = live(page, 'A box that must be checked, refused');
+        const terms = refused.getByRole('checkbox', {
+            name: 'I agree to the terms',
+            exact: true,
+        });
+        await expect(terms).toHaveAttribute('aria-invalid', 'true');
+        await expect(terms).toHaveAttribute('required', '');
+        await expect(terms).toHaveAttribute('aria-required', 'true');
+        await expect(terms).toHaveAccessibleDescription('Error: Check the box to go on.');
+        const read = live(page, 'A setting to read but not change');
+        await expect(read.getByRole('checkbox')).toHaveCount(0);
+        const sounds = read.getByRole('textbox', { name: 'Sounds', exact: true });
+        await expect(sounds).toHaveValue('On');
+        await expect(sounds).toHaveAttribute('readonly', '');
+        await expect(read.getByRole('textbox', { name: 'Vibration', exact: true })).toHaveValue(
+            'Off'
+        );
+    });
+
+    test("sits each box at its field's edge, its label hugging its words, the refused box's error above it, with no rule of the site's", async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/controls/');
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const name of [
+                'A setting turned on or off',
+                'A setting with a hint',
+                'A box that must be checked, refused',
+            ]) {
+                const drawn = await live(page, name).evaluate((copy) => {
+                    const field = copy.querySelector('.dk-field');
+                    const label = field?.querySelector('label.dk-choice');
+                    const box = label?.querySelector('input[type="checkbox"]');
+                    const words = label?.querySelector('span');
+                    if (!field || !label || !box || !words) throw new Error('no checkbox field');
+                    const error = field.querySelector('.dk-field-error');
+                    const rect = (element: Element) => {
+                        const { left, right, top, bottom, width } = element.getBoundingClientRect();
+                        return { left, right, top, bottom, width };
+                    };
+                    // Every rule of the site's names a class of its own, so any that reaches a
+                    // part of the field is the site placing a piece the kit should place alone,
+                    // but for the copy's own frame, which trims the margins at its top and foot.
+                    const rules = (list: CSSRuleList): CSSStyleRule[] =>
+                        [...list].flatMap((rule) =>
+                            rule instanceof CSSStyleRule
+                                ? [rule]
+                                : 'cssRules' in rule
+                                  ? rules((rule as CSSGroupingRule).cssRules)
+                                  : []
+                        );
+                    const parts = [field, label, box, words, ...(error ? [error] : [])];
+                    const site = [...document.styleSheets]
+                        .flatMap((sheet) => rules(sheet.cssRules))
+                        .filter(
+                            ({ selectorText, style }) =>
+                                selectorText.includes('.site-') &&
+                                parts.some((part) => part.matches(selectorText)) &&
+                                [...style].some(
+                                    (property) => !/^margin-(top|bottom)$/.test(property)
+                                )
+                        )
+                        .map(({ selectorText }) => selectorText);
+                    return {
+                        site,
+                        field: rect(field),
+                        label: rect(label),
+                        box: rect(box),
+                        words: rect(words),
+                        // The highlight reaches past the words by the label's own padding.
+                        padding: parseFloat(getComputedStyle(label).paddingInlineEnd),
+                        error: error ? rect(error) : null,
+                    };
+                });
+                const at = `${name} at ${String(width)}`;
+                expect(Math.abs(drawn.box.left - drawn.field.left), at).toBeLessThanOrEqual(0.5);
+                expect(drawn.label.width, at).toBeLessThan(drawn.field.width);
+                expect(drawn.site, at).toEqual([]);
+                expect(
+                    Math.abs(drawn.label.right - drawn.words.right - drawn.padding),
+                    at
+                ).toBeLessThanOrEqual(1);
+                if (drawn.error !== null || name.endsWith('refused')) {
+                    expect(drawn.error, at).not.toBeNull();
+                    expect(drawn.error?.bottom ?? Infinity, at).toBeLessThanOrEqual(
+                        drawn.label.top + 0.5
+                    );
+                }
+            }
+        }
+    });
+});
+
 test.describe('the controls page, with the pieces the script attaches', () => {
     test('closes a panel by the Close in its corner, back on its button, and keeps the Close in the picture', async ({
         page,

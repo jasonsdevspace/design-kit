@@ -767,7 +767,8 @@ const picturedNotes = () => {
 const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.path ?? BASE;
 
 /**
- * Each state of the buttons, fields, steppers, callouts, waits, progress and dialogs, and the toast.
+ * Each state of the buttons, fields, checkbox fields, steppers, callouts, waits, progress and
+ * dialogs, and the toast.
  */
 export const Controls = ({ build }: { readonly build: Build }) => (
     <Page
@@ -776,9 +777,9 @@ export const Controls = ({ build }: { readonly build: Build }) => (
         title="Controls"
         lead={
             <>
-                The design kit&rsquo;s buttons, busy buttons, marked and read-only fields, steppers,
-                callouts with Try again and dialogs, in each state they can be in. Its loading line,
-                progress and toast are here too.
+                The design kit&rsquo;s buttons, busy buttons, marked and read-only fields, checkbox
+                fields, steppers, callouts with Try again and dialogs, in each state they can be in.
+                Its loading line, progress and toast are here too.
             </>
         }
         intro={
