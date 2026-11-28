@@ -1389,25 +1389,34 @@ test.describe('the controls page, with its checkbox fields', () => {
         await expect(page.getByRole('heading', { level: 2, name: 'Checkbox field' })).toBeVisible();
         const plain = live(page, 'A setting turned on or off').getByRole('checkbox', {
             name: 'Show sale prices',
+            exact: true,
         });
         await expect(plain).not.toBeChecked();
         await live(page, 'A setting turned on or off').getByText('Show sale prices').click();
         await expect(plain).toBeChecked();
-        await expect(
-            live(page, 'A setting with a hint').getByRole('checkbox', {
-                name: 'Hide sold-out items',
-            })
-        ).toHaveAccessibleDescription('They show again once restocked');
+        const hinted = live(page, 'A setting with a hint').getByRole('checkbox', {
+            name: 'Hide sold-out items',
+            exact: true,
+        });
+        await expect(hinted).toBeChecked();
+        await expect(hinted).toHaveAccessibleDescription('They show again once restocked');
         const refused = live(page, 'A box that must be checked, refused');
-        const terms = refused.getByRole('checkbox', { name: 'I agree to the terms' });
+        const terms = refused.getByRole('checkbox', {
+            name: 'I agree to the terms',
+            exact: true,
+        });
         await expect(terms).toHaveAttribute('aria-invalid', 'true');
         await expect(terms).toHaveAttribute('required', '');
+        await expect(terms).toHaveAttribute('aria-required', 'true');
         await expect(terms).toHaveAccessibleDescription('Error: Check the box to go on.');
         const read = live(page, 'A setting to read but not change');
         await expect(read.getByRole('checkbox')).toHaveCount(0);
-        await expect(read.getByRole('textbox', { name: 'Sounds' })).toHaveValue('On');
-        await expect(read.getByRole('textbox', { name: 'Sounds' })).toHaveAttribute('readonly', '');
-        await expect(read.getByRole('textbox', { name: 'Vibration' })).toHaveValue('Off');
+        const sounds = read.getByRole('textbox', { name: 'Sounds', exact: true });
+        await expect(sounds).toHaveValue('On');
+        await expect(sounds).toHaveAttribute('readonly', '');
+        await expect(read.getByRole('textbox', { name: 'Vibration', exact: true })).toHaveValue(
+            'Off'
+        );
     });
 
     test("sits each box at its field's edge, its label hugging its words, the refused box's error above it, with no rule of the site's", async ({

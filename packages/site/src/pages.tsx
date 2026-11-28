@@ -767,8 +767,8 @@ const picturedNotes = () => {
 const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.path ?? BASE;
 
 /**
- * Each state of the buttons, fields, checkbox fields, steppers, callouts, waits, progress and dialogs,
- * and the toast.
+ * Each state of the buttons, fields, checkbox fields, steppers, callouts, waits, progress and
+ * dialogs, and the toast.
  */
 export const Controls = ({ build }: { readonly build: Build }) => (
     <Page

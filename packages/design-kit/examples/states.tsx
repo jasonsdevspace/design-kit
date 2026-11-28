@@ -510,6 +510,7 @@ export const CONTROLS: readonly Control[] = [
     name="sold-out"
     label="Hide sold-out items"
     hint="They show again once restocked"
+    defaultChecked
 />`,
                 draw: ({ CheckboxField }, id) => (
                     <CheckboxField
@@ -517,12 +518,13 @@ export const CONTROLS: readonly Control[] = [
                         name={id('sold-out')}
                         label="Hide sold-out items"
                         hint="They show again once restocked"
+                        defaultChecked
                     />
                 ),
             },
             {
                 name: 'A box that must be checked, refused',
-                attribute: 'required',
+                attribute: 'aria-invalid="true"',
                 react: `<CheckboxField
     id="terms"
     name="terms"
