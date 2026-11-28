@@ -240,18 +240,32 @@ const beneath = (
 export const crossed = new WeakMap<Window, Element>();
 
 /**
+ * How many windows one read of focus visits inside a frame of another origin, and how many levels
+ * down it goes. Every read walks that frame's windows again, catching an error for each one of
+ * another origin, so an embed that nests many frames would make each press and each close pay for
+ * them all. Frames of the page's origin nested a few deep inside such a frame sit well within both.
+ */
+const WALK_WINDOWS = 64;
+const WALK_DEPTH = 8;
+
+/**
  * The document of the page's origin that has focus inside a frame of another origin, found through
  * the frames it holds, which the page reaches by their windows though it cannot read the frame's own
- * document, at any depth, through frames of other origins too.
+ * document, through frames of other origins too, as far as the limits above.
  */
-const focusedOwnIn = (win: Window): Document | null => {
-    for (let index = 0; index < win.length; index += 1) {
+const focusedOwnIn = (
+    win: Window,
+    walk = { left: WALK_WINDOWS },
+    depth = WALK_DEPTH
+): Document | null => {
+    for (let index = 0; index < win.length && walk.left > 0; index += 1) {
+        walk.left -= 1;
         const child = win[index];
         if (!child) continue;
         const doc = docIn(child);
         if (doc ? doc.hasFocus() : false) return doc;
-        if (!doc) {
-            const deeper = focusedOwnIn(child);
+        if (!doc && depth > 1) {
+            const deeper = focusedOwnIn(child, walk, depth - 1);
             if (deeper) return deeper;
         }
     }
