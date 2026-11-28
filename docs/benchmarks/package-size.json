@@ -1,20 +1,40 @@
 {
     "recorded": {
-        "date": "2026-11-25",
-        "commit": "cb3b2c0",
+        "date": "2026-11-28",
+        "commit": "b0612f9",
         "machine": "INTEL(R) XEON(R) PLATINUM 8573C, 4 cores",
         "node": "v24.22.3"
     },
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.4",
-    "size": 168927,
-    "sheets": 13149,
+    "version": "0.9.5",
+    "size": 186794,
+    "sheets": 13253,
     "files": [
+        {
+            "path": "dist/after-commit.d.ts",
+            "size": 2271,
+            "gzip": 957
+        },
+        {
+            "path": "dist/after-commit.js",
+            "size": 4051,
+            "gzip": 1356
+        },
         {
             "path": "dist/base.css",
             "size": 9472,
             "gzip": 3148,
             "stripped": 1142
+        },
+        {
+            "path": "dist/busy-hook.d.ts",
+            "size": 656,
+            "gzip": 414
+        },
+        {
+            "path": "dist/busy-hook.js",
+            "size": 1029,
+            "gzip": 535
         },
         {
             "path": "dist/busy.d.ts",
@@ -27,10 +47,50 @@
             "gzip": 1810
         },
         {
+            "path": "dist/button.d.ts",
+            "size": 4072,
+            "gzip": 1461
+        },
+        {
+            "path": "dist/button.js",
+            "size": 1882,
+            "gzip": 875
+        },
+        {
+            "path": "dist/callout.d.ts",
+            "size": 2145,
+            "gzip": 969
+        },
+        {
+            "path": "dist/callout.js",
+            "size": 2770,
+            "gzip": 1226
+        },
+        {
+            "path": "dist/checkbox-field.d.ts",
+            "size": 1861,
+            "gzip": 711
+        },
+        {
+            "path": "dist/checkbox-field.js",
+            "size": 1665,
+            "gzip": 702
+        },
+        {
+            "path": "dist/chrome.d.ts",
+            "size": 4716,
+            "gzip": 1616
+        },
+        {
+            "path": "dist/chrome.js",
+            "size": 2864,
+            "gzip": 1072
+        },
+        {
             "path": "dist/components.css",
-            "size": 166929,
-            "gzip": 37910,
-            "stripped": 10650
+            "size": 168508,
+            "gzip": 38351,
+            "stripped": 10742
         },
         {
             "path": "dist/controls.d.ts",
@@ -54,33 +114,63 @@
         },
         {
             "path": "dist/dialog.d.ts",
-            "size": 3747,
-            "gzip": 1507
+            "size": 4056,
+            "gzip": 1602
         },
         {
             "path": "dist/dialog.js",
-            "size": 10367,
-            "gzip": 3577
+            "size": 11931,
+            "gzip": 4031
+        },
+        {
+            "path": "dist/fields.d.ts",
+            "size": 8979,
+            "gzip": 2643
+        },
+        {
+            "path": "dist/fields.js",
+            "size": 11969,
+            "gzip": 3610
         },
         {
             "path": "dist/find.d.ts",
-            "size": 3522,
-            "gzip": 1275
+            "size": 4194,
+            "gzip": 1525
         },
         {
             "path": "dist/find.js",
-            "size": 5917,
-            "gzip": 2230
+            "size": 8310,
+            "gzip": 3038
+        },
+        {
+            "path": "dist/focus-hooks.d.ts",
+            "size": 4219,
+            "gzip": 1699
+        },
+        {
+            "path": "dist/focus-hooks.js",
+            "size": 8561,
+            "gzip": 3044
         },
         {
             "path": "dist/focus.d.ts",
-            "size": 6324,
-            "gzip": 2210
+            "size": 9168,
+            "gzip": 3065
         },
         {
             "path": "dist/focus.js",
-            "size": 8953,
-            "gzip": 3070
+            "size": 15442,
+            "gzip": 4982
+        },
+        {
+            "path": "dist/form-hook.d.ts",
+            "size": 2704,
+            "gzip": 1211
+        },
+        {
+            "path": "dist/form-hook.js",
+            "size": 5223,
+            "gzip": 1954
         },
         {
             "path": "dist/form.d.ts",
@@ -93,14 +183,24 @@
             "gzip": 7665
         },
         {
+            "path": "dist/hook-ref.d.ts",
+            "size": 1291,
+            "gzip": 625
+        },
+        {
+            "path": "dist/hook-ref.js",
+            "size": 2053,
+            "gzip": 824
+        },
+        {
             "path": "dist/hooks.d.ts",
-            "size": 9984,
-            "gzip": 3454
+            "size": 386,
+            "gzip": 187
         },
         {
             "path": "dist/hooks.js",
-            "size": 27651,
-            "gzip": 8116
+            "size": 1506,
+            "gzip": 719
         },
         {
             "path": "dist/line.d.ts",
@@ -124,13 +224,23 @@
         },
         {
             "path": "dist/panel.d.ts",
-            "size": 2731,
-            "gzip": 1110
+            "size": 3630,
+            "gzip": 1470
         },
         {
             "path": "dist/panel.js",
-            "size": 18597,
-            "gzip": 5972
+            "size": 26942,
+            "gzip": 8196
+        },
+        {
+            "path": "dist/progress-hook.d.ts",
+            "size": 784,
+            "gzip": 455
+        },
+        {
+            "path": "dist/progress-hook.js",
+            "size": 1924,
+            "gzip": 837
         },
         {
             "path": "dist/progress.d.ts",
@@ -143,24 +253,44 @@
             "gzip": 2057
         },
         {
+            "path": "dist/react-parts.d.ts",
+            "size": 1323,
+            "gzip": 694
+        },
+        {
+            "path": "dist/react-parts.js",
+            "size": 1712,
+            "gzip": 842
+        },
+        {
             "path": "dist/react.d.ts",
-            "size": 25920,
-            "gzip": 7338
+            "size": 1207,
+            "gzip": 442
         },
         {
             "path": "dist/react.js",
-            "size": 27808,
-            "gzip": 8166
+            "size": 1983,
+            "gzip": 918
         },
         {
             "path": "dist/request.d.ts",
-            "size": 4624,
-            "gzip": 1819
+            "size": 5087,
+            "gzip": 1969
         },
         {
             "path": "dist/request.js",
-            "size": 11470,
-            "gzip": 3958
+            "size": 12425,
+            "gzip": 4247
+        },
+        {
+            "path": "dist/roving-hook.d.ts",
+            "size": 741,
+            "gzip": 435
+        },
+        {
+            "path": "dist/roving-hook.js",
+            "size": 2379,
+            "gzip": 957
         },
         {
             "path": "dist/roving.d.ts",
@@ -169,18 +299,38 @@
         },
         {
             "path": "dist/roving.js",
-            "size": 12234,
-            "gzip": 4132
+            "size": 12241,
+            "gzip": 4134
         },
         {
             "path": "dist/state.d.ts",
-            "size": 3950,
-            "gzip": 1600
+            "size": 6378,
+            "gzip": 2358
         },
         {
             "path": "dist/state.js",
-            "size": 13020,
-            "gzip": 4461
+            "size": 18910,
+            "gzip": 6062
+        },
+        {
+            "path": "dist/status-hooks.d.ts",
+            "size": 1863,
+            "gzip": 813
+        },
+        {
+            "path": "dist/status-hooks.js",
+            "size": 5354,
+            "gzip": 1876
+        },
+        {
+            "path": "dist/status-views.d.ts",
+            "size": 3532,
+            "gzip": 1241
+        },
+        {
+            "path": "dist/status-views.js",
+            "size": 1768,
+            "gzip": 733
         },
         {
             "path": "dist/status.d.ts",
@@ -191,6 +341,16 @@
             "path": "dist/status.js",
             "size": 2838,
             "gzip": 1157
+        },
+        {
+            "path": "dist/stepper-field.d.ts",
+            "size": 2448,
+            "gzip": 1093
+        },
+        {
+            "path": "dist/stepper-field.js",
+            "size": 2970,
+            "gzip": 1145
         },
         {
             "path": "dist/stepper.d.ts",
@@ -219,8 +379,18 @@
         },
         {
             "path": "dist/teardown.js",
-            "size": 6750,
-            "gzip": 2429
+            "size": 6772,
+            "gzip": 2431
+        },
+        {
+            "path": "dist/theme-choice.d.ts",
+            "size": 1889,
+            "gzip": 858
+        },
+        {
+            "path": "dist/theme-choice.js",
+            "size": 2029,
+            "gzip": 876
         },
         {
             "path": "dist/theme-switch.d.ts",
@@ -229,8 +399,8 @@
         },
         {
             "path": "dist/theme-switch.js",
-            "size": 11857,
-            "gzip": 3686
+            "size": 11864,
+            "gzip": 3689
         },
         {
             "path": "dist/theme.d.ts",
@@ -243,14 +413,24 @@
             "gzip": 1788
         },
         {
+            "path": "dist/toast-view.d.ts",
+            "size": 955,
+            "gzip": 551
+        },
+        {
+            "path": "dist/toast-view.js",
+            "size": 870,
+            "gzip": 361
+        },
+        {
             "path": "dist/toast.d.ts",
             "size": 5907,
             "gzip": 2244
         },
         {
             "path": "dist/toast.js",
-            "size": 25889,
-            "gzip": 7926
+            "size": 25327,
+            "gzip": 7778
         },
         {
             "path": "dist/tokens.css",
@@ -290,45 +470,45 @@
         },
         {
             "path": "package.json",
-            "size": 2443,
-            "gzip": 816
+            "size": 2369,
+            "gzip": 786
         },
         {
             "path": "README.md",
-            "size": 15220,
-            "gzip": 5060
+            "size": 15248,
+            "gzip": 5070
         }
     ],
     "pieces": [
         {
             "piece": "app frame",
             "rules": 53,
-            "gzip": 1267
+            "gzip": 1252
         },
         {
             "piece": "the page's own elements",
             "rules": 31,
-            "gzip": 1037
+            "gzip": 1048
         },
         {
             "piece": "tokens",
             "rules": 6,
-            "gzip": 985
+            "gzip": 982
         },
         {
             "piece": "button",
             "rules": 34,
-            "gzip": 956
+            "gzip": 942
+        },
+        {
+            "piece": "field",
+            "rules": 31,
+            "gzip": 708
         },
         {
             "piece": "button grid",
             "rules": 19,
-            "gzip": 694
-        },
-        {
-            "piece": "field",
-            "rules": 29,
-            "gzip": 651
+            "gzip": 696
         },
         {
             "piece": "strip",
@@ -343,12 +523,12 @@
         {
             "piece": "explainer",
             "rules": 23,
-            "gzip": 474
+            "gzip": 480
         },
         {
             "piece": "table",
-            "rules": 17,
-            "gzip": 417
+            "rules": 18,
+            "gzip": 424
         },
         {
             "piece": "stepper",
@@ -358,17 +538,17 @@
         {
             "piece": "theme switch",
             "rules": 14,
-            "gzip": 283
+            "gzip": 284
         },
         {
             "piece": "panel",
             "rules": 14,
-            "gzip": 280
+            "gzip": 279
         },
         {
             "piece": "choice",
-            "rules": 15,
-            "gzip": 261
+            "rules": 16,
+            "gzip": 270
         },
         {
             "piece": "tab bar",
@@ -383,22 +563,12 @@
         {
             "piece": "content page",
             "rules": 6,
-            "gzip": 202
+            "gzip": 198
         },
         {
             "piece": "pills",
             "rules": 12,
-            "gzip": 194
-        },
-        {
-            "piece": "animations",
-            "rules": 6,
-            "gzip": 187
-        },
-        {
-            "piece": "dialog",
-            "rules": 9,
-            "gzip": 184
+            "gzip": 191
         },
         {
             "piece": "band-hero",
@@ -406,24 +576,34 @@
             "gzip": 183
         },
         {
-            "piece": "tabs",
+            "piece": "dialog",
             "rules": 9,
             "gzip": 183
         },
         {
             "piece": "progress",
             "rules": 10,
-            "gzip": 170
+            "gzip": 182
+        },
+        {
+            "piece": "animations",
+            "rules": 6,
+            "gzip": 179
+        },
+        {
+            "piece": "tabs",
+            "rules": 9,
+            "gzip": 177
         },
         {
             "piece": "callout",
             "rules": 11,
-            "gzip": 153
+            "gzip": 157
         },
         {
             "piece": "footer",
             "rules": 6,
-            "gzip": 112
+            "gzip": 123
         },
         {
             "piece": "icon",
@@ -431,84 +611,84 @@
             "gzip": 111
         },
         {
-            "piece": "steps",
-            "rules": 5,
+            "piece": "skip link",
+            "rules": 2,
             "gzip": 91
         },
         {
             "piece": "code block",
             "rules": 5,
-            "gzip": 83
-        },
-        {
-            "piece": "skip link",
-            "rules": 2,
-            "gzip": 83
+            "gzip": 90
         },
         {
             "piece": "site header",
             "rules": 5,
-            "gzip": 81
+            "gzip": 90
         },
         {
-            "piece": "eyebrow",
-            "rules": 2,
-            "gzip": 70
-        },
-        {
-            "piece": "copy button",
-            "rules": 3,
-            "gzip": 53
-        },
-        {
-            "piece": "numeral",
-            "rules": 1,
-            "gzip": 52
-        },
-        {
-            "piece": "stack",
-            "rules": 4,
-            "gzip": 51
-        },
-        {
-            "piece": "sections",
-            "rules": 1,
-            "gzip": 44
+            "piece": "steps",
+            "rules": 5,
+            "gzip": 83
         },
         {
             "piece": "fields",
             "rules": 3,
-            "gzip": 42
+            "gzip": 69
         },
         {
-            "piece": "empty",
+            "piece": "eyebrow",
             "rules": 2,
-            "gzip": 34
+            "gzip": 63
+        },
+        {
+            "piece": "numeral",
+            "rules": 1,
+            "gzip": 56
+        },
+        {
+            "piece": "sections",
+            "rules": 1,
+            "gzip": 52
+        },
+        {
+            "piece": "copy button",
+            "rules": 3,
+            "gzip": 51
+        },
+        {
+            "piece": "stack",
+            "rules": 4,
+            "gzip": 49
         },
         {
             "piece": "band",
             "rules": 2,
-            "gzip": 27
+            "gzip": 35
         },
         {
             "piece": "loading line",
             "rules": 2,
-            "gzip": 26
+            "gzip": 34
+        },
+        {
+            "piece": "empty",
+            "rules": 2,
+            "gzip": 30
         },
         {
             "piece": "picture",
             "rules": 1,
-            "gzip": 23
+            "gzip": 22
         },
         {
             "piece": "visually hidden",
             "rules": 1,
-            "gzip": 9
+            "gzip": 18
         },
         {
             "piece": "split",
             "rules": 2,
-            "gzip": 7
+            "gzip": 13
         },
         {
             "piece": "note",
@@ -518,96 +698,96 @@
         {
             "piece": "actions",
             "rules": 1,
-            "gzip": 3
+            "gzip": 0
         }
     ],
     "functions": [
         {
             "name": "attachForm",
-            "alone": 9959,
-            "added": 5164
-        },
-        {
-            "name": "attachStepper",
-            "alone": 6767,
-            "added": 2647
-        },
-        {
-            "name": "attachToast",
-            "alone": 6096,
-            "added": 2299
+            "alone": 11075,
+            "added": 5256
         },
         {
             "name": "attachPanel",
-            "alone": 4879,
-            "added": 1926
+            "alone": 7068,
+            "added": 2881
+        },
+        {
+            "name": "attachStepper",
+            "alone": 7765,
+            "added": 2664
+        },
+        {
+            "name": "attachToast",
+            "alone": 7115,
+            "added": 2225
         },
         {
             "name": "attachRoving",
-            "alone": 4288,
-            "added": 1730
+            "alone": 5175,
+            "added": 1729
         },
         {
             "name": "attachDialog",
-            "alone": 3915,
-            "added": 937
+            "alone": 5155,
+            "added": 1050
         },
         {
             "name": "attachThemeSwitch",
-            "alone": 3884,
-            "added": 679
+            "alone": 4792,
+            "added": 683
         },
         {
             "name": "attachCopyButton",
-            "alone": 3519,
-            "added": 671
+            "alone": 3992,
+            "added": 664
         },
         {
             "name": "attachProgress",
-            "alone": 3981,
-            "added": 642
+            "alone": 4452,
+            "added": 635
         },
         {
             "name": "focusOnArrival",
-            "alone": 3788,
-            "added": 513
+            "alone": 5154,
+            "added": 557
         },
         {
             "name": "attachBusy",
-            "alone": 3562,
-            "added": 494
+            "alone": 4040,
+            "added": 518
         },
         {
             "name": "attachTable",
-            "alone": 2699,
-            "added": 442
+            "alone": 3175,
+            "added": 447
         },
         {
             "name": "attachStatus",
-            "alone": 3131,
-            "added": 123
+            "alone": 3606,
+            "added": 124
         },
         {
             "name": "activeOf",
-            "alone": 1489,
-            "added": 57
+            "alone": 1981,
+            "added": 52
         },
         {
             "name": "moveFocus",
-            "alone": 3319,
-            "added": 7
+            "alone": 4394,
+            "added": 6
         },
         {
             "name": "chooseTheme",
-            "alone": 2062,
-            "added": 5
+            "alone": 2554,
+            "added": 4
         }
     ],
     "since": {
-        "date": "2026-11-22",
-        "commit": "5909b7d",
-        "version": "0.9.3",
-        "size": 135648,
-        "sheets": 12250
+        "date": "2026-11-25",
+        "commit": "cb3b2c0",
+        "version": "0.9.4",
+        "size": 168927,
+        "sheets": 13149
     }
 }

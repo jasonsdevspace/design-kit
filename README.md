@@ -324,7 +324,7 @@ the controls without their comments.
 | `attachForm` alone                                      | 11.5 KB  |
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
-sends a page only what it imports. The package npm publishes is 165 KB packed, the sheets and
+sends a page only what it imports. The package npm publishes is 182 KB packed, the sheets and
 modules a page loads together with the README, the types and the tokens in the design tokens format,
 which it never does. [The record](docs/benchmarks/package-size.md) lists every file, raw and
 gzipped, each sheet without its comments, and from 0.6.0 what each piece of the sheets and each
