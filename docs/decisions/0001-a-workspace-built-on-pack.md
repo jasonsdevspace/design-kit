@@ -68,11 +68,11 @@ skips a `prepack` with them.
 - `scripts/license.test.ts` holds each package's `LICENSE` to the one at the root.
 - `check-installs` from `@jasonsdevspace/repo-check` holds the root `.npmrc` to
   `ignore-scripts=true`, `allow-git=none` and `allow-remote=none`, and refuses any tracked file that
-  turns install scripts back on or lets git or URL dependencies in, an npx without `--no-install` or
-  an `npm exec` or `npm x` without `--no` that may fetch what it runs, `npm init` with an
-  initializer and `npm create`, and a global install that leaves install scripts on. It also fails
-  on an npm older than 11.14.0, the first that reads `allow-git` and `allow-remote`.
+  turns install scripts back on or lets git or URL dependencies in, a command that runs npx without
+  `--no-install` or `npm exec` without `--no`, and a global install that leaves install scripts on.
+  It also fails on an npm older than 11.14.0, the first that reads `allow-git` and `allow-remote`.
 - `scripts/workflows.test.ts` holds every workflow line that installs with npm, `npm rebuild`,
   `npm update` and `npm audit fix` among them, to `--ignore-scripts`, wherever it runs, the last
-  flag that names it deciding, since an install after a change of folder outside the checkout takes
-  nothing from the root `.npmrc`. It also holds the kit's manifest to no install script.
+  flag that names it deciding. It holds every npx to `--no-install` and every `npm exec` and
+  `npm x` to `--no`, wherever they sit in a command, refuses `npm init` with an initializer and
+  `npm create`, so nothing is fetched and run, and holds the kit's manifest to no install script.
