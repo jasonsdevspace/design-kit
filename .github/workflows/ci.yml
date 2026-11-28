@@ -569,9 +569,11 @@ jobs:
                   node-version-file: package-floor
 
             # Outside the repository, so an import cannot resolve through the workspace's own link
-            # to the package, with install scripts off and git and URL dependencies stopped by the
-            # install's own flags, as a cautious page installs it. An npm before 11.14 warns of the
-            # fetch flags and ignores them.
+            # to the package, and with install scripts off, as a cautious page installs it. The
+            # install names allow-git and allow-remote, since the repo check holds an install
+            # outside the checkout to its own command line, but this floor Node's npm predates
+            # 11.14, so it warns of both and ignores them. What it fetches is the packed tarball and
+            # React at the exact version this repository locks, from the registry.
             - name: Install the packed package into an empty project
               run: |
                   mkdir "$RUNNER_TEMP/consumer"
@@ -591,7 +593,8 @@ jobs:
 
             # As Node and as a bundler resolve them. The plugin's types name Vite's and the
             # components' name React's, so both are installed for this step, as a page that uses
-            # them has them.
+            # them has them, at the exact versions this repository locks. The fetch flags are for
+            # the repo check, and this floor Node's npm ignores them, as above.
             - name: Type-check as an installer would
               working-directory: ${{ runner.temp }}/consumer
               run: |
