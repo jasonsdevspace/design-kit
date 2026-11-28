@@ -43,7 +43,7 @@ export default defineConfig({
     webServer: SKIP_SITE
         ? []
         : {
-              command: `npm run site && npm exec --workspace @jasonsdevspace/design-kit-site -- vite preview --port ${String(PORT)} --strictPort`,
+              command: `npm run site && npm exec --workspace @jasonsdevspace/design-kit-site --no -- vite preview --port ${String(PORT)} --strictPort`,
               // The site's policy names the origin its scripts come from, here the preview's.
               env: { SITE_ORIGIN: ORIGIN },
               url: `${ORIGIN}/design-kit/`,
