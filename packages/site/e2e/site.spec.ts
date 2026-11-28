@@ -1432,7 +1432,31 @@ test.describe('the controls page, with its checkbox fields', () => {
                         const { left, right, top, bottom, width } = element.getBoundingClientRect();
                         return { left, right, top, bottom, width };
                     };
+                    // Every rule of the site's names a class of its own, so any that reaches a
+                    // part of the field is the site placing a piece the kit should place alone,
+                    // but for the copy's own frame, which trims the margins at its top and foot.
+                    const rules = (list: CSSRuleList): CSSStyleRule[] =>
+                        [...list].flatMap((rule) =>
+                            rule instanceof CSSStyleRule
+                                ? [rule]
+                                : 'cssRules' in rule
+                                  ? rules((rule as CSSGroupingRule).cssRules)
+                                  : []
+                        );
+                    const parts = [field, label, box, words, ...(error ? [error] : [])];
+                    const site = [...document.styleSheets]
+                        .flatMap((sheet) => rules(sheet.cssRules))
+                        .filter(
+                            ({ selectorText, style }) =>
+                                selectorText.includes('.site-') &&
+                                parts.some((part) => part.matches(selectorText)) &&
+                                [...style].some(
+                                    (property) => !/^margin-(top|bottom)$/.test(property)
+                                )
+                        )
+                        .map(({ selectorText }) => selectorText);
                     return {
+                        site,
                         field: rect(field),
                         label: rect(label),
                         box: rect(box),
@@ -1445,8 +1469,9 @@ test.describe('the controls page, with its checkbox fields', () => {
                 const at = `${name} at ${String(width)}`;
                 expect(Math.abs(drawn.box.left - drawn.field.left), at).toBeLessThanOrEqual(0.5);
                 expect(drawn.label.width, at).toBeLessThan(drawn.field.width);
+                expect(drawn.site, at).toEqual([]);
                 expect(
-                    drawn.label.right - drawn.words.right - drawn.padding,
+                    Math.abs(drawn.label.right - drawn.words.right - drawn.padding),
                     at
                 ).toBeLessThanOrEqual(1);
                 if (drawn.error !== null || name.endsWith('refused')) {

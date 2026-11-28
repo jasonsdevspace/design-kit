@@ -527,6 +527,7 @@ export const CONTROLS: readonly Control[] = [
     id="terms"
     name="terms"
     label="I agree to the terms"
+    mark="required"
     error="Check the box to go on."
     required
 />`,
@@ -535,6 +536,7 @@ export const CONTROLS: readonly Control[] = [
                         id={id('terms')}
                         name={id('terms')}
                         label="I agree to the terms"
+                        mark="required"
                         error="Check the box to go on."
                         required
                     />
