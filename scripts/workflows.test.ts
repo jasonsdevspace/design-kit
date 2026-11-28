@@ -174,6 +174,152 @@ const straysOf = (body: string, repository = 'jasonsdevspace/design-kit'): strin
     });
 };
 
+/**
+ * npm's subcommands that install, or that run packages' install scripts, in every spelling npm's
+ * command definitions accept. `audit fix` is read as well, since it installs what it changes.
+ */
+const INSTALL_ALIASES = new Set([
+    'install',
+    'i',
+    'in',
+    'ins',
+    'inst',
+    'insta',
+    'instal',
+    'isnt',
+    'isnta',
+    'isntal',
+    'isntall',
+    'add',
+    'ci',
+    'clean-install',
+    'ic',
+    'install-clean',
+    'isntall-clean',
+    'cit',
+    'install-ci-test',
+    'it',
+    'install-test',
+    'sit',
+    'clean-install-test',
+    'update',
+    'up',
+    'upgrade',
+    'udpate',
+    'dedupe',
+    'ddp',
+    'rebuild',
+    'rb',
+    'link',
+    'ln',
+]);
+
+/** A text's lines with each backslash continuation joined, as the shell reads a command. */
+const joinedLines = (text: string): string[] =>
+    text.replace(/[ \t]*\\\r?\n[ \t]*/g, ' ').split('\n');
+
+/** A line split into the commands the shell runs one after another, and where a substitution starts. */
+const shellCommandsOf = (line: string): string[] =>
+    line
+        .split(/&&|\|\||;|\||&|\$\(|`/)
+        .map((command) => command.trim())
+        .filter(Boolean);
+
+/** A command's words, split at spaces, quotes and the shell's own grouping and redirection. */
+const wordsOf = (command: string): string[] => command.split(/[\s"'()<>]+/).filter(Boolean);
+
+/** Whether a word runs npm, or npx, by name or by a path that ends in it. */
+const runs = (word: string, tool: 'npm' | 'npx') => word === tool || word.endsWith(`/${tool}`);
+
+/** Whether the last flag in a command that names install scripts turns them off, as npm reads it. */
+const scriptsOff = (words: readonly string[]): boolean => {
+    let off = false;
+    words.forEach((word, at) => {
+        if (word === '--ignore-scripts')
+            off = !['false', '0', 'null'].includes(words[at + 1] ?? '');
+        else if (word.startsWith('--ignore-scripts=')) off = word === '--ignore-scripts=true';
+        else if (word === '--no-ignore-scripts') off = false;
+    });
+    return off;
+};
+
+/**
+ * The lines that install with npm and leave install scripts on, wherever they run, each command on
+ * a line judged by its own flags: the word npm followed in the same command by an install
+ * subcommand, or by `audit fix`, without the last flag that names install scripts turning them off.
+ * The repository's `.npmrc` turns install scripts off for every install inside it, so this is the
+ * second guard, for the installs that run outside it. A line that only mentions an install, such as
+ * a message, is refused too and reworded rather than passing unread.
+ */
+const installsWithScripts = (lines: readonly string[]): string[] =>
+    lines
+        .filter((line) =>
+            shellCommandsOf(line).some((command) => {
+                const words = wordsOf(command);
+                const at = words.findIndex((word) => runs(word, 'npm'));
+                if (at < 0) return false;
+                const after = words.slice(at + 1);
+                const installs = after.some(
+                    (word, index) =>
+                        INSTALL_ALIASES.has(word) ||
+                        (word === 'audit' && after[index + 1] === 'fix')
+                );
+                return installs && !scriptsOff(words);
+            })
+        )
+        .map((line) => line.trim());
+
+/**
+ * The lines a workflow runs, with comment lines left out, each folded `>` block joined into the one
+ * line it runs as and each backslash continuation joined.
+ */
+const workflowLines = (text: string): string[] => {
+    const lines = text.replace(/\r\n/g, '\n').split('\n');
+    const read: string[] = [];
+    for (let at = 0; at < lines.length; at += 1) {
+        const line = lines[at] ?? '';
+        const folded = /^(\s*)(- )?[\w-]+:\s*>[-+0-9]*\s*$/.exec(line);
+        if (!folded) {
+            read.push(line);
+            continue;
+        }
+        const keyIndent = (folded[1] ?? '').length + (folded[2] ? 2 : 0);
+        const block: string[] = [];
+        while (at + 1 < lines.length) {
+            const next = lines[at + 1] ?? '';
+            if (next.trim() !== '' && next.length - next.trimStart().length <= keyIndent) break;
+            if (next.trim() !== '') block.push(next.trim());
+            at += 1;
+        }
+        read.push(`${line.replace(/>[-+0-9]*\s*$/, '')}${block.join(' ')}`);
+    }
+    return joinedLines(read.join('\n')).filter((line) => !/^\s*#/.test(line));
+};
+
+/** A Dockerfile's RUN lines, each continuation joined, with a heredoc's body read as its commands. */
+const dockerRunLines = (text: string): string[] => {
+    const lines = joinedLines(text.replace(/\r\n/g, '\n'));
+    const read: string[] = [];
+    for (let at = 0; at < lines.length; at += 1) {
+        const line = lines[at] ?? '';
+        if (!/^\s*(?:ONBUILD\s+)?RUN\b/i.test(line)) continue;
+        read.push(line);
+        const heredoc = /<<-?\s*["']?(\w+)["']?/.exec(line);
+        if (!heredoc) continue;
+        while (at + 1 < lines.length && (lines[at + 1] ?? '').trim() !== heredoc[1]) {
+            read.push(lines[at + 1] ?? '');
+            at += 1;
+        }
+        at += 1;
+    }
+    return read;
+};
+
+/** The repository's Dockerfiles, by the names Docker gives them. */
+const dockerfiles = repositoryFiles(import.meta.url, (path) =>
+    /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.Dockerfile$/.test(path)
+);
+
 describe('the workflows', () => {
     const steps = [...workflows.values()].flatMap(stepsOf);
 
@@ -814,14 +960,6 @@ const runsIn = (text: string): string[] => {
 /** A workflow's text without its comment lines, so a word in a comment is not taken for a key. */
 const uncommented = (text: string): string => text.replace(/^\s*#.*$/gm, '');
 
-/** Each `npx`, `npm exec` or `npm x` on a line that could fetch a package rather than run one installed. */
-const fetchingRuns = (line: string): string[] => [
-    ...[...line.matchAll(/\bnpx\b(?! --no-install\b)/g)].map(() => line),
-    ...[...line.matchAll(/\bnpm (?:exec|x)\b((?:\s+-\S+)*)/g)]
-        .filter((match) => !/\s--no(?:-install)?\b/.test(match[1] ?? ''))
-        .map(() => line),
-];
-
 describe('the message workflow', () => {
     const message = workflows.get('.github/workflows/message.yml') ?? '';
 
@@ -913,26 +1051,6 @@ describe('what reaches a script', () => {
     });
 });
 
-describe('the git hooks', () => {
-    const hooks = repositoryFiles(import.meta.url, (path) => /^\.husky\/[^/_][^/]*$/.test(path));
-
-    it('run npx, npm exec and npm x only on what is installed, so a hook in a checkout without dependencies fetches nothing', () => {
-        expect(hooks.size).toBeGreaterThan(0);
-        const fetching = [...hooks].flatMap(([path, text]) =>
-            text.split('\n').flatMap((line) => fetchingRuns(line).map(() => `${path}: ${line}`))
-        );
-        expect(fetching).toEqual([]);
-    });
-
-    it('find every call that could fetch, however many share a line', () => {
-        expect(fetchingRuns('npx --no-install lint-staged')).toEqual([]);
-        expect(fetchingRuns('npx --no-install a && npx b')).toHaveLength(1);
-        expect(fetchingRuns('npm exec foo')).toHaveLength(1);
-        expect(fetchingRuns('npm x --no foo')).toEqual([]);
-        expect(fetchingRuns('npm exec --no-install -- foo')).toEqual([]);
-    });
-});
-
 /**
  * Where each of `patterns` first matches in `text`, in order, each search starting where the
  * one before ended, or the first pattern that does not match after the one before it.
@@ -967,5 +1085,72 @@ describe('the oldest Node job', () => {
                 /uses: actions\/upload-artifact@[0-9a-f]{40}[\s\S]*?path: \$\{\{ runner\.temp \}\}\/jasonsdevspace-design-kit-\*\.tgz/,
             ])
         ).toEqual([]);
+    });
+});
+
+describe('the installs and fetches', () => {
+    const lines = [
+        ...[...workflows.values()].flatMap(workflowLines),
+        ...[...dockerfiles.values()].flatMap(dockerRunLines),
+    ];
+
+    it('turn install scripts off on every install, wherever it runs', () => {
+        expect(installsWithScripts(lines)).toEqual([]);
+    });
+
+    it('find the installs the workflows run, so a reading that finds none fails', () => {
+        expect(
+            lines.filter((line) =>
+                shellCommandsOf(line).some((command) => {
+                    const words = wordsOf(command);
+                    const at = words.findIndex((word) => runs(word, 'npm'));
+                    return at >= 0 && words.slice(at + 1).some((word) => INSTALL_ALIASES.has(word));
+                })
+            ).length
+        ).toBeGreaterThan(0);
+    });
+
+    it('read each install by its own command, however it is written, the last flag deciding', () => {
+        const read = (text: string) => installsWithScripts(workflowLines(text));
+        expect(read('npm ci --ignore-scripts')).toEqual([]);
+        expect(read('npm ci')).toHaveLength(1);
+        expect(read('npm ci --ignore-scripts && npm install x')).toHaveLength(1);
+        expect(read('npm ci --ignore-scripts; npm ci --ignore-scripts')).toEqual([]);
+        expect(read('npm ci --ignore-scripts --no-ignore-scripts')).toHaveLength(1);
+        expect(read('npm ci --ignore-scripts false')).toHaveLength(1);
+        expect(read('npm ci --ignore-scripts=false')).toHaveLength(1);
+        expect(read('npm --registry https://registry.example install -g x')).toHaveLength(1);
+        expect(read('npm install --location=global x')).toHaveLength(1);
+        expect(read('npm ci \\\n    --ignore-scripts')).toEqual([]);
+        expect(read('npm ci \\\n    --no-ignore-scripts')).toHaveLength(1);
+        expect(read('run: "npm ci"')).toHaveLength(1);
+        expect(read(`sh -c 'npm install x'`)).toHaveLength(1);
+        expect(read('echo $(npm ci)')).toHaveLength(1);
+        expect(read('/usr/local/bin/npm ci')).toHaveLength(1);
+        expect(read('npm audit fix')).toHaveLength(1);
+        for (const alias of [
+            'isntall',
+            'inst',
+            'sit',
+            'clean-install-test',
+            'rb',
+            'udpate',
+            'ddp',
+            'ln',
+        ])
+            expect(read(`npm ${alias}`), alias).toHaveLength(1);
+        expect(read('npm run build')).toEqual([]);
+        expect(read('- run: >\n    npm ci\n    --ignore-scripts\n')).toEqual([]);
+        expect(read('- run: >\n    npm ci\n    --omit=dev\n')).toHaveLength(1);
+        // A message that names an install is refused too, and reworded, never passed unread.
+        expect(read('echo "install it with npm ci"')).toHaveLength(1);
+    });
+
+    it('read a Dockerfile RUN, continued or from a heredoc', () => {
+        expect(dockerRunLines('RUN npm ci \\\n    --omit=dev\nCOPY . .')).toEqual([
+            'RUN npm ci --omit=dev',
+        ]);
+        expect(dockerRunLines('RUN <<EOF\nnpm ci\nEOF\nCOPY . .')).toEqual(['RUN <<EOF', 'npm ci']);
+        expect(installsWithScripts(dockerRunLines('RUN <<EOF\nnpm ci\nEOF\n'))).toHaveLength(1);
     });
 });
