@@ -2094,38 +2094,80 @@ test("leaves the page and the frame where they are when the control inside a fra
     await showStill(page);
 });
 
-test('keeps a control inside a frame scaled by zoom clear of the toast, as each engine lays the frame out', async ({
-    page,
-    browserName,
-}) => {
+/**
+ * Where the bottom of the button inside the frame scaled by zoom is drawn on the page, measured by
+ * the page: the frame's drawn top, past its border and padding, and the button's bottom in the
+ * frame, each scaled as the frame is drawn against the 1200 pixels it is laid out at. Playwright's
+ * box for the button puts it hundreds of pixels lower than Chromium draws it, so a button placed by
+ * that box sits far above the toast and proves nothing.
+ */
+const drawnBottom = (page: Page): Promise<number> =>
+    page.locator('iframe').evaluate((frame) => {
+        const place = frame.getBoundingClientRect();
+        const down = place.height / 1200;
+        const button = (frame as HTMLIFrameElement).contentDocument?.querySelector('#low');
+        if (!button) throw new Error('the frame holds no button');
+        return place.top + (5 + 12 + button.getBoundingClientRect().bottom) * down;
+    });
+
+/**
+ * Opens a page with a frame scaled by zoom whose button sits just under where the toast rests, with
+ * focus on the button, and says whether the frame lays its document out larger than it draws it.
+ * WebKit 27.2 does on some loads, which puts the button at its depth over the zoom, past what the
+ * frame shows, and on others lays it out at the size it draws it, as Chromium and Firefox always
+ * do, which puts the button at its depth. WebKit can hold a relayout of a frame off screen until it
+ * scrolls into view, so the layout is read once the frame is in view, and the button is placed by
+ * what that layout shows.
+ */
+const zoomed = async (page: Page): Promise<{ readonly larger: boolean }> => {
     await open(page, {
         body: PAGE.replace('</button>', `</button>${padded(1200, 1100, 'zoom: 0.6')}`),
     });
     await expect(low(page)).toBeAttached();
-    await settledTop(low(page));
     const { y: top } = await resting(page);
-    await scrollEnd(page, low(page), top + 6);
-    await focusStill(low(page));
-    // WebKit 27.2 lays the document of a frame scaled by zoom out on some loads larger than it
-    // draws it, which puts the button at its depth over the zoom, past what the frame shows, and on
-    // others at the size it draws, as Chromium and Firefox always do, which puts it at its depth.
-    // CI met the second in WebKit once. WebKit can hold a relayout of a frame off screen until it
-    // scrolls into view, so the layout is read here, once the frame is in view and holds still,
-    // and the toast is held to what that layout shows.
+    await page.locator('iframe').scrollIntoViewIfNeeded();
     const inFrame = await settledTop(low(page));
-    const past = inFrame > 1100 / 0.6 - 2;
-    if (!past) expect(inFrame).toBeCloseTo(1100, -1);
-    if (browserName !== 'webkit') expect(past).toBe(false);
-    // Named in the report, so a WebKit that only ever takes one layout shows the other going
-    // untested.
-    test.info().annotations.push({
-        type: 'layout',
-        description: past ? 'larger than the frame draws it' : 'at the size the frame draws it',
-    });
+    const larger = inFrame > 1100 / 0.6 - 2;
+    if (!larger) expect(inFrame).toBeCloseTo(1100, -1);
+    // The button's foot a few pixels under where the toast rests, so the toast has to move it.
+    const by = (await drawnBottom(page)) - (top + 6);
+    await page.evaluate((y) => {
+        window.scrollBy(0, y);
+    }, by);
+    await focusStill(low(page));
+    return { larger };
+};
+
+test('keeps a control inside a frame scaled by zoom clear of the toast, with the frame laid out at the size it draws it', async ({
+    page,
+    browserName,
+}) => {
+    const { larger } = await zoomed(page);
+    test.skip(
+        larger && browserName === 'webkit',
+        'WebKit laid the frame out larger than it draws it on this load'
+    );
+    expect(larger, 'the frame laid out larger than it draws it').toBe(false);
+    await show(page, 'Round 3 saved.', 'Undo');
+    await settled(page);
+    expect(await drawnBottom(page)).toBeLessThanOrEqual(
+        (await box(toast(page), 'the toast')).y + 1
+    );
+});
+
+test('leaves the page and the frame where they are when a control inside a frame scaled by zoom lies past what the frame shows, with the frame laid out larger than it draws it', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(
+        browserName !== 'webkit',
+        'Only WebKit lays a frame scaled by zoom out larger than it draws it'
+    );
+    const { larger } = await zoomed(page);
+    test.skip(!larger, 'WebKit laid the frame out at the size it draws it on this load');
     // A button past what the frame shows is under no toast, so the toast leaves the page and the
     // frame be.
-    if (past) await showStill(page);
-    else await showClear(page, low(page));
+    await showStill(page);
 });
 
 test('keeps a control on the page clear of the toast that covers it by less than the rise it enters on', async ({

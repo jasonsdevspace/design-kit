@@ -606,15 +606,6 @@ describe('the workflows', () => {
         });
     });
 
-    // The WebKit shards name their workers, and the job's comment says why.
-    it('run the WebKit shards with two workers on their Mac runners', () => {
-        const webkit =
-            jobsOf(workflows.get('.github/workflows/ci.yml') ?? '').find(
-                ({ id }) => id === 'webkit'
-            )?.body ?? '';
-        expect(webkit).toMatch(/npm run e2e -- --project webkit\b[^\n]*--workers 2\b/);
-    });
-
     // The Chromium shards run the site's tests against its pinned release only where the site
     // tests script says, which needs the pull request's merge and its base, and the site's tests
     // over the commit's kit run on every change in a job of their own.

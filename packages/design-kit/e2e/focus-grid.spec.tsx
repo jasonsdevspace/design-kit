@@ -15,26 +15,34 @@ import { frames, ORIGIN, servePage, tabKey } from './page.js';
  * page, and one that reads focus inside itself, as a stepper or a grid of cells does, is drawn in
  * the place. A column puts focus on a control in the place, the place's frame goes on to its next
  * page where it has one, and the piece acts. Each square states where focus should end, or what the
- * piece should do, a square that cannot be drawn says why, and a square that fails gives the wrong
- * answer its cause predicts.
+ * piece should do, a square that cannot be drawn is left out with its row saying why, and a square
+ * that fails gives the wrong answer its cause predicts. A square whose answer is a move polls for
+ * it, and one whose answer is where focus already is reads it once, some frames after the piece
+ * acts.
  */
 
 /**
- * A place focus can be: the name grid-page.tsx builds it by, the words a test reads, and the path
- * focus in it is read by, through the frames and shadow hosts that hold it.
+ * A place focus can be: the name grid-page.tsx builds it by, the words a test reads, the path focus
+ * in it is read by, through the frames and shadow hosts that hold it, and whether the page can draw
+ * a piece in it, and reach into it, once its frame has gone on.
  */
 const ROWS = [
-    ['page', 'on the page', ''],
-    ['frame', "in a frame of the page's origin", 'f/'],
-    ['other', 'in a frame of another origin', 'x/'],
-    ['open', 'in an open shadow root', 'host/'],
-    ['closed', 'in a closed shadow root', 'host/'],
-    ['frame in shadow', 'in a frame inside an open shadow root', 'host/fs/'],
-    ['shadow in frame', 'in an open shadow root inside a frame', 'sf/host/'],
-    ['ours in other', "in a frame of the page's origin inside one of another origin", 'xo/xi/'],
-    ['loading', 'in a frame whose next page has not arrived', 'fl/'],
-    ['arrived', 'in a frame that has loaded its next page', 'fa/'],
-    ['removed', 'in a frame the page takes away', 'fr/'],
+    ['page', 'on the page', '', true],
+    ['frame', "in a frame of the page's origin", 'f/', true],
+    ['other', 'in a frame of another origin', 'x/', false],
+    ['open', 'in an open shadow root', 'host/', true],
+    ['closed', 'in a closed shadow root', 'host/', true],
+    ['frame in shadow', 'in a frame inside an open shadow root', 'host/fs/', true],
+    ['shadow in frame', 'in an open shadow root inside a frame', 'sf/host/', true],
+    [
+        'ours in other',
+        "in a frame of the page's origin inside one of another origin",
+        'xo/xi/',
+        true,
+    ],
+    ['loading', 'in a frame whose next page has not arrived', 'fl/', true],
+    ['arrived', 'in a frame that has loaded its next page', 'fa/', false],
+    ['removed', 'in a frame the page takes away', 'fr/', false],
 ] as const;
 
 type Row = (typeof ROWS)[number][0];
@@ -115,6 +123,9 @@ const INNER =
 const NEXT = '<!doctype html><html lang="en"><title>Next</title><p>The next page.</p></html>';
 
 let script = '';
+// Each worker builds the page once, before its first square, and the report counts the build in
+// that square's time, so on a Mac runner the first square a WebKit shard's worker runs reads as
+// several seconds where a square takes under one.
 test.beforeAll(async () => {
     test.setTimeout(120_000);
     script = await bundle('grid-page.tsx');
@@ -319,9 +330,6 @@ type Column = {
     readonly expected: (square: Square) => string;
 };
 
-/** The pages whose panel its button never opened. */
-const neverOpened = new WeakSet<Page>();
-
 const COLUMNS: readonly Column[] = [
     {
         name: "a dialog hands focus back to the control it was opened from, not the browser's",
@@ -365,25 +373,15 @@ const COLUMNS: readonly Column[] = [
         start: async (square) => {
             await call(square.page, 'panel', PANEL);
             await clickOn(square, 'opener');
-            // A press opens the panel in its own task, so it is given a moment before it is read.
-            const opened = await square.page
-                .waitForFunction(
-                    () => (window as unknown as { grid: { opened: () => boolean } }).grid.opened(),
-                    undefined,
-                    { timeout: 2000 }
-                )
-                .then(
-                    () => true,
-                    () => false
-                );
-            if (opened) await focusOn(square, 'link');
-            else neverOpened.add(square.page);
+            // A press opens the panel in its own task, so the panel is polled for.
+            await expect
+                .poll(() => call(square.page, 'opened'), 'the panel opens from its button')
+                .toBe(true);
+            await focusOn(square, 'link');
         },
         act: async ({ page }) => {
             await page.keyboard.press('Escape');
         },
-        // A panel its button never opened says so, since focus is still on the button.
-        read: async ({ page }) => (neverOpened.has(page) ? 'never opened' : where(page)),
         expected: ({ at }) => at('opener'),
     },
     {
@@ -656,30 +654,43 @@ const FAILING: Squares<Failing> = {
     },
 };
 
-for (const [row, words, path] of ROWS) {
+/** Whether a column's square can run in a place, drawn there or reaching into it from the page. */
+const runs = (column: Column, draws: boolean): boolean =>
+    draws || (!column.inPlace && column.reaches !== true);
+
+for (const [row, words, path, draws] of ROWS) {
     test.describe(`with focus ${words}`, () => {
-        for (const column of COLUMNS) {
+        test('gives a reason for the squares it leaves out, and none where it leaves none out', () => {
+            const left = COLUMNS.filter((column) => !runs(column, draws)).map(({ key }) => key);
+            expect(
+                UNDRAWN[row] ?? null,
+                `the reason for leaving out ${left.join(', ') || 'nothing'}`
+            ).toEqual(left.length > 0 ? expect.stringMatching(/\w/) : null);
+        });
+
+        for (const column of COLUMNS.filter((each) => runs(each, draws))) {
             test(column.name, async ({ page, browserName }) => {
-                test.skip(
-                    (column.inPlace || column.reaches === true) && UNDRAWN[row] !== undefined,
-                    UNDRAWN[row]
-                );
                 const square: Square = { page, row, browserName, at: (name) => `${path}${name}` };
                 const failing = FAILING[row]?.[column.key];
                 const gives = inEngine(failing?.gives, browserName);
                 if (failing && gives !== undefined)
                     test.info().annotations.push({ type: 'fails', description: failing.because });
+                const want =
+                    gives ??
+                    inEngine(ANSWERS[row]?.[column.key], browserName) ??
+                    column.expected(square);
+                const read = () => (column.read ? column.read(square) : where(page));
                 await open(page, row);
                 await column.start(square);
                 await call(page, 'leave');
+                const before = await read();
                 await column.act(square);
-                await frames(page, 3);
-                const read = column.read ? await column.read(square) : await where(page);
-                expect(read).toBe(
-                    gives ??
-                        inEngine(ANSWERS[row]?.[column.key], browserName) ??
-                        column.expected(square)
-                );
+                if (before === want) {
+                    // The answer is that nothing moves, so it is read once after time enough for a
+                    // move that lands late.
+                    await frames(page, 10);
+                    expect(await read(), 'where focus stays').toBe(want);
+                } else await expect.poll(read, 'where focus lands').toBe(want);
             });
         }
     });
