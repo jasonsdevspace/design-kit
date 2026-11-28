@@ -71,8 +71,9 @@ skips a `prepack` with them.
   turns install scripts back on or lets git or URL dependencies in, a command that runs npx without
   `--no-install` or `npm exec` without `--no`, and a global install that leaves install scripts on.
   It also fails on an npm older than 11.14.0, the first that reads `allow-git` and `allow-remote`.
-- `scripts/workflows.test.ts` holds every workflow line that installs with npm, `npm rebuild`,
-  `npm update` and `npm audit fix` among them, to `--ignore-scripts`, wherever it runs, the last
-  flag that names it deciding. It holds every npx to `--no-install` and every `npm exec` and
-  `npm x` to `--no`, wherever they sit in a command, refuses `npm init` with an initializer and
-  `npm create`, so nothing is fetched and run, and holds the kit's manifest to no install script.
+- The same check reads each command as the shell runs it, so an install after `cd` out of the
+  checkout, in a step whose `working-directory` is outside it, or in a workflow job before it checks
+  the repository out, needs the install scripts flag with `--allow-git=none` and
+  `--allow-remote=none`, or `--offline`, on its own line. An install inside the checkout is left to
+  the root `.npmrc`.
+- `scripts/workflows.test.ts` holds the kit's manifest to no install script.
