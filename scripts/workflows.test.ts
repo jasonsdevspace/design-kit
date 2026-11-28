@@ -64,6 +64,30 @@ const jobsOf = (text: string) => {
 };
 
 /**
+ * Whether lines of a workflow grant what a publish or a deploy needs, in every form GitHub takes: a
+ * scope or its value in quotes, a map written on one line, and write-all.
+ */
+const grantsDeploy = (part: string): boolean =>
+    /(?:^|[{,\s])['"]?(?:id-token|pages)['"]?\s*:\s*['"]?write['"]?(?=\s*(?:[,}]|$))/m.test(part) ||
+    /^\s*permissions:\s*['"]?write-all['"]?\s*$/m.test(part);
+
+/**
+ * The jobs of a workflow that hold what a publish or a deploy needs, by their own permissions or by
+ * the workflow's, which GitHub gives a job that sets no permissions of its own.
+ */
+const holdingOf = (text: string): string[] => {
+    const plain = `${text}\n`
+        .replace(/\r\n/g, '\n')
+        .replace(/^[ \t]*#.*\n/gm, '')
+        .replace(/[ \t]+#[ \t].*$/gm, '');
+    const start = plain.search(/^jobs:/m);
+    const inherited = grantsDeploy(start < 0 ? plain : plain.slice(0, start));
+    return jobsOf(plain)
+        .filter(({ body }) => (/^ {8}permissions:/m.test(body) ? grantsDeploy(body) : inherited))
+        .map(({ id }) => id);
+};
+
+/**
  * What keeps CI's Browser tests from standing for every browser job in Chromium: the gate missing,
  * renamed or skipped where a job it needs fails, a job that runs Chromium's or the site's tests
  * left out of its needs, or a step that does not hold every needed job's result to success.
@@ -322,24 +346,30 @@ describe('the workflows', () => {
         // token and naming the npm environment could publish to npm as the release does, and a
         // caller has to grant whatever a job in it asks for. The workflow's own permissions would
         // give it to every job, as write-all would give it to a job.
-        const holdingIn = (path: string) => {
-            const text = (workflows.get(path) ?? '')
-                .replace(/\r\n/g, '\n')
-                .replace(/^[ \t]*#.*\n/gm, '')
-                .replace(/[ \t]+#[ \t].*$/gm, '');
-            const grants = (part: string) =>
-                /id-token:\s*write|pages:\s*write|write-all/.test(part);
-            const start = text.search(/^jobs:/m);
-            expect(start, path).toBeGreaterThan(-1);
-            expect(grants(text.slice(0, start)), path).toBe(false);
-            return text
-                .slice(start)
-                .split(/^ {4}(?=[a-z][\w-]*:\s*$)/m)
-                .filter(grants)
-                .map((job) => job.slice(0, job.indexOf(':')));
-        };
+        const holdingIn = (path: string) => holdingOf(workflows.get(path) ?? '');
         expect(holdingIn('.github/workflows/ci.yml')).toEqual([]);
         expect(holdingIn(DEPLOY)).toEqual(['deploy']);
+    });
+
+    it("read a grant in every form GitHub takes, and a job without permissions of its own as holding the workflow's", () => {
+        const workflow = (top: string, job: string) =>
+            `on: push\n${top}jobs:\n    one:\n${job}        runs-on: ubuntu-latest\n`;
+        const own = (lines: string) => workflow('', `        permissions:\n${lines}`);
+        expect(holdingOf(own("            id-token: 'write'\n"))).toEqual(['one']);
+        expect(holdingOf(own('            "pages": "write"\n'))).toEqual(['one']);
+        expect(
+            holdingOf(workflow('', '        permissions: { contents: read, id-token: write }\n'))
+        ).toEqual(['one']);
+        expect(holdingOf(workflow('', '        permissions: write-all\n'))).toEqual(['one']);
+        expect(holdingOf(workflow('', "        permissions: 'write-all'\n"))).toEqual(['one']);
+        expect(holdingOf(workflow('permissions:\n    pages: write\n', ''))).toEqual(['one']);
+        expect(holdingOf(workflow('permissions: write-all\n', ''))).toEqual(['one']);
+        expect(
+            holdingOf(workflow('permissions: write-all\n', '        permissions: {}\n'))
+        ).toEqual([]);
+        expect(holdingOf(own('            id-token: read\n            pages: none\n'))).toEqual([]);
+        expect(holdingOf(workflow('', '        permissions: read-all\n'))).toEqual([]);
+        expect(holdingOf(own('            contents: read  # pages: write\n'))).toEqual([]);
     });
 
     it("run only git, gh and the shell's own words in a job that holds a token that can write", () => {
