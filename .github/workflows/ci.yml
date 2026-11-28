@@ -569,7 +569,9 @@ jobs:
                   node-version-file: package-floor
 
             # Outside the repository, so an import cannot resolve through the workspace's own link
-            # to the package, and with install scripts off, as a cautious page installs it.
+            # to the package, with install scripts off and git and URL dependencies stopped by the
+            # install's own flags, as a cautious page installs it. An npm before 11.14 warns of the
+            # fetch flags and ignores them.
             - name: Install the packed package into an empty project
               run: |
                   mkdir "$RUNNER_TEMP/consumer"
@@ -577,7 +579,7 @@ jobs:
                   npm init -y
                   npm pkg set type=module
                   react="$(node -p "require('$GITHUB_WORKSPACE/node_modules/react/package.json').version")"
-                  npm install --engine-strict --ignore-scripts "$RUNNER_TEMP"/jasonsdevspace-design-kit-*.tgz "react@$react" "react-dom@$react"
+                  npm install --engine-strict --ignore-scripts --allow-git=none --allow-remote=none "$RUNNER_TEMP"/jasonsdevspace-design-kit-*.tgz "react@$react" "react-dom@$react"
                   smoke="$GITHUB_WORKSPACE/packages/design-kit/smoke"
                   cp "$smoke"/consumer.mjs "$smoke"/exports.mjs "$smoke"/types.ts "$smoke"/tsconfig.nodenext.json "$smoke"/tsconfig.bundler.json .
 
@@ -594,7 +596,7 @@ jobs:
               working-directory: ${{ runner.temp }}/consumer
               run: |
                   types="$(node -p "require('$GITHUB_WORKSPACE/node_modules/@types/react/package.json').version")"
-                  npm install --ignore-scripts --no-save "vite@$(node -p "require('$GITHUB_WORKSPACE/node_modules/vite/package.json').version")" "@types/react@$types"
+                  npm install --ignore-scripts --allow-git=none --allow-remote=none --no-save "vite@$(node -p "require('$GITHUB_WORKSPACE/node_modules/vite/package.json').version")" "@types/react@$types"
                   node "$GITHUB_WORKSPACE/node_modules/typescript/bin/tsc" -p tsconfig.nodenext.json
                   node "$GITHUB_WORKSPACE/node_modules/typescript/bin/tsc" -p tsconfig.bundler.json
 
