@@ -7,8 +7,8 @@ import { repositoryFiles } from './repository.mjs';
 
 /*
  * What the workflows promise that only reading them can hold: a browser installed without the
- * system packages the runner already has, and within a time of its own, dependencies installed
- * without their install scripts, the token that can publish or deploy held by no job in CI and by
+ * system packages the runner already has, and within a time of its own, the token that can publish
+ * or deploy held by no job in CI and by
  * the deploy workflow's deploy job alone, and the required Browser tests kept as a gate that passes
  * only where every browser job it waits on passed.
  */
