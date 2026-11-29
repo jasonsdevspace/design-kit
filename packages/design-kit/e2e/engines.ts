@@ -34,6 +34,7 @@ export const reasonOf = (run: Run): string => (typeof run === 'string' ? run : r
 /** What Safari draws or does its own way, and what every engine does its own way. */
 export const WEBKIT: Engine = {
     clock: "The still clock the specs share, which each engine's page runs.",
+    thumb: "The pages a test opens under a thumb, in a context with a phone's settings.",
     app: {
         reason: "A bar that stays put and a height that follows the browser's own bars, and a title's words measured in the Mac's system font.",
         tests: [
@@ -474,7 +475,7 @@ export const FIREFOX: Engine = {
     controls:
         'Lengths Firefox rounds to a sixty-fourth of a pixel, and a toggle tapped under a coarse pointer, in a Firefox launched with one.',
     pieces: 'Lengths Firefox rounds to a sixty-fourth of a pixel, and a pill, a tab and a brand pressed under a coarse pointer, in a Firefox launched with one.',
-    thumb: 'The Firefox a test launches for a coarse pointer, which no other engine needs.',
+    thumb: 'The pages a test opens under a thumb, in a Firefox of their own and its contexts.',
     table: "A frame's shade, drawn only where a browser ties an animation to a scroll, what the frame scrolls to as the keyboard reaches a link, and a narrow table's fit.",
     icon: "How an svg's stroke is drawn.",
     'buttongrid-columns':
