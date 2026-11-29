@@ -76,4 +76,4 @@ skips a `prepack` with them.
   the repository out, needs the install scripts flag with `--allow-git=none` and
   `--allow-remote=none`, or `--offline`, on its own line. An install inside the checkout is left to
   the root `.npmrc`.
-- `scripts/workflows.test.ts` holds the kit's manifest to no install script.
+- `scripts/install-and-gate.test.ts` holds the kit's manifest to no install script.
