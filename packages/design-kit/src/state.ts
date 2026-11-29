@@ -239,9 +239,11 @@ const beneath = (
     active: Element | null,
     closed?: ReadonlyMap<Element, ShadowRoot>
 ): Element | null | undefined => {
+    // The closed roots are kept by their hosts, never null, so no root is found for no element.
     const root = active?.shadowRoot ?? closed?.get(active as Element);
     if (root?.activeElement) return root.activeElement;
     const win = (active as Partial<HTMLIFrameElement> | null)?.contentWindow;
+    // Only a set element gives a window, so past this the element is set.
     if (!win) return undefined;
     const doc = docIn(win);
     if (doc) return reads(active as Element, doc) ? doc.activeElement : undefined;
@@ -505,8 +507,10 @@ const entered = (event: Event) => {
  * over, a page brought back from the back and forward cache shows the same document and is heard
  * already, and a next page of another origin, which shows no document, clears the press where the
  * page it replaced held focus as it went and focus, with the page's, still reads as that frame or a
- * frame around it, since a read inside an embed stops at the deepest frame it can still enter. A
- * read that finds the old document still there leaves the next page to its load.
+ * frame around it, since a read inside an embed stops at the deepest frame it can still enter. Such
+ * a next page inside an embed walks the embed again first, as a next page of the page's origin does,
+ * so the document it left, which Firefox still says has focus, is no longer read. A read that finds
+ * the old document still there leaves the next page to its load.
  */
 const next = (event: Event) => {
     const win = event.currentTarget as Window;
@@ -515,10 +519,13 @@ const next = (event: Event) => {
     setTimeout(() => {
         const doc = docIn(win);
         if (win.closed || doc === old) return;
-        if (doc) sweep(win, old);
-        else if (held && document.hasFocus()) {
+        // Walked again either way, so a document a frame inside an embed left is no longer read,
+        // which Firefox still says has focus.
+        sweep(win, old);
+        if (!doc && held && document.hasFocus()) {
             const at = (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow;
-            // A frame taken from the page mid-event has no parent.
+            // Defensive, since the closed check above runs first in the same task, and a parent
+            // reads null only once the frame's context is gone.
             for (
                 let up: Window | null = win;
                 up && up !== window && up.parent !== up;

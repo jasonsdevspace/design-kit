@@ -715,7 +715,16 @@ describe('a press as a frame of the page origin moves on to another origin', () 
         expect(await moveOn(foreign([frame, other]), frame, { focused: false })).toBe(1);
     });
 
-    it("stands where focus is in the embed's own document", async () => {
+    it('is cleared where the document the frame left still says it has focus, as in Firefox', async () => {
+        const frame = own();
+        const left = docOf(frame);
+        const stillFocused = () => {
+            left.focus = true;
+        };
+        expect(await moveOn(foreign([frame]), frame, { after: stillFocused })).toBeNull();
+    });
+
+    it('stands where the frame had no focus as its page went', async () => {
         const frame = own([], false);
         expect(await moveOn(foreign([frame]), frame, { focused: false })).toBe(1);
     });
@@ -731,6 +740,15 @@ describe('a press as a frame of the page origin moves on to another origin', () 
             doc.activeElement = { ownerDocument: doc };
         };
         expect(await moveOn(frame, frame, { after: toPage })).toBe(1);
+    });
+
+    it('stands where focus reads as a frame of another origin outside the frame and those around it', async () => {
+        const frame = own();
+        const elsewhere = foreign([]);
+        const toElsewhere = ({ doc }: Page) => {
+            doc.activeElement = { contentWindow: elsewhere, ownerDocument: doc };
+        };
+        expect(await moveOn(frame, frame, { after: toElsewhere })).toBe(1);
     });
 
     it('stands while the page itself has no focus', async () => {

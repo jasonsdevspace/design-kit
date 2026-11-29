@@ -135,6 +135,7 @@ const frameAcross = (element: Element): Element | null => {
     let win: Window | null = element.ownerDocument.defaultView;
     while (win && win.parent !== win && !docIn(win.parent)) win = win.parent;
     const parent = win && win.parent !== win ? docIn(win.parent) : null;
+    // A parent document is found only through a window, so past this the window is set.
     if (!parent) return null;
     const kept = crossed.get(win as Window);
     if (kept?.isConnected && (kept as Partial<HTMLIFrameElement>).contentWindow === win)
