@@ -30,9 +30,17 @@ const nested = (width: number, depth: number): Window[] =>
 /** The documents of the page's origin the kit has heard, by the listeners added to them. */
 const heardDocs = new Set<object>();
 
-/** A window of the page's origin whose document has focus on the control given. */
-const own = (activeElement: object = {}): Window => {
-    const win = { length: 0, addEventListener: () => undefined, document: {} };
+/**
+ * A window of the page's origin holding the windows given, whose document has focus on the control
+ * given.
+ */
+const own = (activeElement: object = {}, children: Window[] = []): Window => {
+    const win = {
+        ...children,
+        length: children.length,
+        addEventListener: () => undefined,
+        document: {},
+    };
     const doc = {
         hasFocus: () => true,
         activeElement,
@@ -46,6 +54,17 @@ const own = (activeElement: object = {}): Window => {
 /** A chain of windows of another origin the depth given, ending in the window given. */
 const chain = (depth: number, end: Window): Window =>
     depth === 0 ? end : foreign([chain(depth - 1, end)]);
+
+/**
+ * A frame of another origin holding windows of another origin to the number given, then a window of
+ * the page's origin whose focus is on the next such frame, for the number of crossings given, the
+ * last with focus on the control given.
+ */
+const crossings = (count: number, beside: number, control: object): Window =>
+    foreign([
+        ...nested(beside, 1),
+        own(count === 1 ? control : { contentWindow: crossings(count - 1, beside, control) }),
+    ]);
 
 /** Puts focus on a frame showing the window given, and reads focus from the page down. */
 const readThrough = (win: Window): unknown => {
@@ -85,10 +104,14 @@ describe('focus read through a frame of another origin', () => {
         expect(readThrough(foreign([foreign(nested(2, 6)), own(control)]))).toBe(control);
     });
 
-    it('spends its limit only on windows it visits, not on empty slots', () => {
+    it('holds its limits over the whole read, through frames of the page origin', () => {
         const control = {};
-        const slots = [...Array.from<Window>({ length: 100 }), own(control)];
-        expect(readThrough(foreign(slots))).toBe(control);
+        // Each crossing visits ten windows of another origin, then the frame that holds focus.
+        expect(readThrough(crossings(5, 10, control))).toBe(control);
+        expect(readThrough(crossings(10, 10, control))).not.toBe(control);
+        // Each crossing goes one level down.
+        expect(readThrough(crossings(8, 0, control))).toBe(control);
+        expect(readThrough(crossings(9, 0, control))).not.toBe(control);
     });
 });
 
@@ -132,6 +155,22 @@ describe('the frames heard through a frame of another origin', () => {
         await load([chain(3, inner)]);
         expect(heardDocs.has(inner.document)).toBe(true);
     });
+
+    it('holds its limits over the whole pass, through frames of the page origin', async () => {
+        // Frames of another origin and of the page's alternate, each one level down.
+        const owns: Window[] = [];
+        let top: Window | undefined;
+        for (let level = 0; level < 10; level += 1) {
+            const inner = own({}, top ? [top] : []);
+            owns.unshift(inner);
+            top = foreign([inner]);
+        }
+        await load([top as Window]);
+        // Those at the first, third, fifth and seventh levels down.
+        expect(owns.map((win) => heardDocs.has(win.document))).toEqual(
+            owns.map((_, index) => index < 4)
+        );
+    });
 });
 
 describe('a press as focus enters a frame of another origin', () => {
@@ -149,8 +188,9 @@ describe('a press as focus enters a frame of another origin', () => {
         expect(await enter(foreign([foreign([])]))).toBeNull();
     });
 
-    it('stands where the walk inside the frame stopped at a limit', async () => {
-        expect(await enter(chain(20, foreign([])))).toBe(1);
+    it('is cleared past a limit of the walk, where nothing is heard either', async () => {
+        expect(await enter(chain(20, foreign([])))).toBeNull();
+        expect(await enter(chain(9, own()))).toBeNull();
     });
 });
 

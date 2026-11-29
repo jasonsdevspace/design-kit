@@ -2512,11 +2512,13 @@ focus is told by its document's own word, which every document gives as false wh
 window itself has no focus, as when another app is in front, so then focus there reads as the frame
 of another origin until the window has focus again.
 
-Inside a frame of another origin, the reader and the kit's hearing of frames go through at most 64
-windows and at most 8 levels down, each level before the next, so an embed that nests many frames
-adds no more than that to a read of focus, to a frame's load or to focus coming into the frame. A
-frame of the page's origin past either limit is not heard, focus in one reads as the frame of
-another origin the limits count from, and a press standing as focus moves there is left standing.
+Inside frames of another origin, a read of focus and a hearing of frames each go through at most 64
+windows and at most 8 levels down in all, each level before the next, through any frames of the
+page's origin between them too, so an embed that nests many frames adds no more than that to a read
+of focus, to a frame's load or to focus coming into the frame. A frame of the page's origin past
+either limit is not heard, and focus in one reads as the frame of another origin where the read ran
+out. A press standing as focus moves there is cleared, as for any frame that shows no document,
+since an input past the limit is not heard and a view could otherwise hand focus back over it.
 
 ### A part of the page that is loading
 
