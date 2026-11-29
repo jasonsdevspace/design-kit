@@ -6,10 +6,11 @@ import { ringByKeyboard, style, tabKey, writePage } from './page.js';
 
 /*
  * The consent box as the reference prints it: the terms the visitor agrees to are linked from a
- * sentence of running text before the field, neither from its label, where a link would take the
- * tap meant for the box, nor from its description, where a screen reader would read the link's
- * words with no sign they are a link. A tap on the label's words toggles the box, and the link is
- * the stop by the keyboard just before the box, as the sentence is read just before it.
+ * sentence just before the field, outside its label, where a link would take the tap meant for the
+ * box. The box is described by its error alone, which holds no link and says where the terms are,
+ * since a refused submit moves focus to the box past the sentence. A tap on the label's words
+ * toggles the box, the link is the stop by the keyboard just before the box, as the sentence is
+ * read just before it, and the sentence stands nearer the box than the field above it.
  */
 
 test.use({ hasTouch: true });
@@ -28,11 +29,8 @@ const boxOf = (page: Page) =>
 
 const linkOf = (page: Page) => page.getByRole('link', { name: 'Read the terms', exact: true });
 
-test('links the terms from a sentence before the field, in neither its label nor its description', async ({
-    page,
-}) => {
+test('links the terms from a sentence before the field, outside its label', async ({ page }) => {
     await open(page);
-    const box = boxOf(page);
     await expect(linkOf(page)).toHaveAttribute('href', '/terms');
     // The sentence comes before the field, so it is read before the box.
     expect(
@@ -43,15 +41,16 @@ test('links the terms from a sentence before the field, in neither its label nor
         )
     ).toBe(true);
     await expect(page.locator('#terms-label').getByRole('link')).toHaveCount(0);
-    const described = await box.evaluate((input) =>
-        (input.getAttribute('aria-describedby') ?? '')
-            .split(' ')
-            .filter((id) => id !== '')
-            .map((id) => document.getElementById(id)?.querySelectorAll('a').length ?? 0)
-    );
-    expect(described.length).toBeGreaterThan(0);
-    expect(described.every((links) => links === 0)).toBe(true);
-    await expect(box).toHaveAccessibleDescription('Error: Check the box to go on.');
+});
+
+test('describes the box by its error alone, which holds no link and says where the terms are', async ({
+    page,
+}) => {
+    await open(page);
+    const box = boxOf(page);
+    await expect(box).toHaveAttribute('aria-describedby', 'terms-error');
+    await expect(page.locator('#terms-error').getByRole('link')).toHaveCount(0);
+    await expect(box).toHaveAccessibleDescription('Error: Select if you agree to the terms above.');
 });
 
 test("toggles the box from a tap on the label's words", async ({ page }) => {
@@ -75,4 +74,22 @@ test('reaches the link by the keyboard just before the box, with the ring on it'
     await expect(boxOf(page)).toBeFocused();
     await page.keyboard.press(`Shift+${tabKey(browserName)}`);
     await expect(link).toBeFocused();
+});
+
+test('sets the line nearer the box it leads into than the field above it, in a plain form', async ({
+    page,
+}) => {
+    await open(page);
+    const gaps = await page.locator('#terms').evaluate((box) => {
+        const field = box.closest('.dk-field');
+        const line = field?.previousElementSibling;
+        const above = line?.previousElementSibling;
+        if (!field || !line || !above) throw new Error('the line has no field on either side');
+        const top = above.getBoundingClientRect();
+        const middle = line.getBoundingClientRect();
+        const bottom = field.getBoundingClientRect();
+        return { above: middle.top - top.bottom, below: bottom.top - middle.bottom };
+    });
+    expect(gaps.below).toBeGreaterThan(0);
+    expect(gaps.below, JSON.stringify(gaps)).toBeLessThan(gaps.above);
 });

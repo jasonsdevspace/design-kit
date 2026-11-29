@@ -96,7 +96,7 @@ export interface Control {
 }
 
 /**
- * The terms the line before the consent box links. A page links its own terms page, as the
+ * The terms linked from the line before the consent box. A page links its own terms page, as the
  * reference does with `/terms`, and the site has no terms page, so its line links the license the
  * kit is offered under.
  */
@@ -537,27 +537,29 @@ export const CONTROLS: readonly Control[] = [
         <a href="${TERMS}">
             Read the kit's license
         </a>
+        , the terms it is offered under.
     </p>
     <CheckboxField
         id="terms"
         name="terms"
         label="I agree to the terms"
         mark="required"
-        error="Check the box to go on."
+        error="Select if you agree to the terms above."
         required
     />
 </>`,
                 draw: ({ CheckboxField }, id) => (
                     <>
                         <p>
-                            <a href={TERMS}>Read the kit's license</a>
+                            <a href={TERMS}>Read the kit's license</a>, the terms it is offered
+                            under.
                         </p>
                         <CheckboxField
                             id={id('terms')}
                             name={id('terms')}
                             label="I agree to the terms"
                             mark="required"
-                            error="Check the box to go on."
+                            error="Select if you agree to the terms above."
                             required
                         />
                     </>

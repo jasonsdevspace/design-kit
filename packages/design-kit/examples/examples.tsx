@@ -241,7 +241,7 @@ export const choiceField: ReactElement = (
 
 /**
  * One setting a visitor turns on or off, with a hint, and a box for consent a form refused, after
- * a line of running text that links the terms it asks the visitor to agree to.
+ * a sentence that links the terms it asks the visitor to agree to.
  */
 export const checkboxField: ReactElement = (
     <>
@@ -252,14 +252,14 @@ export const checkboxField: ReactElement = (
             hint="They show again once restocked"
         />
         <p>
-            <a href="/terms">Read the terms</a>
+            <a href="/terms">Read the terms</a> before you agree to them.
         </p>
         <CheckboxField
             id="terms"
             name="terms"
             label="I agree to the terms"
             required
-            error="Check the box to go on."
+            error="Select if you agree to the terms above."
         />
     </>
 );

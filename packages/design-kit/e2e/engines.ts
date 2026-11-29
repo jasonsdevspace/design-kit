@@ -365,7 +365,7 @@ export const WEBKIT: Engine = {
     hero: "A heading broken between words only, by each engine's line breaks.",
     progress: 'The native bar, which each engine draws its own way.',
     consent:
-        "A lone box's name and description in each engine's tree, a refused submit that focuses it, and its label's target and reflow in each engine's layout.",
+        "A box's name and description in each engine's tree, a tap on its words, and the order of keyboard stops before it.",
     checkbox: {
         reason: "A lone box's name and description in each engine's tree, a refused submit that focuses it, and its label's target and reflow in each engine's layout.",
         except: [
@@ -479,7 +479,7 @@ export const FIREFOX: Engine = {
         "A grid's columns, which rest on each engine's sums of a share and clamps.",
     progress: 'The native bar, which each engine draws its own way.',
     consent:
-        "A lone box's name and description in each engine's tree, a refused submit that focuses it, and its label's target and reflow in each engine's layout.",
+        "A box's name and description in each engine's tree, a tap on its words, and the order of keyboard stops before it.",
     checkbox: {
         reason: "A lone box's name and description in each engine's tree, a refused submit that focuses it, and its label's target and reflow in each engine's layout.",
         except: [

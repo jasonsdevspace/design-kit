@@ -1408,7 +1408,9 @@ test.describe('the controls page, with its checkbox fields', () => {
         await expect(terms).toHaveAttribute('aria-invalid', 'true');
         await expect(terms).toHaveAttribute('required', '');
         await expect(terms).toHaveAttribute('aria-required', 'true');
-        await expect(terms).toHaveAccessibleDescription('Error: Check the box to go on.');
+        await expect(terms).toHaveAccessibleDescription(
+            'Error: Select if you agree to the terms above.'
+        );
         // The terms are linked from a line before the field, in neither the label nor the hint.
         await expect(
             refused.getByRole('link', { name: "Read the kit's license", exact: true })

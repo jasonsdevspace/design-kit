@@ -4029,6 +4029,20 @@
         margin-block: 0;
     }
 
+    /*
+     * A paragraph written just before a field leads into it, such as the line that links the terms
+     * a consent box asks a visitor to agree to, so it stands nearer the field than what comes
+     * before it, in a form, in the flow or anywhere else. This comes after the form's and the
+     * flow's steps so it wins over them.
+     */
+    :where(p:not(.dk-field-hint, .dk-field-error):has(+ .dk-field)) {
+        margin-block-end: var(--dk-space-2);
+    }
+
+    :where(p:not(.dk-field-hint, .dk-field-error) + .dk-field) {
+        margin-block-start: 0;
+    }
+
     :where(.dk-dialog-actions) {
         margin-block-start: var(--dk-space-5);
     }
