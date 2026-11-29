@@ -7,6 +7,29 @@
  */
 
 /**
+ * What a window gives by the name given, the document it shows or the frame that shows it, where
+ * the window is of the page's own origin, else null, read in a try, since Firefox throws on a window
+ * of another origin that a document its frame has left still gives. A frame is read only once the
+ * document of the window's parent can be, which throws in a try where it cannot, since WebKit
+ * reports a page error on reading the frame of a window whose parent is of another origin, though
+ * it gives null there as the HTML standard does.
+ */
+export const readIn = <Name extends 'document' | 'frameElement'>(
+    win: Window | null | undefined,
+    name: Name
+): Window[Name] | null => {
+    try {
+        return (name === 'document' || win?.parent.document) && win ? win[name] : null;
+    } catch {
+        return null;
+    }
+};
+
+/** The frame that shows a document, where the page can reach it, and null for any other node. */
+export const frameOf = (node: Node | null | undefined): Element | null =>
+    readIn((node as Partial<Document> | null | undefined)?.defaultView, 'frameElement');
+
+/**
  * The root a node lives in: a shadow root where it sits in one, else the document it sits in, the
  * page's or a frame's, or the document itself where a document is given, told apart by node type
  * and host without the page's own `ShadowRoot`, which a frame's is not. A document is never asked
@@ -162,7 +185,7 @@ const drawnParent = (node: Node): Node | null => {
     if (slot) return slot;
     const parent = node.parentNode;
     if (parent?.nodeType === 11) return (parent as Partial<ShadowRoot>).host ?? null;
-    if (parent?.nodeType === 9) return (parent as Document).defaultView?.frameElement ?? null;
+    if (parent?.nodeType === 9) return frameOf(parent);
     return parent;
 };
 

@@ -1492,7 +1492,8 @@ const openWithFrames = async (page: Page, frames = '') => {
             '<h2 id="scores" tabindex="-1" hidden>Scores</h2><div id="host"></div>' +
             '<div id="shut"></div>' +
             frames,
-        script: `import { focusOnArrival } from './controls.js';
+        script: `import { focusOnArrival, moveFocus } from './controls.js';
+window.moveFocus = moveFocus;
 window.bring = () => {
     setTimeout(() => {
         document.querySelector('#scores').hidden = false;
@@ -1857,6 +1858,30 @@ test('raises no error for a frame taken from the page while its next page is rea
     await expect(page.frameLocator('iframe[title="Card"]').locator('#later')).toBeAttached();
     await page.evaluate(() => document.querySelector('iframe[title="Card"]')?.remove());
     await page.clock.runFor(100);
+    expect(errors).toEqual([]);
+});
+
+test("focuses the target of a request asked inside a frame of the page's origin inside one of another origin, where the frame went on to a page of another origin before it landed, with no page error", async ({
+    page,
+}) => {
+    const errors = errorsOf(page);
+    const inner = await openWithHolder(page);
+    await inner.locator('#card').focus();
+    // Asked with focus in the frame, which then goes on to a page of another origin. Firefox still
+    // gives the window of the element the request kept, now of that origin, and WebKit reports a
+    // page error on reading the frame of a window whose parent is of another origin.
+    await page.evaluate(() => {
+        const scores = document.querySelector<HTMLElement>('#scores');
+        if (scores) scores.hidden = false;
+        (window as unknown as Mover).moveFocus(scores);
+        const holder = document.querySelector<HTMLIFrameElement>('iframe[title="Holder"]');
+        const frame = holder?.contentWindow?.[0];
+        if (frame) frame.location.href = 'https://other.test/check';
+    });
+    await expect(inner.locator('#code')).toBeAttached();
+    // The request lands in the next frame, which the still clock holds until now.
+    await page.clock.runFor(100);
+    await expect(page.locator('#scores')).toBeFocused();
     expect(errors).toEqual([]);
 });
 
