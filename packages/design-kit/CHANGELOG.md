@@ -15,26 +15,31 @@ control inside a frame scaled by zoom clear of it in Safari. The controls hear a
 own origin only while a piece is attached in it, read no further into a frame of another origin than
 the page can, and read a frame's element or a window's document only where the window is of the
 page's origin, with no page error in Firefox or WebKit. Upgrading names what a page and its tests
-change. No public token is added or renamed and the theme script is unchanged, so `themeScriptHash`
-is the same. size-limit now holds every budget but the theme script's, on the built package, the
-controls minified as a site's production build sends them and every part gzipped, and a limit rises
-only in a pull request that fails it, as record 13 gives. Every function of the controls is within
-18.25 KB, at 17,422 bytes, the module imported bare within 1.25 KB, at 1,077, `attachTable` alone
-within 2.25 KB, at 2,090, and `attachForm` alone within 8 KB, at 7,312. Each sheet is held as the
-package ships it, comments included, where the three were held together without their comments:
-`tokens.css` within 7 KB, at 7,069 bytes, `base.css` within 3.25 KB, at 3,143, and `components.css`
-within 38.25 KB, at 38,901. The theme script stays within 1 KB of its own, at 757.
+must change. No public token is added or renamed. The theme script is unchanged, so
+`themeScriptHash` is the same. size-limit now holds every budget but the theme script's, on the
+built package, the controls minified as a site's production build sends them and every part gzipped,
+and a limit rises only in a pull request that fails it, as record 13 gives. Every function of the
+controls is within 18.25 KB, at 17,422 bytes, the module imported bare within 1.25 KB, at 1,077,
+`attachTable` alone within 2.25 KB, at 2,090, and `attachForm` alone within 8 KB, at 7,312. Each
+sheet is held as the package ships it, comments included, where the three were held together without
+their comments: `tokens.css` within 7 KB, at 7,069 bytes, `base.css` within 3.25 KB, at 3,143, and
+`components.css` within 38.25 KB, at 38,901. The theme script stays within 1 KB of its own, at 757.
 
 - **Upgrading.** A choice a page writes by hand holds its words in `span.dk-choice-words` to have
-  its box set beside their first line, as the kit's components now do. A page sets no `display` of
-  its own on a choice that marks its words and no content in its `::before`, which the kit draws its
-  strut in, and the words of such a choice keep the label's font size. A press inside a frame of the
+  its box set beside their first line, as the kit's components now do, so a picture a test takes of
+  a `CheckboxField` or a `ChoiceField` whose words wrap changes. A page sets no `display` of its own
+  on a choice that marks its words and no content in its `::before`, which the kit draws its strut
+  in, and the words of such a choice keep the label's font size. A press inside a frame of the
   page's origin that holds no piece, such as a click in an iframe editor's content, no longer counts
   as a press for a view on the page, so the view it brings leaves focus where the visitor is. Attach
   a piece in the frame, or draw a `useArrivalFocus` heading there, for its presses to count. Focus
   inside a frame of the page's origin held by a frame of another origin now reads as that outer
   frame, as the page reads it, so a toast or a dialog hands focus back to the outer frame rather
-  than to the control inside, and a press made there no longer counts.
+  than to the control inside, a press made there no longer counts, and a piece or a hook drawn in
+  that inner frame reads focus as the outer frame, so it no longer works there as it does on the
+  page. A page that moves an attached piece's element into another document, such as into a frame,
+  takes the piece down and attaches it again, since the kit hears the documents the element sat in
+  as it was attached.
 - **Sheets.** A choice that holds its words in `.dk-choice-words` sets its box beside their first
   line. Its words and anything a page adds after them stand on the first line's baseline beside a
   strut, a space of no width the label's `::before` draws in the box's cell, and the box sits at the
@@ -64,9 +69,9 @@ within 38.25 KB, at 38,901. The theme script stays within 1 KB of its own, at 75
   among them, clears a standing press, and so does focus going on from a frame holding a piece into
   a frame of another origin or one holding none, heard on that frame's document, or that frame going
   on to another page. A frame of the page's origin inside a frame of another origin is not heard,
-  even with a piece attached in it. A piece's element moved into another document after its attach
-  is taken down and attached again. A press made in a frame, or standing while focus is there, is
-  cleared once the frame's last piece is taken down, a press in a frame it takes from the page still
+  even with a piece attached in it. A frame inside a closed shadow root is heard while a piece is
+  attached in it. A press made in a frame, or standing while focus is there, is cleared once the
+  frame's last piece is taken down, a press in a frame the press itself takes from the page still
   counts, and a frame newly held has the open shadow roots around its focus heard. The walk of every
   frame of the page's origin from the page's load, at each frame's load and after each frame's next
   page begins, and the walk through frames of another origin, are gone, which takes the controls'
@@ -99,13 +104,14 @@ within 38.25 KB, at 38,901. The theme script stays within 1 KB of its own, at 75
   the frames the controls hear and let go as a piece is attached and taken down. Firefox runs the
   tests of a coarse pointer it skipped. The site's keyboard test, in a file of its own, walks each
   page by Tab in both themes with the browser's own focus order. The site's tests run on every pull
-  request, no longer pin its wording, and its panels on the tests link the spec files. In the
-  repository's tooling, zizmor audits the workflows in place of the workflow test, size-limit holds
-  the budgets in place of the budget tests, each engine's Playwright project lists the specs it runs
-  and leaves out tests tagged `@no-webkit` or `@no-firefox`, lychee checks the Markdown's links and
-  anchors, `tar` and `diff` check the packed kit, ESLint rules hold which modules read focus, the CI
-  jobs share one setup action, Playwright's `github` reporter marks a failed browser test, and the
-  jobs that release, pack the package or build the site to deploy set up Node without npm's cache.
+  request, no longer pin its wording, and its panels on what the tests check link the spec files. In
+  the repository's tooling, zizmor audits the workflows in place of the workflow test, size-limit
+  holds the budgets in place of the budget tests, each engine's Playwright project lists the specs
+  it runs and leaves out tests tagged `@no-webkit` or `@no-firefox`, lychee checks the Markdown's
+  links and anchors, `tar` and `diff` check the packed kit, ESLint rules hold which modules read
+  focus, the CI jobs share one setup action, Playwright's `github` reporter marks a failed browser
+  test, and the jobs that release, pack the package or build the site to deploy set up Node without
+  npm's cache.
 
 ## 0.9.5
 
