@@ -31,7 +31,12 @@ import { fileRows, isModule, isSheet, kb, packedOf, table } from './summary.mjs'
 const sheetTable = (sheets) =>
     table(
         ['File', 'Raw', 'Gzipped', 'Without comments'],
-        sheets.map((sheet) => [sheet.path, kb(sheet.size), kb(sheet.gzip), kb(sheet.stripped ?? 0)])
+        sheets.map((sheet) => [
+            sheet.path,
+            kb(sheet.size),
+            kb(sheet.gzip),
+            sheet.stripped === undefined ? '' : kb(sheet.stripped),
+        ])
     );
 
 /** @typedef {{ date: string, commit: string, machine: string, node: string }} Recorded */
@@ -121,7 +126,7 @@ export const recordedTable = ({ date, commit: at, machine, node }) =>
  */
 const packageSince = ({ since, ...packed }) =>
     since
-        ? ` Since the record of version ${since.version} on ${since.date} at \`${since.commit}\`, it packs ${kb(packed.size)} where it packed ${kb(since.size)}, and the sheets together came to ${kb(since.sheets)}.`
+        ? ` Since the record of version ${since.version} on ${since.date} at \`${since.commit}\`, it packs ${kb(packed.size)} where it packed ${kb(since.size)}${since.sheets > 0 ? `, and the sheets together came to ${kb(since.sheets)}` : ''}.`
         : '';
 
 /** What the pages download together. */
@@ -208,7 +213,7 @@ Run \`npm run bench:package\` to reproduce it. The raw results are in [package-s
 What a demo installs when it adds the kit, measured from the tarball \`npm pack\` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, and each sheet is also shown gzipped without its comments and blank lines, which is most of what a page's minifier takes out. Of the modules, the plugin in \`vite.js\` runs only in a build, the theme script from \`theme.js\` goes inline in the page's head, \`react.js\` reaches a visitor only on a page that renders React in the browser, and \`controls.js\` reaches one on a page that attaches a control.
 
 ${recordedTable(at)}
-\`${packed.name}@${packed.version}\`, ${kb(packed.size)} packed. The sheets a page loads come to ${kb(packed.sheets ?? 0)} gzipped together without their comments.${packageSince(packed)}
+\`${packed.name}@${packed.version}\`, ${kb(packed.size)} packed.${packed.sheets === undefined ? '' : ` The sheets a page loads come to ${kb(packed.sheets)} gzipped together without their comments.`}${packageSince(packed)}
 
 The sheets a page loads:
 

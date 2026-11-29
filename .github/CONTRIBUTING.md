@@ -68,6 +68,8 @@ release reaches npm". Around it, a maintainer:
   `latest`
 - moves the site's pin in `packages/site/package.json` to the promoted version, in a pull request,
   as a demo's pin moves
+- runs `npm run bench:package` for a release, and `npm run bench:pages` once the pin moves, when a
+  snapshot of the records is wanted
 
 The release workflow stages nothing for a version npm has already published, and passes, with its
 summary saying so. It stops on a version that is staged and not yet promoted, since npm's lookup does
