@@ -284,16 +284,21 @@ jobs:
             # The site draws the version of the kit it pins, so a change to the kit is not on the
             # site until it is released. The site's tests run again over this commit's kit, packed
             # and installed under the site's alias in the site's own workspace without saving it, so
-            # a kit whose version is not the pin's still replaces the release the site resolves, and
-            # a check holds what the site resolves to the kit just built. A change that breaks the
-            # site's audits or its policy fails here, before it is released, not when the pin moves.
+            # a kit whose version is not the pin's still replaces the release the site resolves.
+            # Where the version is not the pin's, npm can keep the pinned release in the site's own
+            # node_modules, so the kit the site resolves is compared with the tarball unpacked, and
+            # any file that differs fails the step. A change that breaks the site's audits or its
+            # policy fails here, before it is released, not when the pin moves.
             - name: Site tests over this commit's kit
               run: | # zizmor: ignore[adhoc-packages] the kit this step just packed
                   npm run build --workspace @jasonsdevspace/design-kit
                   npm pack --workspace @jasonsdevspace/design-kit --pack-destination "$RUNNER_TEMP"
                   kit="$(ls "$RUNNER_TEMP"/jasonsdevspace-design-kit-*.tgz)"
                   npm install --no-save --ignore-scripts --workspace packages/site "design-kit-release@file:$kit"
-                  node scripts/check-site-kit.mjs "$kit"
+                  mkdir "$RUNNER_TEMP/kit"
+                  tar -xzf "$kit" -C "$RUNNER_TEMP/kit"
+                  resolved="$(cd packages/site && node -p "path.dirname(require.resolve('design-kit-release/package.json'))")"
+                  diff -rq "$RUNNER_TEMP/kit/package/dist" "$resolved/dist"
                   rm -f playwright-results.json
                   status=0
                   npx --no-install playwright test packages/site --project chromium || status=$?
