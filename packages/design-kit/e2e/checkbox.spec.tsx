@@ -560,7 +560,13 @@ const parts = (page: Page, id: string) =>
             wordsStart: whole.left,
             wordsEnd: words.getBoundingClientRect().right,
             wordsMiddle: whole.top + whole.height / 2,
-            lines: new Set(rects.map((rect) => Math.round(rect.top / first.height))).size,
+            // A line starts at each piece of the words more than half a line below the one before.
+            lines: rects
+                .map((rect) => rect.top)
+                .sort((a, b) => a - b)
+                .filter(
+                    (top, at, tops) => at === 0 || top > (tops[at - 1] ?? top) + first.height / 2
+                ).length,
             baseline: baseline(words),
             mark: added &&
                 mark && {
@@ -649,9 +655,11 @@ test("sits the box beside the first line of words with a mark the page draws as 
         const style = getComputedStyle(element, '::after');
         return {
             width: Number.parseFloat(style.width),
+            // The choice ends with its strut, a column of no width a gap past the mark.
             end:
                 element.getBoundingClientRect().right -
-                Number.parseFloat(getComputedStyle(element).paddingRight),
+                Number.parseFloat(getComputedStyle(element).paddingRight) -
+                Number.parseFloat(getComputedStyle(element).columnGap),
         };
     });
     expect(drawn.lines).toBe(1);
@@ -688,7 +696,13 @@ const placedBare = (page: Page, id: string) =>
             firstLine: middle(first),
             label: middle(label.getBoundingClientRect()),
             height: label.getBoundingClientRect().height,
-            lines: new Set(rects.map((rect) => Math.round(rect.top / first.height))).size,
+            // A line starts at each piece of the words more than half a line below the one before.
+            lines: rects
+                .map((rect) => rect.top)
+                .sort((a, b) => a - b)
+                .filter(
+                    (top, at, tops) => at === 0 || top > (tops[at - 1] ?? top) + first.height / 2
+                ).length,
         };
     }, id);
 
@@ -743,7 +757,13 @@ const around = (page: Page, id: string) =>
             firstLine: first.top + first.height / 2,
             wordsStart: Math.min(...rects.map((rect) => rect.left)),
             wordsEnd: Math.max(...rects.map((rect) => rect.right)),
-            lines: new Set(rects.map((rect) => Math.round(rect.top / first.height))).size,
+            // A line starts at each piece of the words more than half a line below the one before.
+            lines: rects
+                .map((rect) => rect.top)
+                .sort((a, b) => a - b)
+                .filter(
+                    (top, at, tops) => at === 0 || top > (tops[at - 1] ?? top) + first.height / 2
+                ).length,
             padded: whole.left + Number.parseFloat(getComputedStyle(label).paddingLeft),
         };
     }, id);
@@ -814,4 +834,45 @@ test('keeps words written straight in the label beside the box in a browser with
     const short = await around(page, 'bare-short');
     expect(short.lines).toBe(1);
     expect(Math.abs(short.box - short.firstLine)).toBeLessThanOrEqual(0.5);
+});
+
+test('draws words written straight in the label before the control before it, with the box on their first line', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await servePage(page, {
+        title: 'House rules',
+        body: `<main class="dk-page"><h1>House rules</h1><form>
+<label class="dk-choice">Keep score <input type="checkbox" id="bare-first-short"></label>
+<label class="dk-choice">${LONG} <input type="checkbox" id="bare-first-long"></label>
+</form></main>`,
+        script: 'window.ready = true;',
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    for (const [id, many] of [
+        ['bare-first-short', false],
+        ['bare-first-long', true],
+    ] as const) {
+        const drawn = await around(page, id);
+        expect(drawn.lines > 1, id).toBe(many);
+        expect(drawn.wordsEnd, id).toBeLessThanOrEqual(drawn.boxStart);
+        expect(Math.abs(drawn.wordsStart - drawn.padded), id).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+    }
+});
+
+test('sits the box beside the first line of words written straight in the label with a hidden input after them', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await servePage(page, {
+        title: 'House rules',
+        body: `<main class="dk-page"><h1>House rules</h1><form><label class="dk-choice"><input type="checkbox" name="kept" id="hidden-after"> ${LONG}<input type="hidden" name="kept" value="0"></label></form></main>`,
+        script: 'window.ready = true;',
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const drawn = await around(page, 'hidden-after');
+    expect(drawn.lines).toBeGreaterThan(1);
+    expect(Math.abs(drawn.boxStart - drawn.padded)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
 });

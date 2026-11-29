@@ -1265,20 +1265,22 @@ family and size. Words written straight in the label after the control hold thei
 words followed by a mark, an element or the label's `::after`, take a span of their own, as the
 markup above writes them, or they are drawn under the box. In Firefox 120, which lacks `:has()`,
 words written straight in the label that wrap have the box beside their last line, so a span keeps
-them right there too. Words written before the control are drawn before it, as they are read, and a
-hidden input written before the control, as some frameworks write one, leaves it first. Words of one
-line sit in the middle of the choice with the control beside them, and words that wrap run down from
-beside the control, which stays in the middle of their first line whatever line height the words
-take. The control, the words and anything a page adds after them, such as a mark, stand on the first
-line's baseline, each a gap past the last however wide a field stretches the choice, so a mark
-taller than a line keeps the words and the box on its line. The highlight reaches past the control
-by the choice's own padding, so the control stays in line with the legend, into the room around the
-field, which a container that clips must leave. A gloss is in the muted text at the caption size,
-and a choice whose control is disabled is in the muted text with no highlight. Every control of an
-invalid set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in
-forced colors, each giving way to the ring. The theme switch's choice is the same label of a radio
-and its word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch
-section says.
+them right there too. Words written before the control, in a span or straight in the label, are
+drawn before it, as they are read, and a hidden input written beside the control, as some frameworks
+write one, moves nothing. A choice's `::before` is the kit's, where it draws a space of no width
+that holds the box on the words' first line, so a page sets no content there. Words of one line sit
+in the middle of the choice with the control beside them, and words that wrap run down from beside
+the control, which stays in the middle of their first line whatever line height the words take. The
+control, the words and anything a page adds after them, such as a mark, stand on the first line's
+baseline, each a gap past the last however wide a field stretches the choice, so a mark taller than
+a line keeps the words and the box on its line. The highlight reaches past the control by the
+choice's own padding, so the control stays in line with the legend, into the room around the field,
+which a container that clips must leave. A gloss is in the muted text at the caption size, and a
+choice whose control is disabled is in the muted text with no highlight. Every control of an invalid
+set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced
+colors, each giving way to the ring. The theme switch's choice is the same label of a radio and its
+word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch section
+says.
 
 </details>
 

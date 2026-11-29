@@ -114,7 +114,7 @@ const DRAWN = [":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true'
 const PLACED = [
     ':where(.dk-choice)::before',
     ':where(.dk-choice)::after',
-    ":where(.dk-choice:not(:has(> input:not([type='hidden']) ~ *)))::after",
+    ":where(.dk-choice:not(:has(> input:not([type='hidden']) ~ :not([type='hidden']))))::after",
 ];
 
 /**
@@ -294,7 +294,9 @@ describe('what the sheets style', () => {
             for (const { body } of on(placed)) {
                 const properties = propertiesOf(body).filter((property) => property !== 'content');
                 expect(
-                    properties.every((property) => property.startsWith('grid-')),
+                    properties.every(
+                        (property) => property.startsWith('grid-') || property === 'order'
+                    ),
                     placed
                 ).toBe(true);
                 // Only the strut draws, and only a space of no width with an empty alternative,
