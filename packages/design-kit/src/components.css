@@ -1173,7 +1173,6 @@
     :where(.dk-choice) {
         display: inline-grid;
         grid-auto-flow: column;
-        grid-template-rows: auto auto;
         justify-content: start;
         align-content: center;
         align-items: first baseline;
@@ -1198,43 +1197,41 @@
 
     /*
      * The control takes the label's type, so its line is the words' on a page without the base
-     * sheet too. Only a control written first takes the strut's cell, so words a page writes
-     * before it are drawn before it, as they are read.
+     * sheet too, and stands in the first row a line tall wherever it is written. Only a control
+     * written first, past any hidden input, takes the strut's cell, and words written first share
+     * the strut's column, so words written before the control are drawn before it, as they are
+     * read, from the choice's start.
      */
     :where(.dk-choice > input) {
+        grid-row: 1;
+        align-self: end;
         width: 1rem;
         height: 1rem;
-        margin: 0;
+        margin: calc((1lh - 1rem) / 2) 0;
         font: inherit;
     }
 
-    :where(.dk-choice > input:first-child) {
-        grid-area: 1 / 1;
-        align-self: end;
-        margin-block: calc((1lh - 1rem) / 2);
+    :where(.dk-choice > input:nth-child(1 of :not([type='hidden']))) {
+        grid-column: 1;
     }
 
-    /* Words written first share the strut's column, so no empty column comes before them. */
-    :where(.dk-choice > :not(input):first-child) {
+    :where(.dk-choice > :not(input):nth-child(1 of :not([type='hidden']))) {
         grid-area: 1 / 1 / span 2;
     }
 
     /*
-     * Words a page writes straight in the label, with no element after the control, are no item
-     * of their own to span the rows, so the choice keeps one row, where the strut and the words
-     * share the label's type and line, and the box hangs from its top. Words with a mark after
-     * them take a span of their own, and so do words of any choice in Firefox 120, which lacks
-     * :has().
+     * Words a page writes straight in the label are no item of their own to span the rows, so with
+     * no element after the control the choice keeps one row, where the strut and the words share
+     * the label's type and line, and the box hangs from its top. Words with an element or a mark
+     * of the label's own after them need a span of their own, or they are drawn under the box, and
+     * in Firefox 120, which lacks :has(), words written straight in the label that wrap have the
+     * box beside their last line.
      */
-    :where(.dk-choice:not(:has(> input ~ *))) {
-        grid-template-rows: none;
-    }
-
-    :where(.dk-choice:not(:has(> input ~ *)))::after {
+    :where(.dk-choice:not(:has(> input:not([type='hidden']) ~ *)))::after {
         grid-row: auto;
     }
 
-    :where(.dk-choice:not(:has(> input ~ *)) > input) {
+    :where(.dk-choice:not(:has(> input:not([type='hidden']) ~ *)) > input) {
         align-self: start;
         margin-block-end: 0;
     }

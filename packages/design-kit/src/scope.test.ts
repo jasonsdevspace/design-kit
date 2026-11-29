@@ -114,7 +114,7 @@ const DRAWN = [":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true'
 const PLACED = [
     ':where(.dk-choice)::before',
     ':where(.dk-choice)::after',
-    ':where(.dk-choice:not(:has(> input ~ *)))::after',
+    ":where(.dk-choice:not(:has(> input:not([type='hidden']) ~ *)))::after",
 ];
 
 /**
@@ -284,8 +284,11 @@ describe('what the sheets style', () => {
     it('places each part it names in PLACED, drawing no words, the strut alone holding a space of no width', () => {
         const css = readFileSync(new URL('components.css', folder), 'utf8');
         const rules = rulesOf(css);
+        // The rules read a quoted string as empty, so the name is read the same way.
         const on = (placed: string) =>
-            rules.filter(({ selector }) => split(selector).includes(placed));
+            rules.filter(({ selector }) =>
+                split(selector).includes(placed.replace(/"[^"]*"|'[^']*'/g, "''"))
+            );
         expect(PLACED.filter((placed) => on(placed).length === 0)).toEqual([]);
         for (const placed of PLACED) {
             for (const { body } of on(placed)) {

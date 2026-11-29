@@ -16,12 +16,12 @@ import {
     forceColors,
     hearing,
     lengthOf,
-    pixels,
     servePage,
     settle,
     sheet,
     sideways,
     style,
+    withoutHas,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -430,17 +430,20 @@ test('sits a box beside the first line of words that wrap at 320 wide, in a chec
         browserName === 'firefox'
             ? await playwright.firefox.launch(thumbOf(test.info().project.use))
             : undefined;
-    const context = thumbed
-        ? await thumbed.newContext()
-        : await browser.newContext({ hasTouch: true, isMobile: true });
     try {
-        const page = await context.newPage();
-        await openWrapping(page, 320);
-        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-        await besideFirstLine(page);
-        await lights(page, false);
+        const context = thumbed
+            ? await thumbed.newContext()
+            : await browser.newContext({ hasTouch: true, isMobile: true });
+        try {
+            const page = await context.newPage();
+            await openWrapping(page, 320);
+            expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+            await besideFirstLine(page);
+            await lights(page, false);
+        } finally {
+            await context.close();
+        }
     } finally {
-        await context.close();
         await thumbed?.close();
     }
 });
@@ -711,22 +714,104 @@ test('sits the box beside the first line of words written straight in the label,
     }
 });
 
-test('draws words a page writes before the control before it, as they are read', async ({
+/**
+ * Where the box of the choice whose control has the id sits, by its middle and its edges, against
+ * the middle of the first line of its words, wherever in the label they are written, and the lines
+ * they take, with where the words start and the label's padding starts.
+ */
+const around = (page: Page, id: string) =>
+    page.evaluate((id) => {
+        const control = document.getElementById(id);
+        const label = control?.closest('label');
+        if (!control || !label) throw new Error(`expected the choice ${id}`);
+        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        const rects: DOMRect[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent?.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 0));
+        }
+        const [first] = rects;
+        if (!first) throw new Error(`expected the words of ${id} to be drawn`);
+        const drawn = control.getBoundingClientRect();
+        const whole = label.getBoundingClientRect();
+        return {
+            box: drawn.top + drawn.height / 2,
+            boxStart: drawn.left,
+            boxEnd: drawn.right,
+            firstLine: first.top + first.height / 2,
+            wordsStart: Math.min(...rects.map((rect) => rect.left)),
+            wordsEnd: Math.max(...rects.map((rect) => rect.right)),
+            lines: new Set(rects.map((rect) => Math.round(rect.top / first.height))).size,
+            padded: whole.left + Number.parseFloat(getComputedStyle(label).paddingLeft),
+        };
+    }, id);
+
+const LONG = 'When a player reaches the score the table agreed on';
+
+test('draws words a page writes before the control before it, as they are read, with the box on their first line', async ({
     page,
 }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 320, height: 900 });
     await servePage(page, {
         title: 'House rules',
-        body: `<main class="dk-page"><h1>House rules</h1><form><label class="dk-choice"><span>Keep score</span><input type="checkbox" id="first-words"></label></form></main>`,
+        body: `<main class="dk-page"><h1>House rules</h1><form>
+<label class="dk-choice"><span>Keep score</span><input type="checkbox" id="first-short"></label>
+<label class="dk-choice"><span>${LONG}</span><input type="checkbox" id="first-long"></label>
+</form></main>`,
         script: 'window.ready = true;',
     });
     await page.waitForFunction(() => 'ready' in window);
-    const label = page.locator('label:has(#first-words)');
-    const words = await box(label.locator('> span'));
-    const control = await box(page.locator('#first-words'));
-    expect(words.x + words.width).toBeLessThanOrEqual(control.x);
-    // The words start at the choice's padding, with no column held empty before them.
-    const start =
-        (await box(label)).x + pixels((await style(label, 'padding-left'))['padding-left']);
-    expect(Math.abs(words.x - start)).toBeLessThanOrEqual(0.5);
+    for (const [id, many] of [
+        ['first-short', false],
+        ['first-long', true],
+    ] as const) {
+        const drawn = await around(page, id);
+        expect(drawn.lines > 1, id).toBe(many);
+        expect(drawn.wordsEnd, id).toBeLessThanOrEqual(drawn.boxStart);
+        // The words start at the choice's padding, with no column held empty before them.
+        expect(Math.abs(drawn.wordsStart - drawn.padded), id).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+    }
+});
+
+test('sits the box first and beside the first line of words after a hidden input the page writes before it', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await servePage(page, {
+        title: 'House rules',
+        body: `<main class="dk-page"><h1>House rules</h1><form>
+<label class="dk-choice"><input type="hidden" name="kept" value="0"><input type="checkbox" name="kept" id="kept-span"><span>${LONG}</span></label>
+<label class="dk-choice"><input type="hidden" name="bare" value="0"><input type="checkbox" name="bare" id="kept-bare"> ${LONG}</label>
+</form></main>`,
+        script: 'window.ready = true;',
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const step = await lengthOf(page, 'var(--dk-space-2)');
+    for (const id of ['kept-span', 'kept-bare']) {
+        const drawn = await around(page, id);
+        expect(drawn.lines, id).toBeGreaterThan(1);
+        expect(Math.abs(drawn.boxStart - drawn.padded), id).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(drawn.wordsStart - drawn.boxEnd - step), id).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+    }
+});
+
+test('keeps words written straight in the label beside the box in a browser without :has(), on their line when they take one', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await servePage(page, { title: 'House rules', body: BARE, script: 'window.ready = true;' });
+    await page.waitForFunction(() => 'ready' in window);
+    await withoutHas(page);
+    const step = await lengthOf(page, 'var(--dk-space-2)');
+    for (const id of ['bare-short', 'bare-long']) {
+        const drawn = await around(page, id);
+        expect(Math.abs(drawn.wordsStart - drawn.boxEnd - step), id).toBeLessThanOrEqual(0.5);
+    }
+    const short = await around(page, 'bare-short');
+    expect(short.lines).toBe(1);
+    expect(Math.abs(short.box - short.firstLine)).toBeLessThanOrEqual(0.5);
 });
