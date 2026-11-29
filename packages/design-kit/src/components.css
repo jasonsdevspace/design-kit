@@ -1161,14 +1161,15 @@
      * The highlight reaches past the control by the choice's own padding, so the control stays in
      * line with the legend. The control and its words share one row, centered in the choice's
      * height, so words of one line sit in its middle. The box sits at the top of that row, in the
-     * middle of the first line, so words that wrap run down from beside it. The words take any
-     * width to spare, as a field stretches a choice written straight in it, so the box stays a gap
-     * from them.
+     * middle of the first line, so words that wrap run down from beside it. Each child takes a
+     * column of its own, packed at the start, so the room a field gives a choice written straight
+     * in it goes after the last of them, and the box and anything a page adds after the words stay
+     * a gap from them.
      */
     :where(.dk-choice) {
         display: inline-grid;
         grid-auto-flow: column;
-        grid-template-columns: auto 1fr;
+        justify-content: start;
         align-content: center;
         align-items: start;
         gap: var(--dk-space-2);
@@ -1181,13 +1182,13 @@
 
     /*
      * The control takes the label's type, so its line is the words' line on a page without the
-     * base sheet too. An engine that does not know lh keeps the first margin.
+     * base sheet too.
      */
     :where(.dk-choice > input) {
         width: 1rem;
         height: 1rem;
         margin: 0;
-        margin: calc((1lh - 1rem) / 2) 0 0;
+        margin-block-start: calc((1lh - 1rem) / 2);
         font: inherit;
     }
 

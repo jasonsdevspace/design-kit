@@ -267,6 +267,7 @@ test('wraps a long label at 320 wide and twice the text size, under the wider te
     ).toEqual([]);
     const words = await box(page.locator('label[for="double"] > span'));
     expect(words.height).toBeGreaterThan((await box(page.locator('#double'))).height * 2);
+    await besideFirstLine(page, ['double']);
 });
 
 /**
@@ -344,8 +345,8 @@ const placed = (page: Page, id: string) =>
     }, id);
 
 /** The box of each wrapping choice, beside the first line of its words. */
-const besideFirstLine = async (page: Page) => {
-    for (const id of ['consent', 'end-score']) {
+const besideFirstLine = async (page: Page, ids = ['consent', 'end-score']) => {
+    for (const id of ids) {
         const choice = await placed(page, id);
         expect(choice.lines, id).toBeGreaterThan(1);
         expect(Math.abs(choice.box - choice.firstLine), id).toBeLessThanOrEqual(1);
@@ -363,9 +364,22 @@ test('sits a box beside the first line of words that wrap at 320 wide, in a chec
 test('sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, with a coarse pointer', async ({
     browser,
     browserName,
+    playwright,
 }) => {
-    test.skip(browserName === 'firefox', 'Firefox emulates no touch screen');
-    const context = await browser.newContext({ hasTouch: true, isMobile: true });
+    // Firefox emulates no touch screen, so a Firefox of its own takes a thumb for its pointer by
+    // the preference its own tests of the pointer query set.
+    const thumbed =
+        browserName === 'firefox'
+            ? await playwright.firefox.launch({
+                  firefoxUserPrefs: {
+                      'ui.primaryPointerCapabilities': 1,
+                      'ui.allPointerCapabilities': 1,
+                  },
+              })
+            : undefined;
+    const context = thumbed
+        ? await thumbed.newContext()
+        : await browser.newContext({ hasTouch: true, isMobile: true });
     try {
         const page = await context.newPage();
         await openWrapping(page, 320);
@@ -373,6 +387,7 @@ test('sits a box beside the first line of words that wrap at 320 wide, in a chec
         await besideFirstLine(page);
     } finally {
         await context.close();
+        await thumbed?.close();
     }
 });
 
@@ -430,7 +445,32 @@ test("sits a box beside the first line of words that wrap on a page that loads t
     await page.setContent(
         '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width">' +
             `<title>House rules</title><style>${sheet('tokens.css')}${sheet('components.css')}</style>` +
-            `</head><body><main class="dk-page"><form>${WRAPPING}</form></main></body></html>`
+            // A large type and a tall line, so a control left at the browser's own type, whose
+            // line is far shorter, misses the first line's middle by many pixels.
+            `</head><body style="font-size: 1.5rem; line-height: 2"><main class="dk-page"><form>${WRAPPING}</form></main></body></html>`
     );
     await besideFirstLine(page);
+});
+
+test('keeps what a page adds after the words beside them, in a choice wider than them', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await servePage(page, {
+        title: 'House rules',
+        body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><label class="dk-choice"><input type="radio" name="end" id="score" value="score"><span>At a score</span><span class="mark">New</span></label></fieldset></form></main>`,
+        script: 'window.ready = true;',
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const step = await lengthOf(page, 'var(--dk-space-2)');
+    const label = await box(page.locator('.dk-choice'));
+    const words = await page.locator('#score + span').evaluate((span) => {
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        const { x, width } = range.getBoundingClientRect();
+        return { x, width };
+    });
+    const added = await box(page.locator('.mark'));
+    expect(label.width - (added.x + added.width - label.x), 'room to spare').toBeGreaterThan(100);
+    expect(Math.abs(added.x - (words.x + words.width) - step)).toBeLessThanOrEqual(0.5);
 });
