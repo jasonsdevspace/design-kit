@@ -2512,15 +2512,18 @@ focus is told by its document's own word, which every document gives as false wh
 window itself has no focus, as when another app is in front, so then focus there reads as the frame
 of another origin until the window has focus again.
 
-Inside frames of another origin, a read of focus goes through at most 64 windows and at most 8
-levels down in all, and the hearing of frames does the same inside each frame of another origin the
-page holds, each level before the next and through any frames of the page's origin inside too. So an
-embed that nests many frames adds no more than that to a read of focus, to a frame's load or to
-focus coming into the frame, and one embed cannot keep the frames inside another from being heard. A
-frame of the page's origin past either limit is not heard, and focus in one reads as the frame of
-another origin where the read ran out. A press standing as focus moves there is cleared, as for any
-frame that shows no document, since an input past the limit is not heard and a view could otherwise
-hand focus back over it.
+An embed, a frame of another origin the page's own frames hold, has one budget of 64 windows and 8
+levels down, which the kit's reads of focus and its hearing of frames inside it share. A walk inside
+an embed reads each level before the next and spends a window and a level on each window it visits,
+through frames of either origin. Each frame of the page's origin it finds keeps what the walk had
+left there, and every later walk from that frame, a read of focus crossing into it, a frame loading
+in it or focus moving inside it, goes on from that rather than from a fresh budget. So an embed that
+nests many frames adds no more than that to a read of focus, a frame's load or focus coming into it,
+one embed cannot keep the frames inside another from being heard, and a frame of the page's origin
+inside an embed is read exactly when it is heard. Focus in a frame past the limits reads as the
+frame where the read stopped, and a press standing as focus moves there is cleared, as for any frame
+the kit neither hears nor reads, since an input there goes unheard and a view could otherwise hand
+focus back over it.
 
 ### A part of the page that is loading
 
