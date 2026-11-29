@@ -30,14 +30,8 @@ export default defineConfig({
     retries: process.env['CI'] ? 1 : 0,
     // A test that passes only on its retry fails the run, so a flake is named rather than hidden.
     failOnFlakyTests: Boolean(process.env['CI']),
-    // In CI, a JSON report too, which the run's summary is written from.
-    reporter: process.env['CI']
-        ? [
-              ['list'],
-              ['html', { open: 'never' }],
-              ['json', { outputFile: 'playwright-results.json' }],
-          ]
-        : 'list',
+    // In CI, an annotation on each failure too, and the report kept from a failed run.
+    reporter: process.env['CI'] ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
     use: { trace: 'retain-on-failure', baseURL: ORIGIN },
     webServer: SKIP_SITE
         ? []

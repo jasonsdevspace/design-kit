@@ -1,0 +1,30 @@
+name: Set up
+description: Node from .nvmrc and the installed dependencies, restored from the cache or installed.
+
+runs:
+    using: composite
+    steps:
+        - name: Set up Node
+          id: node
+          uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          with:
+              node-version-file: .nvmrc
+              cache: 'npm'
+
+        # The installed dependencies the install job kept from main, for this system, its
+        # architecture, Node and the lockfile, so only a miss installs here. This step reads the
+        # cache and never writes it.
+        - name: Restore installed dependencies
+          id: deps
+          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          with:
+              path: |
+                  node_modules
+                  packages/*/node_modules
+              key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
+
+        # Without their install scripts, as record 1 says.
+        - name: Install dependencies
+          if: steps.deps.outputs.cache-hit != 'true'
+          shell: bash
+          run: npm ci --ignore-scripts
