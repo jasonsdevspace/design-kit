@@ -280,7 +280,8 @@ fits the whole's budget of 21.75 KB, so it stays.
 | 0.9.5   | The module imported bare | The release whole, with too little room left    | 1,925 bytes  | 664 bytes       | 2.75 KB    |
 | 0.9.5   | `attachTable` alone      | The release whole, with too little room left    | 3,175 bytes  | 664 bytes       | 3.75 KB    |
 | 0.9.5   | `attachForm` alone       | The release whole, with too little room left    | 11,075 bytes | 664 bytes       | 11.5 KB    |
-| 0.9.6   | `attachTable` alone      | 3 bytes left, then an embed's next page past it | 3,877 bytes  | 640 bytes       | 4.5 KB     |
+| 0.9.6   | `attachTable` alone      | 3 bytes left, then an embed's next page past it | 3,884 bytes  | 638 bytes       | 4.5 KB     |
+| 0.9.6   | `attachForm` alone       | 5 bytes left, then a WebKit frame guard past it | 11,780 bytes | 638 bytes       | 12.25 KB   |
 
 In 0.9.5 the module imported bare grew from 1,433 bytes to 1,925, and `attachTable` alone with it,
 since the listeners it adds as it loads now hear submits inside open shadow roots and look for focus
