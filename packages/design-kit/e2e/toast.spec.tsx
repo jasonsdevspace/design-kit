@@ -2097,17 +2097,19 @@ test("leaves the page and the frame where they are when the control inside a fra
 /**
  * Where the bottom of the button inside the frame scaled by zoom is drawn on the page, measured by
  * the page: the frame's drawn top, past its border and padding, and the button's bottom in the
- * frame, each scaled as the frame is drawn against the 1200 pixels it is laid out at. Playwright's
- * box for the button puts it hundreds of pixels lower than Chromium draws it, so a button placed by
- * that box sits far above the toast and proves nothing.
+ * frame, each scaled by the frame's drawn height over the height it is laid out at, its border and
+ * padding included. Playwright's box for the button puts it hundreds of pixels lower than Chromium
+ * draws it, so a button placed by that box sits far above the toast and proves nothing.
  */
 const drawnBottom = (page: Page): Promise<number> =>
     page.locator('iframe').evaluate((frame) => {
         const place = frame.getBoundingClientRect();
-        const down = place.height / 1200;
+        const down = place.height / (frame as HTMLElement).offsetHeight;
+        const above =
+            (frame as HTMLElement).clientTop + parseFloat(getComputedStyle(frame).paddingTop);
         const button = (frame as HTMLIFrameElement).contentDocument?.querySelector('#low');
         if (!button) throw new Error('the frame holds no button');
-        return place.top + (5 + 12 + button.getBoundingClientRect().bottom) * down;
+        return place.top + (above + button.getBoundingClientRect().bottom) * down;
     });
 
 /**

@@ -17,8 +17,7 @@ import { frames, ORIGIN, servePage, tabKey } from './page.js';
  * page where it has one, and the piece acts. Each square states where focus should end, or what the
  * piece should do, a square that cannot be drawn is left out with its row saying why, and a square
  * that fails gives the wrong answer its cause predicts. A square whose answer is a move polls for
- * it, and one whose answer is where focus already is reads it once, some frames after the piece
- * acts.
+ * it, and every square reads its answer again some frames later, so a move that lands late fails.
  */
 
 /**
@@ -685,12 +684,11 @@ for (const [row, words, path, draws] of ROWS) {
                 await call(page, 'leave');
                 const before = await read();
                 await column.act(square);
-                if (before === want) {
-                    // The answer is that nothing moves, so it is read once after time enough for a
-                    // move that lands late.
-                    await frames(page, 10);
-                    expect(await read(), 'where focus stays').toBe(want);
-                } else await expect.poll(read, 'where focus lands').toBe(want);
+                // A move is polled for, and either way the answer is read again after time enough
+                // for a move that lands late, so a second move away from it fails too.
+                if (before !== want) await expect.poll(read, 'where focus lands').toBe(want);
+                await frames(page, 10);
+                expect(await read(), 'where focus stays').toBe(want);
             });
         }
     });

@@ -91,8 +91,8 @@ const sentFor = async (
 /**
  * The modules of the package each page of a site sends, where the pages are built together and
  * each imports the names given from the React entry, as a site with a page that keeps only a status
- * line beside screens that refuse a form and draw a stepper and a plain field builds them. A module both pages import
- * goes into a chunk both load, with every part of it the site uses.
+ * line beside screens that refuse a form and draw a stepper and a plain field builds them. A module
+ * both pages import goes into a chunk both load, with every part of it the site uses.
  */
 const modulesPerPage = async (
     pages: readonly (readonly string[])[]
