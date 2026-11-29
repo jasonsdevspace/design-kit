@@ -157,8 +157,13 @@ export const heardHosts = new WeakSet<Element>();
 /** Hears a submit inside an open shadow root, once for each root. */
 export const hearOpenRoot = (node: EventTarget | null | undefined): void => {
     const root = node as Partial<ShadowRoot> | null | undefined;
-    if ((root as Partial<Node> | null | undefined)?.nodeType !== 11) return;
-    if (!root?.host || root.mode !== 'open' || heardHosts.has(root.host)) return;
+    if (
+        (root as Partial<Node> | null | undefined)?.nodeType !== 11 ||
+        !root?.host ||
+        root.mode !== 'open' ||
+        heardHosts.has(root.host)
+    )
+        return;
     heardHosts.add(root.host);
     (root as ShadowRoot).addEventListener('submit', heardInRoot, true);
 };
@@ -234,16 +239,16 @@ const beneath = (
     active: Element | null,
     closed?: ReadonlyMap<Element, ShadowRoot>
 ): Element | null | undefined => {
-    const root = active?.shadowRoot ?? (active ? closed?.get(active) : undefined);
+    const root = active?.shadowRoot ?? closed?.get(active as Element);
     if (root?.activeElement) return root.activeElement;
     const win = (active as Partial<HTMLIFrameElement> | null)?.contentWindow;
-    if (!active || !win) return undefined;
+    if (!win) return undefined;
     const doc = docIn(win);
-    if (doc) return reads(active, doc) ? doc.activeElement : undefined;
+    if (doc) return reads(active as Element, doc) ? doc.activeElement : undefined;
     // The frame of another origin is kept by its window, so a view lifting an element out of it
     // finds the frame without a search, inside a closed shadow root too.
-    crossed.set(win, active);
-    return (focusedIn(win) ?? walkAgain(win, active))?.activeElement;
+    crossed.set(win, active as Element);
+    return (focusedIn(win) ?? walkAgain(win, active as Element))?.activeElement;
 };
 
 /**
