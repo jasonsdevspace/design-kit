@@ -95,6 +95,29 @@ jobs:
             - name: Prose check
               run: npm run prose
 
+            # The tag of the package's own version, its dots escaped for the link check's pattern.
+            - name: Read the release tag
+              id: release
+              run: |
+                  version=$(node -p 'require("./packages/design-kit/package.json").version')
+                  echo "tag=design-kit-v${version//./\\.}" >> "$GITHUB_OUTPUT"
+
+            # Every relative link and heading anchor in the Markdown, offline. A link to this
+            # repository's files or folders on GitHub at main or at the package's own tag is read
+            # from the checkout, without the line a link to a line names, and one pinned to an
+            # older tag is passed over, since that release's files are the ones it reaches. The
+            # report goes outside the checkout, so the checks after it read none of it.
+            - name: Link check
+              uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+              with:
+                  lycheeVersion: v0.24.2
+                  args: >-
+                      --offline --include-fragments --hidden --extensions md --no-progress
+                      --root-dir ${{ github.workspace }}
+                      --remap 'https://github\.com/jasonsdevspace/design-kit/(?:blob|tree)/(?:main|${{ steps.release.outputs.tag }})/([^?#]*)(?:\?[^#]*)?(?:#L[0-9][^#]*)? file://${{ github.workspace }}/$1'
+                      .
+                  output: ${{ runner.temp }}/lychee/out.md
+
             - name: Node version check
               run: npm run node-check
 
