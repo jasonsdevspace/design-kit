@@ -299,24 +299,27 @@ Inside an embed, a frame of another origin that the page or a frame of the page'
 every embed holds, each window of another origin costs a caught error to visit, so the walk there is
 bounded. The kit hears an embed by one walk from its top, level by level through frames of either
 origin, that visits at most 64 windows and goes at most 8 levels down, set as named constants in the
-shared module, and lists each document of the page's origin it meets, by the embed. A read of focus
-goes into an embed only through that list, taking the last listed document that has focus, the
-deepest of the one chain that does, so it visits one window, asks at most 64 documents, and reads a
-frame inside an embed exactly when the kit hears it. A frame loading or a next page inside an embed,
-found by the embed that listed the frame's document or its parent's, or by climbing to the highest
-window of another origin above it, walks the whole embed again from its top, and so does a read that
-finds no listed document with focus, as after a frame made since the last walk takes it, which costs
-up to 64 windows for each such event and keeps every walk within the limits. A frame inside a shadow
-root of a listed document, which no walk of windows reaches, is listed as focus is followed into it.
-A frame of the page's origin past either limit is neither read nor heard, so focus there reads as
-the frame above it and a press standing as focus moves there is cleared, as is one standing as focus
-moves into a frame the kit had not heard yet, told from what was heard before following focus hears
-it. A budget each document of the page's origin inside an embed carried, the walk left where it was
-found, from which every later walk there went on, was built and turned down: the read and the
-hearing agreed only through a three way check whose branches missed a frame's next page and a
-document written anew, and a frame heard only as focus was followed into it counted as heard before
-the click that moved focus, while one list per embed, walked again whole on each change, holds the
-same limits with nothing carried between walks.
+shared module, and lists each document of the page's origin it meets, by the embed. A frame inside a
+shadow root of a listed document, which no walk of windows reaches, is kept among that document's
+frames once focus is followed into it, and every later walk takes it and the frames inside it in,
+within the same limits. Only the latest walk's list counts, so a document a later walk no longer
+reaches is neither read nor heard. A read of focus goes into an embed only through that list, taking
+the last listed document that has focus, the deepest of the one chain that does, so it reads a frame
+inside an embed exactly when the kit hears it. It visits the embed's own window and asks at most 64
+documents, and where none has focus, as after a frame made since the last walk takes it, it walks
+the embed again, up to 65 windows, bounded where reading once walked the embed's whole tree. A frame
+loading or a next page inside an embed, found by the embed that listed the frame's document or its
+parent's, or by climbing to the highest window of another origin above it, walks the whole embed
+again at the same cost, which keeps every walk within the limits. A frame of the page's origin past
+either limit is neither read nor heard, so focus there reads as the frame above it and a press
+standing as focus moves there is cleared, as is one standing as focus moves into a frame the kit had
+not heard yet, told from what was heard before following focus hears it. A budget each document of
+the page's origin inside an embed carried, the walk left where it was found, from which every later
+walk there went on, was built and turned down: the read and the hearing agreed only through a three
+way check whose branches missed a frame's next page and a document written anew, and a frame heard
+only as focus was followed into it counted as heard before the click that moved focus, while one
+list per embed, walked again whole on each change, holds the same limits with nothing carried
+between walks.
 
 A press is meant to stand only while the page can hear what follows it. Where a heard window loses
 focus while the page keeps it, and the read ends on a frame that shows no document, one of another

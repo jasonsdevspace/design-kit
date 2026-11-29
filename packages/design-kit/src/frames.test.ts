@@ -312,11 +312,15 @@ describe('the frames heard through a frame of another origin', () => {
         expect(heardDocs.has(written.document)).toBe(true);
     });
 
-    it('hears a frame inside a shadow root of a listed document as focus enters it', async () => {
+    /**
+     * Loads a page holding an embed with a listed frame of the page's origin, whose focus is in a
+     * frame inside one of its shadow roots, showing the window given, which no walk of windows
+     * reaches, and moves focus there from the page.
+     */
+    const shadowPage = async (shadowed: Window) => {
         const holder = own();
         const embed = foreign([holder]);
-        const { state, win, doc, listeners } = await load([embed]);
-        const shadowed = own();
+        const page = await load([embed]);
         const host = { ownerDocument: holder.document };
         const frame = {
             contentWindow: shadowed,
@@ -326,11 +330,56 @@ describe('the frames heard through a frame of another origin', () => {
         Object.assign(shadowed, { parent: holder, frameElement: frame });
         Object.assign(host, { shadowRoot: { activeElement: frame } });
         docOf(holder).activeElement = host;
+        page.doc.activeElement = { contentWindow: embed, ownerDocument: page.doc };
+        const blur = async () => {
+            page.listeners.get('blur')?.({ currentTarget: page.win });
+            await new Promise((resolve) => setTimeout(resolve));
+        };
+        await blur();
+        return { ...page, blur };
+    };
+
+    it('hears a frame inside a shadow root of a listed document as focus enters it', async () => {
+        const shadowed = own();
+        const { state } = await shadowPage(shadowed);
+        expect(heardDocs.has(shadowed.document)).toBe(true);
+        expect(state.deepActive()).toBe(docOf(shadowed).activeElement);
+    });
+
+    it('hears and reads the frames inside a frame in a shadow root, through later walks', async () => {
+        const inner = own();
+        const shadowed = own([inner]);
+        const { state, blur } = await shadowPage(shadowed);
+        expect(heardDocs.has(inner.document)).toBe(true);
+        expect(state.deepActive()).toBe(docOf(inner).activeElement);
+        // The embed walked again, as focus moving into it again walks it.
+        await blur();
+        expect(state.deepActive()).toBe(docOf(inner).activeElement);
+    });
+
+    it('stops reading and hearing a frame a later walk no longer reaches', async () => {
+        const later = own();
+        const holder = own([later]);
+        const embed = foreign([holder]);
+        const { state, win, doc, listeners } = await load([embed]);
+        // Windows of another origin come before the holder, so the next walk's limit ends beside it.
+        const leaves = nested(63, 1);
+        Object.assign(embed, { ...leaves, 63: holder, length: 64 });
+        adopt(embed, leaves);
+        state.press.at = 1;
         doc.activeElement = { contentWindow: embed, ownerDocument: doc };
         listeners.get('blur')?.({ currentTarget: win });
         await new Promise((resolve) => setTimeout(resolve));
-        expect(heardDocs.has(shadowed.document)).toBe(true);
-        expect(state.deepActive()).toBe(docOf(shadowed).activeElement);
+        expect(state.deepActive()).toBe(docOf(holder).activeElement);
+        expect(state.press.at).toBeNull();
+        // A press inside the frame past the limit is not heard.
+        const control = { nodeType: 1, closest: () => control, getAttribute: () => null };
+        docOf(later).listeners.get('click')?.({
+            type: 'click',
+            currentTarget: later.document,
+            composedPath: () => [control],
+        });
+        expect(state.press.at).toBeNull();
     });
 
     it('still hears a frame of the page origin inside it', async () => {
