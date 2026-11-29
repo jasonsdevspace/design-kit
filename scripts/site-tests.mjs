@@ -45,7 +45,6 @@ export const SITE_INPUTS = [
     'packages/design-kit/examples/',
     'packages/design-kit/e2e/hear.ts',
     'packages/design-kit/e2e/tabs.ts',
-    'scripts/reach.ts',
     'scripts/summary.mjs',
     'scripts/record.mjs',
     'scripts/parts.mjs',

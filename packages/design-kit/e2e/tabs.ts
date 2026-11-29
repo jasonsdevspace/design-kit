@@ -54,14 +54,15 @@ declare global {
  * a frame of the page's origin passes its Tabs to the page, so the count of presses holds, but
  * where focus lands inside a frame, and any trap there, goes unread.
  *
- * The walk begins where focus is, on a stop the page focused as it loaded or at the start of the
- * document. It wraps when focus comes back to the first stop it reached, or, where it began at the
- * start of the document, when focus leaves the document for the browser's own controls. Before
- * then each Tab must move focus, and the elements reached are held to the ones the page counts as
- * stops: every element with a tab index of zero or more that is enabled, drawn and visible, a link
- * or an area only with an address, an area drawn by the picture its map belongs to, a scrolling
- * box with nothing focusable inside, a radio counted once for its group, where only the checked
- * one or else the first is a stop, and none inside an inert container or outside an open modal.
+ * The walk begins where focus is, on an element the page focused as it loaded or at the start of
+ * the document. It wraps when focus comes back to the first stop it reached, where it began on
+ * focus the page set when it has reached every stop, and where it began at the start of the
+ * document when focus leaves the document for the browser's own controls. Before then each Tab must
+ * move focus, and the elements reached are held to the ones the page counts as stops: every element
+ * with a tab index of zero or more that is enabled, drawn and visible, a link or an area only with
+ * an address, an area drawn by the picture its map belongs to, a scrolling box with nothing
+ * focusable inside, a radio counted once for its group, where only the checked one or else the
+ * first is a stop, and none inside an inert container or outside the topmost open modal.
  */
 export const recordTabs = (): void => {
     if (window !== window.top) {
@@ -151,10 +152,17 @@ export const recordTabs = (): void => {
         return picture?.checkVisibility({ visibilityProperty: true }) ?? false;
     };
     // A link or an area with no address reports a tab index of zero but takes no focus without one.
+    // A link in a drawing may give its address in the XLink namespace, which no selector matches.
+    const addressed = (element: Element): boolean =>
+        !element.matches(':is(a, area)') ||
+        element.hasAttribute('href') ||
+        element.hasAttribute('tabindex') ||
+        (element instanceof SVGAElement &&
+            element.hasAttributeNS('http://www.w3.org/1999/xlink', 'href'));
     const focusable = (element: Element): boolean =>
         (element instanceof HTMLElement || element instanceof SVGElement) &&
         element.tabIndex >= 0 &&
-        !element.matches(':is(a, area):not([href], [tabindex])');
+        addressed(element);
     // A box that scrolls with nothing focusable inside takes focus itself, so its words can be
     // scrolled by the keyboard, unless a tab index set on it says otherwise.
     const scroller = (element: Element): boolean => {
@@ -175,13 +183,20 @@ export const recordTabs = (): void => {
             )
         );
     };
-    const isStop = (element: Element, modals: readonly Element[]): boolean =>
+    const isStop = (element: Element, modal: Element | undefined): boolean =>
         (focusable(element) || scroller(element)) &&
         !element.matches(':disabled') &&
         drawn(element) &&
         !inert(element) &&
-        (modals.length === 0 ||
-            outward(element).some((at) => modals.some((modal) => modal.contains(at))));
+        (modal === undefined || outward(element).some((at) => modal.contains(at)));
+    // Only the topmost open modal is free, and it is drawn over the rest, so the point in its
+    // middle finds it, where the middle of one beneath finds the backdrop of the one over it.
+    const topmost = (modals: readonly Element[]): Element | undefined =>
+        modals.find((modal) => {
+            const box = modal.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            return hit !== null && outward(hit).some((at) => modal.contains(at));
+        }) ?? modals.at(-1);
     // Tab stops once in a group of radios, on the checked one or, where none is checked, the first.
     const oncePerGroup = (stops: Element[]): Element[] => {
         const groups = new Map<Node, Map<string, HTMLInputElement[]>>();
@@ -243,6 +258,9 @@ export const recordTabs = (): void => {
                 if (first === undefined) first = target;
                 else if (target === first) wrapped = true;
                 if (!wrapped) reached.add(target);
+                // A walk that began on focus the page set ends once it has reached every stop,
+                // since where it began may be no stop it comes back to.
+                if (seeded && tabbable.every((stop) => reached.has(stop))) wrapped = true;
             }
             if (inert(target))
                 inside.push(
@@ -255,14 +273,17 @@ export const recordTabs = (): void => {
         tab,
         count: () => {
             const elements = everyElement(document);
-            const modals = elements.filter((element) => element.matches(':modal'));
-            tabbable = oncePerGroup(elements.filter((element) => isStop(element, modals)));
-            // A walk that begins on a stop the page focused counts that stop as its first.
+            const modal = topmost(elements.filter((element) => element.matches(':modal')));
+            tabbable = oncePerGroup(elements.filter((element) => isStop(element, modal)));
+            // A walk begins where the page put focus, and counts that element as its first where it
+            // is a stop.
             const start = focused();
-            if (start !== null && tabbable.includes(start)) {
-                first = start;
+            if (start !== null && start !== document.body) {
                 seeded = true;
-                reached.add(start);
+                if (tabbable.includes(start)) {
+                    first = start;
+                    reached.add(start);
+                }
             }
             return tabbable.length;
         },

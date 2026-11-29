@@ -99,6 +99,62 @@ test('begins the walk on a stop the page focused as it loaded', async ({ page })
     });
 });
 
+test('begins the walk on an element the page focused as it loaded that is not a stop', async ({
+    page,
+}) => {
+    await open(
+        page,
+        '<button>One</button><h1 tabindex="-1">Title</h1><button>Two</button><button>Three</button>' +
+            "<script>document.querySelector('h1').focus();</script>"
+    );
+    expect(await walkByTab(page)).toEqual({
+        tabs: 4,
+        wrapped: true,
+        stalls: [],
+        reached: 3,
+        tabbable: 3,
+        missed: [],
+        extra: [],
+        inside: [],
+    });
+});
+
+test('counts a link in a drawing that has its address in the XLink namespace', async ({ page }) => {
+    await open(
+        page,
+        '<button>One</button><svg width="80" height="20" xmlns:xlink="http://www.w3.org/1999/xlink">' +
+            '<a xlink:href="#one"><text x="0" y="15">Linked</text></a>' +
+            '<a><text x="40" y="15">Bare</text></a></svg>'
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        wrapped: true,
+        stalls: [],
+        reached: 2,
+        tabbable: 2,
+        missed: [],
+        extra: [],
+    });
+});
+
+test('counts only the stops inside the topmost of two open modals', async ({ page }) => {
+    await open(
+        page,
+        '<button>Out</button><dialog id="under"><button>Under</button></dialog>' +
+            '<dialog id="over"><button>Over</button><button>Also</button></dialog>' +
+            "<script>document.querySelector('#under').showModal();" +
+            " document.querySelector('#over').showModal();</script>"
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        tabs: 3,
+        wrapped: true,
+        stalls: [],
+        reached: 2,
+        tabbable: 2,
+        missed: [],
+        extra: [],
+    });
+});
+
 test('names each stop inside an inert container, the one focused as the page loads too', async ({
     page,
 }) => {

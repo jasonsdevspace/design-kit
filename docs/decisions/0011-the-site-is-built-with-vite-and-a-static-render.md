@@ -98,12 +98,9 @@ The paths are in `packages/site`.
   the copy beside it draws, every space of a sentence kept where its markup is as written, React for
   each state a component draws and none where none does, the code opening with no script, and no
   page widened with every block of code open, at any width or at twice the text size.
-- `e2e/keyboard.spec.ts` walks every page by Tab, with the recorder in the kit's
+- `e2e/keyboard.spec.ts` walks every page by Tab in either theme, with the recorder in the kit's
   `e2e/tabs.ts`, and finds focus moving on each press, reaching every stop the page holds outside
   the inert copies, and never landing inside one, as the page loads or after a Tab.
-- `src/published.test.ts` walks the site's imports with `scripts/reach.ts` at the root, and finds
-  the site reaching nothing of the kit's workspace but its examples, its test helpers and the types
-  of its source, and every path the walk meets one it can follow.
 - `e2e/site.spec.ts` also finds each state's two copies filling the column on a wide screen, both
   named, a picture named as a picture, the live copy a group named by its state's name, a copy
   button one width whatever it says, and each disclosure, theme choice and site link with a pointer
@@ -115,7 +112,8 @@ The paths are in `packages/site`.
   every job in CI runs as the release when the release calls it.
 - `src/published.test.ts` finds the kit pinned to one exact version of the npm package, installed
   from the registry, and no file the site is built, tested or audited from reaching the kit by any
-  other name or path.
+  other name or path. The kit's examples and test helpers the site may import take nothing that
+  runs from the kit, and the helpers take only types from outside it and load or read nothing.
 - `bench/lighthouse.ts` audits every page in the site's routes, held to the gates ShelfLens is held
   to: accessibility at a hundred, and on a first visit, performance at ninety or more, the largest
   paint within two and a half seconds and a layout shift of no more than a tenth. It holds each
