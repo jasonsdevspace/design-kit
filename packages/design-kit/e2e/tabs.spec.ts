@@ -35,7 +35,7 @@ test('walks a page with nothing inert and no trap through every stop and back ou
         missed: [],
         extra: [],
         inside: [],
-        frames: [],
+        unread: [],
         pressed: 3,
     });
 });
@@ -168,7 +168,7 @@ test('begins the walk on a stop the page focused as it loaded', async ({ page })
         missed: [],
         extra: [],
         inside: [],
-        frames: [],
+        unread: [],
         pressed: 4,
     });
 });
@@ -190,7 +190,7 @@ test('begins the walk on an element the page focused as it loaded that is not a 
         missed: [],
         extra: [],
         inside: [],
-        frames: [],
+        unread: [],
         pressed: 5,
     });
 });
@@ -292,7 +292,7 @@ test('walks a page with no stops and reports nothing', async ({ page }) => {
         missed: [],
         extra: [],
         inside: [],
-        frames: [],
+        unread: [],
         pressed: 1,
     });
 });
@@ -411,8 +411,193 @@ test('names each Tab a page keeps from moving focus after a stop in a frame', as
         tabs: 5,
         wrapped: false,
         stalls: [4, 5],
-        frames: ['iframe "Inner"'],
+        unread: [],
     });
+});
+
+test('walks the stops inside a frame of the page origin in its place and back out', async ({
+    page,
+}) => {
+    await open(
+        page,
+        '<button>One</button><iframe title="Inner" srcdoc="<button>In</button><button>Also</button>">' +
+            '</iframe><button>Two</button>'
+    );
+    await expect(page.frameLocator('iframe').getByRole('button', { name: 'Also' })).toBeAttached();
+    expect(await walkByTab(page)).toEqual({
+        tabs: 5,
+        wrapped: true,
+        stalls: [],
+        reached: 4,
+        tabbable: 4,
+        missed: [],
+        extra: [],
+        inside: [],
+        unread: [],
+        pressed: 5,
+    });
+});
+
+test('walks a page whose only stops are inside a frame of its origin, inside one inside it too', async ({
+    page,
+}) => {
+    await open(
+        page,
+        `<iframe title="Outer" srcdoc="<button>In</button><iframe title='Nested' srcdoc='<button>Deep</button>'>` +
+            '</iframe><button>Also</button>"></iframe>'
+    );
+    await expect(
+        page.frameLocator('iframe').frameLocator('iframe').getByRole('button')
+    ).toBeAttached();
+    expect(await walkByTab(page)).toEqual({
+        tabs: 4,
+        wrapped: true,
+        stalls: [],
+        reached: 3,
+        tabbable: 3,
+        missed: [],
+        extra: [],
+        inside: [],
+        unread: [],
+        pressed: 4,
+    });
+});
+
+test('counts a frame of the page origin with no stop as one stop, as Chromium does', async ({
+    page,
+}) => {
+    // Chromium descends into a frame for its first stop and, finding none, focuses the frame
+    // itself, where the HTML standard would pass over it. A frame taken out of the order is passed
+    // over, stops and all.
+    await open(
+        page,
+        '<button>One</button><iframe title="Empty" srcdoc="<p>Words</p>"></iframe>' +
+            '<iframe title="Inner" srcdoc="<button>In</button><button>Also</button>"></iframe>' +
+            '<iframe title="Skipped" tabindex="-1" srcdoc="<button>Out</button>"></iframe>' +
+            '<button>Two</button>'
+    );
+    for (const name of ['Inner', 'Skipped'])
+        await expect(
+            page.frameLocator(`iframe[title="${name}"]`).getByRole('button').first()
+        ).toBeAttached();
+    expect(await walkByTab(page)).toEqual({
+        tabs: 6,
+        wrapped: true,
+        stalls: [],
+        reached: 5,
+        tabbable: 5,
+        missed: [],
+        extra: [],
+        inside: [],
+        unread: [],
+        pressed: 6,
+    });
+});
+
+test('counts only the stops inside an open modal in a frame of the page origin', async ({
+    page,
+}) => {
+    await open(
+        page,
+        '<button>One</button><iframe title="Inner" srcdoc="<button>Beside</button>' +
+            '<dialog><button>In</button></dialog>' +
+            "<script>document.querySelector('dialog').showModal();</script>\"></iframe>" +
+            '<button>Two</button>'
+    );
+    await expect(page.frameLocator('iframe').getByRole('button', { name: 'In' })).toBeFocused();
+    expect(await walkByTab(page)).toMatchObject({
+        tabs: 4,
+        wrapped: true,
+        stalls: [],
+        reached: 3,
+        tabbable: 3,
+        missed: [],
+        extra: [],
+    });
+});
+
+test('names a stop inside an inert container in a frame of the page origin', async ({ page }) => {
+    await open(
+        page,
+        '<button>Before</button><iframe title="Inner" srcdoc="<div inert><dialog>' +
+            '<button>Inside</button></dialog></div>' +
+            "<script>document.querySelector('dialog').showModal();</script>\"></iframe>"
+    );
+    await expect(page.frameLocator('iframe').getByRole('button')).toBeFocused();
+    // The modal holds focus inside the frame alone, so Tab goes on to the page's stop, out of the
+    // document and back into the frame.
+    const walk = await walkByTab(page, 3);
+    expect(walk.inside).toEqual([
+        'before the first Tab: button "Inside"',
+        'tab stop 3: button "Inside"',
+    ]);
+});
+
+test('names a stop inside a frame of the page origin that sits in an inert container', async ({
+    page,
+}) => {
+    // Chromium lets a modal inside the frame take focus, though the frame takes none by Tab.
+    await open(
+        page,
+        '<button>One</button><div inert><iframe title="Inner" srcdoc="<dialog>' +
+            '<button>Held</button></dialog>' +
+            "<script>document.querySelector('dialog').showModal();</script>\"></iframe></div>"
+    );
+    await expect(page.frameLocator('iframe').getByRole('button')).toBeFocused();
+    const walk = await walkByTab(page);
+    expect(walk.inside).toEqual(['before the first Tab: button "Held"']);
+});
+
+test('names each Tab trapped inside a frame of the page origin', async ({ page }) => {
+    await open(
+        page,
+        '<button>One</button><iframe title="Inner" srcdoc="<button>In</button><button>Also</button>' +
+            "<script>addEventListener('keydown', (event) => {" +
+            " if (event.key === 'Tab') event.preventDefault(); });</script>\"></iframe>" +
+            '<button>Two</button>'
+    );
+    await expect(page.frameLocator('iframe').getByRole('button', { name: 'Also' })).toBeAttached();
+    expect(await walkByTab(page)).toMatchObject({
+        tabs: 5,
+        wrapped: false,
+        stalls: [3, 4, 5],
+        missed: ['button "Also"', 'button "Two"'],
+    });
+});
+
+test('names each Tab trapped inside a frame of the page origin with no stop', async ({ page }) => {
+    await open(
+        page,
+        '<button>One</button><iframe title="Empty" srcdoc="<p>Words</p>' +
+            "<script>addEventListener('keydown', (event) => {" +
+            " if (event.key === 'Tab') event.preventDefault(); });</script>\"></iframe>" +
+            '<button>Two</button>'
+    );
+    await expect(page.frameLocator('iframe').getByText('Words')).toBeAttached();
+    expect(await walkByTab(page)).toMatchObject({
+        tabs: 4,
+        wrapped: false,
+        stalls: [3, 4],
+        missed: ['button "Two"'],
+    });
+});
+
+test('names each frame of another origin, which the walk counts as one stop unread', async ({
+    page,
+}) => {
+    await page.route('https://other.test/inner', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><html lang="en"><title>Other</title><body><button>In</button></body></html>',
+        })
+    );
+    await open(
+        page,
+        '<button>One</button><iframe title="Other" src="https://other.test/inner"></iframe>'
+    );
+    await expect(page.frameLocator('iframe').getByRole('button')).toBeAttached();
+    const walk = await walkByTab(page);
+    expect(walk).toMatchObject({ tabbable: 2, unread: ['iframe "Other"'] });
 });
 
 test('names a stop by the words it is labeled by, its label, its text, its title or its field', async ({
