@@ -215,8 +215,8 @@ export const deepActive = (closed?: ReadonlyMap<Element, ShadowRoot>): Element |
 /**
  * What has focus one level beneath an element that holds it: inside its shadow root, an open one or
  * a closed one around the reader's node, or inside the frame it shows, and where that frame is of
- * another origin, inside a frame of the page's origin it holds that has focus, by the rule of the
- * limits below.
+ * another origin, inside the frame of the page's origin listed in it that has focus, by the rule of
+ * the limits below.
  */
 const beneath = (
     active: Element | null,
@@ -231,8 +231,14 @@ const beneath = (
     // The frame of another origin is kept by its window, so a view lifting an element out of it
     // finds the frame without a search, inside a closed shadow root too.
     crossed.set(win, active);
-    const walk = walkBelow(active.ownerDocument);
-    return walk && walkOwn(win, walk, (own) => carried.has(own) && own.hasFocus())?.activeElement;
+    let found = focusedIn(win);
+    // An embed whose list holds no focus may hold a frame made since its last walk.
+    if (!found && !listed.has(active.ownerDocument)) {
+        rewalks.count += 1;
+        hearEmbed(win);
+        found = focusedIn(win);
+    }
+    return found?.activeElement;
 };
 
 /**
@@ -242,83 +248,73 @@ const beneath = (
 export const crossed = new WeakMap<Window, Element>();
 
 /**
- * How far the kit goes inside an embed, a frame of another origin that the page's own frames hold.
- * Each read of focus and each hearing of frames walks an embed's windows again, catching an error
- * for each one of another origin, so without a limit an embed that nests many frames would make
- * each press, close and load pay for all of them. The rule: an embed has one budget of 64 windows
- * and 8 levels down. A walk inside it reads each level before the next and spends a window and a
- * level on each window it visits. Each document of the page's origin a walk finds inside an embed
- * carries what that walk had left there, the most any walk had, and every later walk that starts
- * from that document, a read crossing into it, the hearing of a frame loading in it or of the
- * frames around focus in it, goes on from what it carries rather than from a fresh budget, so no
- * event takes a walk past the embed's limits. The hearing finds those documents, and a read goes
- * only into one that carries a walk, so a frame inside an embed is read exactly when it is heard.
- * A read goes no further inside a document of the page's origin that has no focus, since nothing
- * under it can hold focus, while the hearing goes on inside it.
+ * How far the kit goes inside an embed, a frame of another origin that a document of the page's
+ * origin outside every embed holds. Each window of another origin costs a caught error to visit, so
+ * without a limit an embed that nests many frames would make each press, close and load pay for all
+ * of them. The rule: the kit hears an embed by one walk from its top, level by level through frames
+ * of either origin, that visits at most 64 windows and goes at most 8 levels down, and lists each
+ * document of the page's origin it meets. A read of focus goes into an embed only through that
+ * list, taking the last document on it that has focus, the deepest of the one chain that does, so
+ * it visits one window and asks at most 64 documents, and it reads a frame inside an embed exactly
+ * when the kit hears it. A load or a next page inside an embed, and a read that finds no document
+ * on the list with focus, as after a frame made since the last walk takes it, walk the whole embed
+ * again from its top, at a cost of up to 64 windows each, so no event takes a walk past the limits.
+ * A frame past either limit is neither read nor heard. Focus there reads as the frame above it, and
+ * a press standing as focus moves there is cleared, since an input there goes unheard.
  */
 const WALK_WINDOWS = 64;
 const WALK_DEPTH = 8;
 
-/** What a walk has left: the windows it may still visit and the levels it may still go down. */
-type Walk = { left: number; depth: number };
+/** The documents of the page's origin each embed's last walk listed, by the embed's window. */
+const inside = new WeakMap<Window, Document[]>();
 
-/** What each document of the page's origin found inside an embed carries, by the rule above. */
-const carried = new WeakMap<Document, Walk>();
+/** The embed that listed each document of the page's origin inside one, by the document. */
+const listed = new WeakMap<Document, Window>();
 
-/** Has a document carry the walk given, unless it carries more already. */
-const carry = (doc: Document, walk: Walk | undefined): void => {
-    if (walk && (carried.get(doc)?.left ?? -1) < walk.left) carried.set(doc, { ...walk });
-};
+/** How many times a read has walked an embed again, so following focus knows it did. */
+const rewalks = { count: 0 };
 
-/**
- * The walk for the windows under a frame in the document given: a fresh one for an embed, a frame
- * of another origin in a document outside every embed, and inside an embed what the document
- * carries less the frame's own window and level, or null past the limits.
- */
-const walkBelow = (doc: Document | null): Walk | null => {
-    const above = doc ? carried.get(doc) : undefined;
-    if (!above) return { left: WALK_WINDOWS, depth: WALK_DEPTH };
-    return above.left > 0 && above.depth > 0
-        ? { left: above.left - 1, depth: above.depth - 1 }
-        : null;
+/** The last document an embed lists that has focus. */
+const focusedIn = (embed: Window): Document | undefined => {
+    let found: Document | undefined;
+    for (const doc of inside.get(embed) ?? []) if (doc.hasFocus()) found = doc;
+    return found;
 };
 
 /**
  * Whether the kit reads and hears the document of the page's origin a frame shows: any outside
- * every embed, and inside one only a document that carries a walk.
+ * every embed, and inside one only a document a walk listed.
  */
 const reads = (frame: Element, doc: Document | null): boolean =>
-    !!doc && (carried.has(doc) || !carried.has(frame.ownerDocument));
+    !!doc && (listed.has(doc) || !listed.has(frame.ownerDocument));
 
-/**
- * Walks the windows under a window inside an embed, level by level, through frames of either
- * origin, spending the walk given, and hands each document of the page's origin it meets to the
- * check given with what the walk has left there. A check that accepts the document ends the walk
- * with it, one that turns it down keeps the walk out of it, and one that gives nothing walks on
- * inside it. The page reaches those windows though it cannot read a document of another origin.
- */
-const walkOwn = (
-    win: Window,
-    walk: Walk,
-    accepts: (doc: Document, walk: Walk) => boolean | void
-): Document | null => {
-    let level = [win];
-    for (let depth = walk.depth; depth > 0 && level.length > 0; depth -= 1) {
+/** Walks an embed from its top by the rule above, hearing and listing what it finds. */
+const hearEmbed = (embed: Window) => {
+    const found: Document[] = [];
+    inside.set(embed, found);
+    let left = WALK_WINDOWS;
+    let level = [embed];
+    for (let depth = WALK_DEPTH; depth > 0; depth -= 1) {
         const below: Window[] = [];
         for (const at of level)
             for (let index = 0; index < at.length; index += 1) {
                 const child = at[index];
                 if (!child) continue;
-                if (walk.left === 0) return null;
-                walk.left -= 1;
+                if (left === 0) return;
+                left -= 1;
                 const doc = docIn(child);
-                const accepted = doc ? accepts(doc, { left: walk.left, depth: depth - 1 }) : null;
-                if (accepted) return doc;
-                if (accepted !== false && child.length > 0) below.push(child);
+                if (doc) list(doc, embed);
+                below.push(child);
             }
         level = below;
     }
-    return null;
+};
+
+/** Hears a document of the page's origin inside an embed and lists it there. */
+const list = (doc: Document, embed: Window) => {
+    hear(doc);
+    listed.set(doc, embed);
+    inside.get(embed)?.push(doc);
 };
 
 /**
@@ -341,35 +337,43 @@ const hear = (doc: Document) => {
 };
 /**
  * Hears a window's document where it is of the page's own origin, and each window under it, so the
- * page and every frame of its own origin in its window tree are heard as they are found, at any
- * depth, an object and a frame element as an iframe is, and inside an embed by the rule of the
- * limits, going on from what a document there carries. Nothing is heard inside a frame of another
- * origin, which shows no document, nor from a window other than the page's whose parent cannot be
- * read and whose document carries nothing, since how far a walk went there is not known.
+ * page and every frame of its own origin in its window tree outside every embed are heard as they
+ * are found, at any depth, an object and a frame element as an iframe is, while an embed it meets
+ * is walked by the rule of the limits. A window inside an embed walks that whole embed again, found
+ * by the embed that listed the window's document or its parent's, or by climbing to the highest
+ * window of another origin above it, as for a next page or a page inside a frame of another origin.
+ * A frame inside a shadow root of a listed document, which no walk of windows reaches, is heard and
+ * listed in that embed as focus is followed into it.
  */
 const sweep = (win: Window | null | undefined) => {
     if (!win) return;
     const doc = docIn(win);
-    const above = docIn(win.parent);
-    let walk = doc ? carried.get(doc) : undefined;
-    if (walk) walk = { ...walk };
-    else if (above && carried.has(above)) {
-        walk = walkBelow(above) ?? undefined;
-        if (!walk) return;
-        if (doc) hearIn(doc, walk);
-    } else if (!above && win !== window) return;
-    else if (doc) {
+    const embed = embedOf(win, doc);
+    if (embed) {
+        hearEmbed(embed);
+        if (!doc || listed.has(doc)) return;
+        const root = win.frameElement?.getRootNode() as Partial<ShadowRoot> | undefined;
+        if (root?.host && listed.has(root.host.ownerDocument)) list(doc, embed);
+    } else if (doc) {
         hear(doc);
-        for (let i = 0; i < win.length; i += 1) sweep(win[i]);
-        return;
-    } else walk = walkBelow(null) as Walk;
-    walkOwn(win, walk, hearIn);
+        for (let index = 0; index < win.length; index += 1) sweep(win[index]);
+    }
 };
 
-/** Hears a document of the page's origin found inside an embed, carrying what the walk has left. */
-const hearIn = (doc: Document, walk: Walk): void => {
-    carry(doc, walk);
-    hear(doc);
+/**
+ * The embed a window showing the document given sits in: the one that listed its document or its
+ * parent's, or else the highest window of another origin from it up to below the page's.
+ */
+const embedOf = (win: Window, doc: Document | null): Window | undefined => {
+    const known = listed.get(doc as Document) ?? listed.get(docIn(win.parent) as Document);
+    if (known) return known;
+    let embed: Window | undefined;
+    for (let at = win, shown = doc; at !== window && at.parent !== at;) {
+        if (!shown) embed = at;
+        at = at.parent;
+        shown = docIn(at);
+    }
+    return embed;
 };
 
 /**
@@ -379,7 +383,8 @@ const hearIn = (doc: Document, walk: Walk): void => {
 const hearOut = (inner: Document): boolean => {
     let missed = false;
     for (let doc: Document | undefined = inner; doc && doc !== document;) {
-        sweep(doc.defaultView);
+        // A listed document's embed was walked as it was listed.
+        if (!listed.has(doc)) sweep(doc.defaultView);
         const frame: Element | null | undefined = doc.defaultView?.frameElement;
         missed ||= frame?.getRootNode() !== frame?.ownerDocument;
         doc = frame?.ownerDocument;
@@ -395,14 +400,18 @@ const hearOut = (inner: Document): boolean => {
  * the blur, a click in it may have come first unheard, and the press is cleared as it is heard.
  * Where the read ends on a frame whose document the kit neither hears nor reads, one of another
  * origin or one past the limits inside an embed, focus sits where no input can be heard while the
- * page has focus, and the press is cleared. Where it ends on an element of the window that lost
- * focus that is no body, as a closed shadow root's host is, the press is cleared a task later if
- * the page still has focus, since a browser may still say it has focus during the blur that leaves
- * the window. Returns whether it is done.
+ * page has focus, and the press is cleared. That is told from what the kit heard before following
+ * focus hears the frame, so a frame not heard as focus entered it clears the press too, as does a
+ * read that had to walk an embed again to find focus. Where it ends on an element of the window
+ * that lost focus that is no body, as a closed shadow root's host is, the press is cleared a task
+ * later if the page still has focus, since a browser may still say it has focus during the blur
+ * that leaves the window. Returns whether it is done.
  */
 const follow = (from: Window, count: number, late: boolean): boolean => {
+    const walks = rewalks.count;
     const at = deepActive();
     if (!at) return true;
+    if (rewalks.count !== walks && document.hasFocus()) clear();
     const own = at.ownerDocument;
     const inner = (at as Partial<HTMLIFrameElement>).contentWindow;
     if (inner === undefined) {
@@ -415,8 +424,9 @@ const follow = (from: Window, count: number, late: boolean): boolean => {
             });
         return true;
     }
+    const unheard = !reads(at, docIn(inner));
     sweep(inner);
-    if (!reads(at, docIn(inner)) && document.hasFocus()) clear();
+    if (unheard && document.hasFocus()) clear();
     return true;
 };
 /**
@@ -440,9 +450,9 @@ const entered = (event: Event) => {
  * the page the next document before its load, and the frame's window shows it a task later in every
  * engine measured, so it is read then and heard at once. A frame taken from the page is passed
  * over, a page brought back from the back and forward cache shows the same document and is heard
- * already, a next page inside an embed carries what the page going carried, and a next page of
- * another origin, which shows no document, clears the press where focus reads as that frame. A read
- * that finds the old document still there leaves the next page to its load.
+ * already, and a next page of another origin, which shows no document, clears the press where focus
+ * reads as that frame. A read that finds the old document still there leaves the next page to its
+ * load.
  */
 const next = (event: Event) => {
     const win = event.currentTarget as Window;
@@ -451,10 +461,7 @@ const next = (event: Event) => {
         if (win.closed) return;
         const doc = docIn(win);
         if (doc) {
-            if (doc === old) return;
-            // The next page takes the place of the one going, inside an embed as far as it went.
-            if (old) carry(doc, carried.get(old));
-            sweep(win);
+            if (doc !== old) sweep(win);
         } else if (
             (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow === win &&
             document.hasFocus()

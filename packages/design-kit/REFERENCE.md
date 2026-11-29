@@ -2512,18 +2512,19 @@ focus is told by its document's own word, which every document gives as false wh
 window itself has no focus, as when another app is in front, so then focus there reads as the frame
 of another origin until the window has focus again.
 
-An embed, a frame of another origin the page's own frames hold, has one budget of 64 windows and 8
-levels down, which the kit's reads of focus and its hearing of frames inside it share. A walk inside
-an embed reads each level before the next and spends a window and a level on each window it visits,
-through frames of either origin. Each frame of the page's origin it finds keeps what the walk had
-left there, and every later walk from that frame, a read of focus crossing into it, a frame loading
-in it or focus moving inside it, goes on from that rather than from a fresh budget. So an embed that
-nests many frames adds no more than that to a read of focus, a frame's load or focus coming into it,
-one embed cannot keep the frames inside another from being heard, and a frame of the page's origin
-inside an embed is read exactly when it is heard. Focus in a frame past the limits reads as the
-frame where the read stopped, and a press standing as focus moves there is cleared, as for any frame
-the kit neither hears nor reads, since an input there goes unheard and a view could otherwise hand
-focus back over it.
+An embed is a frame of another origin that the page, or a frame of the page's origin outside every
+embed, holds. The kit hears an embed by one walk from its top, level by level through frames of
+either origin, that visits at most 64 windows and goes at most 8 levels down, and it lists each
+frame of the page's origin it meets. A read of focus goes into an embed only through that list,
+taking the deepest listed frame that has focus, so it reads a frame inside an embed exactly when the
+kit hears it, at the cost of one window and at most 64 questions to the listed frames. A frame
+loading or a next page inside an embed, and a read that finds no listed frame with focus, as after a
+frame made since the last walk takes it, walk the whole embed again from its top, at a cost of up to
+64 windows each, so no event takes a walk past the limits. A frame of the page's origin past either
+limit is neither read nor heard. Focus in one reads as the frame above it, and a press standing as
+focus moves there is cleared, as for any frame the kit neither hears nor reads, since an input there
+goes unheard and a view could otherwise hand focus back over it. So is a press standing as focus
+moves into a frame the kit had not heard yet, even where following focus then hears it.
 
 ### A part of the page that is loading
 

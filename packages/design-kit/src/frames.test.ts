@@ -40,6 +40,9 @@ const nested = (width: number, depth: number): Window[] =>
 /** The documents of the page's origin the kit has heard, by the listeners added to them. */
 const heardDocs = new Set<object>();
 
+/** How many times the kit has asked a document of the page's origin whether it has focus. */
+let asks = 0;
+
 /** A fake document of the page's origin, with the listeners the kit adds to it. */
 type FakeDocument = {
     focus: boolean;
@@ -57,21 +60,36 @@ const docOf = (win: Window): FakeDocument => win.document as unknown as FakeDocu
  * showing its first window, or on a control where it holds none, unless it is told it has no focus.
  */
 const own = (children: Window[] = [], focus = true): Window => {
+    const listeners = new Map<string, (event: object) => void>();
     const win = {
         ...children,
         length: children.length,
-        addEventListener: () => undefined,
+        listeners,
+        addEventListener: (type: string, listener: (event: object) => void) =>
+            listeners.set(type, listener),
         document: {},
     };
+    adopt(win, children);
+    return showNext(win as unknown as Window, focus);
+};
+
+/**
+ * Gives a window of the page's origin a document of its own, as its first page or its next one,
+ * with focus on the frame showing its first window, or on a control where it holds none.
+ */
+const showNext = (win: Window, focus = true): Window => {
     const doc: FakeDocument = {
         focus,
         activeElement: null,
-        defaultView: win as unknown as Window,
+        defaultView: win,
         listeners: new Map(),
-        hasFocus: () => doc.focus,
+        hasFocus: () => {
+            asks += 1;
+            return doc.focus;
+        },
     };
-    doc.activeElement = { contentWindow: children[0], ownerDocument: doc };
-    if (!children[0]) doc.activeElement = { ownerDocument: doc };
+    doc.activeElement = { contentWindow: win[0], ownerDocument: doc };
+    if (!win[0]) doc.activeElement = { ownerDocument: doc };
     (doc as unknown as { addEventListener: unknown }).addEventListener = (
         type: string,
         listener: (event: object) => void
@@ -79,9 +97,16 @@ const own = (children: Window[] = [], focus = true): Window => {
         heardDocs.add(doc);
         doc.listeners.set(type, listener);
     };
-    win.document = doc;
-    adopt(win, children);
-    return win as unknown as Window;
+    (win as unknown as { document: unknown }).document = doc;
+    return win;
+};
+
+/** Adds a window to the windows a window holds, as a page adds a frame. */
+const addFrame = (parent: Window, child: Window): void => {
+    const holder = parent as unknown as Record<number, Window> & { length: number };
+    holder[holder.length] = child;
+    holder.length += 1;
+    adopt(parent, [child]);
 };
 
 /** A chain of windows of another origin the depth given, ending in the window given. */
@@ -140,11 +165,12 @@ const readThrough = async (win: Window): Promise<unknown> => {
     const frame = { contentWindow: win, ownerDocument: doc };
     doc.activeElement = frame;
     visits = 0;
+    asks = 0;
     const read: unknown = state.deepActive();
     return read === frame ? 'the frame' : read;
 };
 
-/** Puts focus on the control in the window of the page's origin given, through each frame above it. */
+/** Puts focus on the control in the window of the page's origin given, through each frame above. */
 const focusOn = (target: Window, owns: Window[]): object => {
     for (const win of owns) docOf(win).focus = false;
     const control = { ownerDocument: docOf(target) };
@@ -167,7 +193,17 @@ afterEach(() => {
 });
 
 describe('focus read through a frame of another origin', () => {
-    it('visits no more than its limit of windows in a wide tree of frames', async () => {
+    it('visits only the frame it enters and asks at most the limit of documents', async () => {
+        const windows = Array.from({ length: 64 }, () => own([], false));
+        docOf(windows[40] as Window).focus = true;
+        expect(await readThrough(foreign(windows))).toBe(
+            docOf(windows[40] as Window).activeElement
+        );
+        expect(visits).toBe(1);
+        expect(asks).toBeLessThanOrEqual(64);
+    });
+
+    it('walks the frame again within its limit where nothing listed has focus', async () => {
         // Over a thousand windows, none of the page's origin.
         expect(await readThrough(foreign(nested(3, 6)))).toBe('the frame');
         // The frame's own window, then the windows under it up to the limit.
@@ -179,26 +215,35 @@ describe('focus read through a frame of another origin', () => {
         expect(visits).toBe(1 + 8);
     });
 
+    it('reads a frame of the page origin made since the last walk', async () => {
+        const embed = foreign([]);
+        const { state, doc } = await load([embed]);
+        const made = own();
+        addFrame(embed, made);
+        doc.activeElement = { contentWindow: embed, ownerDocument: doc };
+        expect(state.deepActive()).toBe(docOf(made).activeElement);
+    });
+
     it('still finds a frame of the page origin at the deepest level it reaches', async () => {
         const deepest = own();
         expect(await readThrough(chain(8, deepest))).toBe(docOf(deepest).activeElement);
         expect(await readThrough(chain(9, own()))).toBe('the frame');
     });
 
-    it('reads each level before the next, so a heavy first frame does not hide a later one', async () => {
+    it('reads each level before the next, so a heavy first frame hides no later one', async () => {
         const later = own();
         // The first frame holds well over the limit of windows beneath it.
         const read = await readThrough(foreign([foreign(nested(2, 6)), later]));
         expect(read).toBe(docOf(later).activeElement);
     });
 
-    it('spends nothing inside a frame of the page origin that has no focus', async () => {
+    it('visits nothing inside a frame of the page origin that has no focus', async () => {
         const target = own();
         const unfocused = own(nested(60, 1), false);
         const read = await readThrough(foreign([unfocused, chain(2, target)]));
         expect(read).toBe(docOf(target).activeElement);
-        // The frame's own window and the two frames of another origin above the one with focus.
-        expect(visits).toBe(1 + 2);
+        expect(visits).toBe(1);
+        expect(asks).toBeLessThanOrEqual(64);
     });
 
     it('holds its limits over the whole embed, through frames of the page origin', async () => {
@@ -232,6 +277,60 @@ describe('the frames heard through a frame of another origin', () => {
         expect(heardDocs.has(inner.document)).toBe(true);
         // Each embed's own window, then the windows under each, the first up to the limit.
         expect(visits).toBe(1 + 64 + 1);
+    });
+
+    it('visits no more than the limit of windows as a frame loads deep inside it', async () => {
+        const deep = own([foreign([])]);
+        await load([foreign([deep, ...nested(3, 6)])]);
+        visits = 0;
+        docOf(deep).listeners.get('load')?.({ type: 'load', target: { contentWindow: deep[0] } });
+        // The loading frame's own window, then the embed walked again up to the limit.
+        expect(visits).toBeLessThanOrEqual(1 + 64);
+    });
+
+    it('hears the next page of a frame inside it', async () => {
+        const frame = own();
+        await load([foreign([frame])]);
+        const going = frame.document;
+        (frame as unknown as { listeners: Map<string, (event: object) => void> }).listeners.get(
+            'pagehide'
+        )?.({ currentTarget: frame });
+        showNext(frame);
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(frame.document).not.toBe(going);
+        expect(heardDocs.has(frame.document)).toBe(true);
+    });
+
+    it('hears again a document inside it written anew', async () => {
+        const written = own();
+        const holder = own([written]);
+        await load([foreign([holder])]);
+        // Writing a document anew takes its listeners away, and its frame's load follows.
+        heardDocs.delete(written.document);
+        docOf(written).listeners.clear();
+        docOf(holder).listeners.get('load')?.({ type: 'load', target: { contentWindow: written } });
+        expect(heardDocs.has(written.document)).toBe(true);
+    });
+
+    it('hears a frame inside a shadow root of a listed document as focus enters it', async () => {
+        const holder = own();
+        const embed = foreign([holder]);
+        const { state, win, doc, listeners } = await load([embed]);
+        const shadowed = own();
+        const host = { ownerDocument: holder.document };
+        const frame = {
+            contentWindow: shadowed,
+            ownerDocument: holder.document,
+            getRootNode: () => ({ nodeType: 11, host }),
+        };
+        Object.assign(shadowed, { parent: holder, frameElement: frame });
+        Object.assign(host, { shadowRoot: { activeElement: frame } });
+        docOf(holder).activeElement = host;
+        doc.activeElement = { contentWindow: embed, ownerDocument: doc };
+        listeners.get('blur')?.({ currentTarget: win });
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(heardDocs.has(shadowed.document)).toBe(true);
+        expect(state.deepActive()).toBe(docOf(shadowed).activeElement);
     });
 
     it('still hears a frame of the page origin inside it', async () => {
@@ -310,6 +409,35 @@ describe('a press as focus enters a frame of another origin', () => {
 
     it('is cleared where the frame holds nothing the page can hear', async () => {
         expect(await enter(foreign([foreign([])]))).toBeNull();
+    });
+
+    it('is cleared where focus enters a frame unheard, though following it hears it', async () => {
+        const holder = own();
+        const embed = foreign([holder]);
+        const { state, win, doc, listeners } = await load([embed]);
+        state.press.at = 1;
+        doc.activeElement = { contentWindow: embed, ownerDocument: doc };
+        listeners.get('blur')?.({ currentTarget: win });
+        // A frame made after the walk the blur began, which focus enters unheard.
+        const made = own();
+        addFrame(holder, made);
+        docOf(holder).activeElement = { contentWindow: made, ownerDocument: holder.document };
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(heardDocs.has(made.document)).toBe(true);
+        expect(state.press.at).toBeNull();
+    });
+
+    it('is cleared where reading focus had to walk the embed again', async () => {
+        const embed = foreign([]);
+        const { state, win, doc, listeners } = await load([embed]);
+        state.press.at = 1;
+        doc.activeElement = { contentWindow: embed, ownerDocument: doc };
+        listeners.get('blur')?.({ currentTarget: win });
+        const made = own();
+        addFrame(embed, made);
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(state.deepActive()).toBe(docOf(made).activeElement);
+        expect(state.press.at).toBeNull();
     });
 
     it('is cleared past a limit of the walk, where nothing is heard or read either', async () => {
