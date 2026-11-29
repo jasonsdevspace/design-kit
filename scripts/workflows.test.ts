@@ -1143,6 +1143,8 @@ describe('the workflows', () => {
                 expect(mentions(found?.job, RESTORE), id).toBe(false);
                 expect(mentions(found?.job, CACHE), id).toBe(false);
                 expect(mentions(found?.job, /cache-hit/), id).toBe(false);
+                // An action's `cache` input restores what a run on main kept, as the cache does.
+                expect(found?.steps.filter(cachesByInput).map(usesOf), id).toEqual([]);
             }
         });
     });
