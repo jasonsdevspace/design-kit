@@ -2,6 +2,12 @@ import { type Browser, expect, type Page, test } from '@playwright/test';
 
 import { servePage } from './page.js';
 
+/**
+ * In Firefox as well: the words a browser keeps from a form sent, which Firefox lists over the
+ * page.
+ */
+const FIREFOX = { tag: '@firefox' };
+
 /*
  * The browser a worker's tests share offers no words one test sent to another. Firefox keeps the
  * words sent from a text field in the browser's profile, which every context shares, and opens a
@@ -54,21 +60,23 @@ const offered = async (browser: Browser): Promise<string> => {
     }
 };
 
-test('offers a field none of the words a test before sent from it', async ({
-    browser,
-    browserName,
-    playwright,
-}) => {
-    test.skip(browserName !== 'firefox', 'Firefox form history');
-    // The same steps in a Firefox that keeps its form history choose the words it lists, so a list
-    // too slow to open fails here rather than passing below.
-    const keeping = await playwright.firefox.launch({
-        firefoxUserPrefs: { 'browser.formfill.enable': true },
-    });
-    try {
-        expect(await offered(keeping), 'the field in a Firefox that keeps its history').toBe('Ana');
-    } finally {
-        await keeping.close();
+test(
+    'offers a field none of the words a test before sent from it',
+    FIREFOX,
+    async ({ browser, browserName, playwright }) => {
+        test.skip(browserName !== 'firefox', 'Firefox form history');
+        // The same steps in a Firefox that keeps its form history choose the words it lists, so a list
+        // too slow to open fails here rather than passing below.
+        const keeping = await playwright.firefox.launch({
+            firefoxUserPrefs: { 'browser.formfill.enable': true },
+        });
+        try {
+            expect(await offered(keeping), 'the field in a Firefox that keeps its history').toBe(
+                'Ana'
+            );
+        } finally {
+            await keeping.close();
+        }
+        expect(await offered(browser)).toBe('An');
     }
-    expect(await offered(browser)).toBe('An');
-});
+);

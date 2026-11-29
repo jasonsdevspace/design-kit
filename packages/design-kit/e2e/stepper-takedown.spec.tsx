@@ -4,6 +4,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StepperField } from '../src/react.js';
 import { box, pixels, press, ringByKeyboard, servePage, style, tabKey } from './page.js';
 
+/**
+ * In WebKit and Firefox as well: where focus goes as a stepper is taken down, which is each
+ * engine's own.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * A stepper taken down, by its signal or its detach, while one of its buttons holds focus: focus
  * handed to a read-only value or to the stepper itself, never to the body or an editable value,
@@ -149,7 +155,7 @@ const expectRing = async (locator: Locator): Promise<void> => {
     expect(pixels(ring['outline-width']), 'the ring').toBeGreaterThan(0);
 };
 
-test.describe('taken down with a button focused', () => {
+test.describe('taken down with a button focused', ENGINES, () => {
     for (const way of ['signal', 'detach'] as const) {
         for (const stepper of TAKEN_DOWN) {
             test(`hands focus from ${stepper.kind} stepper's button to ${stepper.readOnly ? 'its value' : 'the group'}, by its ${way}`, async ({
@@ -427,7 +433,7 @@ for (const stepper of inner.querySelectorAll('.dk-stepper')) {
 }
 window.ready = true;`;
 
-test.describe('inside a frame, attached from the page', () => {
+test.describe('inside a frame, attached from the page', ENGINES, () => {
     for (const stepper of TAKEN_DOWN)
         test(`keeps focus on ${stepper.kind} stepper's button${stepper.readOnly ? ' as its value turns read only,' : ''} and hands it to ${stepper.readOnly ? 'its value' : 'the group'} as it is taken down`, async ({
             page,

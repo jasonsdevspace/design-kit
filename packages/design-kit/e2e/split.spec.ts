@@ -7,6 +7,12 @@ import { box, colorOf, forceColors, lengthOf, sideways, style, writePage } from 
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
+/**
+ * In WebKit and Firefox as well: a long first word broken at a phone's width, by each engine's line
+ * breaks.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * A split row, a note and a large numeral, as the reference draws them on a content page, and a
  * group of sections narrowed by its least width: the row's start and end on one line, lined up on
@@ -70,88 +76,99 @@ const draw = (
         width,
     });
 
-test('sets the start and the end on one line, on their baseline, at the ends of the row', async ({
-    page,
-}) => {
-    await draw(page, EXAMPLE);
-    const row = await box(page.locator('.dk-split'));
-    const name = await box(page.locator('.dk-split > h2'));
-    const round = await box(page.locator('.dk-split > .dk-note'));
-    expect(name.x).toBe(row.x);
-    expect(Math.round(round.x + round.width)).toBe(Math.round(row.x + row.width));
-    const baselines = await page.evaluate(() =>
-        [...document.querySelectorAll('.dk-split > *')].map((piece) => {
-            const probe = document.createElement('span');
-            probe.style.display = 'inline-block';
-            piece.prepend(probe);
-            const at = probe.getBoundingClientRect().bottom;
-            probe.remove();
-            return Math.round(at);
-        })
-    );
-    expect(new Set(baselines).size).toBe(1);
-    expect(await style(page.locator('.dk-split > h2'), 'margin-top', 'margin-bottom')).toEqual({
-        'margin-top': '0px',
-        'margin-bottom': '0px',
-    });
-});
+test(
+    'sets the start and the end on one line, on their baseline, at the ends of the row',
+    ENGINES,
+    async ({ page }) => {
+        await draw(page, EXAMPLE);
+        const row = await box(page.locator('.dk-split'));
+        const name = await box(page.locator('.dk-split > h2'));
+        const round = await box(page.locator('.dk-split > .dk-note'));
+        expect(name.x).toBe(row.x);
+        expect(Math.round(round.x + round.width)).toBe(Math.round(row.x + row.width));
+        const baselines = await page.evaluate(() =>
+            [...document.querySelectorAll('.dk-split > *')].map((piece) => {
+                const probe = document.createElement('span');
+                probe.style.display = 'inline-block';
+                piece.prepend(probe);
+                const at = probe.getBoundingClientRect().bottom;
+                probe.remove();
+                return Math.round(at);
+            })
+        );
+        expect(new Set(baselines).size).toBe(1);
+        expect(await style(page.locator('.dk-split > h2'), 'margin-top', 'margin-bottom')).toEqual({
+            'margin-top': '0px',
+            'margin-bottom': '0px',
+        });
+    }
+);
 
-test('puts the end under the start a small step apart where they do not fit', async ({ page }) => {
-    await draw(page, LONG, { width: 320 });
-    const name = await box(page.locator('.dk-split > h2'));
-    const round = await box(page.locator('.dk-split > .dk-note'));
-    expect(Math.round(round.y - (name.y + name.height))).toBe(
-        await lengthOf(page, 'var(--dk-space-1)')
-    );
-});
+test(
+    'puts the end under the start a small step apart where they do not fit',
+    ENGINES,
+    async ({ page }) => {
+        await draw(page, LONG, { width: 320 });
+        const name = await box(page.locator('.dk-split > h2'));
+        const round = await box(page.locator('.dk-split > .dk-note'));
+        expect(Math.round(round.y - (name.y + name.height))).toBe(
+            await lengthOf(page, 'var(--dk-space-1)')
+        );
+    }
+);
 
-test('breaks a long first word rather than push the page sideways at twice the text size', async ({
-    page,
-    browserName,
-}) => {
-    await draw(page, LONG, { width: 320 });
-    await doubled(page, browserName);
-    expect(await sideways(page)).toBe(0);
-    // The numeral's line is no taller than its figure, so its text stands past the line's box by
-    // the face's own room above and below the digits, and must run into nothing around it.
-    expect(await cutOff(page, '.dk-split, .dk-split > *, .dk-note')).toEqual([]);
-    const clear = await clearOfNeighbors(page);
-    expect(clear.above).toBeGreaterThanOrEqual(0);
-    expect(clear.below).toBeGreaterThanOrEqual(0);
-    const row = await box(page.locator('.dk-split'));
-    const name = await box(page.locator('.dk-split > h2'));
-    expect(name.x + name.width).toBeLessThanOrEqual(row.x + row.width + 1);
-});
+test(
+    'breaks a long first word rather than push the page sideways at twice the text size',
+    ENGINES,
+    async ({ page, browserName }) => {
+        await draw(page, LONG, { width: 320 });
+        await doubled(page, browserName);
+        expect(await sideways(page)).toBe(0);
+        // The numeral's line is no taller than its figure, so its text stands past the line's box by
+        // the face's own room above and below the digits, and must run into nothing around it.
+        expect(await cutOff(page, '.dk-split, .dk-split > *, .dk-note')).toEqual([]);
+        const clear = await clearOfNeighbors(page);
+        expect(clear.above).toBeGreaterThanOrEqual(0);
+        expect(clear.below).toBeGreaterThanOrEqual(0);
+        const row = await box(page.locator('.dk-split'));
+        const name = await box(page.locator('.dk-split > h2'));
+        expect(name.x + name.width).toBeLessThanOrEqual(row.x + row.width + 1);
+    }
+);
 
-test('draws a note muted at the small size, and a numeral at its size in tabular mono', async ({
-    page,
-}) => {
-    await draw(page, EXAMPLE);
-    const note = await style(page.locator('.dk-split > .dk-note'), 'color', 'font-size');
-    expect(note['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
-    expect(Number.parseFloat(note['font-size'] ?? '')).toBeCloseTo(
-        await lengthOf(page, 'var(--dk-text-small)'),
-        1
-    );
-    const numeral = await style(
-        page.locator('.dk-numeral'),
-        'font-size',
-        'font-variant-numeric',
-        'font-weight',
-        'line-height',
-        'font-family'
-    );
-    const size = await lengthOf(page, 'var(--dk-text-numeral)');
-    expect(numeral['font-size']).toBe(`${String(size)}px`);
-    expect(numeral['font-variant-numeric']).toBe('tabular-nums');
-    expect(numeral['font-weight']).toBe(
-        await page.evaluate(() =>
-            getComputedStyle(document.documentElement).getPropertyValue('--dk-weight-strong').trim()
-        )
-    );
-    expect(numeral['line-height']).toBe(`${String(size)}px`);
-    expect(numeral['font-family']).toContain('monospace');
-});
+test(
+    'draws a note muted at the small size, and a numeral at its size in tabular mono',
+    ENGINES,
+    async ({ page }) => {
+        await draw(page, EXAMPLE);
+        const note = await style(page.locator('.dk-split > .dk-note'), 'color', 'font-size');
+        expect(note['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
+        expect(Number.parseFloat(note['font-size'] ?? '')).toBeCloseTo(
+            await lengthOf(page, 'var(--dk-text-small)'),
+            1
+        );
+        const numeral = await style(
+            page.locator('.dk-numeral'),
+            'font-size',
+            'font-variant-numeric',
+            'font-weight',
+            'line-height',
+            'font-family'
+        );
+        const size = await lengthOf(page, 'var(--dk-text-numeral)');
+        expect(numeral['font-size']).toBe(`${String(size)}px`);
+        expect(numeral['font-variant-numeric']).toBe('tabular-nums');
+        expect(numeral['font-weight']).toBe(
+            await page.evaluate(() =>
+                getComputedStyle(document.documentElement)
+                    .getPropertyValue('--dk-weight-strong')
+                    .trim()
+            )
+        );
+        expect(numeral['line-height']).toBe(`${String(size)}px`);
+        expect(numeral['font-family']).toContain('monospace');
+    }
+);
 
 /** A field whose label holds a note beside its words, as a round's "deals" sits by a name. */
 const LABELLED =
@@ -166,25 +183,27 @@ const weight = (page: Page, name: string) =>
     );
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`draws a note beside a label's words at the normal weight in the ${theme} theme`, async ({
-        page,
-    }) => {
-        await draw(page, LABELLED, { theme });
-        const label = await style(page.locator('.dk-field-label'), 'font-weight');
-        const note = await style(
-            page.locator('.dk-field-label > .dk-note'),
-            'font-weight',
-            'color'
-        );
-        expect(label['font-weight']).toBe(await weight(page, '--dk-weight-medium'));
-        expect(note['font-weight']).toBe(await weight(page, '--dk-weight-normal'));
-        expect(note['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
-    });
+    test(
+        `draws a note beside a label's words at the normal weight in the ${theme} theme`,
+        ENGINES,
+        async ({ page }) => {
+            await draw(page, LABELLED, { theme });
+            const label = await style(page.locator('.dk-field-label'), 'font-weight');
+            const note = await style(
+                page.locator('.dk-field-label > .dk-note'),
+                'font-weight',
+                'color'
+            );
+            expect(label['font-weight']).toBe(await weight(page, '--dk-weight-medium'));
+            expect(note['font-weight']).toBe(await weight(page, '--dk-weight-normal'));
+            expect(note['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
 }
 
-test('keeps the numeral and the row whole under wider text spacing', async ({ page }) => {
+test('keeps the numeral and the row whole under wider text spacing', ENGINES, async ({ page }) => {
     await draw(page, LONG, { css: SPACED, width: 320 });
     expect(await sideways(page)).toBe(0);
     expect(await cutOff(page, '.dk-split, .dk-split > *, .dk-numeral, .dk-note')).toEqual([]);
@@ -201,23 +220,24 @@ test('keeps the numeral and the row whole under wider text spacing', async ({ pa
     expect(glyphs.bottom).toBeLessThanOrEqual(numeral.y + numeral.height + 1);
 });
 
-test('reads the numeral with its unit', async ({ page }) => {
+test('reads the numeral with its unit', ENGINES, async ({ page }) => {
     await draw(page, EXAMPLE);
     await expect(page.locator('.dk-numeral')).toHaveText('212 points');
 });
 
 for (const score of ['-1234', '12345'])
-    test(`keeps a score of ${score} on one line on a 320px phone at twice the text size`, async ({
-        page,
-        browserName,
-    }) => {
-        await draw(page, EXAMPLE.replace('212<', `${score}<`), { width: 320 });
-        await doubled(page, browserName);
-        expect(await figureLines(page)).toBe(1);
-        expect(await sideways(page)).toBe(0);
-    });
+    test(
+        `keeps a score of ${score} on one line on a 320px phone at twice the text size`,
+        ENGINES,
+        async ({ page, browserName }) => {
+            await draw(page, EXAMPLE.replace('212<', `${score}<`), { width: 320 });
+            await doubled(page, browserName);
+            expect(await figureLines(page)).toBe(1);
+            expect(await sideways(page)).toBe(0);
+        }
+    );
 
-test('breaks a long word at the end of the row too', async ({ page, browserName }) => {
+test('breaks a long word at the end of the row too', ENGINES, async ({ page, browserName }) => {
     await draw(
         page,
         '<div class="dk-split"><h2>Ana</h2><button type="button" class="dk-button">Reshuffleeverythingnow</button></div>',
@@ -227,7 +247,7 @@ test('breaks a long word at the end of the row too', async ({ page, browserName 
     expect(await sideways(page)).toBe(0);
 });
 
-test('holds a split row to the measure on a wide page', async ({ page }) => {
+test('holds a split row to the measure on a wide page', ENGINES, async ({ page }) => {
     await draw(page, EXAMPLE);
     const row = await box(page.locator('.dk-split'));
     expect(Math.round(row.width)).toBe(await lengthOf(page, 'var(--dk-measure)'));
@@ -240,52 +260,58 @@ const GROUP =
         .join('') +
     '</div>';
 
-test('lines up the sections of a group written on a band, and a split row written on a stack', async ({
-    page,
-}) => {
-    const band = GROUP.replace('class="dk-sections"', 'class="dk-band dk-sections"');
-    expect(band).toContain('class="dk-band dk-sections"');
-    await draw(page, band, { width: 1280 });
-    const tops = await page
-        .locator('#group > section')
-        .evaluateAll((sections) =>
-            sections.map((one) => Math.round(one.getBoundingClientRect().top))
-        );
-    expect(new Set(tops.slice(0, 2)).size).toBe(1);
-    const stacked = EXAMPLE.replace('class="dk-split"', 'class="dk-stack dk-split"');
-    expect(stacked).toContain('class="dk-stack dk-split"');
-    await draw(page, stacked);
-    expect(await style(page.locator('.dk-split > .dk-note'), 'margin-top')).toEqual({
-        'margin-top': '0px',
-    });
-});
+test(
+    'lines up the sections of a group written on a band, and a split row written on a stack',
+    ENGINES,
+    async ({ page }) => {
+        const band = GROUP.replace('class="dk-sections"', 'class="dk-band dk-sections"');
+        expect(band).toContain('class="dk-band dk-sections"');
+        await draw(page, band, { width: 1280 });
+        const tops = await page
+            .locator('#group > section')
+            .evaluateAll((sections) =>
+                sections.map((one) => Math.round(one.getBoundingClientRect().top))
+            );
+        expect(new Set(tops.slice(0, 2)).size).toBe(1);
+        const stacked = EXAMPLE.replace('class="dk-split"', 'class="dk-stack dk-split"');
+        expect(stacked).toContain('class="dk-stack dk-split"');
+        await draw(page, stacked);
+        expect(await style(page.locator('.dk-split > .dk-note'), 'margin-top')).toEqual({
+            'margin-top': '0px',
+        });
+    }
+);
 
-test('sets a group of sections at --dk-sections-least, 20rem until a page sets it', async ({
-    page,
-}) => {
-    const columns = () =>
-        page.evaluate(
-            () =>
-                getComputedStyle(document.querySelector('#group') as Element)
-                    .gridTemplateColumns.split(' ')
-                    .filter((track) => track !== '0px').length
-        );
-    await draw(page, GROUP, { width: 1000 });
-    const usual = await columns();
-    await draw(page, GROUP, { width: 1000, css: '#group { --dk-sections-least: 10rem; }' });
-    expect(await columns()).toBeGreaterThan(usual);
-    await draw(page, GROUP, { width: 320, css: '#group { --dk-sections-least: 30rem; }' });
-    expect(await columns()).toBe(1);
-    expect(await sideways(page)).toBe(0);
-});
+test(
+    'sets a group of sections at --dk-sections-least, 20rem until a page sets it',
+    ENGINES,
+    async ({ page }) => {
+        const columns = () =>
+            page.evaluate(
+                () =>
+                    getComputedStyle(document.querySelector('#group') as Element)
+                        .gridTemplateColumns.split(' ')
+                        .filter((track) => track !== '0px').length
+            );
+        await draw(page, GROUP, { width: 1000 });
+        const usual = await columns();
+        await draw(page, GROUP, { width: 1000, css: '#group { --dk-sections-least: 10rem; }' });
+        expect(await columns()).toBeGreaterThan(usual);
+        await draw(page, GROUP, { width: 320, css: '#group { --dk-sections-least: 30rem; }' });
+        expect(await columns()).toBe(1);
+        expect(await sideways(page)).toBe(0);
+    }
+);
 
 for (const colors of ['light', 'dark', 'forced'] as const) {
-    test(`has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`, async ({
-        page,
-    }) => {
-        if (colors === 'forced') await forceColors(page);
-        await draw(page, EXAMPLE, { theme: colors === 'dark' ? 'dark' : 'light' });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
-    });
+    test(
+        `has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`,
+        ENGINES,
+        async ({ page }) => {
+            if (colors === 'forced') await forceColors(page);
+            await draw(page, EXAMPLE, { theme: colors === 'dark' ? 'dark' : 'light' });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
 }

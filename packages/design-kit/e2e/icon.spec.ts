@@ -6,6 +6,9 @@ import { icon } from '../examples/examples.js';
 import { channels, colorOf, forceColors, pixels, writePage } from './page.js';
 import { textSize } from './text-size.js';
 
+/** In WebKit and Firefox as well: how an svg's stroke is drawn. */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * An icon as each engine draws it: one em square in a line of text, a doubled line, a link and a
  * small caption, stroked in its line's color with no fill and a stroke that does not scale with
@@ -100,72 +103,82 @@ const strokeDrawn = async (page: Page, id: string): Promise<number> => {
 };
 
 for (const theme of ['light', 'dark'] as const)
-    test(`sizes an icon to its line's text, strokes it in the text's color at a weight that holds, and names its control by its words, in the ${theme} theme`, async ({
-        page,
-    }) => {
-        await writePage(page, { theme, title: 'Icons', body: ICONS });
-        for (const id of ['in-text', 'doubled', 'in-link', 'small']) {
-            const look = await iconLook(page, id);
-            expect(look.height, `${theme}, ${id}`).toBe(look.font);
-            expect(look.stroke, `${theme}, ${id}`).toBe(look.color);
-            expect([look.fill, look.scaling], `${theme}, ${id}`).toEqual([
-                'none',
-                'non-scaling-stroke',
-            ]);
+    test(
+        `sizes an icon to its line's text, strokes it in the text's color at a weight that holds, and names its control by its words, in the ${theme} theme`,
+        ENGINES,
+        async ({ page }) => {
+            await writePage(page, { theme, title: 'Icons', body: ICONS });
+            for (const id of ['in-text', 'doubled', 'in-link', 'small']) {
+                const look = await iconLook(page, id);
+                expect(look.height, `${theme}, ${id}`).toBe(look.font);
+                expect(look.stroke, `${theme}, ${id}`).toBe(look.color);
+                expect([look.fill, look.scaling], `${theme}, ${id}`).toEqual([
+                    'none',
+                    'non-scaling-stroke',
+                ]);
+            }
+            expect((await iconLook(page, 'in-text')).width).toBe('2px');
+            // The doubled icon is drawn at a third more than its own 24 units, so a stroke that scaled
+            // with the drawing would be drawn a third wider than the width it is given.
+            const doubled = pixels((await iconLook(page, 'doubled')).width);
+            expect(doubled, theme).toBe(4);
+            expect(await strokeDrawn(page, 'doubled'), `${theme}, the doubled stroke`).toBeCloseTo(
+                doubled,
+                0
+            );
+            expect((await iconLook(page, 'small')).width).toBe('1.5px');
+            // A tab bar's icon and an icon-only button's are larger than their text, 1.5rem and
+            // 1.25rem, and each is stroked at two in twenty four of its own size by one rule.
+            const bar = await iconLook(page, 'in-bar');
+            const alone = await lookOf(page.locator('button[aria-pressed] svg'));
+            expect([bar.height, alone.height]).toEqual([24, 20]);
+            // An icon in a tab's label is not the tab's icon, so it keeps its label's size.
+            const inLabel = await iconLook(page, 'in-label');
+            expect(inLabel.height).toBe(inLabel.font);
+            for (const look of [bar, alone])
+                expect(pixels(look.width), `${theme}, ${String(look.height)}`).toBeCloseTo(
+                    look.height / 12,
+                    1
+                );
+            // A mark drawn in fill takes no outline.
+            const star = page.locator('button[aria-pressed] path');
+            expect(await star.evaluate((path) => getComputedStyle(path).stroke), theme).toBe(
+                'none'
+            );
+            // A control whose face is an icon alone is named by its words out of sight.
+            await expect(page.locator('button[aria-pressed]')).toHaveAccessibleName(
+                'Favorite game'
+            );
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(
+                results.violations.map(({ id }) => id),
+                theme
+            ).toEqual([]);
         }
-        expect((await iconLook(page, 'in-text')).width).toBe('2px');
-        // The doubled icon is drawn at a third more than its own 24 units, so a stroke that scaled
-        // with the drawing would be drawn a third wider than the width it is given.
-        const doubled = pixels((await iconLook(page, 'doubled')).width);
-        expect(doubled, theme).toBe(4);
-        expect(await strokeDrawn(page, 'doubled'), `${theme}, the doubled stroke`).toBeCloseTo(
-            doubled,
-            0
-        );
-        expect((await iconLook(page, 'small')).width).toBe('1.5px');
-        // A tab bar's icon and an icon-only button's are larger than their text, 1.5rem and
-        // 1.25rem, and each is stroked at two in twenty four of its own size by one rule.
+    );
+
+test(
+    "grows an icon-only button's icon with the text, to twice its size at twice the text size",
+    ENGINES,
+    async ({ page }) => {
+        await textSize(page, 2);
+        await writePage(page, { title: 'Icons', body: ICONS });
         const bar = await iconLook(page, 'in-bar');
         const alone = await lookOf(page.locator('button[aria-pressed] svg'));
-        expect([bar.height, alone.height]).toEqual([24, 20]);
-        // An icon in a tab's label is not the tab's icon, so it keeps its label's size.
-        const inLabel = await iconLook(page, 'in-label');
-        expect(inLabel.height).toBe(inLabel.font);
+        expect([bar.height, alone.height]).toEqual([48, 40]);
         for (const look of [bar, alone])
-            expect(pixels(look.width), `${theme}, ${String(look.height)}`).toBeCloseTo(
-                look.height / 12,
-                1
-            );
-        // A mark drawn in fill takes no outline.
-        const star = page.locator('button[aria-pressed] path');
-        expect(await star.evaluate((path) => getComputedStyle(path).stroke), theme).toBe('none');
-        // A control whose face is an icon alone is named by its words out of sight.
-        await expect(page.locator('button[aria-pressed]')).toHaveAccessibleName('Favorite game');
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(
-            results.violations.map(({ id }) => id),
-            theme
-        ).toEqual([]);
-    });
+            expect(pixels(look.width)).toBeCloseTo(look.height / 12, 1);
+    }
+);
 
-test("grows an icon-only button's icon with the text, to twice its size at twice the text size", async ({
-    page,
-}) => {
-    await textSize(page, 2);
-    await writePage(page, { title: 'Icons', body: ICONS });
-    const bar = await iconLook(page, 'in-bar');
-    const alone = await lookOf(page.locator('button[aria-pressed] svg'));
-    expect([bar.height, alone.height]).toEqual([48, 40]);
-    for (const look of [bar, alone]) expect(pixels(look.width)).toBeCloseTo(look.height / 12, 1);
-});
-
-test("redraws an icon in the system's text and link colors in forced colors", async ({
-    page,
-    browserName,
-}) => {
-    test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
-    await forceColors(page);
-    await writePage(page, { title: 'Icons', body: ICONS });
-    expect((await iconLook(page, 'in-text')).stroke).toBe(await colorOf(page, 'CanvasText'));
-    expect((await iconLook(page, 'in-link')).stroke).toBe(await colorOf(page, 'LinkText'));
-});
+test(
+    "redraws an icon in the system's text and link colors in forced colors",
+    ENGINES,
+    async ({ page, browserName }) => {
+        test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
+        await forceColors(page);
+        await writePage(page, { title: 'Icons', body: ICONS });
+        expect((await iconLook(page, 'in-text')).stroke).toBe(await colorOf(page, 'CanvasText'));
+        expect((await iconLook(page, 'in-link')).stroke).toBe(await colorOf(page, 'LinkText'));
+    }
+);

@@ -5,6 +5,12 @@ import { Button, InputField, StatusLine } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { box, forceColors, hearing, servePage, stillClock, style } from './page.js';
 
+/**
+ * In WebKit and Firefox as well: a busy button's dots, a gradient each engine draws and places on
+ * its own.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * A busy button, as `Button` draws it with `busy` and `attachBusy` makes it work: marked off at
  * once, so a press by pointer, Enter, Space or a form's Enter does nothing however often it lands,
@@ -107,28 +113,30 @@ const moving = (page: Page) =>
             )
     );
 
-test('marks a busy button off and ignores a press by pointer, Enter, Space or a form', async ({
-    page,
-}) => {
-    await open(page);
-    await save(page).click();
-    await expect(save(page)).toHaveAttribute('aria-disabled', 'true');
-    // Forced, since a pointer's tools take a button marked off as not there to press.
-    await save(page).click({ force: true });
-    await save(page).focus();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Space');
-    await page.locator('#name').press('Enter');
-    expect(await saves(page)).toBe(1);
-    expect(await look(page, 'cursor')).toBe('progress');
-    // Done, the mark the attach set goes, and a press saves again.
-    await page.evaluate(() => {
-        (window as unknown as Busy).done();
-    });
-    await expect(save(page)).not.toHaveAttribute('aria-disabled');
-    await save(page).click();
-    expect(await saves(page)).toBe(2);
-});
+test(
+    'marks a busy button off and ignores a press by pointer, Enter, Space or a form',
+    ENGINES,
+    async ({ page }) => {
+        await open(page);
+        await save(page).click();
+        await expect(save(page)).toHaveAttribute('aria-disabled', 'true');
+        // Forced, since a pointer's tools take a button marked off as not there to press.
+        await save(page).click({ force: true });
+        await save(page).focus();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Space');
+        await page.locator('#name').press('Enter');
+        expect(await saves(page)).toBe(1);
+        expect(await look(page, 'cursor')).toBe('progress');
+        // Done, the mark the attach set goes, and a press saves again.
+        await page.evaluate(() => {
+            (window as unknown as Busy).done();
+        });
+        await expect(save(page)).not.toHaveAttribute('aria-disabled');
+        await save(page).click();
+        expect(await saves(page)).toBe(2);
+    }
+);
 
 test('holds its look and says nothing for a fast save', async ({ page }) => {
     await stillClock(page.clock);
@@ -161,74 +169,82 @@ test('drops its words where the work ends after the wait but before they are sai
 });
 
 for (const motion of ['no-preference', 'reduce'] as const) {
-    test(`shows and says the wait once it outlasts the token, with motion ${motion}`, async ({
-        page,
-    }) => {
-        await page.emulateMedia({ reducedMotion: motion });
-        await open(page, '150ms');
-        const before = await look(page, 'background-color');
-        await save(page).click();
-        await expect.poll(() => look(page, 'background-color')).not.toBe(before);
-        await expect(page.locator('.screen-status')).toHaveText('Saving the rule.');
-        expect(await heard(page)).toEqual(['Saving the rule.']);
-    });
+    test(
+        `shows and says the wait once it outlasts the token, with motion ${motion}`,
+        ENGINES,
+        async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: motion });
+            await open(page, '150ms');
+            const before = await look(page, 'background-color');
+            await save(page).click();
+            await expect.poll(() => look(page, 'background-color')).not.toBe(before);
+            await expect(page.locator('.screen-status')).toHaveText('Saving the rule.');
+            expect(await heard(page)).toEqual(['Saving the rule.']);
+        }
+    );
 }
 
-test('draws three dots past the wait, which an off button lacks, its name and box kept', async ({
-    page,
-}) => {
-    await open(page, '150ms');
-    await save(page).click();
-    await expect.poll(async () => (await dots(page, '#save')).visibility).toBe('visible');
-    const drawn = await dots(page, '#save');
-    expect(drawn.content).toBe('""');
-    expect(drawn.image).toContain('radial-gradient');
-    expect((await dots(page, '#off')).content).toBe('none');
-    expect(await moving(page)).toBe(true);
-    await expect(save(page)).toHaveAccessibleName('Save rule');
-    // The dots taken away, neither the busy button nor the off one beside it moves or resizes.
-    const busy = page.locator('#save');
-    const off = page.locator('#off');
-    const boxes = [await box(busy, 'the busy button'), await box(off, 'the off button')];
-    await page.addStyleTag({ content: '.dk-button::after { display: none; }' });
-    expect([await box(busy, 'the busy button'), await box(off, 'the off button')]).toEqual(boxes);
-});
+test(
+    'draws three dots past the wait, which an off button lacks, its name and box kept',
+    ENGINES,
+    async ({ page }) => {
+        await open(page, '150ms');
+        await save(page).click();
+        await expect.poll(async () => (await dots(page, '#save')).visibility).toBe('visible');
+        const drawn = await dots(page, '#save');
+        expect(drawn.content).toBe('""');
+        expect(drawn.image).toContain('radial-gradient');
+        expect((await dots(page, '#off')).content).toBe('none');
+        expect(await moving(page)).toBe(true);
+        await expect(save(page)).toHaveAccessibleName('Save rule');
+        // The dots taken away, neither the busy button nor the off one beside it moves or resizes.
+        const busy = page.locator('#save');
+        const off = page.locator('#off');
+        const boxes = [await box(busy, 'the busy button'), await box(off, 'the off button')];
+        await page.addStyleTag({ content: '.dk-button::after { display: none; }' });
+        expect([await box(busy, 'the busy button'), await box(off, 'the off button')]).toEqual(
+            boxes
+        );
+    }
+);
 
-test('centers its dots whatever the alignment, three across at every text size', async ({
-    page,
-}) => {
-    await open(page, '0s');
-    await page.evaluate(() => {
-        const start = document.createElement('button');
-        start.id = 'start';
-        start.className = 'dk-button';
-        start.style.cssText = 'justify-content: flex-start; width: 14rem';
-        start.setAttribute('data-busy', '');
-        start.setAttribute('aria-disabled', 'true');
-        start.textContent = 'Save the list';
-        document.querySelector('main')?.append(start);
-        document.querySelector('#save')?.setAttribute('data-busy', '');
-    });
-    for (const size of ['100%', '125%', '150%']) {
-        await page.evaluate((root) => {
-            document.documentElement.style.fontSize = root;
-        }, size);
-        for (const selector of ['#save', '#start']) {
-            const { off, across } = await placed(page, selector);
-            expect(Math.abs(off), `${selector} at ${size}`).toBeLessThan(0.5);
-            expect(across, `${selector} at ${size}`).toBeCloseTo(3, 5);
+test(
+    'centers its dots whatever the alignment, three across at every text size',
+    ENGINES,
+    async ({ page }) => {
+        await open(page, '0s');
+        await page.evaluate(() => {
+            const start = document.createElement('button');
+            start.id = 'start';
+            start.className = 'dk-button';
+            start.style.cssText = 'justify-content: flex-start; width: 14rem';
+            start.setAttribute('data-busy', '');
+            start.setAttribute('aria-disabled', 'true');
+            start.textContent = 'Save the list';
+            document.querySelector('main')?.append(start);
+            document.querySelector('#save')?.setAttribute('data-busy', '');
+        });
+        for (const size of ['100%', '125%', '150%']) {
+            await page.evaluate((root) => {
+                document.documentElement.style.fontSize = root;
+            }, size);
+            for (const selector of ['#save', '#start']) {
+                const { off, across } = await placed(page, selector);
+                expect(Math.abs(off), `${selector} at ${size}`).toBeLessThan(0.5);
+                expect(across, `${selector} at ${size}`).toBeCloseTo(3, 5);
+            }
         }
     }
-});
+);
 
-test('holds its dots out of sight for the wait', async ({ page }) => {
+test('holds its dots out of sight for the wait', ENGINES, async ({ page }) => {
     await stillClock(page.clock);
     await open(page, '10s');
     await save(page).click();
     expect((await dots(page, '#save')).visibility).toBe('hidden');
 });
 
-test('pulses its dots no fainter than a floor that keeps them clear', async ({ page }) => {
+test('pulses its dots no fainter than a floor that keeps them clear', ENGINES, async ({ page }) => {
     await open(page);
     const floor = await page.evaluate(() => {
         const find = (rules: CSSRuleList): string | null => {
@@ -253,7 +269,7 @@ test('pulses its dots no fainter than a floor that keeps them clear', async ({ p
     expect(Number(floor)).toBeGreaterThanOrEqual(0.55);
 });
 
-test('draws its dots still under reduced motion', async ({ page }) => {
+test('draws its dots still under reduced motion', ENGINES, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, '150ms');
     await save(page).click();
@@ -264,7 +280,7 @@ test('draws its dots still under reduced motion', async ({ page }) => {
     expect(drawn.opacity).toBe('1');
 });
 
-test("draws its dots in the system's gray in forced colors", async ({ page }) => {
+test("draws its dots in the system's gray in forced colors", ENGINES, async ({ page }) => {
     await forceColors(page);
     await open(page, '150ms');
     await save(page).click();
@@ -284,108 +300,114 @@ test("draws its dots in the system's gray in forced colors", async ({ page }) =>
     expect((await dots(page, '#save')).opacity).toBe('1');
 });
 
-test('draws no dots on a busy button not yet drawn off, as on its accent fill', async ({
-    page,
-}) => {
-    await open(page, '0s');
-    await page.evaluate(() => {
-        // As markup puts it before an attach runs, or with no script at all.
-        document
-            .querySelector('main')
-            ?.insertAdjacentHTML(
-                'beforeend',
-                '<button id="early" class="dk-button dk-button-accent" data-busy="">Save</button>'
-            );
-    });
-    expect((await dots(page, '#early')).content).toBe('none');
-});
-
-test('keeps its dots clear of its words and its icon, every button its resting size', async ({
-    page,
-}) => {
-    await open(page, '0s');
-    await page.evaluate(() => {
-        const icon =
-            '<svg class="dk-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
-            '<path d="M3 0h18v24H3z"/></svg>';
-        const kinds = [
-            ['wraps', 'dk-button', 'width: 6rem', 'Save the whole long list of rules'],
-            ['plain', 'dk-button', '', 'Save rule'],
-            ['accent', 'dk-button dk-button-accent', '', 'Save rule'],
-            ['large', 'dk-button dk-button-large', '', 'Save the round'],
-            ['tall', 'dk-button dk-button-large dk-button-tall', '', 'Save the round'],
-            ['text', 'dk-button dk-button-text', '', 'Save draft'],
-            ['icon', 'dk-button dk-button-icon', '', icon],
-            // Text buttons take the size and leading of the text around them.
-            ['lead', 'dk-button dk-button-text', '', 'Save draft', 'class="dk-lead"'],
-            [
-                'spaced',
-                'dk-button dk-button-text',
-                '',
-                'Save draft',
-                'style="font-size: 1.25rem; line-height: 1.6"',
-            ],
-            ['textwraps', 'dk-button dk-button-text', 'width: 5rem', 'Save the whole draft'],
-        ];
-        document
-            .querySelector('main')
-            ?.insertAdjacentHTML(
-                'beforeend',
-                kinds
-                    .map(
-                        ([id, kind, style, face, around = '']) =>
-                            `<p ${String(around)}><button id="${String(id)}" ` +
-                            `class="${String(kind)}" style="${String(style)}" ` +
-                            'data-busy="" aria-disabled="true" ' +
-                            `aria-label="${String(id)}">${String(face)}</button></p>`
-                    )
-                    .join('')
-            );
-    });
-    const clear = (selector: string) =>
-        page.locator(selector).evaluate((element) => {
-            const frame = element.getBoundingClientRect();
-            const drawn = getComputedStyle(element, '::after');
-            const foot =
-                frame.bottom -
-                Number.parseFloat(getComputedStyle(element).borderBottomWidth) -
-                Number.parseFloat(drawn.bottom);
-            const top = foot - Number.parseFloat(drawn.height);
-            // What the dots must miss, the words' lines or the icon.
-            const face = element.querySelector('svg');
-            let lowest: number;
-            if (face) lowest = face.getBoundingClientRect().bottom;
-            else {
-                const words = document.createRange();
-                words.selectNodeContents(element);
-                lowest = Math.max(...Array.from(words.getClientRects()).map((line) => line.bottom));
-            }
-            const rest = Number.parseFloat(getComputedStyle(element).minHeight);
-            return { gap: top - lowest, height: frame.height, rest };
+test(
+    'draws no dots on a busy button not yet drawn off, as on its accent fill',
+    ENGINES,
+    async ({ page }) => {
+        await open(page, '0s');
+        await page.evaluate(() => {
+            // As markup puts it before an attach runs, or with no script at all.
+            document
+                .querySelector('main')
+                ?.insertAdjacentHTML(
+                    'beforeend',
+                    '<button id="early" class="dk-button dk-button-accent" data-busy="">Save</button>'
+                );
         });
-    for (const size of ['100%', '150%', '200%']) {
-        await page.evaluate((root) => {
-            document.documentElement.style.fontSize = root;
-        }, size);
-        for (const id of [
-            'wraps',
-            'plain',
-            'accent',
-            'large',
-            'tall',
-            'text',
-            'icon',
-            'lead',
-            'spaced',
-            'textwraps',
-        ]) {
-            const { gap, height, rest } = await clear(`#${id}`);
-            expect(gap, `#${id}'s dots past its face at ${size}`).toBeGreaterThanOrEqual(0);
-            // A button of one line stands at its least height, no taller for the room kept.
-            if (!id.endsWith('wraps')) expect(height, `#${id} at ${size}`).toBeCloseTo(rest, 1);
+        expect((await dots(page, '#early')).content).toBe('none');
+    }
+);
+
+test(
+    'keeps its dots clear of its words and its icon, every button its resting size',
+    ENGINES,
+    async ({ page }) => {
+        await open(page, '0s');
+        await page.evaluate(() => {
+            const icon =
+                '<svg class="dk-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+                '<path d="M3 0h18v24H3z"/></svg>';
+            const kinds = [
+                ['wraps', 'dk-button', 'width: 6rem', 'Save the whole long list of rules'],
+                ['plain', 'dk-button', '', 'Save rule'],
+                ['accent', 'dk-button dk-button-accent', '', 'Save rule'],
+                ['large', 'dk-button dk-button-large', '', 'Save the round'],
+                ['tall', 'dk-button dk-button-large dk-button-tall', '', 'Save the round'],
+                ['text', 'dk-button dk-button-text', '', 'Save draft'],
+                ['icon', 'dk-button dk-button-icon', '', icon],
+                // Text buttons take the size and leading of the text around them.
+                ['lead', 'dk-button dk-button-text', '', 'Save draft', 'class="dk-lead"'],
+                [
+                    'spaced',
+                    'dk-button dk-button-text',
+                    '',
+                    'Save draft',
+                    'style="font-size: 1.25rem; line-height: 1.6"',
+                ],
+                ['textwraps', 'dk-button dk-button-text', 'width: 5rem', 'Save the whole draft'],
+            ];
+            document
+                .querySelector('main')
+                ?.insertAdjacentHTML(
+                    'beforeend',
+                    kinds
+                        .map(
+                            ([id, kind, style, face, around = '']) =>
+                                `<p ${String(around)}><button id="${String(id)}" ` +
+                                `class="${String(kind)}" style="${String(style)}" ` +
+                                'data-busy="" aria-disabled="true" ' +
+                                `aria-label="${String(id)}">${String(face)}</button></p>`
+                        )
+                        .join('')
+                );
+        });
+        const clear = (selector: string) =>
+            page.locator(selector).evaluate((element) => {
+                const frame = element.getBoundingClientRect();
+                const drawn = getComputedStyle(element, '::after');
+                const foot =
+                    frame.bottom -
+                    Number.parseFloat(getComputedStyle(element).borderBottomWidth) -
+                    Number.parseFloat(drawn.bottom);
+                const top = foot - Number.parseFloat(drawn.height);
+                // What the dots must miss, the words' lines or the icon.
+                const face = element.querySelector('svg');
+                let lowest: number;
+                if (face) lowest = face.getBoundingClientRect().bottom;
+                else {
+                    const words = document.createRange();
+                    words.selectNodeContents(element);
+                    lowest = Math.max(
+                        ...Array.from(words.getClientRects()).map((line) => line.bottom)
+                    );
+                }
+                const rest = Number.parseFloat(getComputedStyle(element).minHeight);
+                return { gap: top - lowest, height: frame.height, rest };
+            });
+        for (const size of ['100%', '150%', '200%']) {
+            await page.evaluate((root) => {
+                document.documentElement.style.fontSize = root;
+            }, size);
+            for (const id of [
+                'wraps',
+                'plain',
+                'accent',
+                'large',
+                'tall',
+                'text',
+                'icon',
+                'lead',
+                'spaced',
+                'textwraps',
+            ]) {
+                const { gap, height, rest } = await clear(`#${id}`);
+                expect(gap, `#${id}'s dots past its face at ${size}`).toBeGreaterThanOrEqual(0);
+                // A button of one line stands at its least height, no taller for the room kept.
+                if (!id.endsWith('wraps')) expect(height, `#${id} at ${size}`).toBeCloseTo(rest, 1);
+            }
         }
     }
-});
+);
 
 test('says its words again for a busy that ends and starts again at once', async ({ page }) => {
     await open(page, '150ms');
@@ -414,17 +436,19 @@ test.describe('in React', () => {
         app = hearing('#root > p[role="status"]') + (await bundle('busy-page.tsx'));
     });
 
-    test('saves once for a double press, and says it is saving only while it is', async ({
-        page,
-    }) => {
-        await servePage(page, { title: 'Busy', body: '<div id="root"></div>', script: app });
-        const button = page.getByRole('button', { name: 'Save the round' });
-        await button.dblclick({ force: true });
-        await expect(button).toHaveAttribute('data-busy', 'Saving the round.');
-        await expect(page.locator('#root p[role="status"]')).toHaveText('Saving the round.');
-        await expect(page.locator('#saves')).toHaveText('1');
-        await expect(button).not.toHaveAttribute('data-busy');
-    });
+    test(
+        'saves once for a double press, and says it is saving only while it is',
+        ENGINES,
+        async ({ page }) => {
+            await servePage(page, { title: 'Busy', body: '<div id="root"></div>', script: app });
+            const button = page.getByRole('button', { name: 'Save the round' });
+            await button.dblclick({ force: true });
+            await expect(button).toHaveAttribute('data-busy', 'Saving the round.');
+            await expect(page.locator('#root p[role="status"]')).toHaveText('Saving the round.');
+            await expect(page.locator('#saves')).toHaveText('1');
+            await expect(button).not.toHaveAttribute('data-busy');
+        }
+    );
 
     test('says nothing late for a save that ends just after the wait', async ({ page }) => {
         await stillClock(page.clock);

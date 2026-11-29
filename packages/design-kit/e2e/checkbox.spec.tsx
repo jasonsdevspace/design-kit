@@ -20,6 +20,12 @@ import {
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
+/**
+ * In WebKit and Firefox as well: a lone box's name and description in each engine's tree, a refused
+ * submit that focuses it, and its label's target and reflow in each engine's layout.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * A checkbox field, one setting with no group around it: the box named by its label alone and
  * described by its hint, then its error, with no group in the tree, a refused submit that draws
@@ -79,99 +85,109 @@ window.ready = true;`,
 
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
 
-test('names the box by its label alone, describes it by its hint, and draws no group', async ({
-    page,
-}) => {
-    await open(page);
-    const double = page.getByRole('checkbox', { name: 'Score the last round double', exact: true });
-    await expect(double).toHaveAccessibleName('Score the last round double');
-    await expect(double).toHaveAccessibleDescription('Every bid in round 10 counts twice');
-    await expect(page.locator('#double').locator('xpath=../..')).toMatchAriaSnapshot(`
+test(
+    'names the box by its label alone, describes it by its hint, and draws no group',
+    ENGINES,
+    async ({ page }) => {
+        await open(page);
+        const double = page.getByRole('checkbox', {
+            name: 'Score the last round double',
+            exact: true,
+        });
+        await expect(double).toHaveAccessibleName('Score the last round double');
+        await expect(double).toHaveAccessibleDescription('Every bid in round 10 counts twice');
+        await expect(page.locator('#double').locator('xpath=../..')).toMatchAriaSnapshot(`
         - checkbox "Score the last round double"
         - paragraph: Every bid in round 10 counts twice
     `);
-    await expect(page.getByRole('group')).toHaveCount(0);
-    await expect(
-        page.getByRole('checkbox', { name: 'I agree to the house rules' })
-    ).toHaveAttribute('aria-required', 'true');
-});
-
-test('refuses a consent box left unchecked above the box alone, and takes the error away once it is checked', async ({
-    page,
-}) => {
-    await open(page);
-    await page.getByRole('button', { name: 'Start' }).click();
-    const agree = page.locator('#agree');
-    await expect(agree).toBeFocused();
-    await expect(page.locator('#agree-error')).toHaveText('Error: Check the box to go on.');
-    await expect(agree).toHaveAttribute('aria-invalid', 'true');
-    await expect(agree).toHaveAccessibleDescription('Error: Check the box to go on.');
-    await expect(page.locator('.dk-field-error')).toHaveCount(1);
-    // Above the box, before its label and never inside it, where it would join the box's name.
-    expect(
-        await page.locator('#agree-error').evaluate((error) => ({
-            before: error.nextElementSibling?.matches('label.dk-choice') ?? false,
-            inside: error.closest('label') !== null,
-        }))
-    ).toEqual({ before: true, inside: false });
-    await expect
-        .poll(() => heard(page))
-        .toEqual(['I agree to the house rules: Error: Check the box to go on.']);
-    await agree.check();
-    await page.getByRole('button', { name: 'Start' }).click();
-    await expect(page.locator('.dk-field-error')).toHaveCount(0);
-    await expect(agree).not.toHaveAttribute('aria-invalid', 'true');
-    await expect
-        .poll(() => page.evaluate(() => (window as unknown as { submits: number }).submits))
-        .toBe(1);
-});
-
-test('refuses a consent box in a form React draws, handing the box itself and drawing the error the page gives', async ({
-    page,
-}) => {
-    await servePage(page, {
-        title: 'House rules',
-        body: '<main class="dk-page"><h1>House rules</h1><div id="app"></div></main>',
-        script: await bundle('checkbox-page.tsx'),
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    await page.getByRole('button', { name: 'Start' }).click();
-    await expect
-        .poll(() => page.evaluate(() => (window as unknown as { handed?: string[] }).handed))
-        .toEqual(['agree: Check the box to go on.']);
-    const agree = page.locator('#agree');
-    await expect(agree).toBeFocused();
-    await expect(page.locator('#agree-error')).toHaveText('Error: Check the box to go on.');
-    await expect(agree).toHaveAttribute('aria-describedby', 'agree-error');
-    await expect(page.locator('#double')).not.toHaveAttribute('aria-invalid', 'true');
-    // A read-only field's ref holds the value it draws, which takes the page's other props too.
-    expect(await page.evaluate(() => (window as unknown as { held?: string }).held)).toBe(
-        'textarea'
-    );
-    await expect(page.getByRole('textbox', { name: 'Only the host keeps score' })).toHaveAttribute(
-        'title',
-        'Set by the host'
-    );
-});
-
-test('makes the label a target the field is tall on a wide screen and a thumb is on a phone, hugging its words', async ({
-    page,
-}) => {
-    for (const [width, least] of [
-        [1280, 36],
-        [390, 44],
-    ] as const) {
-        await open(page, width);
-        const label = page.locator('label[for="double"]');
-        const drawn = await box(label);
-        expect(drawn.height, `${String(width)} wide`).toBeGreaterThanOrEqual(least);
-        if (width === 390) expect(drawn.width).toBeGreaterThanOrEqual(least);
-        const field = await box(page.locator('#double').locator('xpath=../..'));
-        expect(drawn.width, `${String(width)} wide`).toBeLessThan(field.width);
+        await expect(page.getByRole('group')).toHaveCount(0);
+        await expect(
+            page.getByRole('checkbox', { name: 'I agree to the house rules' })
+        ).toHaveAttribute('aria-required', 'true');
     }
-});
+);
 
-test('takes a line of its own in a row of fields', async ({ page }) => {
+test(
+    'refuses a consent box left unchecked above the box alone, and takes the error away once it is checked',
+    ENGINES,
+    async ({ page }) => {
+        await open(page);
+        await page.getByRole('button', { name: 'Start' }).click();
+        const agree = page.locator('#agree');
+        await expect(agree).toBeFocused();
+        await expect(page.locator('#agree-error')).toHaveText('Error: Check the box to go on.');
+        await expect(agree).toHaveAttribute('aria-invalid', 'true');
+        await expect(agree).toHaveAccessibleDescription('Error: Check the box to go on.');
+        await expect(page.locator('.dk-field-error')).toHaveCount(1);
+        // Above the box, before its label and never inside it, where it would join the box's name.
+        expect(
+            await page.locator('#agree-error').evaluate((error) => ({
+                before: error.nextElementSibling?.matches('label.dk-choice') ?? false,
+                inside: error.closest('label') !== null,
+            }))
+        ).toEqual({ before: true, inside: false });
+        await expect
+            .poll(() => heard(page))
+            .toEqual(['I agree to the house rules: Error: Check the box to go on.']);
+        await agree.check();
+        await page.getByRole('button', { name: 'Start' }).click();
+        await expect(page.locator('.dk-field-error')).toHaveCount(0);
+        await expect(agree).not.toHaveAttribute('aria-invalid', 'true');
+        await expect
+            .poll(() => page.evaluate(() => (window as unknown as { submits: number }).submits))
+            .toBe(1);
+    }
+);
+
+test(
+    'refuses a consent box in a form React draws, handing the box itself and drawing the error the page gives',
+    ENGINES,
+    async ({ page }) => {
+        await servePage(page, {
+            title: 'House rules',
+            body: '<main class="dk-page"><h1>House rules</h1><div id="app"></div></main>',
+            script: await bundle('checkbox-page.tsx'),
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        await page.getByRole('button', { name: 'Start' }).click();
+        await expect
+            .poll(() => page.evaluate(() => (window as unknown as { handed?: string[] }).handed))
+            .toEqual(['agree: Check the box to go on.']);
+        const agree = page.locator('#agree');
+        await expect(agree).toBeFocused();
+        await expect(page.locator('#agree-error')).toHaveText('Error: Check the box to go on.');
+        await expect(agree).toHaveAttribute('aria-describedby', 'agree-error');
+        await expect(page.locator('#double')).not.toHaveAttribute('aria-invalid', 'true');
+        // A read-only field's ref holds the value it draws, which takes the page's other props too.
+        expect(await page.evaluate(() => (window as unknown as { held?: string }).held)).toBe(
+            'textarea'
+        );
+        await expect(
+            page.getByRole('textbox', { name: 'Only the host keeps score' })
+        ).toHaveAttribute('title', 'Set by the host');
+    }
+);
+
+test(
+    'makes the label a target the field is tall on a wide screen and a thumb is on a phone, hugging its words',
+    ENGINES,
+    async ({ page }) => {
+        for (const [width, least] of [
+            [1280, 36],
+            [390, 44],
+        ] as const) {
+            await open(page, width);
+            const label = page.locator('label[for="double"]');
+            const drawn = await box(label);
+            expect(drawn.height, `${String(width)} wide`).toBeGreaterThanOrEqual(least);
+            if (width === 390) expect(drawn.width).toBeGreaterThanOrEqual(least);
+            const field = await box(page.locator('#double').locator('xpath=../..'));
+            expect(drawn.width, `${String(width)} wide`).toBeLessThan(field.width);
+        }
+    }
+);
+
+test('takes a line of its own in a row of fields', ENGINES, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await servePage(page, {
         title: 'Round 3',
@@ -200,21 +216,25 @@ test('takes a line of its own in a row of fields', async ({ page }) => {
     expect(Math.abs(checkbox.width - row.width)).toBeLessThanOrEqual(1);
 });
 
-test('starts the hint under the words, and toggles the box by its words and never by its hint', async ({
-    page,
-}) => {
-    await open(page);
-    const words = await box(page.locator('label[for="double"] > span'));
-    const hint = page.locator('#double-hint');
-    const hinted = await box(hint);
-    const padding = Number.parseFloat((await style(hint, 'padding-left'))['padding-left'] ?? '0');
-    expect(Math.abs(hinted.x + padding - words.x)).toBeLessThanOrEqual(1);
-    const double = page.locator('#double');
-    await hint.click();
-    await expect(double).not.toBeChecked();
-    await page.getByText('Score the last round double').click();
-    await expect(double).toBeChecked();
-});
+test(
+    'starts the hint under the words, and toggles the box by its words and never by its hint',
+    ENGINES,
+    async ({ page }) => {
+        await open(page);
+        const words = await box(page.locator('label[for="double"] > span'));
+        const hint = page.locator('#double-hint');
+        const hinted = await box(hint);
+        const padding = Number.parseFloat(
+            (await style(hint, 'padding-left'))['padding-left'] ?? '0'
+        );
+        expect(Math.abs(hinted.x + padding - words.x)).toBeLessThanOrEqual(1);
+        const double = page.locator('#double');
+        await hint.click();
+        await expect(double).not.toBeChecked();
+        await page.getByText('Score the last round double').click();
+        await expect(double).toBeChecked();
+    }
+);
 
 test('draws an invalid box with a dashed line and one that is off in the system color for it, in forced colors', async ({
     page,
@@ -241,46 +261,51 @@ test('draws an invalid box with a dashed line and one that is off in the system 
     expect(off.label).toBe(off.gray);
 });
 
-test('passes the audit unchecked, checked, refused, off and read only, in both themes', async ({
-    page,
-}) => {
-    for (const theme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme: theme });
-        await open(page);
-        expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
-        await page.locator('#double').check();
-        await page.getByRole('button', { name: 'Start' }).click();
-        await expect(page.locator('#agree-error')).toBeVisible();
-        expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
+test(
+    'passes the audit unchecked, checked, refused, off and read only, in both themes',
+    ENGINES,
+    async ({ page }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme: theme });
+            await open(page);
+            expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
+            await page.locator('#double').check();
+            await page.getByRole('button', { name: 'Start' }).click();
+            await expect(page.locator('#agree-error')).toBeVisible();
+            expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
+        }
     }
-});
+);
 
-test('draws a read-only field as its state in words, sent as the box would be', async ({
-    page,
-}) => {
-    await open(page);
-    await expect(page.getByRole('checkbox', { name: 'Show the scores' })).toHaveCount(0);
-    await expect(page.getByRole('textbox', { name: 'Show the scores' })).toHaveValue('On');
-    await expect(page.locator('input[type="hidden"][name="seen"]')).toHaveValue('on');
-});
+test(
+    'draws a read-only field as its state in words, sent as the box would be',
+    ENGINES,
+    async ({ page }) => {
+        await open(page);
+        await expect(page.getByRole('checkbox', { name: 'Show the scores' })).toHaveCount(0);
+        await expect(page.getByRole('textbox', { name: 'Show the scores' })).toHaveValue('On');
+        await expect(page.locator('input[type="hidden"][name="seen"]')).toHaveValue('on');
+    }
+);
 
-test('wraps a long label at 320 wide and twice the text size, under the wider text spacing, with nothing pushed sideways or cut off', async ({
-    page,
-    browserName,
-}) => {
-    await open(page, 320);
-    await doubled(page, browserName);
-    await page.addStyleTag({ content: SPACED });
-    expect(await sideways(page)).toBe(0);
-    // The parts that carry words, since a box's label reaches past its field by its highlight's
-    // padding on purpose, as a choice in a set does.
-    expect(
-        await cutOff(page, '.dk-choice, .dk-choice > span, .dk-field-hint, .dk-field-label')
-    ).toEqual([]);
-    const words = await box(page.locator('label[for="double"] > span'));
-    expect(words.height).toBeGreaterThan((await box(page.locator('#double'))).height * 2);
-    await besideFirstLine(page, ['double']);
-});
+test(
+    'wraps a long label at 320 wide and twice the text size, under the wider text spacing, with nothing pushed sideways or cut off',
+    ENGINES,
+    async ({ page, browserName }) => {
+        await open(page, 320);
+        await doubled(page, browserName);
+        await page.addStyleTag({ content: SPACED });
+        expect(await sideways(page)).toBe(0);
+        // The parts that carry words, since a box's label reaches past its field by its highlight's
+        // padding on purpose, as a choice in a set does.
+        expect(
+            await cutOff(page, '.dk-choice, .dk-choice > span, .dk-field-hint, .dk-field-label')
+        ).toEqual([]);
+        const words = await box(page.locator('label[for="double"] > span'));
+        expect(words.height).toBeGreaterThan((await box(page.locator('#double'))).height * 2);
+        await besideFirstLine(page, ['double']);
+    }
+);
 
 /**
  * A consent box and a choice field whose first option wraps at 320 wide, each beside a choice of
@@ -382,22 +407,25 @@ const lights = async (page: Page, lit: boolean) => {
     );
 };
 
-test('sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, and lights a choice under a fine pointer', async ({
-    page,
-}) => {
-    await openWrapping(page, 320);
-    expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
-    await besideFirstLine(page);
-    // Named by the words alone, with nothing the choice draws around them.
-    await expect(page.locator('#end-score')).toHaveAccessibleName(
-        'When a player reaches the score the table agreed on'
-    );
-    await expect(page.locator('#short')).toHaveAccessibleName('Show the scores');
-    await lights(page, true);
-});
+test(
+    'sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, and lights a choice under a fine pointer',
+    ENGINES,
+    async ({ page }) => {
+        await openWrapping(page, 320);
+        expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
+        await besideFirstLine(page);
+        // Named by the words alone, with nothing the choice draws around them.
+        await expect(page.locator('#end-score')).toHaveAccessibleName(
+            'When a player reaches the score the table agreed on'
+        );
+        await expect(page.locator('#short')).toHaveAccessibleName('Show the scores');
+        await lights(page, true);
+    }
+);
 
 thumbTest(
     'sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, and leaves a tapped choice unlit under a coarse pointer',
+    ENGINES,
     async ({ thumb }) => {
         const page = await thumb();
         await openWrapping(page, 320);
@@ -407,69 +435,77 @@ thumbTest(
     }
 );
 
-test("keeps a one-line choice's box in the middle of the field's height on a wide screen, and of a thumb's on a phone", async ({
-    page,
-}) => {
-    for (const [width, tall] of [
-        [1280, 36],
-        [320, 44],
-    ] as const) {
-        await openWrapping(page, width);
-        for (const id of ['short', 'end-rounds']) {
-            const choice = await placed(page, id);
-            const at = `${id}, ${String(width)} wide`;
-            expect(choice.lines, at).toBe(1);
-            expect(Math.abs(choice.height - tall), at).toBeLessThanOrEqual(0.5);
-            expect(Math.abs(choice.box - choice.label), at).toBeLessThanOrEqual(0.5);
-            expect(Math.abs(choice.firstLine - choice.label), at).toBeLessThanOrEqual(0.5);
+test(
+    "keeps a one-line choice's box in the middle of the field's height on a wide screen, and of a thumb's on a phone",
+    ENGINES,
+    async ({ page }) => {
+        for (const [width, tall] of [
+            [1280, 36],
+            [320, 44],
+        ] as const) {
+            await openWrapping(page, width);
+            for (const id of ['short', 'end-rounds']) {
+                const choice = await placed(page, id);
+                const at = `${id}, ${String(width)} wide`;
+                expect(choice.lines, at).toBe(1);
+                expect(Math.abs(choice.height - tall), at).toBeLessThanOrEqual(0.5);
+                expect(Math.abs(choice.box - choice.label), at).toBeLessThanOrEqual(0.5);
+                expect(Math.abs(choice.firstLine - choice.label), at).toBeLessThanOrEqual(0.5);
+            }
         }
     }
-});
+);
 
-test('keeps the box a step from its words in a choice wider than them, written straight in its fieldset', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await servePage(page, {
-        title: 'House rules',
-        body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><label class="dk-choice"><input type="radio" name="end" id="score" value="score"><span class="dk-choice-words">At a score</span></label><label class="dk-choice"><input type="radio" name="end" id="rounds" value="rounds"><span class="dk-choice-words">After ten rounds</span></label></fieldset></form></main>`,
-        script: 'window.ready = true;',
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    const step = await lengthOf(page, 'var(--dk-space-2)');
-    for (const id of ['score', 'rounds']) {
-        const control = page.locator(`#${id}`);
-        const label = await box(control.locator('xpath=..'));
-        const words = await control.locator('xpath=following-sibling::span').evaluate((span) => {
-            const range = document.createRange();
-            range.selectNodeContents(span);
-            const { x, width } = range.getBoundingClientRect();
-            return { x, width };
+test(
+    'keeps the box a step from its words in a choice wider than them, written straight in its fieldset',
+    ENGINES,
+    async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await servePage(page, {
+            title: 'House rules',
+            body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><label class="dk-choice"><input type="radio" name="end" id="score" value="score"><span class="dk-choice-words">At a score</span></label><label class="dk-choice"><input type="radio" name="end" id="rounds" value="rounds"><span class="dk-choice-words">After ten rounds</span></label></fieldset></form></main>`,
+            script: 'window.ready = true;',
         });
-        const drawn = await box(control);
-        // Wider than its words, as the field stretches it, with the box still a step from them.
-        expect(label.width - (drawn.width + step + words.width), id).toBeGreaterThan(100);
-        expect(Math.abs(words.x - (drawn.x + drawn.width) - step), id).toBeLessThanOrEqual(0.5);
+        await page.waitForFunction(() => 'ready' in window);
+        const step = await lengthOf(page, 'var(--dk-space-2)');
+        for (const id of ['score', 'rounds']) {
+            const control = page.locator(`#${id}`);
+            const label = await box(control.locator('xpath=..'));
+            const words = await control
+                .locator('xpath=following-sibling::span')
+                .evaluate((span) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(span);
+                    const { x, width } = range.getBoundingClientRect();
+                    return { x, width };
+                });
+            const drawn = await box(control);
+            // Wider than its words, as the field stretches it, with the box still a step from them.
+            expect(label.width - (drawn.width + step + words.width), id).toBeGreaterThan(100);
+            expect(Math.abs(words.x - (drawn.x + drawn.width) - step), id).toBeLessThanOrEqual(0.5);
+        }
     }
-});
+);
 
 for (const [type, font] of [
     ["the browser's own serif", '1.5rem / 2 serif'],
     ["the kit's sans", '1.5rem / 2 var(--dk-font-sans)'],
 ] as const) {
-    test(`sits a box beside the first line of words that wrap on a page that loads the kit's components without its base, in ${type}`, async ({
-        page,
-    }) => {
-        await page.setViewportSize({ width: 320, height: 900 });
-        await page.setContent(
-            '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width">' +
-                `<title>House rules</title><style>${sheet('tokens.css')}${sheet('components.css')}</style>` +
-                // A large type and a tall line, so a control left at the browser's own type, whose
-                // line is far shorter, misses the first line's middle by many pixels.
-                `</head><body style="font: ${font}"><main class="dk-page"><form>${WRAPPING}</form></main></body></html>`
-        );
-        await besideFirstLine(page);
-    });
+    test(
+        `sits a box beside the first line of words that wrap on a page that loads the kit's components without its base, in ${type}`,
+        ENGINES,
+        async ({ page }) => {
+            await page.setViewportSize({ width: 320, height: 900 });
+            await page.setContent(
+                '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width">' +
+                    `<title>House rules</title><style>${sheet('tokens.css')}${sheet('components.css')}</style>` +
+                    // A large type and a tall line, so a control left at the browser's own type, whose
+                    // line is far shorter, misses the first line's middle by many pixels.
+                    `</head><body style="font: ${font}"><main class="dk-page"><form>${WRAPPING}</form></main></body></html>`
+            );
+            await besideFirstLine(page);
+        }
+    );
 }
 
 /** Choices a page writes straight in its fieldset, with a mark after their words or a line of their own. */
@@ -538,119 +574,131 @@ const parts = (page: Page, id: string) =>
         };
     }, id);
 
-test('keeps a mark a page adds after the words beside them and the box on their first line, in a choice a field stretches', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await servePage(page, {
-        title: 'House rules',
-        css: MARK,
-        body: ADDED,
-        script: 'window.ready = true;',
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    const step = await lengthOf(page, 'var(--dk-space-2)');
-    for (const id of ['score', 'agreed']) {
-        const drawn = await parts(page, id);
-        const { mark } = drawn;
-        if (!mark) throw new Error(`expected the mark of ${id}`);
-        expect(Math.abs(drawn.wordsStart - drawn.boxEnd - step), id).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(mark.start - drawn.wordsEnd - step), id).toBeLessThanOrEqual(0.5);
-        // The mark is taller than a line, and its words stand on the first line's baseline, so
-        // their middle is that line's but for the smaller type's lower capitals.
-        expect(mark.height, id).toBeGreaterThan(30);
-        expect(Math.abs(mark.baseline - drawn.baseline), id).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(mark.middle - drawn.firstLine), id).toBeLessThanOrEqual(1.5);
-        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+test(
+    'keeps a mark a page adds after the words beside them and the box on their first line, in a choice a field stretches',
+    ENGINES,
+    async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 900 });
+        await servePage(page, {
+            title: 'House rules',
+            css: MARK,
+            body: ADDED,
+            script: 'window.ready = true;',
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const step = await lengthOf(page, 'var(--dk-space-2)');
+        for (const id of ['score', 'agreed']) {
+            const drawn = await parts(page, id);
+            const { mark } = drawn;
+            if (!mark) throw new Error(`expected the mark of ${id}`);
+            expect(Math.abs(drawn.wordsStart - drawn.boxEnd - step), id).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(mark.start - drawn.wordsEnd - step), id).toBeLessThanOrEqual(0.5);
+            // The mark is taller than a line, and its words stand on the first line's baseline, so
+            // their middle is that line's but for the smaller type's lower capitals.
+            expect(mark.height, id).toBeGreaterThan(30);
+            expect(Math.abs(mark.baseline - drawn.baseline), id).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(mark.middle - drawn.firstLine), id).toBeLessThanOrEqual(1.5);
+            expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+        }
+        // Words of one line keep room to spare past the mark, and share its middle, and words that
+        // wrap run on below it.
+        const one = await parts(page, 'score');
+        expect(one.lines).toBe(1);
+        expect(one.labelEnd - (one.mark?.end ?? one.labelEnd)).toBeGreaterThan(40);
+        expect(Math.abs((one.mark?.middle ?? 0) - one.wordsMiddle)).toBeLessThanOrEqual(1.5);
+        expect((await parts(page, 'agreed')).lines).toBeGreaterThan(1);
     }
-    // Words of one line keep room to spare past the mark, and share its middle, and words that
-    // wrap run on below it.
-    const one = await parts(page, 'score');
-    expect(one.lines).toBe(1);
-    expect(one.labelEnd - (one.mark?.end ?? one.labelEnd)).toBeGreaterThan(40);
-    expect(Math.abs((one.mark?.middle ?? 0) - one.wordsMiddle)).toBeLessThanOrEqual(1.5);
-    expect((await parts(page, 'agreed')).lines).toBeGreaterThan(1);
-});
+);
 
-test('sits the box beside the first line of words a page gives a taller line of their own', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await servePage(page, { title: 'House rules', body: ADDED, script: 'window.ready = true;' });
-    await page.waitForFunction(() => 'ready' in window);
-    const drawn = await parts(page, 'spaced');
-    expect(drawn.lines).toBeGreaterThan(1);
-    expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
-});
+test(
+    'sits the box beside the first line of words a page gives a taller line of their own',
+    ENGINES,
+    async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 900 });
+        await servePage(page, {
+            title: 'House rules',
+            body: ADDED,
+            script: 'window.ready = true;',
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const drawn = await parts(page, 'spaced');
+        expect(drawn.lines).toBeGreaterThan(1);
+        expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
+    }
+);
 
-test("sits the box beside the first line of words with a mark the page draws as the label's own last part", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await servePage(page, {
-        title: 'House rules',
-        css: `${MARK.replace('.mark', '.marked::after')} .marked::after { content: 'New'; }`,
-        // In a set of choices, where each hugs what it holds, so its end is the mark's.
-        body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><div class="dk-choices">
+test(
+    "sits the box beside the first line of words with a mark the page draws as the label's own last part",
+    ENGINES,
+    async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 900 });
+        await servePage(page, {
+            title: 'House rules',
+            css: `${MARK.replace('.mark', '.marked::after')} .marked::after { content: 'New'; }`,
+            // In a set of choices, where each hugs what it holds, so its end is the mark's.
+            body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><div class="dk-choices">
 <label class="dk-choice marked"><input type="radio" name="end" id="score" value="score"><span class="dk-choice-words">At a score</span></label>
 <label class="dk-choice marked"><input type="radio" name="end" id="agreed" value="agreed"><span class="dk-choice-words">When a player reaches the score the table agreed on</span></label>
 <label class="dk-choice marked"><input type="radio" name="end" id="spaced" value="spaced"><span class="dk-choice-words" style="line-height: 2">When a player reaches the score the table agreed on</span></label>
 </div></fieldset></form></main>`,
-        script: 'window.ready = true;',
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    const step = await lengthOf(page, 'var(--dk-space-2)');
-    for (const id of ['spaced', 'agreed']) {
-        const drawn = await parts(page, id);
-        expect(drawn.lines, id).toBeGreaterThan(1);
-        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+            script: 'window.ready = true;',
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const step = await lengthOf(page, 'var(--dk-space-2)');
+        for (const id of ['spaced', 'agreed']) {
+            const drawn = await parts(page, id);
+            expect(drawn.lines, id).toBeGreaterThan(1);
+            expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+        }
+        // The mark stands beside the words of one line, a step past them, and the choice holds them in
+        // its middle.
+        const label = page.locator('label:has(#score)');
+        const drawn = await parts(page, 'score');
+        const after = await label.evaluate((element) => {
+            const style = getComputedStyle(element, '::after');
+            return {
+                width: Number.parseFloat(style.width),
+                end:
+                    element.getBoundingClientRect().right -
+                    Number.parseFloat(getComputedStyle(element).paddingRight),
+            };
+        });
+        expect(drawn.lines).toBe(1);
+        expect(Math.abs(after.end - after.width - drawn.wordsEnd - step)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
+        await expect(page.locator('#score')).toHaveAccessibleName('At a score New');
     }
-    // The mark stands beside the words of one line, a step past them, and the choice holds them in
-    // its middle.
-    const label = page.locator('label:has(#score)');
-    const drawn = await parts(page, 'score');
-    const after = await label.evaluate((element) => {
-        const style = getComputedStyle(element, '::after');
-        return {
-            width: Number.parseFloat(style.width),
-            end:
-                element.getBoundingClientRect().right -
-                Number.parseFloat(getComputedStyle(element).paddingRight),
-        };
-    });
-    expect(drawn.lines).toBe(1);
-    expect(Math.abs(after.end - after.width - drawn.wordsEnd - step)).toBeLessThanOrEqual(0.5);
-    expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
-    await expect(page.locator('#score')).toHaveAccessibleName('At a score New');
-});
+);
 
 const LONG = 'When a player reaches the score the table agreed on';
 
-test('sits the box first and beside the first line of words after a hidden input the page writes before it, or after them', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await servePage(page, {
-        title: 'House rules',
-        body: `<main class="dk-page"><h1>House rules</h1><form>
+test(
+    'sits the box first and beside the first line of words after a hidden input the page writes before it, or after them',
+    ENGINES,
+    async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 900 });
+        await servePage(page, {
+            title: 'House rules',
+            body: `<main class="dk-page"><h1>House rules</h1><form>
 <label class="dk-choice"><input type="hidden" name="before" value="0"><input type="checkbox" name="before" id="hidden-before"><span class="dk-choice-words">${LONG}</span></label>
 <label class="dk-choice"><input type="checkbox" name="after" id="hidden-after"><span class="dk-choice-words">${LONG}</span><input type="hidden" name="after" value="0"></label>
 </form></main>`,
-        script: 'window.ready = true;',
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    const step = await lengthOf(page, 'var(--dk-space-2)');
-    for (const id of ['hidden-before', 'hidden-after']) {
-        const drawn = await parts(page, id);
-        const label = await box(page.locator(`label:has(#${id})`));
-        const control = await box(page.locator(`#${id}`));
-        expect(drawn.lines, id).toBeGreaterThan(1);
-        // The box starts at the choice's padding, with no column held empty before it.
-        expect(Math.abs(control.x - label.x - step), id).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(drawn.wordsStart - drawn.boxEnd - step), id).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+            script: 'window.ready = true;',
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const step = await lengthOf(page, 'var(--dk-space-2)');
+        for (const id of ['hidden-before', 'hidden-after']) {
+            const drawn = await parts(page, id);
+            const label = await box(page.locator(`label:has(#${id})`));
+            const control = await box(page.locator(`#${id}`));
+            expect(drawn.lines, id).toBeGreaterThan(1);
+            // The box starts at the choice's padding, with no column held empty before it.
+            expect(Math.abs(control.x - label.x - step), id).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(drawn.wordsStart - drawn.boxEnd - step), id).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+        }
     }
-});
+);
 
 /**
  * The kit's choice rules before a choice could mark its words, under a class of the test's own, so
@@ -673,50 +721,55 @@ const UNMARKED: Readonly<Record<string, string>> = {
         '<svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="8"></circle></svg><input type="checkbox"><span>Keep score</span>',
 };
 
-test('draws a choice that does not mark its words as the kit drew every choice before', async ({
-    page,
-}) => {
-    for (const width of [320, 1280]) {
-        await page.setViewportSize({ width, height: 900 });
-        await servePage(page, {
-            title: 'House rules',
-            css: BEFORE,
-            body: `<main class="dk-page"><h1>House rules</h1><form>${Object.values(UNMARKED)
-                .map(
-                    (markup) =>
-                        `<div class="dk-choices"><label class="dk-choice">${markup}</label></div><div class="dk-choices"><label class="before-choice">${markup}</label></div>`
-                )
-                .join('')}</form></main>`,
-            script: 'window.ready = true;',
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const drawn = await page.evaluate(() =>
-            [...document.querySelectorAll('label')].map((label) => {
-                const origin = label.getBoundingClientRect();
-                const at = (rect: DOMRect) =>
-                    [rect.left - origin.left, rect.top - origin.top, rect.width, rect.height].map(
-                        (length) => Math.round(length * 2) / 2
-                    );
-                const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-                const words: number[][] = [];
-                for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-                    const range = document.createRange();
-                    range.selectNodeContents(node);
-                    words.push(...[...range.getClientRects()].map(at));
-                }
-                return {
-                    size: [origin.width, origin.height],
-                    // A hidden input draws nothing, so it has no place to compare.
-                    parts: [...label.children]
-                        .filter((child) => child.getClientRects().length > 0)
-                        .map((child) => at(child.getBoundingClientRect())),
-                    words,
-                };
-            })
-        );
-        Object.keys(UNMARKED).forEach((name, at) => {
-            const [kit, before] = [drawn[at * 2], drawn[at * 2 + 1]];
-            expect(kit, `${name}, ${String(width)} wide`).toEqual(before);
-        });
+test(
+    'draws a choice that does not mark its words as the kit drew every choice before',
+    ENGINES,
+    async ({ page }) => {
+        for (const width of [320, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            await servePage(page, {
+                title: 'House rules',
+                css: BEFORE,
+                body: `<main class="dk-page"><h1>House rules</h1><form>${Object.values(UNMARKED)
+                    .map(
+                        (markup) =>
+                            `<div class="dk-choices"><label class="dk-choice">${markup}</label></div><div class="dk-choices"><label class="before-choice">${markup}</label></div>`
+                    )
+                    .join('')}</form></main>`,
+                script: 'window.ready = true;',
+            });
+            await page.waitForFunction(() => 'ready' in window);
+            const drawn = await page.evaluate(() =>
+                [...document.querySelectorAll('label')].map((label) => {
+                    const origin = label.getBoundingClientRect();
+                    const at = (rect: DOMRect) =>
+                        [
+                            rect.left - origin.left,
+                            rect.top - origin.top,
+                            rect.width,
+                            rect.height,
+                        ].map((length) => Math.round(length * 2) / 2);
+                    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+                    const words: number[][] = [];
+                    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                        const range = document.createRange();
+                        range.selectNodeContents(node);
+                        words.push(...[...range.getClientRects()].map(at));
+                    }
+                    return {
+                        size: [origin.width, origin.height],
+                        // A hidden input draws nothing, so it has no place to compare.
+                        parts: [...label.children]
+                            .filter((child) => child.getClientRects().length > 0)
+                            .map((child) => at(child.getBoundingClientRect())),
+                        words,
+                    };
+                })
+            );
+            Object.keys(UNMARKED).forEach((name, at) => {
+                const [kit, before] = [drawn[at * 2], drawn[at * 2 + 1]];
+                expect(kit, `${name}, ${String(width)} wide`).toEqual(before);
+            });
+        }
     }
-});
+);

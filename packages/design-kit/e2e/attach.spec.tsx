@@ -6,6 +6,9 @@ import { THEME_KEY, themeScript } from '../src/theme.js';
 import { themeScriptHash } from '../src/vite.js';
 import { frames, hearing, ORIGIN, servePage, stillClock, tabKey, themeOf } from './page.js';
 
+/** In WebKit as well: the clipboard, which Safari lets a press write to and refuses a read from. */
+const WEBKIT = { tag: '@webkit' };
+
 /*
  * The theme switch and the copy button as a page attaches them, served from an origin of its own
  * under a policy that allows scripts only from that origin or by the theme script's hash and styles
@@ -183,7 +186,7 @@ test('saves once a choice made on a switch attached twice', async ({ browser }) 
     await context.close();
 });
 
-test('follows a choice saved in another tab', async ({ browser }) => {
+test('follows a choice saved in another tab', WEBKIT, async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'light' });
     const opened = await tab(context);
     const other = await context.newPage();
@@ -196,30 +199,32 @@ test('follows a choice saved in another tab', async ({ browser }) => {
     await context.close();
 });
 
-test('holds a choice the browser will not save, through a page restored by Back', async ({
-    browser,
-}) => {
-    const context = await browser.newContext({ colorScheme: 'light' });
-    await context.addInitScript(() => {
-        Storage.prototype.setItem = () => {
-            throw new Error('refused');
-        };
-        Storage.prototype.getItem = () => {
-            throw new Error('refused');
-        };
-    });
-    const opened = await tab(context);
-    await first(opened).getByRole('radio', { name: 'Dark' }).check();
-    expect(await themeOf(opened)).toBe('dark');
-    // The theme script draws the system's light from storage it cannot read, then the switch's
-    // choice is drawn again after it.
-    await opened.evaluate(() => {
-        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-    });
-    expect(await themeOf(opened)).toBe('dark');
-    await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
-    await context.close();
-});
+test(
+    'holds a choice the browser will not save, through a page restored by Back',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: 'light' });
+        await context.addInitScript(() => {
+            Storage.prototype.setItem = () => {
+                throw new Error('refused');
+            };
+            Storage.prototype.getItem = () => {
+                throw new Error('refused');
+            };
+        });
+        const opened = await tab(context);
+        await first(opened).getByRole('radio', { name: 'Dark' }).check();
+        expect(await themeOf(opened)).toBe('dark');
+        // The theme script draws the system's light from storage it cannot read, then the switch's
+        // choice is drawn again after it.
+        await opened.evaluate(() => {
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        });
+        expect(await themeOf(opened)).toBe('dark');
+        await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
+        await context.close();
+    }
+);
 
 test('shows one choice on every switch, one attached through the element that holds it', async ({
     browser,
@@ -411,26 +416,29 @@ test('puts a copy button back to Copy, hidden, when it is taken away mid-message
     await context.close();
 });
 
-test('copies the source on a click or on Enter, says Copied on the button and the status line, then Copy again', async ({
-    browser,
-    browserName,
-}) => {
-    const context = await copying(browser, browserName);
-    const opened = await tab(context);
-    const button = opened.locator('.dk-copy');
-    await expect(button).toHaveAccessibleName('Copy install command');
-    await button.click();
-    await expect(button).toHaveAccessibleName('Copied install command');
-    await expect(opened.getByRole('status')).toHaveText('Copied.');
-    expect(await clipboardOf(opened, browserName)).toBe('npm install @jasonsdevspace/design-kit');
-    await expect(button).toHaveAccessibleName('Copy install command', { timeout: 4000 });
-    // From the keyboard too, which reaches the button as a button and so the same press.
-    await button.focus();
-    await opened.keyboard.press('Enter');
-    await expect(button).toHaveAccessibleName('Copied install command');
-    await expect(opened.getByRole('status')).toHaveText('Copied.');
-    await context.close();
-});
+test(
+    'copies the source on a click or on Enter, says Copied on the button and the status line, then Copy again',
+    WEBKIT,
+    async ({ browser, browserName }) => {
+        const context = await copying(browser, browserName);
+        const opened = await tab(context);
+        const button = opened.locator('.dk-copy');
+        await expect(button).toHaveAccessibleName('Copy install command');
+        await button.click();
+        await expect(button).toHaveAccessibleName('Copied install command');
+        await expect(opened.getByRole('status')).toHaveText('Copied.');
+        expect(await clipboardOf(opened, browserName)).toBe(
+            'npm install @jasonsdevspace/design-kit'
+        );
+        await expect(button).toHaveAccessibleName('Copy install command', { timeout: 4000 });
+        // From the keyboard too, which reaches the button as a button and so the same press.
+        await button.focus();
+        await opened.keyboard.press('Enter');
+        await expect(button).toHaveAccessibleName('Copied install command');
+        await expect(opened.getByRole('status')).toHaveText('Copied.');
+        await context.close();
+    }
+);
 
 test('reads the switch by its name, and describes it by its note', async ({ browser }) => {
     const context = await browser.newContext();
@@ -456,257 +464,273 @@ const collapsed = async (context: BrowserContext) => {
     };
 };
 
-test('keeps the choices open, with focus on them, when a press on a choice is dragged off and lifted outside', async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    const { opened, button, radio } = await collapsed(context);
-    await button.click();
-    await expect(radio('System')).toBeFocused();
-    const from = await opened
-        .locator('#holder .dk-theme-switch-choice', { hasText: 'Light' })
-        .boundingBox();
-    if (!from) throw new Error('no choice');
-    await opened.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-    await opened.mouse.down();
-    await opened.mouse.move(4, 500, { steps: 4 });
-    await opened.mouse.up();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await expect(opened.locator('#holder input[type="radio"]:focus')).toHaveCount(1);
-    await context.close();
-});
+test(
+    'keeps the choices open, with focus on them, when a press on a choice is dragged off and lifted outside',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const { opened, button, radio } = await collapsed(context);
+        await button.click();
+        await expect(radio('System')).toBeFocused();
+        const from = await opened
+            .locator('#holder .dk-theme-switch-choice', { hasText: 'Light' })
+            .boundingBox();
+        if (!from) throw new Error('no choice');
+        await opened.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await opened.mouse.down();
+        await opened.mouse.move(4, 500, { steps: 4 });
+        await opened.mouse.up();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await expect(opened.locator('#holder input[type="radio"]:focus')).toHaveCount(1);
+        await context.close();
+    }
+);
 
-test('collapses the switch in a strip on a screen narrower than 20rem to one button naming the choice shown', async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    await context.addInitScript((key) => {
-        localStorage.setItem(key, 'dark');
-    }, THEME_KEY);
-    const { opened, button, radio } = await collapsed(context);
-    await expect(button).toHaveAccessibleName('Theme Dark');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(radio('Dark')).toBeHidden();
-    // The switch outside the strip keeps its row, and the button names the choice as it moves.
-    await first(opened).getByRole('radio', { name: 'Light' }).check();
-    await expect(button).toHaveAccessibleName('Theme Light');
-    // At 20rem the strip's switch is the row of choices again, with no button.
-    await opened.setViewportSize({ width: 320, height: 600 });
-    await expect(button).toBeHidden();
-    await expect(radio('Light')).toBeChecked();
-    await expect(radio('Light')).toBeVisible();
-    await context.close();
-});
+test(
+    'collapses the switch in a strip on a screen narrower than 20rem to one button naming the choice shown',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        await context.addInitScript((key) => {
+            localStorage.setItem(key, 'dark');
+        }, THEME_KEY);
+        const { opened, button, radio } = await collapsed(context);
+        await expect(button).toHaveAccessibleName('Theme Dark');
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(radio('Dark')).toBeHidden();
+        // The switch outside the strip keeps its row, and the button names the choice as it moves.
+        await first(opened).getByRole('radio', { name: 'Light' }).check();
+        await expect(button).toHaveAccessibleName('Theme Light');
+        // At 20rem the strip's switch is the row of choices again, with no button.
+        await opened.setViewportSize({ width: 320, height: 600 });
+        await expect(button).toBeHidden();
+        await expect(radio('Light')).toBeChecked();
+        await expect(radio('Light')).toBeVisible();
+        await context.close();
+    }
+);
 
-test('keeps the choices open through a swipe beside them, so a touch can scroll to them, and closes on a tap there', async ({
-    browser,
-}) => {
-    const context = await browser.newContext({ hasTouch: true });
-    const { opened, button } = await collapsed(context);
-    await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    /** A touch beside the list, as a browser reports it: lifted for a tap, canceled for a swipe. */
-    const touch = (end: 'pointerup' | 'pointercancel') =>
-        opened.evaluate((type) => {
-            const beside = document.querySelector('main > h1') ?? document.body;
-            const init = { bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 7 };
-            beside.dispatchEvent(new PointerEvent('pointerdown', init));
-            beside.dispatchEvent(new PointerEvent(type, init));
-        }, end);
-    // A swipe the browser takes for a scroll ends canceled, never lifted, and leaves them open.
-    await touch('pointercancel');
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await touch('pointerup');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await context.close();
-});
+test(
+    'keeps the choices open through a swipe beside them, so a touch can scroll to them, and closes on a tap there',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext({ hasTouch: true });
+        const { opened, button } = await collapsed(context);
+        await button.click();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        /** A touch beside the list, as a browser reports it: lifted for a tap, canceled for a swipe. */
+        const touch = (end: 'pointerup' | 'pointercancel') =>
+            opened.evaluate((type) => {
+                const beside = document.querySelector('main > h1') ?? document.body;
+                const init = { bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 7 };
+                beside.dispatchEvent(new PointerEvent('pointerdown', init));
+                beside.dispatchEvent(new PointerEvent(type, init));
+            }, end);
+        // A swipe the browser takes for a scroll ends canceled, never lifted, and leaves them open.
+        await touch('pointercancel');
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await touch('pointerup');
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await context.close();
+    }
+);
 
-test('opens the choices under the button, one to a row at the target, and closes on a pick by pointer with focus on the button', async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    const { opened, button, radio } = await collapsed(context);
-    const below = await opened
-        .locator('main')
-        .evaluate((main) => main.getBoundingClientRect().bottom);
-    await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await expect(radio('System')).toBeFocused();
-    const boxes = await Promise.all(
-        ['System', 'Light', 'Dark'].map(async (name) => {
-            const box = await opened
-                .locator('#holder .dk-theme-switch-choice', { hasText: name })
-                .boundingBox();
-            return {
-                height: Math.round(box?.height ?? 0),
-                width: Math.round(box?.width ?? 0),
-                top: box?.y ?? 0,
-            };
-        })
-    );
-    for (const box of boxes) expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(new Set(boxes.map((box) => box.width)).size).toBe(1);
-    const tops = boxes.map((box) => box.top);
-    expect(tops).toEqual([...tops].sort((a, b) => a - b));
-    // Over the page, so nothing below the strip moved.
-    expect(
-        await opened.locator('main').evaluate((main) => main.getBoundingClientRect().bottom)
-    ).toBe(below);
-    await radio('Dark').click();
-    await expect(opened.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(button).toHaveAccessibleName('Theme Dark');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
-    await expect(radio('Dark')).toBeHidden();
-    await context.close();
-});
+test(
+    'opens the choices under the button, one to a row at the target, and closes on a pick by pointer with focus on the button',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const { opened, button, radio } = await collapsed(context);
+        const below = await opened
+            .locator('main')
+            .evaluate((main) => main.getBoundingClientRect().bottom);
+        await button.click();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await expect(radio('System')).toBeFocused();
+        const boxes = await Promise.all(
+            ['System', 'Light', 'Dark'].map(async (name) => {
+                const box = await opened
+                    .locator('#holder .dk-theme-switch-choice', { hasText: name })
+                    .boundingBox();
+                return {
+                    height: Math.round(box?.height ?? 0),
+                    width: Math.round(box?.width ?? 0),
+                    top: box?.y ?? 0,
+                };
+            })
+        );
+        for (const box of boxes) expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(new Set(boxes.map((box) => box.width)).size).toBe(1);
+        const tops = boxes.map((box) => box.top);
+        expect(tops).toEqual([...tops].sort((a, b) => a - b));
+        // Over the page, so nothing below the strip moved.
+        expect(
+            await opened.locator('main').evaluate((main) => main.getBoundingClientRect().bottom)
+        ).toBe(below);
+        await radio('Dark').click();
+        await expect(opened.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await expect(button).toHaveAccessibleName('Theme Dark');
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(button).toBeFocused();
+        await expect(radio('Dark')).toBeHidden();
+        await context.close();
+    }
+);
 
-test('moves the choice with the arrow keys without closing, and closes on Escape or a press outside', async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    const { opened, button, radio } = await collapsed(context);
-    await button.click();
-    await opened.keyboard.press('ArrowDown');
-    await expect(radio('Light')).toBeChecked();
-    await expect(opened.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await expect(radio('Light')).toBeFocused();
-    await opened.keyboard.press('Escape');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
-    await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await opened.locator('h1').click();
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    // Focus left the switch with the press, and is not pulled back to the button.
-    await expect(button).not.toBeFocused();
-    // Taken away, the switch closes what it had open and hides.
-    await button.click();
-    await opened.evaluate(() => {
-        (window as unknown as { detachHeld: () => void }).detachHeld();
-    });
-    await expect(opened.locator('#holder .dk-theme-switch')).toBeHidden();
-    // Found by its class, since a hidden button has no role to find it by.
-    await expect(opened.locator('#holder .dk-theme-switch-button')).toHaveAttribute(
-        'aria-expanded',
-        'false'
-    );
-    await context.close();
-});
-
-test('closes the choices where they are when focus leaves the switch, and keeps them when it lands on the button', async ({
-    browser,
-    browserName,
-}) => {
-    const context = await browser.newContext();
-    const { opened, button, radio } = await collapsed(context);
-    const forward = tabKey(browserName);
-    await button.click();
-    await expect(radio('System')).toBeFocused();
-    // Back to the button, which is the switch's own, so nothing closes.
-    await opened.keyboard.press(`Shift+${forward}`);
-    await expect(button).toBeFocused();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await opened.keyboard.press(forward);
-    await expect(radio('System')).toBeFocused();
-    // Out of the switch, and the choices close without pulling focus back.
-    await opened.keyboard.press(forward);
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).not.toBeFocused();
-    await expect(radio('System')).toBeHidden();
-    await context.close();
-});
-
-test('moves no focus on a press on the button or a choice, so the choices stay until the click', async ({
-    browser,
-    browserName,
-}) => {
-    // A browser that gives a pressed button no focus blurs the open choices as the press begins,
-    // which would close them for the click to open again, so the press moves no focus at all.
-    const context = await browser.newContext();
-    const { opened, button, radio } = await collapsed(context);
-    await button.click();
-    await expect(radio('System')).toBeFocused();
-    const at = async (name: string) => {
-        const box = await (name === 'button' ? button : radio(name)).boundingBox();
-        if (!box) throw new Error(`${name} is not drawn`);
-        return [box.x + box.width / 2, box.y + box.height / 2] as const;
-    };
-    await opened.mouse.move(...(await at('button')));
-    await opened.mouse.down();
-    await expect(radio('System')).toBeFocused();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await opened.mouse.up();
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
-    await button.click();
-    await opened.mouse.move(...(await at('Dark')));
-    await opened.mouse.down();
-    await expect(radio('System')).toBeFocused();
-    await opened.mouse.up();
-    await expect(opened.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
-    // A press with another button ends in no click, and leaves nothing that holds a later Tab.
-    await button.click();
-    await opened.mouse.move(...(await at('Light')));
-    await opened.mouse.down({ button: 'right' });
-    await opened.mouse.up({ button: 'right' });
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await opened.keyboard.press(tabKey(browserName));
-    await opened.keyboard.press(tabKey(browserName));
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await context.close();
-});
-
-test("keeps the choices open on a press on the list's own padding, and closes them on one on the name", async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    const { opened, button, radio } = await collapsed(context);
-    await button.click();
-    const list = opened.locator('#holder .dk-theme-switch-choices');
-    const box = await list.boundingBox();
-    if (!box) throw new Error('the choices are not drawn');
-    // The list's padding below its last choice, clear of the rounded corners.
-    await opened.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    // Focus stays on the chosen radio, so Escape and Tab still reach the choices.
-    await expect(radio('System')).toBeFocused();
-    await opened.keyboard.press('Escape');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
-    await button.click();
-    await opened.locator('#holder .dk-theme-switch-name').click();
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).not.toBeFocused();
-    await context.close();
-});
-
-test('selects the source where the clipboard is refused, says how to copy it, and keeps focus on the button pressed by Space', async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    await context.addInitScript(() => {
-        Object.defineProperty(navigator, 'clipboard', {
-            value: { writeText: () => Promise.reject(new Error('refused')) },
+test(
+    'moves the choice with the arrow keys without closing, and closes on Escape or a press outside',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const { opened, button, radio } = await collapsed(context);
+        await button.click();
+        await opened.keyboard.press('ArrowDown');
+        await expect(radio('Light')).toBeChecked();
+        await expect(opened.locator('html')).toHaveAttribute('data-theme', 'light');
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await expect(radio('Light')).toBeFocused();
+        await opened.keyboard.press('Escape');
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(button).toBeFocused();
+        await button.click();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await opened.locator('h1').click();
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        // Focus left the switch with the press, and is not pulled back to the button.
+        await expect(button).not.toBeFocused();
+        // Taken away, the switch closes what it had open and hides.
+        await button.click();
+        await opened.evaluate(() => {
+            (window as unknown as { detachHeld: () => void }).detachHeld();
         });
-    });
-    const opened = await tab(context);
-    const button = opened.locator('.dk-copy');
-    await button.focus();
-    await opened.keyboard.press('Space');
-    await expect(button).toHaveAccessibleName('Selected install command');
-    await expect(opened.getByRole('status')).toContainText('Selected.');
-    expect(await opened.evaluate(() => window.getSelection()?.toString())).toBe(
-        'npm install @jasonsdevspace/design-kit'
-    );
-    // Selecting the source moves focus nowhere, so the keys the status line names still reach the
-    // page, and a screen reader stays where the visitor was.
-    await expect(button).toBeFocused();
-    await context.close();
-});
+        await expect(opened.locator('#holder .dk-theme-switch')).toBeHidden();
+        // Found by its class, since a hidden button has no role to find it by.
+        await expect(opened.locator('#holder .dk-theme-switch-button')).toHaveAttribute(
+            'aria-expanded',
+            'false'
+        );
+        await context.close();
+    }
+);
+
+test(
+    'closes the choices where they are when focus leaves the switch, and keeps them when it lands on the button',
+    WEBKIT,
+    async ({ browser, browserName }) => {
+        const context = await browser.newContext();
+        const { opened, button, radio } = await collapsed(context);
+        const forward = tabKey(browserName);
+        await button.click();
+        await expect(radio('System')).toBeFocused();
+        // Back to the button, which is the switch's own, so nothing closes.
+        await opened.keyboard.press(`Shift+${forward}`);
+        await expect(button).toBeFocused();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await opened.keyboard.press(forward);
+        await expect(radio('System')).toBeFocused();
+        // Out of the switch, and the choices close without pulling focus back.
+        await opened.keyboard.press(forward);
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(button).not.toBeFocused();
+        await expect(radio('System')).toBeHidden();
+        await context.close();
+    }
+);
+
+test(
+    'moves no focus on a press on the button or a choice, so the choices stay until the click',
+    WEBKIT,
+    async ({ browser, browserName }) => {
+        // A browser that gives a pressed button no focus blurs the open choices as the press begins,
+        // which would close them for the click to open again, so the press moves no focus at all.
+        const context = await browser.newContext();
+        const { opened, button, radio } = await collapsed(context);
+        await button.click();
+        await expect(radio('System')).toBeFocused();
+        const at = async (name: string) => {
+            const box = await (name === 'button' ? button : radio(name)).boundingBox();
+            if (!box) throw new Error(`${name} is not drawn`);
+            return [box.x + box.width / 2, box.y + box.height / 2] as const;
+        };
+        await opened.mouse.move(...(await at('button')));
+        await opened.mouse.down();
+        await expect(radio('System')).toBeFocused();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await opened.mouse.up();
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(button).toBeFocused();
+        await button.click();
+        await opened.mouse.move(...(await at('Dark')));
+        await opened.mouse.down();
+        await expect(radio('System')).toBeFocused();
+        await opened.mouse.up();
+        await expect(opened.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(button).toBeFocused();
+        // A press with another button ends in no click, and leaves nothing that holds a later Tab.
+        await button.click();
+        await opened.mouse.move(...(await at('Light')));
+        await opened.mouse.down({ button: 'right' });
+        await opened.mouse.up({ button: 'right' });
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await opened.keyboard.press(tabKey(browserName));
+        await opened.keyboard.press(tabKey(browserName));
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await context.close();
+    }
+);
+
+test(
+    "keeps the choices open on a press on the list's own padding, and closes them on one on the name",
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const { opened, button, radio } = await collapsed(context);
+        await button.click();
+        const list = opened.locator('#holder .dk-theme-switch-choices');
+        const box = await list.boundingBox();
+        if (!box) throw new Error('the choices are not drawn');
+        // The list's padding below its last choice, clear of the rounded corners.
+        await opened.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        // Focus stays on the chosen radio, so Escape and Tab still reach the choices.
+        await expect(radio('System')).toBeFocused();
+        await opened.keyboard.press('Escape');
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(button).toBeFocused();
+        await button.click();
+        await opened.locator('#holder .dk-theme-switch-name').click();
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(button).not.toBeFocused();
+        await context.close();
+    }
+);
+
+test(
+    'selects the source where the clipboard is refused, says how to copy it, and keeps focus on the button pressed by Space',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        await context.addInitScript(() => {
+            Object.defineProperty(navigator, 'clipboard', {
+                value: { writeText: () => Promise.reject(new Error('refused')) },
+            });
+        });
+        const opened = await tab(context);
+        const button = opened.locator('.dk-copy');
+        await button.focus();
+        await opened.keyboard.press('Space');
+        await expect(button).toHaveAccessibleName('Selected install command');
+        await expect(opened.getByRole('status')).toContainText('Selected.');
+        expect(await opened.evaluate(() => window.getSelection()?.toString())).toBe(
+            'npm install @jasonsdevspace/design-kit'
+        );
+        // Selecting the source moves focus nowhere, so the keys the status line names still reach the
+        // page, and a screen reader stays where the visitor was.
+        await expect(button).toBeFocused();
+        await context.close();
+    }
+);
 
 /** Calls chooseTheme as a page's own menu does, with whatever plain JavaScript passes. */
 const choose = (opened: Page, choice: string) =>
@@ -716,26 +740,28 @@ const choose = (opened: Page, choice: string) =>
         );
     }, choice);
 
-test('follows a choice another tab saves after a choice made with no switch, on a switch attached later', async ({
-    browser,
-}) => {
-    const context = await browser.newContext({ colorScheme: 'light' });
-    const opened = await tab(context, true, BARE);
-    await choose(opened, 'dark');
-    expect(await themeOf(opened)).toBe('dark');
-    const other = await context.newPage();
-    await other.goto(`${ORIGIN}/`);
-    await other.evaluate((key) => {
-        localStorage.setItem(key, 'light');
-    }, THEME_KEY);
-    await expect.poll(() => themeOf(opened)).toBe('light');
-    await opened.evaluate(() => {
-        (window as unknown as { attachFirst: () => void }).attachFirst();
-    });
-    await expect(first(opened).getByRole('radio', { name: 'Light' })).toBeChecked();
-    expect(await themeOf(opened)).toBe('light');
-    await context.close();
-});
+test(
+    'follows a choice another tab saves after a choice made with no switch, on a switch attached later',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: 'light' });
+        const opened = await tab(context, true, BARE);
+        await choose(opened, 'dark');
+        expect(await themeOf(opened)).toBe('dark');
+        const other = await context.newPage();
+        await other.goto(`${ORIGIN}/`);
+        await other.evaluate((key) => {
+            localStorage.setItem(key, 'light');
+        }, THEME_KEY);
+        await expect.poll(() => themeOf(opened)).toBe('light');
+        await opened.evaluate(() => {
+            (window as unknown as { attachFirst: () => void }).attachFirst();
+        });
+        await expect(first(opened).getByRole('radio', { name: 'Light' })).toBeChecked();
+        expect(await themeOf(opened)).toBe('light');
+        await context.close();
+    }
+);
 
 test('ignores a theme that is no choice, as plain JavaScript can pass', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'light' });
@@ -823,58 +849,62 @@ const release = (opened: Page, done: boolean): Promise<void> =>
         (window as unknown as { release: (done: boolean) => void }).release(answer);
     }, done);
 
-test('leaves a copy button taken away mid-press hidden, at Copy, and silent once the clipboard answers', async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    await stillClock(context.clock);
-    const opened = await tab(context);
-    await holdClipboard(opened);
-    const button = opened.locator('.dk-copy');
-    await button.click();
-    await opened.evaluate(() => {
-        (window as unknown as { detachCopy: () => void }).detachCopy();
-    });
-    await release(opened, true);
-    // Past the moment the status line says a message, where a guard left out would show Copied and
-    // say it.
-    await opened.clock.runFor(300);
-    await expect(button).toBeHidden();
-    expect(
-        await button.evaluate((element) =>
-            [...element.querySelectorAll('.dk-copy-words > *')].findIndex(
-                (word) => !word.hasAttribute('aria-hidden')
+test(
+    'leaves a copy button taken away mid-press hidden, at Copy, and silent once the clipboard answers',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        await stillClock(context.clock);
+        const opened = await tab(context);
+        await holdClipboard(opened);
+        const button = opened.locator('.dk-copy');
+        await button.click();
+        await opened.evaluate(() => {
+            (window as unknown as { detachCopy: () => void }).detachCopy();
+        });
+        await release(opened, true);
+        // Past the moment the status line says a message, where a guard left out would show Copied and
+        // say it.
+        await opened.clock.runFor(300);
+        await expect(button).toBeHidden();
+        expect(
+            await button.evaluate((element) =>
+                [...element.querySelectorAll('.dk-copy-words > *')].findIndex(
+                    (word) => !word.hasAttribute('aria-hidden')
+                )
             )
-        )
-    ).toBe(0);
-    await expect(opened.locator('[role="status"]')).toHaveText('');
-    await context.close();
-});
+        ).toBe(0);
+        await expect(opened.locator('[role="status"]')).toHaveText('');
+        await context.close();
+    }
+);
 
-test('says what a press did but selects nothing when its source changed before the clipboard answered', async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    const opened = await tab(context);
-    await holdClipboard(opened);
-    const button = opened.locator('.dk-copy');
-    await button.click();
-    // The block the button copies is now another, as a tab changed would make it.
-    await opened.evaluate(() => {
-        const first = document.querySelector('#code');
-        const other = document.createElement('pre');
-        other.textContent = 'npm run verify';
-        first?.removeAttribute('id');
-        other.id = 'code';
-        document.querySelector('main')?.append(other);
-    });
-    await release(opened, false);
-    await expect(opened.locator('[role="status"]')).toHaveText('Not copied. Press Copy again.');
-    // Nothing is selected, and the button stays at Copy for the new block.
-    expect(await opened.evaluate(() => String(document.getSelection() ?? ''))).toBe('');
-    await expect(button).toHaveAccessibleName('Copy install command');
-    await context.close();
-});
+test(
+    'says what a press did but selects nothing when its source changed before the clipboard answered',
+    WEBKIT,
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const opened = await tab(context);
+        await holdClipboard(opened);
+        const button = opened.locator('.dk-copy');
+        await button.click();
+        // The block the button copies is now another, as a tab changed would make it.
+        await opened.evaluate(() => {
+            const first = document.querySelector('#code');
+            const other = document.createElement('pre');
+            other.textContent = 'npm run verify';
+            first?.removeAttribute('id');
+            other.id = 'code';
+            document.querySelector('main')?.append(other);
+        });
+        await release(opened, false);
+        await expect(opened.locator('[role="status"]')).toHaveText('Not copied. Press Copy again.');
+        // Nothing is selected, and the button stays at Copy for the new block.
+        expect(await opened.evaluate(() => String(document.getSelection() ?? ''))).toBe('');
+        await expect(button).toHaveAccessibleName('Copy install command');
+        await context.close();
+    }
+);
 
 /** A screen's own status line as the React component draws it, put in the page before any message. */
 const SCREEN_LINE = renderToStaticMarkup(<StatusLine className="screen-line" />);

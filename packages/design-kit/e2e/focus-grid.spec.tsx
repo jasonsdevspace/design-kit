@@ -5,6 +5,12 @@ import { InputField, StepperField, Toast } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { frames, ORIGIN, servePage, tabKey } from './page.js';
 
+/**
+ * In WebKit and Firefox as well: every place focus can be against every piece that reads it, in
+ * each engine.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * Every place focus can be, against every piece that reads it. Each row is a place, built by
  * grid-page.tsx: the page, a frame of the page's origin, a frame of another origin, an open and a
@@ -659,7 +665,7 @@ const runs = (column: Column, row: Row): boolean =>
 const MOVE_WITHIN = 1000;
 
 for (const [row, words, path] of ROWS) {
-    test.describe(`with focus ${words}`, () => {
+    test.describe(`with focus ${words}`, ENGINES, () => {
         test('can draw in the place once its frame has gone on, unless it gives the reason it cannot', async ({
             page,
         }) => {

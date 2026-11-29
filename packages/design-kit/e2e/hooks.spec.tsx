@@ -4,6 +4,12 @@ import { bundle } from './bundle.js';
 import { type Controls } from './hooks-page.js';
 import { servePage, stillClock } from './page.js';
 
+/**
+ * In WebKit and Firefox as well: each hook letting go of an element swapped, through each engine's
+ * events.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * What record 20 asks of each hook that attaches to an element, through a row of cells, a busy
  * button, a progress bar and a form drawn with React: each element swapped for another is attached
@@ -37,7 +43,7 @@ const move = (page: Page, done: number) =>
 
 const line = (page: Page) => page.locator('main').locator('..').locator('p[role="status"]');
 
-test('attaches each swapped element in place of the one before', async ({ page }) => {
+test('attaches each swapped element in place of the one before', ENGINES, async ({ page }) => {
     await open(page);
     await run(page, 'swap');
     await expect(page.locator('#row-b')).toBeVisible();
@@ -60,7 +66,7 @@ test('attaches each swapped element in place of the one before', async ({ page }
     expect(await page.evaluate(() => (window as unknown as Controls).clicks)).toBe(0);
 });
 
-test('sets nothing again for a draw with the same options', async ({ page }) => {
+test('sets nothing again for a draw with the same options', ENGINES, async ({ page }) => {
     await open(page);
     await expect(page.locator('#a-one')).toHaveAttribute('tabindex', '0');
     // The cell the row's options name changes without telling the row, so only options set again
@@ -77,7 +83,7 @@ test('sets nothing again for a draw with the same options', async ({ page }) => 
     await expect(page.locator('#a-two')).toHaveAttribute('tabindex', '-1');
 });
 
-test('clears an option dropped', async ({ page }) => {
+test('clears an option dropped', ENGINES, async ({ page }) => {
     await open(page);
     // Laid out as a column, a row's right arrow moves nowhere.
     await page.locator('#a-one').focus();
@@ -99,20 +105,22 @@ test('clears an option dropped', async ({ page }) => {
     await expect(page.locator('#name-a-error')).toHaveText('Error: Enter a value.');
 });
 
-test('lets each element go once the hooks are taken away, saying nothing late', async ({
-    page,
-}) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await stillClock(page.clock);
-    await open(page);
-    // A busy notice waits a moment before it is said, and the button is taken away before then.
-    await busy(page, true);
-    await page.clock.runFor(100);
-    await run(page, 'leave');
-    await expect(page.locator('#row-a')).toHaveCount(0);
-    await page.clock.runFor(3000);
-    await expect(line(page)).toHaveText('');
-    await page.keyboard.press('Tab');
-    expect(errors).toEqual([]);
-});
+test(
+    'lets each element go once the hooks are taken away, saying nothing late',
+    ENGINES,
+    async ({ page }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        await stillClock(page.clock);
+        await open(page);
+        // A busy notice waits a moment before it is said, and the button is taken away before then.
+        await busy(page, true);
+        await page.clock.runFor(100);
+        await run(page, 'leave');
+        await expect(page.locator('#row-a')).toHaveCount(0);
+        await page.clock.runFor(3000);
+        await expect(line(page)).toHaveText('');
+        await page.keyboard.press('Tab');
+        expect(errors).toEqual([]);
+    }
+);

@@ -7,6 +7,12 @@ import { pixels, servePage, sideways, style, withoutHas } from './page.js';
 import { cutOff, SPACED, tooShort } from './spacing.js';
 import { doubled } from './text-size.js';
 
+/**
+ * In WebKit and Firefox as well: a row of fields holding each engine's stepper and labels inside
+ * the length it wraps by.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * A row of fields set side by side, as a page writes it with no rules of its own, where every field
  * starts from one length and shares the rest: a stepper's field beside a text field at equal widths
@@ -115,49 +121,51 @@ for (const [width, scale, beside] of [
     [320, 2, false],
     [390, 2, false],
 ] as const) {
-    test(`sets a stepper's field and a text field ${beside ? 'side by side at equal widths' : 'each on its own line'} at ${String(width)} wide and ${String(scale)}x the text size`, async ({
-        page,
-        browserName,
-    }) => {
-        await open(page, width, bid());
-        if (scale === 2) await doubled(page, browserName);
-        const [stepper, text] = await pairOf(page);
-        const step = 16 * scale;
-        if (beside) {
-            expect(Math.abs(text.width - stepper.width)).toBeLessThan(0.5);
-            expect(text.left - stepper.right).toBeCloseTo(step, 0);
-            expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
-        } else {
-            expect(text.top - stepper.bottom).toBeCloseTo(step, 0);
-            expect(Math.abs(text.left - stepper.left)).toBeLessThan(0.5);
+    test(
+        `sets a stepper's field and a text field ${beside ? 'side by side at equal widths' : 'each on its own line'} at ${String(width)} wide and ${String(scale)}x the text size`,
+        ENGINES,
+        async ({ page, browserName }) => {
+            await open(page, width, bid());
+            if (scale === 2) await doubled(page, browserName);
+            const [stepper, text] = await pairOf(page);
+            const step = 16 * scale;
+            if (beside) {
+                expect(Math.abs(text.width - stepper.width)).toBeLessThan(0.5);
+                expect(text.left - stepper.right).toBeCloseTo(step, 0);
+                expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
+            } else {
+                expect(text.top - stepper.bottom).toBeCloseTo(step, 0);
+                expect(Math.abs(text.left - stepper.left)).toBeLessThan(0.5);
+            }
+            for (const [name, field] of Object.entries({ stepper, text })) {
+                expect(field.lines, `${name}'s label on one line`).toBe(1);
+                expect(field.inside, `${name}'s parts inside its field`).toBe(true);
+            }
+            expect(await sideways(page)).toBe(0);
         }
-        for (const [name, field] of Object.entries({ stepper, text })) {
-            expect(field.lines, `${name}'s label on one line`).toBe(1);
-            expect(field.inside, `${name}'s parts inside its field`).toBe(true);
-        }
-        expect(await sideways(page)).toBe(0);
-    });
+    );
 }
 
 for (const scale of [1, 2]) {
-    test(`draws a stepper no wider than the length a field in the row starts from, at ${String(scale)}x the text size`, async ({
-        page,
-        browserName,
-    }) => {
-        // A flex row of the page's own, which leaves the stepper's field its own width.
-        await open(
-            page,
-            1280,
-            `<div style="display: flex">${renderToStaticMarkup(
-                <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} />
-            )}</div>`
-        );
-        if (scale === 2) await doubled(page, browserName);
-        const width = await page
-            .locator('.dk-field')
-            .evaluate((field) => field.getBoundingClientRect().width);
-        expect(width).toBeLessThanOrEqual(10 * 16 * scale);
-    });
+    test(
+        `draws a stepper no wider than the length a field in the row starts from, at ${String(scale)}x the text size`,
+        ENGINES,
+        async ({ page, browserName }) => {
+            // A flex row of the page's own, which leaves the stepper's field its own width.
+            await open(
+                page,
+                1280,
+                `<div style="display: flex">${renderToStaticMarkup(
+                    <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} />
+                )}</div>`
+            );
+            if (scale === 2) await doubled(page, browserName);
+            const width = await page
+                .locator('.dk-field')
+                .evaluate((field) => field.getBoundingClientRect().width);
+            expect(width).toBeLessThanOrEqual(10 * 16 * scale);
+        }
+    );
 }
 
 /** Every box in the first row, rounded to a tenth of a pixel. */
@@ -175,12 +183,16 @@ const boxes = (page: Page) =>
         );
 
 for (const width of [320, 390]) {
-    test(`draws the same boxes without :has() at ${String(width)} wide`, async ({ page }) => {
-        await open(page, width, bid());
-        const drawn = await boxes(page);
-        await withoutHas(page);
-        expect(await boxes(page)).toEqual(drawn);
-    });
+    test(
+        `draws the same boxes without :has() at ${String(width)} wide`,
+        ENGINES,
+        async ({ page }) => {
+            await open(page, width, bid());
+            const drawn = await boxes(page);
+            await withoutHas(page);
+            expect(await boxes(page)).toEqual(drawn);
+        }
+    );
 }
 
 /**
@@ -234,20 +246,22 @@ for (const [what, tall, digits, least, buttons, width] of [
 ] as const) {
     for (const has of [true, false]) {
         for (const at of [width, 1280]) {
-            test(`keeps ${what} whole beside a text field in a row asking ${least} a field, at ${String(at)} wide${has ? '' : ' without :has()'}`, async ({
-                page,
-            }) => {
-                await open(page, at, score(tall, digits, least));
-                if (!has) await withoutHas(page);
-                const [stepper, text] = await pairOf(page);
-                expect(stepper.inside, "the stepper's parts inside its field").toBe(true);
-                expect(text.left - stepper.right).toBeCloseTo(16, 0);
-                expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
-                // Each button at its full target, not narrowed to fit.
-                for (const button of await buttonsOf(page))
-                    expect(button.width).toBeGreaterThanOrEqual(buttons * 16 - 0.5);
-                expect(await sideways(page)).toBe(0);
-            });
+            test(
+                `keeps ${what} whole beside a text field in a row asking ${least} a field, at ${String(at)} wide${has ? '' : ' without :has()'}`,
+                ENGINES,
+                async ({ page }) => {
+                    await open(page, at, score(tall, digits, least));
+                    if (!has) await withoutHas(page);
+                    const [stepper, text] = await pairOf(page);
+                    expect(stepper.inside, "the stepper's parts inside its field").toBe(true);
+                    expect(text.left - stepper.right).toBeCloseTo(16, 0);
+                    expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
+                    // Each button at its full target, not narrowed to fit.
+                    for (const button of await buttonsOf(page))
+                        expect(button.width).toBeGreaterThanOrEqual(buttons * 16 - 0.5);
+                    expect(await sideways(page)).toBe(0);
+                }
+            );
         }
     }
 }
@@ -256,7 +270,7 @@ for (const [what, label, past] of [
     ['its range error shown', 'Bid', true],
     ['a long label', 'Points scored this round', false],
 ] as const) {
-    test(`moves neither field for a stepper with ${what}`, async ({ page }) => {
+    test(`moves neither field for a stepper with ${what}`, ENGINES, async ({ page }) => {
         await open(page, 390, bid());
         const [stepper, text] = await pairOf(page);
         await open(page, 390, bid(label, past));
@@ -283,76 +297,79 @@ for (const [beside, first] of [
         <StepperField key="bid" id="bid" label="Bid" min={0} max={10} defaultValue={3} />,
     ],
 ] as const) {
-    test(`breaks a long address in a text field's error inside the field beside ${beside} at 320 wide and twice the text size`, async ({
-        page,
-        browserName,
-    }) => {
+    test(
+        `breaks a long address in a text field's error inside the field beside ${beside} at 320 wide and twice the text size`,
+        ENGINES,
+        async ({ page, browserName }) => {
+            await open(
+                page,
+                320,
+                row(
+                    <>
+                        {first}
+                        <InputField id="email" label="Email" error={ADDRESS} />
+                    </>
+                )
+            );
+            await doubled(page, browserName);
+            const [, email] = await pairOf(page);
+            expect(email.inside, 'the error inside its field').toBe(true);
+            expect(await sideways(page)).toBe(0);
+        }
+    );
+}
+
+test(
+    'gives an inline stepper, a column of choices and a row of choices a line each',
+    ENGINES,
+    async ({ page }) => {
+        const choices = [
+            { value: 'hearts', label: 'Hearts' },
+            { value: 'spades', label: 'Spades' },
+        ];
         await open(
             page,
-            320,
+            390,
             row(
                 <>
-                    {first}
-                    <InputField id="email" label="Email" error={ADDRESS} />
+                    <StepperField
+                        id="tricks"
+                        label="Tricks"
+                        hint="Up to ten"
+                        min={0}
+                        max={10}
+                        defaultValue={2}
+                        inline
+                    />
+                    <InputField id="dealer" label="Dealer" />
+                    <ChoiceField id="trump" name="trump" label="Trump" choices={choices} />
+                    <InputField id="lead" label="Lead" />
+                    <ChoiceField id="suit" name="suit" label="Suit" choices={choices} row />
+                    <InputField id="note" label="Note" />
                 </>
             )
         );
-        await doubled(page, browserName);
-        const [, email] = await pairOf(page);
-        expect(email.inside, 'the error inside its field').toBe(true);
-        expect(await sideways(page)).toBe(0);
-    });
-}
-
-test('gives an inline stepper, a column of choices and a row of choices a line each', async ({
-    page,
-}) => {
-    const choices = [
-        { value: 'hearts', label: 'Hearts' },
-        { value: 'spades', label: 'Spades' },
-    ];
-    await open(
-        page,
-        390,
-        row(
-            <>
-                <StepperField
-                    id="tricks"
-                    label="Tricks"
-                    hint="Up to ten"
-                    min={0}
-                    max={10}
-                    defaultValue={2}
-                    inline
-                />
-                <InputField id="dealer" label="Dealer" />
-                <ChoiceField id="trump" name="trump" label="Trump" choices={choices} />
-                <InputField id="lead" label="Lead" />
-                <ChoiceField id="suit" name="suit" label="Suit" choices={choices} row />
-                <InputField id="note" label="Note" />
-            </>
-        )
-    );
-    const drawn = await page.locator('.dk-fields').evaluate((fields) => {
-        const of = (part: Element) => {
-            const box = part.getBoundingClientRect();
-            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
-        };
-        return { row: of(fields), parts: [...fields.children].map(of) };
-    });
-    const [inline, dealer, column, lead, across, note] = drawn.parts;
-    if (!inline || !dealer || !column || !lead || !across || !note)
-        throw new Error('expected six fields');
-    for (const [whole, next] of [
-        [inline, dealer],
-        [column, lead],
-        [across, note],
-    ] as const) {
-        expect(whole.left).toBeCloseTo(drawn.row.left, 0);
-        expect(whole.right).toBeCloseTo(drawn.row.right, 0);
-        expect(next.top - whole.bottom).toBeCloseTo(16, 0);
+        const drawn = await page.locator('.dk-fields').evaluate((fields) => {
+            const of = (part: Element) => {
+                const box = part.getBoundingClientRect();
+                return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+            };
+            return { row: of(fields), parts: [...fields.children].map(of) };
+        });
+        const [inline, dealer, column, lead, across, note] = drawn.parts;
+        if (!inline || !dealer || !column || !lead || !across || !note)
+            throw new Error('expected six fields');
+        for (const [whole, next] of [
+            [inline, dealer],
+            [column, lead],
+            [across, note],
+        ] as const) {
+            expect(whole.left).toBeCloseTo(drawn.row.left, 0);
+            expect(whole.right).toBeCloseTo(drawn.row.right, 0);
+            expect(next.top - whole.bottom).toBeCloseTo(16, 0);
+        }
     }
-});
+);
 
 /** Two text fields in a row inside a box of the width given, and the least width set, if any. */
 const pair = (width: string, least?: string): string =>
@@ -372,21 +389,23 @@ for (const [width, least, beside] of [
     ['13rem', '6rem', true],
     ['12.5rem', '6rem', false],
 ] as const) {
-    test(`sets two text fields ${beside ? 'side by side' : 'each on its own line'} in a row ${width} wide${least ? ` asking ${least} a field` : ''}`, async ({
-        page,
-    }) => {
-        await open(page, 390, pair(width, least));
-        const [first, last] = await pairOf(page);
-        if (beside) {
-            expect(last.left - first.right).toBeCloseTo(16, 0);
-            expect(Math.abs(last.top - first.top)).toBeLessThan(0.5);
-        } else {
-            expect(last.top - first.bottom).toBeCloseTo(16, 0);
+    test(
+        `sets two text fields ${beside ? 'side by side' : 'each on its own line'} in a row ${width} wide${least ? ` asking ${least} a field` : ''}`,
+        ENGINES,
+        async ({ page }) => {
+            await open(page, 390, pair(width, least));
+            const [first, last] = await pairOf(page);
+            if (beside) {
+                expect(last.left - first.right).toBeCloseTo(16, 0);
+                expect(Math.abs(last.top - first.top)).toBeLessThan(0.5);
+            } else {
+                expect(last.top - first.bottom).toBeCloseTo(16, 0);
+            }
         }
-    });
+    );
 }
 
-test('sets three text fields side by side at 1280 wide', async ({ page }) => {
+test('sets three text fields side by side at 1280 wide', ENGINES, async ({ page }) => {
     await open(
         page,
         1280,
@@ -404,7 +423,7 @@ test('sets three text fields side by side at 1280 wide', async ({ page }) => {
     expect(new Set(fields.map((field) => Math.round(field.width))).size).toBe(1);
 });
 
-test("keeps both controls' feet level where one field shows a hint", async ({ page }) => {
+test("keeps both controls' feet level where one field shows a hint", ENGINES, async ({ page }) => {
     await open(
         page,
         390,
@@ -420,56 +439,60 @@ test("keeps both controls' feet level where one field shows a hint", async ({ pa
     expect(Math.abs(last.foot - first.foot)).toBeLessThan(0.5);
 });
 
-test('stands a row in a plain form a step from the fields around it, ending where they end', async ({
-    page,
-}) => {
-    await open(
-        page,
-        1280,
-        renderToStaticMarkup(
-            <form>
-                <InputField id="street" label="Street" />
-                <div className="dk-fields">
-                    <InputField id="city" label="City" />
-                    <InputField id="region" label="Region" />
-                    <InputField id="zip" label="ZIP code" />
-                </div>
-                <InputField id="note" label="Note" />
-            </form>
-        )
-    );
-    // A page narrows one field by the property the kit names for it, on the field itself.
-    await page
-        .locator('.dk-field:has(#zip)')
-        .evaluate((field: HTMLElement) => field.style.setProperty('--dk-field-measure', '6rem'));
-    const measured = await page.locator('form').evaluate((form) => {
-        const [above, fields, below] = [...form.children].map((part) =>
-            part.getBoundingClientRect()
+test(
+    'stands a row in a plain form a step from the fields around it, ending where they end',
+    ENGINES,
+    async ({ page }) => {
+        await open(
+            page,
+            1280,
+            renderToStaticMarkup(
+                <form>
+                    <InputField id="street" label="Street" />
+                    <div className="dk-fields">
+                        <InputField id="city" label="City" />
+                        <InputField id="region" label="Region" />
+                        <InputField id="zip" label="ZIP code" />
+                    </div>
+                    <InputField id="note" label="Note" />
+                </form>
+            )
         );
-        if (!above || !fields || !below) throw new Error('expected three parts');
-        return {
-            over: fields.top - above.bottom,
-            under: below.top - fields.bottom,
-            fieldsEnd: fields.right,
-            fieldsWidth: fields.width,
-            aboveEnd: above.right,
-            column: form.getBoundingClientRect().width,
-            widths: [...form.querySelectorAll('.dk-fields > .dk-field')].map(
-                (field) => field.getBoundingClientRect().width
-            ),
-        };
-    });
-    expect(measured.over).toBeCloseTo(16, 0);
-    expect(measured.under).toBeCloseTo(16, 0);
-    // The row ends where the field above it ends, at the measure, short of the column.
-    expect(measured.fieldsEnd).toBeCloseTo(measured.aboveEnd, 0);
-    expect(measured.aboveEnd).toBeLessThan(measured.column - 100);
-    // The ZIP code's field at its own measure, the others sharing the rest of the line.
-    const [city = 0, region = 0, zip = 0] = measured.widths;
-    expect(zip).toBeCloseTo(96, 0);
-    expect(city).toBeCloseTo(region, 0);
-    expect(city + region + zip + 2 * 16).toBeCloseTo(measured.fieldsWidth, 0);
-});
+        // A page narrows one field by the property the kit names for it, on the field itself.
+        await page
+            .locator('.dk-field:has(#zip)')
+            .evaluate((field: HTMLElement) =>
+                field.style.setProperty('--dk-field-measure', '6rem')
+            );
+        const measured = await page.locator('form').evaluate((form) => {
+            const [above, fields, below] = [...form.children].map((part) =>
+                part.getBoundingClientRect()
+            );
+            if (!above || !fields || !below) throw new Error('expected three parts');
+            return {
+                over: fields.top - above.bottom,
+                under: below.top - fields.bottom,
+                fieldsEnd: fields.right,
+                fieldsWidth: fields.width,
+                aboveEnd: above.right,
+                column: form.getBoundingClientRect().width,
+                widths: [...form.querySelectorAll('.dk-fields > .dk-field')].map(
+                    (field) => field.getBoundingClientRect().width
+                ),
+            };
+        });
+        expect(measured.over).toBeCloseTo(16, 0);
+        expect(measured.under).toBeCloseTo(16, 0);
+        // The row ends where the field above it ends, at the measure, short of the column.
+        expect(measured.fieldsEnd).toBeCloseTo(measured.aboveEnd, 0);
+        expect(measured.aboveEnd).toBeLessThan(measured.column - 100);
+        // The ZIP code's field at its own measure, the others sharing the rest of the line.
+        const [city = 0, region = 0, zip = 0] = measured.widths;
+        expect(zip).toBeCloseTo(96, 0);
+        expect(city).toBeCloseTo(region, 0);
+        expect(city + region + zip + 2 * 16).toBeCloseTo(measured.fieldsWidth, 0);
+    }
+);
 
 /*
  * A tall stepper in a row left at the length a field starts from, 10rem, as record 25 has it: its
@@ -482,34 +505,36 @@ test('stands a row in a plain form a step from the fields around it, ending wher
  */
 for (const digits of [2, 3] as const) {
     for (const width of [375, 392, 1280]) {
-        test(`keeps a tall stepper of ${String(digits)} figures inside its field, its buttons the target wide or more, in a row left at 10rem at ${String(width)} wide`, async ({
-            page,
-        }) => {
-            await open(
-                page,
-                width,
-                renderToStaticMarkup(
-                    <div style={{ '--dk-stepper-digits': String(digits) } as CSSProperties}>
-                        <StepperField id="alone" label="Score" min={0} max={200} tall />
-                    </div>
-                )
-            );
-            const alone = await buttonsOf(page);
-            await open(page, width, score(true, digits));
-            const [stepper, text] = await pairOf(page);
-            expect(stepper.inside, "the stepper's parts inside its field").toBe(true);
-            for (const [at, button] of (await buttonsOf(page)).entries()) {
-                expect(button.width).toBeGreaterThanOrEqual(44);
-                expect(Math.abs(button.height - (alone[at]?.height ?? 0))).toBeLessThan(0.5);
-                if (width === 1280)
-                    expect(Math.abs(button.width - (alone[at]?.width ?? 0))).toBeLessThan(0.5);
+        test(
+            `keeps a tall stepper of ${String(digits)} figures inside its field, its buttons the target wide or more, in a row left at 10rem at ${String(width)} wide`,
+            ENGINES,
+            async ({ page }) => {
+                await open(
+                    page,
+                    width,
+                    renderToStaticMarkup(
+                        <div style={{ '--dk-stepper-digits': String(digits) } as CSSProperties}>
+                            <StepperField id="alone" label="Score" min={0} max={200} tall />
+                        </div>
+                    )
+                );
+                const alone = await buttonsOf(page);
+                await open(page, width, score(true, digits));
+                const [stepper, text] = await pairOf(page);
+                expect(stepper.inside, "the stepper's parts inside its field").toBe(true);
+                for (const [at, button] of (await buttonsOf(page)).entries()) {
+                    expect(button.width).toBeGreaterThanOrEqual(44);
+                    expect(Math.abs(button.height - (alone[at]?.height ?? 0))).toBeLessThan(0.5);
+                    if (width === 1280)
+                        expect(Math.abs(button.width - (alone[at]?.width ?? 0))).toBeLessThan(0.5);
+                }
+                if (width === 1280) {
+                    expect(text.left - stepper.right).toBeCloseTo(16, 0);
+                    expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
+                }
+                expect(await sideways(page)).toBe(0);
             }
-            if (width === 1280) {
-                expect(text.left - stepper.right).toBeCloseTo(16, 0);
-                expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
-            }
-            expect(await sideways(page)).toBe(0);
-        });
+        );
     }
 }
 
@@ -530,21 +555,23 @@ for (const [what, tall, digits, most] of [
     ['a tall stepper of three figures', true, 3, { 368: 25, 381: 25, 385: 17, 417: 1, 418: 0 }],
 ] as const) {
     for (const [width, pixels] of Object.entries(most)) {
-        test(`runs ${what} no more than ${String(pixels)}px past its field without :has() in a row left at 10rem, at ${width} wide`, async ({
-            page,
-        }) => {
-            await open(page, Number(width), score(tall, digits));
-            await withoutHas(page);
-            const [stepper, text] = await pairOf(page);
-            // Side by side, where there is a field beside it to run toward.
-            expect(text.left - stepper.right).toBeCloseTo(GAP, 0);
-            const past = await page
-                .locator('.dk-stepper-up')
-                .evaluate((up) => up.getBoundingClientRect().right);
-            expect(past - stepper.right).toBeLessThan(pixels + 0.5);
-            if (width === '368') expect(past - stepper.right).toBeGreaterThan(0.5);
-            expect(await sideways(page)).toBe(0);
-        });
+        test(
+            `runs ${what} no more than ${String(pixels)}px past its field without :has() in a row left at 10rem, at ${width} wide`,
+            ENGINES,
+            async ({ page }) => {
+                await open(page, Number(width), score(tall, digits));
+                await withoutHas(page);
+                const [stepper, text] = await pairOf(page);
+                // Side by side, where there is a field beside it to run toward.
+                expect(text.left - stepper.right).toBeCloseTo(GAP, 0);
+                const past = await page
+                    .locator('.dk-stepper-up')
+                    .evaluate((up) => up.getBoundingClientRect().right);
+                expect(past - stepper.right).toBeLessThan(pixels + 0.5);
+                if (width === '368') expect(past - stepper.right).toBeGreaterThan(0.5);
+                expect(await sideways(page)).toBe(0);
+            }
+        );
     }
 }
 
@@ -552,36 +579,43 @@ for (const [width, beside] of [
     [320, false],
     [390, true],
 ] as const) {
-    test(`keeps the row's labels, values and fields whole under wider text spacing at ${String(width)} wide`, async ({
-        page,
-    }) => {
-        await open(page, width, bid(), { css: SPACED });
-        // The spacing reached the page, so the row is not measured at the kit's own.
-        const label = await style(
-            page.locator('.dk-field-label').first(),
-            'font-size',
-            'letter-spacing'
-        );
-        expect(pixels(label['letter-spacing'])).toBeCloseTo(0.12 * pixels(label['font-size']), 1);
-        const [stepper, text] = await pairOf(page);
-        if (beside) {
-            expect(Math.abs(text.width - stepper.width)).toBeLessThan(0.5);
-            expect(text.left - stepper.right).toBeCloseTo(GAP, 0);
-            expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
-        } else {
-            expect(text.top - stepper.bottom).toBeCloseTo(GAP, 0);
+    test(
+        `keeps the row's labels, values and fields whole under wider text spacing at ${String(width)} wide`,
+        ENGINES,
+        async ({ page }) => {
+            await open(page, width, bid(), { css: SPACED });
+            // The spacing reached the page, so the row is not measured at the kit's own.
+            const label = await style(
+                page.locator('.dk-field-label').first(),
+                'font-size',
+                'letter-spacing'
+            );
+            expect(pixels(label['letter-spacing'])).toBeCloseTo(
+                0.12 * pixels(label['font-size']),
+                1
+            );
+            const [stepper, text] = await pairOf(page);
+            if (beside) {
+                expect(Math.abs(text.width - stepper.width)).toBeLessThan(0.5);
+                expect(text.left - stepper.right).toBeCloseTo(GAP, 0);
+                expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
+            } else {
+                expect(text.top - stepper.bottom).toBeCloseTo(GAP, 0);
+            }
+            for (const [name, field] of Object.entries({ stepper, text })) {
+                expect(field.lines, `${name}'s label on one line`).toBe(1);
+                expect(field.inside, `${name}'s parts inside its field`).toBe(true);
+            }
+            const parts = '.dk-fields :is(.dk-field-label, .dk-stepper-value, .dk-input)';
+            await expect(page.locator(parts)).toHaveCount(4);
+            expect(await cutOff(page, parts)).toEqual([]);
+            // Each control as tall as its line, which the wider spacing makes taller.
+            expect(await tooShort(page, '.dk-fields :is(.dk-stepper-value, .dk-input)')).toEqual(
+                []
+            );
+            expect(await sideways(page)).toBe(0);
         }
-        for (const [name, field] of Object.entries({ stepper, text })) {
-            expect(field.lines, `${name}'s label on one line`).toBe(1);
-            expect(field.inside, `${name}'s parts inside its field`).toBe(true);
-        }
-        const parts = '.dk-fields :is(.dk-field-label, .dk-stepper-value, .dk-input)';
-        await expect(page.locator(parts)).toHaveCount(4);
-        expect(await cutOff(page, parts)).toEqual([]);
-        // Each control as tall as its line, which the wider spacing makes taller.
-        expect(await tooShort(page, '.dk-fields :is(.dk-stepper-value, .dk-input)')).toEqual([]);
-        expect(await sideways(page)).toBe(0);
-    });
+    );
 }
 
 /** A field, a row of two fields and a field, which a narrow column wraps into four lines. */
@@ -608,24 +642,26 @@ for (const [where, before, after, step] of [
     // A stack outside the kit's containers has no step until it names one, and the row follows it.
     ['a stack nothing holds', '<div class="dk-stack">', '</div>', 0],
 ] as const) {
-    test(`stands a wrapped row's lines as far apart as the fields around it in ${where}`, async ({
-        page,
-    }) => {
-        await open(page, 320, `${before}${COLUMN}${after}`, {
-            bare: where === 'a stack nothing holds',
-        });
-        const fields = await page.locator('.dk-field').evaluateAll((all) =>
-            all.map((field) => {
-                const drawn = field.getBoundingClientRect();
-                return { left: drawn.left, top: drawn.top, bottom: drawn.bottom };
-            })
-        );
-        expect(fields).toHaveLength(4);
-        // Every field on a line of its own, so the row has wrapped.
-        expect(new Set(fields.map((field) => Math.round(field.left))).size).toBe(1);
-        const steps = fields
-            .slice(1)
-            .map((field, index) => Math.round(field.top - (fields[index]?.bottom ?? 0)));
-        expect(steps).toEqual([step, step, step]);
-    });
+    test(
+        `stands a wrapped row's lines as far apart as the fields around it in ${where}`,
+        ENGINES,
+        async ({ page }) => {
+            await open(page, 320, `${before}${COLUMN}${after}`, {
+                bare: where === 'a stack nothing holds',
+            });
+            const fields = await page.locator('.dk-field').evaluateAll((all) =>
+                all.map((field) => {
+                    const drawn = field.getBoundingClientRect();
+                    return { left: drawn.left, top: drawn.top, bottom: drawn.bottom };
+                })
+            );
+            expect(fields).toHaveLength(4);
+            // Every field on a line of its own, so the row has wrapped.
+            expect(new Set(fields.map((field) => Math.round(field.left))).size).toBe(1);
+            const steps = fields
+                .slice(1)
+                .map((field, index) => Math.round(field.top - (fields[index]?.bottom ?? 0)));
+            expect(steps).toEqual([step, step, step]);
+        }
+    );
 }

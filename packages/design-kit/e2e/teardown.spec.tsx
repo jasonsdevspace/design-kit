@@ -4,6 +4,12 @@ import { leaksOf, listenersOn, openCounted } from './leaks.js';
 import { framesIn } from './page.js';
 import { BODY, DRAW_FRAME, KEPT, script } from './teardown-pieces.js';
 
+/**
+ * In WebKit and Firefox as well: a signal's abort and what follows it, the dialog's close event
+ * among them.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * The teardown contract of records 22 and 23, in Chromium, WebKit and Firefox, over every piece in
  * the table teardown-pieces.tsx shares with leaks.spec.tsx: a signal already aborted attaches
@@ -52,7 +58,7 @@ const wrongIn = (page: Page, body: string): Promise<string[]> =>
 /** Every message the screen's status line has put in since the page opened. */
 const heard = (page: Page): Promise<string[]> => page.evaluate('window.heard');
 
-test.describe('every piece', () => {
+test.describe('every piece', ENGINES, () => {
     test('attaches nothing given a signal already aborted, and attaches afresh after', async ({
         page,
     }) => {
@@ -368,7 +374,7 @@ test.describe('every piece', () => {
     });
 });
 
-test.describe('the theme switch', () => {
+test.describe('the theme switch', ENGINES, () => {
     test("takes the document's listener off when taken down with its choices open", async ({
         page,
     }) => {
@@ -447,7 +453,7 @@ test.describe('the theme switch', () => {
     });
 });
 
-test.describe('the copy button', () => {
+test.describe('the copy button', ENGINES, () => {
     /** Which of the copy button's words shows: 0 for Copy, 1 for Copied, 2 for Selected. */
     const wordOf = (page: Page): Promise<number> =>
         page
@@ -629,7 +635,7 @@ test.describe('the copy button', () => {
     });
 });
 
-test.describe('the status line', () => {
+test.describe('the status line', ENGINES, () => {
     const shown = (page: Page) => page.locator('.screen-status');
 
     test('says nothing through a line given a signal already aborted, nor a repeat given one', async ({
@@ -743,7 +749,7 @@ test.describe('the status line', () => {
     });
 });
 
-test.describe('the toast', () => {
+test.describe('the toast', ENGINES, () => {
     const toastLine = (page: Page) => page.locator('.dk-toast-status');
 
     test('shows nothing given a signal already aborted, and what it returns does nothing', async ({
@@ -1029,7 +1035,7 @@ test.describe('the toast', () => {
     });
 });
 
-test.describe('the form', () => {
+test.describe('the form', ENGINES, () => {
     /** What the form shows of the kit: its noValidate, its marks and the errors drawn in it. */
     const formState = (page: Page) =>
         page.locator('#join').evaluate((form) => ({
@@ -1155,7 +1161,7 @@ test.describe('the form', () => {
     });
 });
 
-test.describe('a panel', () => {
+test.describe('a panel', ENGINES, () => {
     /** The panels' buttons and the document, where every panel's listeners sit. */
     const PANELS = `[document, ...document.querySelectorAll('button[aria-controls]')]`;
 
@@ -1355,7 +1361,7 @@ test.describe('a panel', () => {
     });
 });
 
-test.describe('the stepper', () => {
+test.describe('the stepper', ENGINES, () => {
     test('says nothing of an error taken down before it is heard', async ({ page }) => {
         await opened(page);
         await page.evaluate(`(() => {
@@ -1404,7 +1410,7 @@ test.describe('the stepper', () => {
     });
 });
 
-test.describe("a table's frame", () => {
+test.describe("a table's frame", ENGINES, () => {
     test('still refuses a table with no frame when given a signal already aborted', async ({
         page,
     }) => {
@@ -1421,7 +1427,7 @@ test.describe("a table's frame", () => {
     });
 });
 
-test.describe('a group the arrow keys move through', () => {
+test.describe('a group the arrow keys move through', ENGINES, () => {
     test('gives the group its own role back, and the arrow keys stop moving, once taken down', async ({
         page,
     }) => {
@@ -1445,7 +1451,7 @@ test.describe('a group the arrow keys move through', () => {
     });
 });
 
-test.describe('a busy button', () => {
+test.describe('a busy button', ENGINES, () => {
     /** Counts each change to the button's busy mark from here on. */
     const watchMarks = (page: Page) =>
         page.evaluate(`(() => {
@@ -1525,7 +1531,7 @@ test.describe('a busy button', () => {
     });
 });
 
-test.describe('progress', () => {
+test.describe('progress', ENGINES, () => {
     /** What the bar says of a step, its words those the markup drew. */
     const STEP = 'Importing products, 12 of 40.';
 
@@ -1592,7 +1598,7 @@ test.describe('progress', () => {
     });
 });
 
-test.describe('the dialog', () => {
+test.describe('the dialog', ENGINES, () => {
     /**
      * Holds the close event the browser sends as the dialog next closes and sends it again once a
      * request's frame has passed, as WebKit and Firefox may send it, and marks it once the dialog
@@ -2059,7 +2065,7 @@ test.describe('the dialog', () => {
     });
 });
 
-test.describe('a focus request', () => {
+test.describe('a focus request', ENGINES, () => {
     test('moves nothing given a signal already aborted', async ({ page }) => {
         await opened(page, { clock: false });
         await page.evaluate(`(() => {
@@ -2093,7 +2099,7 @@ test.describe('a focus request', () => {
     });
 });
 
-test.describe('a control whose markup has since lost a part', () => {
+test.describe('a control whose markup has since lost a part', ENGINES, () => {
     test('is handed back as it is by a repeat attach, and refused once it is attached afresh', async ({
         page,
     }) => {
@@ -2176,7 +2182,7 @@ test.describe('a control whose markup has since lost a part', () => {
     });
 });
 
-test.describe('a view asking for focus as it arrives', () => {
+test.describe('a view asking for focus as it arrives', ENGINES, () => {
     test('moves nothing given a signal already aborted, and leaves the press for another view', async ({
         page,
     }) => {

@@ -1,13 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { filtersOf, FIREFOX, specsOf, WEBKIT } from './packages/design-kit/e2e/engines.js';
-
 /*
  * The sheets, the theme script and the components in a real browser, since only a browser resolves
  * light-dark(), draws the focus ring, gives a page its storage and attaches a ref. The theme
  * script's tests serve their page from a test origin, from memory, and the kit's other tests write
- * it into the browser. The specs that run in WebKit and Firefox as well are named in engines.ts,
- * each with its reason. The site's tests open the built site, which the config builds and serves
+ * it into the browser. A test tagged `@webkit` or `@firefox` runs in that engine as well, with the
+ * reason by its tag. The site's tests open the built site, which the config builds and serves
  * under the path GitHub Pages gives it.
  */
 /** The preview's port, and the origin the site's policy is written for, so its scripts load. */
@@ -56,15 +54,13 @@ export default defineConfig({
         // The pieces Safari draws its own way, in its engine too.
         {
             name: 'webkit',
-            testMatch: specsOf(WEBKIT),
-            ...filtersOf(WEBKIT),
+            grep: /@webkit/,
             use: { ...devices['Desktop Safari'] },
         },
         // The pieces Firefox draws its own way, in its engine too.
         {
             name: 'firefox',
-            testMatch: specsOf(FIREFOX),
-            ...filtersOf(FIREFOX),
+            grep: /@firefox/,
             use: {
                 ...devices['Desktop Firefox'],
                 launchOptions: {

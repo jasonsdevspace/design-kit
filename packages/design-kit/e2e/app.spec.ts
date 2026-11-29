@@ -17,6 +17,12 @@ import {
 import { cutOff, footRoom } from './spacing.js';
 import { doubled } from './text-size.js';
 
+/**
+ * In WebKit as well: a bar that stays put and a height that follows the browser's own bars, and a
+ * title's words measured in the Mac's system font.
+ */
+const WEBKIT = { tag: '@webkit' };
+
 /*
  * An app's frame as a browser draws it, in Chromium and in WebKit, since a bar that stays put and a
  * height that follows the browser's own bars are where Safari differs: the bar, the body and the
@@ -126,59 +132,67 @@ const pageScroll = (page: Page): Promise<number> =>
         () => document.documentElement.scrollHeight - document.documentElement.clientHeight
     );
 
-test('shows the bar, the body and the dock, and scrolls only the body', async ({ page }) => {
-    await open(page);
-    const before = {
-        bar: await box(bar(page), 'the bar'),
-        dock: await box(dock(page), 'the dock'),
-    };
-    expect(before.bar.y).toBe(0);
-    expect(bottom(before.dock)).toBe(700);
-    expect(await pageScroll(page)).toBe(0);
-    await expect(page.locator('#last')).not.toBeInViewport();
+test(
+    'shows the bar, the body and the dock, and scrolls only the body',
+    WEBKIT,
+    async ({ page }) => {
+        await open(page);
+        const before = {
+            bar: await box(bar(page), 'the bar'),
+            dock: await box(dock(page), 'the dock'),
+        };
+        expect(before.bar.y).toBe(0);
+        expect(bottom(before.dock)).toBe(700);
+        expect(await pageScroll(page)).toBe(0);
+        await expect(page.locator('#last')).not.toBeInViewport();
 
-    await scrollToEnd(page);
-    expect(await body(page).evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-    await expect(page.locator('#last')).toBeInViewport();
-    expect(await box(bar(page), 'the bar')).toEqual(before.bar);
-    expect(await box(dock(page), 'the dock')).toEqual(before.dock);
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-});
+        await scrollToEnd(page);
+        expect(await body(page).evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+        await expect(page.locator('#last')).toBeInViewport();
+        expect(await box(bar(page), 'the bar')).toEqual(before.bar);
+        expect(await box(dock(page), 'the dock')).toEqual(before.dock);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    }
+);
 
-test('clears what the phone keeps at each edge, by the safe area tokens', async ({ page }) => {
-    await open(page, { css: SAFE_CSS });
-    const top = await box(bar(page), 'the bar');
-    // The bar's ground runs up under the notch, and its words start below it.
-    expect(top.y).toBe(0);
-    expect(top.height).toBe(SAFE.top + 64 + 1);
-    expect((await box(page.locator('.dk-app-title'), 'the title')).y).toBeGreaterThanOrEqual(
-        SAFE.top
-    );
-    // The last part's ground runs down under the home indicator, and what it holds ends above it.
-    const low = await box(dock(page), 'the dock');
-    expect(bottom(low)).toBe(700);
-    expect(low.x).toBe(SAFE.left);
-    expect(low.x + low.width).toBe(390 - SAFE.right);
-    const save = await box(page.getByRole('button', { name: 'Save the round' }), 'the button');
-    expect(bottom(save)).toBeLessThanOrEqual(700 - SAFE.bottom);
+test(
+    'clears what the phone keeps at each edge, by the safe area tokens',
+    WEBKIT,
+    async ({ page }) => {
+        await open(page, { css: SAFE_CSS });
+        const top = await box(bar(page), 'the bar');
+        // The bar's ground runs up under the notch, and its words start below it.
+        expect(top.y).toBe(0);
+        expect(top.height).toBe(SAFE.top + 64 + 1);
+        expect((await box(page.locator('.dk-app-title'), 'the title')).y).toBeGreaterThanOrEqual(
+            SAFE.top
+        );
+        // The last part's ground runs down under the home indicator, and what it holds ends above it.
+        const low = await box(dock(page), 'the dock');
+        expect(bottom(low)).toBe(700);
+        expect(low.x).toBe(SAFE.left);
+        expect(low.x + low.width).toBe(390 - SAFE.right);
+        const save = await box(page.getByRole('button', { name: 'Save the round' }), 'the button');
+        expect(bottom(save)).toBeLessThanOrEqual(700 - SAFE.bottom);
 
-    // With a tab bar in its place, that is the row at the edge, and the dock sits on it.
-    await open(page, { css: SAFE_CSS, tabs: true });
-    const tabs = await box(page.locator('.dk-app-tabs'), 'the tab bar');
-    expect(bottom(tabs)).toBe(700);
-    expect(bottom(await box(page.locator('.dk-app-tabs a').first(), 'a link'))).toBeLessThanOrEqual(
-        700 - SAFE.bottom
-    );
-    expect(bottom(await box(dock(page), 'the dock'))).toBe(tabs.y);
+        // With a tab bar in its place, that is the row at the edge, and the dock sits on it.
+        await open(page, { css: SAFE_CSS, tabs: true });
+        const tabs = await box(page.locator('.dk-app-tabs'), 'the tab bar');
+        expect(bottom(tabs)).toBe(700);
+        expect(
+            bottom(await box(page.locator('.dk-app-tabs a').first(), 'a link'))
+        ).toBeLessThanOrEqual(700 - SAFE.bottom);
+        expect(bottom(await box(dock(page), 'the dock'))).toBe(tabs.y);
 
-    // With neither, the body scrolls its last line clear of the edge the phone keeps.
-    await open(page, { css: SAFE_CSS, dock: 0 });
-    expect(bottom(await box(body(page), 'the body'))).toBe(700);
-    await scrollToEnd(page);
-    expect(bottom(await box(page.locator('#last'), 'the last line'))).toBeLessThanOrEqual(
-        700 - SAFE.bottom
-    );
-});
+        // With neither, the body scrolls its last line clear of the edge the phone keeps.
+        await open(page, { css: SAFE_CSS, dock: 0 });
+        expect(bottom(await box(body(page), 'the body'))).toBe(700);
+        await scrollToEnd(page);
+        expect(bottom(await box(page.locator('#last'), 'the last line'))).toBeLessThanOrEqual(
+            700 - SAFE.bottom
+        );
+    }
+);
 
 test("has one top heading, the bar's title", async ({ page }) => {
     await open(page);
@@ -188,63 +202,69 @@ test("has one top heading, the bar's title", async ({ page }) => {
     await expect(headings).toHaveText('Round 3');
 });
 
-test("scrolls the body's last line clear of everything below it, at a doubled text size", async ({
-    page,
-    browserName,
-}) => {
-    // A phone held upright, tall enough at twice the text size to keep the frame, with a title
-    // long enough to take two lines.
-    await open(page, {
-        height: 844,
-        title: 'Round 3 of the game at the cabin',
-        dock: 2,
-        toast: true,
-        tabs: true,
-    });
-    await doubled(page, browserName);
-    await scrollToEnd(page);
-    const last = await box(page.locator('#last'), 'the last line');
-    for (const below of ['.dk-app-toast', '.dk-app-dock', '.dk-app-tabs']) {
-        expect(bottom(last), below).toBeLessThanOrEqual((await box(page.locator(below), below)).y);
+test(
+    "scrolls the body's last line clear of everything below it, at a doubled text size",
+    WEBKIT,
+    async ({ page, browserName }) => {
+        // A phone held upright, tall enough at twice the text size to keep the frame, with a title
+        // long enough to take two lines.
+        await open(page, {
+            height: 844,
+            title: 'Round 3 of the game at the cabin',
+            dock: 2,
+            toast: true,
+            tabs: true,
+        });
+        await doubled(page, browserName);
+        await scrollToEnd(page);
+        const last = await box(page.locator('#last'), 'the last line');
+        for (const below of ['.dk-app-toast', '.dk-app-dock', '.dk-app-tabs']) {
+            expect(bottom(last), below).toBeLessThanOrEqual(
+                (await box(page.locator(below), below)).y
+            );
+        }
+        // The body keeps a few lines of its own, its least height at twice the text size, however much
+        // the rows around it hold, and the page scrolls to whatever no longer fits.
+        expect((await box(body(page), 'the body')).height).toBeGreaterThanOrEqual(
+            await lengthOf(page, 'var(--dk-app-body)')
+        );
+        // The page scrolls to whatever the rows leave below the screen, the tab bar included.
+        const tabs = await box(page.locator('.dk-app-tabs'), 'the tab bar');
+        expect(await pageScroll(page)).toBeGreaterThanOrEqual(bottom(tabs) - 844);
     }
-    // The body keeps a few lines of its own, its least height at twice the text size, however much
-    // the rows around it hold, and the page scrolls to whatever no longer fits.
-    expect((await box(body(page), 'the body')).height).toBeGreaterThanOrEqual(
-        await lengthOf(page, 'var(--dk-app-body)')
-    );
-    // The page scrolls to whatever the rows leave below the screen, the tab bar included.
-    const tabs = await box(page.locator('.dk-app-tabs'), 'the tab bar');
-    expect(await pageScroll(page)).toBeGreaterThanOrEqual(bottom(tabs) - 844);
-});
+);
 
-test('carries a swipe that reaches the end of the body on to the page, and ends clear of the home indicator', async ({
-    page,
-    browserName,
-}) => {
-    // A title long enough that the rows come to more than the screen and the page scrolls whole.
-    await open(page, {
-        height: 844,
-        css: SAFE_CSS,
-        title: 'The seventeenth round of a very long game of Wizard. '.repeat(3),
-        dock: 2,
-        toast: true,
-        tabs: true,
-    });
-    await doubled(page, browserName);
-    expect(await pageScroll(page)).toBeGreaterThan(0);
-    const drawn = await box(body(page), 'the body');
-    await page.mouse.move(drawn.x + drawn.width / 2, drawn.y + drawn.height / 2);
-    // Wheel turns over the body, past its end, until the page has scrolled as far as it goes.
-    for (let turn = 0; turn < 60; turn += 1) await page.mouse.wheel(0, 400);
-    await expect
-        .poll(() => page.evaluate(() => window.scrollY))
-        .toBeGreaterThanOrEqual((await pageScroll(page)) - 1);
-    // The bar's ground runs to the screen's edge, and its links end clear of the home indicator.
-    expect(Math.round(bottom(await box(page.locator('.dk-app-tabs'), 'the tab bar')))).toBe(844);
-    expect(bottom(await box(page.locator('.dk-app-tabs a').first(), 'a link'))).toBeLessThanOrEqual(
-        844 - SAFE.bottom + 1
-    );
-});
+test(
+    'carries a swipe that reaches the end of the body on to the page, and ends clear of the home indicator',
+    WEBKIT,
+    async ({ page, browserName }) => {
+        // A title long enough that the rows come to more than the screen and the page scrolls whole.
+        await open(page, {
+            height: 844,
+            css: SAFE_CSS,
+            title: 'The seventeenth round of a very long game of Wizard. '.repeat(3),
+            dock: 2,
+            toast: true,
+            tabs: true,
+        });
+        await doubled(page, browserName);
+        expect(await pageScroll(page)).toBeGreaterThan(0);
+        const drawn = await box(body(page), 'the body');
+        await page.mouse.move(drawn.x + drawn.width / 2, drawn.y + drawn.height / 2);
+        // Wheel turns over the body, past its end, until the page has scrolled as far as it goes.
+        for (let turn = 0; turn < 60; turn += 1) await page.mouse.wheel(0, 400);
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .toBeGreaterThanOrEqual((await pageScroll(page)) - 1);
+        // The bar's ground runs to the screen's edge, and its links end clear of the home indicator.
+        expect(Math.round(bottom(await box(page.locator('.dk-app-tabs'), 'the tab bar')))).toBe(
+            844
+        );
+        expect(
+            bottom(await box(page.locator('.dk-app-tabs a').first(), 'a link'))
+        ).toBeLessThanOrEqual(844 - SAFE.bottom + 1);
+    }
+);
 
 test('scrolls the page whole on a phone too short at a doubled text size for a body between the bar and the dock', async ({
     page,
@@ -261,41 +281,47 @@ test('scrolls the page whole on a phone too short at a doubled text size for a b
     expect(bottom(last)).toBeLessThanOrEqual((await box(page.locator('.dk-app-toast'), 'toast')).y);
 });
 
-test('keeps what the body holds out of sight from lengthening the page', async ({ page }) => {
-    await open(page);
-    // Words for a screen reader alone, as a row or a stepper carries, low in the body.
-    await body(page).evaluate((element) => {
-        const hidden = document.createElement('span');
-        hidden.className = 'dk-visually-hidden';
-        hidden.textContent = ' points';
-        element.append(hidden);
-    });
-    expect(await pageScroll(page)).toBe(0);
-});
-
-test("sets a toast above the dock and clear of the body's last line, with a dock of one row and of two", async ({
-    page,
-}) => {
-    for (const rows of [1, 2] as const) {
-        await open(page, { dock: rows, toast: true });
-        await scrollToEnd(page);
-        const toast = await box(page.locator('#toast'), 'the toast');
-        const low = await box(dock(page), 'the dock');
-        expect(bottom(toast), `${String(rows)} rows`).toBeLessThanOrEqual(low.y);
-        expect(
-            bottom(await box(page.locator('#last'), 'the last line')),
-            `${String(rows)} rows`
-        ).toBeLessThanOrEqual(toast.y);
-        expect(bottom(low), `${String(rows)} rows`).toBe(700);
+test(
+    'keeps what the body holds out of sight from lengthening the page',
+    WEBKIT,
+    async ({ page }) => {
+        await open(page);
+        // Words for a screen reader alone, as a row or a stepper carries, low in the body.
+        await body(page).evaluate((element) => {
+            const hidden = document.createElement('span');
+            hidden.className = 'dk-visually-hidden';
+            hidden.textContent = ' points';
+            element.append(hidden);
+        });
+        expect(await pageScroll(page)).toBe(0);
     }
-    // A dock of two rows is taller, and the toast moved up by as much.
-    await open(page, { dock: 1, toast: true });
-    const one = await box(page.locator('#toast'), 'the toast');
-    await open(page, { dock: 2, toast: true });
-    expect((await box(page.locator('#toast'), 'the toast')).y).toBeLessThan(one.y);
-});
+);
 
-test('is as tall as the screen at any height, by the dynamic height', async ({ page }) => {
+test(
+    "sets a toast above the dock and clear of the body's last line, with a dock of one row and of two",
+    WEBKIT,
+    async ({ page }) => {
+        for (const rows of [1, 2] as const) {
+            await open(page, { dock: rows, toast: true });
+            await scrollToEnd(page);
+            const toast = await box(page.locator('#toast'), 'the toast');
+            const low = await box(dock(page), 'the dock');
+            expect(bottom(toast), `${String(rows)} rows`).toBeLessThanOrEqual(low.y);
+            expect(
+                bottom(await box(page.locator('#last'), 'the last line')),
+                `${String(rows)} rows`
+            ).toBeLessThanOrEqual(toast.y);
+            expect(bottom(low), `${String(rows)} rows`).toBe(700);
+        }
+        // A dock of two rows is taller, and the toast moved up by as much.
+        await open(page, { dock: 1, toast: true });
+        const one = await box(page.locator('#toast'), 'the toast');
+        await open(page, { dock: 2, toast: true });
+        expect((await box(page.locator('#toast'), 'the toast')).y).toBeLessThan(one.y);
+    }
+);
+
+test('is as tall as the screen at any height, by the dynamic height', WEBKIT, async ({ page }) => {
     for (const height of [700, 500]) {
         await open(page, { height });
         const frame = await box(page.locator('.dk-app'), 'the frame');
@@ -323,27 +349,28 @@ test('is a column of 28rem in the middle of a wide screen, and the full width of
     expect(await sideways(page)).toBe(0);
 });
 
-test('wraps a long title at a large text size, and cuts nothing off', async ({
-    page,
-    browserName,
-}) => {
-    const title = 'The seventeenth round of a very long game of Wizard';
-    await open(page, { width: 320, height: 900, title });
-    await doubled(page, browserName);
-    const heading = page.locator('.dk-app-title');
-    const drawn = await box(heading, 'the title');
-    const line = parseFloat((await style(heading, 'line-height'))['line-height'] ?? '');
-    expect(drawn.height).toBeGreaterThan(line * 1.5);
-    // The bar grew to hold every line, with the action still beside it and inside the screen.
-    const top = await box(bar(page), 'the bar');
-    expect(bottom(drawn)).toBeLessThanOrEqual(bottom(top));
-    const action = await box(page.getByRole('button', { name: 'Scores' }), 'the action');
-    expect(action.x + action.width).toBeLessThanOrEqual(320);
-    expect(
-        await heading.evaluate((element) => element.scrollWidth - element.clientWidth)
-    ).toBeLessThanOrEqual(0);
-    expect(await sideways(page)).toBe(0);
-});
+test(
+    'wraps a long title at a large text size, and cuts nothing off',
+    WEBKIT,
+    async ({ page, browserName }) => {
+        const title = 'The seventeenth round of a very long game of Wizard';
+        await open(page, { width: 320, height: 900, title });
+        await doubled(page, browserName);
+        const heading = page.locator('.dk-app-title');
+        const drawn = await box(heading, 'the title');
+        const line = parseFloat((await style(heading, 'line-height'))['line-height'] ?? '');
+        expect(drawn.height).toBeGreaterThan(line * 1.5);
+        // The bar grew to hold every line, with the action still beside it and inside the screen.
+        const top = await box(bar(page), 'the bar');
+        expect(bottom(drawn)).toBeLessThanOrEqual(bottom(top));
+        const action = await box(page.getByRole('button', { name: 'Scores' }), 'the action');
+        expect(action.x + action.width).toBeLessThanOrEqual(320);
+        expect(
+            await heading.evaluate((element) => element.scrollWidth - element.clientWidth)
+        ).toBeLessThanOrEqual(0);
+        expect(await sideways(page)).toBe(0);
+    }
+);
 
 test("gives the title the bar's whole width under its action on a phone at twice the text size", async ({
     page,
@@ -389,162 +416,185 @@ test("keeps the bar's rule in sight over a toast at twice the text size on a nar
     await expect(page.locator('.dk-app-toast')).toHaveCSS('border-top-style', 'solid');
 });
 
-test("keeps a floating toast's place to itself: over pinned cells, taking taps around the toast, and not on paper", async ({
-    page,
-}) => {
-    await open(page, { toast: true });
-    const place = page.locator('.dk-app-toast');
-    // Over a pinned cell of the body's, which stands at the pinned order.
-    await body(page).evaluate((element) => {
-        const cell = document.createElement('p');
-        cell.id = 'pinned';
-        cell.style.position = 'relative';
-        cell.style.zIndex = 'var(--dk-stack-pinned)';
-        cell.textContent = 'Ana';
-        element.prepend(cell);
-    });
-    const drawn = await box(place, "the toast's place");
-    const card = await box(page.locator('#toast'), 'the toast');
-    await page.locator('#pinned').evaluate((element, top) => {
-        element.style.top = `${String(top - element.getBoundingClientRect().top)}px`;
-    }, card.y + 4);
-    const at = (x: number, y: number) =>
-        page.evaluate(
-            ([px, py]) =>
-                document.elementFromPoint(px, py)?.closest('[class], [id]')?.className ?? '',
-            [x, y] as const
-        );
-    expect(await at(card.x + card.width / 2, card.y + 2)).toContain('dk-toast');
-    // A tap on the ground beside the toast lands on its place, never on the body hidden under it.
-    expect(await at(drawn.x + 4, card.y + card.height / 2)).toBe('dk-app-toast');
-    // The page under the frame neither bounces nor reloads on a pull.
-    await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'none');
-    // On paper the place keeps its row and draws no rule.
-    await page.emulateMedia({ media: 'print' });
-    await expect(place).toHaveCSS('border-top-style', 'none');
-});
+test(
+    "keeps a floating toast's place to itself: over pinned cells, taking taps around the toast, and not on paper",
+    WEBKIT,
+    async ({ page }) => {
+        await open(page, { toast: true });
+        const place = page.locator('.dk-app-toast');
+        // Over a pinned cell of the body's, which stands at the pinned order.
+        await body(page).evaluate((element) => {
+            const cell = document.createElement('p');
+            cell.id = 'pinned';
+            cell.style.position = 'relative';
+            cell.style.zIndex = 'var(--dk-stack-pinned)';
+            cell.textContent = 'Ana';
+            element.prepend(cell);
+        });
+        const drawn = await box(place, "the toast's place");
+        const card = await box(page.locator('#toast'), 'the toast');
+        await page.locator('#pinned').evaluate((element, top) => {
+            element.style.top = `${String(top - element.getBoundingClientRect().top)}px`;
+        }, card.y + 4);
+        const at = (x: number, y: number) =>
+            page.evaluate(
+                ([px, py]) =>
+                    document.elementFromPoint(px, py)?.closest('[class], [id]')?.className ?? '',
+                [x, y] as const
+            );
+        expect(await at(card.x + card.width / 2, card.y + 2)).toContain('dk-toast');
+        // A tap on the ground beside the toast lands on its place, never on the body hidden under it.
+        expect(await at(drawn.x + 4, card.y + card.height / 2)).toBe('dk-app-toast');
+        // The page under the frame neither bounces nor reloads on a pull.
+        await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'none');
+        // On paper the place keeps its row and draws no rule.
+        await page.emulateMedia({ media: 'print' });
+        await expect(place).toHaveCSS('border-top-style', 'none');
+    }
+);
 
-test('keeps a frame with no dock and no tab bar clear of the home indicator', async ({ page }) => {
-    await open(page, { css: SAFE_CSS, dock: 0, toast: true });
-    expect(bottom(await box(body(page), 'the body'))).toBe(700);
-    await scrollToEnd(page);
-    expect(bottom(await box(page.locator('#last'), 'the last line'))).toBeLessThanOrEqual(
-        700 - SAFE.bottom
-    );
-});
-
-test('squeezes no row where the bar and the dock come to more than the screen, and scrolls the page', async ({
-    page,
-    browserName,
-}) => {
-    const title = 'The seventeenth round of a very long game of Wizard. '.repeat(3);
-    await open(page, { width: 320, height: 900, title, dock: 2 });
-    await doubled(page, browserName);
-    const top = await box(bar(page), 'the bar');
-    expect(bottom(await box(page.locator('.dk-app-title'), 'the title'))).toBeLessThanOrEqual(
-        bottom(top)
-    );
-    // The dock starts where the bar ends, whole, and the page scrolls down to it.
-    const low = await box(dock(page), 'the dock');
-    expect(low.y).toBeGreaterThanOrEqual(bottom(top));
-    expect(bottom(low)).toBeGreaterThan(900);
-    expect(await pageScroll(page)).toBeGreaterThanOrEqual(bottom(low) - 900);
-    expect((await box(body(page), 'the body')).height).toBeGreaterThanOrEqual(
-        await lengthOf(page, 'var(--dk-app-body)')
-    );
-});
-
-test('takes the keyboard through the bar, then the body, then the dock', async ({
-    page,
-    browserName,
-}) => {
-    await open(page, { tabs: true });
-    const tab = tabKey(browserName);
-    const reached: string[] = [];
-    for (let stop = 0; stop < 6; stop += 1) {
-        await page.keyboard.press(tab);
-        reached.push(
-            await page.evaluate(() => {
-                const at = document.activeElement;
-                return at?.tagName === 'MAIN' ? 'the body' : (at?.textContent.trim() ?? 'nothing');
-            })
+test(
+    'keeps a frame with no dock and no tab bar clear of the home indicator',
+    WEBKIT,
+    async ({ page }) => {
+        await open(page, { css: SAFE_CSS, dock: 0, toast: true });
+        expect(bottom(await box(body(page), 'the body'))).toBe(700);
+        await scrollToEnd(page);
+        expect(bottom(await box(page.locator('#last'), 'the last line'))).toBeLessThanOrEqual(
+            700 - SAFE.bottom
         );
     }
-    expect(reached).toEqual([
-        'Scores',
-        'the body',
-        'How a round is scored',
-        'Save the round',
-        'Game',
-        'History',
-    ]);
-});
+);
 
-test("scrolls the body by the keyboard once it has focus, with its ring inside the screen's edges", async ({
-    page,
-}) => {
-    await open(page);
-    await body(page).focus();
-    await page.keyboard.press('End');
-    await expect(page.locator('#last')).toBeInViewport();
-    const ring = await style(body(page), 'outline-offset', 'outline-width');
-    expect(parseFloat(ring['outline-offset'] ?? '')).toBe(-parseFloat(ring['outline-width'] ?? ''));
-});
-
-test('lets the page scroll whole on a screen too short for a body between the bar and the dock', async ({
-    page,
-}) => {
-    // A window of 1280 by 1024 zoomed to four times, and a small phone on its side.
-    for (const [width, height] of [
-        [320, 256],
-        [568, 320],
-    ] as const) {
-        await open(page, { width, height, dock: 2, toast: true, tabs: true });
-        const size = `${String(width)} by ${String(height)}`;
-        expect(await pageScroll(page), size).toBeGreaterThan(0);
-        expect((await style(body(page), 'overflow-y'))['overflow-y'], size).toBe('visible');
-        // Every line of the body is drawn, the first under the bar and the last over the toast.
-        const held = await box(body(page), 'the body');
-        expect(held.y, size).toBeGreaterThanOrEqual(bottom(await box(bar(page), 'the bar')));
-        expect(bottom(await box(page.locator('#last'), 'the last line')), size).toBeLessThanOrEqual(
-            (await box(page.locator('.dk-app-toast'), 'the toast')).y
+test(
+    'squeezes no row where the bar and the dock come to more than the screen, and scrolls the page',
+    WEBKIT,
+    async ({ page, browserName }) => {
+        const title = 'The seventeenth round of a very long game of Wizard. '.repeat(3);
+        await open(page, { width: 320, height: 900, title, dock: 2 });
+        await doubled(page, browserName);
+        const top = await box(bar(page), 'the bar');
+        expect(bottom(await box(page.locator('.dk-app-title'), 'the title'))).toBeLessThanOrEqual(
+            bottom(top)
         );
-        expect(await sideways(page), size).toBe(0);
+        // The dock starts where the bar ends, whole, and the page scrolls down to it.
+        const low = await box(dock(page), 'the dock');
+        expect(low.y).toBeGreaterThanOrEqual(bottom(top));
+        expect(bottom(low)).toBeGreaterThan(900);
+        expect(await pageScroll(page)).toBeGreaterThanOrEqual(bottom(low) - 900);
+        expect((await box(body(page), 'the body')).height).toBeGreaterThanOrEqual(
+            await lengthOf(page, 'var(--dk-app-body)')
+        );
     }
-    // One step taller and the frame holds the screen again.
-    await open(page, { width: 568, height: 385 });
-    expect(await pageScroll(page)).toBe(0);
-});
+);
 
-test('pads past a side safe area only by what the column leaves uncleared, on a phone on its side', async ({
-    page,
-}) => {
-    const sides = ':root { --dk-safe-left: 47px; --dk-safe-right: 47px; }';
-    // The column's margin, 198px, clears the notch, so the dock is the column's full width.
-    await open(page, { width: 844, height: 390, css: sides });
-    const wide = await box(dock(page), 'the dock');
-    expect(wide.x).toBe((844 - 448) / 2);
-    expect(wide.width).toBe(448);
-    // A margin of 20px clears that much of it, and the frame pads the rest.
-    await open(page, { width: 488, height: 390, css: sides });
-    expect((await box(dock(page), 'the dock')).x).toBe(47);
-});
+test(
+    'takes the keyboard through the bar, then the body, then the dock',
+    WEBKIT,
+    async ({ page, browserName }) => {
+        await open(page, { tabs: true });
+        const tab = tabKey(browserName);
+        const reached: string[] = [];
+        for (let stop = 0; stop < 6; stop += 1) {
+            await page.keyboard.press(tab);
+            reached.push(
+                await page.evaluate(() => {
+                    const at = document.activeElement;
+                    return at?.tagName === 'MAIN'
+                        ? 'the body'
+                        : (at?.textContent.trim() ?? 'nothing');
+                })
+            );
+        }
+        expect(reached).toEqual([
+            'Scores',
+            'the body',
+            'How a round is scored',
+            'Save the round',
+            'Game',
+            'History',
+        ]);
+    }
+);
 
-test('draws the skip link below the top safe area and past the side one', async ({ page }) => {
-    await writePage(page, {
-        width: 390,
-        height: 700,
-        css: SAFE_CSS,
-        title: 'Round 3',
-        body: `<a class="dk-skip" href="#main-content">Skip to content</a>${screen()}`,
-    });
-    const skip = page.getByRole('link', { name: 'Skip to content' });
-    await skip.focus();
-    const drawn = await box(skip, 'the skip link');
-    expect(drawn.y).toBeGreaterThanOrEqual(SAFE.top);
-    // The side the phone keeps, then the inset every page's links start at.
-    expect(drawn.x).toBeGreaterThanOrEqual(SAFE.left + 16);
-});
+test(
+    "scrolls the body by the keyboard once it has focus, with its ring inside the screen's edges",
+    WEBKIT,
+    async ({ page }) => {
+        await open(page);
+        await body(page).focus();
+        await page.keyboard.press('End');
+        await expect(page.locator('#last')).toBeInViewport();
+        const ring = await style(body(page), 'outline-offset', 'outline-width');
+        expect(parseFloat(ring['outline-offset'] ?? '')).toBe(
+            -parseFloat(ring['outline-width'] ?? '')
+        );
+    }
+);
+
+test(
+    'lets the page scroll whole on a screen too short for a body between the bar and the dock',
+    WEBKIT,
+    async ({ page }) => {
+        // A window of 1280 by 1024 zoomed to four times, and a small phone on its side.
+        for (const [width, height] of [
+            [320, 256],
+            [568, 320],
+        ] as const) {
+            await open(page, { width, height, dock: 2, toast: true, tabs: true });
+            const size = `${String(width)} by ${String(height)}`;
+            expect(await pageScroll(page), size).toBeGreaterThan(0);
+            expect((await style(body(page), 'overflow-y'))['overflow-y'], size).toBe('visible');
+            // Every line of the body is drawn, the first under the bar and the last over the toast.
+            const held = await box(body(page), 'the body');
+            expect(held.y, size).toBeGreaterThanOrEqual(bottom(await box(bar(page), 'the bar')));
+            expect(
+                bottom(await box(page.locator('#last'), 'the last line')),
+                size
+            ).toBeLessThanOrEqual((await box(page.locator('.dk-app-toast'), 'the toast')).y);
+            expect(await sideways(page), size).toBe(0);
+        }
+        // One step taller and the frame holds the screen again.
+        await open(page, { width: 568, height: 385 });
+        expect(await pageScroll(page)).toBe(0);
+    }
+);
+
+test(
+    'pads past a side safe area only by what the column leaves uncleared, on a phone on its side',
+    WEBKIT,
+    async ({ page }) => {
+        const sides = ':root { --dk-safe-left: 47px; --dk-safe-right: 47px; }';
+        // The column's margin, 198px, clears the notch, so the dock is the column's full width.
+        await open(page, { width: 844, height: 390, css: sides });
+        const wide = await box(dock(page), 'the dock');
+        expect(wide.x).toBe((844 - 448) / 2);
+        expect(wide.width).toBe(448);
+        // A margin of 20px clears that much of it, and the frame pads the rest.
+        await open(page, { width: 488, height: 390, css: sides });
+        expect((await box(dock(page), 'the dock')).x).toBe(47);
+    }
+);
+
+test(
+    'draws the skip link below the top safe area and past the side one',
+    WEBKIT,
+    async ({ page }) => {
+        await writePage(page, {
+            width: 390,
+            height: 700,
+            css: SAFE_CSS,
+            title: 'Round 3',
+            body: `<a class="dk-skip" href="#main-content">Skip to content</a>${screen()}`,
+        });
+        const skip = page.getByRole('link', { name: 'Skip to content' });
+        await skip.focus();
+        const drawn = await box(skip, 'the skip link');
+        expect(drawn.y).toBeGreaterThanOrEqual(SAFE.top);
+        // The side the phone keeps, then the inset every page's links start at.
+        expect(drawn.x).toBeGreaterThanOrEqual(SAFE.left + 16);
+    }
+);
 
 for (const [frame, width] of [
     ['a tab bar', 390],
@@ -717,19 +767,20 @@ test("draws the toast's close button at the target both ways on a wide screen, i
     }
 });
 
-test('breaks a title of one long word inside the bar on a 320px phone at twice the text size', async ({
-    page,
-    browserName,
-}) => {
-    await open(page, { width: 320, title: 'Scorekeepingchampionshipfinalround' });
-    await doubled(page, browserName);
-    const bar = await box(page.locator('.dk-app-bar'), 'the bar');
-    const title = await box(page.locator('.dk-app-title'), 'the title');
-    expect(title.x + title.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
-    // Its word breaks inside it, rather than run past its own box.
-    expect(await cutOff(page, '.dk-app-title')).toEqual([]);
-    expect(await sideways(page)).toBe(0);
-});
+test(
+    'breaks a title of one long word inside the bar on a 320px phone at twice the text size',
+    WEBKIT,
+    async ({ page, browserName }) => {
+        await open(page, { width: 320, title: 'Scorekeepingchampionshipfinalround' });
+        await doubled(page, browserName);
+        const bar = await box(page.locator('.dk-app-bar'), 'the bar');
+        const title = await box(page.locator('.dk-app-title'), 'the title');
+        expect(title.x + title.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
+        // Its word breaks inside it, rather than run past its own box.
+        expect(await cutOff(page, '.dk-app-title')).toEqual([]);
+        expect(await sideways(page)).toBe(0);
+    }
+);
 
 /** A frame whose body holds a raised panel and a plain one, or the same two on a plain page. */
 const panels = (framed: boolean): string => {
@@ -1132,83 +1183,92 @@ const PICTURED_SCREEN =
     `<nav class="dk-app-tabs dk-tabbar" aria-label="Sections"><ul><li><a href="#a" aria-current="page">Play</a></li><li><a href="#b">Games</a></li></ul></nav></div></div>` +
     `<div class="dk-tabbar-page dk-picture" inert><main><p>Games</p></main><nav class="dk-tabbar" aria-label="Places"><ul><li><a href="#a">Play</a></li></ul></nav></div>`;
 
-test('gives a pictured frame drawn taller than what it holds the room in its body, its bars at its foot', async ({
-    page,
-}) => {
-    await writePage(page, {
-        width: 390,
-        title: 'Pieces',
-        css: '.dk-picture .dk-app { height: 40rem; }',
-        body: contentPage(PICTURED_SCREEN),
-    });
-    // Measured to the frame's border, since the bars sit at its very foot.
-    const foot = await page.locator('.dk-picture .dk-app').evaluate((frame) => {
-        const last = frame.lastElementChild?.getBoundingClientRect();
-        if (!last) throw new Error('expected the frame to hold its bars');
-        const box = frame.getBoundingClientRect();
-        return (
-            box.bottom - Number.parseFloat(getComputedStyle(frame).borderBottomWidth) - last.bottom
-        );
-    });
-    expect(Math.abs(foot)).toBeLessThanOrEqual(1);
-});
+test(
+    'gives a pictured frame drawn taller than what it holds the room in its body, its bars at its foot',
+    WEBKIT,
+    async ({ page }) => {
+        await writePage(page, {
+            width: 390,
+            title: 'Pieces',
+            css: '.dk-picture .dk-app { height: 40rem; }',
+            body: contentPage(PICTURED_SCREEN),
+        });
+        // Measured to the frame's border, since the bars sit at its very foot.
+        const foot = await page.locator('.dk-picture .dk-app').evaluate((frame) => {
+            const last = frame.lastElementChild?.getBoundingClientRect();
+            if (!last) throw new Error('expected the frame to hold its bars');
+            const box = frame.getBoundingClientRect();
+            return (
+                box.bottom -
+                Number.parseFloat(getComputedStyle(frame).borderBottomWidth) -
+                last.bottom
+            );
+        });
+        expect(Math.abs(foot)).toBeLessThanOrEqual(1);
+    }
+);
 
 for (const [width, height] of [
     [390, 800],
     [1280, 500],
 ] as const)
-    test(`draws a pictured frame and a pictured page that ends in a tab bar at what they hold, their bars in place and clear of no safe area, ${String(width)} by ${String(height)}`, async ({
-        page,
-    }) => {
-        await writePage(page, {
-            width,
-            height,
-            title: 'Pieces',
-            css: `:root { --dk-safe-top: ${String(SAFE.top)}px; --dk-safe-right: ${String(SAFE.right)}px; --dk-safe-bottom: ${String(SAFE.bottom)}px; --dk-safe-left: ${String(SAFE.left)}px; }`,
-            body: contentPage(PICTURED_SCREEN),
-        });
-        const drawn = await page.evaluate(() =>
-            [...document.querySelectorAll('.dk-app, .dk-tabbar-page')].map((picture) => {
-                const box = picture.getBoundingClientRect();
-                // Each row it holds, the toast's place left out, which floats over the body.
-                const held = [...picture.children]
-                    .filter(
-                        (child) =>
-                            !child.matches('.dk-app-toast') &&
-                            getComputedStyle(child).display !== 'none'
-                    )
-                    .reduce((sum, child) => sum + child.getBoundingClientRect().height, 0);
-                const last = picture.lastElementChild;
-                const bar = picture.querySelector(':scope > .dk-app-bar');
-                return {
-                    kind: picture.className,
-                    height: box.height,
-                    held,
-                    lastEnd: Math.round((last?.getBoundingClientRect().bottom ?? 0) - box.bottom),
-                    lastPosition: last === null ? '' : getComputedStyle(last).position,
-                    lastPad: last === null ? 0 : parseFloat(getComputedStyle(last).paddingBottom),
-                    barPad: bar === null ? 0 : parseFloat(getComputedStyle(bar).paddingTop),
-                };
-            })
-        );
-        expect(drawn).toHaveLength(2);
-        for (const picture of drawn) {
-            const at = `${picture.kind}, ${String(width)} by ${String(height)}`;
-            // As tall as what it holds, give or take its rows' gaps, and never the screen's height.
-            expect(picture.height, at).toBeLessThan(height);
-            expect(picture.height - picture.held, at).toBeGreaterThanOrEqual(-0.5);
-            expect(picture.height - picture.held, at).toBeLessThan(32);
-            // Its last row, the tab bar, ends at its foot, in its place rather than held to the
-            // screen, with none of the room a phone keeps at its foot.
-            expect(picture.lastEnd, at).toBe(0);
-            expect(picture.lastPosition, at).toBe('static');
-            expect(picture.lastPad, at).toBeLessThan(SAFE.bottom);
-            expect(picture.barPad, at).toBeLessThan(SAFE.top);
+    test(
+        `draws a pictured frame and a pictured page that ends in a tab bar at what they hold, their bars in place and clear of no safe area, ${String(width)} by ${String(height)}`,
+        WEBKIT,
+        async ({ page }) => {
+            await writePage(page, {
+                width,
+                height,
+                title: 'Pieces',
+                css: `:root { --dk-safe-top: ${String(SAFE.top)}px; --dk-safe-right: ${String(SAFE.right)}px; --dk-safe-bottom: ${String(SAFE.bottom)}px; --dk-safe-left: ${String(SAFE.left)}px; }`,
+                body: contentPage(PICTURED_SCREEN),
+            });
+            const drawn = await page.evaluate(() =>
+                [...document.querySelectorAll('.dk-app, .dk-tabbar-page')].map((picture) => {
+                    const box = picture.getBoundingClientRect();
+                    // Each row it holds, the toast's place left out, which floats over the body.
+                    const held = [...picture.children]
+                        .filter(
+                            (child) =>
+                                !child.matches('.dk-app-toast') &&
+                                getComputedStyle(child).display !== 'none'
+                        )
+                        .reduce((sum, child) => sum + child.getBoundingClientRect().height, 0);
+                    const last = picture.lastElementChild;
+                    const bar = picture.querySelector(':scope > .dk-app-bar');
+                    return {
+                        kind: picture.className,
+                        height: box.height,
+                        held,
+                        lastEnd: Math.round(
+                            (last?.getBoundingClientRect().bottom ?? 0) - box.bottom
+                        ),
+                        lastPosition: last === null ? '' : getComputedStyle(last).position,
+                        lastPad:
+                            last === null ? 0 : parseFloat(getComputedStyle(last).paddingBottom),
+                        barPad: bar === null ? 0 : parseFloat(getComputedStyle(bar).paddingTop),
+                    };
+                })
+            );
+            expect(drawn).toHaveLength(2);
+            for (const picture of drawn) {
+                const at = `${picture.kind}, ${String(width)} by ${String(height)}`;
+                // As tall as what it holds, give or take its rows' gaps, and never the screen's height.
+                expect(picture.height, at).toBeLessThan(height);
+                expect(picture.height - picture.held, at).toBeGreaterThanOrEqual(-0.5);
+                expect(picture.height - picture.held, at).toBeLessThan(32);
+                // Its last row, the tab bar, ends at its foot, in its place rather than held to the
+                // screen, with none of the room a phone keeps at its foot.
+                expect(picture.lastEnd, at).toBe(0);
+                expect(picture.lastPosition, at).toBe('static');
+                expect(picture.lastPad, at).toBeLessThan(SAFE.bottom);
+                expect(picture.barPad, at).toBeLessThan(SAFE.top);
+            }
+            // What a frame's body holds ends one padding above its foot, with no room left over for
+            // lines a picture cannot scroll to. A tab bar's page spaces its own main.
+            expect(
+                Math.abs(await footRoom(page.locator('.dk-picture .dk-app > .dk-app-body'))),
+                `the body, ${String(width)} by ${String(height)}`
+            ).toBeLessThanOrEqual(1);
         }
-        // What a frame's body holds ends one padding above its foot, with no room left over for
-        // lines a picture cannot scroll to. A tab bar's page spaces its own main.
-        expect(
-            Math.abs(await footRoom(page.locator('.dk-picture .dk-app > .dk-app-body'))),
-            `the body, ${String(width)} by ${String(height)}`
-        ).toBeLessThanOrEqual(1);
-    });
+    );

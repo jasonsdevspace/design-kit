@@ -3,6 +3,12 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { box, sideways, writePage } from './page.js';
 import { doubled } from './text-size.js';
 
+/**
+ * In WebKit and Firefox as well: a grid's columns, which rest on each engine's sums of a share and
+ * clamps.
+ */
+const ENGINES = { tag: ['@webkit', '@firefox'] };
+
 /*
  * The columns a grid of buttons draws where those asked for do not fit, in every engine, since
  * they rest on each engine's sums of a share and its clamps: the most that fit and divide its
@@ -141,58 +147,61 @@ for (const [name, tall, twice] of [
     ['a tall grid', true, false],
     ['a grid at twice the text size', false, true],
 ] as const) {
-    test(`draws ${name} in the most columns that fit and divide its cells, where those asked for do not fit`, async ({
-        page,
-        browserName,
-    }) => {
-        for (const count of [4, 6, 8, 9, 10, 12, 13]) {
-            const grid = await keys(page, { count, columns: 6, width: 1280, tall });
-            if (twice) await doubled(page, browserName);
-            const widths = Array.from({ length: 75 }, (_, step) => 120 + step * 7);
-            for (const [at, measured] of (await sweep(grid, widths, tall)).entries()) {
-                const { least, widest, narrowest, past, drawn, ...rest } = measured;
-                const label = `${String(count)} cells in ${String(widths[at])}px`;
-                // No cell is ever wider than the grid, at any width.
-                expect(past, label).toBeLessThanOrEqual(0);
-                // Where a share lands on the target, each engine rounds it its own way, so either
-                // count of columns is right there.
-                const edge = [2, 3, 4, 5, 6].some(
-                    (columns) => Math.abs(share(rest.width, rest.gap, columns) - least) < 0.5
-                );
-                if (edge) continue;
-                const tracks = expected(count, 6, { least, ...rest });
-                // A row shows no more cells than the grid holds.
-                expect(drawn, label).toBe(Math.min(count, tracks));
-                // Fewer columns than asked, past two, divide the cells of a count it evens out.
-                if (EVEN[count] !== undefined && drawn > 2 && drawn < Math.min(count, 6)) {
-                    expect(count % drawn, label).toBe(0);
-                }
-                // Each cell takes its track's even share, at least the target where one fits.
-                expect(widest, label).toBeCloseTo(share(rest.width, rest.gap, tracks), 0);
-                if (rest.width >= least) {
-                    expect(narrowest, label).toBeGreaterThanOrEqual(least - 1);
+    test(
+        `draws ${name} in the most columns that fit and divide its cells, where those asked for do not fit`,
+        ENGINES,
+        async ({ page, browserName }) => {
+            for (const count of [4, 6, 8, 9, 10, 12, 13]) {
+                const grid = await keys(page, { count, columns: 6, width: 1280, tall });
+                if (twice) await doubled(page, browserName);
+                const widths = Array.from({ length: 75 }, (_, step) => 120 + step * 7);
+                for (const [at, measured] of (await sweep(grid, widths, tall)).entries()) {
+                    const { least, widest, narrowest, past, drawn, ...rest } = measured;
+                    const label = `${String(count)} cells in ${String(widths[at])}px`;
+                    // No cell is ever wider than the grid, at any width.
+                    expect(past, label).toBeLessThanOrEqual(0);
+                    // Where a share lands on the target, each engine rounds it its own way, so either
+                    // count of columns is right there.
+                    const edge = [2, 3, 4, 5, 6].some(
+                        (columns) => Math.abs(share(rest.width, rest.gap, columns) - least) < 0.5
+                    );
+                    if (edge) continue;
+                    const tracks = expected(count, 6, { least, ...rest });
+                    // A row shows no more cells than the grid holds.
+                    expect(drawn, label).toBe(Math.min(count, tracks));
+                    // Fewer columns than asked, past two, divide the cells of a count it evens out.
+                    if (EVEN[count] !== undefined && drawn > 2 && drawn < Math.min(count, 6)) {
+                        expect(count % drawn, label).toBe(0);
+                    }
+                    // Each cell takes its track's even share, at least the target where one fits.
+                    expect(widest, label).toBeCloseTo(share(rest.width, rest.gap, tracks), 0);
+                    if (rest.width >= least) {
+                        expect(narrowest, label).toBeGreaterThanOrEqual(least - 1);
+                    }
                 }
             }
         }
-    });
+    );
 }
 
-test('draws one column across the grid where it asks for one, whatever it holds', async ({
-    page,
-}) => {
-    for (const count of [4, 6, 12]) {
-        const grid = await keys(page, { count, columns: 1, width: 1280 });
-        for (const width of [60, 90, 200]) {
-            await widen(grid, width);
-            expect(await columnsOf(grid), `${String(count)} in ${String(width)}px`).toBe(1);
-            const { widest, past } = await measures(grid);
-            expect(widest).toBeCloseTo(width, 0);
-            expect(past).toBeLessThanOrEqual(0);
+test(
+    'draws one column across the grid where it asks for one, whatever it holds',
+    ENGINES,
+    async ({ page }) => {
+        for (const count of [4, 6, 12]) {
+            const grid = await keys(page, { count, columns: 1, width: 1280 });
+            for (const width of [60, 90, 200]) {
+                await widen(grid, width);
+                expect(await columnsOf(grid), `${String(count)} in ${String(width)}px`).toBe(1);
+                const { widest, past } = await measures(grid);
+                expect(widest).toBeCloseTo(width, 0);
+                expect(past).toBeLessThanOrEqual(0);
+            }
         }
     }
-});
+);
 
-test('counts its cells again as a page takes one away and adds one', async ({ page }) => {
+test('counts its cells again as a page takes one away and adds one', ENGINES, async ({ page }) => {
     const grid = await keys(page, { count: 7, columns: 6, width: 320 });
     expect(await columnsOf(grid)).toBe(5);
     await grid.evaluate((element) => {
@@ -209,28 +218,31 @@ test('counts its cells again as a page takes one away and adds one', async ({ pa
     expect(await columnsOf(grid)).toBe(3);
 });
 
-test('draws six asked in six as three on a phone, at the usual and at twice the text size', async ({
-    page,
-    browserName,
-}) => {
-    expect(await columnsOf(await keys(page, { count: 6, columns: 6, width: 320 }))).toBe(3);
-    const grid = await keys(page, { count: 6, columns: 6, width: 390 });
-    await doubled(page, browserName);
-    expect(await columnsOf(grid)).toBe(3);
-    const { least } = await measures(grid);
-    for (const cell of await grid.getByRole('button').all()) {
-        const drawn = await box(cell, 'a cell');
-        expect(drawn.width).toBeGreaterThanOrEqual(least);
-        expect(drawn.height).toBeGreaterThanOrEqual(least);
+test(
+    'draws six asked in six as three on a phone, at the usual and at twice the text size',
+    ENGINES,
+    async ({ page, browserName }) => {
+        expect(await columnsOf(await keys(page, { count: 6, columns: 6, width: 320 }))).toBe(3);
+        const grid = await keys(page, { count: 6, columns: 6, width: 390 });
+        await doubled(page, browserName);
+        expect(await columnsOf(grid)).toBe(3);
+        const { least } = await measures(grid);
+        for (const cell of await grid.getByRole('button').all()) {
+            const drawn = await box(cell, 'a cell');
+            expect(drawn.width).toBeGreaterThanOrEqual(least);
+            expect(drawn.height).toBeGreaterThanOrEqual(least);
+        }
+        expect(await sideways(page)).toBe(0);
     }
-    expect(await sideways(page)).toBe(0);
-});
+);
 
-test('keeps four cells asked for in six in one row on a phone, at the width of the tracks that fit', async ({
-    page,
-}) => {
-    for (const width of [240, 320, 390]) {
-        const grid = await keys(page, { count: 4, columns: 6, width });
-        expect(await columnsOf(grid), `${String(width)}px`).toBe(4);
+test(
+    'keeps four cells asked for in six in one row on a phone, at the width of the tracks that fit',
+    ENGINES,
+    async ({ page }) => {
+        for (const width of [240, 320, 390]) {
+            const grid = await keys(page, { count: 4, columns: 6, width });
+            expect(await columnsOf(grid), `${String(width)}px`).toBe(4);
+        }
     }
-});
+);

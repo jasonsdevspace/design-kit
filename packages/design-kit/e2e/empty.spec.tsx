@@ -21,6 +21,12 @@ import {
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
+/**
+ * In WebKit as well: focus back on the search field as the list comes back, and words measured in
+ * the Mac's system font.
+ */
+const WEBKIT = { tag: '@webkit' };
+
 /*
  * An empty state, as the reference draws it: in a list's place with no ground, no edge and no room
  * at its sides, its words starting where a row's title does, muted at the body size, its button a
@@ -108,20 +114,24 @@ test('draws its words muted at the body size and a plain button under them', asy
     );
 });
 
-test('stays whole on a 320px phone at twice the text size', async ({ page, browserName }) => {
-    await draw(
-        page,
-        EMPTY.replace('No players yet.', 'No players have been added to this game yet.'),
-        {
-            width: 320,
-        }
-    );
-    await doubled(page, browserName);
-    expect(await sideways(page)).toBe(0);
-    expect(await cutOff(page, '.dk-empty, .dk-empty > *')).toEqual([]);
-});
+test(
+    'stays whole on a 320px phone at twice the text size',
+    WEBKIT,
+    async ({ page, browserName }) => {
+        await draw(
+            page,
+            EMPTY.replace('No players yet.', 'No players have been added to this game yet.'),
+            {
+                width: 320,
+            }
+        );
+        await doubled(page, browserName);
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, '.dk-empty, .dk-empty > *')).toEqual([]);
+    }
+);
 
-test('stays whole under wider text spacing', async ({ page }) => {
+test('stays whole under wider text spacing', WEBKIT, async ({ page }) => {
     await draw(page, EMPTY, { css: SPACED, width: 320 });
     expect(await sideways(page)).toBe(0);
     expect(await cutOff(page, '.dk-empty, .dk-empty > *')).toEqual([]);
@@ -177,24 +187,26 @@ test.describe('the saved games', () => {
         await page.getByLabel('Search the games').pressSequentially(words);
     };
 
-    test('waits for typing to stop, then says the search matches nothing and names it', async ({
-        page,
-    }) => {
-        await openStill(page);
-        // Each key starts the wait again, so a pause shorter than the wait says nothing.
-        await typeSearch(page, 'Ch');
-        await page.clock.runFor(400);
-        await typeSearch(page, 'ss');
-        await page.clock.runFor(400);
-        expect(await heard(page)).toEqual([]);
-        await expect(page.getByRole('list')).toHaveCount(0);
-        await expect(page.locator('.dk-empty > p')).toHaveText('No games match “Chss”.');
-        // Nothing is said until the whole wait after the last key has passed.
-        await page.clock.runFor(PUT_IN - 400 - 1);
-        expect(await heard(page)).toEqual([]);
-        await page.clock.runFor(SAID_AFTER - PUT_IN + 1);
-        await expect.poll(() => heard(page)).toEqual(['No games match “Chss”.']);
-    });
+    test(
+        'waits for typing to stop, then says the search matches nothing and names it',
+        WEBKIT,
+        async ({ page }) => {
+            await openStill(page);
+            // Each key starts the wait again, so a pause shorter than the wait says nothing.
+            await typeSearch(page, 'Ch');
+            await page.clock.runFor(400);
+            await typeSearch(page, 'ss');
+            await page.clock.runFor(400);
+            expect(await heard(page)).toEqual([]);
+            await expect(page.getByRole('list')).toHaveCount(0);
+            await expect(page.locator('.dk-empty > p')).toHaveText('No games match “Chss”.');
+            // Nothing is said until the whole wait after the last key has passed.
+            await page.clock.runFor(PUT_IN - 400 - 1);
+            expect(await heard(page)).toEqual([]);
+            await page.clock.runFor(SAID_AFTER - PUT_IN + 1);
+            await expect.poll(() => heard(page)).toEqual(['No games match “Chss”.']);
+        }
+    );
 
     test('says how many games match a search that finds some', async ({ page }) => {
         await openStill(page);
@@ -205,33 +217,37 @@ test.describe('the saved games', () => {
     });
 
     for (const how of ['Enter', 'click'] as const)
-        test(`brings the list back with focus on the search when Clear is pressed by ${how === 'click' ? 'a pointer' : 'Enter'}`, async ({
-            page,
-        }) => {
+        test(
+            `brings the list back with focus on the search when Clear is pressed by ${how === 'click' ? 'a pointer' : 'Enter'}`,
+            WEBKIT,
+            async ({ page }) => {
+                await open(page);
+                const search = page.getByLabel('Search the games');
+                await search.fill('Chess');
+                const clear = page.getByRole('button', { name: 'Clear the search' });
+                if (how === 'click') await clear.click();
+                else await clear.press('Enter');
+                await expect(search).toBeFocused();
+                await expect(search).toHaveValue('');
+                await expect(page.getByRole('listitem')).toHaveCount(3);
+                await expect.poll(() => heard(page)).toContain('Search cleared, 3 games.');
+            }
+        );
+
+    test(
+        'brings the list back when the search is emptied in the field itself',
+        WEBKIT,
+        async ({ page }) => {
             await open(page);
             const search = page.getByLabel('Search the games');
             await search.fill('Chess');
-            const clear = page.getByRole('button', { name: 'Clear the search' });
-            if (how === 'click') await clear.click();
-            else await clear.press('Enter');
+            await search.press('ControlOrMeta+a');
+            await search.press('Backspace');
             await expect(search).toBeFocused();
-            await expect(search).toHaveValue('');
             await expect(page.getByRole('listitem')).toHaveCount(3);
-            await expect.poll(() => heard(page)).toContain('Search cleared, 3 games.');
-        });
-
-    test('brings the list back when the search is emptied in the field itself', async ({
-        page,
-    }) => {
-        await open(page);
-        const search = page.getByLabel('Search the games');
-        await search.fill('Chess');
-        await search.press('ControlOrMeta+a');
-        await search.press('Backspace');
-        await expect(search).toBeFocused();
-        await expect(page.getByRole('listitem')).toHaveCount(3);
-        await expect.poll(() => heard(page)).toContain('3 games match.');
-    });
+            await expect.poll(() => heard(page)).toContain('3 games match.');
+        }
+    );
 
     test('has no audit findings with the empty state drawn', async ({ page }) => {
         await open(page);

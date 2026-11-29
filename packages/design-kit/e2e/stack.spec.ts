@@ -7,6 +7,12 @@ import { box, forceColors, KIT, lengthOf, sideways, style, withoutHas, writePage
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
+/**
+ * In WebKit as well: the list role Safari drops with a list's markers, and words measured in the
+ * Mac's system font.
+ */
+const WEBKIT = { tag: '@webkit' };
+
 /*
  * A stack's steps, as the reference draws them on a content page: a label a pair's step over its
  * value, a heading a heading's step over the list it heads and the list's items at that step, a
@@ -121,52 +127,71 @@ for (const step of ['', 'dk-stack-pair', 'dk-stack-heading'])
         expect((await box(page.locator('#c'))).y).toBe((await box(page.locator('#hiding'))).y);
     });
 
-test('draws a stack on a list with no marker, indent or room of its own', async ({ page }) => {
-    await writePage(page, {
-        title: 'Stacks',
-        body:
-            '<ol class="dk-stack" role="list" id="alone"><li>Ann</li>' +
-            '<li>Ben<ul id="nested"><li>Ten points</li></ul></li></ol>',
-    });
-    const list = page.locator('#alone');
-    expect(
-        await style(list, 'list-style-type', 'padding-inline-start', 'margin-top', 'margin-bottom')
-    ).toEqual({
-        'list-style-type': 'none',
-        'padding-inline-start': '0px',
-        'margin-top': '0px',
-        'margin-bottom': '0px',
-    });
-    expect((await box(list.locator('li').first())).x).toBe((await box(list)).x);
-    // A list nested in an item keeps its own markers and indent.
-    const nested = await style(page.locator('#nested'), 'list-style-type', 'padding-inline-start');
-    expect(nested['list-style-type']).not.toBe('none');
-    expect(nested['padding-inline-start']).not.toBe('0px');
-});
+test(
+    'draws a stack on a list with no marker, indent or room of its own',
+    WEBKIT,
+    async ({ page }) => {
+        await writePage(page, {
+            title: 'Stacks',
+            body:
+                '<ol class="dk-stack" role="list" id="alone"><li>Ann</li>' +
+                '<li>Ben<ul id="nested"><li>Ten points</li></ul></li></ol>',
+        });
+        const list = page.locator('#alone');
+        expect(
+            await style(
+                list,
+                'list-style-type',
+                'padding-inline-start',
+                'margin-top',
+                'margin-bottom'
+            )
+        ).toEqual({
+            'list-style-type': 'none',
+            'padding-inline-start': '0px',
+            'margin-top': '0px',
+            'margin-bottom': '0px',
+        });
+        expect((await box(list.locator('li').first())).x).toBe((await box(list)).x);
+        // A list nested in an item keeps its own markers and indent.
+        const nested = await style(
+            page.locator('#nested'),
+            'list-style-type',
+            'padding-inline-start'
+        );
+        expect(nested['list-style-type']).not.toBe('none');
+        expect(nested['padding-inline-start']).not.toBe('0px');
+    }
+);
 
-test("writes the list's role in the example, which Safari drops with the markers", async ({
-    page,
-}) => {
-    await draw(page, EXAMPLE);
-    await expect(page.locator('ul.dk-stack')).toHaveAttribute('role', 'list');
-});
+test(
+    "writes the list's role in the example, which Safari drops with the markers",
+    WEBKIT,
+    async ({ page }) => {
+        await draw(page, EXAMPLE);
+        await expect(page.locator('ul.dk-stack')).toHaveAttribute('role', 'list');
+    }
+);
 
 /** The example with a name too long for a phone's line, so its pair wraps. */
 const LONG = EXAMPLE.replace('<p>Ann</p>', '<p id="long">Bartholomew-Featherstonehaugh Smythe</p>');
 
-test('stays whole on a 320px phone at twice the text size, a wrapped pair at its step', async ({
-    page,
-    browserName,
-}) => {
-    await draw(page, LONG, { width: 320 });
-    await doubled(page, browserName);
-    expect(await sideways(page)).toBe(0);
-    expect(await cutOff(page, 'div, ul, li, p, h2')).toEqual([]);
-    const pair = page.locator('.dk-stack-pair > p');
-    expect(await between(pair.nth(0), pair.nth(1))).toBe(await lengthOf(page, 'var(--dk-space-2)'));
-});
+test(
+    'stays whole on a 320px phone at twice the text size, a wrapped pair at its step',
+    WEBKIT,
+    async ({ page, browserName }) => {
+        await draw(page, LONG, { width: 320 });
+        await doubled(page, browserName);
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, 'div, ul, li, p, h2')).toEqual([]);
+        const pair = page.locator('.dk-stack-pair > p');
+        expect(await between(pair.nth(0), pair.nth(1))).toBe(
+            await lengthOf(page, 'var(--dk-space-2)')
+        );
+    }
+);
 
-test('keeps its steps between the pieces under wider text spacing', async ({ page }) => {
+test('keeps its steps between the pieces under wider text spacing', WEBKIT, async ({ page }) => {
     await draw(page, LONG, { css: SPACED, width: 320 });
     expect(await sideways(page)).toBe(0);
     expect(await cutOff(page, 'div, ul, li, p, h2')).toEqual([]);
