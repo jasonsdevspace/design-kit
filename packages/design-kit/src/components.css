@@ -1159,19 +1159,21 @@
 
     /*
      * The highlight reaches past the control by the choice's own padding, so the control stays in
-     * line with the legend. The control and its words share one row, centered in the choice's
-     * height, so words of one line sit in its middle. The box sits at the top of that row, in the
-     * middle of the first line, so words that wrap run down from beside it. Each child takes a
+     * line with the legend. The control, its words and anything a page adds after them share one
+     * row, centered in the choice's height, so words of one line sit in its middle. Each takes a
      * column of its own, packed at the start, so the room a field gives a choice written straight
-     * in it goes after the last of them, and the box and anything a page adds after the words stay
-     * a gap from them.
+     * in it goes after the last of them, and each stays a gap from the next. They stand on the
+     * first line's baseline, so words that wrap run down from beside the box, and a taller mark
+     * after the words keeps them on its line, whatever line height the words take. Every engine
+     * stands a radio or a checkbox with its bottom edge on the baseline, so the box is lowered by
+     * half its height less half the height of a capital, which puts its middle on the line's.
      */
     :where(.dk-choice) {
         display: inline-grid;
         grid-auto-flow: column;
         justify-content: start;
         align-content: center;
-        align-items: start;
+        align-items: first baseline;
         gap: var(--dk-space-2);
         min-height: var(--dk-field-height);
         margin-inline: calc(-1 * var(--dk-space-2));
@@ -1181,14 +1183,15 @@
     }
 
     /*
-     * The control takes the label's type, so its line is the words' line on a page without the
-     * base sheet too.
+     * The control takes the label's type, so its capital is the words' on a page without the base
+     * sheet too.
      */
     :where(.dk-choice > input) {
+        position: relative;
+        inset-block-start: calc(0.5rem - 0.5cap);
         width: 1rem;
         height: 1rem;
         margin: 0;
-        margin-block-start: calc((1lh - 1rem) / 2);
         font: inherit;
     }
 
