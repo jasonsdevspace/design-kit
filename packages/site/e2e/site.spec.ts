@@ -207,18 +207,6 @@ for (const path of PAGES) {
         });
     });
 
-    test(`${path} keeps the keyboard out of every copy in the other theme`, async ({ page }) => {
-        await page.goto(path);
-        const stops = await page.locator('a, button, input, select, textarea, [tabindex]').count();
-        for (let stop = 0; stop <= stops; stop += 1) {
-            await page.keyboard.press('Tab');
-            const inside = await page.evaluate(
-                () => document.activeElement?.closest('[inert]') !== null
-            );
-            expect(inside, `tab stop ${String(stop + 1)}`).toBe(false);
-        }
-    });
-
     test(`${path} draws each copy in the other theme in the scheme the page is not in`, async ({
         page,
     }) => {

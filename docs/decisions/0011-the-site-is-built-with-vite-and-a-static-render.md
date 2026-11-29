@@ -82,23 +82,25 @@ The paths are in `packages/site`.
 - `e2e/site.spec.ts` opens every page in the site's routes, from the preview the Playwright config
   serves, and finds no axe findings in either theme on a phone or a wide screen, no sideways scroll
   at any width or at twice the text size, no text cut off under the spacing a reader may set, one
-  main, one footer and one portfolio navigation outside the inert copies, one banner, no id
-  twice, and nothing the page's policy refuses, with the theme script setting the theme only because
-  its hash lets it run. It also finds the keyboard never stopping inside a copy drawn in the other
-  theme, each such copy inert and drawn in a ground and text that differ from the page's, and each
-  state's copy in the visitor's theme carrying the attribute printed under it. On the controls page
-  it finds a live copy of every state. On the tokens page it finds each swatch drawn in the value
-  printed beside it, in both themes, and every pairing at or above what it needs, listed tightest
-  first. On the page chrome page it finds the page's own skip link, strip and footer live and every
-  copy of a state inert, and on the explainer pieces page each piece live in the visitor's theme and
-  the explainer's layout drawn only as a picture. It finds the explainer marked as the current page
-  in its strip and footer, with a header that leads back to the site, every other page's strip and
-  footer leading to it, an id on each of its section headings, and every link within the site
-  leading to one of its pages and to the id it names, where it names one, outside the inert copies.
-  It finds each state's code showing the markup the copy beside it draws, every space of a sentence
-  kept where its markup is as written, React for each state a component draws and none where none
-  does, the code opening with no script, and no page widened with every block of code open, at any
-  width or at twice the text size.
+  main, one footer and one portfolio navigation outside the inert copies, one banner, no id twice,
+  and nothing the page's policy refuses, with the theme script setting the theme only because its
+  hash lets it run. It also finds each copy drawn in the other theme inert and drawn in a ground and
+  text that differ from the page's, and each state's copy in the visitor's theme carrying the
+  attribute printed under it. On the controls page it finds a live copy of every state. On the
+  tokens page it finds each swatch drawn in the value printed beside it, in both themes, and every
+  pairing at or above what it needs, listed tightest first. On the page chrome page it finds the
+  page's own skip link, strip and footer live and every copy of a state inert, and on the explainer
+  pieces page each piece live in the visitor's theme and the explainer's layout drawn only as a
+  picture. It finds the explainer marked as the current page in its strip and footer, with a header
+  that leads back to the site, every other page's strip and footer leading to it, an id on each of
+  its section headings, and every link within the site leading to one of its pages and to the id it
+  names, where it names one, outside the inert copies. It finds each state's code showing the markup
+  the copy beside it draws, every space of a sentence kept where its markup is as written, React for
+  each state a component draws and none where none does, the code opening with no script, and no
+  page widened with every block of code open, at any width or at twice the text size.
+- `e2e/keyboard.spec.ts` walks every page by Tab in either theme, with the recorder in the kit's
+  `e2e/tabs.ts`, and finds focus moving on each press, reaching every stop the page holds outside
+  the inert copies, and never landing inside one, as the page loads or after a Tab.
 - `e2e/site.spec.ts` also finds each state's two copies filling the column on a wide screen, both
   named, a picture named as a picture, the live copy a group named by its state's name, a copy
   button one width whatever it says, and each disclosure, theme choice and site link with a pointer
@@ -110,7 +112,10 @@ The paths are in `packages/site`.
   every job in CI runs as the release when the release calls it.
 - `src/published.test.ts` finds the kit pinned to one exact version of the npm package, installed
   from the registry, and no file the site is built, tested or audited from reaching the kit by any
-  other name or path.
+  other name or path. The kit's examples the site may import take only types from the kit and
+  values only from the outside packages they use today, the test helpers take only types from
+  outside the kit, and neither names a file by an absolute path, a URL or a subpath, or calls a
+  require, a URL or a resolve, by name, as a property or by a key.
 - `bench/lighthouse.ts` audits every page in the site's routes, held to the gates ShelfLens is held
   to: accessibility at a hundred, and on a first visit, performance at ninety or more, the largest
   paint within two and a half seconds and a layout shift of no more than a tenth. It holds each

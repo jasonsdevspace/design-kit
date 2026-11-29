@@ -296,7 +296,8 @@ under `packages/design-kit/`.
 | The site draws under `style-src 'self'`, its scripts the theme script by its hash and its own path                | `packages/site/e2e/site.spec.ts`      |
 | The site draws the published kit at one exact version, and nothing from the kit's sources                         | `packages/site/src/published.test.ts` |
 | The deployed policy allows scripts from the site's own path and the theme script's hash, never the whole origin   | `packages/site/src/policy.test.ts`    |
-| A copy of a state in the other theme draws in that theme, and the keyboard never stops inside it                  | `packages/site/e2e/site.spec.ts`      |
+| A copy of a state in the other theme draws in that theme                                                          | `packages/site/e2e/site.spec.ts`      |
+| Tab reaches every stop on each page of the site in either theme and never stops inside a copy in the other theme  | `packages/site/e2e/keyboard.spec.ts`  |
 | The tokens page draws each swatch in the value printed beside it, and lists every pairing tightest first          | `packages/site/e2e/site.spec.ts`      |
 | The page chrome page draws each state as a picture, around the kit's own live chrome                              | `packages/site/e2e/site.spec.ts`      |
 | The app pieces page draws the frame and the tab bar as pictures, and the grids, rows and table live               | `packages/site/e2e/site.spec.ts`      |
