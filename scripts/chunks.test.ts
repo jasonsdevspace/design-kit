@@ -30,24 +30,25 @@ const SHARED = [
 const OUTSIDE = ['controls.js', 'vite.js'];
 
 /**
- * A page of a site: the names it imports, the module only it reaches, and a function only that
- * module holds, so its code is looked for too.
+ * A page of a site: the names it imports, the module only it reaches, and a word only that module's
+ * code holds, so its code is looked for too. The word is a string or a property's name, which a
+ * minifier keeps where it renames the module's functions.
  */
 type Page = { readonly names: readonly string[]; readonly own: string; readonly held: string };
 
 /** Pages built together that must share none of each other's code. */
 const APART: readonly { readonly page: Page; readonly beside: Page }[] = [
     {
-        page: { names: ['attachForm'], own: 'dist/form.js', held: 'refusalWords' },
-        beside: { names: ['attachTable'], own: 'dist/table.js', held: 'pinnedBeside' },
+        page: { names: ['attachForm'], own: 'dist/form.js', held: 'formnovalidate' },
+        beside: { names: ['attachTable'], own: 'dist/table.js', held: 'sticky' },
     },
     {
-        page: { names: ['attachBusy'], own: 'dist/busy.js', held: 'waitOf' },
-        beside: { names: ['attachToast'], own: 'dist/toast.js', held: 'measureToast' },
+        page: { names: ['attachBusy'], own: 'dist/busy.js', held: 'transitionDelay' },
+        beside: { names: ['attachToast'], own: 'dist/toast.js', held: 'toastRows' },
     },
     {
-        page: { names: ['moveFocus'], own: 'dist/request.js', held: 'askedNow' },
-        beside: { names: ['attachDialog'], own: 'dist/dialog.js', held: 'moveOffClose' },
+        page: { names: ['moveFocus'], own: 'dist/request.js', held: 'fallbacks' },
+        beside: { names: ['attachDialog'], own: 'dist/dialog.js', held: 'showModal' },
     },
 ];
 

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -10,10 +10,11 @@ import * as theme from '../packages/design-kit/src/theme.js';
 import { bundledOf, packagedOf, sentOf } from './parts.mjs';
 
 /*
- * The controls as a page's bundler sends them: every function, without comments and gzipped, small
- * enough to send to every visitor of a page that attaches one. Every budget here but the theme
- * script's is measured from the package laid out as npm ships it, as the package record measures
- * each function, so a bundler reads the manifest's `sideEffects` as it does in a page's install.
+ * The controls as a page's bundler sends them: every function, minified as a site's production
+ * build minifies it and gzipped, small enough to send to every visitor of a page that attaches one.
+ * Every budget here but the theme script's is measured from the package laid out as npm ships it,
+ * as the package record measures each function, so a bundler reads the manifest's `sideEffects` as
+ * it does in a page's install.
  * The theme script the theme module exports goes inline in a page's head and is dropped from the
  * controls by a bundler, so it is held to a budget of its own.
  */
@@ -46,9 +47,11 @@ import { bundledOf, packagedOf, sentOf } from './parts.mjs';
  * and again once hearing a frame as focus enters it and its next page as it begins did, and for
  * 0.9.5 once a panel found from its button's root and heard on a closed shadow root took them past
  * 24.25 KB, and again once what follows a panel walked in the order the page draws it took them
- * past 25 KB, and again once the release measured whole left too little room for another.
+ * past 25 KB, and again once the release measured whole left too little room for another. Set again
+ * in 0.9.6 once the measure took the controls minified, as a site's production build sends them,
+ * where it had taken them without comments, at 18,088 bytes with a median function of 474.
  */
-const BUDGET = 26.75 * 1024;
+const BUDGET = 18.25 * 1024;
 
 /*
  * What a page that imports one function pays, beside the whole, on three sentinels: the module
@@ -69,12 +72,15 @@ const BUDGET = 26.75 * 1024;
  * to another origin went past them, at 3,884 bytes with a median function of 638, and for
  * `attachForm` alone again in 0.9.6, where that fix had left 5 bytes of room, once reading a frame
  * around a listed document only where its document can be read, for WebKit, went past them, at
- * 11,780 bytes with a median function of 638.
+ * 11,780 bytes with a median function of 638. Set again for all three in 0.9.6 once the measure took
+ * the controls minified, as a site's production build sends them, with a median function of 474:
+ * the module imported bare at 1,763 bytes, `attachTable` alone at 2,608 and `attachForm` alone at
+ * 7,985.
  */
 const ENTRY_BUDGETS = [
-    ['the module imported bare', [], 2.75 * 1024],
-    ['attachTable alone', ['attachTable'], 4.5 * 1024],
-    ['attachForm alone', ['attachForm'], 12.25 * 1024],
+    ['the module imported bare', [], 2.25 * 1024],
+    ['attachTable alone', ['attachTable'], 3.25 * 1024],
+    ['attachForm alone', ['attachForm'], 8.5 * 1024],
 ] as const;
 
 /* The theme script with room to grow, since a page sends it whole on every visit. */
@@ -94,7 +100,7 @@ describe('the controls', () => {
         rmSync(packaged, { recursive: true, force: true });
     });
 
-    it(`stay within ${String(BUDGET / 1024)} KB gzipped as a bundler sends every function, without comments`, async () => {
+    it(`stay within ${String(BUDGET / 1024)} KB gzipped as a bundler sends every function, minified`, async () => {
         const sent = await sentOf(join(packaged, 'dist', 'controls.js'), Object.keys(controls));
         expect(sent).toBeLessThanOrEqual(BUDGET);
     }, 60_000);
@@ -108,11 +114,40 @@ describe('the controls', () => {
         60_000
     );
 
-    // The theme script is the theme module's one template, so a backtick left in a bundle of the
-    // other names is the script's text, kept since a bundler could not prove it harmless.
+    // A local's name is one a minifier picks, so a page sends the same bytes whatever the source
+    // calls it, and the measure counts what a page sends.
+    it('measure the same size for a function whose locals are renamed', async () => {
+        const renamed = await packagedOf(
+            fileURLToPath(new URL('../packages/design-kit', import.meta.url))
+        );
+        try {
+            const table = join(renamed, 'dist', 'table.js');
+            const before = readFileSync(table, 'utf8');
+            const after = before
+                .replaceAll(/\bpinnedBeside\b/g, 'pinnedCellBesideWhatFocusReached')
+                .replaceAll(/\bpinned\b/g, 'pinnedCellInTheSameRow');
+            writeFileSync(table, after);
+            expect(after).not.toBe(before);
+            expect(await sentOf(join(renamed, 'dist', 'controls.js'), ['attachTable'])).toBe(
+                await sentOf(join(packaged, 'dist', 'controls.js'), ['attachTable'])
+            );
+        } finally {
+            rmSync(renamed, { recursive: true, force: true });
+        }
+    }, 60_000);
+
+    // A minifier writes strings between backticks, so the script is looked for by its own lines,
+    // those with no quote, backslash or value put in, which a bundle that keeps the script holds as
+    // written, and which are found in a bundle that names it.
     it('bundle the theme names the controls import with nothing of the theme script', async () => {
+        const lines = theme.themeScript
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line.length > 20 && !/["\\`$]/.test(line));
+        const kept = await bundledOf(join(packaged, 'dist', 'theme.js'), ['themeScript']);
+        expect(lines.filter((line) => kept.includes(line))).toEqual(lines);
         const bundled = await bundledOf(join(packaged, 'dist', 'theme.js'), THEME_NAMES);
-        expect(bundled).not.toContain('`');
+        expect(lines.filter((line) => bundled.includes(line))).toEqual([]);
     }, 60_000);
 
     it(`keep the theme script a page puts inline within ${String(SCRIPT_BUDGET / 1024)} KB gzipped`, () => {

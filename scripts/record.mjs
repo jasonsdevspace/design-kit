@@ -78,9 +78,11 @@ const sheetTable = (sheets) => {
  * @typedef {{ date: string, commit: string, kit: string, bytes: number }} PagesSince
  */
 /**
- * The package with what each part of it costs, for a record taken since the parts were measured.
+ * The package with what each part of it costs, for a record taken since the parts were measured,
+ * and whether its functions were measured minified, as a site's production build sends them, for a
+ * record taken since they were.
  *
- * @typedef {Packed & { since?: PackageSince, pieces?: { piece: string, rules: number, gzip: number }[], functions?: { name: string, alone: number, added: number }[] }} Measured
+ * @typedef {Packed & { since?: PackageSince, pieces?: { piece: string, rules: number, gzip: number }[], functions?: { name: string, alone: number, added: number }[], minified?: boolean }} Measured
  */
 /**
  * A page of the site as the audit measured it on a first visit, its scores out of a hundred.
@@ -265,8 +267,11 @@ const bytes = (/** @type {number} */ count) => `${String(count)} B`;
  * @param {Measured} packed
  */
 const partsOf = (packed) => {
-    const { pieces, functions } = packed;
+    const { pieces, functions, minified } = packed;
     if (!pieces || !functions) return '';
+    const measured = minified
+        ? "sends them minified, as a site's production build minifies them, and gzipped"
+        : 'takes them without comments and gzipped';
     const named = (/** @type {readonly string[]} */ names) =>
         `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
     return `
@@ -276,7 +281,7 @@ ${table(
     ['Piece', 'Rules', 'Costs'],
     pieces.map(({ piece, rules, gzip }) => [piece, String(rules), bytes(gzip)])
 )}
-What each function of the controls costs a page, as its bundler takes them without comments and gzipped: alone, on a page that imports only that one, and added, to a page that imports every other. The costliest added are ${named(functions.slice(0, 2).map(({ name }) => `\`${name}\``))}.
+What each function of the controls costs a page, as its bundler ${measured}: alone, on a page that imports only that one, and added, to a page that imports every other. The costliest added are ${named(functions.slice(0, 2).map(({ name }) => `\`${name}\``))}.
 
 ${table(
     ['Function', 'Alone', 'Added'],
@@ -409,6 +414,7 @@ if (isRunDirectly(import.meta.url)) {
         const parts = {
             pieces: piecesOf(sheets),
             functions: await functionsOf(dist, Object.keys(controls).sort()),
+            minified: true,
         };
         const at = recorded();
         const since = packageBefore(at);

@@ -312,17 +312,17 @@ under `packages/design-kit/`.
 
 ## What was measured
 
-**What the kit costs a page.** Each part a page can load is held by a test, gzipped, the sheets and
-the controls without their comments.
+**What the kit costs a page.** Each part a page can load is held by a test, gzipped, the sheets
+without their comments and the controls minified, as a site's production build sends them.
 
 | What a page loads                                       | Held to  |
 | ------------------------------------------------------- | -------- |
 | The three sheets                                        | 13.25 KB |
 | The theme script, inline in the page's head             | 1 KB     |
-| Every function of the controls, as a bundler sends them | 26.75 KB |
-| The controls' entry imported with no names              | 2.75 KB  |
-| `attachTable` alone                                     | 3.75 KB  |
-| `attachForm` alone                                      | 11.5 KB  |
+| Every function of the controls, as a bundler sends them | 18.25 KB |
+| The controls' entry imported with no names              | 2.25 KB  |
+| `attachTable` alone                                     | 3.25 KB  |
+| `attachForm` alone                                      | 8.5 KB   |
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
 sends a page only what it imports. The package npm publishes is 182 KB packed, the sheets and

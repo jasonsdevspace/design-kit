@@ -137,6 +137,26 @@ describe('a package record that measures its parts', () => {
         expect(markdown).toContain('The costliest added are `attachToast` and `attachStepper`.');
         expect(markdown).toContain('| `chooseTheme` | 800 B | 4 B |');
     });
+
+    it('says the functions were measured minified only where the record measured them so', () => {
+        const parts = {
+            name: '@jasonsdevspace/design-kit',
+            version: '0.9.6',
+            size: 40960,
+            files: [],
+            pieces: [{ piece: 'button', rules: 30, gzip: 600 }],
+            functions: [{ name: 'attachToast', alone: 1600, added: 1000 }],
+        };
+        const minified = packageRecord({ ...parts, minified: true }, RECORDED).markdown;
+        expect(minified).toContain(
+            "as its bundler sends them minified, as a site's production build minifies them, and gzipped:"
+        );
+        expect(minified).not.toContain('without comments and gzipped:');
+        // A record taken before the functions were measured minified says how it measured them.
+        const earlier = packageRecord(parts, RECORDED).markdown;
+        expect(earlier).toContain('as its bundler takes them without comments and gzipped:');
+        expect(earlier).not.toContain('minified, as');
+    });
 });
 
 describe('a record that follows another', () => {

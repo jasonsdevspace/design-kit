@@ -13,7 +13,8 @@ a part, which throws at the first attach even under a signal already aborted, an
 controls shipped in parts a page's bundler can split. Its budgets were set again in 0.7.0, 0.8.0,
 0.8.2, 0.8.4, 0.8.6, 0.9.0, 0.9.3 and 0.9.4, as its tables give, and in 0.9.4 for the budgets of
 three entries of the controls, every budget of the controls measured, from the package as npm
-ships it, with one median, and a rule that lowers a budget
+ships it, with one median, and a rule that lowers a budget, and in 0.9.6 for every budget of the
+controls measured minified, as a site's production build sends them
 
 ## Context
 
@@ -224,6 +225,7 @@ own functions, with the medians the package record gave at each.
 | 0.9.5   | A panel found from its button's root and heard on a closed shadow root                   | 24,863 bytes   | 675 bytes       | 25 KB      |
 | 0.9.5   | What follows a panel walked in the order the page draws it, with too little room left    | 25,728 bytes   | 653 bytes       | 26 KB      |
 | 0.9.5   | The release measured whole, with too little room left                                    | 26,537 bytes   | 664 bytes       | 26.75 KB   |
+| 0.9.6   | The controls measured minified, as a site's production build sends them                  | 18,088 bytes   | 474 bytes       | 18.25 KB   |
 
 Every 0.9.4 and 0.9.5 row of these tables is measured at the commit on main that set its budget, the
 rows for the release measured whole at the commit that settled it, the controls from the package
@@ -282,6 +284,26 @@ fits the whole's budget of 21.75 KB, so it stays.
 | 0.9.5   | `attachForm` alone       | The release whole, with too little room left    | 11,075 bytes | 664 bytes       | 11.5 KB    |
 | 0.9.6   | `attachTable` alone      | 3 bytes left, then an embed's next page past it | 3,884 bytes  | 638 bytes       | 4.5 KB     |
 | 0.9.6   | `attachForm` alone       | 5 bytes left, then a WebKit frame guard past it | 11,780 bytes | 638 bytes       | 12.25 KB   |
+| 0.9.6   | Every function           | Measured minified, as a site sends it           | 18,088 bytes | 474 bytes       | 18.25 KB   |
+| 0.9.6   | The module imported bare | Measured minified, as a site sends it           | 1,763 bytes  | 474 bytes       | 2.25 KB    |
+| 0.9.6   | `attachTable` alone      | Measured minified, as a site sends it           | 2,608 bytes  | 474 bytes       | 3.25 KB    |
+| 0.9.6   | `attachForm` alone       | Measured minified, as a site sends it           | 7,985 bytes  | 474 bytes       | 8.5 KB     |
+
+In 0.9.6 every budget of the controls came to be measured on the controls minified as a site's
+production build minifies them, where it had taken them with only their comments and blank lines
+out. Every site that uses the kit minifies its production bundle, so a local's long name and the
+indentation were bytes no visitor downloads, a fix could go over a budget by a few bytes a minifier
+would take out, and renaming a local changed what a budget said without changing what a page sends.
+The measure builds with Vite's own minifier, Oxc, the default of a production build, and with the
+options Vite hands the bundler for a site's pages, which print the code tight and drop every
+comment. Vite minifies a library in ES modules without printing the code tight, which is not what a
+page sends, so the measure takes the site's options. The package still ships readable modules with
+their comments, which a site's bundler minifies along with its own code. Measured so, the median
+function came to 474 bytes where it was 638, every function to 18,088 bytes where it was 27,270, the
+module imported bare to 1,763 where it was 2,647, `attachTable` alone to 2,608 where it was 3,884
+and `attachForm` alone to 7,985 where it was 11,780, and every budget was set again by the rule from
+those figures, lower, as the rows for 0.9.6 give, the whole's in this table and beside it in the
+table of every function. The rows before them were measured without comments and stay as measured.
 
 In 0.9.5 the module imported bare grew from 1,433 bytes to 1,925, and `attachTable` alone with it,
 since the listeners it adds as it loads now hear submits inside open shadow roots and look for focus
@@ -362,11 +384,12 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   toast and a focus request beside the dialog. It finds the shared state and its listeners kept on a
   bare import, nothing sent for any other internal module imported bare, and the modules importing
   in one direction, from the parts to the modules they share, with no cycle.
-- `scripts/controls.test.ts` holds what a page's bundler sends for every function, without comments,
-  to the controls' budget, the module imported bare, `attachTable` alone and `attachForm` alone to
-  theirs, and the theme script to its own, and finds nothing of the theme script in a bundle of the
-  theme names the controls import. `src/theme.test.ts` finds each theme word written in quotes as
-  JSON writes it. `scripts/sheets.test.ts` holds the three sheets to theirs, and
+- `scripts/controls.test.ts` holds what a page's bundler sends for every function, minified as a
+  site's production build minifies it, to the controls' budget, the module imported bare,
+  `attachTable` alone and `attachForm` alone to theirs, and the theme script to its own. It finds
+  `attachTable` measured the same with its locals renamed, and nothing of the theme script in a
+  bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word written
+  in quotes as JSON writes it. `scripts/sheets.test.ts` holds the three sheets to theirs, and
   `scripts/parts.test.ts` the measure the record takes of each part.
 - `e2e/attach.spec.tsx` serves the components' markup and the module from an origin of its own under
   a policy that allows scripts only from it or by the theme script's hash and styles only from it.
