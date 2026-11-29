@@ -199,18 +199,66 @@ const triggersOf = (text: string, where?: string): unknown[] => {
             : [];
 };
 
+/**
+ * npm's names for its install command, from its own command list (`lib/utils/cmd-list.js` in
+ * npm/cli): the command, its shorthands and the misspellings it accepts.
+ */
+const NPM_INSTALL_NAMES = 'i|in|ins|inst|insta|instal|install|isnt|isnta|isntal|isntall|add';
+
+/** The flags that make an npm install global. */
+const NPM_GLOBAL = '(?:-g|--global|--location[= ]global)';
+
+/** A global npm install, by any of its names, with the global flag before or after it. */
+const NPM_INSTALL = new RegExp(
+    `\\bnpm\\s+(?:${NPM_INSTALL_NAMES})\\b[^\\n]*\\s${NPM_GLOBAL}\\b|` +
+        `\\bnpm\\s+(?:-\\S+\\s+)*${NPM_GLOBAL}(?:\\s+-\\S+)*\\s+(?:${NPM_INSTALL_NAMES})\\b`
+);
+
+/** npm made global by its configuration, or a copy of npm run from elsewhere. */
+const NPM_ELSEWHERE = /\bnpm_config_global\b|\bcorepack\s+prepare\s+npm@|\bnpx\s+(?:-\S+\s+)*npm@/i;
+
+/**
+ * The cache actions, unanchored and at any ref, so they widen what counts as a restore or a write.
+ * The anchored forms a step must use, and the pin test, hold the commit.
+ */
+const RESTORE = /actions\/cache\/restore@/;
+const SAVE = /actions\/cache\/save@/;
+
+/** The action that restores and saves in one, which writes the cache as its job ends. */
+const CACHE = /\bactions\/cache@/;
+
+/** An install from the lockfile. */
+const INSTALL = /\bnpm ci\b/;
+
+/**
+ * Whether a step's script is npm ci alone, with plain arguments a variable cannot change, and
+ * without the install scripts of the packages it installs.
+ */
+const literalInstall = (run: string): boolean => {
+    const script = run.trim();
+    return (
+        /^npm +ci(?: +[^\s$`;&|]+)*$/.test(script) &&
+        / --ignore-scripts(?: |$)/.test(script) &&
+        !/--ignore-scripts=/.test(script)
+    );
+};
+
 /** The flags that install a browser's system packages. */
 const WITH_DEPS = /--with-deps|\binstall-deps\b/;
 
 /**
- * A browser install, by the Playwright package or command that runs it, with any flags between the
- * command and `install`, or by the package's command line script.
+ * A browser install, by the Playwright package or command that runs it, quoted or not, with any
+ * flags between the command and `install`, or by the package's command line script, read within
+ * one line.
  */
 const BROWSER_INSTALL =
-    /(?:@playwright\/test|playwright(?:-core)?)(?:@\S+)?(?:\s+-[-\w]*(?:=\S+)?)*\s+install\b|playwright(?:-core)?\/cli\.js\s+(?:\S+\s+)*?install\b/;
+    /(?:@playwright\/test|playwright(?:-core)?)['"]?(?:@[^\s'"]+['"]?)?(?:\s+-[-\w]*(?:=\S+)?)*\s+['"]?install\b|(?:@playwright\/test|playwright(?:-core)?)\/cli\.js['"]?(?:[ \t]+\S+)*?[ \t]+['"]?install\b/;
+
+/** A step's keys and values but its name, which says what it does and runs nothing. */
+const unnamed = (step: Fields): Fields => without(step, 'name');
 
 /** Whether a step installs a browser, by the Playwright package or command it runs. */
-const installsBrowser = (step: Fields) => mentions(step, BROWSER_INSTALL);
+const installsBrowser = (step: Fields) => mentions(unnamed(step), BROWSER_INSTALL);
 
 /** Whether the step has a time limit of its own, as a key of the step and not of an input. */
 const hasOwnTimeLimit = (step: Fields) => {
@@ -237,16 +285,18 @@ const grantsDeploy = (permissions: unknown): boolean =>
  * GitHub gives a job that sets none of its own. A workflow with no jobs, or a job that is not a map,
  * throws, so a reading that finds nothing fails.
  */
-const holdingOf = (text: string, where?: string): string[] => {
+const holdingOf = (text: string, where = 'the workflow'): string[] => {
     const { permissions, jobs } = workflowOf(text, where);
     if (typeof jobs !== 'object' || jobs === null || Object.keys(jobs).length === 0) {
-        throw new Error('no jobs read in the workflow');
+        throw new Error(`no jobs read in ${where}`);
     }
     const inherited = grantsDeploy(permissions);
     return [
         ...(inherited ? ['the workflow'] : []),
         ...Object.entries(jobs).flatMap(([id, job]: [string, unknown]) => {
-            if (typeof job !== 'object' || job === null) throw new Error(`job ${id} is not a map`);
+            if (typeof job !== 'object' || job === null) {
+                throw new Error(`job ${id} in ${where} is not a map`);
+            }
             const own = 'permissions' in job;
             const holds = own ? grantsDeploy(job.permissions) : inherited;
             return holds ? [id] : [];
@@ -325,8 +375,8 @@ const commandsOf = (script: string): string[] =>
  * What a job runs beyond what `ALLOWED` names, read from the parsed job: the first word of each
  * command in its `run` scripts that is not allowed or is given a word that lets it run anything,
  * each action of the repository's own it uses, any script it hands `actions/github-script`, any
- * shell it names, and any write to the environment or the path later steps run with. A key is read wherever it sits in the job, a job's defaults
- * and an action's inputs included.
+ * shell it names, and any write to the environment or the path later steps run with. A key is read
+ * wherever it sits in the job, a job's defaults and an action's inputs included.
  */
 const straysOf = (job: unknown, repository = 'jasonsdevspace/design-kit'): string[] =>
     entriesOf(job).flatMap(([key, value]) => {
@@ -393,9 +443,16 @@ describe('the workflows', () => {
         // The packages come from Ubuntu's mirror, which has been slow enough to run a job out
         // of time before its tests began. The flag is refused anywhere in a workflow, so one
         // handed to a step through a matrix or an environment variable fails too.
-        expect(
-            [...workflows.keys()].filter((path) => mentions(workflowIn(path), WITH_DEPS))
-        ).toEqual([]);
+        const named = (path: string) => [
+            without(without(workflowIn(path), 'jobs'), 'name'),
+            ...jobsIn(path).flatMap(({ job, steps }) => [
+                without(without(job, 'steps'), 'name'),
+                ...steps.map(unnamed),
+            ]),
+        ];
+        expect([...workflows.keys()].filter((path) => mentions(named(path), WITH_DEPS))).toEqual(
+            []
+        );
     });
 
     it('give each browser install a time limit of its own', () => {
@@ -440,10 +497,14 @@ describe('the workflows', () => {
             found.flatMap((path) =>
                 jobsIn(path)
                     .filter(({ job }) => job['uses'] !== './.github/workflows/ci.yml')
-                    .filter(({ job }) =>
-                        entriesOf(job).some(
-                            ([key, value]) => key === 'cache-mode' && value !== 'none'
-                        )
+                    .filter(
+                        ({ job }) =>
+                            entriesOf(job).some(
+                                ([key, value]) => key === 'cache-mode' && value !== 'none'
+                            ) ||
+                            mentions(job, RESTORE) ||
+                            mentions(job, CACHE) ||
+                            mentions(job, /cache-hit/)
                     )
                     .map(({ id }) => `${path} ${id}`)
             )
@@ -491,9 +552,6 @@ describe('the workflows', () => {
     it('install npm where a release publishes only from a tarball held to a pinned checksum', () => {
         // A step that names the install anywhere, in an environment variable its script runs
         // included, is held to the pinned form below, and none is named outside a step.
-        // A global install by any of npm's names for it, with the flag before or after.
-        const NPM_INSTALL =
-            /\bnpm\s+(?:i|install|add)\b[^\n]*\s(?:-g|--global)\b|\bnpm\s+(?:-g|--global)\s+(?:i|install|add)\b/;
         const installsNpm = (step: Fields) => mentions(step, NPM_INSTALL);
         const found = releases();
         for (const path of found)
@@ -506,12 +564,15 @@ describe('the workflows', () => {
                     .map(({ id }) => `${path} ${id}`),
             ])
         ).toEqual([]);
+        // npm made global by its configuration, or run from another copy, installs no pinned npm.
+        expect(found.filter((path) => mentions(workflowIn(path), NPM_ELSEWHERE))).toEqual([]);
         const installs = found.flatMap((path) =>
             stepsOf(workflows.get(path) ?? '', path).filter(installsNpm)
         );
         expect(installs.length).toBeGreaterThan(0);
         for (const step of installs) {
             expect(valueAt(step, 'env', 'NPM_INTEGRITY')).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/);
+            expect(mentions(without(step, 'run'), NPM_INSTALL)).toBe(false);
             const text = runOf(step);
             // The digest is compared with the pin, and a mismatch stops the step, before the
             // install.
@@ -520,10 +581,47 @@ describe('the workflows', () => {
             );
             expect(text.indexOf('openssl dgst -sha512')).toBeGreaterThan(-1);
             expect(compared).toBeGreaterThan(text.indexOf('openssl dgst -sha512'));
-            expect(compared).toBeLessThan(text.indexOf('npm install -g'));
-            expect(text).toMatch(/npm install -g --offline --ignore-scripts "\$tarball"/);
-            expect(text).not.toMatch(/npm install -g[^\n]*\bnpm@/);
+            // Every global install the script runs is the pinned one, after the comparison.
+            const lines = text.split('\n');
+            const global = lines.flatMap((line, index) =>
+                NPM_INSTALL.test(line) ? [{ line: line.trim(), index }] : []
+            );
+            expect(global.length).toBeGreaterThan(0);
+            const at = (index: number) =>
+                lines.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
+            for (const { line, index } of global) {
+                expect(line).toBe('npm install -g --offline --ignore-scripts "$tarball"');
+                expect(at(index)).toBeGreaterThan(compared);
+            }
+            expect(text).not.toMatch(/\bnpm@/);
         }
+    });
+
+    it("find a global npm install by any of npm's names for it, and npm from elsewhere", () => {
+        for (const run of [
+            'npm install -g npm@latest',
+            'npm i -g npm',
+            'npm in -g npm',
+            'npm isntall --global npm',
+            'npm add --location=global npm',
+            'npm install --location global npm',
+            'npm -g i npm',
+            'npm --global --offline install npm',
+        ])
+            expect(NPM_INSTALL.test(run), run).toBe(true);
+        for (const run of [
+            'npm install',
+            'npm ci --ignore-scripts',
+            'npm init -g',
+            'npm --version',
+        ])
+            expect(NPM_INSTALL.test(run), run).toBe(false);
+        for (const text of [
+            'NPM_CONFIG_GLOBAL=true npm i npm',
+            'corepack prepare npm@11 --activate',
+            'npx -y npm@11 publish',
+        ])
+            expect(NPM_ELSEWHERE.test(text), text).toBe(true);
     });
 
     it('grant only read access to the repository by default, in every workflow', () => {
@@ -672,7 +770,7 @@ describe('the workflows', () => {
                 .filter(({ job }) => takesAppToken(job))
                 .flatMap(({ id, steps }) =>
                     steps
-                        .filter((step) => mentions(step, /actions\/download-artifact@/))
+                        .filter((step) => mentions(unnamed(step), /actions\/download-artifact@/))
                         .filter(
                             (step) =>
                                 !/^\$\{\{\s*runner\.temp\s*\}\}\//.test(
@@ -819,24 +917,15 @@ describe('the workflows', () => {
         const KEY =
             /^deps-\$\{\{ runner\.os \}\}-\$\{\{ runner\.arch \}\}-node-\$\{\{ steps\.node\.outputs\.node-version \}\}-\$\{\{ hashFiles\('package-lock\.json'\) \}\}$/;
         const PATHS = 'node_modules\npackages/*/node_modules\n';
-        // Unanchored, these find the actions anywhere a job names them, to widen what counts as a
-        // restore or a write. The anchored forms are what a step must use.
-        const RESTORE = /actions\/cache\/restore@[0-9a-f]{40}\b/;
-        const SAVE = /actions\/cache\/save@[0-9a-f]{40}\b/;
         const RESTORE_USES = /^actions\/cache\/restore@[0-9a-f]{40}$/;
         const SAVE_USES = /^actions\/cache\/save@[0-9a-f]{40}$/;
-        // The action that restores and saves in one, which writes the cache as its job ends.
-        const CACHE = /\bactions\/cache@/;
         const ON_A_MISS =
             /^(?:steps\.deps\.outputs\.cache-hit != 'true'|\$\{\{\s*steps\.deps\.outputs\.cache-hit != 'true'\s*\}\})$/;
-        const INSTALL = /\bnpm ci\b/;
         const WRITES = /^write\b/;
         const writes = (mode: unknown) => typeof mode === 'string' && WRITES.test(mode);
         const restores = (step: Fields) => RESTORE_USES.test(usesOf(step));
         const saves = (step: Fields) => SAVE_USES.test(usesOf(step));
         const installs = (step: Fields) => mentions(step, INSTALL);
-        // An install's own script runs npm ci and nothing a variable could change.
-        const LITERAL_INSTALL = /^npm ci(?: [^\s$`;&|]+)*$/;
 
         it('reads it in CI and on the site pages, and in a release only in the checks it calls', () => {
             expect(workflowIn(CI)['cache-mode']).toBe('read');
@@ -878,6 +967,7 @@ describe('the workflows', () => {
                 const steps = jobIn(WRITER, id)?.steps ?? [];
                 const install = steps.findIndex(installs);
                 const save = steps[steps.findIndex(saves)];
+                expect(literalInstall(runOf(steps[install] ?? {})), id).toBe(true);
                 expect(install, id).toBeGreaterThan(steps.findIndex(restores));
                 expect(steps.findIndex(saves), id).toBe(install + 1);
                 expect(valueAt(save, 'with', 'key'), id).toBe(
@@ -920,7 +1010,7 @@ describe('the workflows', () => {
                         }
                         if (!ON_A_MISS.test(textAt(steps[install], 'if')))
                             problems.push('installs on a hit');
-                        if (!LITERAL_INSTALL.test(runOf(steps[install] ?? {})))
+                        if (!literalInstall(runOf(steps[install] ?? {})))
                             problems.push('runs npm ci from something but its own script');
                     }
                     return problems.map((problem) => `${id} ${problem}`);
@@ -929,6 +1019,18 @@ describe('the workflows', () => {
                 FRESH.length
             );
             expect(unready).toEqual([]);
+        });
+
+        it("reads an install as its step's own npm ci without install scripts", () => {
+            expect(literalInstall('npm ci --ignore-scripts')).toBe(true);
+            expect(literalInstall('npm ci --ignore-scripts\n')).toBe(true);
+            expect(literalInstall('npm ci  --ignore-scripts')).toBe(true);
+            expect(literalInstall('npm ci --prefer-offline --ignore-scripts')).toBe(true);
+            expect(literalInstall('npm ci')).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts=false')).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts $FLAGS')).toBe(false);
+            expect(literalInstall('$CMD')).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts && npm run x')).toBe(false);
         });
 
         it('installs afresh where a job builds what is published or deployed', () => {
@@ -1135,6 +1237,19 @@ describe('the workflows', () => {
         ])
             expect(installsBrowser({ run }), run).toBe(true);
         expect(installsBrowser({ run: 'npx playwright test --project chromium' })).toBe(false);
+        for (const run of [
+            'node node_modules/@playwright/test/cli.js install chromium',
+            'npx "playwright" install chromium',
+            "npx 'playwright' 'install' chromium",
+        ])
+            expect(installsBrowser({ run }), run).toBe(true);
+        expect(
+            installsBrowser({ run: 'node node_modules/playwright/cli.js test\necho install' })
+        ).toBe(false);
+        // A step's name says what it does and runs nothing.
+        expect(installsBrowser({ name: 'npx playwright install chromium', run: 'echo hi' })).toBe(
+            false
+        );
     });
 });
 
