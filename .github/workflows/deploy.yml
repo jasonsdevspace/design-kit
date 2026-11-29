@@ -45,7 +45,7 @@ jobs:
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version-file: .nvmrc
-                  cache: 'npm'
+                  package-manager-cache: false
 
             # Without their install scripts, as record 1 says, and afresh from the lockfile, which
             # npm checks each package against, since this job builds what is published or deployed.
