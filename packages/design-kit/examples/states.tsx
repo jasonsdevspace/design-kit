@@ -533,7 +533,7 @@ export const CONTROLS: readonly Control[] = [
                 name: 'A box that must be checked, refused',
                 attribute: 'aria-invalid="true"',
                 react: `<>
-    <p>
+    <p className="dk-field-intro">
         <a href="${TERMS}">
             Read the kit's license
         </a>
@@ -550,7 +550,7 @@ export const CONTROLS: readonly Control[] = [
 </>`,
                 draw: ({ CheckboxField }, id) => (
                     <>
-                        <p>
+                        <p className="dk-field-intro">
                             <a href={TERMS}>Read the kit's license</a>, the terms it is offered
                             under.
                         </p>

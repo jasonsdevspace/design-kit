@@ -251,7 +251,7 @@ export const checkboxField: ReactElement = (
             label="Hide sold-out items"
             hint="They show again once restocked"
         />
-        <p>
+        <p className="dk-field-intro">
             <a href="/terms">Read the terms</a> before you agree to them.
         </p>
         <CheckboxField

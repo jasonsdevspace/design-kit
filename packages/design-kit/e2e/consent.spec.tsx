@@ -76,7 +76,7 @@ test('reaches the link by the keyboard just before the box, with the ring on it'
     await expect(link).toBeFocused();
 });
 
-test('sets the line nearer the box it leads into than the field above it, in a plain form', async ({
+test("sets the field's intro nearer the box it leads into than the field above it, in a plain form", async ({
     page,
 }) => {
     await open(page);
