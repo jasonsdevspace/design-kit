@@ -443,7 +443,10 @@ const hearOut = (inner: Document): boolean => {
         // listeners since, as `open()` takes them.
         if (isListed(doc)) hear(doc);
         else sweep(doc.defaultView);
-        const frame: Element | null | undefined = doc.defaultView?.frameElement;
+        // Read only where the document around it can be, since WebKit throws on reading the frame
+        // of a window whose parent is of another origin, where the HTML standard gives null.
+        const frame: Element | null | undefined =
+            docIn(doc.defaultView?.parent) && doc.defaultView?.frameElement;
         missed ||= frame?.getRootNode() !== frame?.ownerDocument;
         doc = frame?.ownerDocument;
     }
