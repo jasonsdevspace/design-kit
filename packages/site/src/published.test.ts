@@ -58,6 +58,22 @@ const moduleOf = (path: string): ts.SourceFile => {
     return ts.createSourceFile(file.pathname, text, ts.ScriptTarget.Latest, true);
 };
 
+/** The kit's own package name. */
+const KIT_NAME = '@jasonsdevspace/design-kit';
+
+/** The packages outside the kit an example may take more than types from, as they do today. */
+const EXAMPLE_PACKAGES = ['prettier', 'react', 'typescript'];
+
+/**
+ * The package a specifier names, or nothing where it names no package: a relative path, an
+ * absolute one, a URL such as `file:` or `node:`, or a `#` subpath of the importing package.
+ */
+const packageOf = (from: string): string | undefined => {
+    if (/^[./#]/.test(from) || /^[a-z][a-z\d+.-]*:/i.test(from)) return undefined;
+    const parts = from.split('/');
+    return (from.startsWith('@') ? parts.slice(0, 2) : parts.slice(0, 1)).join('/');
+};
+
 /** What an import or an export from another module names, and whether it brings in types alone. */
 const importOf = (node: ts.Node): { from: string; typeOnly: boolean } | undefined => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier))
@@ -74,15 +90,20 @@ const importOf = (node: ts.Node): { from: string; typeOnly: boolean } | undefine
     return undefined;
 };
 
-/** Whether a node loads or reads another file: a require, a dynamic import or a `new URL`. */
+/** The names by which a module could load or read a file, called, made or reached as a property. */
+const LOADERS = new Set(['require', 'createRequire', 'URL', 'resolve']);
+
+/**
+ * Whether a node loads or reads another file, or reaches what could: a dynamic import, an import
+ * equal to a require, or any of the loaders by name, as a property or by a key.
+ */
 const loads = (node: ts.Node): boolean =>
     ts.isImportEqualsDeclaration(node) ||
-    (ts.isCallExpression(node) &&
-        (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-            (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) ||
-    (ts.isNewExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'URL');
+    (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) ||
+    (ts.isIdentifier(node) && LOADERS.has(node.text)) ||
+    (ts.isElementAccessExpression(node) &&
+        ts.isStringLiteralLike(node.argumentExpression) &&
+        LOADERS.has(node.argumentExpression.text));
 
 /**
  * What a module brings in, as a line for each: an import or an export from another module, with
@@ -94,7 +115,8 @@ const bringsIn = (source: ts.SourceFile): { line: string; typeOnly: boolean; fro
     const visit = (node: ts.Node): void => {
         const brought = importOf(node);
         if (brought) found.push({ line: node.getText(source), ...brought });
-        else if (loads(node)) found.push({ line: node.getText(source), typeOnly: false, from: '' });
+        else if (loads(node))
+            found.push({ line: node.parent.getText(source), typeOnly: false, from: '' });
         ts.forEachChild(node, visit);
     };
     visit(source);
@@ -135,16 +157,14 @@ describe('the site', () => {
             expect(OTHER_WAY.test(`'../design-kit/${path}.js'`), path).toBe(true);
     });
 
-    // The helpers read the page alone, so each takes nothing but types, and only from outside the
-    // kit, and loads or reads nothing.
+    // The helpers read the page alone, so each takes nothing but types, and those only from a
+    // package outside the kit, and loads or reads nothing.
     it('reaches nothing more through the test helpers it may import', () => {
         for (const path of HELPERS) {
-            const brought = bringsIn(moduleOf(path)).filter(
-                ({ typeOnly, from }) =>
-                    !typeOnly ||
-                    from.startsWith('.') ||
-                    from.startsWith('@jasonsdevspace/design-kit')
-            );
+            const brought = bringsIn(moduleOf(path)).filter(({ typeOnly, from }) => {
+                const name = packageOf(from);
+                return !typeOnly || name === undefined || name === KIT_NAME;
+            });
             expect(
                 brought.map(({ line }) => line),
                 path
@@ -153,16 +173,18 @@ describe('the site', () => {
     });
 
     // An example may take another module's types, the kit's components among them, which the
-    // compiler erases, and outside packages, but nothing that runs from the kit, and loads or
-    // reads nothing.
+    // compiler erases, and the outside packages it uses today, but nothing else that runs, and
+    // loads or reads nothing.
     it('reaches nothing of the kit that runs through the examples it may import', () => {
         for (const path of EXAMPLES) {
-            const brought = bringsIn(moduleOf(path)).filter(
-                ({ typeOnly, from }) =>
-                    from === '' ||
-                    (!typeOnly &&
-                        (from.startsWith('.') || from.startsWith('@jasonsdevspace/design-kit')))
-            );
+            const brought = bringsIn(moduleOf(path)).filter(({ typeOnly, from }) => {
+                if (from === '') return true;
+                const name = packageOf(from);
+                // A relative path may bring in types alone, and a path that names no package
+                // otherwise, absolute, a URL or a subpath, nothing at all.
+                if (name === undefined) return !typeOnly || !from.startsWith('.');
+                return !typeOnly && !EXAMPLE_PACKAGES.includes(name);
+            });
             expect(
                 brought.map(({ line }) => line),
                 path

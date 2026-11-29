@@ -112,8 +112,10 @@ The paths are in `packages/site`.
   every job in CI runs as the release when the release calls it.
 - `src/published.test.ts` finds the kit pinned to one exact version of the npm package, installed
   from the registry, and no file the site is built, tested or audited from reaching the kit by any
-  other name or path. The kit's examples and test helpers the site may import take nothing that
-  runs from the kit, and the helpers take only types from outside it and load or read nothing.
+  other name or path. The kit's examples the site may import take only types from the kit and
+  values only from the outside packages they use today, the test helpers take only types from
+  outside the kit, and neither names a file by an absolute path, a URL or a subpath, or calls a
+  require, a URL or a resolve by any name.
 - `bench/lighthouse.ts` audits every page in the site's routes, held to the gates ShelfLens is held
   to: accessibility at a hundred, and on a first visit, performance at ninety or more, the largest
   paint within two and a half seconds and a layout shift of no more than a tenth. It holds each

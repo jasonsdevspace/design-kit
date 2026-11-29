@@ -10,11 +10,14 @@ import type { Page } from '@playwright/test';
 export type TabRecord = {
     /** The Tabs the page heard, in its own document and in frames of its origin. */
     readonly tabs: number;
-    /** Whether focus came back to the first element the walk reached, or left the document. */
+    /**
+     * Whether, once the walk had reached every stop, focus came back to the first stop it reached
+     * or left the document.
+     */
     readonly wrapped: boolean;
-    /** Each Tab before the walk wrapped that left focus where it was, as a trap on Tab does. */
+    /** Each Tab that left focus where it was, as a trap on Tab does. */
     readonly stalls: readonly number[];
-    /** The elements the walk reached before it wrapped, each counted once. */
+    /** The elements the walk reached, each counted once. */
     readonly reached: number;
     /** The elements outside inert containers that Tab stops on, as the page counted them. */
     readonly tabbable: number;
@@ -24,13 +27,22 @@ export type TabRecord = {
     readonly extra: readonly string[];
     /** Each element focus landed on inside an inert container, with when it landed there. */
     readonly inside: readonly string[];
+    /** Each frame among the stops, which the walk counts as one stop without walking inside it. */
+    readonly frames: readonly string[];
 };
+
+/** What a walk by Tab found, with the number of times Tab was pressed. */
+export type TabWalk = TabRecord & { readonly pressed: number };
 
 /** The recorder the page keeps on its window. */
 type TabRecorder = {
     /** Counts a Tab pressed in this document or in a frame of the same origin inside it. */
     readonly tab: (before: Element | null) => void;
-    /** The elements Tab stops on outside inert containers, counted as the walk begins. */
+    /**
+     * Counts the elements Tab stops on outside inert containers as the walk begins, and gives the
+     * number of presses that walks through them all and back round: one for each stop and one to
+     * leave the document, and one more where the walk begins on focus that is on no stop.
+     */
     readonly count: () => number;
     /** The record of the walk so far. */
     readonly read: () => TabRecord;
@@ -55,14 +67,14 @@ declare global {
  * where focus lands inside a frame, and any trap there, goes unread.
  *
  * The walk begins where focus is, on an element the page focused as it loaded or at the start of
- * the document. It wraps when focus comes back to the first stop it reached, where it began on
- * focus the page set when it has reached every stop, and where it began at the start of the
- * document when focus leaves the document for the browser's own controls. Before then each Tab must
- * move focus, and the elements reached are held to the ones the page counts as stops: every element
- * with a tab index of zero or more that is enabled, drawn and visible, a link or an area only with
- * an address, an area drawn by the picture its map belongs to, a scrolling box with nothing
- * focusable inside, a radio counted once for its group, where only the checked one or else the
- * first is a stop, and none inside an inert container or outside the topmost open modal.
+ * the document. Every Tab must move focus, to an element or out of the document, and the walk
+ * wraps once it has reached every stop and focus then comes back to the first stop it reached or
+ * leaves the document for the browser's own controls. The elements reached are held to the ones
+ * the page counts as stops: every element with a tab index of zero or more that is enabled, drawn
+ * and visible, a link or an area only with an address, an area drawn by the picture that uses its
+ * map, a scrolling box with no stop inside, a radio counted once for its group, where only the
+ * checked one or else the first is a stop, and none inside an inert container or outside the
+ * topmost open modal dialog, which the recorder follows as the page opens and closes each one.
  */
 export const recordTabs = (): void => {
     if (window !== window.top) {
@@ -84,7 +96,6 @@ export const recordTabs = (): void => {
     }
     let tabs = 0;
     let first: Element | undefined;
-    let seeded = false;
     let wrapped = false;
     let landed = false;
     let before: Element | null = null;
@@ -92,6 +103,21 @@ export const recordTabs = (): void => {
     const reached = new Set<Element>();
     const stalls: number[] = [];
     const inside: string[] = [];
+    // The open modal dialogs, in the order the page opened them, so the last is the topmost. Only
+    // a modal dialog makes the rest of the page inert, which a full screen element does not.
+    const modals: HTMLDialogElement[] = [];
+    // A dialog says when it opens and closes, and one that opens as a modal matches `:modal` then.
+    window.addEventListener(
+        'toggle',
+        (event) => {
+            const dialog = event.target;
+            if (!(dialog instanceof HTMLDialogElement) || !(event instanceof ToggleEvent)) return;
+            const at = modals.indexOf(dialog);
+            if (at >= 0) modals.splice(at, 1);
+            if (event.newState === 'open' && dialog.matches(':modal')) modals.push(dialog);
+        },
+        true
+    );
 
     /** The element itself and each shadow host around it, innermost first. */
     const outward = (element: Element): Element[] => {
@@ -121,11 +147,12 @@ export const recordTabs = (): void => {
         // The first of these with any words, so a label of spaces falls through to the next.
         const name =
             [
-                element.getAttribute('aria-label'),
                 textOf(element, element.getAttribute('aria-labelledby') ?? ''),
+                element.getAttribute('aria-label'),
                 labels,
                 element.textContent,
                 element.getAttribute('title'),
+                element.getAttribute('alt'),
             ]
                 .map((words) => (words ?? '').trim().replace(/\s+/g, ' '))
                 .find((words) => words !== '') ?? '';
@@ -143,13 +170,21 @@ export const recordTabs = (): void => {
             element,
             ...(element.shadowRoot ? everyElement(element.shadowRoot) : []),
         ]);
-    // An area is drawn by the picture that uses its map, and has no box of its own.
+    // An area is drawn by the picture that uses its map, by the map's name or id written exactly,
+    // and has no box of its own. Chromium draws no map inside a shadow root, and matches the
+    // name with regard to case, as the HTML standard now says.
     const drawn = (element: Element): boolean => {
         if (!(element instanceof HTMLAreaElement))
             return element.checkVisibility({ visibilityProperty: true });
         const map = element.closest('map');
-        const picture = map && document.querySelector(`img[usemap="#${CSS.escape(map.name)}"]`);
-        return picture?.checkVisibility({ visibilityProperty: true }) ?? false;
+        if (map === null || !(element.getRootNode() instanceof Document)) return false;
+        const names = [map.name, map.id].filter((name) => name !== '').map((name) => `#${name}`);
+        return [...document.querySelectorAll('img[usemap]')].some(
+            (picture) =>
+                picture instanceof HTMLImageElement &&
+                names.includes(picture.useMap) &&
+                picture.checkVisibility({ visibilityProperty: true })
+        );
     };
     // A link or an area with no address reports a tab index of zero but takes no focus without one.
     // A link in a drawing may give its address in the XLink namespace, which no selector matches.
@@ -175,28 +210,24 @@ export const recordTabs = (): void => {
         const overflows =
             element.scrollHeight > element.clientHeight ||
             element.scrollWidth > element.clientWidth;
-        return (
-            scrolls &&
-            overflows &&
-            ![...element.querySelectorAll('*')].some(
-                (inner) => focusable(inner) || inner.hasAttribute('tabindex')
-            )
-        );
+        const within = [
+            ...(element.shadowRoot ? everyElement(element.shadowRoot) : []),
+            ...[...element.querySelectorAll('*')].flatMap((inner) => [
+                inner,
+                ...(inner.shadowRoot ? everyElement(inner.shadowRoot) : []),
+            ]),
+        ];
+        return scrolls && overflows && !within.some(free);
     };
+    // An element focus can reach: enabled, drawn and outside any inert container.
+    const free = (element: Element): boolean =>
+        focusable(element) && !element.matches(':disabled') && drawn(element) && !inert(element);
     const isStop = (element: Element, modal: Element | undefined): boolean =>
         (focusable(element) || scroller(element)) &&
         !element.matches(':disabled') &&
         drawn(element) &&
         !inert(element) &&
         (modal === undefined || outward(element).some((at) => modal.contains(at)));
-    // Only the topmost open modal is free, and it is drawn over the rest, so the point in its
-    // middle finds it, where the middle of one beneath finds the backdrop of the one over it.
-    const topmost = (modals: readonly Element[]): Element | undefined =>
-        modals.find((modal) => {
-            const box = modal.getBoundingClientRect();
-            const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-            return hit !== null && outward(hit).some((at) => modal.contains(at));
-        }) ?? modals.at(-1);
     // Tab stops once in a group of radios, on the checked one or, where none is checked, the first.
     const oncePerGroup = (stops: Element[]): Element[] => {
         const groups = new Map<Node, Map<string, HTMLInputElement[]>>();
@@ -221,19 +252,20 @@ export const recordTabs = (): void => {
         while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
         return at;
     };
+    const complete = () => tabbable.every((stop) => reached.has(stop));
+    // What a Tab did, read as the next begins or the walk is read: focus left the document, from
+    // an element or from the page itself, moved into a frame, or stayed where it was.
     const finish = () => {
-        if (tabs === 0 || wrapped || landed) return;
+        if (tabs === 0 || landed) return;
         const now = document.activeElement;
         const left =
             (!document.hasFocus() && !(now instanceof HTMLIFrameElement)) ||
             ((now === null || now === document.body) &&
                 before !== null &&
                 before !== document.body);
-        // Leaving the document ends the walk only where it began at the document's start.
-        if (left && !seeded) wrapped = true;
-        else if (left || (now instanceof HTMLIFrameElement && now !== before)) {
-            if (now instanceof HTMLIFrameElement) reached.add(now);
-        } else stalls.push(tabs);
+        if (left) wrapped ||= complete();
+        else if (now instanceof HTMLIFrameElement && now !== before) reached.add(now);
+        else stalls.push(tabs);
     };
     const tab = (from: Element | null) => {
         finish();
@@ -253,14 +285,12 @@ export const recordTabs = (): void => {
         (event) => {
             const [target] = event.composedPath();
             if (!(target instanceof Element)) return;
-            if (tabs > 0 && !wrapped) {
+            if (tabs > 0) {
                 landed = true;
-                if (first === undefined) first = target;
-                else if (target === first) wrapped = true;
-                if (!wrapped) reached.add(target);
-                // A walk that began on focus the page set ends once it has reached every stop,
-                // since where it began may be no stop it comes back to.
-                if (seeded && tabbable.every((stop) => reached.has(stop))) wrapped = true;
+                const back = target === first;
+                first ??= target;
+                reached.add(target);
+                if (back) wrapped ||= complete();
             }
             if (inert(target))
                 inside.push(
@@ -272,20 +302,19 @@ export const recordTabs = (): void => {
     window.tabRecorder = {
         tab,
         count: () => {
-            const elements = everyElement(document);
-            const modal = topmost(elements.filter((element) => element.matches(':modal')));
-            tabbable = oncePerGroup(elements.filter((element) => isStop(element, modal)));
+            const modal = modals.filter((dialog) => dialog.matches(':modal')).at(-1);
+            tabbable = oncePerGroup(
+                everyElement(document).filter((element) => isStop(element, modal))
+            );
             // A walk begins where the page put focus, and counts that element as its first where it
-            // is a stop.
+            // is a stop. Begun on focus on no stop, it takes one more press to come back round.
             const start = focused();
-            if (start !== null && start !== document.body) {
-                seeded = true;
-                if (tabbable.includes(start)) {
-                    first = start;
-                    reached.add(start);
-                }
+            if (start !== null && start !== document.body && tabbable.includes(start)) {
+                first = start;
+                reached.add(start);
             }
-            return tabbable.length;
+            const away = start !== null && start !== document.body && !tabbable.includes(start);
+            return tabbable.length + 1 + (away ? 1 : 0);
         },
         read: () => {
             finish();
@@ -299,6 +328,7 @@ export const recordTabs = (): void => {
                 missed: tabbable.filter((stop) => !reached.has(stop)).map(nameOf),
                 extra: [...reached].filter((stop) => !tabbable.includes(stop)).map(nameOf),
                 inside: [...inside],
+                frames: tabbable.filter((stop) => stop instanceof HTMLIFrameElement).map(nameOf),
             };
         },
     };
@@ -306,19 +336,21 @@ export const recordTabs = (): void => {
 
 /**
  * Walks a page `recordTabs` was added to before it loaded: counts the stops the page holds, presses
- * Tab once for each and once more, or the number of times given, and reads the record once.
+ * Tab as many times as walks through them all and back round, or the number of times given, and
+ * reads the record once.
  */
-export const walkByTab = async (page: Page, presses?: number): Promise<TabRecord> => {
-    const count = await page.evaluate(() => {
+export const walkByTab = async (page: Page, presses?: number): Promise<TabWalk> => {
+    const planned = await page.evaluate(() => {
         if (window.tabRecorder === undefined)
             throw new Error('expected the page to keep a record of its Tabs');
         return window.tabRecorder.count();
     });
-    for (let press = 0; press < (presses ?? count + 1); press += 1)
-        await page.keyboard.press('Tab');
-    return page.evaluate(() => {
+    const pressed = presses ?? planned;
+    for (let press = 0; press < pressed; press += 1) await page.keyboard.press('Tab');
+    const record = await page.evaluate(() => {
         if (window.tabRecorder === undefined)
             throw new Error('expected the page to keep a record of its Tabs');
         return window.tabRecorder.read();
     });
+    return { ...record, pressed };
 };

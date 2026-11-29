@@ -35,6 +35,8 @@ test('walks a page with nothing inert and no trap through every stop and back ou
         missed: [],
         extra: [],
         inside: [],
+        frames: [],
+        pressed: 3,
     });
 });
 
@@ -62,6 +64,33 @@ test('counts the stops as the browser takes them', async ({ page }) => {
         stalls: [],
         reached: 11,
         tabbable: 11,
+        missed: [],
+        extra: [],
+    });
+});
+
+test('counts scrolling boxes and areas as the browser takes them', async ({ page }) => {
+    const gif = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    await open(
+        page,
+        '<div style="height: 3em; overflow: auto"><p style="height: 9em"><button disabled>Off</button></p></div>' +
+            '<div style="height: 3em; overflow: auto"><p style="height: 9em"><span inert><button>Inert</button></span></p></div>' +
+            '<div style="height: 3em; overflow: auto"><div id="held"><template shadowrootmode="open">' +
+            '<p style="height: 9em"><button>Shadowed</button></p></template></div></div>' +
+            `<img src="${gif}" usemap="#byid" width="40" height="40" alt="By id">` +
+            '<map id="byid"><area shape="rect" coords="0,0,20,20" href="#id" alt="By id"></map>' +
+            `<img src="${gif}" usemap="#CASED" width="40" height="40" alt="Cased">` +
+            '<map name="cased"><area shape="rect" coords="0,0,20,20" href="#cased" alt="Cased"></map>' +
+            '<div id="drawing"><template shadowrootmode="open">' +
+            `<img src="${gif}" usemap="#inner" width="40" height="40" alt="Inner">` +
+            '<map name="inner"><area shape="rect" coords="0,0,20,20" href="#inner" alt="Inner"></map>' +
+            '</template></div>'
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        wrapped: true,
+        stalls: [],
+        reached: 4,
+        tabbable: 4,
         missed: [],
         extra: [],
     });
@@ -96,6 +125,8 @@ test('begins the walk on a stop the page focused as it loaded', async ({ page })
         missed: [],
         extra: [],
         inside: [],
+        frames: [],
+        pressed: 4,
     });
 });
 
@@ -108,7 +139,7 @@ test('begins the walk on an element the page focused as it loaded that is not a 
             "<script>document.querySelector('h1').focus();</script>"
     );
     expect(await walkByTab(page)).toEqual({
-        tabs: 4,
+        tabs: 5,
         wrapped: true,
         stalls: [],
         reached: 3,
@@ -116,6 +147,8 @@ test('begins the walk on an element the page focused as it loaded that is not a 
         missed: [],
         extra: [],
         inside: [],
+        frames: [],
+        pressed: 5,
     });
 });
 
@@ -152,6 +185,72 @@ test('counts only the stops inside the topmost of two open modals', async ({ pag
         tabbable: 2,
         missed: [],
         extra: [],
+    });
+});
+
+test('names a Tab trapped on the last stop of a walk that began on focus the page set', async ({
+    page,
+}) => {
+    await open(
+        page,
+        '<button>One</button><button autofocus>Two</button><button>Three</button>' +
+            "<script>addEventListener('keydown', (event) => {" +
+            " if (event.key === 'Tab' && document.activeElement?.textContent === 'One')" +
+            ' event.preventDefault(); });</script>'
+    );
+    await expect(page.getByRole('button', { name: 'Two' })).toBeFocused();
+    expect(await walkByTab(page)).toMatchObject({ tabs: 4, wrapped: false, stalls: [4] });
+});
+
+test('counts only the stops inside the innermost of two nested open modals', async ({ page }) => {
+    await open(
+        page,
+        '<button>Out</button><dialog id="outer"><button>Outer</button>' +
+            '<dialog id="inner"><button>Inner</button><button>Also</button></dialog></dialog>' +
+            "<script>document.querySelector('#outer').showModal();" +
+            " document.querySelector('#inner').showModal();</script>"
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        wrapped: true,
+        stalls: [],
+        reached: 2,
+        tabbable: 2,
+        missed: [],
+        extra: [],
+    });
+});
+
+test('counts the stops of the topmost modal when it takes no pointer', async ({ page }) => {
+    await open(
+        page,
+        '<button>Out</button><dialog id="under"><button>Under</button></dialog>' +
+            '<dialog id="over" style="pointer-events: none"><button>Over</button><button>Also</button></dialog>' +
+            "<script>document.querySelector('#under').showModal();" +
+            " document.querySelector('#over').showModal();</script>"
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        wrapped: true,
+        stalls: [],
+        reached: 2,
+        tabbable: 2,
+        missed: [],
+        extra: [],
+    });
+});
+
+test('walks a page with no stops and reports nothing', async ({ page }) => {
+    await open(page, '<p>Nothing to press.</p>');
+    expect(await walkByTab(page)).toEqual({
+        tabs: 1,
+        wrapped: true,
+        stalls: [],
+        reached: 0,
+        tabbable: 0,
+        missed: [],
+        extra: [],
+        inside: [],
+        frames: [],
+        pressed: 1,
     });
 });
 
@@ -248,7 +347,7 @@ test('names the stops a page takes out of the walk once it begins', async ({ pag
     );
     expect(await walkByTab(page)).toMatchObject({
         tabs: 5,
-        wrapped: true,
+        wrapped: false,
         reached: 2,
         tabbable: 4,
         missed: ['button "Three"', 'button "Four"'],
@@ -265,16 +364,21 @@ test('names each Tab a page keeps from moving focus after a stop in a frame', as
             ' event.preventDefault(); });</script>'
     );
     await expect(page.frameLocator('iframe').getByRole('button')).toBeAttached();
-    expect(await walkByTab(page, 5)).toMatchObject({ tabs: 5, wrapped: false, stalls: [4, 5] });
+    expect(await walkByTab(page, 5)).toMatchObject({
+        tabs: 5,
+        wrapped: false,
+        stalls: [4, 5],
+        frames: ['iframe "Inner"'],
+    });
 });
 
-test('names a stop by its label, the words it is labeled by, its text, its title or its field', async ({
+test('names a stop by the words it is labeled by, its label, its text, its title or its field', async ({
     page,
 }) => {
     await open(
         page,
         '<div inert><dialog><button aria-label=" Labeled ">L</button>' +
-            '<button aria-labelledby="by"></button><span id="by">Labeled by</span>' +
+            '<button aria-labelledby="by" aria-label="Passed over"></button><span id="by">Labeled by</span>' +
             '<button aria-label=" "> Texted </button><button title="Titled"></button>' +
             '<label for="field">Field</label><input id="field">' +
             '<input type="checkbox" name="agree"></dialog></div>' +
