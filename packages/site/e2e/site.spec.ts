@@ -5,7 +5,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type Response, test } from '@playwright/test';
 
 import { hear } from '../../design-kit/e2e/hear.js';
-import { recordTabs, walkByTab } from '../../design-kit/e2e/tabs.js';
 import { HELD } from '../../design-kit/examples/held.js';
 import { colorOf, contrast, declaredIn } from '../../design-kit/examples/palette.js';
 import { CHROME, LAYOUTS } from '../../design-kit/examples/pieces.js';
@@ -206,21 +205,6 @@ for (const path of PAGES) {
                 expect(await sideways(page), String(width)).toBe(0);
             }
         });
-    });
-
-    test(`${path} keeps the keyboard out of every copy in the other theme`, async ({ page }) => {
-        // The record is kept from before the page's own scripts run, so focus they put in a copy
-        // as the page loads is named too. Each press is the browser's own Tab, and the test reads
-        // the record once at the end.
-        await page.addInitScript(recordTabs);
-        await page.goto(path);
-        const stops = await page.locator('a, button, input, select, textarea, [tabindex]').count();
-        const walk = await walkByTab(page, stops + 1);
-        // Where the page heard every press and each one moved focus until the walk came round, an
-        // empty list covers each Tab.
-        expect(walk.tabs).toBe(stops + 1);
-        expect(walk.stalls).toEqual([]);
-        expect(walk.inside).toEqual([]);
     });
 
     test(`${path} draws each copy in the other theme in the scheme the page is not in`, async ({

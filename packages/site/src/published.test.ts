@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { kitReachedOtherwise } from '../../../scripts/reach.js';
 import site from '../package.json' with { type: 'json' };
 import { ROUTES } from './routes.js';
 
@@ -27,16 +28,10 @@ const sources = [
 ].filter((file) => /\.(tsx?|css|html)$/.test(file) && !file.endsWith('published.test.ts'));
 
 /**
- * The kit by its own name, or a path into the workspace's copy of it, other than the modules of the
- * examples that import nothing of the kit's: the states and the pieces, which take the components
- * they draw, the palette, which takes the tokens sheet it measures, the formatter, which lays out
- * the markup the site's components draw, the reader of the React each state shows, which builds it
- * with the components it is given, the list of the tests that hold each group, and the recorders
- * the browser tests share to hear a status line and to walk a page by Tab, which read the page
- * alone.
+ * The kit by its own name, or a path into the workspace's source or build, written anywhere in the
+ * site's own files. What the site's modules reach of the kit's other files is held by the walk.
  */
-const OTHER_WAY =
-    /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/(examples\/(states|pieces|palette|format|elements|held)|e2e\/(hear|tabs))\.js')(?=['"/])|design-kit\/(src|dist)\//;
+const OTHER_WAY = /@jasonsdevspace\/design-kit\/|design-kit\/(src|dist)\//;
 
 describe('the site', () => {
     it('pins the published kit to one exact version', () => {
@@ -57,11 +52,17 @@ describe('the site', () => {
         );
     });
 
-    it('reaches the kit only through the pinned alias', () => {
+    it('names the kit in its own files only through the pinned alias', () => {
         expect(sources).toContain('src/pages.tsx');
         const reaching = sources.filter((file) =>
             OTHER_WAY.test(readFileSync(new URL(file, SITE), 'utf8'))
         );
         expect(reaching).toEqual([]);
+    });
+
+    // A module of the kit's the site reaches, an example or a test helper, may take the kit's types,
+    // which the compiler erases, but nothing that runs from the kit's source or build.
+    it('reaches the kit from its modules only through the pinned alias', () => {
+        expect(kitReachedOtherwise()).toEqual([]);
     });
 });

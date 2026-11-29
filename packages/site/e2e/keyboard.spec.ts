@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test';
+
+import { recordTabs, walkByTab } from '../../design-kit/e2e/tabs.js';
+import { ROUTES } from '../src/routes.js';
+
+/*
+ * The keyboard on every page of the built site, from the preview the Playwright config serves:
+ * Tab reaches every stop the page holds outside the copies in the other theme, and none inside
+ * them. A file of its own, since a trace setting holds for a whole file or the whole config.
+ */
+
+// The record's failure names each stop and stall, so snapshots at each press add nothing.
+test.use({ trace: { mode: 'retain-on-failure', snapshots: false, screenshots: false } });
+
+for (const { path } of ROUTES)
+    test(`${path} keeps the keyboard out of every copy in the other theme`, async ({ page }) => {
+        // The record is kept from before the page's own scripts run, so focus they put in a copy
+        // as the page loads is named too. Each press is the browser's own Tab, once for every stop
+        // the page counts and once more, and the test reads the record once at the end.
+        await page.addInitScript(recordTabs);
+        await page.goto(path);
+        const walk = await walkByTab(page);
+        // Where the page heard every press, each one moved focus until the walk came back round,
+        // and the walk reached exactly the stops the page counts, an empty list covers each Tab.
+        expect(walk.tabs).toBe(walk.tabbable + 1);
+        expect(walk.stalls).toEqual([]);
+        expect(walk.wrapped).toBe(true);
+        expect(walk.missed).toEqual([]);
+        expect(walk.extra).toEqual([]);
+        expect(walk.reached).toBe(walk.tabbable);
+        expect(walk.inside).toEqual([]);
+    });

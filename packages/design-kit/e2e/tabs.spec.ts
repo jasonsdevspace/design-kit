@@ -22,9 +22,42 @@ const open = async (page: Page, body: string): Promise<void> => {
     await page.goto(`${ORIGIN}/tabs`);
 };
 
-test('walks a page with nothing inert and no trap with nothing to report', async ({ page }) => {
+test('walks a page with nothing inert and no trap through every stop and back out', async ({
+    page,
+}) => {
     await open(page, '<button>One</button><button>Two</button>');
-    expect(await walkByTab(page, 4)).toEqual({ tabs: 4, stalls: [], inside: [] });
+    expect(await walkByTab(page)).toEqual({
+        tabs: 3,
+        wrapped: true,
+        stalls: [],
+        reached: 2,
+        tabbable: 2,
+        missed: [],
+        extra: [],
+        inside: [],
+    });
+});
+
+test('counts the stops as the browser takes them', async ({ page }) => {
+    await open(
+        page,
+        '<button>One</button><button disabled>Off</button><button hidden>Hidden</button>' +
+            '<button style="visibility: hidden">Unseen</button><button tabindex="-1">Skipped</button>' +
+            '<details><summary>More</summary><button>Folded</button></details>' +
+            '<input type="radio" name="size" aria-label="Small">' +
+            '<input type="radio" name="size" aria-label="Large" checked>' +
+            '<input type="radio" name="side" aria-label="Left"><input type="radio" name="side" aria-label="Right">' +
+            '<div id="host"><template shadowrootmode="open"><button>Shadowed</button></template></div>' +
+            '<div inert><button>Inert</button></div><a href="#top">Top</a><a>No link</a>'
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        wrapped: true,
+        stalls: [],
+        reached: 6,
+        tabbable: 6,
+        missed: [],
+        extra: [],
+    });
 });
 
 test('names each stop inside an inert container, the one focused as the page loads too', async ({
@@ -79,7 +112,7 @@ test('names each Tab a page keeps from moving focus', async ({ page }) => {
             "<script>addEventListener('keydown', (event) => {" +
             " if (event.key === 'Tab') event.preventDefault(); });</script>"
     );
-    expect(await walkByTab(page, 3)).toEqual({ tabs: 3, stalls: [1, 2, 3], inside: [] });
+    expect(await walkByTab(page, 3)).toMatchObject({ tabs: 3, wrapped: false, stalls: [1, 2, 3] });
 });
 
 test('names each Tab after a page starts keeping focus where it is', async ({ page }) => {
@@ -90,5 +123,70 @@ test('names each Tab after a page starts keeping focus where it is', async ({ pa
             " if (event.key === 'Tab' && document.activeElement?.textContent === 'Two')" +
             ' event.preventDefault(); });</script>'
     );
-    expect(await walkByTab(page, 4)).toEqual({ tabs: 4, stalls: [3, 4], inside: [] });
+    expect(await walkByTab(page, 4)).toMatchObject({ tabs: 4, wrapped: false, stalls: [3, 4] });
+});
+
+test('names the stops a page never lets Tab reach by sending focus back', async ({ page }) => {
+    await open(
+        page,
+        '<button>One</button><button>Two</button><button>Three</button><button>Four</button>' +
+            "<script>addEventListener('keydown', (event) => {" +
+            ' const at = document.activeElement;' +
+            " if (event.key === 'Tab' && at?.textContent === 'Three') {" +
+            ' event.preventDefault(); at.previousElementSibling.focus(); } });</script>'
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        tabs: 5,
+        wrapped: false,
+        stalls: [],
+        missed: ['button "Four"'],
+    });
+});
+
+test('names the stops a page takes out of the walk once it begins', async ({ page }) => {
+    await open(
+        page,
+        '<button>One</button><button>Two</button><button>Three</button><button>Four</button>' +
+            "<script>addEventListener('keydown', () => {" +
+            " for (const late of document.querySelectorAll('button:nth-child(n+3)'))" +
+            ' late.tabIndex = -1; }, { once: true });</script>'
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        tabs: 5,
+        wrapped: true,
+        reached: 2,
+        tabbable: 4,
+        missed: ['button "Three"', 'button "Four"'],
+    });
+});
+
+test('names each Tab a page keeps from moving focus after a stop in a frame', async ({ page }) => {
+    await open(
+        page,
+        '<button>One</button><iframe title="Inner" srcdoc="<button>In</button>"></iframe>' +
+            '<button>Two</button><button>Three</button>' +
+            "<script>addEventListener('keydown', (event) => {" +
+            " if (event.key === 'Tab' && document.activeElement?.textContent === 'Two')" +
+            ' event.preventDefault(); });</script>'
+    );
+    await expect(page.frameLocator('iframe').getByRole('button')).toBeAttached();
+    expect(await walkByTab(page, 5)).toMatchObject({ tabs: 5, wrapped: false, stalls: [4, 5] });
+});
+
+test('names a stop by its label, the words it is labeled by, its text or its title', async ({
+    page,
+}) => {
+    await open(
+        page,
+        '<div inert><dialog><button aria-label=" Labeled ">L</button>' +
+            '<button aria-labelledby="by"></button><span id="by">Labeled by</span>' +
+            '<button aria-label=" "> Texted </button><button title="Titled"></button></dialog></div>' +
+            "<script>document.querySelector('dialog').showModal();</script>"
+    );
+    expect((await walkByTab(page, 4)).inside).toEqual([
+        'before the first Tab: button "Labeled"',
+        'tab stop 1: button "Labeled by"',
+        'tab stop 2: button "Texted"',
+        'tab stop 3: button "Titled"',
+    ]);
 });
