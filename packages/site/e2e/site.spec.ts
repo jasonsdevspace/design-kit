@@ -1409,13 +1409,13 @@ test.describe('the controls page, with its checkbox fields', () => {
         await expect(terms).toHaveAttribute('required', '');
         await expect(terms).toHaveAttribute('aria-required', 'true');
         await expect(terms).toHaveAccessibleDescription(
-            'Read the terms Error: Check the box to go on.'
+            "Read the kit's license Error: Check the box to go on."
         );
-        // The terms are linked from the hint, outside the label, so a tap on the words toggles the
-        // box and a tap on the link does not.
+        // The terms are linked from the hint, outside the label, so a tap on the words still
+        // toggles the box.
         const link = refused
             .locator('.dk-field-hint')
-            .getByRole('link', { name: 'Read the terms' });
+            .getByRole('link', { name: "Read the kit's license" });
         await expect(link).toHaveAttribute('href', /^https:\/\//);
         await expect(refused.locator('label').getByRole('link')).toHaveCount(0);
         const read = live(page, 'A setting to read but not change');

@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 
+import { SOURCE } from '../../site/src/routes.js';
 import type * as React from '../src/react.js';
 
 /*
@@ -96,10 +97,11 @@ export interface Control {
 }
 
 /**
- * The terms the consent box links from its hint. A page links its own, as the reference does, and
- * the site has none, so its box links the kit's license, the terms the kit is offered under.
+ * The terms the consent box links from its hint. A page links its own terms page, as the reference
+ * does with `/terms`, and the site has no terms page, so its box links the license the kit is
+ * offered under.
  */
-const TERMS = 'https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE';
+const TERMS = `${SOURCE}/blob/main/LICENSE`;
 
 export const CONTROLS: readonly Control[] = [
     {
@@ -536,7 +538,9 @@ export const CONTROLS: readonly Control[] = [
     name="terms"
     label="I agree to the terms"
     hint={
-        <a href="${TERMS}">Read the terms</a>
+        <a href="${TERMS}">
+            Read the kit's license
+        </a>
     }
     mark="required"
     error="Check the box to go on."
@@ -547,7 +551,7 @@ export const CONTROLS: readonly Control[] = [
                         id={id('terms')}
                         name={id('terms')}
                         label="I agree to the terms"
-                        hint={<a href={TERMS}>Read the terms</a>}
+                        hint={<a href={TERMS}>Read the kit's license</a>}
                         mark="required"
                         error="Check the box to go on."
                         required
