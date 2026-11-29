@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react';
 
-import { SOURCE } from '../../site/src/routes.js';
 import type * as React from '../src/react.js';
 
 /*
@@ -101,7 +100,7 @@ export interface Control {
  * does with `/terms`, and the site has no terms page, so its box links the license the kit is
  * offered under.
  */
-const TERMS = `${SOURCE}/blob/main/LICENSE`;
+const TERMS = 'https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE';
 
 export const CONTROLS: readonly Control[] = [
     {

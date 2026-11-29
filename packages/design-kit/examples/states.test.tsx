@@ -82,13 +82,10 @@ describe('the states a page shows', () => {
     it('import nothing of the kit but its types', () => {
         for (const module of ['states.tsx', 'pieces.tsx']) {
             const source = readFileSync(new URL(module, import.meta.url), 'utf8');
-            // Every import, however it is wrapped: React's types, the site's routes, which hold the
-            // addresses the site links and are no part of the kit, and the kit's by any path or
+            // Every import, however it is wrapped: React's types, and the kit's by any path or
             // name.
             const imports = [...source.matchAll(/^import\s+([\s\S]*?)\s+from\s+'([^']+)';/gm)];
-            const fromKit = imports.filter(
-                ([, , from]) => from !== 'react' && from !== '../../site/src/routes.js'
-            );
+            const fromKit = imports.filter(([, , from]) => from !== 'react');
             expect(fromKit.length, module).toBeGreaterThan(0);
             expect(
                 fromKit.filter(([, what]) => !what?.startsWith('type ')),
