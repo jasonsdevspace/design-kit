@@ -134,8 +134,9 @@ export const recordedTable = ({ date, commit: at, machine, node }) =>
     table(['Recorded', 'Commit', 'Machine', 'Node'], [[date, `\`${at}\``, machine, node]]);
 
 /**
- * The sheets a page loads, gzipped together without their comments. The record kept before that figure was, which the records' test writes again to hold it to
- * its page, gives each sheet gzipped on its own, summed, so it reads as it was written.
+ * The sheets a page loads, gzipped together without their comments. The record kept before that
+ * figure was, which the records' test writes again to hold it to its page, gives each sheet
+ * gzipped on its own, summed, so it reads as it was written.
  */
 const sheetsOf = (/** @type {Packed} */ packed) =>
     packed.sheets ?? packed.files.reduce((sum, file) => sum + (file.stripped ?? 0), 0);

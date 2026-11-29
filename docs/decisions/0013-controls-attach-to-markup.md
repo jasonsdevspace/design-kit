@@ -327,16 +327,21 @@ code changed, but each module a page reaches adds its own imports, and a functio
 takes the imports of the module it alone reaches with it. Every budget keeps more room than that
 median, so none is set again.
 
-From 0.9.6 size-limit holds every budget but the theme script's. Its library preset bundles what a
-page imports from the built package with Rolldown, minifies it with Oxc and gzips it, and CI fails
-past a limit. The limits were set once from that measure, the size and a tenth more rounded up to
-the next quarter of a kilobyte, but never above the budget each replaced, so none rose. A limit
-rises only in a pull request that fails it, which gives the size before and after. This replaces
-the median rule, and the tables above stay as the ledger of what that rule set. Measured so, every
-function comes to 18,064 bytes under 18.25 KB, the module imported bare to 1,778 under 2 KB,
-`attachTable` alone to 2,602 under 3 KB and `attachForm` alone to 7,951 under 8.5 KB. Each sheet is
-measured as the package ships it, with its comments: `tokens.css` at 7,069 bytes under 7.75 KB,
-`base.css` at 3,143 under 3.5 KB and `components.css` at 38,901 under 42 KB.
+From 0.9.6 size-limit holds every budget but the theme script's, and the median rule is retired.
+Its library preset bundles what a page imports from the built package with Rolldown, minifies it
+with Oxc and gzips it, and CI fails past a limit. The tables above stay as the ledger of what the
+median rule set. The controls' limits were set once from that measure, the size and a tenth more
+rounded up to the next quarter of a kilobyte, but never above the budget each replaced: every
+function at 18,064 bytes under 18.25 KB, the module imported bare at 1,778 under 2 KB,
+`attachTable` alone at 2,602 under 3 KB and `attachForm` alone at 7,951 under 8.5 KB.
+
+The sheets' budget changed measure. The three sheets together, without their comments, held to
+13.25 KB, are replaced by a limit on each sheet as the package ships it, so a comment now counts.
+Each limit is the sheet's size rounded up to the next quarter of a kilobyte, with nothing added, so
+the room left stays near the old budget's: `tokens.css` at 7,069 bytes under 7 KB, `base.css` at
+3,143 under 3.25 KB and `components.css` at 38,901 under 38 KB.
+
+A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems
 

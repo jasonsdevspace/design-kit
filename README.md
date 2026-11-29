@@ -312,24 +312,26 @@ under `packages/design-kit/`.
 
 ## What was measured
 
-**What the kit costs a page.** Each part a page can load is held by a test, gzipped, the sheets
-without their comments and the controls minified, as a site's production build sends them.
+**What the kit costs a page.** Each part a page can load is held to a limit, gzipped, by
+size-limit in CI, the sheets as the package ships them, comments included, and the controls
+minified, as a site's production build sends them. A test holds the theme script to its own.
 
 | What a page loads                                       | Held to  |
 | ------------------------------------------------------- | -------- |
-| The three sheets                                        | 13.25 KB |
+| `tokens.css`                                            | 7 KB     |
+| `base.css`                                              | 3.25 KB  |
+| `components.css`                                        | 38 KB    |
 | The theme script, inline in the page's head             | 1 KB     |
 | Every function of the controls, as a bundler sends them | 18.25 KB |
-| The controls' entry imported with no names              | 2.25 KB  |
-| `attachTable` alone                                     | 3.25 KB  |
+| The controls' entry imported with no names              | 2 KB     |
+| `attachTable` alone                                     | 3 KB     |
 | `attachForm` alone                                      | 8.5 KB   |
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
 sends a page only what it imports. The package npm publishes is 182 KB packed, the sheets and
 modules a page loads together with the README, the types and the tokens in the design tokens format,
 which it never does. [The record](docs/benchmarks/package-size.md) lists every file, raw and
-gzipped, each sheet without its comments, and from 0.6.0 what each piece of the sheets and each
-function of the controls costs.
+gzipped, and each sheet without its comments.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores a hundred for accessibility and at least 99 for performance,
