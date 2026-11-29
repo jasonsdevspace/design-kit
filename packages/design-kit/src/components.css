@@ -1187,12 +1187,13 @@
      * and what follows span two rows centered in the choice's height, so words of one line sit in
      * its middle. The first row holds a strut in the box's cell, a space of no width standing on
      * the words' first baseline, and the box at that row's end with a margin making it a line tall,
-     * so its middle is the middle of the words' first line in any type, whatever line height the
-     * words take, and words that wrap run down from beside it. The control takes the label's type,
-     * so its line is the words' on a page without the base sheet too. The choice's ::before is the
-     * kit's. The strut's empty alternative keeps it out of the choice's name, though Firefox before
-     * 128, which reads no such alternative, starts the name with it. A choice that does not mark
-     * its words, and every choice in Firefox 120, which lacks :has(), centers the box on its words.
+     * so its middle is the middle of the words' first line in any family, whatever line height the
+     * words take, and words that wrap run down from beside it. The strut and the control take the
+     * label's type, so the words keep the label's font size, and the control's line is the words'
+     * on a page without the base sheet too. The choice's ::before and its display are the kit's.
+     * The strut's empty alternative keeps it out of the choice's name, though Firefox before 128,
+     * which reads no such alternative, starts the name with it. A choice that does not mark its
+     * words, and every choice in Firefox 120, which lacks :has(), centers the box on its words.
      */
     :where(.dk-choice:has(> .dk-choice-words)) {
         display: inline-grid;

@@ -1263,22 +1263,24 @@ keyboard, as the ring does, so the whole word reads as one target with the ring 
 itself, and a tap leaves no choice lit once it is done. A choice centers its control on its words. A
 choice that holds its words in `.dk-choice-words`, as the kit's components and the markup above
 write them, sets its box beside the first line of its words instead: its control comes first, then
-its words in the label's font family and size, then anything a page adds after them, such as a mark.
+its words, which keep the label's font family and size, then anything a page adds after them, such
+as a mark. A page that writes a choice by hand marks its words the same way to have its box set so.
 Words of one line sit in the middle of the choice with the control beside them, and words that wrap
 run down from beside the control, which stays in the middle of their first line whatever line height
-the words take. The control, the words and anything after them stand on the first line's baseline,
-each a gap past the last however wide a field stretches the choice, so a mark taller than a line
-keeps the words and the box on its line. Such a choice's `::before` is the kit's, where it draws a
-space of no width that holds the box on the words' first line, so a page sets no content there. A
-choice written without `.dk-choice-words`, and every choice in Firefox 120, which lacks `:has()`,
-keeps the box in the middle of everything it holds. The highlight reaches past the control by the
-choice's own padding, so the control stays in line with the legend, into the room around the field,
-which a container that clips must leave. A gloss is in the muted text at the caption size, and a
-choice whose control is disabled is in the muted text with no highlight. Every control of an invalid
-set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced
-colors, each giving way to the ring. The theme switch's choice is the same label of a radio and its
-word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch section
-says.
+the words take. The box and the line it is set by take the label's type, so words given a font size
+of their own move the box off their line. The control, the words and anything after them stand on
+the first line's baseline, each a gap past the last however wide a field stretches the choice, so a
+mark taller than a line keeps the words and the box on its line. Such a choice's `::before` is the
+kit's, where it draws a space of no width that holds the box on the words' first line, so a page
+sets no content there, and its display is the kit's, so a page sets none of its own on it. A choice
+written without `.dk-choice-words`, and every choice in Firefox 120, which lacks `:has()`, keeps the
+box in the middle of everything it holds. The highlight reaches past the control by the choice's own
+padding, so the control stays in line with the legend, into the room around the field, which a
+container that clips must leave. A gloss is in the muted text at the caption size, and a choice
+whose control is disabled is in the muted text with no highlight. Every control of an invalid set
+draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced colors,
+each giving way to the ring. The theme switch's choice is the same label of a radio and its word,
+drawn by rules of its own as a pill word with the radio under it, as the Theme switch section says.
 
 </details>
 

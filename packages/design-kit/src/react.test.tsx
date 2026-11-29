@@ -1296,12 +1296,13 @@ describe('a field marked required or optional', () => {
 describe("a choice's words", () => {
     /** Each choice label in the markup, from its opening tag to its close. */
     const choicesIn = (markup: string) =>
-        [...markup.matchAll(/<label class="dk-choice"[^>]*>[\s\S]*?<\/label>/g)].map(
-            ([label]) => label
-        );
+        [
+            ...markup.matchAll(
+                /<label\b[^>]*\bclass="(?:[^"]*\s)?dk-choice(?:\s[^"]*)?"[^>]*>[\s\S]*?<\/label>/g
+            ),
+        ].map(([label]) => label);
     /** Whether a choice holds its words in the element the exact layout keys on, by its control. */
-    const marked = (label: string) =>
-        /<\/?input[^>]*>\s*<span class="dk-choice-words">/.test(label);
+    const marked = (label: string) => /<input[^>]*>\s*<span class="dk-choice-words">/.test(label);
 
     it('are marked in every choice a component draws', () => {
         const drawn = [

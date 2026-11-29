@@ -15,11 +15,11 @@ import { CONTAINER_GROUNDS, withoutComments } from '../examples/palette.js';
  * backdrop or a progress bar's track and fill, the parts of a browser's own element a component has
  * to draw or take away and only a pseudo-element reaches, and a busy button may follow its own with
  * ::after, where it draws the dots that show it at work. That mark holds no words and is placed
- * absolutely, which the tests below hold it to. A choice that marks its words follows its own
- * with ::before, where it draws a strut of no width that holds its box beside the words' first
- * line, and with ::after, where it places a mark a page draws there and draws nothing of its own. So only those classes,
- * the focus rules and those pseudo-elements carry any weight, and none of it counts against a
- * page's own rule outside a layer.
+ * absolutely, which the tests below hold it to. A choice that marks its words follows its own with
+ * ::before, where it draws a strut of no width that holds its box beside the words' first line, and
+ * with ::after, where it places a mark a page draws there and draws nothing of its own. So only
+ * those classes, the focus rules and those pseudo-elements carry any weight, and none of it counts
+ * against a page's own rule outside a layer.
  */
 
 /** The kit's layers, in the order the tokens declare them. Each sheet fills the one it names. */
