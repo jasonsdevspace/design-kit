@@ -186,7 +186,11 @@ const couldBeNpm = (name: string): boolean => name === 'npm' || name.includes('$
  * could take as its environment. A workflow of the repository's own counts only where one of its
  * environments reads that input, and a workflow of another repository counts for any such input.
  */
-const handsNpm = (job: Fields): boolean => {
+const handsNpm = (
+    job: Fields,
+    read: (path: string) => Fields | undefined = (path) =>
+        workflows.has(path) ? workflowIn(path) : undefined
+): boolean => {
     const given = job['with'];
     if (!('uses' in job) || !isFields(given)) return false;
     const could = Object.entries(given).filter(
@@ -195,12 +199,17 @@ const handsNpm = (job: Fields): boolean => {
     const uses = usesOf(job);
     const local = /^\.\/(\.github\/workflows\/[^@]+)$/.exec(uses)?.[1];
     if (local === undefined || could.length === 0) return could.length > 0;
-    if (!workflows.has(local)) return true;
-    const environments = entriesOf(workflowIn(local))
+    const called = read(local);
+    if (called === undefined) return true;
+    const environments = entriesOf(called)
         .filter(([key]) => key === 'environment')
         .map(([, value]) => environmentName(value) ?? '');
     return could.some(([input]) =>
-        environments.some((name) => name.includes(`inputs.${input.toLowerCase()}`))
+        environments.some((name) =>
+            [`inputs.${input}`, `inputs['${input}']`, `inputs["${input}"]`].some((form) =>
+                name.replace(/\[\s+/g, '[').replace(/\s+\]/g, ']').includes(form.toLowerCase())
+            )
+        )
     );
 };
 
@@ -228,10 +237,11 @@ const triggersOf = (text: string, where?: string): unknown[] => {
 };
 
 /**
- * Whether the shell reads a quoted word the same with its quotes off: no expansion, glob, escape,
- * space, parenthesis or other quote inside it.
+ * Whether the shell reads a quoted word the same with its quotes off: not empty, which the shell
+ * passes as an empty argument, and no expansion, glob, escape, space, parenthesis, other quote,
+ * operator, redirection, comment, tilde, brace or assignment inside it.
  */
-const SAME_UNQUOTED = /^[^$`*?[\]\\\s'"()]*$/;
+const SAME_UNQUOTED = /^[^$`*?[\]\\\s'"();|&<>#~{}=]+$/;
 
 /**
  * A script with the lines a backslash continues joined, and the quotes taken off a word they wrap
@@ -806,6 +816,9 @@ describe('the workflows', () => {
         expect(commandText('npm install -g --offline --ignore-scripts "$tarball"')).toBe(
             PINNED_NPM
         );
+        expect(commandText(`${PINNED_NPM} ""`).trim()).not.toBe(PINNED_NPM);
+        expect(commandText("npm ci ''")).toBe("npm ci ''");
+        expect(commandText('npm "a;b" "x=y" "~"')).toBe('npm "a;b" "x=y" "~"');
         expect(commandText('npm install -g --offline --ignore-scripts $tarball')).not.toBe(
             PINNED_NPM
         );
@@ -1261,6 +1274,8 @@ describe('the workflows', () => {
             expect(literalInstall('npm ci  --ignore-scripts')).toBe(true);
             expect(literalInstall('npm ci --prefer-offline --ignore-scripts')).toBe(false);
             expect(literalInstall('npm ci --ignore-scripts false')).toBe(false);
+            expect(literalInstall("npm ci --ignore-scripts ''")).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts ""')).toBe(false);
             expect(literalInstall('npm ci --ignore-scripts --no-ign')).toBe(false);
             expect(literalInstall('npm ci --ignore-scripts <(echo x)')).toBe(false);
             expect(literalInstall('npm ci "--ignore-scripts"')).toBe(true);
@@ -1382,6 +1397,33 @@ describe('the workflows', () => {
         expect(() => jobsOf('')).toThrow();
         expect(() => jobsOf('on: push\njobs:\n    one: x\n')).toThrow();
         expect(() => jobsOf('on: push\njobs:\n    one:\n        steps: [npm ci]\n')).toThrow();
+    });
+
+    it("count an input handed to this repository's workflow as npm only where it is taken as an environment", () => {
+        const called = (environment: string) => () =>
+            workflowOf(
+                `on: workflow_call\njobs:\n    a:\n        runs-on: x\n        environment: ${environment}\n`
+            );
+        const job = (value: string): Fields => ({
+            uses: './.github/workflows/called.yml',
+            with: { target: value },
+        });
+        for (const form of [
+            '${{ inputs.target }}',
+            "${{ inputs['target'] }}",
+            '${{ inputs["target"] }}',
+            "${{ inputs[ 'Target' ] }}",
+        ])
+            expect(handsNpm(job('npm'), called(form)), form).toBe(true);
+        expect(handsNpm(job('npm'), called('${{ inputs.other }}'))).toBe(false);
+        expect(handsNpm(job('${{ github.sha }}'), called('github-pages'))).toBe(false);
+        expect(handsNpm(job('npm'), () => undefined)).toBe(true);
+        expect(
+            handsNpm({
+                uses: 'someone/x/.github/workflows/y.yml@v1',
+                with: { ref: '${{ github.sha }}' },
+            })
+        ).toBe(true);
     });
 
     it('read a job or a step written another way YAML allows as its plain form', () => {
