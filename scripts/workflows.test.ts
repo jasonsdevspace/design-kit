@@ -175,17 +175,24 @@ const environmentName = (value: unknown): string | undefined => {
 /** The environment a job runs in, as `environmentName` reads it. */
 const environmentOf = (job: Fields): string | undefined => environmentName(job['environment']);
 
+/** Whether a name is npm, or is built by an expression and so could be. */
+const couldBeNpm = (name: string): boolean => name === 'npm' || name.includes('${{');
+
 /**
- * Whether an `environment` key anywhere under a job names npm, its own or one it hands a workflow
- * it calls as an input. A name built by an expression could be npm, so it counts as npm.
+ * Whether a job names npm's environment: an `environment` key anywhere under it, its own or one it
+ * hands a workflow it calls as an input, or any input it hands a workflow it calls, since the
+ * called workflow could take it as its environment.
  */
 const namesNpm = (job: Fields): boolean =>
     entriesOf(job).some(([key, value]) => {
         const name = environmentName(value);
-        return (
-            key === 'environment' && name !== undefined && (name === 'npm' || name.includes('${{'))
-        );
-    });
+        return key === 'environment' && name !== undefined && couldBeNpm(name);
+    }) ||
+    ('uses' in job &&
+        isFields(job['with']) &&
+        Object.values(job['with']).some(
+            (value) => typeof value === 'string' && couldBeNpm(value.trim().toLowerCase())
+        ));
 
 /** The events a workflow runs on, from its `on` as one name, a list or a map. */
 const triggersOf = (text: string, where?: string): unknown[] => {
@@ -200,10 +207,24 @@ const triggersOf = (text: string, where?: string): unknown[] => {
 };
 
 /**
- * npm's names for its install command, from its own command list (`lib/utils/cmd-list.js` in
- * npm/cli): the command, its shorthands and the misspellings it accepts.
+ * A script as a shell reads its commands: lines a backslash continues joined, and the quotes taken
+ * off a word they wrap whole, so `"npm" install \` over two lines reads as `npm install`. Every
+ * command pattern reads a script through it.
  */
-const NPM_INSTALL_NAMES = 'i|in|ins|inst|insta|instal|install|isnt|isnta|isntal|isntall|add';
+const commandText = (script: string): string =>
+    script.replace(/\\\r?\n[ \t]*/g, ' ').replace(/(["'])([^"'\s]*)\1/g, '$2');
+
+/** Whether any key or value under a part of a parsed workflow, read as commands, matches. */
+const mentionsCommand = (value: unknown, pattern: RegExp): boolean =>
+    wordsOf(value).some((word) => pattern.test(commandText(word)));
+
+/**
+ * npm's names for its install command, from its own command list (`lib/utils/cmd-list.js` in
+ * npm/cli): the command, its shorthands, the misspellings it accepts, and the commands that install
+ * and then test.
+ */
+const NPM_INSTALL_NAMES =
+    'i|in|ins|inst|insta|instal|install|isnt|isnta|isntal|isntall|add|it|install-test|cit|sit|install-ci-test|clean-install-test';
 
 /** The flags that make an npm install global. */
 const NPM_GLOBAL = '(?:-g|--global|--location[= ]global)';
@@ -214,8 +235,17 @@ const NPM_INSTALL = new RegExp(
         `\\bnpm\\s+(?:-\\S+\\s+)*${NPM_GLOBAL}(?:\\s+-\\S+)*\\s+(?:${NPM_INSTALL_NAMES})\\b`
 );
 
-/** npm made global by its configuration, or a copy of npm run from elsewhere. */
-const NPM_ELSEWHERE = /\bnpm_config_global\b|\bcorepack\s+prepare\s+npm@|\bnpx\s+(?:-\S+\s+)*npm@/i;
+/**
+ * What would bring a release an npm other than the pinned one, by structure rather than by
+ * spelling: any npm version spec, a configuration variable that changes where or how npm installs,
+ * a change to npm's configuration, and npm run through `npm exec` or `npx`.
+ */
+const NPM_ELSEWHERE: readonly RegExp[] = [
+    /\bnpm@/,
+    /\bnpm_config_(?:global|location|prefix|ignore[-_]scripts)\b/i,
+    /\bnpm\s+(?:config|c)\s+set\b|\bnpm\s+set\b/,
+    /\bnpx\s+(?:-\S+\s+)*npm(?=[\s@]|$)|\bnpm\s+(?:exec|x)\b[^\n]*(?:--package[= ]npm(?=[\s@]|$)|\s--\s+npm(?=\s|$))/,
+];
 
 /**
  * The cache actions, unanchored and at any ref, so they widen what counts as a restore or a write.
@@ -227,19 +257,27 @@ const SAVE = /actions\/cache\/save@/;
 /** The action that restores and saves in one, which writes the cache as its job ends. */
 const CACHE = /\bactions\/cache@/;
 
-/** An install from the lockfile. */
-const INSTALL = /\bnpm ci\b/;
+/**
+ * An install from the lockfile, by any of npm's names for ci in its command list
+ * (`lib/utils/cmd-list.js` in npm/cli), those that test after it included.
+ */
+const INSTALL =
+    /\bnpm\s+(?:ci|clean-install|ic|install-clean|isntall-clean|install-ci-test|cit|sit|clean-install-test)\b/;
+
+/** Whether a step's script, read as commands, installs from the lockfile. */
+const installs = (step: Fields): boolean => INSTALL.test(commandText(runOf(step)));
 
 /**
  * Whether a step's script is npm ci alone, with plain arguments a variable cannot change, and
- * without the install scripts of the packages it installs.
+ * without the install scripts of the packages it installs. npm takes the last of a flag given
+ * twice, so the one `--ignore-scripts` is the only flag of its kind.
  */
 const literalInstall = (run: string): boolean => {
-    const script = run.trim();
+    const script = commandText(run).trim();
     return (
         /^npm +ci(?: +[^\s$`;&|]+)*$/.test(script) &&
-        / --ignore-scripts(?: |$)/.test(script) &&
-        !/--ignore-scripts=/.test(script)
+        (script.match(/--(?:no-)?ignore-scripts\b/g) ?? []).length === 1 &&
+        / --ignore-scripts(?: |$)/.test(script)
     );
 };
 
@@ -258,7 +296,16 @@ const BROWSER_INSTALL =
 const unnamed = (step: Fields): Fields => without(step, 'name');
 
 /** Whether a step installs a browser, by the Playwright package or command it runs. */
-const installsBrowser = (step: Fields) => mentions(unnamed(step), BROWSER_INSTALL);
+const installsBrowser = (step: Fields) => mentionsCommand(unnamed(step), BROWSER_INSTALL);
+
+/**
+ * Whether a step uses a cache through an action's `cache` input, as `actions/setup-node` restores
+ * and saves its package manager's cache.
+ */
+const cachesByInput = (step: Fields): boolean => {
+    const cache = valueAt(step, 'with', 'cache');
+    return cache !== undefined && cache !== null && cache !== '' && cache !== false;
+};
 
 /** Whether the step has a time limit of its own, as a key of the step and not of an input. */
 const hasOwnTimeLimit = (step: Fields) => {
@@ -464,9 +511,9 @@ describe('the workflows', () => {
         // An install named outside a step, in a matrix, an environment or defaults, could reach a
         // step that has no time limit, so it sits in a step alone.
         const outside = [...workflows.keys()].flatMap((path) => [
-            ...(mentions(without(workflowIn(path), 'jobs'), BROWSER_INSTALL) ? [path] : []),
+            ...(mentionsCommand(without(workflowIn(path), 'jobs'), BROWSER_INSTALL) ? [path] : []),
             ...jobsIn(path)
-                .filter(({ job }) => mentions(without(job, 'steps'), BROWSER_INSTALL))
+                .filter(({ job }) => mentionsCommand(without(job, 'steps'), BROWSER_INSTALL))
                 .map(({ id }) => `${path} ${id}`),
         ]);
         expect(outside).toEqual([]);
@@ -504,7 +551,13 @@ describe('the workflows', () => {
                             ) ||
                             mentions(job, RESTORE) ||
                             mentions(job, CACHE) ||
-                            mentions(job, /cache-hit/)
+                            mentions(job, /cache-hit/) ||
+                            entriesOf(job).some(
+                                ([key, value]) =>
+                                    key === 'steps' &&
+                                    Array.isArray(value) &&
+                                    value.some((step) => isFields(step) && cachesByInput(step))
+                            )
                     )
                     .map(({ id }) => `${path} ${id}`)
             )
@@ -552,32 +605,38 @@ describe('the workflows', () => {
     it('install npm where a release publishes only from a tarball held to a pinned checksum', () => {
         // A step that names the install anywhere, in an environment variable its script runs
         // included, is held to the pinned form below, and none is named outside a step.
-        const installsNpm = (step: Fields) => mentions(step, NPM_INSTALL);
+        const installsNpm = (step: Fields) => mentionsCommand(step, NPM_INSTALL);
         const found = releases();
         for (const path of found)
             expect(stepsOf(workflows.get(path) ?? '', path).some(installsNpm), path).toBe(true);
         expect(
             found.flatMap((path) => [
-                ...(mentions(without(workflowIn(path), 'jobs'), NPM_INSTALL) ? [path] : []),
+                ...(mentionsCommand(without(workflowIn(path), 'jobs'), NPM_INSTALL) ? [path] : []),
                 ...jobsIn(path)
-                    .filter(({ job }) => mentions(without(job, 'steps'), NPM_INSTALL))
+                    .filter(({ job }) => mentionsCommand(without(job, 'steps'), NPM_INSTALL))
                     .map(({ id }) => `${path} ${id}`),
             ])
         ).toEqual([]);
-        // npm made global by its configuration, or run from another copy, installs no pinned npm.
-        expect(found.filter((path) => mentions(workflowIn(path), NPM_ELSEWHERE))).toEqual([]);
+        // Nothing in a release may bring it an npm but the pinned one.
+        expect(
+            found.flatMap((path) =>
+                NPM_ELSEWHERE.filter((pattern) => mentionsCommand(workflowIn(path), pattern)).map(
+                    (pattern) => `${path} ${pattern.source}`
+                )
+            )
+        ).toEqual([]);
         const installs = found.flatMap((path) =>
             stepsOf(workflows.get(path) ?? '', path).filter(installsNpm)
         );
         expect(installs.length).toBeGreaterThan(0);
         for (const step of installs) {
             expect(valueAt(step, 'env', 'NPM_INTEGRITY')).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/);
-            expect(mentions(without(step, 'run'), NPM_INSTALL)).toBe(false);
-            const text = runOf(step);
+            expect(mentionsCommand(without(step, 'run'), NPM_INSTALL)).toBe(false);
+            const text = commandText(runOf(step));
             // The digest is compared with the pin, and a mismatch stops the step, before the
             // install.
             const compared = text.search(
-                /if \[ "\$got" != "\$NPM_INTEGRITY" \]; then\n\s+echo[^\n]*\n\s+exit 1\n/
+                /if \[ \$got != \$NPM_INTEGRITY \]; then\n\s+echo[^\n]*\n\s+exit 1\n/
             );
             expect(text.indexOf('openssl dgst -sha512')).toBeGreaterThan(-1);
             expect(compared).toBeGreaterThan(text.indexOf('openssl dgst -sha512'));
@@ -590,7 +649,7 @@ describe('the workflows', () => {
             const at = (index: number) =>
                 lines.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
             for (const { line, index } of global) {
-                expect(line).toBe('npm install -g --offline --ignore-scripts "$tarball"');
+                expect(line).toBe('npm install -g --offline --ignore-scripts $tarball');
                 expect(at(index)).toBeGreaterThan(compared);
             }
             expect(text).not.toMatch(/\bnpm@/);
@@ -616,12 +675,35 @@ describe('the workflows', () => {
             'npm --version',
         ])
             expect(NPM_INSTALL.test(run), run).toBe(false);
+        for (const run of [
+            'npm install \\\n    --global npm',
+            '"npm" install -g npm',
+            "npm 'it' -g npm",
+        ])
+            expect(NPM_INSTALL.test(commandText(run)), run).toBe(true);
         for (const text of [
             'NPM_CONFIG_GLOBAL=true npm i npm',
+            'npm_config_location',
+            'NPM_CONFIG_PREFIX',
+            'npm_config_ignore_scripts',
             'corepack prepare npm@11 --activate',
             'npx -y npm@11 publish',
+            'npx npm publish',
+            'npm config set location global',
+            'npm c set prefix /tmp',
+            'npm exec --package=npm -- npm publish',
+            'npm x -- npm publish',
+            'npm install npm@11 && ./node_modules/.bin/npm publish',
         ])
-            expect(NPM_ELSEWHERE.test(text), text).toBe(true);
+            expect(
+                NPM_ELSEWHERE.some((pattern) => pattern.test(commandText(text))),
+                text
+            ).toBe(true);
+        for (const text of ['npx npm-check', 'npm config get prefix', 'npm view x version'])
+            expect(
+                NPM_ELSEWHERE.some((pattern) => pattern.test(commandText(text))),
+                text
+            ).toBe(false);
     });
 
     it('grant only read access to the repository by default, in every workflow', () => {
@@ -925,7 +1007,15 @@ describe('the workflows', () => {
         const writes = (mode: unknown) => typeof mode === 'string' && WRITES.test(mode);
         const restores = (step: Fields) => RESTORE_USES.test(usesOf(step));
         const saves = (step: Fields) => SAVE_USES.test(usesOf(step));
-        const installs = (step: Fields) => mentions(step, INSTALL);
+        // A step's `cache` input saves as well as restores, where the workflow and job let it.
+        const mayWrite = (path: string, job: Fields) => {
+            const mode = job['cache-mode'] ?? workflowIn(path)['cache-mode'];
+            return mode !== 'read' && mode !== 'none';
+        };
+        // npm ci named outside a step's own script, which a variable could hand the script.
+        const namesInstallElsewhere = ({ job, steps }: Job) =>
+            mentionsCommand(without(job, 'steps'), INSTALL) ||
+            steps.some((step) => mentionsCommand(without(unnamed(step), 'run'), INSTALL));
 
         it('reads it in CI and on the site pages, and in a release only in the checks it calls', () => {
             expect(workflowIn(CI)['cache-mode']).toBe('read');
@@ -954,10 +1044,11 @@ describe('the workflows', () => {
                     ? jobsIn(path).map(({ id }) => `${path} ${id}`)
                     : jobsIn(path)
                           .filter(
-                              ({ job }) =>
+                              ({ job, steps }) =>
                                   writes(job['cache-mode']) ||
                                   mentions(job, SAVE) ||
-                                  mentions(job, CACHE)
+                                  mentions(job, CACHE) ||
+                                  (mayWrite(path, job) && steps.some(cachesByInput))
                           )
                           .map(({ id }) => `${path} ${id}`)
             );
@@ -986,9 +1077,16 @@ describe('the workflows', () => {
         it('restores it before each other install, keyed on the system, Node and the lockfile, and installs only on a miss', () => {
             const jobs = jobsIn(CI);
             const unready = jobs
-                .filter(({ id, job }) => mentions(job, INSTALL) && !FRESH.includes(id))
-                .flatMap(({ id, steps }) => {
+                .filter(
+                    (found) =>
+                        (found.steps.some(installs) || namesInstallElsewhere(found)) &&
+                        !FRESH.includes(found.id)
+                )
+                .flatMap((found) => {
+                    const { id, steps } = found;
                     const problems: string[] = [];
+                    if (namesInstallElsewhere(found))
+                        problems.push("names npm ci outside a step's own script");
                     if (
                         steps.find((step) => usesOf(step).startsWith('actions/setup-node@'))?.[
                             'id'
@@ -996,7 +1094,6 @@ describe('the workflows', () => {
                     )
                         problems.push('names no Node version for its key');
                     const at = steps.flatMap((step, index) => (installs(step) ? [index] : []));
-                    if (at.length === 0) problems.push('names npm ci outside its steps');
                     // Each install, not only the first, follows a restore and runs only on a miss.
                     for (const install of at) {
                         const restore = steps.slice(0, install).findLastIndex(restores);
@@ -1015,7 +1112,7 @@ describe('the workflows', () => {
                     }
                     return problems.map((problem) => `${id} ${problem}`);
                 });
-            expect(jobs.filter(({ job }) => mentions(job, INSTALL)).length).toBeGreaterThan(
+            expect(jobs.filter(({ steps }) => steps.some(installs)).length).toBeGreaterThan(
                 FRESH.length
             );
             expect(unready).toEqual([]);
@@ -1031,13 +1128,18 @@ describe('the workflows', () => {
             expect(literalInstall('npm ci --ignore-scripts $FLAGS')).toBe(false);
             expect(literalInstall('$CMD')).toBe(false);
             expect(literalInstall('npm ci --ignore-scripts && npm run x')).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts --no-ignore-scripts')).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts --ignore-scripts')).toBe(false);
+            expect(literalInstall('npm \\\n    ci --ignore-scripts')).toBe(true);
+            expect(installs({ name: 'npm ci', run: 'echo hi' })).toBe(false);
+            expect(installs({ run: '"npm" clean-install --ignore-scripts' })).toBe(true);
         });
 
         it('installs afresh where a job builds what is published or deployed', () => {
             const built = [...FRESH.map((id) => jobIn(CI, id)), jobIn(DEPLOY, 'site')];
             for (const [index, found] of built.entries()) {
                 const id = found?.id ?? String(index);
-                expect(mentions(found?.job, INSTALL), id).toBe(true);
+                expect(found?.steps.some(installs), id).toBe(true);
                 expect(mentions(found?.job, RESTORE), id).toBe(false);
                 expect(mentions(found?.job, CACHE), id).toBe(false);
                 expect(mentions(found?.job, /cache-hit/), id).toBe(false);
