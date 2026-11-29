@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { kitReachedOtherwise, ROOT } from './reach.js';
+import { BUILT_ALLOWED, kitReachedOtherwise, namedIn, ROOT } from './reach.js';
 
 /*
  * The walk that holds how the site reaches the kit, run on a module of each form an import, a load
@@ -23,13 +23,20 @@ const KIT = relative(folder, join(ROOT, 'packages/design-kit')).split('\\').join
 
 let written = 0;
 
-/** What the walk finds from a module of the code given, with `KIT/` standing for the workspace. */
-const found = (code: string): string[] => {
+/**
+ * What the walk finds from a module of the code given, with `KIT/` standing for the workspace, as
+ * a module outside the site's text check or, where asked, as one the text check reads.
+ */
+const found = (code: string, { textChecked = false } = {}): string[] => {
     written += 1;
     const file = join(folder, `module-${String(written)}.ts`);
     writeFileSync(file, code.replaceAll('KIT/', `${KIT}/`));
-    return kitReachedOtherwise([file]);
+    return kitReachedOtherwise([file], (checked) => textChecked && checked === file);
 };
+
+/** Whether the walk lists a path the module builds. */
+const builds = (lines: readonly string[]): boolean =>
+    lines.some((line) => line.includes('builds a path'));
 
 describe('the walk of how the site reaches the kit', () => {
     it.each([
@@ -90,7 +97,7 @@ describe('the walk of how the site reaches the kit', () => {
         ['a sum imported', "await import('KIT/' + 'src/words.js');"],
         ['a path found by import.meta.resolve from a variable', 'import.meta.resolve(String(1));'],
     ])('refuses %s as a path it cannot follow', (_, code) => {
-        expect(found(code).some((line) => line.includes('builds a path'))).toBe(true);
+        expect(builds(found(code))).toBe(true);
     });
 
     it('names a file reached only by a read as read, and walks nothing inside it', () => {
@@ -102,5 +109,61 @@ describe('the walk of how the site reaches the kit', () => {
                 line.endsWith('packages/design-kit/src/react.tsx is reached by a read')
             )
         ).toBe(true);
+    });
+    it("allows a file of another package found by a path it builds from the package's name", () => {
+        expect(
+            found(
+                "import { createRequire } from 'node:module';\n" +
+                    "const name = 'package.json';\n" +
+                    'createRequire(import.meta.url).resolve(`typescript/${name}`);'
+            )
+        ).toEqual([]);
+    });
+
+    it("refuses a path built from the kit's own package name", () => {
+        expect(
+            builds(
+                found(
+                    "import { createRequire } from 'node:module';\n" +
+                        "const name = 'react.js';\n" +
+                        'createRequire(import.meta.url).resolve(`@jasonsdevspace/design-kit/${name}`);'
+                )
+            )
+        ).toBe(true);
+    });
+
+    // A read the site's text check covers can reach the kit only through a path the check refuses.
+    it("allows a read built in a file of the site's text check from a folder away from the kit", () => {
+        const code = "const name = 'notes';\nnew URL(`${name}.md`, import.meta.url);";
+        expect(found(code, { textChecked: true })).toEqual([]);
+    });
+
+    it("refuses the same read built in a file outside the site's text check", () => {
+        const code = "const name = 'notes';\nnew URL(`${name}.md`, import.meta.url);";
+        expect(builds(found(code))).toBe(true);
+    });
+
+    it("refuses a read built in a file of the site's text check from the kit or around it", () => {
+        const inside = "const name = 'words';\nnew URL(`KIT/src/${name}.ts`, import.meta.url);";
+        const around =
+            "const name = 'design-kit';\nnew URL(`KIT/../${name}/REFERENCE.md`, import.meta.url);";
+        expect(builds(found(inside, { textChecked: true }))).toBe(true);
+        expect(builds(found(around, { textChecked: true }))).toBe(true);
+    });
+
+    it("allows only the release record's load of the release it packed, by its own code", () => {
+        expect(BUILT_ALLOWED).toEqual([
+            { file: 'scripts/record.mjs', path: "pathToFileURL(join(dist, 'controls.js')).href" },
+        ]);
+        const record = join(ROOT, 'scripts/record.mjs');
+        expect(
+            namedIn(record, readFileSync(record, 'utf8'))
+                .filter(({ built }) => built)
+                .map(({ path }) => path)
+        ).toEqual(["pathToFileURL(join(dist, 'controls.js')).href"]);
+        const same =
+            "import { pathToFileURL } from 'node:url';\nimport { join } from 'node:path';\n" +
+            "const dist = 'x';\nawait import(pathToFileURL(join(dist, 'controls.js')).href);";
+        expect(builds(found(same))).toBe(true);
     });
 });

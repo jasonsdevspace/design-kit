@@ -1,8 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import ts from 'typescript';
+
+import { ROUTES } from '../packages/site/src/routes.js';
 
 /*
  * What the site's sources reach, walked from the site through every module each names in turn,
@@ -31,10 +33,17 @@ export type Kind = 'type' | 'read' | 'value';
 
 /**
  * A path a module names and how. Where the module builds the path, from a template, a sum or a
- * variable, or loads through `createRequire`, `built` is true and the path is the code that builds
- * it, since the walk cannot know where it leads.
+ * variable, or loads through `createRequire`, `built` is true, the path is the code that builds
+ * it, since the walk cannot know where it leads, and `head` is the text it begins with. `url` says
+ * the path is read by `new URL(path, import.meta.url)`.
  */
-export type Named = { readonly path: string; readonly kind: Kind; readonly built: boolean };
+export type Named = {
+    readonly path: string;
+    readonly kind: Kind;
+    readonly built: boolean;
+    readonly head: string;
+    readonly url: boolean;
+};
 
 /** Whether a node is the identifier given. */
 const isNamed = (node: ts.Node, name: string): boolean =>
@@ -103,7 +112,9 @@ const headOf = (node: ts.Node): string => {
 
 /**
  * Whether a built path begins with the full name of a package other than the kit, which pins it
- * inside that package, wherever the rest leads.
+ * inside that package wherever the rest leads, since Node finds a package by its name in the
+ * installed dependencies and never in the repository's workspaces by a path. The site finds the
+ * files of the release it pins this way, under its alias.
  */
 const pinnedToPackage = (head: string): boolean =>
     /^(@[^./][^/]*\/)?[^./@][^/]*\//.test(head) && !head.startsWith('@jasonsdevspace/design-kit');
@@ -116,9 +127,12 @@ export const namedIn = (file: string, text: string): Named[] => {
         const [path, kind] = naming(node) ?? [];
         if (path && kind) {
             const head = headOf(path);
-            if (ts.isStringLiteralLike(path)) named.push({ path: path.text, kind, built: false });
-            else if (pinnedToPackage(head)) named.push({ path: head, kind, built: false });
-            else named.push({ path: path.getText(source), kind, built: true });
+            const url = isUrlFromModule(node);
+            if (ts.isStringLiteralLike(path))
+                named.push({ path: path.text, kind, built: false, head: path.text, url });
+            else if (pinnedToPackage(head))
+                named.push({ path: head, kind, built: false, head, url });
+            else named.push({ path: path.getText(source), kind, built: true, head, url });
         }
         ts.forEachChild(node, visit);
     };
@@ -172,13 +186,68 @@ const onward = (from: How, kind: Kind): How => {
 };
 
 /**
+ * Every file the site is built, tested or audited from, leaving out what is built or installed and
+ * the test of how it reaches the kit, which names the paths it refuses. The site's text check reads
+ * each of these for a path into the kit's workspace, in code, pages, sheets and comments alike.
+ */
+export const siteTextFiles = (): string[] =>
+    [
+        ...ROUTES.map(({ file }) => join(SITE, file)),
+        join(SITE, 'vite.config.ts'),
+        ...['src', 'e2e', 'bench'].flatMap((folder) =>
+            readdirSync(join(SITE, folder), { recursive: true })
+                .map(String)
+                .map((file) => join(SITE, folder, file))
+        ),
+    ].filter((file) => /\.(tsx?|css|html)$/.test(file) && !file.endsWith('published.test.ts'));
+
+/**
+ * The paths a module outside the site's text check may build, each named with its file and the
+ * code that builds it. The release record loads the controls of the release it has just packed and
+ * unpacked, from a folder it makes at run time, which is the release the guard wants reached.
+ */
+export const BUILT_ALLOWED: readonly { readonly file: string; readonly path: string }[] = [
+    { file: 'scripts/record.mjs', path: "pathToFileURL(join(dist, 'controls.js')).href" },
+];
+
+/** Whether a path is the folder given or lies inside it. */
+const within = (path: string, folder: string): boolean =>
+    path === folder || path.startsWith(folder + sep);
+
+/**
+ * Whether a module may build the path given. A file of the site's text check may build a read of a
+ * URL whose fixed start lies in a folder that is neither inside the kit's workspace nor around it:
+ * the part it builds could lead into the kit only through a `../design-kit` path written somewhere
+ * in the site's files, and the text check refuses that anywhere in them. Any other module may
+ * build only a path named in `BUILT_ALLOWED`.
+ */
+const mayBuild = (file: string, named: Named, textChecked: (file: string) => boolean): boolean => {
+    if (
+        BUILT_ALLOWED.some(
+            (allowed) => allowed.file === fromRoot(file) && allowed.path === named.path
+        )
+    )
+        return true;
+    if (!named.url || !textChecked(file)) return false;
+    const folder = resolve(dirname(file), named.head.slice(0, named.head.lastIndexOf('/') + 1));
+    return !within(folder, KIT) && !within(KIT, folder);
+};
+
+/** Whether a file is one the site's text check reads. */
+const inSiteText = (): ((file: string) => boolean) => {
+    const files = new Set(siteTextFiles());
+    return (file) => files.has(file);
+};
+
+/**
  * Every file the site's sources reach, each marked by how, and each path the walk could not
  * follow: a relative path that names no file, which a new kind of import would be, and, in a module
  * whose code runs, a path it builds. A path ending in a slash, or in `.` or `..`, names a folder,
  * such as the build's output, not a module.
  */
 export const reachedFromSite = (
-    sources: readonly string[] = sourcesIn(SITE)
+    sources: readonly string[] = sourcesIn(SITE),
+    textChecked: (file: string) => boolean = inSiteText()
 ): { reached: Map<string, How>; unresolved: string[] } => {
     const reached = new Map<string, How>();
     const unresolved = new Set<string>();
@@ -189,9 +258,11 @@ export const reachedFromSite = (
         if (known !== undefined && RANK[known] >= RANK[how]) continue;
         reached.set(file, how);
         if (how === 'read' || !isModule(file)) continue;
-        for (const { path, kind, built } of namedIn(file, readFileSync(file, 'utf8'))) {
+        for (const named of namedIn(file, readFileSync(file, 'utf8'))) {
+            const { path, kind, built } = named;
             if (built) {
-                if (how === 'value') unresolved.add(`${fromRoot(file)} builds a path: ${path}`);
+                if (how === 'value' && !mayBuild(file, named, textChecked))
+                    unresolved.add(`${fromRoot(file)} builds a path: ${path}`);
                 continue;
             }
             if (!path.startsWith('.') || /(^|\/)\.{0,2}$/.test(path)) continue;
@@ -209,10 +280,6 @@ export const reachedOutsideSite = (): { outside: string[]; unresolved: string[] 
     const outside = [...reached.keys()].filter((file) => !file.startsWith(SITE + sep));
     return { outside: outside.map(fromRoot).sort(), unresolved };
 };
-
-/** Whether a path is the folder given or lies inside it. */
-const within = (path: string, folder: string): boolean =>
-    path === folder || path.startsWith(folder + sep);
 
 /** Whether a path is the kit's source or build folder or lies inside one. */
 const inKitSourceOrBuild = (path: string): boolean =>
@@ -245,8 +312,11 @@ const intoKit = (from: string, path: string): boolean => {
  *   the kit's source or build, or at a file of its workspace that is not a module, other than a
  *   declaration-level `import type` or `export type`
  */
-export const kitReachedOtherwise = (sources?: readonly string[]): string[] => {
-    const { reached, unresolved } = reachedFromSite(sources);
+export const kitReachedOtherwise = (
+    sources?: readonly string[],
+    textChecked?: (file: string) => boolean
+): string[] => {
+    const { reached, unresolved } = reachedFromSite(sources, textChecked);
     const found = [...unresolved];
     for (const [file, how] of reached) {
         if (within(file, KIT) && !mayReach(file, how))

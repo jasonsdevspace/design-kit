@@ -19,9 +19,17 @@ const tokens = readFileSync(
 );
 const icon = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
 const css = readFileSync(new URL('site.css', import.meta.url), 'utf8');
-/** The README's mark for a theme, by the file's name. */
-const mark = (theme: string) =>
-    readFileSync(new URL(`../../../.github/readme/mark-${theme}.svg`, import.meta.url), 'utf8');
+/** The README's mark for each theme, each file named outright so the site's inputs list it. */
+const MARKS: Record<string, URL> = {
+    light: new URL('../../../.github/readme/mark-light.svg', import.meta.url),
+    dark: new URL('../../../.github/readme/mark-dark.svg', import.meta.url),
+};
+/** The README's mark for a theme. */
+const mark = (theme: string) => {
+    const file = MARKS[theme];
+    if (file === undefined) throw new Error(`expected a README mark for the ${theme} theme`);
+    return readFileSync(file, 'utf8');
+};
 
 /** A color written in hex, in lower case and with six digits, so one color is written one way. */
 const hex = (color: string | undefined) => {

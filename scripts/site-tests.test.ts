@@ -31,6 +31,7 @@ describe('the site tests against the pinned release', () => {
             'packages/design-kit/e2e/hear.ts',
             'packages/design-kit/e2e/tabs.ts',
             'scripts/reach.ts',
+            '.github/readme/mark-light.svg',
             'package-lock.json',
             'package.json',
             '.nvmrc',

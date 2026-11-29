@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { kitReachedOtherwise } from '../../../scripts/reach.js';
+import { kitReachedOtherwise, siteTextFiles } from '../../../scripts/reach.js';
 import site from '../package.json' with { type: 'json' };
-import { ROUTES } from './routes.js';
 
 /*
  * The site draws the kit a demo installs, the version npm publishes and the site pins exactly, as
@@ -13,19 +13,10 @@ import { ROUTES } from './routes.js';
  * name, which npm links to the workspace beside it, and not the workspace's files.
  */
 
-const SITE = new URL('../', import.meta.url);
 const ROOT = new URL('../../../', import.meta.url);
 
-/** Every file the site is built, tested or audited from, leaving out what is built or installed. */
-const sources = [
-    ...ROUTES.map(({ file }) => file),
-    'vite.config.ts',
-    ...['src', 'e2e', 'bench'].flatMap((folder) =>
-        readdirSync(new URL(folder, SITE), { recursive: true })
-            .map(String)
-            .map((file) => `${folder}/${file}`)
-    ),
-].filter((file) => /\.(tsx?|css|html)$/.test(file) && !file.endsWith('published.test.ts'));
+/** Every file the site is built, tested or audited from, as the text check reads them. */
+const sources = siteTextFiles();
 
 /**
  * The kit by its own name, or a path into the workspace's copy of it other than its examples and
@@ -55,10 +46,8 @@ describe('the site', () => {
     });
 
     it('names the kit in its own files only through the pinned alias', () => {
-        expect(sources).toContain('src/pages.tsx');
-        const reaching = sources.filter((file) =>
-            OTHER_WAY.test(readFileSync(new URL(file, SITE), 'utf8'))
-        );
+        expect(sources).toContain(fileURLToPath(new URL('pages.tsx', import.meta.url)));
+        const reaching = sources.filter((file) => OTHER_WAY.test(readFileSync(file, 'utf8')));
         expect(reaching).toEqual([]);
     });
 

@@ -51,6 +51,7 @@ export const SITE_INPUTS = [
     'scripts/parts.mjs',
     'scripts/repository.mjs',
     'scripts/site-tests.mjs',
+    '.github/readme/',
     'package-lock.json',
     'package.json',
     '.nvmrc',
