@@ -33,5 +33,4 @@ jobs:
                   advanced-security: false
 
             - name: Echo the title
-              if: false
               run: echo "${{ github.event.pull_request.title }}"
