@@ -311,20 +311,23 @@ takes it, it walks the embed again, up to 65 windows in all, and asks the new li
 questions in all, bounded where reading once walked the embed's whole tree. A frame loading or a
 next page inside an embed, found by the embed that listed the frame's document or its parent's, or
 by climbing to the highest window of another origin above it, walks the whole embed again at the
-same cost, which keeps every walk within the limits. A frame of the page's origin past either limit
-is neither read nor heard, so focus there reads as the frame above it and a press standing as focus
-moves there is cleared, as is one standing as focus moves into a frame inside an embed the kit had
-not heard yet, told from what was heard before following focus hears it. Since a read goes from an
-embed straight to the deepest listed document with focus, it no longer keeps the frames of another
-origin it would have passed through on the way, so the first time an element inside a listed
-document is seen at the page's level, the reader searches that listed document once for the frame of
-another origin that holds the element, in its open shadow roots too, and keeps what it finds for the
-reads after. A budget each document of the page's origin inside an embed carried, the walk left
-where it was found, from which every later walk there went on, was built and turned down: the read
-and the hearing agreed only through a three way check whose branches missed a frame's next page and
-a document written anew, and a frame heard only as focus was followed into it counted as heard
-before the click that moved focus, while one list per embed, walked again whole on each change,
-holds the same limits with nothing carried between walks.
+same cost, which keeps every walk within the limits. A next page of another origin there walks the
+embed before its read of focus, and where that read finds no listed document with focus it walks the
+embed once more, so that one event visits up to 129 windows and asks up to 128 questions, which a
+flag to skip the second walk would save but which did not fit the budget of `attachForm` alone. A
+frame of the page's origin past either limit is neither read nor heard, so focus there reads as the
+frame above it and a press standing as focus moves there is cleared, as is one standing as focus
+moves into a frame inside an embed the kit had not heard yet, told from what was heard before
+following focus hears it. Since a read goes from an embed straight to the deepest listed document
+with focus, it no longer keeps the frames of another origin it would have passed through on the way,
+so the first time an element inside a listed document is seen at the page's level, the reader
+searches that listed document once for the frame of another origin that holds the element, in its
+open shadow roots too, and keeps what it finds for the reads after. A budget each document of the
+page's origin inside an embed carried, the walk left where it was found, from which every later walk
+there went on, was built and turned down: the read and the hearing agreed only through a three way
+check whose branches missed a frame's next page and a document written anew, and a frame heard only
+as focus was followed into it counted as heard before the click that moved focus, while one list per
+embed, walked again whole on each change, holds the same limits with nothing carried between walks.
 
 A press is meant to stand only while the page can hear what follows it. Where a heard window loses
 focus while the page keeps it, and the read ends on a frame that shows no document, one of another
@@ -340,20 +343,21 @@ find a frame inside an open shadow root, a click in it may have come first unhea
 cleared as that frame is heard, but only where no input has been heard since the blur, so a press in
 a frame heard before, made with no pause between down and up as a tap in Firefox on Android or a
 screen reader's default action makes it, stands. A heard frame whose next page is of another origin
-clears it too, as a card form sent to a bank's check does, where the page that went held focus as it
-went, read as its `pagehide` is heard, and focus, with the page's, still reads as that frame or a
-frame around it a task later, since inside an embed a read stops at the deepest frame it can still
-enter, the embed's own or one of another origin between listed frames. Such a next page inside an
-embed walks the embed again before that read, as a next page of the page's origin does, since
+clears it too, as a card form sent to a bank's check does, where focus, with the page's, still reads
+as that frame a task later, or as a frame around it where the page that went held focus as it went,
+read as its `pagehide` is heard, since inside an embed a read stops at the deepest frame it can
+still enter, the embed's own or one of another origin between listed frames. Such a next page inside
+an embed walks the embed again before that read, as a next page of the page's origin does, since
 Firefox still says the document a frame left has focus, and reading it would end the read there, on
-a document whose window now shows a page of another origin. A frame without focus moving on clears
-nothing, wherever focus reads. Clearing on every entry into a frame was turned down, since a page
-script focusing a frame of the page's own origin would clear it too. A mousedown on the scrollbar of
-a frame of another origin leaves focus on the page in Chromium and WebKit, measured with a scrollbar
-drawn beside the content and held by a test, so a press stands through a scroll there as through a
-scroll on the page. Firefox draws its scrollbars over the content in a run with no screen, where a
-press at a frame's edge lands in the frame, focuses it and clears the press, so whether a scrollbar
-Firefox draws beside the content takes focus was not probed, and no test holds it.
+a document whose window now shows a page of another origin. A frame inside an embed without focus
+moving on clears nothing, wherever focus reads. Clearing on every entry into a frame was turned
+down, since a page script focusing a frame of the page's own origin would clear it too. A mousedown
+on the scrollbar of a frame of another origin leaves focus on the page in Chromium and WebKit,
+measured with a scrollbar drawn beside the content and held by a test, so a press stands through a
+scroll there as through a scroll on the page. Firefox draws its scrollbars over the content in a run
+with no screen, where a press at a frame's edge lands in the frame, focuses it and clears the press,
+so whether a scrollbar Firefox draws beside the content takes focus was not probed, and no test
+holds it.
 
 ## Consequences
 

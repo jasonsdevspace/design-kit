@@ -724,6 +724,11 @@ describe('a press as a frame of the page origin moves on to another origin', () 
         expect(await moveOn(foreign([frame]), frame, { after: stillFocused })).toBeNull();
     });
 
+    it('is cleared where focus reads as a frame the page holds once it went, though it had none', async () => {
+        const frame = own([], false);
+        expect(await moveOn(frame, frame, { focused: false })).toBeNull();
+    });
+
     it('stands where the frame had no focus as its page went', async () => {
         const frame = own([], false);
         expect(await moveOn(foreign([frame]), frame, { focused: false })).toBe(1);

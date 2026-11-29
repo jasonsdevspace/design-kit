@@ -287,8 +287,10 @@ export const crossed = new WeakMap<Window, Element>();
  * as after a frame made since the last walk takes it, it walks the embed again, up to 65 windows in
  * all, and asks the new list, up to 128 questions in all, bounded where reading once walked an
  * embed's whole tree. A load or a next page inside an embed walks the whole embed again too, at the
- * same cost, so no event takes a walk past the limits. A frame past either limit is neither read
- * nor heard. Focus there reads as the frame above it, and a press standing as focus moves there is
+ * same cost, so no event takes a walk past the limits. A next page of another origin there walks it
+ * before its read of focus, and where that read finds no listed document with focus it walks the
+ * embed once more, so that one event visits up to 129 windows and asks up to 128 questions. A frame
+ * past either limit is neither read nor heard. Focus there reads as the frame above it, and a press standing as focus moves there is
  * cleared, since an input there goes unheard.
  */
 const WALK_WINDOWS = 64;
@@ -505,12 +507,12 @@ const entered = (event: Event) => {
  * the page the next document before its load, and the frame's window shows it a task later in every
  * engine measured, so it is read then and heard at once. A frame taken from the page is passed
  * over, a page brought back from the back and forward cache shows the same document and is heard
- * already, and a next page of another origin, which shows no document, clears the press where the
- * page it replaced held focus as it went and focus, with the page's, still reads as that frame or a
- * frame around it, since a read inside an embed stops at the deepest frame it can still enter. Such
- * a next page inside an embed walks the embed again first, as a next page of the page's origin does,
- * so the document it left, which Firefox still says has focus, is no longer read. A read that finds
- * the old document still there leaves the next page to its load.
+ * already, and a next page of another origin, which shows no document, clears the press where
+ * focus, with the page's, still reads as that frame, or as a frame around it where the page it
+ * replaced held focus as it went, since a read inside an embed stops at the deepest frame it can
+ * still enter. Such a next page inside an embed walks the embed again first, as a next page of the
+ * page's origin does, so the document it left, which Firefox still says has focus, is no longer
+ * read. A read that finds the old document still there leaves the next page to its load.
  */
 const next = (event: Event) => {
     const win = event.currentTarget as Window;
@@ -522,14 +524,16 @@ const next = (event: Event) => {
         // Walked again either way, so a document a frame inside an embed left is no longer read,
         // which Firefox still says has focus.
         sweep(win, old);
-        if (!doc && held && document.hasFocus()) {
+        if (!doc && document.hasFocus()) {
             const at = (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow;
-            // Defensive, since the closed check above runs first in the same task, and a parent
+            // The frame itself clears as it always did, and a frame around it only where the frame
+            // held focus as its page went, so the climb goes on past it only then. The null check
+            // is defensive, since the closed check above runs first in the same task, and a parent
             // reads null only once the frame's context is gone.
             for (
                 let up: Window | null = win;
                 up && up !== window && up.parent !== up;
-                up = (up as { parent: Window | null }).parent
+                up = held ? (up as { parent: Window | null }).parent : null
             )
                 if (up === at) clear();
         }

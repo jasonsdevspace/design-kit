@@ -1755,7 +1755,7 @@ test('leaves focus in a frame whose form went on to a page of another origin wit
     expect(errors).toEqual([]);
 });
 
-test('leaves focus in a frame whose form went on to a page of another origin with focus inside, as the view the submit brought arrives with no input since', async ({
+test('still leaves focus, as before, in a frame the page holds whose form went on to a page of another origin with focus inside, as the view the submit brought arrives with no input since', async ({
     page,
 }) => {
     await openWithFrames(page, '<iframe title="Card" src="/card.html"></iframe>');
@@ -1805,6 +1805,7 @@ const openWithHolder = async (page: Page) => {
 test("leaves focus in a frame of the page's origin inside one of another origin whose form went on to a page of another origin with focus inside, as the view the submit brought arrives", async ({
     page,
 }) => {
+    const errors = errorsOf(page);
     const inner = await openWithHolder(page);
     await inner.locator('#card').click();
     // The order matters: running the clock now lets the kit follow focus into the frame a task
@@ -1817,6 +1818,7 @@ test("leaves focus in a frame of the page's origin inside one of another origin 
     await arrive(page);
     await expect(page.locator('#scores')).not.toBeFocused();
     await expect(page.locator('iframe[title="Holder"]')).toBeFocused();
+    expect(errors).toEqual([]);
 });
 
 test("focuses a view's heading as it arrives, where a frame of the page's origin inside one of another origin went on to a page of another origin while focus was beside it", async ({
