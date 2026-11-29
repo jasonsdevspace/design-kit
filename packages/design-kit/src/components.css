@@ -1214,6 +1214,11 @@
         margin-block: calc((1lh - 1rem) / 2);
     }
 
+    /* Words written first share the strut's column, so no empty column comes before them. */
+    :where(.dk-choice > :not(input):first-child) {
+        grid-area: 1 / 1 / span 2;
+    }
+
     /*
      * Words a page writes straight in the label, with no element after the control, are no item
      * of their own to span the rows, so the choice keeps one row, where the strut and the words

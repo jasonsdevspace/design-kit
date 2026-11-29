@@ -16,6 +16,7 @@ import {
     forceColors,
     hearing,
     lengthOf,
+    pixels,
     servePage,
     settle,
     sheet,
@@ -720,7 +721,12 @@ test('draws words a page writes before the control before it, as they are read',
         script: 'window.ready = true;',
     });
     await page.waitForFunction(() => 'ready' in window);
-    const words = await box(page.locator('label:has(#first-words) > span'));
+    const label = page.locator('label:has(#first-words)');
+    const words = await box(label.locator('> span'));
     const control = await box(page.locator('#first-words'));
     expect(words.x + words.width).toBeLessThanOrEqual(control.x);
+    // The words start at the choice's padding, with no column held empty before them.
+    const start =
+        (await box(label)).x + pixels((await style(label, 'padding-left'))['padding-left']);
+    expect(Math.abs(words.x - start)).toBeLessThanOrEqual(0.5);
 });
