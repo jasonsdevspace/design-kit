@@ -1,0 +1,51 @@
+[
+    {
+        "name": "Every function of the controls",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "*",
+        "gzip": true,
+        "limit": "18.25 KiB"
+    },
+    {
+        "name": "The controls imported bare",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{}",
+        "gzip": true,
+        "limit": "2 KiB"
+    },
+    {
+        "name": "attachTable alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachTable }",
+        "gzip": true,
+        "limit": "3 KiB"
+    },
+    {
+        "name": "attachForm alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ attachForm }",
+        "gzip": true,
+        "limit": "8.5 KiB"
+    },
+    {
+        "name": "tokens.css",
+        "path": "packages/design-kit/dist/tokens.css",
+        "rolldown": false,
+        "gzip": true,
+        "limit": "7 KiB"
+    },
+    {
+        "name": "base.css",
+        "path": "packages/design-kit/dist/base.css",
+        "rolldown": false,
+        "gzip": true,
+        "limit": "3.25 KiB"
+    },
+    {
+        "name": "components.css",
+        "path": "packages/design-kit/dist/components.css",
+        "rolldown": false,
+        "gzip": true,
+        "limit": "38.25 KiB"
+    }
+]

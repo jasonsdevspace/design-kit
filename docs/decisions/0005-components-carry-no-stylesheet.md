@@ -78,10 +78,10 @@ The paths are in `packages/design-kit`.
   focus pseudo-class, a number field's spin buttons (`::-webkit-inner-spin-button` and
   `::-webkit-outer-spin-button`) or a dialog's `::backdrop` or a progress bar's track and fill, or a
   busy button's `::after`, and its custom properties to none.
-- `scripts/sheets.test.ts`, from the repository's root beside the record's own test, holds the three
-  sheets together, without their comments and blank lines, to a budget gzipped, as the controls are
-  held to theirs, so the components sheet cannot grow unseen as pieces are added. The package record
-  measures each sheet the same way and shows that figure beside its gzipped one.
+- `.size-limit.json`, at the repository's root, holds each sheet as the package ships it, comments
+  included, to a limit gzipped, as the controls are held to theirs, so the components sheet cannot
+  grow unseen as pieces are added. The package record shows each sheet without its comments beside
+  its gzipped figure.
 - The oldest Node job in CI installs the packed package into an empty project with React beside
   it, where `smoke/consumer.mjs` finds `components.css` where its export resolves and draws the
   strip from `./react` in plain Node, and `smoke/types.ts` type-checks the strip's props as Node

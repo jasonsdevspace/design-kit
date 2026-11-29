@@ -13,8 +13,9 @@ a part, which throws at the first attach even under a signal already aborted, an
 controls shipped in parts a page's bundler can split. Its budgets were set again in 0.7.0, 0.8.0,
 0.8.2, 0.8.4, 0.8.6, 0.9.0, 0.9.3, 0.9.4, 0.9.5 and 0.9.6, as its tables give, and in 0.9.4 for the
 budgets of three entries of the controls, every budget of the controls measured, from the package
-as npm ships it, with one median, and a rule that lowers a budget, and in 0.9.6 for every budget of
-the controls measured minified, as a site's production build sends them
+as npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for every budget of
+the controls measured minified, as a site's production build sends them, and in 0.9.6 for every
+budget held by size-limit and set with a fixed margin
 
 ## Context
 
@@ -326,12 +327,21 @@ code changed, but each module a page reaches adds its own imports, and a functio
 takes the imports of the module it alone reaches with it. Every budget keeps more room than that
 median, so none is set again.
 
-Each table stays the ledger, a row for each budget set and what set it. Since 0.9.4 the rule lowers
-a budget as well as raising one. Where a release, measured as the audit was, leaves more room under
-a budget, the budget less the size, than twice the median piece or function taken in the same
-measure, the budget may be set again by the rule, lower, from that size and that median, with a row
-that names what returned the bytes. This holds for the sheets, the controls' whole and each entry,
-and not for the theme script, whose budget is a kilobyte of its own.
+From 0.9.6 size-limit holds every budget but the theme script's, and the median rule is retired.
+Its library preset bundles what a page imports from the built package with Rolldown, minifies it
+with Oxc and gzips it, and CI fails past a limit. The tables above stay as the ledger of what the
+median rule set. The controls' limits were set once from that measure, the size and a tenth more
+rounded up to the next quarter of a kilobyte, but never above the budget each replaced: every
+function at 18,064 bytes under 18.25 KB, the module imported bare at 1,778 under 2 KB,
+`attachTable` alone at 2,602 under 3 KB and `attachForm` alone at 7,951 under 8.5 KB.
+
+The sheets' budget changed measure. The three sheets together, without their comments, held to
+13.25 KB, are replaced by a limit on each sheet as the package ships it, so a comment now counts.
+Each limit is the next quarter of a kilobyte above the sheet's size, with `components.css` one step
+higher so an edit has room: `tokens.css` at 7,069 bytes under 7 KB with 99 to spare, `base.css` at
+3,143 under 3.25 KB with 185 and `components.css` at 38,901 under 38.25 KB with 267.
+
+A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems
 
@@ -384,13 +394,11 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   toast and a focus request beside the dialog. It finds the shared state and its listeners kept on a
   bare import, nothing sent for any other internal module imported bare, and the modules importing
   in one direction, from the parts to the modules they share, with no cycle.
-- `scripts/controls.test.ts` holds what a page's bundler sends for every function, minified as a
-  site's production build minifies it, to the controls' budget, the module imported bare,
-  `attachTable` alone and `attachForm` alone to theirs, and the theme script to its own. It finds
-  `attachTable` measured the same with its locals renamed, and nothing of the theme script in a
-  bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word written
-  in quotes as JSON writes it. `scripts/sheets.test.ts` holds the three sheets to theirs, and
-  `scripts/parts.test.ts` the measure the record takes of each part.
+- `.size-limit.json` at the repository's root holds every function, the module imported bare,
+  `attachTable` alone, `attachForm` alone and each sheet to their budgets, on the built package.
+  `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
+  in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
+  written in quotes as JSON writes it.
 - `e2e/attach.spec.tsx` serves the components' markup and the module from an origin of its own under
   a policy that allows scripts only from it or by the theme script's hash and styles only from it.
   It finds both controls hidden with no script, the switch's line for a visitor without script in

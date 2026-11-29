@@ -134,6 +134,11 @@ jobs:
             - name: Build
               run: npm run build
 
+            # What a page is sent of the controls and each sheet, gzipped, held to the limits in
+            # .size-limit.json.
+            - name: Size limits
+              run: npm run size
+
     # The kit's and the site's tests in Chromium, in shards on runners of their own, since the whole
     # run came close to the time limit. The matrix's list alone sets how many, which each shard
     # reads as the strategy's total. The required check is the gate below, so the shards can be

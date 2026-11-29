@@ -49,7 +49,7 @@ describe('a record', () => {
         expect(markdown).toContain('[package-size.json](package-size.json)');
         expect(markdown).toContain('`@jasonsdevspace/design-kit@0.1.0-next.6`');
         expect(markdown).toContain('40.0 KB');
-        // A sheet's row ends with its size without comments, which the sheets' budget holds.
+        // A sheet's row ends with its size without comments.
         expect(markdown).toContain('| File | Raw | Gzipped | Without comments |');
         expect(markdown).toContain('| dist/tokens.css | 6.0 KB | 2.0 KB | 1.0 KB |');
         expect(markdown).toContain('| dist/react.js | 10.0 KB | 3.0 KB |\n');
@@ -109,56 +109,6 @@ describe('a record', () => {
     });
 });
 
-describe('a package record that measures its parts', () => {
-    it('names the costliest piece and function, and tables each, after the files', () => {
-        const { markdown } = packageRecord(
-            {
-                name: '@jasonsdevspace/design-kit',
-                version: '0.6.0',
-                size: 40960,
-                files: [{ path: 'dist/tokens.css', size: 6144, gzip: 2048, stripped: 1024 }],
-                pieces: [
-                    { piece: 'button', rules: 30, gzip: 600 },
-                    { piece: 'app frame', rules: 20, gzip: 500 },
-                    { piece: 'theme switch', rules: 10, gzip: 400 },
-                    { piece: 'panel', rules: 2, gzip: 40 },
-                ],
-                functions: [
-                    { name: 'attachToast', alone: 1600, added: 1000 },
-                    { name: 'attachStepper', alone: 1400, added: 990 },
-                    { name: 'chooseTheme', alone: 800, added: 4 },
-                ],
-            },
-            RECORDED
-        );
-        expect(markdown).toContain('The costliest are button, app frame and theme switch.');
-        expect(markdown).toContain('| Piece | Rules | Costs |');
-        expect(markdown).toContain('| panel | 2 | 40 B |');
-        expect(markdown).toContain('The costliest added are `attachToast` and `attachStepper`.');
-        expect(markdown).toContain('| `chooseTheme` | 800 B | 4 B |');
-    });
-
-    it('says the functions were measured minified only where the record measured them so', () => {
-        const parts = {
-            name: '@jasonsdevspace/design-kit',
-            version: '0.9.6',
-            size: 40960,
-            files: [],
-            pieces: [{ piece: 'button', rules: 30, gzip: 600 }],
-            functions: [{ name: 'attachToast', alone: 1600, added: 1000 }],
-        };
-        const minified = packageRecord({ ...parts, minified: true }, RECORDED).markdown;
-        expect(minified).toContain(
-            "as its bundler sends them minified, as a site's production build minifies them, and gzipped:"
-        );
-        expect(minified).not.toContain('without comments and gzipped:');
-        // A record taken before the functions were measured minified says how it measured them.
-        const earlier = packageRecord(parts, RECORDED).markdown;
-        expect(earlier).toContain('as its bundler takes them without comments and gzipped:');
-        expect(earlier).not.toContain('minified, as');
-    });
-});
-
 describe('a record that follows another', () => {
     it('compares the sheets with the record before only where it gave them together', () => {
         const before = {
@@ -197,7 +147,7 @@ describe('a record that follows another', () => {
             RECORDED
         );
         expect(packaged.markdown).toContain(
-            'packed. The sheets a page loads come to 9.0 KB gzipped together without their comments, the figure their budget holds. Since the record of version 0.5.0 on 2026-11-12 at `7048d11`, it packs 53.0 KB where it packed 51.6 KB, and the sheets together came to 7.8 KB.'
+            'packed. The sheets a page loads come to 9.0 KB gzipped together without their comments. Since the record of version 0.5.0 on 2026-11-12 at `7048d11`, it packs 53.0 KB where it packed 51.6 KB, and the sheets together came to 7.8 KB.'
         );
         expect(JSON.parse(packaged.json)).toHaveProperty('since.version', '0.5.0');
         // A record taken before the sheets were measured without comments gives no figure for them.
@@ -237,7 +187,7 @@ describe('a record that follows another', () => {
             RECORDED
         );
         expect(next.markdown).toContain(
-            'The sheets a page loads come to 10.0 KB gzipped together without their comments, the figure their budget holds.'
+            'The sheets a page loads come to 10.0 KB gzipped together without their comments.'
         );
         expect(next.markdown).not.toContain('sheets together came to');
         expect(earlier.markdown).not.toContain('where they came to');
