@@ -60,7 +60,7 @@ updates:
 
     # The setup the CI jobs share is an action of its own, whose pins are found only in its folder.
     - package-ecosystem: github-actions
-      directories: ['/', '/.github/actions/setup']
+      directories: ['/', '/.github/actions/*']
       schedule:
           interval: monthly
       cooldown:

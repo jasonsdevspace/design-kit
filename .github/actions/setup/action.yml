@@ -1,5 +1,15 @@
 name: Set up
-description: Node from .nvmrc and the installed dependencies, restored from the cache or installed.
+description: Node from .nvmrc and the installed dependencies, from the cache or installed.
+
+# The key the restore read and whether it found it, so the dependencies workflow saves under the
+# very key this action restores.
+outputs:
+    cache-primary-key:
+        description: The key of the installed dependencies in the cache.
+        value: ${{ steps.deps.outputs.cache-primary-key }}
+    cache-hit:
+        description: Whether the installed dependencies came from the cache.
+        value: ${{ steps.deps.outputs.cache-hit }}
 
 runs:
     using: composite
@@ -11,9 +21,9 @@ runs:
               node-version-file: .nvmrc
               cache: 'npm'
 
-        # The installed dependencies the install job kept from main, for this system, its
+        # The installed dependencies the dependencies workflow kept from main, for this system, its
         # architecture, Node and the lockfile, so only a miss installs here. This step reads the
-        # cache and never writes it.
+        # cache and never writes it, and that workflow alone saves under its key.
         - name: Restore installed dependencies
           id: deps
           uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
