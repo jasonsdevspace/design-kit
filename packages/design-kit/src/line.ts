@@ -13,6 +13,12 @@ import type { Say, SayOptions } from './status.js';
  */
 export const SAID_FOR = 2000;
 
+/**
+ * How long after a status line is emptied the words said on it are put in, in milliseconds, so the
+ * same words twice are heard twice.
+ */
+export const PUT_IN_AFTER = 100;
+
 /** A message a status line says: words, or a function that gives them as they are put in. */
 export type Spoken = Parameters<Say>[0];
 
@@ -187,7 +193,7 @@ export const say = (status: HTMLElement, message: Spoken, keep = false, polite =
         line.timer = window.setTimeout(() => {
             leave(status);
         }, SAID_FOR);
-    }, 100);
+    }, PUT_IN_AFTER);
 };
 
 /**

@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { empty, rows } from '../examples/examples.js';
 import { SEARCH_SETTLE } from '../examples/games.js';
+import { PUT_IN_AFTER } from '../src/line.js';
 import { bundle } from './bundle.js';
 import {
     box,
@@ -157,7 +158,7 @@ test.describe('the saved games', () => {
      * The moment the search's words are put on the line after its last key: the example's wait for
      * typing to stop, then the moment a status line takes to put words in once they are said.
      */
-    const PUT_IN = SEARCH_SETTLE + 100;
+    const PUT_IN = SEARCH_SETTLE + PUT_IN_AFTER;
     /** Well past that moment, so the words are surely on the line. */
     const SAID_AFTER = PUT_IN + 300;
 

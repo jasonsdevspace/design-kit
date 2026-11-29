@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SAID_FOR, say } from './line.js';
+import { PUT_IN_AFTER, SAID_FOR, say } from './line.js';
 
 /*
  * The status line's speech in plain Node, on a stand-in clock: a line is only an element whose
@@ -30,13 +30,13 @@ describe('a status line', () => {
         say(line, () => {
             throw failure;
         });
-        vi.advanceTimersByTime(100);
+        vi.advanceTimersByTime(PUT_IN_AFTER);
         expect(reported).toEqual([failure]);
         expect(line.textContent).toBe('');
         // Polite words wait for firm words the line is saying, so a line still claimed by the
         // words that threw would hold these for good.
         say(line, 'Saved', false, true);
-        vi.advanceTimersByTime(100);
+        vi.advanceTimersByTime(PUT_IN_AFTER);
         expect(line.textContent).toBe('Saved');
         vi.advanceTimersByTime(SAID_FOR);
         expect(line.textContent).toBe('');
@@ -51,9 +51,9 @@ describe('a status line', () => {
         // Said a task later, so they wait for the firm words rather than give way to them.
         vi.advanceTimersByTime(1);
         say(line, 'Saved', false, true);
-        vi.advanceTimersByTime(99);
+        vi.advanceTimersByTime(PUT_IN_AFTER - 1);
         expect(reported).toEqual([failure]);
-        vi.advanceTimersByTime(100);
+        vi.advanceTimersByTime(PUT_IN_AFTER);
         expect(line.textContent).toBe('Saved');
     });
 });

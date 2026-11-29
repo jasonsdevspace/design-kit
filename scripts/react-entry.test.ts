@@ -91,8 +91,8 @@ const sentFor = async (
 /**
  * The modules of the package each page of a site sends, where the pages are built together and
  * each imports the names given from the React entry, as a site with a page that keeps only a status
- * line beside screens that refuse a form and draw a stepper builds them. A module both pages import
- * goes into a chunk both load, with every part of it the site uses.
+ * line beside screens that refuse a form and draw a stepper and a plain field builds them. A module
+ * both pages import goes into a chunk both load, with every part of it the site uses.
  */
 const modulesPerPage = async (
     pages: readonly (readonly string[])[]
@@ -163,11 +163,15 @@ describe('the React entry, bundled for a page', () => {
                 'StepperField',
                 'Toast',
                 'CheckboxField',
+                'TextareaField',
             ],
         ]);
         expect(screens?.modules).toEqual(expect.arrayContaining(['form.js', 'roving.js']));
         expect(screens?.code).toContain('dk-stepper');
         expect(screens?.code).toContain('onWords');
+        expect(screens?.code).toContain('dk-textarea');
+        expect(status?.code).toContain('attachStatus');
+        expect(PIECES.filter((piece) => status?.code.includes(piece))).toEqual([]);
         expect(
             (status?.modules ?? []).filter((module) =>
                 ['form.js', 'roving.js', 'stepper.js', 'toast.js', 'table.js'].includes(module)
@@ -180,12 +184,6 @@ describe('the React entry, bundled for a page', () => {
                 status?.code.includes(name)
             )
         ).toEqual([]);
-    }, 120_000);
-
-    it('sends a page that keeps only a status line none of the other pieces', async () => {
-        const sent = await sentFor(['StatusProvider', 'useStatus']);
-        expect(sent).toContain('attachStatus');
-        expect(PIECES.filter((piece) => sent.includes(piece))).toEqual([]);
     }, 120_000);
 
     it('keeps the toast and the stepper out of the first chunk of a page that loads them later', async () => {

@@ -15,8 +15,9 @@ import { frames, ORIGIN, servePage, tabKey } from './page.js';
  * page, and one that reads focus inside itself, as a stepper or a grid of cells does, is drawn in
  * the place. A column puts focus on a control in the place, the place's frame goes on to its next
  * page where it has one, and the piece acts. Each square states where focus should end, or what the
- * piece should do, a square that cannot be drawn says why, and a square that fails gives the wrong
- * answer its cause predicts.
+ * piece should do, a square that cannot be drawn is left out with its row saying why, and a square
+ * that fails gives the wrong answer its cause predicts. A square whose answer is a move polls for
+ * it, and every square reads its answer again some frames later, so a move that lands late fails.
  */
 
 /**
@@ -319,9 +320,6 @@ type Column = {
     readonly expected: (square: Square) => string;
 };
 
-/** The pages whose panel its button never opened. */
-const neverOpened = new WeakSet<Page>();
-
 const COLUMNS: readonly Column[] = [
     {
         name: "a dialog hands focus back to the control it was opened from, not the browser's",
@@ -365,25 +363,15 @@ const COLUMNS: readonly Column[] = [
         start: async (square) => {
             await call(square.page, 'panel', PANEL);
             await clickOn(square, 'opener');
-            // A press opens the panel in its own task, so it is given a moment before it is read.
-            const opened = await square.page
-                .waitForFunction(
-                    () => (window as unknown as { grid: { opened: () => boolean } }).grid.opened(),
-                    undefined,
-                    { timeout: 2000 }
-                )
-                .then(
-                    () => true,
-                    () => false
-                );
-            if (opened) await focusOn(square, 'link');
-            else neverOpened.add(square.page);
+            // A press opens the panel in its own task, so the panel is polled for.
+            await expect
+                .poll(() => call(square.page, 'opened'), 'the panel opens from its button')
+                .toBe(true);
+            await focusOn(square, 'link');
         },
         act: async ({ page }) => {
             await page.keyboard.press('Escape');
         },
-        // A panel its button never opened says so, since focus is still on the button.
-        read: async ({ page }) => (neverOpened.has(page) ? 'never opened' : where(page)),
         expected: ({ at }) => at('opener'),
     },
     {
@@ -656,30 +644,70 @@ const FAILING: Squares<Failing> = {
     },
 };
 
+/**
+ * Whether a column's square can run in a place, drawn there or reaching into it from the page,
+ * which a place with a reason in `UNDRAWN` cannot.
+ */
+const runs = (column: Column, row: Row): boolean =>
+    UNDRAWN[row] === undefined || (!column.inPlace && column.reaches !== true);
+
+/**
+ * How long a square's answer that is a move is polled for. A hand-back lands within a few frames,
+ * so one a timer holds for a second, which a keyboard user notices, fails, while the slow frames of
+ * a loaded runner still fit well inside it.
+ */
+const MOVE_WITHIN = 1000;
+
 for (const [row, words, path] of ROWS) {
     test.describe(`with focus ${words}`, () => {
-        for (const column of COLUMNS) {
+        test('can draw in the place once its frame has gone on, unless it gives the reason it cannot', async ({
+            page,
+        }) => {
+            await open(page, row);
+            await call(page, 'leave');
+            expect(await call(page, 'draws'), UNDRAWN[row] ?? 'no reason given').toBe(
+                UNDRAWN[row] === undefined
+            );
+        });
+
+        // The first square a worker runs counts the worker's first page in a fresh browser in its
+        // time, which in a WebKit shard on a Mac runner reads as several seconds where a square
+        // takes under one. The page's build in the beforeAll is counted in no square's time.
+        for (const column of COLUMNS.filter((each) => runs(each, row))) {
             test(column.name, async ({ page, browserName }) => {
-                test.skip(
-                    (column.inPlace || column.reaches === true) && UNDRAWN[row] !== undefined,
-                    UNDRAWN[row]
-                );
                 const square: Square = { page, row, browserName, at: (name) => `${path}${name}` };
                 const failing = FAILING[row]?.[column.key];
                 const gives = inEngine(failing?.gives, browserName);
                 if (failing && gives !== undefined)
                     test.info().annotations.push({ type: 'fails', description: failing.because });
+                const want =
+                    gives ??
+                    inEngine(ANSWERS[row]?.[column.key], browserName) ??
+                    column.expected(square);
+                const read = () => (column.read ? column.read(square) : where(page));
                 await open(page, row);
                 await column.start(square);
                 await call(page, 'leave');
+                const before = await read();
                 await column.act(square);
-                await frames(page, 3);
-                const read = column.read ? await column.read(square) : await where(page);
-                expect(read).toBe(
-                    gives ??
-                        inEngine(ANSWERS[row]?.[column.key], browserName) ??
-                        column.expected(square)
-                );
+                // A move is polled for, and either way the answer is read again after time enough
+                // for a move that lands late, so a second move away from it fails too.
+                if (before !== want)
+                    await expect
+                        .poll(read, {
+                            message: 'where focus lands',
+                            timeout: MOVE_WITHIN,
+                            intervals: [50, 100, 200],
+                        })
+                        .toBe(want);
+                await frames(page, 10);
+                expect(await read(), 'where focus stays').toBe(want);
+                // An answer that is that focus stays put holds for as long as a move is given, so a
+                // move a timer holds past the frames fails too.
+                if (before === want) {
+                    await page.waitForTimeout(MOVE_WITHIN);
+                    expect(await read(), 'where focus stays after a while').toBe(want);
+                }
             });
         }
     });
