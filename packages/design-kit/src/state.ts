@@ -257,8 +257,8 @@ const WALK_DEPTH = 8;
  * Walks the windows inside a frame of another origin, level by level, through frames of other
  * origins, as far as the limits above, and hands each document of the page's origin it meets to
  * the check given, going no further inside one. The page reaches those windows though it cannot
- * read the frame's own document. Gives the document the check accepts, null where no window is
- * left unvisited, or undefined where it stopped at a limit with windows left.
+ * read the frame's own document. Gives the document the check accepts, null where it visited every
+ * window without a match, or undefined where it stopped at a limit with windows left.
  */
 const walkOwn = (win: Window, accepts: (doc: Document) => boolean): Document | null | undefined => {
     let level = [win];
@@ -350,10 +350,10 @@ const hearOut = (inner: Document): boolean => {
  * the blur, a click in it may have come first unheard, and the press is cleared as it is heard.
  * Where the read ends on a frame that shows no document, focus sits in a frame nothing can hear
  * while the page has focus, and the press is cleared, unless the read stopped at a limit of the
- * walk inside it, where focus may sit in a frame of the page's origin past the limit. Where it ends on an element of the window
- * that lost focus that is no body, as a closed shadow root's host is, the press is cleared a task
- * later if the page still has focus, since a browser may still say it has focus during the blur
- * that leaves the window. Returns whether it is done.
+ * walk inside it, where focus may sit in a frame of the page's origin past the limit. Where it
+ * ends on an element of the window that lost focus that is no body, as a closed shadow root's host
+ * is, the press is cleared a task later if the page still has focus, since a browser may still say
+ * it has focus during the blur that leaves the window. Returns whether it is done.
  */
 const follow = (from: Window, count: number, late: boolean): boolean => {
     const at = deepActive();
@@ -396,8 +396,8 @@ const entered = (event: Event) => {
  * engine measured, so it is read then and heard at once. A frame taken from the page is passed
  * over, a page brought back from the back and forward cache shows the same document and is heard
  * already, and a next page of another origin, which shows no document, clears the press where focus
- * reads as that frame and the read did not stop at a limit of the walk inside it. A read that finds the old document still there leaves the next page to its
- * load.
+ * reads as that frame and the read did not stop at a limit of the walk inside it. A read that finds
+ * the old document still there leaves the next page to its load.
  */
 const next = (event: Event) => {
     const win = event.currentTarget as Window;

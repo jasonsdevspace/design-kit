@@ -2514,9 +2514,9 @@ of another origin until the window has focus again.
 
 Inside a frame of another origin, the reader and the kit's hearing of frames go through at most 64
 windows and at most 8 levels down, each level before the next, so an embed that nests many frames
-costs a read of focus or a frame's load no more than that. Focus in a frame of the page's origin
-past either limit reads as the outermost frame of another origin around it, the one focus entered
-from the page's side, and a press standing as focus moves there is left as it is.
+adds no more than that to a read of focus, to a frame's load or to focus coming into the frame. A
+frame of the page's origin past either limit is not heard, focus in one reads as the frame of
+another origin the limits count from, and a press standing as focus moves there is left standing.
 
 ### A part of the page that is loading
 
