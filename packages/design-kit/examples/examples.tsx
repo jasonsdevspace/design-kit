@@ -239,7 +239,10 @@ export const choiceField: ReactElement = (
     </>
 );
 
-/** One setting a visitor turns on or off, with a hint, and a box for consent a form refused. */
+/**
+ * One setting a visitor turns on or off, with a hint, and a box for consent a form refused, after
+ * a sentence that links the terms it asks the visitor to agree to.
+ */
 export const checkboxField: ReactElement = (
     <>
         <CheckboxField
@@ -248,12 +251,15 @@ export const checkboxField: ReactElement = (
             label="Hide sold-out items"
             hint="They show again once restocked"
         />
+        <p className="dk-field-intro">
+            <a href="/terms">Read the terms</a> before you agree to them.
+        </p>
         <CheckboxField
             id="terms"
             name="terms"
             label="I agree to the terms"
             required
-            error="Check the box to go on."
+            error="Select if you agree to the terms above."
         />
     </>
 );

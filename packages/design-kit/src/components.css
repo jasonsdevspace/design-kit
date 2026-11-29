@@ -758,6 +758,7 @@
             :is(
                 .dk-field,
                 .dk-fields,
+                .dk-field-intro,
                 form .dk-callout,
                 :is(.dk-field, .dk-fields) ~ .dk-callout,
                 .dk-callout:has(~ :is(.dk-field, .dk-fields))
@@ -1323,8 +1324,17 @@
     }
 
     /*
-     * In a form with no class attribute, a field, a row of fields, a row of actions or a callout
-     * not marked data-empty stands --dk-space-4 below what sits above it, once another of those
+     * A field's intro, a line written just before a field that leads into it, such as the line
+     * that links the terms a consent box asks a visitor to agree to, brings no margin of its own,
+     * so it takes the step of what holds it above it, and the field after it takes the short step.
+     */
+    :where(.dk-field-intro) {
+        margin-block: 0;
+    }
+
+    /*
+     * In a form with no class attribute, a field, a field's intro, a row of fields, a row of
+     * actions or a callout not marked data-empty stands --dk-space-4 below what sits above it, once another of those
      * has come before it, so a hidden input or a script between two of them leaves them a step
      * apart.
      * Only the kit's own blocks are spaced, so what a page writes around them, a bare label and
@@ -1337,12 +1347,12 @@
      */
     :where(
         form:not([class])
-            > :is(.dk-field, .dk-fields, .dk-actions, .dk-callout):not(
+            > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(
                 [hidden],
                 [data-empty],
                 .dk-visually-hidden
             )
-            ~ :is(.dk-field, .dk-fields, .dk-actions, .dk-callout):not(
+            ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(
                 [data-empty],
                 .dk-visually-hidden
             )
@@ -4070,6 +4080,18 @@
      */
     :where(:is(.dk-band-hero, .dk-sections, .dk-split) > *) {
         margin-block: 0;
+    }
+
+    /*
+     * The field a field's intro leads into stands the short step below it, as what follows a
+     * table's title does, so the intro reads as part of the field. Above it, the intro takes a
+     * plain form's step as a field does, and the flow's step in a page, a band, a stack, a panel,
+     * an app's body or a dialog. A paragraph with no class keeps the flow's step, since a dialog's
+     * or a form's opening words lead into all of it. This comes after the form's and the flow's
+     * steps so it wins over them.
+     */
+    :where(.dk-field-intro + .dk-field) {
+        margin-block-start: var(--dk-space-2);
     }
 
     :where(.dk-dialog-actions) {

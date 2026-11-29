@@ -17,8 +17,9 @@ import { withoutComments } from '../examples/palette.js';
 
 /** The rules that name a row of fields, each as its selector and declarations on one line. */
 const LISTED: readonly string[] = [
-    // The measure, which the row holds to as a field does, and a callout beside a field or a row.
-    ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field, .dk-fields, form .dk-callout, :is(.dk-field, .dk-fields) ~ .dk-callout, .dk-callout:has(~ :is(.dk-field, .dk-fields))):not(.dk-dialog *, dialog *, [popover] *)) { max-width: var(--dk-field-measure, var(--dk-measure)) }',
+    // The measure, which the row holds to as a field does, as do a field's intro and a callout
+    // beside a field or a row.
+    ':where(:is(.dk-page, .dk-band, .dk-stack) :is(.dk-field, .dk-fields, .dk-field-intro, form .dk-callout, :is(.dk-field, .dk-fields) ~ .dk-callout, .dk-callout:has(~ :is(.dk-field, .dk-fields))):not(.dk-dialog *, dialog *, [popover] *)) { max-width: var(--dk-field-measure, var(--dk-measure)) }',
     // The row itself.
     ':where(.dk-fields) { display: flex; flex-wrap: wrap; align-items: end; gap: var(--dk-space-4) }',
     // The row's wrapped lines as far apart as the blocks around it, where a container sets a step.
@@ -26,8 +27,8 @@ const LISTED: readonly string[] = [
     // What the row holds directly: every field from one length, and a line each for two kinds.
     ':where(.dk-fields > .dk-field) { flex: 1 1 var(--dk-fields-least, 10rem) }',
     ':where(.dk-fields > :is(.dk-stepper-inline, .dk-choice-field, .dk-field:not(fieldset, .dk-choice-field):has(> .dk-choice))) { flex-basis: 100% }',
-    // A plain form's step, which the row takes as one of the kit's blocks.
-    ':where(form:not([class]) > :is(.dk-field, .dk-fields, .dk-actions, .dk-callout):not([hidden], [data-empty], .dk-visually-hidden) ~ :is(.dk-field, .dk-fields, .dk-actions, .dk-callout):not([data-empty], .dk-visually-hidden)) { margin-block-start: var(--dk-space-4) }',
+    // A plain form's step, which the row takes as one of the kit's blocks, as a field's intro does.
+    ':where(form:not([class]) > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not([hidden], [data-empty], .dk-visually-hidden) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not([data-empty], .dk-visually-hidden)) { margin-block-start: var(--dk-space-4) }',
 ];
 
 /** The listed rules for what the row holds directly, which alone set how a field is sized. */

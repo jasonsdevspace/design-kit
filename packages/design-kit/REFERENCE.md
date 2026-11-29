@@ -1299,10 +1299,11 @@ one, which would name the setting twice, once in its legend and once on its box.
     </label>
     <p class="dk-field-hint" id="sold-out-hint">They show again once restocked</p>
 </div>
+<p class="dk-field-intro"><a href="/terms">Read the terms</a> before you agree to them.</p>
 <div class="dk-field">
     <p class="dk-field-error" id="terms-error">
         <span class="dk-visually-hidden">Error: </span>
-        Check the box to go on.
+        Select if you agree to the terms above.
     </p>
     <label class="dk-choice" for="terms" id="terms-label">
         <input
@@ -1329,12 +1330,20 @@ stands, so a page's own section of settings in a `fieldset` never takes its boxe
 each box's error goes above that box alone.
 
 A required box is for a visitor's consent, such as agreeing to terms, since a setting has a default
-rather than a choice the visitor must make. A box a visitor cannot change uses `disabled` on its
-control, never `aria-disabled`, which would leave it toggling. A checkbox has no read-only state, so
-`CheckboxField` with `readOnly` draws its state in words, "On" or "Off" unless given others, as a
-value a visitor reads, as a read-only select does, with a hidden field carrying the box's value
-while it is checked, so the form sends what the box would. A read-only box is never refused, since
-no one could change it, so it takes no `required` and says nothing of being required.
+rather than a choice the visitor must make. What a consent box asks the visitor to agree to is
+linked from running text just before its field, so the link is read and reached by the keyboard just
+before the box. A link in the label would take the tap meant for the box, and a link in the hint
+would be read as part of the box's description, with no sign that it is a link. The line is a
+`p.dk-field-intro`, which takes a plain form's step above it as a field does, or the flow's step in
+a page, a band, a stack, a panel, an app's body or a dialog, and stands the short step above its
+field, so it reads as leading into the box. A paragraph with no class keeps the flow's step. The
+box's error says where the terms are, such as "Select if you agree to the terms above.", since a
+refused submit moves focus to the box, past the line. A box a visitor cannot change uses `disabled`
+on its control, never `aria-disabled`, which would leave it toggling. A checkbox has no read-only
+state, so `CheckboxField` with `readOnly` draws its state in words, "On" or "Off" unless given
+others, as a value a visitor reads, as a read-only select does, with a hidden field carrying the
+box's value while it is checked, so the form sends what the box would. A read-only box is never
+refused, since no one could change it, so it takes no `required` and says nothing of being required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>
