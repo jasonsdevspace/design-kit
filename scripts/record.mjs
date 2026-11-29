@@ -16,23 +16,12 @@
  * changes outside the records, since the commit it names would not be the code it measured.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
 
-import { functionsOf, piecesOf } from './parts.mjs';
 import { isRunDirectly } from './repository.mjs';
-import {
-    fileRows,
-    filesOf,
-    isModule,
-    isSheet,
-    kb,
-    packedOf,
-    SHEET_ORDER,
-    table,
-} from './summary.mjs';
+import { fileRows, isModule, isSheet, kb, packedOf, table } from './summary.mjs';
 
 /**
  * What the record says of the sheets once they are measured without their comments, for a record
@@ -42,13 +31,12 @@ import {
  */
 const sheetsNote = (files) =>
     files.some((file) => file.stripped !== undefined)
-        ? ", and each sheet is also shown gzipped without its comments and blank lines, which is most of what a page's minifier takes out, and which the sheets' budget holds for the three together"
+        ? ", and each sheet is also shown gzipped without its comments and blank lines, which is most of what a page's minifier takes out"
         : '';
 
 /**
- * The sheets as a table: each path, raw, gzipped, and gzipped without its comments and blank lines,
- * which the sheets' budget holds for the three together. A record taken before the sheets were
- * measured that way has no such column.
+ * The sheets as a table: each path, raw, gzipped, and gzipped without its comments and blank lines.
+ * A record taken before the sheets were measured that way has no such column.
  *
  * @param {readonly import('./summary.mjs').PackedFile[]} sheets
  */
@@ -78,11 +66,9 @@ const sheetTable = (sheets) => {
  * @typedef {{ date: string, commit: string, kit: string, bytes: number }} PagesSince
  */
 /**
- * The package with what each part of it costs, for a record taken since the parts were measured,
- * and whether its functions were measured minified, as a site's production build sends them, for a
- * record taken since they were.
+ * The package, with what the record before it measured where there is one.
  *
- * @typedef {Packed & { since?: PackageSince, pieces?: { piece: string, rules: number, gzip: number }[], functions?: { name: string, alone: number, added: number }[], minified?: boolean }} Measured
+ * @typedef {Packed & { since?: PackageSince }} Measured
  */
 /**
  * A page of the site as the audit measured it on a first visit, its scores out of a hundred.
@@ -148,9 +134,9 @@ export const recordedTable = ({ date, commit: at, machine, node }) =>
     table(['Recorded', 'Commit', 'Machine', 'Node'], [[date, `\`${at}\``, machine, node]]);
 
 /**
- * The sheets a page loads, gzipped together without their comments, the figure the sheets' budget
- * holds. The record kept before that figure was, which the records' test writes again to hold it to
- * its page, gives each sheet gzipped on its own, summed, so it reads as it was written.
+ * The sheets a page loads, gzipped together without their comments. The record kept before that
+ * figure was, which the records' test writes again to hold it to its page, gives each sheet
+ * gzipped on its own, summed, so it reads as it was written.
  */
 const sheetsOf = (/** @type {Packed} */ packed) =>
     packed.sheets ?? packed.files.reduce((sum, file) => sum + (file.stripped ?? 0), 0);
@@ -159,7 +145,7 @@ const sheetsOf = (/** @type {Packed} */ packed) =>
 const sheetsTogether = (/** @type {Packed} */ packed) =>
     packed.sheets === undefined
         ? ''
-        : ` The sheets a page loads come to ${kb(packed.sheets)} gzipped together without their comments, the figure their budget holds.`;
+        : ` The sheets a page loads come to ${kb(packed.sheets)} gzipped together without their comments.`;
 
 /**
  * What changed since the package record before this one, for a record that knows it.
@@ -256,39 +242,6 @@ export const pagesBefore = (at) => {
     };
 };
 
-/** A count of bytes, for a part too small to read in kilobytes. */
-const bytes = (/** @type {number} */ count) => `${String(count)} B`;
-
-/**
- * What each part of the package costs a page, for a record taken since the parts were measured,
- * and nothing for one taken before: each piece of the sheets, then each function of the controls,
- * the costliest named first.
- *
- * @param {Measured} packed
- */
-const partsOf = (packed) => {
-    const { pieces, functions, minified } = packed;
-    if (!pieces || !functions) return '';
-    const measured = minified
-        ? "sends them minified, as a site's production build minifies them, and gzipped"
-        : 'takes them without comments and gzipped';
-    const named = (/** @type {readonly string[]} */ names) =>
-        `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-    return `
-What each piece costs the three sheets, as what they save sent together without their comments and gzipped once its rules are taken out, the costliest first. A rule belongs to the piece it draws. The costs add up to less than the whole, since a piece that repeats another saves little once taken out. The costliest are ${named(pieces.slice(0, 3).map(({ piece }) => piece))}.
-
-${table(
-    ['Piece', 'Rules', 'Costs'],
-    pieces.map(({ piece, rules, gzip }) => [piece, String(rules), bytes(gzip)])
-)}
-What each function of the controls costs a page, as its bundler ${measured}: alone, on a page that imports only that one, and added, to a page that imports every other. The costliest added are ${named(functions.slice(0, 2).map(({ name }) => `\`${name}\``))}.
-
-${table(
-    ['Function', 'Alone', 'Added'],
-    functions.map(({ name, alone, added }) => [`\`${name}\``, bytes(alone), bytes(added)])
-)}`;
-};
-
 /**
  * The package as npm ships it, as a record: the tarball, then the sheets a page loads, then the
  * modules a page's build imports, each raw and gzipped, then every other file it carries.
@@ -316,7 +269,7 @@ The modules a page's build imports:
 ${files(isModule)}
 Every other file the package carries, which a page never loads:
 
-${files((path) => !isSheet(path) && !isModule(path))}${partsOf(packed)}`;
+${files((path) => !isSheet(path) && !isModule(path))}`;
     return { markdown, json: `${JSON.stringify({ recorded: at, ...packed }, null, 4)}\n` };
 };
 
@@ -400,28 +353,9 @@ if (isRunDirectly(import.meta.url)) {
         const tarball = readdirSync(into).find((file) => file.endsWith('.tgz'));
         if (tarball === undefined) throw new Error('npm pack made no tarball');
         const packed = packedOf(join(into, tarball));
-        // The package's files laid out as a page installs them, so its parts are measured from
-        // what npm ships.
-        const unpacked = join(into, 'package');
-        for (const { path, bytes: content } of filesOf(readFileSync(join(into, tarball)))) {
-            mkdirSync(dirname(join(unpacked, path)), { recursive: true });
-            writeFileSync(join(unpacked, path), content);
-        }
-        const dist = join(unpacked, 'dist');
-        const sheets = SHEET_ORDER.map((name) => readFileSync(join(dist, name), 'utf8'));
-        /** @type {Record<string, unknown>} */
-        const controls = await import(pathToFileURL(join(dist, 'controls.js')).href);
-        const parts = {
-            pieces: piecesOf(sheets),
-            functions: await functionsOf(dist, Object.keys(controls).sort()),
-            minified: true,
-        };
         const at = recorded();
         const since = packageBefore(at);
-        writeRecord(
-            'package-size',
-            packageRecord({ ...packed, ...parts, ...(since ? { since } : {}) }, at)
-        );
+        writeRecord('package-size', packageRecord({ ...packed, ...(since ? { since } : {}) }, at));
     } finally {
         rmSync(into, { recursive: true, force: true });
     }

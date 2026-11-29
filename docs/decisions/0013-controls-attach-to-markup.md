@@ -13,10 +13,10 @@ a part, which throws at the first attach even under a signal already aborted, an
 controls shipped in parts a page's bundler can split. Its budgets were set again in 0.7.0, 0.8.0,
 0.8.2, 0.8.4, 0.8.6, 0.9.0, 0.9.3, 0.9.4, 0.9.5 and 0.9.6, as its tables give, and in 0.9.4 for the
 budgets of three entries of the controls, every budget of the controls measured, from the package as
-npm ships it, with one median, and a rule that lowers a budget, and in 0.9.6 for every budget of the
-controls measured minified, as a site's production build sends them, and by record 19 in 0.9.6,
-under which the module's listeners for presses sit on a frame's document only while a piece is
-attached in it, with its budgets set again lower
+npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for every budget of the
+controls measured minified, as a site's production build sends them, and in 0.9.6 for every budget
+held by size-limit and set with a fixed margin, and by record 19 in 0.9.6, under which the module's
+listeners for presses sit on a frame's document only while a piece is attached in it
 
 ## Context
 
@@ -227,7 +227,6 @@ own functions, with the medians the package record gave at each.
 | 0.9.5   | What follows a panel walked in the order the page draws it, with too little room left    | 25,728 bytes   | 653 bytes       | 26 KB      |
 | 0.9.5   | The release measured whole, with too little room left                                    | 26,537 bytes   | 664 bytes       | 26.75 KB   |
 | 0.9.6   | The controls measured minified, as a site's production build sends them                  | 18,088 bytes   | 474 bytes       | 18.25 KB   |
-| 0.9.6   | Frames heard only where a piece is attached, and no walk into frames of another origin   | 17,390 bytes   | 462 bytes       | 17.5 KB    |
 
 Every 0.9.4 and 0.9.5 row of these tables is measured at the commit on main that set its budget, the
 rows for the release measured whole at the commit that settled it, the controls from the package
@@ -290,9 +289,6 @@ fits the whole's budget of 21.75 KB, so it stays.
 | 0.9.6   | The module imported bare | Measured minified, as a site sends it           | 1,763 bytes  | 474 bytes       | 2.25 KB    |
 | 0.9.6   | `attachTable` alone      | Measured minified, as a site sends it           | 2,608 bytes  | 474 bytes       | 3.25 KB    |
 | 0.9.6   | `attachForm` alone       | Measured minified, as a site sends it           | 7,985 bytes  | 474 bytes       | 8.5 KB     |
-| 0.9.6   | The module imported bare | Frames heard only where a piece is attached     | 1,082 bytes  | 462 bytes       | 1.75 KB    |
-| 0.9.6   | `attachTable` alone      | Frames heard only where a piece is attached     | 2,063 bytes  | 462 bytes       | 2.5 KB     |
-| 0.9.6   | `attachForm` alone       | Frames heard only where a piece is attached     | 7,297 bytes  | 462 bytes       | 7.75 KB    |
 
 In 0.9.6 every budget of the controls came to be measured on the controls minified as a site's
 production build minifies them, where it had taken them with only their comments and blank lines
@@ -309,13 +305,6 @@ module imported bare to 1,763 where it was 2,647, `attachTable` alone to 2,608 w
 and `attachForm` alone to 7,985 where it was 11,780, and every budget was set again by the rule from
 those figures, lower, as the rows for 0.9.6 give, the whole's in this table and beside it in the
 table of every function. The rows before them were measured without comments and stay as measured.
-
-Later in 0.9.6 the controls came to hear a frame of the page's origin only while a piece is attached
-in it, as React Aria hears a window only once a component asks from it, and dropped the walk into
-frames of another origin, which no leading library makes. That took every function from 18,094 bytes
-to 17,390, the module imported bare from 1,803 to 1,082, `attachTable` alone from 2,651 to 2,063 and
-`attachForm` alone from 8,023 to 7,297, each leaving more than twice the median function of room, so
-every budget was set again by the rule, lower, as the rows for it give.
 
 In 0.9.5 the module imported bare grew from 1,433 bytes to 1,925, and `attachTable` alone with it,
 since the listeners it adds as it loads now hear submits inside open shadow roots and look for focus
@@ -338,12 +327,29 @@ code changed, but each module a page reaches adds its own imports, and a functio
 takes the imports of the module it alone reaches with it. Every budget keeps more room than that
 median, so none is set again.
 
-Each table stays the ledger, a row for each budget set and what set it. Since 0.9.4 the rule lowers
-a budget as well as raising one. Where a release, measured as the audit was, leaves more room under
-a budget, the budget less the size, than twice the median piece or function taken in the same
-measure, the budget may be set again by the rule, lower, from that size and that median, with a row
-that names what returned the bytes. This holds for the sheets, the controls' whole and each entry,
-and not for the theme script, whose budget is a kilobyte of its own.
+From 0.9.6 size-limit holds every budget but the theme script's, and the median rule is retired.
+Its library preset bundles what a page imports from the built package with Rolldown, minifies it
+with Oxc and gzips it, and CI fails past a limit. The tables above stay as the ledger of what the
+median rule set. The controls' limits were set once from that measure, the size and a tenth more
+rounded up to the next quarter of a kilobyte, but never above the budget each replaced: every
+function at 18,064 bytes under 18.25 KB, the module imported bare at 1,778 under 2 KB,
+`attachTable` alone at 2,602 under 3 KB and `attachForm` alone at 7,951 under 8.5 KB.
+
+The sheets' budget changed measure. The three sheets together, without their comments, held to
+13.25 KB, are replaced by a limit on each sheet as the package ships it, so a comment now counts.
+Each limit is the next quarter of a kilobyte above the sheet's size, with `components.css` one step
+higher so an edit has room: `tokens.css` at 7,069 bytes under 7 KB with 99 to spare, `base.css` at
+3,143 under 3.25 KB with 185 and `components.css` at 38,901 under 38.25 KB with 267.
+
+Later in 0.9.6 the controls came to hear a frame of the page's origin only while a piece is attached
+in it, and dropped the walk into frames of another origin, which took every function from 18,064
+bytes to 17,390, the module imported bare from 1,778 to 1,063, `attachTable` alone from 2,602 to
+2,026 and `attachForm` alone from 7,951 to 7,244. The three entries' limits were set again by the
+same measure, lower: the module imported bare to 1.25 KB, `attachTable` alone to 2.25 KB and
+`attachForm` alone to 8 KB. Every function's stays at 18.25 KB, since the size and a tenth more
+would pass it.
+
+A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems
 
@@ -396,13 +402,11 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   toast and a focus request beside the dialog. It finds the shared state and its listeners kept on a
   bare import, nothing sent for any other internal module imported bare, and the modules importing
   in one direction, from the parts to the modules they share, with no cycle.
-- `scripts/controls.test.ts` holds what a page's bundler sends for every function, minified as a
-  site's production build minifies it, to the controls' budget, the module imported bare,
-  `attachTable` alone and `attachForm` alone to theirs, and the theme script to its own. It finds
-  `attachTable` measured the same with its locals renamed, and nothing of the theme script in a
-  bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word written
-  in quotes as JSON writes it. `scripts/sheets.test.ts` holds the three sheets to theirs, and
-  `scripts/parts.test.ts` the measure the record takes of each part.
+- `.size-limit.json` at the repository's root holds every function, the module imported bare,
+  `attachTable` alone, `attachForm` alone and each sheet to their budgets, on the built package.
+  `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
+  in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
+  written in quotes as JSON writes it.
 - `e2e/attach.spec.tsx` serves the components' markup and the module from an origin of its own under
   a policy that allows scripts only from it or by the theme script's hash and styles only from it.
   It finds both controls hidden with no script, the switch's line for a visitor without script in

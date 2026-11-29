@@ -2,13 +2,13 @@
 
 Run `npm run bench:package` to reproduce it. The raw results are in [package-size.json](package-size.json).
 
-What a demo installs when it adds the kit, measured from the tarball `npm pack` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, and each sheet is also shown gzipped without its comments and blank lines, which is most of what a page's minifier takes out, and which the sheets' budget holds for the three together. Of the modules, the plugin in `vite.js` runs only in a build, the theme script from `theme.js` goes inline in the page's head, `react.js` reaches a visitor only on a page that renders React in the browser, and `controls.js` reaches one on a page that attaches a control.
+What a demo installs when it adds the kit, measured from the tarball `npm pack` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, and each sheet is also shown gzipped without its comments and blank lines, which is most of what a page's minifier takes out. Of the modules, the plugin in `vite.js` runs only in a build, the theme script from `theme.js` goes inline in the page's head, `react.js` reaches a visitor only on a page that renders React in the browser, and `controls.js` reaches one on a page that attaches a control.
 
 | Recorded   | Commit    | Machine                                  | Node     |
 | ---------- | --------- | ---------------------------------------- | -------- |
 | 2026-11-28 | `b0612f9` | INTEL(R) XEON(R) PLATINUM 8573C, 4 cores | v24.22.3 |
 
-`@jasonsdevspace/design-kit@0.9.5`, 182.4 KB packed. The sheets a page loads come to 12.9 KB gzipped together without their comments, the figure their budget holds. Since the record of version 0.9.4 on 2026-11-25 at `cb3b2c0`, it packs 182.4 KB where it packed 165.0 KB, and the sheets together came to 12.8 KB.
+`@jasonsdevspace/design-kit@0.9.5`, 182.4 KB packed. The sheets a page loads come to 12.9 KB gzipped together without their comments. Since the record of version 0.9.4 on 2026-11-25 at `cb3b2c0`, it packs 182.4 KB where it packed 165.0 KB, and the sheets together came to 12.8 KB.
 
 The sheets a page loads:
 
@@ -117,73 +117,3 @@ Every other file the package carries, which a page never loads:
 | LICENSE                   | 1.0 KB  | 0.6 KB  |
 | package.json              | 2.3 KB  | 0.8 KB  |
 | README.md                 | 14.9 KB | 5.0 KB  |
-
-What each piece costs the three sheets, as what they save sent together without their comments and gzipped once its rules are taken out, the costliest first. A rule belongs to the piece it draws. The costs add up to less than the whole, since a piece that repeats another saves little once taken out. The costliest are app frame, the page's own elements and tokens.
-
-| Piece                   | Rules | Costs  |
-| ----------------------- | ----- | ------ |
-| app frame               | 53    | 1252 B |
-| the page's own elements | 31    | 1048 B |
-| tokens                  | 6     | 982 B  |
-| button                  | 34    | 942 B  |
-| field                   | 31    | 708 B  |
-| button grid             | 19    | 696 B  |
-| strip                   | 20    | 581 B  |
-| rows                    | 33    | 532 B  |
-| explainer               | 23    | 480 B  |
-| table                   | 18    | 424 B  |
-| stepper                 | 14    | 360 B  |
-| theme switch            | 14    | 284 B  |
-| panel                   | 14    | 279 B  |
-| choice                  | 16    | 270 B  |
-| tab bar                 | 16    | 247 B  |
-| toast                   | 10    | 233 B  |
-| content page            | 6     | 198 B  |
-| pills                   | 12    | 191 B  |
-| band-hero               | 7     | 183 B  |
-| dialog                  | 9     | 183 B  |
-| progress                | 10    | 182 B  |
-| animations              | 6     | 179 B  |
-| tabs                    | 9     | 177 B  |
-| callout                 | 11    | 157 B  |
-| footer                  | 6     | 123 B  |
-| icon                    | 3     | 111 B  |
-| skip link               | 2     | 91 B   |
-| code block              | 5     | 90 B   |
-| site header             | 5     | 90 B   |
-| steps                   | 5     | 83 B   |
-| fields                  | 3     | 69 B   |
-| eyebrow                 | 2     | 63 B   |
-| numeral                 | 1     | 56 B   |
-| sections                | 1     | 52 B   |
-| copy button             | 3     | 51 B   |
-| stack                   | 4     | 49 B   |
-| band                    | 2     | 35 B   |
-| loading line            | 2     | 34 B   |
-| empty                   | 2     | 30 B   |
-| picture                 | 1     | 22 B   |
-| visually hidden         | 1     | 18 B   |
-| split                   | 2     | 13 B   |
-| note                    | 1     | 4 B    |
-| actions                 | 1     | 0 B    |
-
-What each function of the controls costs a page, as its bundler takes them without comments and gzipped: alone, on a page that imports only that one, and added, to a page that imports every other. The costliest added are `attachForm` and `attachPanel`.
-
-| Function            | Alone   | Added  |
-| ------------------- | ------- | ------ |
-| `attachForm`        | 11075 B | 5256 B |
-| `attachPanel`       | 7068 B  | 2881 B |
-| `attachStepper`     | 7765 B  | 2664 B |
-| `attachToast`       | 7115 B  | 2225 B |
-| `attachRoving`      | 5175 B  | 1729 B |
-| `attachDialog`      | 5155 B  | 1050 B |
-| `attachThemeSwitch` | 4792 B  | 683 B  |
-| `attachCopyButton`  | 3992 B  | 664 B  |
-| `attachProgress`    | 4452 B  | 635 B  |
-| `focusOnArrival`    | 5154 B  | 557 B  |
-| `attachBusy`        | 4040 B  | 518 B  |
-| `attachTable`       | 3175 B  | 447 B  |
-| `attachStatus`      | 3606 B  | 124 B  |
-| `activeOf`          | 1981 B  | 52 B   |
-| `moveFocus`         | 4394 B  | 6 B    |
-| `chooseTheme`       | 2554 B  | 4 B    |
