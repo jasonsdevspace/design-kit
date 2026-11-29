@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { laidOut } from './format.js';
+import { hold, laidOut, restore } from './format.js';
 
 describe('markup laid out', () => {
     it('keeps a link in a sentence beside the words around it', async () => {
@@ -28,6 +28,46 @@ describe('markup laid out', () => {
     it('still starts a link that stands alone on a line of its own', async () => {
         expect(await laidOut('<ul><li><a href="#home">Home</a></li></ul>', true)).toBe(
             '<ul>\n    <li><a href="#home">Home</a></li>\n</ul>'
+        );
+    });
+});
+
+describe('the links held while markup is laid out', () => {
+    const sentence = '<p>Read <a href="/terms">the terms</a> first.</p>';
+
+    it('puts each held link back where its place is', () => {
+        const { held, links } = hold(sentence);
+        expect(held).not.toContain('<a');
+        expect(restore(held, links)).toBe(sentence);
+    });
+
+    it('refuses a place whose number holds no link', () => {
+        const { held, links } = hold(sentence);
+        expect(() => restore(held.replace('0', '1'), links)).toThrow(
+            'the formatter changed the place held for link 1'
+        );
+    });
+
+    it('refuses a place restored twice', () => {
+        const { held, links } = hold(sentence);
+        expect(() => restore(`${held}${held}`, links)).toThrow(
+            'the formatter changed the place held for link 0'
+        );
+    });
+
+    it('refuses markup that never restores a held link', () => {
+        const { links } = hold(sentence);
+        expect(() => restore('<p>Read first.</p>', links)).toThrow(
+            'the formatter lost the place held for a link'
+        );
+    });
+
+    it('refuses markup with a mark left over', () => {
+        expect(() => restore('<p>Read  first.</p>', [])).toThrow(
+            'the formatter lost the place held for a link'
+        );
+        expect(() => restore('<p>Read  first.</p>', [])).toThrow(
+            'the formatter lost the place held for a link'
         );
     });
 });

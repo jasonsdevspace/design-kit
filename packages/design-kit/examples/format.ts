@@ -29,29 +29,26 @@ const PAD = '';
 const PLACE = new RegExp(String.raw`${HELD}(\d+)${HELD}${PAD}*`, 'g');
 
 /**
- * Markup laid out. Markup with no words beside a tag where a space would be read is `free`, so the
- * formatter starts each element on a line of its own, as a page written by hand starts it, and
- * keeps a link in a sentence beside its words. Other markup, such as a sentence of links, breaks a
- * line only where a space already is.
+ * Markup with each link in a sentence held as one word as wide as the link, and the links held,
+ * in the order their places number them. Exported for its tests alone.
  */
-export const laidOut = async (markup: string, free: boolean): Promise<string> => {
-    const config = (await resolveConfig(import.meta.filename)) ?? {};
-    if (markup.includes(KEPT)) throw new Error('the markup holds the character kept spaces use');
+export const hold = (markup: string): { held: string; links: readonly string[] } => {
     if (markup.includes(HELD) || markup.includes(PAD)) {
         throw new Error('the markup holds a character held links use');
     }
     const links: string[] = [];
-    const held = free
-        ? markup.replaceAll(IN_SENTENCE, (link) => {
-              const mark = `${HELD}${String(links.push(link) - 1)}${HELD}`;
-              return mark.padEnd(link.length, PAD);
-          })
-        : markup;
-    const formatted = await format(free ? held.replaceAll(/ (?=<)|(?<=>) /g, KEPT) : held, {
-        ...config,
-        parser: 'html',
-        htmlWhitespaceSensitivity: free ? 'ignore' : 'css',
+    const held = markup.replaceAll(IN_SENTENCE, (link) => {
+        const mark = `${HELD}${String(links.push(link) - 1)}${HELD}`;
+        return mark.padEnd(link.length, PAD);
     });
+    return { held, links };
+};
+
+/**
+ * Laid out markup with each held link put back in its place, refused when a place holds no link,
+ * a link is put back twice or never, or a mark is left over. Exported for its tests alone.
+ */
+export const restore = (formatted: string, links: readonly string[]): string => {
     const restored = new Set<number>();
     const laid = formatted.replaceAll(PLACE, (_, at: string) => {
         const index = Number(at);
@@ -65,5 +62,26 @@ export const laidOut = async (markup: string, free: boolean): Promise<string> =>
     if (restored.size !== links.length || laid.includes(HELD) || laid.includes(PAD)) {
         throw new Error('the formatter lost the place held for a link');
     }
-    return laid.replaceAll(KEPT, ' ').trimEnd();
+    return laid;
+};
+
+/**
+ * Markup laid out. Markup with no words beside a tag where a space would be read is `free`, so the
+ * formatter starts each element on a line of its own, as a page written by hand starts it, and
+ * keeps a link in a sentence beside its words. Other markup, such as a sentence of links, breaks a
+ * line only where a space already is.
+ */
+export const laidOut = async (markup: string, free: boolean): Promise<string> => {
+    const config = (await resolveConfig(import.meta.filename)) ?? {};
+    if (markup.includes(KEPT)) throw new Error('the markup holds the character kept spaces use');
+    if (markup.includes(HELD) || markup.includes(PAD)) {
+        throw new Error('the markup holds a character held links use');
+    }
+    const { held, links } = free ? hold(markup) : { held: markup, links: [] };
+    const formatted = await format(free ? held.replaceAll(/ (?=<)|(?<=>) /g, KEPT) : held, {
+        ...config,
+        parser: 'html',
+        htmlWhitespaceSensitivity: free ? 'ignore' : 'css',
+    });
+    return restore(formatted, links).replaceAll(KEPT, ' ').trimEnd();
 };
