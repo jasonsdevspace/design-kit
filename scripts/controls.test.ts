@@ -64,12 +64,17 @@ const BUDGET = 26.75 * 1024;
  * page's own origin did, and for all three again once hearing a frame as focus enters it and its
  * next page as it begins did, and for `attachForm` alone again in 0.9.5 once the presses heard
  * inside a closed shadow root, each with the control it was made on, did, and for all three again
- * once the release measured whole did.
+ * once the release measured whole did, and for `attachTable` alone again in 0.9.6, where earlier
+ * work had left 3 bytes of room, once clearing a press as a focused frame inside an embed moves on
+ * to another origin went past them, at 3,884 bytes with a median function of 638, and for
+ * `attachForm` alone again in 0.9.6, where that fix had left 5 bytes of room, once reading a frame
+ * around a listed document only where its document can be read, for WebKit, went past them, at
+ * 11,780 bytes with a median function of 638.
  */
 const ENTRY_BUDGETS = [
     ['the module imported bare', [], 2.75 * 1024],
-    ['attachTable alone', ['attachTable'], 3.75 * 1024],
-    ['attachForm alone', ['attachForm'], 11.5 * 1024],
+    ['attachTable alone', ['attachTable'], 4.5 * 1024],
+    ['attachForm alone', ['attachForm'], 12.25 * 1024],
 ] as const;
 
 /* The theme script with room to grow, since a page sends it whole on every visit. */

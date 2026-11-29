@@ -1755,6 +1755,95 @@ test('leaves focus in a frame whose form went on to a page of another origin wit
     expect(errors).toEqual([]);
 });
 
+test('still leaves focus, as before, in a frame the page holds whose form went on to a page of another origin with focus inside, as the view the submit brought arrives with no input since', async ({
+    page,
+}) => {
+    await openWithFrames(page, '<iframe title="Card" src="/card.html"></iframe>');
+    const frame = page.frameLocator('iframe[title="Card"]');
+    await frame.locator('#card').click();
+    // The order matters: running the clock now lets the kit follow focus into the frame a task
+    // after the page's blur, as Firefox has it do, before the frame goes on, as it does in real
+    // time, where a still clock would hold that read back until after.
+    await page.clock.runFor(10);
+    await page.keyboard.type('4');
+    await frame.locator('#send').click();
+    await expect(frame.locator('#code')).toBeAttached();
+    // Nothing moves focus as the frame goes on, so only the read after its page went clears.
+    await page.clock.runFor(10);
+    await arrive(page);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(page.locator('iframe[title="Card"]')).toBeFocused();
+});
+
+/**
+ * Holds a frame of another origin on a page with frames, showing a page with a field of its own and
+ * a frame of the page's origin whose form brings the view as it is sent to a page of another
+ * origin, and returns the inner frame. The routes are added after the page's own, so they win.
+ */
+const openWithHolder = async (page: Page) => {
+    await openWithFrames(page);
+    await page.route('https://other.test/holder', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: `<!doctype html><title>Holder</title><input id="near" aria-label="Near"><iframe title="Inner" src="${ORIGIN}/inner"></iframe>`,
+        })
+    );
+    await page.route(`${ORIGIN}/inner`, (route) =>
+        route.fulfill({ contentType: 'text/html', body: SENDS })
+    );
+    await page.evaluate(() => {
+        const frame = document.createElement('iframe');
+        frame.title = 'Holder';
+        frame.src = 'https://other.test/holder';
+        document.body.append(frame);
+    });
+    const inner = page.frameLocator('iframe[title="Holder"]').frameLocator('iframe[title="Inner"]');
+    await expect(inner.locator('#card')).toBeAttached();
+    return inner;
+};
+
+test("leaves focus in a frame of the page's origin inside one of another origin whose form went on to a page of another origin with focus inside, as the view the submit brought arrives", async ({
+    page,
+}) => {
+    const errors = errorsOf(page);
+    const inner = await openWithHolder(page);
+    await inner.locator('#card').click();
+    // The order matters: running the clock now lets the kit follow focus into the frame a task
+    // after the page's blur, as Firefox has it do, before the frame goes on, as it does in real
+    // time, where a still clock would hold that read back until after.
+    await page.clock.runFor(10);
+    await page.keyboard.type('4');
+    await inner.locator('#send').click();
+    await expect(inner.locator('#code')).toBeAttached();
+    await arrive(page);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(page.locator('iframe[title="Holder"]')).toBeFocused();
+    expect(errors).toEqual([]);
+});
+
+test("focuses a view's heading as it arrives, where a frame of the page's origin inside one of another origin went on to a page of another origin while focus was beside it", async ({
+    page,
+}) => {
+    const errors = errorsOf(page);
+    const inner = await openWithHolder(page);
+    await page.frameLocator('iframe[title="Holder"]').locator('#near').focus();
+    // The order matters: running the clock now lets the kit follow focus into the frame of another
+    // origin a task after the page's blur, as Firefox has it do, before the press, as it does in
+    // real time, where a still clock would hold that read back until after.
+    await page.clock.runFor(10);
+    // A press the page's script makes, which moves no focus.
+    await page.evaluate(() => {
+        document.querySelector<HTMLButtonElement>('#bring')?.click();
+        const holder = document.querySelector<HTMLIFrameElement>('iframe[title="Holder"]');
+        const frame = holder?.contentWindow?.[0];
+        if (frame) frame.location.href = 'https://other.test/check';
+    });
+    await expect(inner.locator('#code')).toBeAttached();
+    await arrive(page);
+    await expect(page.locator('#scores')).toBeFocused();
+    expect(errors).toEqual([]);
+});
+
 test('raises no error for a frame taken from the page while its next page is read', async ({
     page,
 }) => {

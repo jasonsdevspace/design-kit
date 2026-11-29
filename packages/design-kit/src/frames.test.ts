@@ -529,6 +529,26 @@ describe('a frame inside a frame of another origin', () => {
     });
 });
 
+describe('following focus into a frame inside a frame of another origin', () => {
+    it('reads no frame around it where the document around it is of another origin', async () => {
+        const inner = own();
+        const embed = foreign([inner]);
+        // WebKit throws on reading the frame of a window whose parent is of another origin.
+        let reads = 0;
+        Object.defineProperty(inner, 'frameElement', {
+            get: () => {
+                reads += 1;
+                throw new DOMException('Blocked a frame of another origin', 'SecurityError');
+            },
+        });
+        const { win, doc, listeners } = await load([embed]);
+        doc.activeElement = { contentWindow: embed, ownerDocument: doc };
+        listeners.get('blur')?.({ currentTarget: win });
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(reads).toBe(0);
+    });
+});
+
 describe('a press as focus enters a frame of another origin', () => {
     /** Makes a press, then moves focus onto a frame the page holds, showing the window given. */
     const enter = async (inside: Window) => {
@@ -649,5 +669,126 @@ describe('the frame found across a frame of another origin', () => {
         frame.contentWindow = {};
         expect(read()).toBe(control);
         expect(searches.count).toBe(3);
+    });
+});
+
+describe('a press as a frame of the page origin moves on to another origin', () => {
+    type Page = Awaited<ReturnType<typeof load>>;
+
+    /**
+     * Makes a press, with focus in the frame given or not, which the page holds through the window
+     * given, then moves the frame on to a page of another origin, and returns the press. A test
+     * changes the page before the frame's page goes, or once it has gone, before the read.
+     */
+    const moveOn = async (
+        held: Window,
+        frame: Window,
+        {
+            focused = true,
+            before = (_: Page) => undefined,
+            after = (_: Page) => undefined,
+        }: { focused?: boolean; before?: (page: Page) => void; after?: (page: Page) => void } = {}
+    ) => {
+        const page = await load([held]);
+        page.state.press.at = 1;
+        page.doc.activeElement = { contentWindow: held, ownerDocument: page.doc };
+        docOf(frame).focus = focused;
+        before(page);
+        (frame as unknown as { listeners: Map<string, (event: object) => void> }).listeners.get(
+            'pagehide'
+        )?.({ currentTarget: frame });
+        // The page it goes from no longer has focus, and the next one shows the page nothing.
+        docOf(frame).focus = false;
+        Object.defineProperty(frame, 'document', {
+            get: () => {
+                throw new DOMException('Blocked a frame of another origin', 'SecurityError');
+            },
+        });
+        after(page);
+        await new Promise((resolve) => setTimeout(resolve));
+        return page.state.press.at;
+    };
+
+    it('is cleared where the page holds the frame', async () => {
+        const frame = own();
+        expect(await moveOn(frame, frame)).toBeNull();
+    });
+
+    it('is cleared where the frame sits inside a frame of another origin', async () => {
+        const frame = own();
+        expect(await moveOn(foreign([frame]), frame)).toBeNull();
+    });
+
+    it('is cleared where a frame of another origin sits between it and a listed frame', async () => {
+        const frame = own();
+        expect(await moveOn(foreign([own([foreign([frame])])]), frame)).toBeNull();
+    });
+
+    it('is cleared where the frame sits in a listed document that has focus', async () => {
+        const frame = own();
+        expect(await moveOn(foreign([own([frame])]), frame)).toBeNull();
+    });
+
+    it('stands where focus is elsewhere in that frame of another origin', async () => {
+        const frame = own([], false);
+        const other = own();
+        expect(await moveOn(foreign([frame, other]), frame, { focused: false })).toBe(1);
+    });
+
+    it('is cleared where the document the frame left still says it has focus, as in Firefox', async () => {
+        const frame = own();
+        const left = docOf(frame);
+        const stillFocused = () => {
+            left.focus = true;
+        };
+        expect(await moveOn(foreign([frame]), frame, { after: stillFocused })).toBeNull();
+    });
+
+    it('is cleared where focus reads as a frame the page holds once it went, though it had none', async () => {
+        const frame = own([], false);
+        expect(await moveOn(frame, frame, { focused: false })).toBeNull();
+    });
+
+    it('stands where the frame had no focus as its page went', async () => {
+        const frame = own([], false);
+        expect(await moveOn(foreign([frame]), frame, { focused: false })).toBe(1);
+    });
+
+    it('stands where focus is in a frame of another origin the embed holds', async () => {
+        const frame = own([], false);
+        expect(await moveOn(foreign([frame, foreign([])]), frame, { focused: false })).toBe(1);
+    });
+
+    it('stands where focus has left the frame once its page has gone', async () => {
+        const frame = own();
+        const toPage = ({ doc }: Page) => {
+            doc.activeElement = { ownerDocument: doc };
+        };
+        expect(await moveOn(frame, frame, { after: toPage })).toBe(1);
+    });
+
+    it('stands where focus reads as a frame of another origin outside the frame and those around it', async () => {
+        const frame = own();
+        const elsewhere = foreign([]);
+        const toElsewhere = ({ doc }: Page) => {
+            doc.activeElement = { contentWindow: elsewhere, ownerDocument: doc };
+        };
+        expect(await moveOn(frame, frame, { after: toElsewhere })).toBe(1);
+    });
+
+    it('stands while the page itself has no focus', async () => {
+        const frame = own();
+        const away = ({ doc }: Page) => {
+            doc.hasFocus = () => false;
+        };
+        expect(await moveOn(frame, frame, { before: away })).toBe(1);
+    });
+
+    it('stands where the frame has left the page', async () => {
+        const frame = own();
+        const close = () => {
+            Object.assign(frame, { closed: true });
+        };
+        expect(await moveOn(frame, frame, { after: close })).toBe(1);
     });
 });

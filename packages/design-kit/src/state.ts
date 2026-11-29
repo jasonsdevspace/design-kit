@@ -157,8 +157,13 @@ export const heardHosts = new WeakSet<Element>();
 /** Hears a submit inside an open shadow root, once for each root. */
 export const hearOpenRoot = (node: EventTarget | null | undefined): void => {
     const root = node as Partial<ShadowRoot> | null | undefined;
-    if ((root as Partial<Node> | null | undefined)?.nodeType !== 11) return;
-    if (!root?.host || root.mode !== 'open' || heardHosts.has(root.host)) return;
+    if (
+        (root as Partial<Node> | null | undefined)?.nodeType !== 11 ||
+        !root?.host ||
+        root.mode !== 'open' ||
+        heardHosts.has(root.host)
+    )
+        return;
     heardHosts.add(root.host);
     (root as ShadowRoot).addEventListener('submit', heardInRoot, true);
 };
@@ -234,16 +239,18 @@ const beneath = (
     active: Element | null,
     closed?: ReadonlyMap<Element, ShadowRoot>
 ): Element | null | undefined => {
-    const root = active?.shadowRoot ?? (active ? closed?.get(active) : undefined);
+    // The closed roots are kept by their hosts, never null, so no root is found for no element.
+    const root = active?.shadowRoot ?? closed?.get(active as Element);
     if (root?.activeElement) return root.activeElement;
     const win = (active as Partial<HTMLIFrameElement> | null)?.contentWindow;
-    if (!active || !win) return undefined;
+    // Only a set element gives a window, so past this the element is set.
+    if (!win) return undefined;
     const doc = docIn(win);
-    if (doc) return reads(active, doc) ? doc.activeElement : undefined;
+    if (doc) return reads(active as Element, doc) ? doc.activeElement : undefined;
     // The frame of another origin is kept by its window, so a view lifting an element out of it
     // finds the frame without a search, inside a closed shadow root too.
-    crossed.set(win, active);
-    return (focusedIn(win) ?? walkAgain(win, active))?.activeElement;
+    crossed.set(win, active as Element);
+    return (focusedIn(win) ?? walkAgain(win, active as Element))?.activeElement;
 };
 
 /**
@@ -280,9 +287,11 @@ export const crossed = new WeakMap<Window, Element>();
  * as after a frame made since the last walk takes it, it walks the embed again, up to 65 windows in
  * all, and asks the new list, up to 128 questions in all, bounded where reading once walked an
  * embed's whole tree. A load or a next page inside an embed walks the whole embed again too, at the
- * same cost, so no event takes a walk past the limits. A frame past either limit is neither read
- * nor heard. Focus there reads as the frame above it, and a press standing as focus moves there is
- * cleared, since an input there goes unheard.
+ * same cost, so no event takes a walk past the limits. A next page of another origin there walks it
+ * before its read of focus, and where that read finds no listed document with focus it walks the
+ * embed once more, so that one event visits up to 129 windows and asks up to 128 questions. A frame
+ * past either limit is neither read nor heard. Focus there reads as the frame above it, and a press
+ * standing as focus moves there is cleared, since an input there goes unheard.
  */
 const WALK_WINDOWS = 64;
 const WALK_DEPTH = 8;
@@ -434,7 +443,10 @@ const hearOut = (inner: Document): boolean => {
         // listeners since, as `open()` takes them.
         if (isListed(doc)) hear(doc);
         else sweep(doc.defaultView);
-        const frame: Element | null | undefined = doc.defaultView?.frameElement;
+        // Read only where the document around it can be, since WebKit throws on reading the frame
+        // of a window whose parent is of another origin, where the HTML standard gives null.
+        const frame: Element | null | undefined =
+            docIn(doc.defaultView?.parent) && doc.defaultView?.frameElement;
         missed ||= frame?.getRootNode() !== frame?.ownerDocument;
         doc = frame?.ownerDocument;
     }
@@ -498,23 +510,36 @@ const entered = (event: Event) => {
  * the page the next document before its load, and the frame's window shows it a task later in every
  * engine measured, so it is read then and heard at once. A frame taken from the page is passed
  * over, a page brought back from the back and forward cache shows the same document and is heard
- * already, and a next page of another origin, which shows no document, clears the press where focus
- * reads as that frame. A read that finds the old document still there leaves the next page to its
- * load.
+ * already, and a next page of another origin, which shows no document, clears the press where
+ * focus, with the page's, still reads as that frame, or as a frame around it where the page it
+ * replaced held focus as it went, since a read inside an embed stops at the deepest frame it can
+ * still enter. Such a next page inside an embed walks the embed again first, as a next page of the
+ * page's origin does, so the document it left, which Firefox still says has focus, is no longer
+ * read. A read that finds the old document still there leaves the next page to its load.
  */
 const next = (event: Event) => {
     const win = event.currentTarget as Window;
     const old = docIn(win);
+    const held = old?.hasFocus();
     setTimeout(() => {
-        if (win.closed) return;
         const doc = docIn(win);
-        if (doc) {
-            if (doc !== old) sweep(win, old);
-        } else if (
-            (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow === win &&
-            document.hasFocus()
-        )
-            clear();
+        if (win.closed || doc === old) return;
+        // Walked again either way, so a document a frame inside an embed left is no longer read,
+        // which Firefox still says has focus.
+        sweep(win, old);
+        if (!doc && document.hasFocus()) {
+            const at = (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow;
+            // The frame itself clears as it always did, and a frame around it only where the frame
+            // held focus as its page went, so the climb goes on past it only then. The null check
+            // is defensive, since the closed check above runs first in the same task, and a parent
+            // reads null only once the frame's context is gone.
+            for (
+                let up: Window | null = win;
+                up && up !== window && up.parent !== up;
+                up = held ? (up as { parent: Window | null }).parent : null
+            )
+                if (up === at) clear();
+        }
     });
 };
 

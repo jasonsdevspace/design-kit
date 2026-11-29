@@ -135,8 +135,9 @@ const frameAcross = (element: Element): Element | null => {
     let win: Window | null = element.ownerDocument.defaultView;
     while (win && win.parent !== win && !docIn(win.parent)) win = win.parent;
     const parent = win && win.parent !== win ? docIn(win.parent) : null;
-    if (!win || !parent) return null;
-    const kept = crossed.get(win);
+    // A parent document is found only through a window, so past this the window is set.
+    if (!parent) return null;
+    const kept = crossed.get(win as Window);
     if (kept?.isConnected && (kept as Partial<HTMLIFrameElement>).contentWindow === win)
         return kept;
     const search = (root: Document | ShadowRoot): Element | null => {
@@ -150,7 +151,7 @@ const frameAcross = (element: Element): Element | null => {
     };
     const found = search(parent);
     // Kept, so the next read finds the frame without the search.
-    if (found) crossed.set(win, found);
+    if (found) crossed.set(win as Window, found);
     return found;
 };
 
