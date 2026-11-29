@@ -290,6 +290,22 @@ describe('the Node version check, run as a command', () => {
         expect(result.status).toBe(1);
     });
 
+    it('reads an action the workflows share, which sets up Node for them', () => {
+        const result = runIn({
+            ...clean,
+            '.github/actions/setup/action.yml': "      with: { node-version: '20' }\n",
+        });
+        expect(result.stderr).toBe(
+            [
+                'Node version check failed.',
+                '',
+                '.github/actions/setup/action.yml:1: names its own Node version, ' +
+                    'read node-version-file: .nvmrc instead',
+                '',
+            ].join('\n')
+        );
+    });
+
     it('reads a workflow ending in .yaml and a Dockerfile by its other names', () => {
         const result = runIn({
             ...clean,

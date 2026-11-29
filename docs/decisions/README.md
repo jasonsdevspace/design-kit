@@ -81,13 +81,11 @@ costs, and the test behind it.
     panel kept the kit's while an attached button names it, `moveFocus` falling back by the same
     walk, focus kept as it is and compared through one view for a dialog, a panel, a stepper, a form
     and a group of cells inside a frame the page drives and for a focus request asked from one, the
-    presses and keys a focus request hears in each frame of the page's own origin, found through the
-    window tree, as focus enters it and as its next page begins, a press cleared as focus enters a
-    frame nothing can hear, a request's id looked for in each root outward from where focus was, the
-    presses and keys heard inside a closed shadow root the kit has read focus in, an embed heard by
-    one walk of at most 64 windows and 8 levels down that lists the frames a read may go into, and
-    why the path of the last click, a flag for interaction outside and a budget carried by each
-    frame inside an embed were turned down.
+    presses and keys a focus request hears in a frame of the page's own origin while a piece is
+    attached in it, a press cleared as focus enters a frame that holds no piece, a request's id
+    looked for in each root outward from where focus was, the presses and keys heard inside a closed
+    shadow root the kit has read focus in, and why the path of the last click, a flag for
+    interaction outside and hearing every frame from the page's load were turned down.
 20. [The kit's React hooks wrap its attach
     functions](0020-react-hooks-wrap-the-attach-functions.md):
     a hook for each attach a React page needs, a form, a busy button, progress and a group of cells,

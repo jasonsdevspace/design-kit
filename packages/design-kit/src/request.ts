@@ -14,6 +14,7 @@ import { docIn, handed, inputs, press, restoring, sightChanges } from './state.j
 import { teardown } from './teardown.js';
 
 export { hearClosed } from './focus.js';
+export { hearIn } from './state.js';
 
 /*
  * A page's requests to move focus once a change is drawn, `moveFocus` and `focusOnArrival`, which
@@ -183,8 +184,20 @@ export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): 
 /** How long a press may wait for the view it brings, in milliseconds, as one a slow load brings. */
 const PRESS_LIVES = 5000;
 
-/** Whether the visitor's last press still waits for the view it brings. */
-const pressFresh = (): boolean => press.at !== null && performance.now() - press.at <= PRESS_LIVES;
+/**
+ * Whether the visitor's last press still waits for the view it brings, made in a document whose
+ * window shows no other, so a press in a frame that has since gone on to another page brings no
+ * focus, as the visitor is on that page now, while one in a frame the press took from the page
+ * still does.
+ */
+const pressFresh = (): boolean => {
+    const view = press.on?.ownerDocument.defaultView;
+    return (
+        press.at !== null &&
+        performance.now() - press.at <= PRESS_LIVES &&
+        (!view || docIn(view) === press.on?.ownerDocument)
+    );
+};
 
 /**
  * The control the visitor's waiting press was made on, inside a closed shadow root the kit hears

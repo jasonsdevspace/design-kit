@@ -397,6 +397,13 @@ if (frameRoot && frameHolder) {
         view.render(<View kind="only" other={null} />);
     });
 }
+// A heading drawn in that frame outside its root where the page asks for it, so a piece holds the
+// frame without the kit reading focus through the root.
+const Held = () => <h3 ref={useArrivalFocus<HTMLHeadingElement>('held')}>Held</h3>;
+const frameHeld = document
+    .querySelector<HTMLIFrameElement>('#frame-early')
+    ?.contentDocument?.getElementById('frame-held');
+if (frameHeld) createRoot(frameHeld).render(<Held />);
 // A root the page wrote, whose field had focus before the kit loaded, and whose form brings the view.
 const early = document.querySelector('#early')?.shadowRoot ?? null;
 const earlyHolder = early?.getElementById('early-holder');

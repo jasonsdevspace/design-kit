@@ -294,7 +294,7 @@ under `packages/design-kit/`.
 | Every page of the site has no axe findings in either theme, on a phone and a wide screen                          | `packages/site/e2e/site.spec.ts`      |
 | No page of the site scrolls sideways at any width or at twice the text size, or cuts off text under wider spacing | `packages/site/e2e/site.spec.ts`      |
 | The site draws under `style-src 'self'`, its scripts the theme script by its hash and its own path                | `packages/site/e2e/site.spec.ts`      |
-| The site draws the published kit at one exact version, and nothing from the kit's sources                         | `packages/site/src/published.test.ts` |
+| The site pins one exact release of the kit, and the kit modules it imports take only types from its sources       | `packages/site/src/published.test.ts` |
 | The deployed policy allows scripts from the site's own path and the theme script's hash, never the whole origin   | `packages/site/src/policy.test.ts`    |
 | A copy of a state in the other theme draws in that theme                                                          | `packages/site/e2e/site.spec.ts`      |
 | Tab reaches every stop on each page of the site in either theme and never stops inside a copy in the other theme  | `packages/site/e2e/keyboard.spec.ts`  |
@@ -521,7 +521,8 @@ The Lighthouse audit runs in a job of its own. A push to main runs the same chec
 workflow of its own, and once every job passes, a job with read access alone builds the site, and a
 job that runs only GitHub's Pages actions deploys it, so a release that runs CI grants its checks
 read access alone. Each job runs on a named image, Ubuntu but for the WebKit jobs, within a time
-limit, which a test holds, and each check writes what it found to its run's page on GitHub, from
+limit, which a test holds. Playwright's own reporter marks each failed browser test on the run's
+page on GitHub, and the package's size and the Lighthouse scores go to its summary from
 `scripts/summary.mjs`.
 
 </details>

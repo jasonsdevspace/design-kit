@@ -138,8 +138,17 @@ const nodeImage = (image) => {
 };
 
 /**
- * Lines of a workflow, a Dockerfile or the root README that name another Node.
- * A whole-line comment is skipped in a workflow or a Dockerfile, so a note
+ * Whether a file is a workflow, or an action the workflows share.
+ *
+ * @param {string} path
+ */
+const isWorkflow = (path) =>
+    /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path) ||
+    /^\.github\/actions\/.+\/action\.ya?ml$/.test(path);
+
+/**
+ * Lines of a workflow or an action, a Dockerfile or the root README that name another Node.
+ * A whole-line comment is skipped in a workflow, an action or a Dockerfile, so a note
  * about a version is not taken for a use of one.
  *
  * @param {string} path
@@ -151,7 +160,7 @@ const checkText = (path, text, major) =>
     text.split('\n').flatMap((line, index) => {
         const at = `${path}:${index + 1}`;
         const code = line.replace(/^\s*#.*$/, '');
-        if (path.startsWith('.github/workflows/')) {
+        if (isWorkflow(path)) {
             return /(^|[\s{,])node-version:/.test(code)
                 ? [`${at}: names its own Node version, read node-version-file: .nvmrc instead`]
                 : [];
@@ -199,7 +208,7 @@ const watched = (path) =>
     isDockerfile(path) ||
     path === '.nvmrc' ||
     path === 'README.md' ||
-    /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path);
+    isWorkflow(path);
 
 const main = () => {
     const files = repositoryFiles(import.meta.url, watched);

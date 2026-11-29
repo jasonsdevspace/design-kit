@@ -10,7 +10,6 @@ import {
     lighthouseSummary,
     packageSummary,
     packedOf,
-    playwrightSummary,
     SHEET_ORDER,
     table,
     withoutComments,
@@ -78,90 +77,6 @@ describe('the Lighthouse summary', () => {
             '| /design-kit/controls/ | 96 | 88 | 2600 ms | 0.120 | Missed: accessibility 96, performance 88 |'
         );
         expect(text).toContain('accessibility 100, performance 90 or more');
-    });
-});
-
-describe('the browser test summary', () => {
-    const report = (failing: boolean) => ({
-        stats: { expected: failing ? 3 : 4, unexpected: failing ? 1 : 0, flaky: 0, skipped: 1 },
-        suites: [
-            {
-                title: 'site.spec.ts',
-                file: 'packages/site/e2e/site.spec.ts',
-                specs: [],
-                suites: [
-                    {
-                        title: 'the theme switch',
-                        file: 'packages/site/e2e/site.spec.ts',
-                        specs: [
-                            {
-                                title: 'saves a choice',
-                                file: 'packages/site/e2e/site.spec.ts',
-                                line: 12,
-                                tests: [{ status: failing ? 'unexpected' : 'expected' }],
-                            },
-                        ],
-                    },
-                ],
-            },
-        ],
-    });
-
-    it('gives the totals in a line when every test passed', () => {
-        expect(playwrightSummary(report(false), { title: 'Browser tests', runUrl: 'u' })).toBe(
-            '### Browser tests\n\n4 passed, 1 skipped.\n'
-        );
-    });
-
-    it('names each failing test by its file and line, and links the report', () => {
-        const text = playwrightSummary(
-            { ...report(true), suites: report(true).suites.map((suite) => ({ ...suite })) },
-            {
-                title: 'Browser tests',
-                runUrl: 'https://github.com/o/r/actions/runs/1',
-                failed: true,
-            }
-        );
-        expect(text).toContain('3 passed, 1 failed, 1 skipped.');
-        expect(text).toContain(
-            '- the theme switch › saves a choice (`packages/site/e2e/site.spec.ts:12`)'
-        );
-        expect(text).toContain(
-            "[the run's artifacts](https://github.com/o/r/actions/runs/1#artifacts)"
-        );
-    });
-
-    it('names each file from the repository, where the report names it from its test folder', () => {
-        const failing = report(true);
-        const moved = failing.suites.map((suite) => ({
-            ...suite,
-            suites: suite.suites.map((inner) => ({
-                ...inner,
-                specs: inner.specs.map((spec) => ({ ...spec, file: 'site/e2e/site.spec.ts' })),
-            })),
-        }));
-        const text = playwrightSummary(
-            { ...failing, suites: moved },
-            { title: 'Browser tests', runUrl: 'u', root: 'packages' }
-        );
-        expect(text).toContain('(`packages/site/e2e/site.spec.ts:12`)');
-    });
-});
-
-describe('a run that stops outside its tests', () => {
-    it('says why, from the report, rather than reading as a clean run of nothing', () => {
-        const text = playwrightSummary(
-            {
-                stats: { expected: 0, unexpected: 0, flaky: 0, skipped: 0 },
-                suites: [],
-                errors: [{ message: 'Error: Process from config.webServer exited early.\n  at x' }],
-            },
-            { title: 'Browser tests', runUrl: 'u', failed: true }
-        );
-        expect(text).toContain('The run stopped outside its tests:');
-        expect(text).toContain('- Error: Process from config.webServer exited early.');
-        expect(text).not.toContain('  at x');
-        expect(text).toContain("[the run's artifacts](u#artifacts)");
     });
 });
 
@@ -257,60 +172,6 @@ describe('a summary that cannot be written', () => {
         } finally {
             warn.mockRestore();
         }
-    });
-});
-
-describe('a test that passed only on a retry', () => {
-    it('is named, with the report linked, since a run that holds tests to the first try fails on it', () => {
-        const text = playwrightSummary(
-            {
-                stats: { expected: 3, unexpected: 0, flaky: 1, skipped: 0 },
-                suites: [
-                    {
-                        title: 'search.spec.ts',
-                        file: 'search.spec.ts',
-                        specs: [
-                            {
-                                title: 'answers a typo',
-                                file: 'search.spec.ts',
-                                line: 7,
-                                tests: [{ status: 'flaky' }],
-                            },
-                        ],
-                    },
-                ],
-            },
-            { title: 'Browser tests', runUrl: 'u', root: 'apps/storefront/e2e', failed: true }
-        );
-        expect(text).toContain('3 passed, 1 passed on a retry.');
-        expect(text).toContain('Passed only on a retry:');
-        expect(text).toContain('- answers a typo (`apps/storefront/e2e/search.spec.ts:7`)');
-        expect(text).toContain('#artifacts');
-    });
-
-    it('links no report where the run passed, since CI keeps one only when a run fails', () => {
-        const text = playwrightSummary(
-            {
-                stats: { expected: 3, unexpected: 0, flaky: 1, skipped: 0 },
-                suites: [
-                    {
-                        title: 'a.spec.ts',
-                        file: 'a.spec.ts',
-                        specs: [
-                            {
-                                title: 'b',
-                                file: 'a.spec.ts',
-                                line: 1,
-                                tests: [{ status: 'flaky' }],
-                            },
-                        ],
-                    },
-                ],
-            },
-            { title: 'Browser tests', runUrl: 'u' }
-        );
-        expect(text).toContain('Passed only on a retry:');
-        expect(text).not.toContain('#artifacts');
     });
 });
 

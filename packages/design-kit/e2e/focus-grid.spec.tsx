@@ -9,8 +9,8 @@ import { frames, ORIGIN, servePage, tabKey } from './page.js';
  * Every place focus can be, against every piece that reads it. Each row is a place, built by
  * grid-page.tsx: the page, a frame of the page's origin, a frame of another origin, an open and a
  * closed shadow root, a frame inside an open shadow root, an open shadow root inside a frame, a
- * frame of the page's origin inside one of another origin, a frame whose next page has not arrived,
- * a frame that has loaded its next page, and a frame the page takes away. Each column is a piece or
+ * frame whose next page has not arrived, a frame that has loaded its next page, and a frame the page
+ * takes away. Each column is a piece or
  * a focus request. One that remembers where focus was, as a dialog and a toast do, is drawn on the
  * page, and one that reads focus inside itself, as a stepper or a grid of cells does, is drawn in
  * the place. A column puts focus on a control in the place, the place's frame goes on to its next
@@ -32,7 +32,6 @@ const ROWS = [
     ['closed', 'in a closed shadow root', 'host/'],
     ['frame in shadow', 'in a frame inside an open shadow root', 'host/fs/'],
     ['shadow in frame', 'in an open shadow root inside a frame', 'sf/host/'],
-    ['ours in other', "in a frame of the page's origin inside one of another origin", 'xo/xi/'],
     ['loading', 'in a frame whose next page has not arrived', 'fl/'],
     ['arrived', 'in a frame that has loaded its next page', 'fa/'],
     ['removed', 'in a frame the page takes away', 'fr/'],
@@ -105,14 +104,10 @@ const THEME = `<div class="dk-strip-tools"><div class="dk-theme-switch" hidden><
     )
     .join('')}</div></div></div>`;
 
-/** The pages of another origin a place holds, and a frame of the page's origin inside one. */
+/** The page of another origin a place holds. */
 const OTHER: Readonly<Record<string, string>> = {
     '/x': '<!doctype html><title>X</title><button type="button" data-name="c">Here</button><input data-name="typed" aria-label="Typed">',
-    '/holder':
-        '<!doctype html><title>Holder</title><iframe name="xi" title="xi" src="https://kit.test/inner"></iframe>',
 };
-const INNER =
-    '<!doctype html><html lang="en"><title>Inner</title><link rel="stylesheet" href="/kit.css"><body></body></html>';
 const NEXT = '<!doctype html><html lang="en"><title>Next</title><p>The next page.</p></html>';
 
 let script = '';
@@ -142,9 +137,6 @@ const open = async (page: Page, row: Row): Promise<void> => {
             contentType: 'text/html',
         })
     );
-    await page.route(`${ORIGIN}/inner`, (route) =>
-        route.fulfill({ body: INNER, contentType: 'text/html' })
-    );
     await page.route(`${ORIGIN}/next`, (route) =>
         route.fulfill({ body: NEXT, contentType: 'text/html' })
     );
@@ -172,11 +164,6 @@ const located = (page: Page, row: Row, name: string): Locator | null => {
             return page.frameLocator('iframe[name="fs"]').locator(named);
         case 'shadow in frame':
             return page.frameLocator('iframe[name="sf"]').locator(named);
-        case 'ours in other':
-            return page
-                .frameLocator('iframe[name="xo"]')
-                .frameLocator('iframe[name="xi"]')
-                .locator(named);
         case 'loading':
             return page.frameLocator('iframe[name="fl"]').locator(named);
         case 'arrived':
@@ -591,9 +578,11 @@ type Squares<Said> = Readonly<Partial<Record<Row, Readonly<Partial<Record<Key, S
 /**
  * Squares whose right answer differs from their column's. A frame of another origin is as near as
  * the page can hand focus back to inside one, and Firefox will not focus one from a key, so a toast
- * dismissed by Enter goes on to the main content. A press inside a frame of another origin is never
- * heard, so the view takes no focus for it, and focus stays where the press left it. A frame that
- * has loaded its next page is as near as the page can hand focus back to once the control is gone.
+ * dismissed by Enter goes on to the main content. A press inside a frame that holds no piece, of
+ * another origin or of the page's, is never heard, so the view takes no focus for it, and focus
+ * stays where the press left it, on the frame in Safari, which leaves focus off a button a pointer
+ * presses. A frame that has loaded its next page is as near as the page can hand focus back to once
+ * the control is gone.
  */
 const ANSWERS: Squares<ByEngine> = {
     other: {
@@ -601,14 +590,20 @@ const ANSWERS: Squares<ByEngine> = {
         toast: { chromium: 'x', webkit: 'x', firefox: 'main' },
         arrival: { chromium: 'x/c', firefox: 'x/c', webkit: 'x' },
     },
-    arrived: { dialog: 'fa', toast: 'fa', press: 'fa' },
+    arrived: { dialog: 'fa', toast: 'fa', press: 'fa', arrival: 'fa' },
     // The visitor's field went with the frame, and no press stands, so focus stays where it fell.
-    removed: { dialog: 'main', toast: 'main', press: 'body' },
+    removed: { dialog: 'main', toast: 'main', press: 'body', arrival: 'body' },
     // A frame the opener sat in is nearer than the main content while it is still on the page.
-    frame: { dialogGone: 'f' },
-    'frame in shadow': { dialogGone: 'host/fs' },
-    'shadow in frame': { dialogGone: 'sf' },
-    loading: { dialogGone: 'fl' },
+    frame: { dialogGone: 'f', arrival: { chromium: 'f/c', firefox: 'f/c', webkit: 'f' } },
+    'frame in shadow': {
+        dialogGone: 'host/fs',
+        arrival: { chromium: 'host/fs/c', firefox: 'host/fs/c', webkit: 'host/fs' },
+    },
+    'shadow in frame': {
+        dialogGone: 'sf',
+        arrival: { chromium: 'sf/host/c', firefox: 'sf/host/c', webkit: 'sf' },
+    },
+    loading: { dialogGone: 'fl', arrival: { chromium: 'fl/c', firefox: 'fl/c', webkit: 'fl' } },
 };
 
 /** Why a piece cannot be drawn in a place, for a column drawn in it. */

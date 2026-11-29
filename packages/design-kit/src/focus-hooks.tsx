@@ -5,7 +5,7 @@ import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 import { useAfterCommit } from './after-commit.js';
 import { focusOnArrival, type FocusTarget, moveFocus, type MoveFocusOptions } from './controls.js';
 import { useLiveRef } from './hook-ref.js';
-import { byIdOutward, focusWas, hearClosed, pressedNear } from './request.js';
+import { byIdOutward, focusWas, hearClosed, hearIn, pressedNear } from './request.js';
 
 /*
  * The hooks that move focus, once the change that asks is drawn and as a view arrives. They make
@@ -144,14 +144,16 @@ export const useArrivalFocus = <Heading extends HTMLElement>(
     }, [key]);
     const attachHeading = useCallback((element: Heading) => {
         // A closed shadow root the heading sits in is heard from here on, so a press inside it is
-        // noted with the control it was made on.
+        // noted with the control it was made on, and the frame it sits in while it is drawn.
         hearClosed(element);
+        const unhear = hearIn(element);
         heading.current = element;
         // Only an element that cannot take focus by itself, such as a heading or a link with no
         // address, so a button, a link or a field keeps its place in the Tab order.
         const takes = element.tabIndex >= 0 && !element.matches('a:not([href]), area:not([href])');
         if (!element.hasAttribute('tabindex') && !takes) element.tabIndex = -1;
         return () => {
+            unhear();
             if (heading.current === element) heading.current = null;
         };
     }, []);
