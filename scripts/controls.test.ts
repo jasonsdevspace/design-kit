@@ -144,6 +144,8 @@ describe('the controls', () => {
             .split('\n')
             .map((line) => line.trim())
             .filter((line) => line.length > 20 && !/["\\`$]/.test(line));
+        // Enough of the script to look for, so neither check below passes on no lines at all.
+        expect(lines.length).toBeGreaterThan(20);
         const kept = await bundledOf(join(packaged, 'dist', 'theme.js'), ['themeScript']);
         expect(lines.filter((line) => kept.includes(line))).toEqual(lines);
         const bundled = await bundledOf(join(packaged, 'dist', 'theme.js'), THEME_NAMES);
