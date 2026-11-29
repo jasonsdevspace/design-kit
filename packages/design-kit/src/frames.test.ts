@@ -156,7 +156,16 @@ describe('the frames heard through a frame of another origin', () => {
         expect(heardDocs.has(inner.document)).toBe(true);
     });
 
-    it('holds its limits over the whole pass, through frames of the page origin', async () => {
+    it('gives each frame of another origin the page holds limits of its own', async () => {
+        const inner = own();
+        // The first embed holds well over the limit of windows, the second one frame of the page's.
+        await load([foreign(nested(3, 6)), foreign([inner])]);
+        expect(heardDocs.has(inner.document)).toBe(true);
+        // Each embed's own window, then the windows under each, the first up to the limit.
+        expect(visits).toBe(1 + 64 + 1);
+    });
+
+    it('holds its limits over a whole embed, through frames of the page origin', async () => {
         // Frames of another origin and of the page's alternate, each one level down.
         const owns: Window[] = [];
         let top: Window | undefined;

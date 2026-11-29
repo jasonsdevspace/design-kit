@@ -247,17 +247,18 @@ export const crossed = new WeakMap<Window, Element>();
  * goes. Every read of focus walks that frame's windows again, and so does the hearing of each frame
  * on a blur or a load, catching an error for each window of another origin, so an embed that nests
  * many frames would make each press and each close pay for them all. The limits hold for a whole
- * read and a whole hearing, through the frames of the page's origin between frames of another
- * origin too, so an embed that alternates them cannot go past. The walk reads each level before the
- * next, so a frame of the page's origin a few levels down is reached unless the embed holds that
- * many windows above it or beside it.
+ * read, which follows one chain of focus, and in a hearing for each frame of another origin the
+ * page's own frames hold, so one embed cannot use up another's. Inside either they hold through
+ * frames of the page's origin too, so an embed that alternates the two cannot go past them. The
+ * walk reads each level before the next, so a frame of the page's origin a few levels down is
+ * reached unless the embed holds that many windows above it or beside it.
  */
 const WALK_WINDOWS = 64;
 const WALK_DEPTH = 8;
 
 /**
- * What is left of the limits: the windows a read or a hearing may still visit, and the levels the
- * reader may still go down from where it is.
+ * What is left of the limits: the windows a read or a walk through an embed may still visit, and
+ * the levels the reader may still go down from where it is.
  */
 type Walk = { left: number; depth: number };
 
@@ -312,24 +313,21 @@ const hear = (doc: Document) => {
  * Hears a window's document where it is of the page's own origin, and each window under it, so the
  * page and every frame of its own origin in its window tree are heard as they are found, at any
  * depth, an object and a frame element as an iframe is, and through a frame of another origin as
- * far as the limits of the walk. Nothing is heard inside a frame of another origin, which shows no
- * document.
+ * far as the limits of the walk, which each such frame the page's own frames hold starts afresh.
+ * Nothing is heard inside a frame of another origin, which shows no document.
  */
-const sweep = (
-    win: Window | null | undefined,
-    walk: Walk = { left: WALK_WINDOWS, depth: WALK_DEPTH }
-) => {
+const sweep = (win: Window | null | undefined) => {
     if (!win) return;
     const doc = docIn(win);
     if (!doc) {
-        walkOwn(win, walk, (own) => {
+        walkOwn(win, { left: WALK_WINDOWS, depth: WALK_DEPTH }, (own) => {
             hear(own);
             return false;
         });
         return;
     }
     hear(doc);
-    for (let i = 0; i < win.length; i += 1) sweep(win[i], walk);
+    for (let i = 0; i < win.length; i += 1) sweep(win[i]);
 };
 
 /**
