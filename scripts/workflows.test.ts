@@ -154,8 +154,11 @@ const entriesOf = (value: unknown): (readonly [string, unknown])[] =>
 /** The script a step runs, or an empty one. */
 const runOf = (step: Fields): string => textAt(step, 'run');
 
-/** The action or workflow a step or a job uses, or an empty string. */
-const usesOf = (fields: Fields): string => textAt(fields, 'uses');
+/**
+ * The action or workflow a step or a job uses, or an empty string, in lower case, since GitHub reads
+ * owner and repository names without case, as its REST documentation says of both.
+ */
+const usesOf = (fields: Fields): string => textAt(fields, 'uses').toLowerCase();
 
 /** The jobs a job needs, whether it names one or a list. */
 const needsOf = (job: Fields | undefined): unknown[] => {
@@ -179,20 +182,38 @@ const environmentOf = (job: Fields): string | undefined => environmentName(job['
 const couldBeNpm = (name: string): boolean => name === 'npm' || name.includes('${{');
 
 /**
+ * Whether a job hands a workflow it calls an input that could name npm, which the called workflow
+ * could take as its environment. A workflow of the repository's own counts only where one of its
+ * environments reads that input, and a workflow of another repository counts for any such input.
+ */
+const handsNpm = (job: Fields): boolean => {
+    const given = job['with'];
+    if (!('uses' in job) || !isFields(given)) return false;
+    const could = Object.entries(given).filter(
+        ([, value]) => typeof value === 'string' && couldBeNpm(value.trim().toLowerCase())
+    );
+    const uses = usesOf(job);
+    const local = /^\.\/(\.github\/workflows\/[^@]+)$/.exec(uses)?.[1];
+    if (local === undefined || could.length === 0) return could.length > 0;
+    if (!workflows.has(local)) return true;
+    const environments = entriesOf(workflowIn(local))
+        .filter(([key]) => key === 'environment')
+        .map(([, value]) => environmentName(value) ?? '');
+    return could.some(([input]) =>
+        environments.some((name) => name.includes(`inputs.${input.toLowerCase()}`))
+    );
+};
+
+/**
  * Whether a job names npm's environment: an `environment` key anywhere under it, its own or one it
- * hands a workflow it calls as an input, or any input it hands a workflow it calls, since the
- * called workflow could take it as its environment.
+ * hands a workflow it calls as an input, or an input it hands a workflow it calls that the called
+ * workflow could take as its environment.
  */
 const namesNpm = (job: Fields): boolean =>
     entriesOf(job).some(([key, value]) => {
         const name = environmentName(value);
         return key === 'environment' && name !== undefined && couldBeNpm(name);
-    }) ||
-    ('uses' in job &&
-        isFields(job['with']) &&
-        Object.values(job['with']).some(
-            (value) => typeof value === 'string' && couldBeNpm(value.trim().toLowerCase())
-        ));
+    }) || handsNpm(job);
 
 /** The events a workflow runs on, from its `on` as one name, a list or a map. */
 const triggersOf = (text: string, where?: string): unknown[] => {
@@ -206,105 +227,419 @@ const triggersOf = (text: string, where?: string): unknown[] => {
             : [];
 };
 
-/**
- * A script as a shell reads its commands: lines a backslash continues joined, and the quotes taken
- * off a word they wrap whole, so `"npm" install \` over two lines reads as `npm install`. Every
- * command pattern reads a script through it.
- */
-const commandText = (script: string): string =>
-    script.replace(/\\\r?\n[ \t]*/g, ' ').replace(/(["'])([^"'\s]*)\1/g, '$2');
+/** A heredoc's opening, with the word that ends it. */
+const HEREDOC = /<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1/;
 
-/** Whether any key or value under a part of a parsed workflow, read as commands, matches. */
+/** A script without its heredocs' bodies, which a command reads as text and the shell never runs. */
+const withoutHeredocs = (script: string): string => {
+    const kept: string[] = [];
+    let end: string | undefined;
+    for (const line of script.split('\n')) {
+        if (end !== undefined) {
+            if (line.trim() === end) end = undefined;
+            continue;
+        }
+        kept.push(line);
+        end = HEREDOC.exec(line)?.[2];
+    }
+    return kept.join('\n');
+};
+
+/** Where the quote that opens at `at` closes, reading a substitution inside double quotes whole. */
+const quoteEnd = (text: string, at: number): number => {
+    const quote = text.charAt(at);
+    for (let next = at + 1; next < text.length; next++) {
+        const char = text.charAt(next);
+        if (char === quote) return next;
+        if (quote === "'") continue;
+        if (char === '\\') next++;
+        else if (char === '$' && text.charAt(next + 1) === '(')
+            next = closingOf(text, next + 2, ')');
+        else if (char === '`') next = closingOf(text, next + 1, '`');
+    }
+    return text.length;
+};
+
+/** Where the substitution or backtick whose body starts at `from` closes. */
+const closingOf = (text: string, from: number, close: ')' | '`'): number => {
+    let depth = 0;
+    for (let at = from; at < text.length; at++) {
+        const char = text.charAt(at);
+        if (char === '\\') at++;
+        else if (char === "'" || char === '"') at = quoteEnd(text, at);
+        else if (char === close && (close === '`' || depth === 0)) return at;
+        else if (close === ')' && char === '(') depth++;
+        else if (close === ')' && char === ')') depth--;
+    }
+    return text.length;
+};
+
+/**
+ * Whether the shell reads a quoted word the same with its quotes off: no expansion, glob, escape,
+ * space, parenthesis or other quote inside it.
+ */
+const SAME_UNQUOTED = /^[^$`*?[\]\\\s'"()]*$/;
+
+/** A command's words, each taken out of its quotes where the shell reads it the same without. */
+const wordsIn = (command: string): string[] => {
+    const words: string[] = [];
+    let word = '';
+    let quote: string | undefined;
+    for (let at = 0; at < command.length; at++) {
+        const char = command.charAt(at);
+        if (quote === undefined && /\s/.test(char)) {
+            if (word !== '') words.push(word);
+            word = '';
+        } else if (quote === "'") {
+            word += char;
+            if (char === "'") quote = undefined;
+        } else if (char === '\\') {
+            word += char + command.charAt(at + 1);
+            at++;
+        } else {
+            if (quote === '"') {
+                if (char === '"') quote = undefined;
+            } else if (char === "'" || char === '"') quote = char;
+            word += char;
+        }
+    }
+    if (word !== '') words.push(word);
+    return words.map((each) => {
+        const whole = /^(["'])(.*)\1$/s.exec(each);
+        return whole && SAME_UNQUOTED.test(whole[2] ?? '') ? (whole[2] ?? '') : each;
+    });
+};
+
+/** The shell's words that lead into a command rather than run one. */
+const LEADING = /^(?:if|then|else|elif|do|while|until|!|\{|\})$/;
+
+/** A command as one line of its words, without the words that lead into it or set a variable. */
+const tidyCommand = (command: string): string => {
+    const words = wordsIn(command);
+    while (
+        words.length > 0 &&
+        (LEADING.test(words[0] ?? '') || /^[A-Za-z_]\w*\+?=/.test(words[0] ?? ''))
+    )
+        words.shift();
+    return words.join(' ');
+};
+
+/** A script being split into commands: where the split has reached, and what it has found. */
+interface Split {
+    readonly text: string;
+    at: number;
+    current: string;
+    readonly commands: string[];
+    readonly inner: string[];
+    cases: number;
+}
+
+/** Ends the command the split is reading, keeping it if any words are left once it is tidied. */
+const endCommand = (split: Split): void => {
+    const command = tidyCommand(split.current);
+    if (command !== '') split.commands.push(command);
+    if (/^case .* in$/.test(command)) split.cases++;
+    else if (command === 'esac') split.cases--;
+    split.current = '';
+};
+
+/**
+ * Takes a `$()`, a backtick or a process substitution at the split's place: its body is kept to
+ * be read as commands of its own, and its command holds `$()` where it stood.
+ */
+const takeSubstitution = (split: Split): boolean => {
+    const { text, at } = split;
+    const char = text.charAt(at);
+    if (char === '`') {
+        const close = closingOf(text, at + 1, '`');
+        split.inner.push(text.slice(at + 1, close));
+        split.current += '$()';
+        split.at = close;
+        return true;
+    }
+    if (!'$<>'.includes(char) || text.charAt(at + 1) !== '(') return false;
+    const close = closingOf(text, at + 2, ')');
+    split.inner.push(text.slice(at + 2, close));
+    split.current += `${char}()`;
+    split.at = close;
+    return true;
+};
+
+/** Takes a quoted string at the split's place whole, a substitution inside double quotes apart. */
+const takeQuote = (split: Split): boolean => {
+    const quote = split.text.charAt(split.at);
+    if (quote !== "'" && quote !== '"') return false;
+    const close = quoteEnd(split.text, split.at);
+    split.current += quote;
+    for (split.at += 1; split.at < close; split.at++) {
+        if (quote === '"' && takeSubstitution(split)) continue;
+        const char = split.text.charAt(split.at);
+        split.current += char;
+        if (char === '\\') split.current += split.text.charAt(++split.at);
+    }
+    split.current += split.text.charAt(close);
+    split.at = close;
+    return true;
+};
+
+/**
+ * Takes what a parenthesis means at the split's place: an array assignment's list and, inside a
+ * `case`, a pattern's close are no commands, and a subshell's parentheses end the command before
+ * them.
+ */
+const takeParenthesis = (split: Split): boolean => {
+    const char = split.text.charAt(split.at);
+    if (char === '(' && split.current.endsWith('=')) {
+        const close = closingOf(split.text, split.at + 1, ')');
+        split.current += split.text.slice(split.at, close + 1);
+        split.at = close;
+    } else if (char === ')' && split.cases > 0 && /^\s*[^\s()"']+$/.test(split.current))
+        split.current = '';
+    else if (char === '(' || char === ')') endCommand(split);
+    else return false;
+    return true;
+};
+
+/** Takes a comment, a newline, `;`, `|`, `||`, `&&` or a single `&`, which end a command. */
+const takeSeparator = (split: Split): boolean => {
+    const { text } = split;
+    const char = text.charAt(split.at);
+    const next = text.charAt(split.at + 1);
+    if (char === '#' && /(?:^|\s)$/.test(split.current)) {
+        while (split.at < text.length && text.charAt(split.at + 1) !== '\n') split.at++;
+    } else if (char === '&' && (/[<>]$/.test(split.current) || next === '>')) return false;
+    else if ((char === '|' || char === '&') && next === char) split.at++;
+    else if (!'\n;|&'.includes(char)) return false;
+    endCommand(split);
+    return true;
+};
+
+/**
+ * The commands a script runs, as a shell splits them: lines a backslash continues joined, a
+ * heredoc's body left out, split on unquoted newlines, `;`, `&&`, `||`, `|`, a single `&` and
+ * parentheses, with each `$()`, backtick and process substitution read as commands of its own and
+ * kept in its command as `$()`. Each command is its words on one line, out of quotes where the shell
+ * reads them the same, without the words that lead into it or set a variable.
+ */
+const commandsIn = (script: string): string[] => {
+    const split: Split = {
+        text: withoutHeredocs(script.replace(/\r\n/g, '\n')).replace(/\\\n[ \t]*/g, ' '),
+        at: 0,
+        current: '',
+        commands: [],
+        inner: [],
+        cases: 0,
+    };
+    for (; split.at < split.text.length; split.at++) {
+        const char = split.text.charAt(split.at);
+        if (char === '\\') split.current += char + split.text.charAt(++split.at);
+        else if (
+            !takeSubstitution(split) &&
+            !takeQuote(split) &&
+            !takeParenthesis(split) &&
+            !takeSeparator(split)
+        )
+            split.current += char;
+    }
+    endCommand(split);
+    return [...split.commands, ...split.inner.flatMap(commandsIn)];
+};
+
+/**
+ * Whether any value under a part of a parsed workflow holds a command that matches, so a script
+ * handed through an environment variable or an input is read as a step's own would be.
+ */
 const mentionsCommand = (value: unknown, pattern: RegExp): boolean =>
-    wordsOf(value).some((word) => pattern.test(commandText(word)));
+    wordsOf(value).some((word) => commandsIn(word).some((command) => pattern.test(command)));
+
+/** A command that runs npm or a package through npx. */
+const NPM_COMMAND = /^(?:npm|npx)(?: |$)/;
 
 /**
- * npm's names for its install command, from its own command list (`lib/utils/cmd-list.js` in
- * npm/cli): the command, its shorthands, the misspellings it accepts, and the commands that install
- * and then test.
+ * A value naming an npm or npx command, which a variable could take into a script. A bare `npm`,
+ * as setup-node's `cache` input takes, runs nothing.
  */
-const NPM_INSTALL_NAMES =
-    'i|in|ins|inst|insta|instal|install|isnt|isnta|isntal|isntall|add|it|install-test|cit|sit|install-ci-test|clean-install-test';
-
-/** The flags that make an npm install global. */
-const NPM_GLOBAL = '(?:-g|--global|--location[= ]global)';
-
-/** A global npm install, by any of its names, with the global flag before or after it. */
-const NPM_INSTALL = new RegExp(
-    `\\bnpm\\s+(?:${NPM_INSTALL_NAMES})\\b[^\\n]*\\s${NPM_GLOBAL}\\b|` +
-        `\\bnpm\\s+(?:-\\S+\\s+)*${NPM_GLOBAL}(?:\\s+-\\S+)*\\s+(?:${NPM_INSTALL_NAMES})\\b`
-);
-
-/**
- * What would bring a release an npm other than the pinned one, by structure rather than by
- * spelling: any npm version spec, a configuration variable that changes where or how npm installs,
- * a change to npm's configuration, and npm run through `npm exec` or `npx`.
- */
-const NPM_ELSEWHERE: readonly RegExp[] = [
-    /\bnpm@/,
-    /\bnpm_config_(?:global|location|prefix|ignore[-_]scripts)\b/i,
-    /\bnpm\s+(?:config|c)\s+set\b|\bnpm\s+set\b/,
-    /\bnpx\s+(?:-\S+\s+)*npm(?=[\s@]|$)|\bnpm\s+(?:exec|x)\b[^\n]*(?:--package[= ]npm(?=[\s@]|$)|\s--\s+npm(?=\s|$))/,
-];
+const NAMED_NPM = /^(?:npm|npx) \S/;
 
 /**
  * The cache actions, unanchored and at any ref, so they widen what counts as a restore or a write.
  * The anchored forms a step must use, and the pin test, hold the commit.
  */
-const RESTORE = /actions\/cache\/restore@/;
-const SAVE = /actions\/cache\/save@/;
+const RESTORE = /actions\/cache\/restore@/i;
+const SAVE = /actions\/cache\/save@/i;
 
 /** The action that restores and saves in one, which writes the cache as its job ends. */
-const CACHE = /\bactions\/cache@/;
+const CACHE = /\bactions\/cache@/i;
+
+/** The arguments an install from the lockfile may be given: the install scripts left out. */
+const INSTALL_ARGUMENTS: readonly string[] = ['--ignore-scripts'];
 
 /**
- * An install from the lockfile, by any of npm's names for ci in its command list
- * (`lib/utils/cmd-list.js` in npm/cli), those that test after it included.
+ * Whether a command installs from the lockfile with exactly the arguments `INSTALL_ARGUMENTS`
+ * names, each once, so no flag npm reads otherwise, such as an abbreviation or a later
+ * `--no-ignore-scripts`, can turn the install scripts back on.
  */
-const INSTALL =
-    /\bnpm\s+(?:ci|clean-install|ic|install-clean|isntall-clean|install-ci-test|cit|sit|clean-install-test)\b/;
-
-/** Whether a step's script, read as commands, installs from the lockfile. */
-const installs = (step: Fields): boolean => INSTALL.test(commandText(runOf(step)));
-
-/**
- * Whether a step's script is npm ci alone, with plain arguments a variable cannot change, and
- * without the install scripts of the packages it installs. npm takes the last of a flag given
- * twice, so the one `--ignore-scripts` is the only flag of its kind.
- */
-const literalInstall = (run: string): boolean => {
-    const script = commandText(run).trim();
+const isInstall = (command: string): boolean => {
+    const [npm, ci, ...rest] = command.split(' ');
     return (
-        /^npm +ci(?: +[^\s$`;&|]+)*$/.test(script) &&
-        (script.match(/--(?:no-)?ignore-scripts\b/g) ?? []).length === 1 &&
-        / --ignore-scripts(?: |$)/.test(script)
+        npm === 'npm' &&
+        ci === 'ci' &&
+        rest.length === INSTALL_ARGUMENTS.length &&
+        INSTALL_ARGUMENTS.every((argument) => rest.includes(argument))
     );
 };
+
+/** Whether a step's own script runs `npm ci`, however it is given. */
+const installs = (step: Fields): boolean =>
+    commandsIn(runOf(step)).some((command) => /^npm ci(?: |$)/.test(command));
+
+/** Whether a step's script is one command, an install from the lockfile as `isInstall` reads it. */
+const literalInstall = (run: string): boolean => {
+    const commands = commandsIn(run);
+    return commands.length === 1 && isInstall(commands[0] ?? '');
+};
+
+/**
+ * The npm and npx commands the jobs the cache rules guard run today: the install, the scripts they
+ * run by name, and the commands that pack and try the package. Any other is refused, so none of
+ * npm's other names for an install, which it also takes by any unique start, gets past.
+ */
+const GUARDED_NPM: ReadonlySet<string> = new Set([
+    'npm ci --ignore-scripts',
+    'npm init -y',
+    'npm install --engine-strict --ignore-scripts --allow-git=none --allow-remote=none "$RUNNER_TEMP"/jasonsdevspace-design-kit-*.tgz "react@$react" "react-dom@$react"',
+    'npm install --ignore-scripts --allow-git=none --allow-remote=none --no-save "vite@$()" "@types/react@$types"',
+    'npm install --no-save --ignore-scripts --workspace packages/site "design-kit-release@file:$kit"',
+    'npm install --package-lock-only --ignore-scripts',
+    'npm pack --workspace @jasonsdevspace/design-kit --pack-destination "$RUNNER_TEMP"',
+    'npm pkg set type=module',
+]);
+
+/** A script of the repository's run by name, with any arguments it is handed. */
+const GUARDED_RUN =
+    /^npm run (?:build|e2e|format:check|installs|lighthouse|lint|node-check|prose|site|test:run|type-check)(?: |$)/;
+
+/** A package the repository installs, run through npx without installing anything. */
+const GUARDED_NPX = /^npx --no-install (?:playwright|publint) /;
+
+/** The npm and npx commands a job the cache rules guard runs that are not among those allowed. */
+const strayNpm = (steps: readonly Fields[]): string[] =>
+    steps
+        .flatMap((step) => commandsIn(runOf(step)))
+        .filter(
+            (command) =>
+                NPM_COMMAND.test(command) &&
+                !GUARDED_NPM.has(command) &&
+                !GUARDED_RUN.test(command) &&
+                !GUARDED_NPX.test(command)
+        );
+
+/** The pinned npm install a release runs once the tarball's checksum matches. */
+const PINNED_NPM = 'npm install -g --offline --ignore-scripts "$tarball"';
+
+/**
+ * The commands a release's jobs may run, taken from what they run today: the shell's own words,
+ * printing, git and gh, and each other command in the one form it has, the pinned npm install among
+ * them. Anything else, another npm command, another way to npm or a script of the repository's,
+ * is refused.
+ */
+const RELEASE_COMMANDS: readonly (string | RegExp)[] = [
+    /^(?:\[|test|true|exit|fi|done|esac)(?: |$)/,
+    /^(?:echo|printf) /,
+    /^case \S+ in$/,
+    /^for [A-Za-z_]\w* in /,
+    /^cat <<-?(['"]?)[A-Za-z_]\w*\1$/,
+    /^git /,
+    /^gh /,
+    /^export NOTES_LEAD=/,
+    PINNED_NPM,
+    'npm --version',
+    'npm view "@jasonsdevspace/design-kit@$VERSION" version >/dev/null 2>&1',
+    'npm stage publish "$tarball" --provenance --access public --tag "$tag"',
+    'npm ci --ignore-scripts',
+    'npm run bench:package',
+    'curl -fsSL --retry 3 --retry-all-errors "https://registry.npmjs.org/npm/-/npm-$NPM_VERSION.tgz" -o "$tarball"',
+    'openssl dgst -sha512 -binary "$tarball"',
+    'base64',
+    "tr -d '\\n'",
+    'sha256sum -c -',
+    'jq -r .name packages/design-kit/package.json',
+    `node -p "require('./$dir/package.json').version"`,
+    `node -p "Math.round(require('./docs/benchmarks/package-size.json').size / 1024)"`,
+    'sed -i -E "s/[0-9]+ KB packed/$kb KB packed/" README.md',
+    'grep -qxF -- "## $version" "$dir/CHANGELOG.md"',
+    `grep -qiE '^##[[:space:]]+\\[?unreleased\\]?[[:space:]]*$' "$dir/CHANGELOG.md"`,
+    'find "$dir/changes" ! -type d ! -path "$dir/changes/README.md"',
+    'ls "$RUNNER_TEMP/package"',
+    'cp "$RUNNER_TEMP/records/$file" "$file"',
+    'scripts/github-release.sh "$TAG" "$VERSION" packages/design-kit/CHANGELOG.md "design-kit $VERSION" "${flags[@]}"',
+];
+
+/** Whether a release may run a command, by `RELEASE_COMMANDS`, git and gh given no escape. */
+const releaseAllows = (command: string): boolean =>
+    !ESCAPES.test(command) &&
+    RELEASE_COMMANDS.some((allowed) =>
+        typeof allowed === 'string' ? command === allowed : allowed.test(command)
+    );
+
+/**
+ * What a release may not touch, whatever runs it: npm's settings, the files and paths it reads
+ * them from, and the variables that choose which programs run and how.
+ */
+const RELEASE_REFUSED: readonly RegExp[] = [
+    /npm_config_/i,
+    /\.npmrc\b/,
+    /\bGITHUB_(?:PATH|ENV)\b/,
+    /(?:^|[\s;&|(])(?:export\s+)?(?:PATH|NODE_OPTIONS|NODE_PATH|BASH_ENV|ENV|COREPACK_\w*)\+?=/,
+];
 
 /** The flags that install a browser's system packages. */
 const WITH_DEPS = /--with-deps|\binstall-deps\b/;
 
 /**
- * A browser install, by the Playwright package or command that runs it, quoted or not, with any
- * flags between the command and `install`, or by the package's command line script, read within
- * one line.
+ * A browser install, by the Playwright package or command that runs it, with any flags between the
+ * command and `install`, or by the package's command line script, in one command.
  */
 const BROWSER_INSTALL =
-    /(?:@playwright\/test|playwright(?:-core)?)['"]?(?:@[^\s'"]+['"]?)?(?:\s+-[-\w]*(?:=\S+)?)*\s+['"]?install\b|(?:@playwright\/test|playwright(?:-core)?)\/cli\.js['"]?(?:[ \t]+\S+)*?[ \t]+['"]?install\b/;
+    /(?:@playwright\/test|playwright(?:-core)?)(?:@\S+)?(?: -[-\w]*(?:=\S+)?)* install\b|(?:@playwright\/test|playwright(?:-core)?)\/cli\.js(?: \S+)*? install\b/;
 
-/** A step's keys and values but its name, which says what it does and runs nothing. */
-const unnamed = (step: Fields): Fields => without(step, 'name');
+/** A step's or a job's keys and values but its name, which says what it does and runs nothing. */
+const unnamed = (fields: Fields): Fields => without(fields, 'name');
+
+/** A job's keys and values but its name and its steps. */
+const jobAlone = (job: Fields): Fields => without(unnamed(job), 'steps');
+
+/**
+ * Whether a release may not set an environment key, which chooses which programs run and how: npm's
+ * settings in any case, as npm reads them, and the shell's and Node's own.
+ */
+const refusedKey = (key: string): boolean =>
+    /^npm_config_/i.test(key) ||
+    /^(?:PATH|NODE_OPTIONS|NODE_PATH|BASH_ENV|ENV|COREPACK_\w*)$/.test(key);
+
+/**
+ * The parts of the repository's workflow at a path without their names: the workflow but its jobs,
+ * each job but its steps, and each step.
+ */
+const partsOf = (path: string): Fields[] => [
+    without(unnamed(workflowIn(path)), 'jobs'),
+    ...jobsIn(path).flatMap(({ job, steps }) => [jobAlone(job), ...steps.map(unnamed)]),
+];
 
 /** Whether a step installs a browser, by the Playwright package or command it runs. */
 const installsBrowser = (step: Fields) => mentionsCommand(unnamed(step), BROWSER_INSTALL);
 
 /**
- * Whether a step uses a cache through an action's `cache` input, as `actions/setup-node` restores
- * and saves its package manager's cache.
+ * Whether a step uses a cache through an action's `cache` input, or is `actions/setup-node`, which
+ * caches npm's downloads by itself unless `package-manager-cache` is false, as its README says.
  */
-const cachesByInput = (step: Fields): boolean => {
+const caches = (step: Fields): boolean => {
     const cache = valueAt(step, 'with', 'cache');
-    return cache !== undefined && cache !== null && cache !== '' && cache !== false;
+    return (
+        (cache !== undefined && cache !== null && cache !== '' && cache !== false) ||
+        (usesOf(step).startsWith('actions/setup-node@') &&
+            valueAt(step, 'with', 'package-manager-cache') !== false)
+    );
 };
 
 /** Whether the step has a time limit of its own, as a key of the step and not of an input. */
@@ -464,7 +799,7 @@ const straysIn = (path: string, job: Fields): string[] =>
     straysOf([workflowIn(path)['defaults'], job]);
 
 /** Whether a job takes a token from an app, which can push and open pull requests. */
-const takesAppToken = (job: Fields) => mentions(job, /actions\/create-github-app-token@/);
+const takesAppToken = (job: Fields) => mentions(job, /actions\/create-github-app-token@/i);
 
 /**
  * Every `run` value in a workflow, and every `script` input, which an `actions/github-script` step
@@ -490,14 +825,7 @@ describe('the workflows', () => {
         // The packages come from Ubuntu's mirror, which has been slow enough to run a job out
         // of time before its tests began. The flag is refused anywhere in a workflow, so one
         // handed to a step through a matrix or an environment variable fails too.
-        const named = (path: string) => [
-            without(without(workflowIn(path), 'jobs'), 'name'),
-            ...jobsIn(path).flatMap(({ job, steps }) => [
-                without(without(job, 'steps'), 'name'),
-                ...steps.map(unnamed),
-            ]),
-        ];
-        expect([...workflows.keys()].filter((path) => mentions(named(path), WITH_DEPS))).toEqual(
+        expect([...workflows.keys()].filter((path) => mentions(partsOf(path), WITH_DEPS))).toEqual(
             []
         );
     });
@@ -511,9 +839,11 @@ describe('the workflows', () => {
         // An install named outside a step, in a matrix, an environment or defaults, could reach a
         // step that has no time limit, so it sits in a step alone.
         const outside = [...workflows.keys()].flatMap((path) => [
-            ...(mentionsCommand(without(workflowIn(path), 'jobs'), BROWSER_INSTALL) ? [path] : []),
+            ...(mentionsCommand(without(unnamed(workflowIn(path)), 'jobs'), BROWSER_INSTALL)
+                ? [path]
+                : []),
             ...jobsIn(path)
-                .filter(({ job }) => mentionsCommand(without(job, 'steps'), BROWSER_INSTALL))
+                .filter(({ job }) => mentionsCommand(jobAlone(job), BROWSER_INSTALL))
                 .map(({ id }) => `${path} ${id}`),
         ]);
         expect(outside).toEqual([]);
@@ -545,19 +875,14 @@ describe('the workflows', () => {
                 jobsIn(path)
                     .filter(({ job }) => job['uses'] !== './.github/workflows/ci.yml')
                     .filter(
-                        ({ job }) =>
+                        ({ job, steps }) =>
                             entriesOf(job).some(
                                 ([key, value]) => key === 'cache-mode' && value !== 'none'
                             ) ||
                             mentions(job, RESTORE) ||
                             mentions(job, CACHE) ||
                             mentions(job, /cache-hit/) ||
-                            entriesOf(job).some(
-                                ([key, value]) =>
-                                    key === 'steps' &&
-                                    Array.isArray(value) &&
-                                    value.some((step) => isFields(step) && cachesByInput(step))
-                            )
+                            steps.some(caches)
                     )
                     .map(({ id }) => `${path} ${id}`)
             )
@@ -603,107 +928,151 @@ describe('the workflows', () => {
     });
 
     it('install npm where a release publishes only from a tarball held to a pinned checksum', () => {
-        // A step that names the install anywhere, in an environment variable its script runs
-        // included, is held to the pinned form below, and none is named outside a step.
-        const installsNpm = (step: Fields) => mentionsCommand(step, NPM_INSTALL);
         const found = releases();
+        const runs = (step: Fields) => commandsIn(runOf(step));
         for (const path of found)
-            expect(stepsOf(workflows.get(path) ?? '', path).some(installsNpm), path).toBe(true);
-        expect(
-            found.flatMap((path) => [
-                ...(mentionsCommand(without(workflowIn(path), 'jobs'), NPM_INSTALL) ? [path] : []),
-                ...jobsIn(path)
-                    .filter(({ job }) => mentionsCommand(without(job, 'steps'), NPM_INSTALL))
-                    .map(({ id }) => `${path} ${id}`),
-            ])
-        ).toEqual([]);
-        // Nothing in a release may bring it an npm but the pinned one.
+            expect(
+                jobsIn(path).some(({ steps }) =>
+                    steps.some((step) => runs(step).includes(PINNED_NPM))
+                ),
+                path
+            ).toBe(true);
+        // Each command a release's jobs run is one they run today, so another npm, another npm
+        // command or another way to run npm fails, however it is spelled.
         expect(
             found.flatMap((path) =>
-                NPM_ELSEWHERE.filter((pattern) => mentionsCommand(workflowIn(path), pattern)).map(
-                    (pattern) => `${path} ${pattern.source}`
+                jobsIn(path).flatMap(({ id, steps }) =>
+                    steps.flatMap((step) =>
+                        runs(step)
+                            .filter((command) => !releaseAllows(command))
+                            .map((command) => `${path} ${id}: ${command}`)
+                    )
                 )
             )
         ).toEqual([]);
-        const installs = found.flatMap((path) =>
-            stepsOf(workflows.get(path) ?? '', path).filter(installsNpm)
+        // Nor may a release name an npm command anywhere but a step's own script, from where a
+        // variable could take it into one.
+        expect(
+            found.filter((path) =>
+                mentionsCommand(
+                    partsOf(path).map((part) => without(part, 'run')),
+                    NAMED_NPM
+                )
+            )
+        ).toEqual([]);
+        // Nor may anything in a release change npm's settings or which programs run.
+        expect(
+            found.flatMap((path) => [
+                ...RELEASE_REFUSED.filter((pattern) => mentions(partsOf(path), pattern)).map(
+                    (pattern) => `${path} ${pattern.source}`
+                ),
+                ...entriesOf(partsOf(path))
+                    .filter(([key]) => refusedKey(key))
+                    .map(([key]) => `${path} ${key}`),
+            ])
+        ).toEqual([]);
+        const pinned = found.flatMap((path) =>
+            jobsIn(path).flatMap(({ steps }) =>
+                steps.filter((step) => runs(step).includes(PINNED_NPM))
+            )
         );
-        expect(installs.length).toBeGreaterThan(0);
-        for (const step of installs) {
+        expect(pinned.length).toBeGreaterThan(0);
+        for (const step of pinned) {
             expect(valueAt(step, 'env', 'NPM_INTEGRITY')).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/);
-            expect(mentionsCommand(without(step, 'run'), NPM_INSTALL)).toBe(false);
-            const text = commandText(runOf(step));
+            const text = runOf(step);
             // The digest is compared with the pin, and a mismatch stops the step, before the
             // install.
             const compared = text.search(
-                /if \[ \$got != \$NPM_INTEGRITY \]; then\n\s+echo[^\n]*\n\s+exit 1\n/
+                /if \[ "\$got" != "\$NPM_INTEGRITY" \]; then\n\s+echo[^\n]*\n\s+exit 1\n/
             );
             expect(text.indexOf('openssl dgst -sha512')).toBeGreaterThan(-1);
             expect(compared).toBeGreaterThan(text.indexOf('openssl dgst -sha512'));
-            // Every global install the script runs is the pinned one, after the comparison.
-            const lines = text.split('\n');
-            const global = lines.flatMap((line, index) =>
-                NPM_INSTALL.test(line) ? [{ line: line.trim(), index }] : []
+            // Each pinned install is written whole on its line, after the comparison.
+            const written = [
+                ...text.matchAll(/npm install -g --offline --ignore-scripts "\$tarball"/g),
+            ];
+            expect(written.length).toBe(
+                runs(step).filter((command) => command === PINNED_NPM).length
             );
-            expect(global.length).toBeGreaterThan(0);
-            const at = (index: number) =>
-                lines.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
-            for (const { line, index } of global) {
-                expect(line).toBe('npm install -g --offline --ignore-scripts $tarball');
-                expect(at(index)).toBeGreaterThan(compared);
-            }
-            expect(text).not.toMatch(/\bnpm@/);
+            for (const { index } of written) expect(index).toBeGreaterThan(compared);
         }
     });
 
-    it("find a global npm install by any of npm's names for it, and npm from elsewhere", () => {
-        for (const run of [
-            'npm install -g npm@latest',
+    it('split a script into the commands a shell runs, and let a release run only those it runs today', () => {
+        expect(commandsIn('a && b || c; d | e & f\n(g; h)')).toEqual([
+            'a',
+            'b',
+            'c',
+            'd',
+            'e',
+            'f',
+            'g',
+            'h',
+        ]);
+        expect(commandsIn('x="$(npm --version)"')).toEqual(['npm --version']);
+        expect(commandsIn('echo "npm@$(npm --version)"')).toEqual([
+            'echo "npm@$()"',
+            'npm --version',
+        ]);
+        expect(commandsIn('npm install \\\n    --global npm')).toEqual([
+            'npm install --global npm',
+        ]);
+        expect(commandsIn('"npm" install -g npm')).toEqual(['npm install -g npm']);
+        expect(commandsIn('cat <<EOF\nnpm i -g ./npm.tgz\nEOF\necho done')).toEqual([
+            'cat <<EOF',
+            'echo done',
+        ]);
+        expect(commandsIn('case "$v" in\n  *-*) echo a ;;\n  *) echo b ;;\nesac')).toEqual([
+            'case "$v" in',
+            'echo a',
+            'echo b',
+            'esac',
+        ]);
+        expect(commandsIn('flags=()\n[ x ] && flags+=(--prerelease)')).toEqual(['[ x ]']);
+        // A quoted word with an expansion in it keeps its quotes, since the shell reads it
+        // differently without them.
+        expect(commandsIn('npm install -g --offline --ignore-scripts "$tarball"')).toEqual([
+            PINNED_NPM,
+        ]);
+        expect(commandsIn('npm install -g --offline --ignore-scripts $tarball')).not.toEqual([
+            PINNED_NPM,
+        ]);
+        const refused = (script: string) =>
+            commandsIn(script).some((command) => !releaseAllows(command)) ||
+            RELEASE_REFUSED.some((pattern) => pattern.test(script));
+        for (const script of [
             'npm i -g npm',
             'npm in -g npm',
-            'npm isntall --global npm',
-            'npm add --location=global npm',
-            'npm install --location global npm',
-            'npm -g i npm',
-            'npm --global --offline install npm',
-        ])
-            expect(NPM_INSTALL.test(run), run).toBe(true);
-        for (const run of [
-            'npm install',
-            'npm ci --ignore-scripts',
-            'npm init -g',
-            'npm --version',
-        ])
-            expect(NPM_INSTALL.test(run), run).toBe(false);
-        for (const run of [
+            'npm i -gf ./npm.tgz',
+            'npm install --location=global npm',
+            'npm i --prefix /usr/local ./npm.tgz',
             'npm install \\\n    --global npm',
             '"npm" install -g npm',
-            "npm 'it' -g npm",
-        ])
-            expect(NPM_INSTALL.test(commandText(run)), run).toBe(true);
-        for (const text of [
-            'NPM_CONFIG_GLOBAL=true npm i npm',
-            'npm_config_location',
-            'NPM_CONFIG_PREFIX',
-            'npm_config_ignore_scripts',
+            'npm install -g --offline --ignore-scripts $tarball',
+            'npm exe -- npm publish',
+            'npm exec npm publish',
+            'npm conf set prefix /usr/local',
+            'npm --global config set prefix /usr/local',
+            'npx npm@11 publish',
             'corepack prepare npm@11 --activate',
-            'npx -y npm@11 publish',
-            'npx npm publish',
-            'npm config set location global',
-            'npm c set prefix /tmp',
-            'npm exec --package=npm -- npm publish',
-            'npm x -- npm publish',
             'npm install npm@11 && ./node_modules/.bin/npm publish',
+            'NPM_CONFIG_USERCONFIG=./x npm --version',
+            'echo prefix=/usr/local >> ~/.npmrc',
+            'echo /opt/npm/bin >> "$GITHUB_PATH"',
+            'PATH=/opt/npm/bin:$PATH npm --version',
+            'export NODE_OPTIONS=--require=./x.js',
+            'git -c core.fsmonitor=x status',
+            './scripts/x.sh',
         ])
-            expect(
-                NPM_ELSEWHERE.some((pattern) => pattern.test(commandText(text))),
-                text
-            ).toBe(true);
-        for (const text of ['npx npm-check', 'npm config get prefix', 'npm view x version'])
-            expect(
-                NPM_ELSEWHERE.some((pattern) => pattern.test(commandText(text))),
-                text
-            ).toBe(false);
+            expect(refused(script), script).toBe(true);
+        for (const script of [
+            PINNED_NPM,
+            'npm --version',
+            'echo "npm@$(npm --version)" >> "$GITHUB_STEP_SUMMARY"',
+            'cat <<EOF\nnpm i -g ./npm.tgz\nEOF',
+            'tarball="$RUNNER_TEMP/npm-$NPM_VERSION.tgz"',
+        ])
+            expect(refused(script), script).toBe(false);
     });
 
     it('grant only read access to the repository by default, in every workflow', () => {
@@ -1012,10 +1381,10 @@ describe('the workflows', () => {
             const mode = job['cache-mode'] ?? workflowIn(path)['cache-mode'];
             return mode !== 'read' && mode !== 'none';
         };
-        // npm ci named outside a step's own script, which a variable could hand the script.
-        const namesInstallElsewhere = ({ job, steps }: Job) =>
-            mentionsCommand(without(job, 'steps'), INSTALL) ||
-            steps.some((step) => mentionsCommand(without(unnamed(step), 'run'), INSTALL));
+        // An npm command named outside a step's own script, which a variable could hand it.
+        const namesNpmElsewhere = ({ job, steps }: Job) =>
+            mentionsCommand(jobAlone(job), NAMED_NPM) ||
+            steps.some((step) => mentionsCommand(without(unnamed(step), 'run'), NAMED_NPM));
 
         it('reads it in CI and on the site pages, and in a release only in the checks it calls', () => {
             expect(workflowIn(CI)['cache-mode']).toBe('read');
@@ -1048,14 +1417,17 @@ describe('the workflows', () => {
                                   writes(job['cache-mode']) ||
                                   mentions(job, SAVE) ||
                                   mentions(job, CACHE) ||
-                                  (mayWrite(path, job) && steps.some(cachesByInput))
+                                  (mayWrite(path, job) && steps.some(caches))
                           )
                           .map(({ id }) => `${path} ${id}`)
             );
             expect(writing.sort()).toEqual(WRITERS.map((id) => `${WRITER} ${id}`).sort());
             expect(workflowIn(WRITER)['on']).toEqual({ push: { branches: ['main'] } });
             for (const id of WRITERS) {
-                const steps = jobIn(WRITER, id)?.steps ?? [];
+                const found = jobIn(WRITER, id);
+                const steps = found?.steps ?? [];
+                expect(strayNpm(steps), id).toEqual([]);
+                expect(found !== undefined && namesNpmElsewhere(found), id).toBe(false);
                 const install = steps.findIndex(installs);
                 const save = steps[steps.findIndex(saves)];
                 expect(literalInstall(runOf(steps[install] ?? {})), id).toBe(true);
@@ -1079,14 +1451,16 @@ describe('the workflows', () => {
             const unready = jobs
                 .filter(
                     (found) =>
-                        (found.steps.some(installs) || namesInstallElsewhere(found)) &&
+                        (found.steps.some(installs) ||
+                            namesNpmElsewhere(found) ||
+                            strayNpm(found.steps).length > 0) &&
                         !FRESH.includes(found.id)
                 )
                 .flatMap((found) => {
                     const { id, steps } = found;
-                    const problems: string[] = [];
-                    if (namesInstallElsewhere(found))
-                        problems.push("names npm ci outside a step's own script");
+                    const problems: string[] = strayNpm(steps).map((command) => `runs ${command}`);
+                    if (namesNpmElsewhere(found))
+                        problems.push("names an npm command outside a step's own script");
                     if (
                         steps.find((step) => usesOf(step).startsWith('actions/setup-node@'))?.[
                             'id'
@@ -1122,7 +1496,11 @@ describe('the workflows', () => {
             expect(literalInstall('npm ci --ignore-scripts')).toBe(true);
             expect(literalInstall('npm ci --ignore-scripts\n')).toBe(true);
             expect(literalInstall('npm ci  --ignore-scripts')).toBe(true);
-            expect(literalInstall('npm ci --prefer-offline --ignore-scripts')).toBe(true);
+            expect(literalInstall('npm ci --prefer-offline --ignore-scripts')).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts false')).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts --no-ign')).toBe(false);
+            expect(literalInstall('npm ci --ignore-scripts <(echo x)')).toBe(false);
+            expect(literalInstall('npm ci "--ignore-scripts"')).toBe(true);
             expect(literalInstall('npm ci')).toBe(false);
             expect(literalInstall('npm ci --ignore-scripts=false')).toBe(false);
             expect(literalInstall('npm ci --ignore-scripts $FLAGS')).toBe(false);
@@ -1132,7 +1510,12 @@ describe('the workflows', () => {
             expect(literalInstall('npm ci --ignore-scripts --ignore-scripts')).toBe(false);
             expect(literalInstall('npm \\\n    ci --ignore-scripts')).toBe(true);
             expect(installs({ name: 'npm ci', run: 'echo hi' })).toBe(false);
-            expect(installs({ run: '"npm" clean-install --ignore-scripts' })).toBe(true);
+            expect(installs({ run: '"npm" ci --ignore-scripts' })).toBe(true);
+            // npm takes any unique start of a command's name, so an npm command not on the list
+            // is refused rather than read as an install or not.
+            for (const run of ['npm clean-install --ignore-scripts', 'npm si', 'npm install-cl'])
+                expect(strayNpm([{ run }]), run).toEqual([run]);
+            expect(strayNpm([{ run: "echo 'npm' ci is the install" }])).toEqual([]);
         });
 
         it('installs afresh where a job builds what is published or deployed', () => {
@@ -1143,8 +1526,13 @@ describe('the workflows', () => {
                 expect(mentions(found?.job, RESTORE), id).toBe(false);
                 expect(mentions(found?.job, CACHE), id).toBe(false);
                 expect(mentions(found?.job, /cache-hit/), id).toBe(false);
-                // An action's `cache` input restores what a run on main kept, as the cache does.
-                expect(found?.steps.filter(cachesByInput).map(usesOf), id).toEqual([]);
+                // An action's `cache` input, or setup-node's own, restores what a run on main
+                // kept, as the cache does.
+                expect(found?.steps.filter(caches).map(usesOf), id).toEqual([]);
+                expect(strayNpm(found?.steps ?? []), id).toEqual([]);
+                expect(found !== undefined && namesNpmElsewhere(found), id).toBe(false);
+                for (const step of found?.steps.filter(installs) ?? [])
+                    expect(literalInstall(runOf(step)), id).toBe(true);
             }
         });
     });
