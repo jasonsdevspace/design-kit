@@ -56,7 +56,7 @@ describe('the site tests against the pinned release', () => {
         expect(
             runsSiteTests('pull_request', [
                 'packages/design-kit/e2e/toast.spec.tsx',
-                'packages/design-kit/e2e/engines.ts',
+                'packages/design-kit/e2e/clock.spec.ts',
                 'packages/design-kit/REFERENCE.md',
                 'docs/decisions/0019-a-closing-panel-hands-focus-back-only-where-the-visitors-place-was-in-it.md',
                 '.github/workflows/message.yml',
