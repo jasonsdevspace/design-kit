@@ -103,9 +103,9 @@ is its CSS transformer, as the package README shows.
   which has a row of its own. A dialog written before an app's frame, rather than inside or after
   it, is drawn there at a content page's sizes on a wide screen unless it carries `dk-dialog-app`.
   The page behind an open dialog still scrolls there too.
-- Before Firefox 128, which reads no empty alternative for generated content, a radio's or a
-  checkbox's name in a choice starts with the space of no width the choice draws to hold its box
-  beside the words' first line.
+- Before Firefox 128, which reads no empty alternative for generated content, the name of a radio
+  or a checkbox in a choice that marks its words, as the kit's components do, starts with the space
+  of no width the choice draws to hold its box beside the words' first line.
 - In Firefox 120, which lacks `:has()`, a list of tiles draws its tiles touching, with no gap, and
   in one column where a page asks for columns, a row with a picture sets the picture in the column
   its words would take, and a footer at the page's end pads its foot by its own step alone rather

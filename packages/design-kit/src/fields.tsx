@@ -516,6 +516,7 @@ export const ChoiceField = (props: ChoiceFieldProps) => {
                         <ChoiceLabel
                             key={value}
                             className="dk-choice"
+                            wordsClass="dk-choice-words"
                             word={word}
                             gloss={gloss}
                             type={type}

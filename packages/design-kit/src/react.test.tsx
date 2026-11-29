@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { createRef, type Ref } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -682,8 +684,8 @@ describe('the choice field', () => {
         expect(rule()).toBe(
             '<fieldset class="dk-field dk-choice-field" id="rule" role="radiogroup">' +
                 '<legend class="dk-field-label">Rule</legend><div class="dk-choices">' +
-                '<label class="dk-choice"><input type="radio" name="rule" value="pin"/><span>Pin</span></label>' +
-                '<label class="dk-choice"><input type="radio" name="rule" value="hide"/><span>Hide</span></label>' +
+                '<label class="dk-choice"><input type="radio" name="rule" value="pin"/><span class="dk-choice-words">Pin</span></label>' +
+                '<label class="dk-choice"><input type="radio" name="rule" value="hide"/><span class="dk-choice-words">Hide</span></label>' +
                 '</div></fieldset>'
         );
     });
@@ -736,7 +738,7 @@ describe('the choice field', () => {
         expect(boxes).toContain(
             '<div class="dk-choices dk-choices-row"><label class="dk-choice">' +
                 '<input type="checkbox" name="rule" checked="" value="brand"/>' +
-                '<span>Brand<span class="dk-choice-hint"> the maker</span></span></label></div>'
+                '<span class="dk-choice-words">Brand<span class="dk-choice-hint"> the maker</span></span></label></div>'
         );
         const wrong = rule({ type: 'checkbox', error: 'Choose one', choices: CHOICES });
         expect(wrong).not.toContain('role=');
@@ -795,7 +797,9 @@ describe('the checkbox field', () => {
         expect(drawn).toMatch(/<label class="dk-choice"[^>]* for="double"[^>]*><input [^>]*\/>/);
         expect(drawn).toMatch(/<input type="checkbox"[^>]* id="double"/);
         expect(drawn.match(/type="checkbox"/g)).toHaveLength(1);
-        expect(drawn).toMatch(/<span>Score the last round double<\/span><\/label><\/div>$/);
+        expect(drawn).toMatch(
+            /<span class="dk-choice-words">Score the last round double<\/span><\/label><\/div>$/
+        );
         expect(drawn).not.toMatch(/fieldset|legend|role=/);
     });
 
@@ -1286,5 +1290,56 @@ describe('a field marked required or optional', () => {
             />
         );
         expect(boxes).not.toContain('aria-required');
+    });
+});
+
+describe("a choice's words", () => {
+    /** Each choice label in the markup, from its opening tag to its close. */
+    const choicesIn = (markup: string) =>
+        [...markup.matchAll(/<label class="dk-choice"[^>]*>[\s\S]*?<\/label>/g)].map(
+            ([label]) => label
+        );
+    /** Whether a choice holds its words in the element the exact layout keys on, by its control. */
+    const marked = (label: string) =>
+        /<\/?input[^>]*>\s*<span class="dk-choice-words">/.test(label);
+
+    it('are marked in every choice a component draws', () => {
+        const drawn = [
+            renderToStaticMarkup(<CheckboxField id="double" name="double" label="Double" />),
+            renderToStaticMarkup(
+                <CheckboxField id="agree" name="agree" label="Agree" required mark="required" />
+            ),
+            renderToStaticMarkup(
+                <ChoiceField
+                    id="rule"
+                    label="Rule"
+                    name="rule"
+                    choices={[
+                        { value: 'pin', label: 'Pin', hint: 'to the top' },
+                        { value: 'hide', label: 'Hide' },
+                    ]}
+                />
+            ),
+            renderToStaticMarkup(
+                <ChoiceField
+                    id="facets"
+                    label="Show"
+                    name="facets"
+                    type="checkbox"
+                    row
+                    choices={[{ value: 'brand', label: 'Brand' }]}
+                />
+            ),
+        ].join('');
+        const choices = choicesIn(drawn);
+        expect(choices).toHaveLength(5);
+        expect(choices.filter((label) => !marked(label))).toEqual([]);
+    });
+
+    it("are marked in every choice the reference's markup writes", () => {
+        const reference = readFileSync(new URL('../REFERENCE.md', import.meta.url), 'utf8');
+        const choices = choicesIn(reference);
+        expect(choices.length).toBeGreaterThan(0);
+        expect(choices.filter((label) => !marked(label))).toEqual([]);
     });
 });

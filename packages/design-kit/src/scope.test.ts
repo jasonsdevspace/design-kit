@@ -15,9 +15,9 @@ import { CONTAINER_GROUNDS, withoutComments } from '../examples/palette.js';
  * backdrop or a progress bar's track and fill, the parts of a browser's own element a component has
  * to draw or take away and only a pseudo-element reaches, and a busy button may follow its own with
  * ::after, where it draws the dots that show it at work. That mark holds no words and is placed
- * absolutely, which the tests below hold it to. A choice follows its own with ::before, where it
- * draws a strut of no width that holds its box beside the words' first line, and with ::after,
- * where it places a mark a page draws there and draws nothing of its own. So only those classes,
+ * absolutely, which the tests below hold it to. A choice that marks its words follows its own
+ * with ::before, where it draws a strut of no width that holds its box beside the words' first
+ * line, and with ::after, where it places a mark a page draws there and draws nothing of its own. So only those classes,
  * the focus rules and those pseudo-elements carry any weight, and none of it counts against a
  * page's own rule outside a layer.
  */
@@ -108,22 +108,21 @@ const DRAWN = [":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true'
 
 /**
  * The pseudo-elements a component sets in its grid to place its parts, each with the one selector
- * it is placed on: a choice's strut, and a mark a page draws after a choice's words, in a choice
- * of two rows and in one of a single row.
+ * it is placed on: the strut of a choice that marks its words, and a mark a page draws after
+ * them.
  */
 const PLACED = [
-    ':where(.dk-choice)::before',
-    ':where(.dk-choice)::after',
-    ":where(.dk-choice:not(:has(> input:not([type='hidden']) ~ :not([type='hidden']))))::after",
+    ':where(.dk-choice:has(> .dk-choice-words))::before',
+    ':where(.dk-choice:has(> .dk-choice-words))::after',
 ];
 
 /**
- * The strut a choice draws, a space of no width whose empty alternative leaves it out of names,
- * after the same space with no alternative, which an engine that drops the alternative's syntax
- * keeps, both in the one rule.
+ * The strut's whole rule: a space of no width, then the same space with an empty alternative,
+ * which leaves it out of names where an engine reads the alternative and is dropped where one does
+ * not know its syntax, and the cell it stands in, with nothing else.
  */
 const STRUT =
-    /:where\(\.dk-choice\)::before \{[^}]*content: '\\200b';[^}]*content: '\\200b' \/ '';[^}]*\}/;
+    /:where\(\.dk-choice:has\(> \.dk-choice-words\)\)::before \{\s*content: '\\200b';\s*content: '\\200b' \/ '';\s*grid-area: 1 \/ 1;\s*\}/;
 
 /** The rule for forced colors, the one place a drawn mark may set its colors alone. */
 const FORCED = '@media (forced-colors: active)';
@@ -294,15 +293,13 @@ describe('what the sheets style', () => {
             for (const { body } of on(placed)) {
                 const properties = propertiesOf(body).filter((property) => property !== 'content');
                 expect(
-                    properties.every(
-                        (property) => property.startsWith('grid-') || property === 'order'
-                    ),
+                    properties.every((property) => property.startsWith('grid-')),
                     placed
                 ).toBe(true);
                 // Only the strut draws, and only a space of no width with an empty alternative,
                 // written first without one for an engine that drops the alternative's syntax.
                 if (propertiesOf(body).includes('content')) {
-                    expect(placed).toBe(':where(.dk-choice)::before');
+                    expect(placed).toBe(':where(.dk-choice:has(> .dk-choice-words))::before');
                 }
             }
         }

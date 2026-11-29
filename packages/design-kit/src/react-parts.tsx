@@ -38,17 +38,20 @@ export const spaced = (...names: readonly (string | false | undefined)[]): strin
  */
 export const ChoiceLabel = ({
     className,
+    wordsClass,
     word,
     gloss,
     ...input
 }: Omit<ComponentPropsWithRef<'input'>, 'className' | 'children'> & {
     readonly className: string;
+    /** The class of the element holding the word, which a choice's exact layout keys on. */
+    readonly wordsClass?: string;
     readonly word: ReactNode;
     readonly gloss?: ReactNode;
 }) => (
     <label className={className}>
         <input {...input} />
-        <span>
+        <span className={wordsClass}>
             {word}
             {filled(gloss) ? <span className="dk-choice-hint"> {gloss}</span> : null}
         </span>

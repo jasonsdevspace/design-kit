@@ -1159,73 +1159,66 @@
 
     /*
      * The highlight reaches past the control by the choice's own padding, so the control stays in
-     * line with the legend. A choice is its control and its words in the label's family and size,
-     * in the order they are written, then anything a page adds after them, each in a column of
-     * its own, packed at the start, so the room a field gives a choice written straight in it goes
-     * after the last of them and each stays a gap from the next. The words and what follows span
-     * two rows centered in the choice's height, so words of one line sit in its middle. The first
-     * row holds the box, with a margin making it a line tall at that row's end, and after
-     * everything else a strut, a space of no width standing on the words' first baseline, so the
-     * row is the words' first line and the box's middle is that line's in any type, whatever line
-     * height the words take, and words that wrap run down from beside it. The strut's column
-     * takes the gap the end padding would. Its empty alternative keeps it out of the choice's name,
-     * though Firefox before 128, which reads no such alternative, starts the name with it. The
-     * choice's ::before is the kit's, so a page sets no content there.
+     * line with the legend.
      */
     :where(.dk-choice) {
-        display: inline-grid;
-        grid-auto-flow: column;
-        justify-content: start;
-        align-content: center;
-        align-items: first baseline;
-        column-gap: var(--dk-space-2);
+        display: inline-flex;
+        align-items: center;
+        gap: var(--dk-space-2);
         min-height: var(--dk-field-height);
         margin-inline: calc(-1 * var(--dk-space-2));
-        padding-inline: var(--dk-space-2) 0;
+        padding-inline: var(--dk-space-2);
         border-radius: var(--dk-radius);
         transition: background-color var(--dk-duration-short);
     }
 
-    :where(.dk-choice)::before {
-        content: '\200b';
-        content: '\200b' / '';
-        order: 1;
-        grid-row: 1;
+    :where(.dk-choice > input) {
+        flex-shrink: 0;
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
     }
 
-    :where(.dk-choice)::after,
-    :where(.dk-choice > *) {
+    /*
+     * A choice that holds its words in .dk-choice-words, as the kit's components write them, sets
+     * its box beside the words' first line. The control comes first, then the words, then anything
+     * a page adds after them, each in a column of its own, packed at the start, so the room a field
+     * gives the choice goes after the last of them and each stays a gap from the next. The words
+     * and what follows span two rows centered in the choice's height, so words of one line sit in
+     * its middle. The first row holds a strut in the box's cell, a space of no width standing on
+     * the words' first baseline, and the box at that row's end with a margin making it a line tall,
+     * so its middle is the middle of the words' first line in any type, whatever line height the
+     * words take, and words that wrap run down from beside it. The control takes the label's type,
+     * so its line is the words' on a page without the base sheet too. The choice's ::before is the
+     * kit's. The strut's empty alternative keeps it out of the choice's name, though Firefox before
+     * 128, which reads no such alternative, starts the name with it. A choice that does not mark
+     * its words, and every choice in Firefox 120, which lacks :has(), centers the box on its words.
+     */
+    :where(.dk-choice:has(> .dk-choice-words)) {
+        display: inline-grid;
+        grid-auto-flow: column;
+        justify-content: start;
+        align-items: first baseline;
+        align-content: center;
+        row-gap: 0;
+    }
+
+    :where(.dk-choice:has(> .dk-choice-words))::before {
+        content: '\200b';
+        content: '\200b' / '';
+        grid-area: 1 / 1;
+    }
+
+    :where(.dk-choice:has(> .dk-choice-words))::after,
+    :where(.dk-choice:has(> .dk-choice-words) > *) {
         grid-row: span 2;
     }
 
-    /*
-     * The control takes the label's type, so its line is the words' on a page without the base
-     * sheet too.
-     */
-    :where(.dk-choice > input) {
-        grid-row: 1;
+    :where(.dk-choice:has(> .dk-choice-words) > input) {
+        grid-area: 1 / 1;
         align-self: end;
-        width: 1rem;
-        height: 1rem;
         margin: calc((1lh - 1rem) / 2) 0;
         font: inherit;
-    }
-
-    /*
-     * Words a page writes straight in the label are no item of their own to span the rows, so with
-     * no element but a hidden input after the control the choice keeps one row, where the strut
-     * and the words share the label's type and line, and the box hangs from its top. Words with an
-     * element or a mark of the label's own after the control need a span of their own, or they are
-     * drawn under the box, and in Firefox 120, which lacks :has(), words written straight in the
-     * label that wrap have the box beside their last line.
-     */
-    :where(.dk-choice:not(:has(> input:not([type='hidden']) ~ :not([type='hidden']))))::after {
-        grid-row: auto;
-    }
-
-    :where(.dk-choice:not(:has(> input:not([type='hidden']) ~ :not([type='hidden']))) > input) {
-        align-self: start;
-        margin-block-end: 0;
     }
 
     :where(.dk-choice-hint) {

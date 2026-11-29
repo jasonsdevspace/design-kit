@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import {
+    type BrowserContextOptions,
     expect,
     type LaunchOptions,
     type Page,
+    type PlaywrightTestOptions,
     type PlaywrightWorkerOptions,
     test,
 } from '@playwright/test';
@@ -21,7 +23,6 @@ import {
     sheet,
     sideways,
     style,
-    withoutHas,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -389,6 +390,39 @@ const thumbOf = ({ launchOptions = {}, headless, channel }: LaunchUse): LaunchOp
     },
 });
 
+/** What a project gives each context its browser opens. */
+type ContextUse = Partial<
+    Pick<
+        PlaywrightTestOptions,
+        | 'baseURL'
+        | 'colorScheme'
+        | 'deviceScaleFactor'
+        | 'locale'
+        | 'timezoneId'
+        | 'userAgent'
+        | 'viewport'
+    >
+>;
+
+/** The project's own context, its address, its screen, its agent and its language. */
+const contextOf = ({
+    baseURL,
+    colorScheme,
+    deviceScaleFactor,
+    locale,
+    timezoneId,
+    userAgent,
+    viewport,
+}: ContextUse): BrowserContextOptions => ({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    ...(colorScheme === undefined ? {} : { colorScheme }),
+    ...(deviceScaleFactor === undefined ? {} : { deviceScaleFactor }),
+    ...(locale === undefined ? {} : { locale }),
+    ...(timezoneId === undefined ? {} : { timezoneId }),
+    ...(userAgent === undefined ? {} : { userAgent }),
+    ...(viewport === undefined ? {} : { viewport }),
+});
+
 /**
  * Whether a choice takes the highlight under the pointer once it is pressed and left resting there,
  * which a pointer that can rest over it brings and a thumb, which cannot, never does.
@@ -432,8 +466,12 @@ test('sits a box beside the first line of words that wrap at 320 wide, in a chec
             : undefined;
     try {
         const context = thumbed
-            ? await thumbed.newContext()
-            : await browser.newContext({ hasTouch: true, isMobile: true });
+            ? await thumbed.newContext(contextOf(test.info().project.use))
+            : await browser.newContext({
+                  ...contextOf(test.info().project.use),
+                  hasTouch: true,
+                  isMobile: true,
+              });
         try {
             const page = await context.newPage();
             await openWrapping(page, 320);
@@ -473,7 +511,7 @@ test('keeps the box a step from its words in a choice wider than them, written s
     await page.setViewportSize({ width: 1280, height: 900 });
     await servePage(page, {
         title: 'House rules',
-        body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><label class="dk-choice"><input type="radio" name="end" id="score" value="score"><span>At a score</span></label><label class="dk-choice"><input type="radio" name="end" id="rounds" value="rounds"><span>After ten rounds</span></label></fieldset></form></main>`,
+        body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><label class="dk-choice"><input type="radio" name="end" id="score" value="score"><span class="dk-choice-words">At a score</span></label><label class="dk-choice"><input type="radio" name="end" id="rounds" value="rounds"><span class="dk-choice-words">After ten rounds</span></label></fieldset></form></main>`,
         script: 'window.ready = true;',
     });
     await page.waitForFunction(() => 'ready' in window);
@@ -481,7 +519,6 @@ test('keeps the box a step from its words in a choice wider than them, written s
     for (const id of ['score', 'rounds']) {
         const control = page.locator(`#${id}`);
         const label = await box(control.locator('xpath=..'));
-        // The words as drawn, since their span is as wide as the column the grid gives it.
         const words = await control.locator('xpath=following-sibling::span').evaluate((span) => {
             const range = document.createRange();
             range.selectNodeContents(span);
@@ -516,9 +553,9 @@ for (const [type, font] of [
 
 /** Choices a page writes straight in its fieldset, with a mark after their words or a line of their own. */
 const ADDED = `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend>
-<label class="dk-choice"><input type="radio" name="end" id="score" value="score"><span>At a score</span><span class="mark">New</span></label>
-<label class="dk-choice"><input type="radio" name="end" id="agreed" value="agreed"><span>When a player reaches the score the table agreed on</span><span class="mark">New</span></label>
-<label class="dk-choice"><input type="radio" name="end" id="spaced" value="spaced"><span style="line-height: 2">When a player reaches the score the table agreed on</span></label>
+<label class="dk-choice"><input type="radio" name="end" id="score" value="score"><span class="dk-choice-words">At a score</span><span class="mark">New</span></label>
+<label class="dk-choice"><input type="radio" name="end" id="agreed" value="agreed"><span class="dk-choice-words">When a player reaches the score the table agreed on</span><span class="mark">New</span></label>
+<label class="dk-choice"><input type="radio" name="end" id="spaced" value="spaced"><span class="dk-choice-words" style="line-height: 2">When a player reaches the score the table agreed on</span></label>
 </fieldset></form></main>`;
 
 /** A mark as a page might add one, in the caption's type on padding that makes it taller than a line. */
@@ -634,9 +671,9 @@ test("sits the box beside the first line of words with a mark the page draws as 
         css: `${MARK.replace('.mark', '.marked::after')} .marked::after { content: 'New'; }`,
         // In a set of choices, where each hugs what it holds, so its end is the mark's.
         body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><div class="dk-choices">
-<label class="dk-choice marked"><input type="radio" name="end" id="score" value="score"><span>At a score</span></label>
-<label class="dk-choice marked"><input type="radio" name="end" id="agreed" value="agreed"><span>When a player reaches the score the table agreed on</span></label>
-<label class="dk-choice marked"><input type="radio" name="end" id="spaced" value="spaced"><span style="line-height: 2">When a player reaches the score the table agreed on</span></label>
+<label class="dk-choice marked"><input type="radio" name="end" id="score" value="score"><span class="dk-choice-words">At a score</span></label>
+<label class="dk-choice marked"><input type="radio" name="end" id="agreed" value="agreed"><span class="dk-choice-words">When a player reaches the score the table agreed on</span></label>
+<label class="dk-choice marked"><input type="radio" name="end" id="spaced" value="spaced"><span class="dk-choice-words" style="line-height: 2">When a player reaches the score the table agreed on</span></label>
 </div></fieldset></form></main>`,
         script: 'window.ready = true;',
     });
@@ -655,11 +692,9 @@ test("sits the box beside the first line of words with a mark the page draws as 
         const style = getComputedStyle(element, '::after');
         return {
             width: Number.parseFloat(style.width),
-            // The choice ends with its strut, a column of no width a gap past the mark.
             end:
                 element.getBoundingClientRect().right -
-                Number.parseFloat(getComputedStyle(element).paddingRight) -
-                Number.parseFloat(getComputedStyle(element).columnGap),
+                Number.parseFloat(getComputedStyle(element).paddingRight),
         };
     });
     expect(drawn.lines).toBe(1);
@@ -668,211 +703,99 @@ test("sits the box beside the first line of words with a mark the page draws as 
     await expect(page.locator('#score')).toHaveAccessibleName('At a score New');
 });
 
-/** Choices whose words a page writes straight in the label, with no span around them. */
-const BARE = `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><div class="dk-choices">
-<label class="dk-choice"><input type="radio" name="end" id="bare-short" value="short"> After ten rounds</label>
-<label class="dk-choice"><input type="radio" name="end" id="bare-long" value="long"> When a player reaches the score the table agreed on</label>
-</div></fieldset></form></main>`;
-
-/**
- * Where the box of the choice whose control has the id sits, by its middle, against the middle of
- * the first line of the words written after it and the middle of its label, with their lines and
- * the label's height.
- */
-const placedBare = (page: Page, id: string) =>
-    page.evaluate((id) => {
-        const control = document.getElementById(id);
-        const label = control?.closest('label');
-        if (!control || !label?.lastChild) throw new Error(`expected the choice ${id}`);
-        const range = document.createRange();
-        range.setStartAfter(control);
-        range.setEndAfter(label.lastChild);
-        const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
-        const [first] = rects;
-        if (!first) throw new Error(`expected the words of ${id} to be drawn`);
-        const middle = (rect: DOMRect) => rect.top + rect.height / 2;
-        return {
-            box: middle(control.getBoundingClientRect()),
-            firstLine: middle(first),
-            label: middle(label.getBoundingClientRect()),
-            height: label.getBoundingClientRect().height,
-            // A line starts at each piece of the words more than half a line below the one before.
-            lines: rects
-                .map((rect) => rect.top)
-                .sort((a, b) => a - b)
-                .filter(
-                    (top, at, tops) => at === 0 || top > (tops[at - 1] ?? top) + first.height / 2
-                ).length,
-        };
-    }, id);
-
-test('sits the box beside the first line of words written straight in the label, and a line of them in its middle', async ({
-    page,
-}) => {
-    for (const [width, tall] of [
-        [1280, 36],
-        [320, 44],
-    ] as const) {
-        await page.setViewportSize({ width, height: 900 });
-        await servePage(page, { title: 'House rules', body: BARE, script: 'window.ready = true;' });
-        await page.waitForFunction(() => 'ready' in window);
-        const at = `${String(width)} wide`;
-        const short = await placedBare(page, 'bare-short');
-        expect(short.lines, at).toBe(1);
-        expect(Math.abs(short.height - tall), at).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(short.box - short.label), at).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(short.firstLine - short.label), at).toBeLessThanOrEqual(0.5);
-        const long = await placedBare(page, 'bare-long');
-        if (width === 320) expect(long.lines, at).toBeGreaterThan(1);
-        expect(Math.abs(long.box - long.firstLine), at).toBeLessThanOrEqual(0.5);
-    }
-});
-
-/**
- * Where the box of the choice whose control has the id sits, by its middle and its edges, against
- * the middle of the first line of its words, wherever in the label they are written, and the lines
- * they take, with where the words start and the label's padding starts.
- */
-const around = (page: Page, id: string) =>
-    page.evaluate((id) => {
-        const control = document.getElementById(id);
-        const label = control?.closest('label');
-        if (!control || !label) throw new Error(`expected the choice ${id}`);
-        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-        const rects: DOMRect[] = [];
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (!node.textContent?.trim()) continue;
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 0));
-        }
-        const [first] = rects;
-        if (!first) throw new Error(`expected the words of ${id} to be drawn`);
-        const drawn = control.getBoundingClientRect();
-        const whole = label.getBoundingClientRect();
-        return {
-            box: drawn.top + drawn.height / 2,
-            boxStart: drawn.left,
-            boxEnd: drawn.right,
-            firstLine: first.top + first.height / 2,
-            wordsStart: Math.min(...rects.map((rect) => rect.left)),
-            wordsEnd: Math.max(...rects.map((rect) => rect.right)),
-            // A line starts at each piece of the words more than half a line below the one before.
-            lines: rects
-                .map((rect) => rect.top)
-                .sort((a, b) => a - b)
-                .filter(
-                    (top, at, tops) => at === 0 || top > (tops[at - 1] ?? top) + first.height / 2
-                ).length,
-            padded: whole.left + Number.parseFloat(getComputedStyle(label).paddingLeft),
-        };
-    }, id);
-
 const LONG = 'When a player reaches the score the table agreed on';
 
-test('draws words a page writes before the control before it, as they are read, with the box on their first line', async ({
+test('sits the box first and beside the first line of words after a hidden input the page writes before it, or after them', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 320, height: 900 });
     await servePage(page, {
         title: 'House rules',
         body: `<main class="dk-page"><h1>House rules</h1><form>
-<label class="dk-choice"><span>Keep score</span><input type="checkbox" id="first-short"></label>
-<label class="dk-choice"><span>${LONG}</span><input type="checkbox" id="first-long"></label>
-</form></main>`,
-        script: 'window.ready = true;',
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    for (const [id, many] of [
-        ['first-short', false],
-        ['first-long', true],
-    ] as const) {
-        const drawn = await around(page, id);
-        expect(drawn.lines > 1, id).toBe(many);
-        expect(drawn.wordsEnd, id).toBeLessThanOrEqual(drawn.boxStart);
-        // The words start at the choice's padding, with no column held empty before them.
-        expect(Math.abs(drawn.wordsStart - drawn.padded), id).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
-    }
-});
-
-test('sits the box first and beside the first line of words after a hidden input the page writes before it', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await servePage(page, {
-        title: 'House rules',
-        body: `<main class="dk-page"><h1>House rules</h1><form>
-<label class="dk-choice"><input type="hidden" name="kept" value="0"><input type="checkbox" name="kept" id="kept-span"><span>${LONG}</span></label>
-<label class="dk-choice"><input type="hidden" name="bare" value="0"><input type="checkbox" name="bare" id="kept-bare"> ${LONG}</label>
+<label class="dk-choice"><input type="hidden" name="before" value="0"><input type="checkbox" name="before" id="hidden-before"><span class="dk-choice-words">${LONG}</span></label>
+<label class="dk-choice"><input type="checkbox" name="after" id="hidden-after"><span class="dk-choice-words">${LONG}</span><input type="hidden" name="after" value="0"></label>
 </form></main>`,
         script: 'window.ready = true;',
     });
     await page.waitForFunction(() => 'ready' in window);
     const step = await lengthOf(page, 'var(--dk-space-2)');
-    for (const id of ['kept-span', 'kept-bare']) {
-        const drawn = await around(page, id);
+    for (const id of ['hidden-before', 'hidden-after']) {
+        const drawn = await parts(page, id);
+        const label = await box(page.locator(`label:has(#${id})`));
+        const control = await box(page.locator(`#${id}`));
         expect(drawn.lines, id).toBeGreaterThan(1);
-        expect(Math.abs(drawn.boxStart - drawn.padded), id).toBeLessThanOrEqual(0.5);
+        // The box starts at the choice's padding, with no column held empty before it.
+        expect(Math.abs(control.x - label.x - step), id).toBeLessThanOrEqual(0.5);
         expect(Math.abs(drawn.wordsStart - drawn.boxEnd - step), id).toBeLessThanOrEqual(0.5);
         expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
     }
 });
 
-test('keeps words written straight in the label beside the box in a browser without :has(), on their line when they take one', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await servePage(page, { title: 'House rules', body: BARE, script: 'window.ready = true;' });
-    await page.waitForFunction(() => 'ready' in window);
-    await withoutHas(page);
-    const step = await lengthOf(page, 'var(--dk-space-2)');
-    for (const id of ['bare-short', 'bare-long']) {
-        const drawn = await around(page, id);
-        expect(Math.abs(drawn.wordsStart - drawn.boxEnd - step), id).toBeLessThanOrEqual(0.5);
-    }
-    const short = await around(page, 'bare-short');
-    expect(short.lines).toBe(1);
-    expect(Math.abs(short.box - short.firstLine)).toBeLessThanOrEqual(0.5);
-});
+/**
+ * The kit's choice rules before a choice could mark its words, under a class of the test's own, so
+ * a choice that does not mark them can be held to the place each part took then.
+ */
+const BEFORE = `.before-choice { display: inline-flex; align-items: center; gap: var(--dk-space-2); min-height: var(--dk-field-height); margin-inline: calc(-1 * var(--dk-space-2)); padding-inline: var(--dk-space-2); border-radius: var(--dk-radius); }
+.before-choice > input { flex-shrink: 0; width: 1rem; height: 1rem; margin: 0; }
+@media (width <= 48rem) { .before-choice { min-height: var(--dk-target); min-width: var(--dk-target); } }`;
 
-test('draws words written straight in the label before the control before it, with the box on their first line', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await servePage(page, {
-        title: 'House rules',
-        body: `<main class="dk-page"><h1>House rules</h1><form>
-<label class="dk-choice">Keep score <input type="checkbox" id="bare-first-short"></label>
-<label class="dk-choice">${LONG} <input type="checkbox" id="bare-first-long"></label>
-</form></main>`,
-        script: 'window.ready = true;',
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    for (const [id, many] of [
-        ['bare-first-short', false],
-        ['bare-first-long', true],
-    ] as const) {
-        const drawn = await around(page, id);
-        expect(drawn.lines > 1, id).toBe(many);
-        expect(drawn.wordsEnd, id).toBeLessThanOrEqual(drawn.boxStart);
-        expect(Math.abs(drawn.wordsStart - drawn.padded), id).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
-    }
-});
+/** Choices that do not mark their words, as pages wrote them before they could. */
+const UNMARKED: Readonly<Record<string, string>> = {
+    'words written straight in the label': `<input type="checkbox"> ${LONG}`,
+    'words around a link': '<input type="checkbox"> I agree to the <a href="#terms">terms</a>.',
+    'words in a span': `<input type="checkbox"><span>${LONG}</span>`,
+    'words before the control': '<span>Keep score</span><input type="checkbox">',
+    'words straight in the label before the control': 'Keep score <input type="checkbox">',
+    'a hidden input before the control': `<input type="hidden" name="kept" value="0"><input type="checkbox" name="kept"> ${LONG}`,
+    'a hidden input after the words': `<input type="checkbox" name="left"><span>${LONG}</span><input type="hidden" name="left" value="0">`,
+    'an icon written first':
+        '<svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="8"></circle></svg><input type="checkbox"><span>Keep score</span>',
+};
 
-test('sits the box beside the first line of words written straight in the label with a hidden input after them', async ({
+test('draws a choice that does not mark its words as the kit drew every choice before', async ({
     page,
 }) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await servePage(page, {
-        title: 'House rules',
-        body: `<main class="dk-page"><h1>House rules</h1><form><label class="dk-choice"><input type="checkbox" name="kept" id="hidden-after"> ${LONG}<input type="hidden" name="kept" value="0"></label></form></main>`,
-        script: 'window.ready = true;',
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    const drawn = await around(page, 'hidden-after');
-    expect(drawn.lines).toBeGreaterThan(1);
-    expect(Math.abs(drawn.boxStart - drawn.padded)).toBeLessThanOrEqual(0.5);
-    expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
+    for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await servePage(page, {
+            title: 'House rules',
+            css: BEFORE,
+            body: `<main class="dk-page"><h1>House rules</h1><form>${Object.values(UNMARKED)
+                .map(
+                    (markup) =>
+                        `<div class="dk-choices"><label class="dk-choice">${markup}</label></div><div class="dk-choices"><label class="before-choice">${markup}</label></div>`
+                )
+                .join('')}</form></main>`,
+            script: 'window.ready = true;',
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const drawn = await page.evaluate(() =>
+            [...document.querySelectorAll('label')].map((label) => {
+                const origin = label.getBoundingClientRect();
+                const at = (rect: DOMRect) =>
+                    [rect.left - origin.left, rect.top - origin.top, rect.width, rect.height].map(
+                        (length) => Math.round(length * 2) / 2
+                    );
+                const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+                const words: number[][] = [];
+                for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    words.push(...[...range.getClientRects()].map(at));
+                }
+                return {
+                    size: [origin.width, origin.height],
+                    // A hidden input draws nothing, so it has no place to compare.
+                    parts: [...label.children]
+                        .filter((child) => child.getClientRects().length > 0)
+                        .map((child) => at(child.getBoundingClientRect())),
+                    words,
+                };
+            })
+        );
+        Object.keys(UNMARKED).forEach((name, at) => {
+            const [kit, before] = [drawn[at * 2], drawn[at * 2 + 1]];
+            expect(kit, `${name}, ${String(width)} wide`).toEqual(before);
+        });
+    }
 });
