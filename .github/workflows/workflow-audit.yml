@@ -31,6 +31,3 @@ jobs:
               with:
                   version: 1.32.0
                   advanced-security: false
-
-            - name: Echo the title
-              run: echo "${{ github.event.pull_request.title }}"
