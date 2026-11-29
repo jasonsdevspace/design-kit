@@ -286,9 +286,10 @@ jobs:
             # and installed under the site's alias in the site's own workspace without saving it, so
             # a kit whose version is not the pin's still replaces the release the site resolves.
             # Where the version is not the pin's, npm can keep the pinned release in the site's own
-            # node_modules, so the kit the site resolves is compared with the tarball unpacked, and
-            # any file that differs fails the step. A change that breaks the site's audits or its
-            # policy fails here, before it is released, not when the pin moves.
+            # node_modules, so the kit the site resolves is compared with the tarball unpacked. The
+            # step fails where the unpacked kit's dist is empty, where a file differs, or where only
+            # one side holds a file. A change that breaks the site's audits or its policy fails
+            # here, before it is released, not when the pin moves.
             - name: Site tests over this commit's kit
               run: | # zizmor: ignore[adhoc-packages] the kit this step just packed
                   npm run build --workspace @jasonsdevspace/design-kit
@@ -297,6 +298,10 @@ jobs:
                   npm install --no-save --ignore-scripts --workspace packages/site "design-kit-release@file:$kit"
                   mkdir "$RUNNER_TEMP/kit"
                   tar -xzf "$kit" -C "$RUNNER_TEMP/kit"
+                  if [ -z "$(ls -A "$RUNNER_TEMP/kit/package/dist" 2>/dev/null)" ]; then
+                      echo "the packed kit holds no dist"
+                      exit 1
+                  fi
                   resolved="$(cd packages/site && node -p "path.dirname(require.resolve('design-kit-release/package.json'))")"
                   diff -rq "$RUNNER_TEMP/kit/package/dist" "$resolved/dist"
                   rm -f playwright-results.json
