@@ -10,10 +10,10 @@
  * to the tokens in the tokens' sheet, and to the page's own elements in the others. The costs add
  * up to less than the whole, since a piece that repeats another saves little once taken out.
  *
- * A function's cost is measured twice from the controls as a page's bundler takes them, without
- * comments and gzipped: alone, what a page that imports only that function sends, and added, what
- * it adds to a page that imports every other. A function a page could drop costs nothing alone
- * past what it needs and the listeners the module adds as it loads.
+ * A function's cost is measured twice from the controls as a page's bundler sends them, minified as
+ * a site's production build minifies them and gzipped: alone, what a page that imports only that
+ * function sends, and added, what it adds to a page that imports every other. A function a page
+ * could drop costs nothing alone past what it needs and the listeners the module adds as it loads.
  */
 import {
     copyFileSync,
@@ -164,8 +164,24 @@ export const piecesOf = (sheets) => {
 };
 
 /**
- * The code a page's bundler sends for the functions named from the module given, without comments
- * and blank lines, as the controls' budget and the package record both measure it.
+ * The build options under which Vite minifies a site's production bundle, for a build of the
+ * package's modules as a library, so the code measured is the code a page sends. A production
+ * build minifies with Oxc by default, and for a site's pages hands the bundler `minify: true` with
+ * every comment dropped. For a library in ES modules it minifies without printing the code tight
+ * and keeps the annotations for a site's bundler to read, which is not what a page sends, so the
+ * output takes the site's options.
+ */
+const MINIFIED = {
+    minify: /** @type {const} */ ('oxc'),
+    rolldownOptions: {
+        output: { minify: true, comments: { annotation: false, jsdoc: false, legal: false } },
+    },
+};
+
+/**
+ * The code a page's bundler sends for the functions named from the module given, minified as a
+ * site's production build minifies it, as the controls' budget and the package record both
+ * measure it.
  *
  * @param {string} module
  * @param {readonly string[]} names
@@ -180,21 +196,15 @@ export const bundledOf = async (module, names) => {
             configFile: false,
             logLevel: 'silent',
             build: {
+                ...MINIFIED,
                 write: false,
-                minify: false,
                 lib: { entry, formats: ['es'], fileName: 'controls' },
             },
         });
-        const code = (Array.isArray(output) ? output : [output])
+        return (Array.isArray(output) ? output : [output])
             .flatMap((result) => ('output' in result ? result.output : []))
             .map((file) => (file.type === 'chunk' ? file.code : ''))
             .join('\n');
-        // Without comments as a compiler takes them out, so no comment's text is read as code.
-        const { default: ts } = await import('typescript');
-        const stripped = ts.transpileModule(code, {
-            compilerOptions: { removeComments: true, target: ts.ScriptTarget.ESNext },
-        }).outputText;
-        return stripped.replace(/^[ \t]*\n/gm, '');
     } finally {
         rmSync(entries, { recursive: true, force: true });
     }
@@ -206,7 +216,8 @@ export const bundledOf = async (module, names) => {
  * form beside a page that attaches only a table builds them. Code that two pages import goes into a
  * chunk they share, and a module only one page imports stays out of the other's chunks. For each
  * page it gives the modules of the package folder that its entry chunk and the chunks that entry
- * imports hold, by their paths in that folder, and their code.
+ * imports hold, by their paths in that folder, and their code, minified as a site's production
+ * build minifies it.
  *
  * @param {string} module the module's path inside a folder laid out as `packagedOf` lays it out
  * @param {readonly (readonly string[])[]} pages the names each page imports, none for a bare import
@@ -233,7 +244,7 @@ export const chunksOf = async (module, pages) => {
         const output = await build({
             configFile: false,
             logLevel: 'silent',
-            build: { write: false, minify: false, lib: { entry, formats: ['es'] } },
+            build: { ...MINIFIED, write: false, lib: { entry, formats: ['es'] } },
         });
         const chunks = (Array.isArray(output) ? output : [output])
             .flatMap((result) => ('output' in result ? result.output : []))
@@ -266,8 +277,9 @@ export const chunksOf = async (module, pages) => {
 };
 
 /**
- * What a page's bundler sends for the functions named from the module given, without comments and
- * gzipped, the way the controls' budget and the package record both measure it.
+ * What a page's bundler sends for the functions named from the module given, minified as a site's
+ * production build minifies it and gzipped, the way the controls' budget and the package record
+ * both measure it.
  *
  * @param {string} module
  * @param {readonly string[]} names
