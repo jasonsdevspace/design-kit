@@ -7,7 +7,6 @@ import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-    filesOf,
     lighthouseSummary,
     packageSummary,
     packedOf,
@@ -160,23 +159,6 @@ describe('a sheet without its comments', () => {
     });
 });
 
-describe('a packed tarball', () => {
-    it('is read file by file from its tar blocks, under the package folder', () => {
-        const dir = mkdtempSync(join(tmpdir(), 'packed-'));
-        made.push(dir);
-        mkdirSync(join(dir, 'package', 'dist'), { recursive: true });
-        writeFileSync(join(dir, 'package', 'package.json'), '{"name":"@o/kit","version":"1.0.0"}');
-        writeFileSync(join(dir, 'package', 'dist', 'tokens.css'), ':root { --a: 1; }\n'.repeat(40));
-        const tarball = join(dir, 'kit.tgz');
-        execFileSync('tar', ['-czf', tarball, '-C', dir, 'package']);
-        const files = filesOf(readFileSync(tarball));
-        expect(files.map(({ path }) => path).sort()).toEqual(['dist/tokens.css', 'package.json']);
-        expect(files.find(({ path }) => path === 'dist/tokens.css')?.bytes.length).toBe(
-            ':root { --a: 1; }\n'.length * 40
-        );
-    });
-});
-
 describe('a summary that cannot be written', () => {
     it('is said in the log and never thrown, so it cannot fail the check it reports', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -210,57 +192,5 @@ describe('an audit that stopped partway', () => {
         expect(lighthouseSummary([], gates)).toBe(
             '### Lighthouse\n\nThe audit stopped before it measured a page.\n'
         );
-    });
-});
-
-describe('a packed path too long for the tar header', () => {
-    it('is read whole from the pax header before it', () => {
-        const dir = mkdtempSync(join(tmpdir(), 'long-'));
-        made.push(dir);
-        const deep = join('package', 'dist', `${'a'.repeat(160)}`, 'file.css');
-        mkdirSync(join(dir, deep, '..'), { recursive: true });
-        writeFileSync(join(dir, 'package', 'package.json'), '{"name":"k","version":"1.0.0"}');
-        writeFileSync(join(dir, deep), 'a { color: red; }');
-        const tarball = join(dir, 'k.tgz');
-        execFileSync('tar', ['--format=pax', '-czf', tarball, '-C', dir, 'package']);
-        const paths = filesOf(readFileSync(tarball)).map(({ path }) => path);
-        expect(paths).toContain(`dist/${'a'.repeat(160)}/file.css`);
-    });
-});
-
-describe('a packed path written another way', () => {
-    /**
-     * A tarball of one file at `path` under `package/`, written in the first of `formats` the
-     * machine's tar knows, since GNU tar and BSD tar name the GNU format differently.
-     */
-    const packed = (path: string, ...formats: string[]) => {
-        const dir = mkdtempSync(join(tmpdir(), 'format-'));
-        made.push(dir);
-        mkdirSync(join(dir, 'package', path, '..'), { recursive: true });
-        writeFileSync(join(dir, 'package', path), 'a { color: red; }');
-        const tarball = join(dir, 'k.tgz');
-        const written = formats.some((format) => {
-            try {
-                execFileSync('tar', [`--format=${format}`, '-czf', tarball, '-C', dir, 'package'], {
-                    stdio: 'ignore',
-                });
-                return true;
-            } catch {
-                return false;
-            }
-        });
-        if (!written) throw new Error(`tar knows none of ${formats.join(', ')}`);
-        return filesOf(readFileSync(tarball)).map(({ path: found }) => found);
-    };
-
-    it('reads a long path from the long name entry GNU tar writes', () => {
-        const long = `dist/${'b'.repeat(160)}/file.css`;
-        expect(packed(long, 'gnu', 'gnutar')).toContain(long);
-    });
-
-    it('reads a pax path whole, a newline in it and all', () => {
-        // Long enough that tar has to put it in a pax header.
-        const path = `dist/${'c'.repeat(160)}/a\nb.css`;
-        expect(packed(path, 'pax')).toContain(path);
     });
 });

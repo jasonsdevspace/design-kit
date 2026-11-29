@@ -6,8 +6,11 @@
  * `lighthouseSummary` itself. A summary reports a check and never decides it, so the workflow
  * steps that run this carry on when it fails.
  */
-import { appendFileSync, readFileSync, statSync } from 'node:fs';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 import { isRunDirectly } from './repository.mjs';
 
@@ -151,72 +154,29 @@ export const packageSummary = (packed, loads) => {
 };
 
 /**
- * The path a pax header gives, read record by record by each record's own length, so a path with a
- * newline in it is read whole.
+ * The files a packed tarball holds, unpacked with the system's `tar`: each file's path inside the
+ * package and its bytes. npm packs every file under `package/`.
  *
- * @param {Buffer} records
- * @returns {string | undefined}
- */
-const paxPath = (records) => {
-    let at = 0;
-    /** @type {string | undefined} */
-    let path;
-    while (at < records.length) {
-        const space = records.indexOf(0x20, at);
-        if (space < 0) break;
-        const length = parseInt(records.subarray(at, space).toString('utf8'), 10);
-        if (!(length > 0)) break;
-        const record = records.subarray(space + 1, at + length - 1).toString('utf8');
-        if (record.startsWith('path=')) path = record.slice('path='.length);
-        at += length;
-    }
-    return path;
-};
-
-/**
- * The files a packed tarball holds, read from its tar blocks: each file's path inside the package
- * and its bytes. npm packs plain files under `package/`, so only those are read.
- *
- * @param {Buffer} tarball the `.tgz` as npm packed it
+ * @param {string} tarball
  * @returns {{ path: string, bytes: Buffer }[]}
  */
-export const filesOf = (tarball) => {
-    const tar = gunzipSync(tarball);
-    /** @type {{ path: string, bytes: Buffer }[]} */
-    const files = [];
-    let at = 0;
-    // A path too long for the header's own fields comes before its entry, in a pax header or in
-    // the long name entry GNU tar writes.
-    /** @type {string | undefined} */
-    let long;
-    while (at + 512 <= tar.length) {
-        const header = tar.subarray(at, at + 512);
-        if (header.every((byte) => byte === 0)) break;
-        const text = (/** @type {number} */ from, /** @type {number} */ to) =>
-            header.subarray(from, to).toString('utf8').replace(/\0.*$/s, '');
-        const name = text(0, 100);
-        const prefix = text(345, 500);
-        const size = parseInt(text(124, 136).trim() || '0', 8);
-        const type = text(156, 157);
-        const content = tar.subarray(at + 512, at + 512 + size);
-        if (type === 'x') {
-            long = paxPath(content) ?? long;
-            at += 512 + Math.ceil(size / 512) * 512;
-            continue;
-        }
-        if (type === 'L') {
-            long = content.toString('utf8').replace(/\0.*$/s, '');
-            at += 512 + Math.ceil(size / 512) * 512;
-            continue;
-        }
-        const path = long ?? (prefix ? `${prefix}/${name}` : name);
-        long = undefined;
-        if ((type === '0' || type === '') && path.startsWith('package/')) {
-            files.push({ path: path.slice('package/'.length), bytes: content });
-        }
-        at += 512 + Math.ceil(size / 512) * 512;
+const unpacked = (tarball) => {
+    const into = mkdtempSync(join(tmpdir(), 'design-kit-unpacked-'));
+    try {
+        execFileSync('tar', ['-xzf', tarball, '-C', into]);
+        const root = join(into, 'package');
+        return readdirSync(root, { recursive: true, withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => {
+                const file = join(entry.parentPath, entry.name);
+                return {
+                    path: relative(root, file).split(sep).join('/'),
+                    bytes: readFileSync(file),
+                };
+            });
+    } finally {
+        rmSync(into, { recursive: true, force: true });
     }
-    return files;
 };
 
 /**
@@ -226,7 +186,7 @@ export const filesOf = (tarball) => {
  * @returns {Packed}
  */
 export const packedOf = (tarball) => {
-    const files = filesOf(readFileSync(tarball));
+    const files = unpacked(tarball);
     const manifest = files.find((file) => file.path === 'package.json');
     if (!manifest) throw new Error(`${tarball} holds no package.json`);
     /** @type {{ name: string, version: string }} */
