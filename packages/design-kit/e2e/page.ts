@@ -1,16 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
 import {
+    type Browser,
     type BrowserContext,
     type BrowserContextOptions,
     type Clock,
     expect,
-    type LaunchOptions,
     type Locator,
     type Page,
-    type PlaywrightTestOptions,
-    type PlaywrightWorkerArgs,
-    type PlaywrightWorkerOptions,
     test,
 } from '@playwright/test';
 import ts from 'typescript';
@@ -520,91 +517,52 @@ export const withoutHas = async (page: Page): Promise<void> => {
     await frames(page);
 };
 
-/** What a project gives the browser it launches. */
-type LaunchUse = Partial<Pick<PlaywrightWorkerOptions, 'launchOptions' | 'headless' | 'channel'>>;
+/** What a test may set on a page under a thumb, all but the touch settings the fixture owns. */
+export type ThumbOptions = Omit<BrowserContextOptions, 'hasTouch' | 'isMobile'>;
 
 /**
- * The launch of the project's own Firefox, its build, its flags and its preferences, with a thumb
- * for its pointer by the preference Firefox's own tests of the pointer query set.
+ * The preferences Mozilla's own tests of the pointer query set, which give Firefox a thumb for its
+ * pointer, coarse and unable to rest over anything, and no other pointer.
  */
-const thumbOf = ({ launchOptions = {}, headless, channel }: LaunchUse): LaunchOptions => ({
-    ...launchOptions,
-    ...(headless === undefined ? {} : { headless }),
-    ...(channel === undefined ? {} : { channel }),
-    firefoxUserPrefs: {
-        ...launchOptions.firefoxUserPrefs,
-        'ui.primaryPointerCapabilities': 1,
-        'ui.allPointerCapabilities': 1,
+const THUMB_PREFS = { 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 };
+
+/**
+ * The tests that open a page whose pointer is a thumb, by the `thumb` fixture, which opens one in a
+ * context with any options given. Playwright fills every setting a context is not given from the
+ * test's own, a describe's `test.use` included, in a browser the test launched too. Chromium and
+ * WebKit take a touch screen and a phone's settings. Firefox takes no phone's settings, so a
+ * Firefox of the test's own, with the project's launch options, takes a thumb for its pointer by
+ * preference and a touch screen too, each enough for the pointer query, so either holds if the
+ * other changes. It is launched for the test alone, since every other test in the project's Firefox
+ * expects a fine pointer. The fixture closes every context it opened, and the Firefox, as the test
+ * is torn down, a test that times out included.
+ */
+export const thumbTest = test.extend<{ thumb: (options?: ThumbOptions) => Promise<Page> }>({
+    thumb: async ({ browser, browserName, playwright, launchOptions }, use) => {
+        const contexts: BrowserContext[] = [];
+        let thumbed: Browser | undefined;
+        try {
+            await use(async (options = {}) => {
+                let context: BrowserContext;
+                if (browserName === 'firefox') {
+                    // The project's preferences are kept, since a launch's own replace them whole.
+                    thumbed ??= await playwright.firefox.launch({
+                        firefoxUserPrefs: { ...launchOptions.firefoxUserPrefs, ...THUMB_PREFS },
+                    });
+                    context = await thumbed.newContext({ ...options, hasTouch: true });
+                } else {
+                    context = await browser.newContext({
+                        ...options,
+                        hasTouch: true,
+                        isMobile: true,
+                    });
+                }
+                contexts.push(context);
+                return context.newPage();
+            });
+        } finally {
+            for (const context of contexts) await context.close();
+            await thumbed?.close();
+        }
     },
 });
-
-/** What a project gives each context its browser opens. */
-type ContextUse = Partial<
-    Pick<
-        PlaywrightTestOptions,
-        | 'baseURL'
-        | 'colorScheme'
-        | 'deviceScaleFactor'
-        | 'locale'
-        | 'timezoneId'
-        | 'userAgent'
-        | 'viewport'
-    >
->;
-
-/** The project's own context, its address, its screen, its agent and its language. */
-const contextOf = ({
-    baseURL,
-    colorScheme,
-    deviceScaleFactor,
-    locale,
-    timezoneId,
-    userAgent,
-    viewport,
-}: ContextUse): BrowserContextOptions => ({
-    ...(baseURL === undefined ? {} : { baseURL }),
-    ...(colorScheme === undefined ? {} : { colorScheme }),
-    ...(deviceScaleFactor === undefined ? {} : { deviceScaleFactor }),
-    ...(locale === undefined ? {} : { locale }),
-    ...(timezoneId === undefined ? {} : { timezoneId }),
-    ...(userAgent === undefined ? {} : { userAgent }),
-    ...(viewport === undefined ? {} : { viewport }),
-});
-
-/** The fixtures a test opens a page under a thumb from. */
-export type Thumbing = Pick<PlaywrightWorkerArgs, 'browser' | 'playwright'> &
-    Pick<PlaywrightWorkerOptions, 'browserName'>;
-
-/**
- * Runs the steps given on a page whose pointer is a thumb, in a context of the project's own with
- * the options given, and closes the context, and any browser launched for it, however the steps
- * end. Chromium and WebKit take a phone's settings. Firefox takes no phone's settings, so a
- * Firefox of its own takes a thumb for its pointer, launched for the page alone, since every other
- * test in the project's Firefox expects a fine pointer.
- */
-export const underThumb = async (
-    { browser, browserName, playwright }: Thumbing,
-    steps: (page: Page) => Promise<void>,
-    options: BrowserContextOptions = {}
-): Promise<void> => {
-    const { use } = test.info().project;
-    const thumbed =
-        browserName === 'firefox' ? await playwright.firefox.launch(thumbOf(use)) : undefined;
-    try {
-        const context = thumbed
-            ? await thumbed.newContext({ ...contextOf(use), ...options })
-            : await browser.newContext({
-                  ...contextOf(use),
-                  ...options,
-                  hasTouch: true,
-                  isMobile: true,
-              });
-        try {
-            await steps(await context.newPage());
-        } finally {
-            await context.close();
-        }
-    } finally {
-        await thumbed?.close();
-    }
-};

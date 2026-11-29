@@ -15,7 +15,7 @@ import {
     sheet,
     sideways,
     style,
-    underThumb,
+    thumbTest,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -396,18 +396,16 @@ test('sits a box beside the first line of words that wrap at 320 wide, in a chec
     await lights(page, true);
 });
 
-test('sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, and leaves a tapped choice unlit under a coarse pointer', async ({
-    browser,
-    browserName,
-    playwright,
-}) => {
-    await underThumb({ browser, browserName, playwright }, async (page) => {
+thumbTest(
+    'sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, and leaves a tapped choice unlit under a coarse pointer',
+    async ({ thumb }) => {
+        const page = await thumb();
         await openWrapping(page, 320);
         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
         await besideFirstLine(page);
         await lights(page, false);
-    });
-});
+    }
+);
 
 test("keeps a one-line choice's box in the middle of the field's height on a wide screen, and of a thumb's on a phone", async ({
     page,

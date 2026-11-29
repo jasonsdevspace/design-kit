@@ -12,7 +12,7 @@ import {
     ringByKeyboard,
     style,
     tabKey,
-    underThumb,
+    thumbTest,
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
@@ -661,12 +661,10 @@ test('underlines a pill and a tab under a press in forced colors, where their co
     }
 });
 
-test("changes a resting pill, a resting tab and the site's brand under a pressing thumb, where nothing hovers", async ({
-    browser,
-    browserName,
-    playwright,
-}) => {
-    await underThumb({ browser, browserName, playwright }, async (page) => {
+thumbTest(
+    "changes a resting pill, a resting tab and the site's brand under a pressing thumb, where nothing hovers",
+    async ({ thumb }) => {
+        const page = await thumb();
         await writePage(page, {
             width: 390,
             title: 'Pressed',
@@ -697,8 +695,8 @@ test("changes a resting pill, a resting tab and the site's brand under a pressin
             await page.mouse.up();
             await page.mouse.move(0, 0);
         }
-    });
-});
+    }
+);
 
 test("rings every chosen thing in the system's text in forced colors, the theme word too", async ({
     page,

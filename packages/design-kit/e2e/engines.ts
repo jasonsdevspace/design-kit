@@ -471,8 +471,9 @@ export const FIREFOX: Engine = {
     'stepper-takedown': "Where focus goes as a stepper is taken down, which is each engine's own.",
     'stepper-say': 'A stepper attached again from a focusout handler, an event each engine fires.',
     'stepper-height': "A stepper's height beside a field's, by each engine's number field.",
-    controls: 'Lengths Firefox rounds to a sixty-fourth of a pixel.',
-    pieces: 'Lengths Firefox rounds to a sixty-fourth of a pixel.',
+    controls:
+        'Lengths Firefox rounds to a sixty-fourth of a pixel, and a toggle tapped under a coarse pointer, in a Firefox launched with one.',
+    pieces: 'Lengths Firefox rounds to a sixty-fourth of a pixel, and a pill, a tab and a brand pressed under a coarse pointer, in a Firefox launched with one.',
     table: "A frame's shade, drawn only where a browser ties an animation to a scroll, what the frame scrolls to as the keyboard reaches a link, and a narrow table's fit.",
     icon: "How an svg's stroke is drawn.",
     'buttongrid-columns':
