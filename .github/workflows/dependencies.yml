@@ -29,36 +29,19 @@ jobs:
               with:
                   persist-credentials: false
 
-            - name: Set up Node
-              id: node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: 'npm'
-
-            - name: Restore installed dependencies
-              id: deps
-              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      node_modules
-                      packages/*/node_modules
-                  key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-            # Without their install scripts, as record 1 says.
-            - name: Install dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
-              run: npm ci --ignore-scripts
+            - name: Set up Node and the dependencies
+              id: setup
+              uses: $/.github/actions/setup
 
             # Kept straight after the install, before anything else can touch it.
             - name: Keep installed dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
+              if: steps.setup.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: |
                       node_modules
                       packages/*/node_modules
-                  key: ${{ steps.deps.outputs.cache-primary-key }}
+                  key: ${{ steps.setup.outputs.cache-primary-key }}
 
     # The same for the WebKit shards on their Mac runners, whose dependencies differ by system.
     dependencies-mac:
@@ -71,33 +54,16 @@ jobs:
               with:
                   persist-credentials: false
 
-            - name: Set up Node
-              id: node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: 'npm'
-
-            - name: Restore installed dependencies
-              id: deps
-              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      node_modules
-                      packages/*/node_modules
-                  key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-            # Without their install scripts, as record 1 says.
-            - name: Install dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
-              run: npm ci --ignore-scripts
+            - name: Set up Node and the dependencies
+              id: setup
+              uses: $/.github/actions/setup
 
             # Kept straight after the install, before anything else can touch it.
             - name: Keep installed dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
+              if: steps.setup.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: |
                       node_modules
                       packages/*/node_modules
-                  key: ${{ steps.deps.outputs.cache-primary-key }}
+                  key: ${{ steps.setup.outputs.cache-primary-key }}

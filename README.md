@@ -521,7 +521,8 @@ The Lighthouse audit runs in a job of its own. A push to main runs the same chec
 workflow of its own, and once every job passes, a job with read access alone builds the site, and a
 job that runs only GitHub's Pages actions deploys it, so a release that runs CI grants its checks
 read access alone. Each job runs on a named image, Ubuntu but for the WebKit jobs, within a time
-limit, which a test holds, and each check writes what it found to its run's page on GitHub, from
+limit, which a test holds. Playwright's own reporter marks each failed browser test on the run's
+page on GitHub, and the package's size and the Lighthouse scores go to its summary from
 `scripts/summary.mjs`.
 
 </details>

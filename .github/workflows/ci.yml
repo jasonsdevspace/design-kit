@@ -51,29 +51,8 @@ jobs:
                   version: 1.32.0
                   advanced-security: false
 
-            - name: Set up Node
-              id: node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: 'npm'
-
-            # The installed dependencies the install job kept from main, for this system, its
-            # architecture, Node and the lockfile, so only a miss installs here. This job reads the
-            # cache and never writes it.
-            - name: Restore installed dependencies
-              id: deps
-              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      node_modules
-                      packages/*/node_modules
-                  key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-            # Without their install scripts, as record 1 says.
-            - name: Install dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
-              run: npm ci --ignore-scripts
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
 
             # npm ci installs from the lockfile without comparing it with each workspace's
             # manifest, so a field changed in a package.json, such as its engines, can leave the
@@ -157,29 +136,8 @@ jobs:
               with:
                   persist-credentials: false
 
-            - name: Set up Node
-              id: node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: 'npm'
-
-            # The installed dependencies the install job kept from main, for this system, its
-            # architecture, Node and the lockfile, so only a miss installs here. This job reads the
-            # cache and never writes it.
-            - name: Restore installed dependencies
-              id: deps
-              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      node_modules
-                      packages/*/node_modules
-                  key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-            # Without their install scripts, as record 1 says.
-            - name: Install dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
-              run: npm ci --ignore-scripts
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
 
             # Only the browser is downloaded, not the system libraries, within a time of its own,
             # and started once so a library the runner image lacks fails this step rather than a
@@ -190,23 +148,13 @@ jobs:
                   npx --no-install playwright install chromium
                   node -e "require('@playwright/test').chromium.launch({ timeout: 30_000 }).then((b) => b.close())"
 
-            # The totals, and any test that failed, go to the run's summary from the JSON report.
-            # The summary reports the tests and never decides them, so the step ends with their
-            # status whether or not it could be written. Chromium alone here: the specs that run in
-            # WebKit or Firefox as well run there in jobs of their own.
+            # Chromium alone here: the specs that run in WebKit or Firefox as well run there in jobs
+            # of their own.
             - name: Browser tests in Chromium
               env:
                   SHARD: ${{ matrix.shard }}
                   SHARDS: ${{ strategy.job-total }}
-              run: |
-                  rm -f playwright-results.json
-                  status=0
-                  npm run e2e -- --project chromium --shard "$SHARD/$SHARDS" || status=$?
-                  if [ -f playwright-results.json ]; then
-                      node scripts/summary.mjs playwright playwright-results.json "Browser tests in Chromium, shard $SHARD of $SHARDS" "$status" ||
-                          echo "The summary of the browser tests could not be written."
-                  fi
-                  exit "$status"
+              run: npm run e2e -- --project chromium --shard "$SHARD/$SHARDS"
 
             - name: Keep the report of a failed run
               if: failure()
@@ -227,29 +175,8 @@ jobs:
               with:
                   persist-credentials: false
 
-            - name: Set up Node
-              id: node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: 'npm'
-
-            # The installed dependencies the install job kept from main, for this system, its
-            # architecture, Node and the lockfile, so only a miss installs here. This job reads the
-            # cache and never writes it.
-            - name: Restore installed dependencies
-              id: deps
-              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      node_modules
-                      packages/*/node_modules
-                  key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-            # Without their install scripts, as record 1 says.
-            - name: Install dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
-              run: npm ci --ignore-scripts
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
 
             # Only the browser is downloaded, not the system libraries, within a time of its own,
             # and started once so a library the runner image lacks fails this step rather than a
@@ -273,14 +200,7 @@ jobs:
                   kit="$(ls "$RUNNER_TEMP"/jasonsdevspace-design-kit-*.tgz)"
                   npm install --no-save --ignore-scripts --workspace packages/site "design-kit-release@file:$kit"
                   node scripts/check-site-kit.mjs "$kit"
-                  rm -f playwright-results.json
-                  status=0
-                  npx --no-install playwright test packages/site --project chromium || status=$?
-                  if [ -f playwright-results.json ]; then
-                      node scripts/summary.mjs playwright playwright-results.json "Site tests over this commit's kit" "$status" ||
-                          echo "The summary of the site tests could not be written."
-                  fi
-                  exit "$status"
+                  npx --no-install playwright test packages/site --project chromium
 
             - name: Keep the report of a failed run
               if: failure()
@@ -332,29 +252,8 @@ jobs:
               with:
                   persist-credentials: false
 
-            - name: Set up Node
-              id: node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: 'npm'
-
-            # The installed dependencies the install job kept from main, for this system, its
-            # architecture, Node and the lockfile, so only a miss installs here. This job reads the
-            # cache and never writes it.
-            - name: Restore installed dependencies
-              id: deps
-              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      node_modules
-                      packages/*/node_modules
-                  key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-            # Without their install scripts, as record 1 says.
-            - name: Install dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
-              run: npm ci --ignore-scripts
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
 
             # Started once, so a browser that cannot start fails this step rather than a test.
             - name: Install WebKit
@@ -370,15 +269,7 @@ jobs:
               env:
                   SHARD: ${{ matrix.shard }}
                   SHARDS: ${{ strategy.job-total }}
-              run: |
-                  rm -f playwright-results.json
-                  status=0
-                  npm run e2e -- --project webkit --shard "$SHARD/$SHARDS" --workers 2 || status=$?
-                  if [ -f playwright-results.json ]; then
-                      node scripts/summary.mjs playwright playwright-results.json "Browser tests in WebKit, shard $SHARD of $SHARDS" "$status" ||
-                          echo "The summary of the browser tests could not be written."
-                  fi
-                  exit "$status"
+              run: npm run e2e -- --project webkit --shard "$SHARD/$SHARDS" --workers 2
 
             - name: Keep the report of a failed run
               if: failure()
@@ -408,29 +299,8 @@ jobs:
               with:
                   persist-credentials: false
 
-            - name: Set up Node
-              id: node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: 'npm'
-
-            # The installed dependencies the install job kept from main, for this system, its
-            # architecture, Node and the lockfile, so only a miss installs here. This job reads the
-            # cache and never writes it.
-            - name: Restore installed dependencies
-              id: deps
-              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      node_modules
-                      packages/*/node_modules
-                  key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-            # Without their install scripts, as record 1 says.
-            - name: Install dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
-              run: npm ci --ignore-scripts
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
 
             # Only the browser is downloaded, not the system libraries, and started once, so a
             # library the runner image lacks fails this step rather than a test.
@@ -444,15 +314,7 @@ jobs:
               env:
                   SHARD: ${{ matrix.shard }}
                   SHARDS: ${{ strategy.job-total }}
-              run: |
-                  rm -f playwright-results.json
-                  status=0
-                  npm run e2e -- --project firefox --shard "$SHARD/$SHARDS" || status=$?
-                  if [ -f playwright-results.json ]; then
-                      node scripts/summary.mjs playwright playwright-results.json "Browser tests in Firefox, shard $SHARD of $SHARDS" "$status" ||
-                          echo "The summary of the browser tests could not be written."
-                  fi
-                  exit "$status"
+              run: npm run e2e -- --project firefox --shard "$SHARD/$SHARDS"
 
             - name: Keep the report of a failed run
               if: failure()
@@ -476,29 +338,8 @@ jobs:
               with:
                   persist-credentials: false
 
-            - name: Set up Node
-              id: node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: 'npm'
-
-            # The installed dependencies the install job kept from main, for this system, its
-            # architecture, Node and the lockfile, so only a miss installs here. This job reads the
-            # cache and never writes it.
-            - name: Restore installed dependencies
-              id: deps
-              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: |
-                      node_modules
-                      packages/*/node_modules
-                  key: deps-${{ runner.os }}-${{ runner.arch }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-
-            # Without their install scripts, as record 1 says.
-            - name: Install dependencies
-              if: steps.deps.outputs.cache-hit != 'true'
-              run: npm ci --ignore-scripts
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
 
             # The audit drives Playwright's Chromium, installed as the browser tests install it.
             - name: Install Chromium
