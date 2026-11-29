@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CheckboxField, ChoiceField, InputField } from '../src/react.js';
 import { bundle } from './bundle.js';
-import { box, forceColors, hearing, servePage, sideways, style } from './page.js';
+import { box, forceColors, hearing, lengthOf, servePage, sheet, sideways, style } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
@@ -328,13 +328,18 @@ const placed = (page: Page, id: string) =>
         const [first] = range.getClientRects();
         if (!first) throw new Error(`expected the words of ${id} to be drawn`);
         const middle = (rect: DOMRect) => rect.top + rect.height / 2;
-        const drawn = words.getBoundingClientRect();
+        // A line starts at each piece of the words more than half a line below the last start,
+        // which holds where the line height is the browser's own and has no number to divide by.
+        const tops = [...range.getClientRects()].map((rect) => rect.top).sort((a, b) => a - b);
+        const starts = tops.filter(
+            (top, at) => at === 0 || top > (tops[at - 1] ?? top) + first.height / 2
+        );
         return {
             box: middle(control.getBoundingClientRect()),
             firstLine: middle(first),
             label: middle(label.getBoundingClientRect()),
             height: label.getBoundingClientRect().height,
-            lines: Math.round(drawn.height / Number.parseFloat(getComputedStyle(words).lineHeight)),
+            lines: starts.length,
         };
     }, id);
 
@@ -388,4 +393,44 @@ test("keeps a one-line choice's box in the middle of the field's height on a wid
             expect(Math.abs(choice.firstLine - choice.label), at).toBeLessThanOrEqual(1);
         }
     }
+});
+
+test('keeps the box a step from its words in a choice wider than them, written straight in its fieldset', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await servePage(page, {
+        title: 'House rules',
+        body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><label class="dk-choice"><input type="radio" name="end" id="score" value="score"><span>At a score</span></label><label class="dk-choice"><input type="radio" name="end" id="rounds" value="rounds"><span>After ten rounds</span></label></fieldset></form></main>`,
+        script: 'window.ready = true;',
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const step = await lengthOf(page, 'var(--dk-space-2)');
+    for (const id of ['score', 'rounds']) {
+        const control = page.locator(`#${id}`);
+        const label = await box(control.locator('xpath=..'));
+        // The words as drawn, since their span is as wide as the column the grid gives it.
+        const words = await control.locator('xpath=following-sibling::span').evaluate((span) => {
+            const range = document.createRange();
+            range.selectNodeContents(span);
+            const { x, width } = range.getBoundingClientRect();
+            return { x, width };
+        });
+        const drawn = await box(control);
+        // Wider than its words, as the field stretches it, with the box still a step from them.
+        expect(label.width - (drawn.width + step + words.width), id).toBeGreaterThan(100);
+        expect(Math.abs(words.x - (drawn.x + drawn.width) - step), id).toBeLessThanOrEqual(0.5);
+    }
+});
+
+test("sits a box beside the first line of words that wrap on a page that loads the kit's components without its base", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.setContent(
+        '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width">' +
+            `<title>House rules</title><style>${sheet('tokens.css')}${sheet('components.css')}</style>` +
+            `</head><body><main class="dk-page"><form>${WRAPPING}</form></main></body></html>`
+    );
+    await besideFirstLine(page);
 });

@@ -1262,14 +1262,13 @@ and on a page that ends in a tab bar, and takes the highlight under a pointer an
 keyboard, as the ring does, so the whole word reads as one target with the ring on the control
 itself, and a tap leaves no choice lit once it is done. Words of one line sit in the middle of the
 choice with the control beside them, and words that wrap run down from beside the control, which
-stays in the middle of their first line. The highlight reaches past the control by
-the choice's own padding, so the control stays in line with the legend, into the room around the
-field, which a container that clips must leave. A gloss is in the muted text at the caption size,
-and a choice whose control is disabled is in the muted text with no highlight. Every control of an
-invalid set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in
-forced colors, each giving way to the ring. The theme switch's choice is the same label of a radio
-and its word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch
-section says.
+stays in the middle of their first line. The highlight reaches past the control by the choice's own
+padding, so the control stays in line with the legend, into the room around the field, which a
+container that clips must leave. A gloss is in the muted text at the caption size, and a choice
+whose control is disabled is in the muted text with no highlight. Every control of an invalid set
+draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced colors,
+each giving way to the ring. The theme switch's choice is the same label of a radio and its word,
+drawn by rules of its own as a pill word with the radio under it, as the Theme switch section says.
 
 </details>
 
