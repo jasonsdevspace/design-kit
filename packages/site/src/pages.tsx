@@ -1,5 +1,5 @@
 import * as kit from 'design-kit-release/react';
-import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from 'react';
+import { type ComponentProps, type ReactElement, type ReactNode } from 'react';
 
 import { type Group, HELD } from '../../design-kit/examples/held.js';
 import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
@@ -91,9 +91,9 @@ const groupOf = (name: string): Group => {
 };
 
 /**
- * A closed panel that lists the kit's tests for a group, by the names the runner reports, under
- * the file each is in. Each file links to its source at the commit the page was built at. A screen
- * reader hears the group's name with the summary, as with a state's code.
+ * A closed panel that names the files of the kit's tests for a group, each linked to its source at
+ * the commit the page was built at. A screen reader hears the group's name with the summary, as
+ * with a state's code.
  */
 const Tests = ({ group, commit }: { readonly group: Group; readonly commit: string }) => (
     <details className="site-held">
@@ -102,26 +102,20 @@ const Tests = ({ group, commit }: { readonly group: Group; readonly commit: stri
             <span className="dk-visually-hidden">{`What the tests check, ${group}`}</span>
         </summary>
         <p>
-            These are the design kit&rsquo;s own tests for this part, named as the test runner
-            prints them. They come from the source on GitHub as it was when this page was built, so
-            they can be newer than the version named in the footer. Each file name opens that file
-            as it was then.
+            These are the design kit&rsquo;s own tests for this part, by the file each is in. They
+            come from the source on GitHub as it was when this page was built, so they can be newer
+            than the version named in the footer. Each file name opens that file as it was then.
         </p>
-        {HELD[group].map(({ file, titles }) => (
-            <Fragment key={file}>
-                <p className="site-held-file">
-                    {file.startsWith('e2e/') ? 'In a browser' : 'Without a browser'}, from{' '}
+        <ul className="site-held-files">
+            {HELD[group].map((file) => (
+                <li key={file}>
                     <a href={`${SOURCE}/blob/${commit}/packages/design-kit/${file}`}>
                         <code>{file}</code>
                     </a>
-                </p>
-                <ul className="site-held-tests">
-                    {titles.map((title) => (
-                        <li key={title}>{title}</li>
-                    ))}
-                </ul>
-            </Fragment>
-        ))}
+                    , {file.startsWith('e2e/') ? 'in a browser' : 'without a browser'}
+                </li>
+            ))}
+        </ul>
     </details>
 );
 

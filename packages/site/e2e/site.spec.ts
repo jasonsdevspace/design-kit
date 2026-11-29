@@ -1904,7 +1904,7 @@ test.describe('what the tests check', () => {
      */
     const SHOWN = ROUTES.filter(({ nav }) => nav !== null).map(({ path }) => path);
 
-    test('lists under each section the tests that hold it, and shows each group once', async ({
+    test('lists under each section the files of the tests that hold it, and shows each group once', async ({
         page,
     }) => {
         const shown: string[] = [];
@@ -1919,7 +1919,7 @@ test.describe('what the tests check', () => {
                 await expect(panel, `${path} ${group}`).toHaveCount(1);
                 const held = HELD[group as keyof typeof HELD];
                 expect(held, `${path} ${group} is a group the tests are listed for`).toBeDefined();
-                await expect(panel.locator('li')).toHaveText(held.flatMap(({ titles }) => titles));
+                await expect(panel.locator('li > a')).toHaveText(held);
             }
         }
         expect(shown.toSorted()).toEqual(Object.keys(HELD).toSorted());
@@ -1937,8 +1937,8 @@ test.describe('what the tests check', () => {
         expect(sha).toMatch(/^[0-9a-f]{40}$/);
         const panel = page.locator('section:has(> h2#buttons) > details.site-held');
         await panel.locator('> summary').click();
-        await expect(panel.getByRole('link')).toHaveText(HELD.Buttons.map(({ file }) => file));
-        for (const [index, { file }] of HELD.Buttons.entries()) {
+        await expect(panel.getByRole('link')).toHaveText(HELD.Buttons);
+        for (const [index, file] of HELD.Buttons.entries()) {
             await expect(panel.getByRole('link').nth(index)).toHaveAttribute(
                 'href',
                 `${SOURCE}/blob/${sha}/packages/design-kit/${file}`
