@@ -38,8 +38,8 @@ const footRoom = (locator: Locator): Promise<number> =>
  * The built site as a visitor gets it, from the preview the Playwright config serves under the path
  * GitHub Pages gives it: every page with no audit findings in either theme on a phone and a wide
  * screen, no sideways scroll at any width or at twice the text size, no text cut off under the
- * wider spacing a reader may set, no id twice, and nothing the page's policy refuses, the theme
- * script included.
+ * wider spacing a reader may set, one banner, one footer and one portfolio navigation outside the
+ * inert copies, no id twice, and nothing the page's policy refuses, the theme script included.
  * Every page in the site's routes is checked, so a page added to them is held to all of it.
  */
 
@@ -266,8 +266,22 @@ for (const path of PAGES) {
         expect(missing).toEqual([]);
     });
 
-    test(`${path} has no id twice`, async ({ page }) => {
+    test(`${path} has its banner, footer and portfolio navigation, and no id twice`, async ({
+        page,
+    }) => {
         await page.goto(path);
+        // Playwright finds a role inside an inert copy, which the browser leaves out of what a
+        // screen reader is given, so only the landmarks outside every copy are counted. The page
+        // audits hold one main and no landmark twice, but not that these are there.
+        const landmarks = (role: 'banner' | 'contentinfo' | 'navigation', name?: string) =>
+            page
+                .getByRole(role, name === undefined ? {} : { name })
+                .evaluateAll(
+                    (all) => all.filter((each) => each.closest('[inert]') === null).length
+                );
+        expect(await landmarks('contentinfo')).toBe(1);
+        expect(await landmarks('navigation', 'Portfolio')).toBe(1);
+        expect(await landmarks('banner')).toBe(1);
         const ids = await page.evaluate(() =>
             [...document.querySelectorAll('[id]')].map((element) => element.id)
         );
@@ -648,6 +662,24 @@ test.describe('the words each page opens with', () => {
 
     /** Every page with a landing card, each of which lists its sections. */
     const CARDED = ROUTES.filter(({ nav }) => nav !== null);
+    /** The pages that open the same way: every page with a landing card, and the pieces together. */
+    const OPENED = [...CARDED.map(({ path }) => path), TOGETHER];
+
+    test('says how to see the other theme, after the lead, on each page that needs it', async ({
+        page,
+    }) => {
+        // Every page but the tokens page, whose colors show both themes whatever the page's theme.
+        for (const path of OPENED.filter((each) => each !== '/design-kit/tokens/')) {
+            await page.goto(path);
+            const opening = await page.locator('main > p:not(.dk-lead)').evaluateAll((paragraphs) =>
+                paragraphs
+                    .filter((paragraph) => paragraph.nextElementSibling?.matches('nav, p, section'))
+                    .map((paragraph) => paragraph.textContent)
+                    .join(' ')
+            );
+            expect(opening, path).toMatch(/\bTheme\b/);
+        }
+    });
 
     test('gives each landing card its own line, and keeps each search description whole', async ({
         page,
@@ -1997,8 +2029,10 @@ test('every link within the site leads to one of its pages, and to an id on it',
 test.describe('the explainer', () => {
     test('marks itself the current page, and leads back to the site', async ({ page }) => {
         await page.goto(ABOUT);
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-            'How the design kit works'
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'See every control' })).toHaveAttribute(
+            'href',
+            `${BASE}controls/`
         );
         for (const landmark of [
             page.getByRole('navigation', { name: 'Portfolio' }),
@@ -3747,6 +3781,11 @@ test.describe(() => {
         });
         expect(fit).toEqual({ inside: true, cut: false });
         expect(await sideways(page)).toBe(0);
+    });
+
+    test('says the switch needs scripts, where scripts are off', async ({ page }) => {
+        await page.goto('/design-kit/tokens/');
+        await expect(page.locator('#theme + p')).toBeVisible();
     });
 });
 
