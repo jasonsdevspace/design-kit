@@ -11,10 +11,12 @@ an id a focus request looks for in each root outward from where focus was, and i
 presses and keys inside a closed shadow root the kit has read focus in, heard on the root with the
 control pressed, so a view a press there draws for the first time reads where focus was through that
 control, and for a submit inside an open shadow root, heard on the root once focus has entered it,
-as the kit loads where focus already sits in it, on the page or in a frame of its own origin, once
-a key or a click has passed through it, or once the kit reads focus through a node in it, an open
-root inside a closed one the kit hears among them, since a submit never leaves the root its form is
-in
+as the kit loads where focus already sits in it, on the page or in a frame of its own origin, once a
+key or a click has passed through it, or once the kit reads focus through a node in it, an open root
+inside a closed one the kit hears among them, since a submit never leaves the root its form is in,
+and in 0.9.6 for an embed, a frame of another origin the page's own frames hold, heard by one walk
+of at most 64 windows and 8 levels down that lists the frames of the page's origin a read of focus
+may go into
 
 ## Context
 
@@ -293,6 +295,37 @@ module hears every such frame rather than a frame a piece is attached or a reque
 which would miss the first press there, and a separate entry a page calls to hear frames was turned
 down for the same reason.
 
+Inside an embed, a frame of another origin that the page or a frame of the page's origin outside
+every embed holds, each window of another origin costs a caught error to visit, so the walk there is
+bounded. The kit hears an embed by one walk from its top, level by level through frames of either
+origin, that visits at most 64 windows and goes at most 8 levels down, set as named constants in the
+shared module, and lists each document of the page's origin it meets, by the embed. A frame inside a
+shadow root of a listed document, which no walk of windows reaches, is kept among that document's
+frames once focus is followed into it, and every later walk takes it and the frames inside it in,
+within the same limits. Only the latest walk's list counts, so a document a later walk no longer
+reaches is neither read nor heard. A read of focus goes into an embed only through that list, taking
+the last listed document that has focus, the deepest of the one chain that does, so it reads a frame
+inside an embed exactly when the kit hears it. It visits the embed's own window and asks at most 64
+documents whether they have focus, and where none has, as after a frame made since the last walk
+takes it, it walks the embed again, up to 65 windows in all, and asks the new list, up to 128
+questions in all, bounded where reading once walked the embed's whole tree. A frame loading or a
+next page inside an embed, found by the embed that listed the frame's document or its parent's, or
+by climbing to the highest window of another origin above it, walks the whole embed again at the
+same cost, which keeps every walk within the limits. A frame of the page's origin past either limit
+is neither read nor heard, so focus there reads as the frame above it and a press standing as focus
+moves there is cleared, as is one standing as focus moves into a frame inside an embed the kit had
+not heard yet, told from what was heard before following focus hears it. Since a read goes from an
+embed straight to the deepest listed document with focus, it no longer keeps the frames of another
+origin it would have passed through on the way, so the first time an element inside a listed
+document is seen at the page's level, the reader searches that listed document once for the frame of
+another origin that holds the element, in its open shadow roots too, and keeps what it finds for the
+reads after. A budget each document of the page's origin inside an embed carried, the walk left
+where it was found, from which every later walk there went on, was built and turned down: the read
+and the hearing agreed only through a three way check whose branches missed a frame's next page and
+a document written anew, and a frame heard only as focus was followed into it counted as heard
+before the click that moved focus, while one list per embed, walked again whole on each change,
+holds the same limits with nothing carried between walks.
+
 A press is meant to stand only while the page can hear what follows it. Where a heard window loses
 focus while the page keeps it, and the read ends on a frame that shows no document, one of another
 origin or one sandboxed without `allow-same-origin`, the standing press is cleared as the read ends
@@ -374,8 +407,10 @@ What no fix reaches, each failing safe:
   the press, so a press inside it never brings focus, and a `moveFocus` the page makes from it can
   still take focus from a field the visitor moved to inside it.
 - A frame of the page's origin held inside a frame of another origin is heard as the controls load,
-  at the outer frame's load and whenever a heard window loses focus while the page keeps it. One the
-  outer frame adds after its load stays unheard until then, so a move into it from the frame of
+  at the outer frame's load and whenever a heard window loses focus while the page keeps it, by a
+  walk of that embed of at most 64 windows and 8 levels down, and one past either limit is neither
+  read nor heard. One the outer frame adds after its load stays unheard until then, or until a read
+  finds no listed frame with focus and walks the embed again, so a move into it from the frame of
   another origin around it or beside it goes unheard. The press was cleared as focus entered that
   frame.
 - A page script's `click()` in a frame's page before its load, where focus never entered the frame

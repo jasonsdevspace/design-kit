@@ -2512,6 +2512,25 @@ focus is told by its document's own word, which every document gives as false wh
 window itself has no focus, as when another app is in front, so then focus there reads as the frame
 of another origin until the window has focus again.
 
+An embed is a frame of another origin that the page, or a frame of the page's origin outside every
+embed, holds. The kit hears an embed by one walk from its top, level by level through frames of
+either origin, that visits at most 64 windows and goes at most 8 levels down, and it lists each
+frame of the page's origin it meets. A frame inside a shadow root of a listed frame, which no walk
+of windows reaches, is kept once focus has been followed into it, and every later walk takes it and
+the frames inside it in, within the same limits. Only the latest walk's list counts, so a frame a
+later walk no longer reaches is neither read nor heard. A read of focus goes into an embed only
+through that list, taking the deepest listed frame that has focus, so it reads a frame inside an
+embed exactly when the kit hears it. It visits the embed's own window and asks at most 64 listed
+frames whether they have focus, and where none has, as after a frame made since the last walk takes
+it, it walks the embed again, up to 65 windows in all, and asks the new list, up to 128 questions in
+all, bounded where reading once walked an embed's whole tree. A frame loading or a next page inside
+an embed walks the whole embed again at the same cost, so no event takes a walk past the limits. A
+frame of the page's origin past either limit is neither read nor heard. Focus in one reads as the
+frame above it, and a press standing as focus moves there is cleared, as for any frame the kit
+neither hears nor reads, since an input there goes unheard and a view could otherwise hand focus
+back over it. So is a press standing as focus moves into a frame inside an embed that the kit had
+not heard yet, even where following focus then hears it.
+
 ### A part of the page that is loading
 
 <!-- example: loading -->
