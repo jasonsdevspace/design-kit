@@ -12,9 +12,11 @@ listener the module adds for the page going out of sight or coming back, in 0.9.
 a part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for the
 controls shipped in parts a page's bundler can split. Its budgets were set again in 0.7.0, 0.8.0,
 0.8.2, 0.8.4, 0.8.6, 0.9.0, 0.9.3, 0.9.4, 0.9.5 and 0.9.6, as its tables give, and in 0.9.4 for the
-budgets of three entries of the controls, every budget of the controls measured, from the package
-as npm ships it, with one median, and a rule that lowers a budget, and in 0.9.6 for every budget of
-the controls measured minified, as a site's production build sends them
+budgets of three entries of the controls, every budget of the controls measured, from the package as
+npm ships it, with one median, and a rule that lowers a budget, and in 0.9.6 for every budget of the
+controls measured minified, as a site's production build sends them, and by record 19 in 0.9.6,
+under which the module's listeners for presses sit on a frame's document only while a piece is
+attached in it, with its budgets set again lower
 
 ## Context
 
@@ -47,10 +49,9 @@ Option C. `ThemeSwitch`, `CopyButton` and `CopyStatus` draw the markup, and `att
 `attachCopyButton` make it work, each returning a function that takes it away again, and
 `chooseTheme` saves and draws a choice from anywhere on the page. The markup is hidden until it is
 attached, so a visitor without script meets no control that does nothing. Nothing runs when the
-module is imported but listeners for keys, clicks and submits, in a page, on its document and since
-0.9.4 on that of each frame of its own origin it reaches, with one on each of those documents for a
-frame's load, one on the window of each for focus entering a frame and, on a frame's, one for its
-page going, as record 19 has it, which note whether the visitor's last input was a press for
+module is imported but listeners for keys, clicks and submits, in a page, on its document, with
+one on its window for focus entering a frame, as record 19 has it, and on a frame's document only
+while a piece is attached there, which note whether the visitor's last input was a press for
 `focusOnArrival`, so the press that brings a page's first view is heard, and since 0.9.4 one for the
 page going out of sight or coming back, which drops a focus request made while the page is out of
 sight or before it goes. Since 0.9.4 the controls ship in parts: `dist/controls.js`, the file
@@ -226,6 +227,7 @@ own functions, with the medians the package record gave at each.
 | 0.9.5   | What follows a panel walked in the order the page draws it, with too little room left    | 25,728 bytes   | 653 bytes       | 26 KB      |
 | 0.9.5   | The release measured whole, with too little room left                                    | 26,537 bytes   | 664 bytes       | 26.75 KB   |
 | 0.9.6   | The controls measured minified, as a site's production build sends them                  | 18,088 bytes   | 474 bytes       | 18.25 KB   |
+| 0.9.6   | Frames heard only where a piece is attached, and no walk into frames of another origin   | 17,340 bytes   | 464 bytes       | 17.5 KB    |
 
 Every 0.9.4 and 0.9.5 row of these tables is measured at the commit on main that set its budget, the
 rows for the release measured whole at the commit that settled it, the controls from the package
@@ -288,6 +290,9 @@ fits the whole's budget of 21.75 KB, so it stays.
 | 0.9.6   | The module imported bare | Measured minified, as a site sends it           | 1,763 bytes  | 474 bytes       | 2.25 KB    |
 | 0.9.6   | `attachTable` alone      | Measured minified, as a site sends it           | 2,608 bytes  | 474 bytes       | 3.25 KB    |
 | 0.9.6   | `attachForm` alone       | Measured minified, as a site sends it           | 7,985 bytes  | 474 bytes       | 8.5 KB     |
+| 0.9.6   | The module imported bare | Frames heard only where a piece is attached     | 1,006 bytes  | 464 bytes       | 1.5 KB     |
+| 0.9.6   | `attachTable` alone      | Frames heard only where a piece is attached     | 2,007 bytes  | 464 bytes       | 2.5 KB     |
+| 0.9.6   | `attachForm` alone       | Frames heard only where a piece is attached     | 7,248 bytes  | 464 bytes       | 7.75 KB    |
 
 In 0.9.6 every budget of the controls came to be measured on the controls minified as a site's
 production build minifies them, where it had taken them with only their comments and blank lines
@@ -304,6 +309,13 @@ module imported bare to 1,763 where it was 2,647, `attachTable` alone to 2,608 w
 and `attachForm` alone to 7,985 where it was 11,780, and every budget was set again by the rule from
 those figures, lower, as the rows for 0.9.6 give, the whole's in this table and beside it in the
 table of every function. The rows before them were measured without comments and stay as measured.
+
+Later in 0.9.6 the controls came to hear a frame of the page's origin only while a piece is attached
+in it, as React Aria hears a window only once a component asks from it, and dropped the walk into
+frames of another origin, which no leading library makes. That took every function from 18,094 bytes
+to 17,340, the module imported bare from 1,803 to 1,006, `attachTable` alone from 2,651 to 2,007 and
+`attachForm` alone from 8,023 to 7,248, each leaving more than twice the median function of room, so
+every budget was set again by the rule, lower, as the rows for it give.
 
 In 0.9.5 the module imported bare grew from 1,433 bytes to 1,925, and `attachTable` alone with it,
 since the listeners it adds as it loads now hear submits inside open shadow roots and look for focus

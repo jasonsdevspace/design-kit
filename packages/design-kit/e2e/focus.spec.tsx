@@ -16,23 +16,23 @@ import { box, frames, ORIGIN, servePage, stillClock, tabKey } from './page.js';
  * holds past a second on a page in sight landed, one whose frame comes more than ten seconds late
  * dropped, one asked while the page was out of sight, or before it went, dropped, a view that joins
  * views asked before the page went out of sight landed, and a view's heading focused when its key
- * changes but never as the page first draws. A press inside a frame of the page's own origin, one
- * added inside a frame, loaded again, still loading, added after the page's load, in its next page
- * before that page's load or written by the page among them, or inside an object, brings focus to
- * the view it opens, a key inside one leaves no press of the page's standing, focus entering a
- * frame inside a shadow root, a frame of another origin or a frame that went on to one leaves no
- * press of the page's standing either, with no page error, a press in a frame inside a shadow root
- * counts whether focus is read before its click or after a click it already heard, a keydown with
- * no key counts for nothing, a frame's document is heard once, and an id asked for from a widget's
- * shadow root, or from a frame inside one, is found in that root first and then in each root around
- * it out to the page, an id asked from a closed root is looked for from its host, and a page with
- * an element named host neither holds the walk nor throws. A request still waiting as its component
- * unmounts lands, from a row removed at once, after an await, from a timer or in a transition, from
- * a transition an urgent update overtook, on its fallback where the transition draws its target,
- * and from a component an `Activity` hides, unless the visitor moved focus first. One made in a
- * commit before its component goes lands, one asked from a ref as its component first draws lands,
- * one whose target an `Activity` hides with its component is held until it shows, one asked after
- * an await by a component that has gone lands, one asked late by a component in a shadow root since
+ * changes but never as the page first draws. A press inside a frame of the page's own origin that
+ * holds no piece, one added inside a frame, loaded again, still loading, added after the page's
+ * load, in its next page before that page's load, written by the page or inside a shadow root among
+ * them, or inside an object, leaves focus where it is as the view it opens arrives, focus entering
+ * such a frame, a frame of another origin or a frame that went on to one leaves no press of the
+ * page's standing, with no page error, while focus a page moves into a frame holding a piece leaves
+ * the press for the view, a keydown with no key counts for nothing, a frame's document is heard
+ * once however many pieces are attached in it, and an id asked for from a widget's shadow root, or
+ * from a frame inside one, is found in that root first and then in each root around it out to the
+ * page, an id asked from a closed root is looked for from its host, and a page with an element
+ * named host neither holds the walk nor throws. A request still waiting as its component unmounts
+ * lands, from a row removed at once, after an await, from a timer or in a transition, from a
+ * transition an urgent update overtook, on its fallback where the transition draws its target, and
+ * from a component an `Activity` hides, unless the visitor moved focus first. One made in a commit
+ * before its component goes lands, one asked from a ref as its component first draws lands, one
+ * whose target an `Activity` hides with its component is held until it shows, one asked after an
+ * await by a component that has gone lands, one asked late by a component in a shadow root since
  * gone finds an id only the page holds, and one asked once the visitor is on the next screen leaves
  * focus there, whatever place it names.
  *
@@ -841,59 +841,6 @@ window.ready = true;`,
     await expect(page.locator('#page-heading')).not.toBeFocused();
 });
 
-test("reads focus in a frame of the page's origin inside one of another origin as that frame while the browser's window has no focus", async ({
-    page,
-    context,
-    browserName,
-}) => {
-    test.skip(
-        browserName !== 'chromium',
-        'Only Chromium lets a test turn off its focus emulation.'
-    );
-    await servePage(page, {
-        title: 'Focus',
-        body: '<h1>Round 3</h1><iframe title="Embed"></iframe>',
-        script: await bundle('deep-active-page.ts'),
-    });
-    await page.route('https://other.test/holder', (route) =>
-        route.fulfill({
-            body: '<!doctype html><title>Holder</title><iframe name="inner" title="Inner" src="https://kit.test/inner"></iframe>',
-            contentType: 'text/html',
-        })
-    );
-    await page.route('https://kit.test/inner', (route) =>
-        route.fulfill({
-            body: '<!doctype html><title>Inner</title><button type="button" id="card">Card</button>',
-            contentType: 'text/html',
-        })
-    );
-    await page.waitForFunction(() => 'ready' in window);
-    // The embed loads once the routes that serve it are in place.
-    await page.evaluate(() => {
-        document.querySelector('iframe')?.setAttribute('src', 'https://other.test/holder');
-    });
-    await expect.poll(() => page.frame({ name: 'inner' })?.url()).toBe('https://kit.test/inner');
-    await page.frame({ name: 'inner' })?.locator('#card').focus();
-    const read = () =>
-        page.evaluate(() => (window as unknown as { readFocus: () => string | null }).readFocus());
-    await expect.poll(read).toBe('card@kit.test');
-    // Without the emulation the page reads the window's real focus, which minimizing it takes away.
-    const session = await context.newCDPSession(page);
-    await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
-    const { windowId } = await session.send('Browser.getWindowForTarget');
-    await session.send('Browser.setWindowBounds', {
-        windowId,
-        bounds: { windowState: 'minimized' },
-    });
-    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false);
-    await expect.poll(read).toBe('iframe@kit.test');
-    await session.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } });
-    // The emulation back on, so the page says it has focus again however the runner's window is.
-    await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    await page.bringToFront();
-    await expect.poll(read).toBe('card@kit.test');
-});
-
 /** A page with a target of its own and a frame whose control has focus, with an id the page shares. */
 const openWithFrame = async (page: Page) => {
     await servePage(page, {
@@ -1139,9 +1086,10 @@ test("finds a request's id on the page, where focus was in a frame inside a shad
 
 /**
  * A page with a view it brings a second after a press, and a frame of its own origin with two
- * controls, the first of which brings the view too.
+ * controls, the first of which brings the view too, and where `held`, a piece attached on the
+ * second.
  */
-const openWithArrival = async (page: Page) => {
+const openWithArrival = async (page: Page, held = false) => {
     await stillClock(page.clock);
     await servePage(page, {
         title: 'Focus',
@@ -1150,11 +1098,12 @@ const openWithArrival = async (page: Page) => {
             '<button type="button" id="bring-only">Bring the scores here</button>' +
             '<h2 id="scores" tabindex="-1" hidden>Scores</h2>' +
             '<iframe title="Notes" srcdoc="<button type=button id=first>First</button><button type=button id=second>Second</button><input id=note aria-label=Note>"></iframe>',
-        script: `import { focusOnArrival } from './controls.js';
+        script: `import { attachBusy, focusOnArrival } from './controls.js';
 const frame = document.querySelector('iframe');
 if (frame.contentDocument?.readyState !== 'complete' || !frame.contentDocument.querySelector('#second'))
     await new Promise((loaded) => frame.addEventListener('load', loaded, { once: true }));
 const inner = frame.contentDocument;
+if (${String(held)}) attachBusy(inner.querySelector('#second'));
 const bring = () => {
     setTimeout(() => {
         document.querySelector('#scores').hidden = false;
@@ -1192,7 +1141,33 @@ test('leaves focus in a frame where the visitor tabbed after a press on the page
     await expect(inner.locator('#second')).toBeFocused();
 });
 
-test("focuses a view's heading as it arrives, brought by a press on a control inside a frame", async ({
+test('leaves focus in a frame holding no piece that the page moved focus into after a press, as the view the press brought arrives', async ({
+    page,
+}) => {
+    await openWithArrival(page);
+    await press(page, '#bring');
+    const inner = page.frameLocator('iframe');
+    await expect(inner.locator('#first')).toBeFocused();
+    await page.clock.runFor(1100);
+    await expect(page.locator('#scores')).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(inner.locator('#first')).toBeFocused();
+});
+
+test('focuses the view a press brought where the page moved focus into a frame holding a piece, which the kit hears', async ({
+    page,
+}) => {
+    await openWithArrival(page, true);
+    await press(page, '#bring');
+    await expect(page.frameLocator('iframe').locator('#first')).toBeFocused();
+    await page.clock.runFor(1100);
+    await expect(page.locator('#scores')).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page.locator('#scores')).toBeFocused();
+});
+
+test('leaves focus on a control pressed inside a frame holding no piece, as the view the press brought arrives', async ({
     page,
 }) => {
     await openWithArrival(page);
@@ -1202,11 +1177,12 @@ test("focuses a view's heading as it arrives, brought by a press on a control in
     await page.clock.runFor(1100);
     await expect(page.locator('#scores')).toBeVisible();
     await page.clock.runFor(100);
-    await expect(page.locator('#scores')).toBeFocused();
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(inner.locator('#first')).toBeFocused();
 });
 
 for (const where of ['a frame that loaded another page', 'a frame the page added inside a frame'])
-    test(`focuses a view's heading as it arrives, brought by a press inside ${where}`, async ({
+    test(`leaves focus on a control pressed inside ${where}, holding no piece, as the view the press brought arrives`, async ({
         page,
     }) => {
         await openWithArrival(page);
@@ -1233,31 +1209,45 @@ for (const where of ['a frame that loaded another page', 'a frame the page added
         await page.clock.runFor(1100);
         await expect(page.locator('#scores')).toBeVisible();
         await page.clock.runFor(100);
-        await expect(page.locator('#scores')).toBeFocused();
+        await expect(page.locator('#scores')).not.toBeFocused();
+        await expect(inner.locator('#later')).toBeFocused();
     });
 
-test("hears a frame's document once, however often the frame is reached", async ({ page }) => {
+test("hears a frame's document once, however many pieces are attached in it, until the last is taken down", async ({
+    page,
+}) => {
     await openCounted(page, {
         clock: false,
         title: 'Focus',
-        body: '<iframe title="Notes" srcdoc="<button type=button>Inside</button>"></iframe>',
-        script: `import './controls.js';
+        body: '<iframe title="Notes" srcdoc="<button type=button>One</button><button type=button>Two</button>"></iframe>',
+        script: `import { attachBusy } from './controls.js';
 const frame = document.querySelector('iframe');
-if (frame.contentDocument?.readyState !== 'complete' || !frame.contentDocument.querySelector('button'))
+if (frame.contentDocument?.readyState !== 'complete' || frame.contentDocument.querySelectorAll('button').length < 2)
     await new Promise((loaded) => frame.addEventListener('load', loaded, { once: true }));
+const [one, two] = frame.contentDocument.querySelectorAll('button');
+const first = new AbortController();
+const second = new AbortController();
 window.frame = frame;
+window.attachOne = () => attachBusy(one, { signal: first.signal });
+window.attachTwo = () => attachBusy(two, { signal: second.signal });
+window.first = first;
+window.second = second;
 window.ready = true;`,
     });
     const inFrame = (): Promise<number> =>
         page.evaluate('frame.contentWindow.leaks.counts().documentListeners');
     const page0 = await leaksOf(page);
+    const before = await inFrame();
+    await page.evaluate('attachOne()');
     const heard = await inFrame();
-    expect(heard).toBeGreaterThan(0);
-    await page.evaluate(() => {
-        const frame = document.querySelector('iframe');
-        for (let time = 0; time < 3; time += 1) frame?.dispatchEvent(new Event('load'));
-    });
+    expect(heard).toBeGreaterThan(before);
+    await page.evaluate('attachTwo()');
     expect(await inFrame()).toBe(heard);
+    // A takedown runs a microtask after its signal aborts, before the next read.
+    await page.evaluate('first.abort()');
+    expect(await inFrame()).toBe(heard);
+    await page.evaluate('second.abort()');
+    expect(await inFrame()).toBe(before);
     expect((await leaksOf(page)).documentListeners).toBe(page0.documentListeners);
 });
 
@@ -1299,7 +1289,7 @@ test('takes a keydown with no key, as autofill sends, for no input and throws no
 const NOTES = '<!doctype html><title>Notes</title><button type="button" id="later">Later</button>';
 
 for (const how of ['a frame of the page still loading', 'a frame the page writes'] as const)
-    test(`focuses a view's heading as it arrives, brought by a press inside ${how}`, async ({
+    test(`leaves focus on a control pressed inside ${how}, holding no piece, as the view the press brought arrives`, async ({
         page,
     }) => {
         await stillClock(page.clock);
@@ -1358,14 +1348,15 @@ window.ready = true;`,
         await page.clock.runFor(1100);
         await expect(page.locator('#scores')).toBeVisible();
         await page.clock.runFor(100);
-        await expect(page.locator('#scores')).toBeFocused();
+        await expect(page.locator('#scores')).not.toBeFocused();
+        await expect(page.locator('iframe')).toBeFocused();
     });
 
 for (const how of [
     'pressed by pointer',
     'clicked by the page, loaded before the controls',
 ] as const)
-    test(`focuses a view's heading as it arrives, brought by a press inside an object showing a page of the page's origin, ${how}`, async ({
+    test(`leaves focus where it is as a view arrives, brought by a press inside an object showing a page of the page's origin that holds no piece, ${how}`, async ({
         page,
     }) => {
         const early = how !== 'pressed by pointer';
@@ -1440,7 +1431,7 @@ window.ready = true;`,
             await page.clock.runFor(1100);
             await expect(page.locator('#scores')).toBeVisible();
             await page.clock.runFor(100);
-            await expect(page.locator('#scores')).toBeFocused();
+            await expect(page.locator('#scores')).not.toBeFocused();
         } finally {
             server.close();
         }
@@ -1565,7 +1556,7 @@ test('never takes focus from a field of a frame inside a shadow root pressed wit
     await expect(widget).toBeFocused();
 });
 
-test("focuses a view's heading for a press in a frame inside a shadow root first entered by that press, read between down and up", async ({
+test('leaves focus where it is for a press in a frame inside a shadow root holding no piece, first entered by that press, read between down and up', async ({
     page,
 }) => {
     await openWithFrames(page);
@@ -1577,10 +1568,10 @@ test("focuses a view's heading for a press in a frame inside a shadow root first
     await page.clock.runFor(1);
     await page.mouse.up();
     await arrive(page);
-    await expect(page.locator('#scores')).toBeFocused();
+    await expect(page.locator('#scores')).not.toBeFocused();
 });
 
-test("focuses a view's heading for a press with no pause in a frame inside a shadow root heard before, after a click on the page", async ({
+test('leaves focus where it is for a press with no pause in a frame inside a shadow root holding no piece, after a click there and on the page', async ({
     page,
 }) => {
     await openWithFrames(page);
@@ -1596,7 +1587,7 @@ test("focuses a view's heading for a press with no pause in a frame inside a sha
     await page.mouse.down();
     await page.mouse.up();
     await arrive(page);
-    await expect(page.locator('#scores')).toBeFocused();
+    await expect(page.locator('#scores')).not.toBeFocused();
 });
 
 test('leaves focus in a field of a frame inside a closed shadow root the visitor clicked into after a press on the page, as the view arrives', async ({
@@ -1629,7 +1620,7 @@ test('leaves focus in a field of a frame inside a closed shadow root the visitor
     expect(await inClosed()).toBe(true);
 });
 
-test("focuses a view's heading as it arrives, brought by a press in a frame the page added after its load, whose page is still loading", async ({
+test('leaves focus where it is as a view arrives, brought by a press in a frame holding no piece that the page added after its load, whose page is still loading', async ({
     page,
 }) => {
     await openWithFrames(page);
@@ -1650,50 +1641,10 @@ test("focuses a view's heading as it arrives, brought by a press in a frame the 
     ).not.toBe('complete');
     await later.click();
     await arrive(page);
-    await expect(page.locator('#scores')).toBeFocused();
+    await expect(page.locator('#scores')).not.toBeFocused();
 });
 
-test("focuses a view's heading as it arrives, brought by a press in a frame of the page's origin inside one of another origin whose own load is still held", async ({
-    page,
-}) => {
-    await openWithFrames(page);
-    // The frame of another origin holds a frame of the page's origin and a picture that never
-    // comes, so its own load, where the kit hears the inner frame, is still to come as the press
-    // is made.
-    await page.route('https://other.test/holder', (route) =>
-        route.fulfill({
-            contentType: 'text/html',
-            body: `<!doctype html><title>Holder</title><iframe title="Inner" src="${ORIGIN}/inner"></iframe><img src="https://other.test/held.png" alt="">`,
-        })
-    );
-    await page.route('https://other.test/held.png', () => undefined);
-    await page.route(`${ORIGIN}/inner`, (route) =>
-        route.fulfill({
-            contentType: 'text/html',
-            body: '<!doctype html><title>Inner</title><button type="button" id="inner-bring">Bring the scores</button><script>document.querySelector("#inner-bring").addEventListener("click", () => top.bring());</script>',
-        })
-    );
-    await page.evaluate(() => {
-        const frame = document.createElement('iframe');
-        frame.title = 'Holder';
-        frame.src = 'https://other.test/holder';
-        frame.addEventListener('load', () => {
-            (window as unknown as { outerLoaded: boolean }).outerLoaded = true;
-        });
-        document.body.append(frame);
-    });
-    const inner = page
-        .frameLocator('iframe[title="Holder"]')
-        .frameLocator('iframe[title="Inner"]')
-        .locator('#inner-bring');
-    await expect(inner).toBeAttached();
-    expect(await page.evaluate(() => 'outerLoaded' in window)).toBe(false);
-    await inner.click();
-    await arrive(page);
-    await expect(page.locator('#scores')).toBeFocused();
-});
-
-test("focuses a view's heading as it arrives, brought by a press in a frame's next page before its load, with focus in the frame", async ({
+test("leaves focus where it is as a view arrives, brought by a press in a frame's next page holding no piece, before its load, with focus in the frame", async ({
     page,
 }) => {
     await openWithFrames(page, '<iframe title="Card" src="/card.html"></iframe>');
@@ -1720,7 +1671,7 @@ test("focuses a view's heading as it arrives, brought by a press in a frame's ne
     ).toEqual({ focused: true, loading: true });
     await later.click();
     await arrive(page);
-    await expect(page.locator('#scores')).toBeFocused();
+    await expect(page.locator('#scores')).not.toBeFocused();
 });
 
 test('leaves focus in a frame of another origin the visitor clicked into after a press on the page, as the view arrives', async ({
@@ -1774,115 +1725,6 @@ test('still leaves focus, as before, in a frame the page holds whose form went o
     await arrive(page);
     await expect(page.locator('#scores')).not.toBeFocused();
     await expect(page.locator('iframe[title="Card"]')).toBeFocused();
-});
-
-/**
- * Holds a frame of another origin on a page with frames, showing a page with a field of its own and
- * a frame of the page's origin whose form brings the view as it is sent to a page of another
- * origin, and returns the inner frame. The routes are added after the page's own, so they win.
- */
-const openWithHolder = async (page: Page) => {
-    await openWithFrames(page);
-    await page.route('https://other.test/holder', (route) =>
-        route.fulfill({
-            contentType: 'text/html',
-            body: `<!doctype html><title>Holder</title><input id="near" aria-label="Near"><iframe title="Inner" src="${ORIGIN}/inner"></iframe>`,
-        })
-    );
-    await page.route(`${ORIGIN}/inner`, (route) =>
-        route.fulfill({ contentType: 'text/html', body: SENDS })
-    );
-    await page.evaluate(() => {
-        const frame = document.createElement('iframe');
-        frame.title = 'Holder';
-        frame.src = 'https://other.test/holder';
-        document.body.append(frame);
-    });
-    const inner = page.frameLocator('iframe[title="Holder"]').frameLocator('iframe[title="Inner"]');
-    await expect(inner.locator('#card')).toBeAttached();
-    return inner;
-};
-
-test("leaves focus in a frame of the page's origin inside one of another origin whose form went on to a page of another origin with focus inside, as the view the submit brought arrives", async ({
-    page,
-}) => {
-    const errors = errorsOf(page);
-    const inner = await openWithHolder(page);
-    await inner.locator('#card').click();
-    // The order matters: running the clock now lets the kit follow focus into the frame a task
-    // after the page's blur, as Firefox has it do, before the frame goes on, as it does in real
-    // time, where a still clock would hold that read back until after.
-    await page.clock.runFor(10);
-    await page.keyboard.type('4');
-    await inner.locator('#send').click();
-    await expect(inner.locator('#code')).toBeAttached();
-    await arrive(page);
-    await expect(page.locator('#scores')).not.toBeFocused();
-    await expect(page.locator('iframe[title="Holder"]')).toBeFocused();
-    expect(errors).toEqual([]);
-});
-
-test("focuses a view's heading as it arrives, where a frame of the page's origin inside one of another origin went on to a page of another origin while focus was beside it", async ({
-    page,
-}) => {
-    const errors = errorsOf(page);
-    const inner = await openWithHolder(page);
-    await page.frameLocator('iframe[title="Holder"]').locator('#near').focus();
-    // The order matters: running the clock now lets the kit follow focus into the frame of another
-    // origin a task after the page's blur, as Firefox has it do, before the press, as it does in
-    // real time, where a still clock would hold that read back until after.
-    await page.clock.runFor(10);
-    // A press the page's script makes, which moves no focus.
-    await page.evaluate(() => {
-        document.querySelector<HTMLButtonElement>('#bring')?.click();
-        const holder = document.querySelector<HTMLIFrameElement>('iframe[title="Holder"]');
-        const frame = holder?.contentWindow?.[0];
-        if (frame) frame.location.href = 'https://other.test/check';
-    });
-    await expect(inner.locator('#code')).toBeAttached();
-    await arrive(page);
-    await expect(page.locator('#scores')).toBeFocused();
-    expect(errors).toEqual([]);
-});
-
-test('raises no error for a frame taken from the page while its next page is read', async ({
-    page,
-}) => {
-    const errors = errorsOf(page);
-    await openWithFrames(page, '<iframe title="Card" src="/card.html"></iframe>');
-    await expect(page.frameLocator('iframe[title="Card"]').locator('#card')).toBeAttached();
-    await page.evaluate(() => {
-        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Card"]');
-        if (frame?.contentWindow) frame.contentWindow.location.href = '/notes.html';
-    });
-    await expect(page.frameLocator('iframe[title="Card"]').locator('#later')).toBeAttached();
-    await page.evaluate(() => document.querySelector('iframe[title="Card"]')?.remove());
-    await page.clock.runFor(100);
-    expect(errors).toEqual([]);
-});
-
-test("focuses the target of a request asked inside a frame of the page's origin inside one of another origin, where the frame went on to a page of another origin before it landed, with no page error", async ({
-    page,
-}) => {
-    const errors = errorsOf(page);
-    const inner = await openWithHolder(page);
-    await inner.locator('#card').focus();
-    // Asked with focus in the frame, which then goes on to a page of another origin. Firefox still
-    // gives the window of the element the request kept, now of that origin, and WebKit reports a
-    // page error on reading the frame of a window whose parent is of another origin.
-    await page.evaluate(() => {
-        const scores = document.querySelector<HTMLElement>('#scores');
-        if (scores) scores.hidden = false;
-        (window as unknown as Mover).moveFocus(scores);
-        const holder = document.querySelector<HTMLIFrameElement>('iframe[title="Holder"]');
-        const frame = holder?.contentWindow?.[0];
-        if (frame) frame.location.href = 'https://other.test/check';
-    });
-    await expect(inner.locator('#code')).toBeAttached();
-    // The request lands in the next frame, which the still clock holds until now.
-    await page.clock.runFor(100);
-    await expect(page.locator('#scores')).toBeFocused();
-    expect(errors).toEqual([]);
 });
 
 test('raises no error as the page is left and gone back to', async ({ page }) => {

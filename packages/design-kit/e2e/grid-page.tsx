@@ -111,21 +111,6 @@ const holderIn = (parent: Node): HTMLElement => {
     return holder;
 };
 
-/** Waits until a frame of the page's origin inside one of another origin has loaded its page. */
-const innerOf = async (outer: Window): Promise<Document> => {
-    const until = Date.now() + PATIENCE;
-    while (Date.now() < until) {
-        try {
-            const inner = outer[0]?.document;
-            if (inner?.readyState === 'complete' && inner.title === 'Inner') return inner;
-        } catch {
-            // The inner frame still shows the outer frame's origin while it loads.
-        }
-        await new Promise((next) => setTimeout(next, 20));
-    }
-    throw new Error("the frame of the page's origin inside one of another origin did not load");
-};
-
 /** A frame of the page's origin whose next page is the address given, sent there by `leave`. */
 const leaving = async (spot: HTMLElement, name: string, next: string, arrives: boolean) => {
     const frame = await frameIn(spot, name);
@@ -168,18 +153,6 @@ const build = async (row: string): Promise<Place> => {
         case 'shadow in frame': {
             const frame = await frameIn(spot, 'sf');
             return { holder: holderIn(await shadowIn(frame.contentDocument as Document, 'open')) };
-        }
-        case 'ours in other': {
-            const frame = document.createElement('iframe');
-            frame.name = 'xo';
-            frame.title = 'xo';
-            frame.src = 'https://other.test/holder';
-            // The kit hears the inner frame at the outer frame's load, which can come after the inner
-            // frame's page is complete, so the place is built once both have happened.
-            const done = loadOf(frame, 'the frame of another origin');
-            spot.append(frame);
-            const [inner] = await Promise.all([innerOf(frame.contentWindow as Window), done]);
-            return { holder: holderIn(inner) };
         }
         case 'loading':
             return leaving(spot, 'fl', '/held', false);

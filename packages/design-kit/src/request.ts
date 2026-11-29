@@ -14,6 +14,7 @@ import { docIn, handed, inputs, press, restoring, sightChanges } from './state.j
 import { teardown } from './teardown.js';
 
 export { hearClosed } from './focus.js';
+export { hearIn } from './state.js';
 
 /*
  * A page's requests to move focus once a change is drawn, `moveFocus` and `focusOnArrival`, which

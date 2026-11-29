@@ -49,9 +49,11 @@ import { bundledOf, packagedOf, sentOf } from './parts.mjs';
  * 24.25 KB, and again once what follows a panel walked in the order the page draws it took them
  * past 25 KB, and again once the release measured whole left too little room for another. Set again
  * in 0.9.6 once the measure took the controls minified, as a site's production build sends them,
- * where it had taken them without comments, at 18,088 bytes with a median function of 474.
+ * where it had taken them without comments, at 18,088 bytes with a median function of 474. Set
+ * again, lower, once a frame came to be heard only while a piece is attached in it and the walk
+ * into frames of another origin was dropped, at 17,340 bytes with a median function of 464.
  */
-const BUDGET = 18.25 * 1024;
+const BUDGET = 17.5 * 1024;
 
 /*
  * What a page that imports one function pays, beside the whole, on three sentinels: the module
@@ -75,12 +77,15 @@ const BUDGET = 18.25 * 1024;
  * 11,780 bytes with a median function of 638. Set again for all three in 0.9.6 once the measure took
  * the controls minified, as a site's production build sends them, with a median function of 474:
  * the module imported bare at 1,763 bytes, `attachTable` alone at 2,608 and `attachForm` alone at
- * 7,985.
+ * 7,985. Set again for all three, lower, once a frame came to be heard only while a piece is
+ * attached in it and the walk into frames of another origin was dropped, with a median function of
+ * 464: the module imported bare at 1,006 bytes, `attachTable` alone at 2,007 and `attachForm` alone
+ * at 7,248.
  */
 const ENTRY_BUDGETS = [
-    ['the module imported bare', [], 2.25 * 1024],
-    ['attachTable alone', ['attachTable'], 3.25 * 1024],
-    ['attachForm alone', ['attachForm'], 8.5 * 1024],
+    ['the module imported bare', [], 1.5 * 1024],
+    ['attachTable alone', ['attachTable'], 2.5 * 1024],
+    ['attachForm alone', ['attachForm'], 7.75 * 1024],
 ] as const;
 
 /* The theme script with room to grow, since a page sends it whole on every visit. */

@@ -112,13 +112,11 @@ is gone, marked off or on a page the frame has replaced, and a frame of another 
 nothing inside, is handed focus itself. It keeps clear only a control in its own document or in a
 frame inside it, measured out through each frame, since one on the page or in another frame is in a
 view the toast is not drawn in. The focus the kit notes it handed back is the control in the frame,
-so a focus request in the page compares the same view. A toast stays in the document it was attached
-in, so a page that moves it into another takes it down and attaches it again. The listeners the
-controls' shared module adds as it loads, which note a visitor's presses for a focus request, sit on
-the page's document and on that of each frame of the page's own origin it reaches, and on the window
-of each for focus entering a frame and a frame's page going, as record 19 has it, so a press or a
-key in the frame counts for a focus request as one on the page does, and the toast reads none of
-them.
+so a focus request in the page compares the same view. A toast stays in the document it was attached in, so a page that moves it into another takes it down
+and attaches it again. The listeners the controls' shared module adds as it loads, which note a
+visitor's presses for a focus request, sit on the page's document, and on a frame's only while a
+piece is attached in it, as record 19 has it, so a press or a key in the frame a toast is attached
+in counts for a focus request as one on the page does, and the toast reads none of them.
 
 ## Consequences
 

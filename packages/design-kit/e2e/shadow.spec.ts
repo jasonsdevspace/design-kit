@@ -1316,7 +1316,7 @@ test.describe('the page of hooks inside shadow roots', () => {
         expect(errors).toEqual([]);
     });
 
-    test('focuses the view a form in an open shadow root brings in a frame whose field had focus before the kit loaded', async ({
+    test('leaves focus on the field of a frame holding no piece, whose open shadow root it had before the kit loaded, as a form there brings a view', async ({
         page,
     }) => {
         // The page writes the frame and focuses its root's field before the kit's module runs.
@@ -1337,7 +1337,18 @@ test.describe('the page of hooks inside shadow roots', () => {
         const errors = await openClosedHooks(page, script);
         expect(await focusedInRoot(page, 'frameRoot')).toBe('frame-code');
         await submitInRoot(page, 'frameRoot');
-        await expect.poll(() => focusedInRoot(page, 'frameRoot')).toBe('view-heading');
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        !!(window as unknown as { frameRoot: ShadowRoot }).frameRoot.getElementById(
+                            'view-heading'
+                        )
+                )
+            )
+            .toBe(true);
+        await frames(page, 10);
+        expect(await focusedInRoot(page, 'frameRoot')).toBe('frame-code');
         expect(errors).toEqual([]);
     });
 
@@ -1443,52 +1454,4 @@ test.describe('the page of hooks inside shadow roots', () => {
         await expect.poll(() => focusedInRoot(page)).toBe('remove-two');
         expect(errors).toEqual([]);
     });
-});
-
-test("hands focus back to a panel's button in a closed shadow root as it closes with focus in a frame of the page's origin inside an embed in it", async ({
-    page,
-}) => {
-    await servePage(page, {
-        title: 'Shop',
-        body: '<main><h1>Shop</h1><div id="widget"></div></main>',
-        script: `import { attachPanel } from './controls.js';
-const root = document.querySelector('#widget').attachShadow({ mode: 'closed' });
-root.innerHTML = '<button type="button" class="dk-button" id="opener" aria-expanded="true" aria-controls="tips">Tips</button><div class="dk-panel" id="tips"><iframe name="embed" title="Embed" src="https://other.test/holder"></iframe></div>';
-window.closedRoot = root;
-window.tips = attachPanel(root.getElementById('opener'));
-window.ready = true;`,
-    });
-    await page.route('https://other.test/holder', (route) =>
-        route.fulfill({
-            body: '<!doctype html><title>Holder</title><iframe name="inner" title="Inner" src="https://kit.test/inner"></iframe>',
-            contentType: 'text/html',
-        })
-    );
-    await page.route('https://kit.test/inner', (route) =>
-        route.fulfill({
-            body: '<!doctype html><title>Inner</title><button type="button" id="card">Card</button>',
-            contentType: 'text/html',
-        })
-    );
-    await page.waitForFunction(() => 'ready' in window);
-    // The embed loads again once the routes that serve it are in place.
-    await page.evaluate(() => {
-        (window as unknown as { closedRoot: ShadowRoot }).closedRoot
-            .querySelector('iframe')
-            ?.setAttribute('src', 'https://other.test/holder');
-    });
-    await expect.poll(() => page.frame({ name: 'inner' })?.url()).toBe('https://kit.test/inner');
-    await page.frame({ name: 'inner' })?.locator('#card').focus();
-    await page.evaluate(() => {
-        (window as unknown as { tips: { set: (open: boolean) => void } }).tips.set(false);
-    });
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as unknown as { closedRoot: ShadowRoot }).closedRoot.activeElement
-                        ?.id ?? null
-            )
-        )
-        .toBe('opener');
 });
