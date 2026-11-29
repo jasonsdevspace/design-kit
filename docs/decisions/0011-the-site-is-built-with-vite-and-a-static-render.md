@@ -110,7 +110,7 @@ The paths are in `packages/site`.
 - The deploy and release workflows grant CI read access alone, and GitHub holds a called workflow
   to its caller's grants, so no job in CI can hold the token that can deploy when they call it. The
   Pages environment deploys from main alone, so a pull request's run cannot deploy either. zizmor,
-  on every pull request that changes the workflows, finds a workflow or a job granted `write-all`.
+  in CI's lint, test and build job, finds a workflow or a job granted `write-all`.
 - `src/published.test.ts` finds the kit pinned to one exact version of the npm package, installed
   from the registry, and no file the site is built, tested or audited from reaching the kit by any
   other name or path. The kit's examples the site may import take only types from the kit and
