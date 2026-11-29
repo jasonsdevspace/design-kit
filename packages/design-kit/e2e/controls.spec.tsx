@@ -18,6 +18,7 @@ import {
     settle,
     sideways,
     style,
+    thumbTest,
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
@@ -308,15 +309,12 @@ test('turns the edge to the focus color under a pointer, and underlines the acce
     expect(await edge('Previous')()).toBe('rgb(217, 217, 217)');
 });
 
-test("leaves a toggle's edge as it was after a tap on a touch screen, where no pointer rests", async ({
-    browser,
-    browserName,
-}) => {
-    test.skip(browserName === 'firefox', 'Firefox emulates no touch screen');
-    const context = await browser.newContext({ hasTouch: true, isMobile: true });
-    try {
-        const page = await context.newPage();
+thumbTest(
+    "leaves a toggle's edge as it was after a tap on a touch screen, where no pointer rests",
+    async ({ thumb }) => {
+        const page = await thumb();
         await open(page, { width: 360 });
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
         // A touch screen reports no pointer that can rest over a button, so the pointer rule is off.
         expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
         const toggle = page.getByRole('button', { name: 'Guest', pressed: false });
@@ -327,10 +325,8 @@ test("leaves a toggle's edge as it was after a tap on a touch screen, where no p
         await settle(toggle);
         expect(await style(toggle, 'border-top-color', 'box-shadow')).toEqual(resting);
         expect(resting['border-top-color']).toBe('rgb(133, 133, 133)');
-    } finally {
-        await context.close();
     }
-});
+);
 
 test('cuts no text off a callout or a field under the wider spacing a visitor may set', async ({
     page,

@@ -1,13 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import {
-    type BrowserContextOptions,
-    expect,
-    type LaunchOptions,
-    type Page,
-    type PlaywrightTestOptions,
-    type PlaywrightWorkerOptions,
-    test,
-} from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CheckboxField, ChoiceField, InputField } from '../src/react.js';
@@ -23,6 +15,7 @@ import {
     sheet,
     sideways,
     style,
+    thumbTest,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
@@ -372,57 +365,6 @@ const besideFirstLine = async (page: Page, ids = ['consent', 'end-score']) => {
     }
 };
 
-/** What a project gives the browser it launches. */
-type LaunchUse = Partial<Pick<PlaywrightWorkerOptions, 'launchOptions' | 'headless' | 'channel'>>;
-
-/**
- * The launch of the project's own Firefox, its build, its flags and its preferences, with a thumb
- * for its pointer by the preference Firefox's own tests of the pointer query set.
- */
-const thumbOf = ({ launchOptions = {}, headless, channel }: LaunchUse): LaunchOptions => ({
-    ...launchOptions,
-    ...(headless === undefined ? {} : { headless }),
-    ...(channel === undefined ? {} : { channel }),
-    firefoxUserPrefs: {
-        ...launchOptions.firefoxUserPrefs,
-        'ui.primaryPointerCapabilities': 1,
-        'ui.allPointerCapabilities': 1,
-    },
-});
-
-/** What a project gives each context its browser opens. */
-type ContextUse = Partial<
-    Pick<
-        PlaywrightTestOptions,
-        | 'baseURL'
-        | 'colorScheme'
-        | 'deviceScaleFactor'
-        | 'locale'
-        | 'timezoneId'
-        | 'userAgent'
-        | 'viewport'
-    >
->;
-
-/** The project's own context, its address, its screen, its agent and its language. */
-const contextOf = ({
-    baseURL,
-    colorScheme,
-    deviceScaleFactor,
-    locale,
-    timezoneId,
-    userAgent,
-    viewport,
-}: ContextUse): BrowserContextOptions => ({
-    ...(baseURL === undefined ? {} : { baseURL }),
-    ...(colorScheme === undefined ? {} : { colorScheme }),
-    ...(deviceScaleFactor === undefined ? {} : { deviceScaleFactor }),
-    ...(locale === undefined ? {} : { locale }),
-    ...(timezoneId === undefined ? {} : { timezoneId }),
-    ...(userAgent === undefined ? {} : { userAgent }),
-    ...(viewport === undefined ? {} : { viewport }),
-});
-
 /**
  * Whether a choice takes the highlight under the pointer once it is pressed and left resting there,
  * which a pointer that can rest over it brings and a thumb, which cannot, never does.
@@ -454,37 +396,16 @@ test('sits a box beside the first line of words that wrap at 320 wide, in a chec
     await lights(page, true);
 });
 
-test('sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, and leaves a tapped choice unlit under a coarse pointer', async ({
-    browser,
-    browserName,
-    playwright,
-}) => {
-    // Firefox emulates no touch screen, so a Firefox of its own takes a thumb for its pointer.
-    const thumbed =
-        browserName === 'firefox'
-            ? await playwright.firefox.launch(thumbOf(test.info().project.use))
-            : undefined;
-    try {
-        const context = thumbed
-            ? await thumbed.newContext(contextOf(test.info().project.use))
-            : await browser.newContext({
-                  ...contextOf(test.info().project.use),
-                  hasTouch: true,
-                  isMobile: true,
-              });
-        try {
-            const page = await context.newPage();
-            await openWrapping(page, 320);
-            expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-            await besideFirstLine(page);
-            await lights(page, false);
-        } finally {
-            await context.close();
-        }
-    } finally {
-        await thumbed?.close();
+thumbTest(
+    'sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, and leaves a tapped choice unlit under a coarse pointer',
+    async ({ thumb }) => {
+        const page = await thumb();
+        await openWrapping(page, 320);
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+        await besideFirstLine(page);
+        await lights(page, false);
     }
-});
+);
 
 test("keeps a one-line choice's box in the middle of the field's height on a wide screen, and of a thumb's on a phone", async ({
     page,
