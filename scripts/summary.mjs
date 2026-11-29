@@ -188,13 +188,13 @@ export const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 /** Whether a file of the package is a sheet, which a page loads. */
 export const isSheet = (/** @type {string} */ path) => path.endsWith('.css');
 
-/** The sheets in the order a page loads them, as the sheets' budget joins them. */
+/** The sheets in the order a page loads them. */
 export const SHEET_ORDER = ['tokens.css', 'base.css', 'components.css'];
 
 /**
  * A sheet without its comments and blank lines, which is most of what a page's minifier takes out
- * and all of what the kit writes for a reader, so the sheets' budget and the record measure close
- * to what a visitor downloads rather than what a reader of the source reads.
+ * and all of what the kit writes for a reader, so the record measures close to what a visitor
+ * downloads rather than what a reader of the source reads.
  *
  * @param {string} sheet
  */
@@ -319,9 +319,9 @@ export const packedOf = (tarball) => {
             .map((file) => [file.path, withoutComments(file.bytes.toString('utf8'))])
     );
     // The sheets a page loads, joined in the order it loads them and gzipped together without their
-    // comments, the figure the sheets' budget holds, which is less than the sum of each gzipped on
-    // its own, since gzip sends what the sheets repeat once. A package with some of the sheets and
-    // not others is a broken build, which is said rather than measured.
+    // comments, which is less than the sum of each gzipped on its own, since gzip sends what the
+    // sheets repeat once. A package with some of the sheets and not others is a broken build,
+    // which is said rather than measured.
     const ordered = SHEET_ORDER.map((sheet) => stripped.get(`dist/${sheet}`));
     const found = ordered.filter((text) => text !== undefined);
     if (found.length > 0 && found.length < SHEET_ORDER.length)
