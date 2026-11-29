@@ -1260,7 +1260,9 @@ and a choice a visitor cannot make uses `disabled` on its control.
 A choice is the field's height, and a thumb's target on a phone and at every width in an app's frame
 and on a page that ends in a tab bar, and takes the highlight under a pointer and after the
 keyboard, as the ring does, so the whole word reads as one target with the ring on the control
-itself, and a tap leaves no choice lit once it is done. The highlight reaches past the control by
+itself, and a tap leaves no choice lit once it is done. Words of one line sit in the middle of the
+choice with the control beside them, and words that wrap run down from beside the control, which
+stays in the middle of their first line. The highlight reaches past the control by
 the choice's own padding, so the control stays in line with the legend, into the room around the
 field, which a container that clips must leave. A gloss is in the muted text at the caption size,
 and a choice whose control is disabled is in the muted text with no highlight. Every control of an

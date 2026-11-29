@@ -1159,11 +1159,15 @@
 
     /*
      * The highlight reaches past the control by the choice's own padding, so the control stays in
-     * line with the legend.
+     * line with the legend. The control and its words sit in one row at its top, and the box in
+     * the middle of the first line, so words that wrap run down from beside it. The row is centered
+     * in the choice's height, so words of one line sit in its middle with the box beside them.
      */
     :where(.dk-choice) {
-        display: inline-flex;
-        align-items: center;
+        display: inline-grid;
+        grid-auto-flow: column;
+        align-content: center;
+        align-items: start;
         gap: var(--dk-space-2);
         min-height: var(--dk-field-height);
         margin-inline: calc(-1 * var(--dk-space-2));
@@ -1173,10 +1177,9 @@
     }
 
     :where(.dk-choice > input) {
-        flex-shrink: 0;
         width: 1rem;
         height: 1rem;
-        margin: 0;
+        margin: calc((1lh - 1rem) / 2) 0 0;
     }
 
     :where(.dk-choice-hint) {

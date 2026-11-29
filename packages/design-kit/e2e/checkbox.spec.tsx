@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { CheckboxField, InputField } from '../src/react.js';
+import { CheckboxField, ChoiceField, InputField } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { box, forceColors, hearing, servePage, sideways, style } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
@@ -15,7 +15,8 @@ import { doubled } from './text-size.js';
  * draws, a label that is a target the field's height on a wide screen and a thumb's on a phone, a
  * hint that starts under the words and does not toggle the box, a dashed line around an invalid box
  * and the system's color for one that is off in forced colors, no audit failure in any state, and
- * a long label that wraps at 320 wide and twice the text size without pushing the page sideways.
+ * a long label that wraps at 320 wide and twice the text size without pushing the page sideways,
+ * with its box beside the first line of its words, as a choice field's option has it.
  */
 
 /** A setting with a hint, a consent box, one that is off and one read only, as a page draws them. */
@@ -266,4 +267,125 @@ test('wraps a long label at 320 wide and twice the text size, under the wider te
     ).toEqual([]);
     const words = await box(page.locator('label[for="double"] > span'));
     expect(words.height).toBeGreaterThan((await box(page.locator('#double'))).height * 2);
+});
+
+/**
+ * A consent box and a choice field whose first option wraps at 320 wide, each beside a choice of
+ * one line.
+ */
+const WRAPPING = renderToStaticMarkup(
+    <>
+        <CheckboxField
+            id="consent"
+            name="consent"
+            label="I agree to the house rules and to the scores being kept"
+            required
+            mark="required"
+        />
+        <CheckboxField id="short" name="short" label="Show the scores" />
+        <ChoiceField
+            id="end"
+            name="end"
+            label="End of the game"
+            choices={[
+                {
+                    id: 'end-score',
+                    value: 'score',
+                    label: 'When a player reaches the score the table agreed on',
+                },
+                { id: 'end-rounds', value: 'rounds', label: 'After ten rounds' },
+            ]}
+        />
+    </>
+);
+
+/** The wrapping choices on a page the given width wide. */
+const openWrapping = async (page: Page, width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await servePage(page, {
+        title: 'House rules',
+        // A phone lays the page out at its own width only where the page asks it to.
+        head: '<meta name="viewport" content="width=device-width">',
+        body: `<main class="dk-page"><h1>House rules</h1><form>${WRAPPING}</form></main>`,
+        script: 'window.ready = true;',
+    });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+/**
+ * Where the box of the choice whose control has the id sits, by its middle, against the middle of
+ * the first line of its words and the middle of its label, with the lines its words take and the
+ * label's height.
+ */
+const placed = (page: Page, id: string) =>
+    page.evaluate((id) => {
+        const control = document.getElementById(id);
+        const label = control?.closest('label');
+        const words = control?.nextElementSibling;
+        if (!control || !label || !words) throw new Error(`expected the choice ${id}`);
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const [first] = range.getClientRects();
+        if (!first) throw new Error(`expected the words of ${id} to be drawn`);
+        const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+        const drawn = words.getBoundingClientRect();
+        return {
+            box: middle(control.getBoundingClientRect()),
+            firstLine: middle(first),
+            label: middle(label.getBoundingClientRect()),
+            height: label.getBoundingClientRect().height,
+            lines: Math.round(drawn.height / Number.parseFloat(getComputedStyle(words).lineHeight)),
+        };
+    }, id);
+
+/** The box of each wrapping choice, beside the first line of its words. */
+const besideFirstLine = async (page: Page) => {
+    for (const id of ['consent', 'end-score']) {
+        const choice = await placed(page, id);
+        expect(choice.lines, id).toBeGreaterThan(1);
+        expect(Math.abs(choice.box - choice.firstLine), id).toBeLessThanOrEqual(1);
+    }
+};
+
+test('sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, with a fine pointer', async ({
+    page,
+}) => {
+    await openWrapping(page, 320);
+    expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
+    await besideFirstLine(page);
+});
+
+test('sits a box beside the first line of words that wrap at 320 wide, in a checkbox field and a choice field, with a coarse pointer', async ({
+    browser,
+    browserName,
+}) => {
+    test.skip(browserName === 'firefox', 'Firefox emulates no touch screen');
+    const context = await browser.newContext({ hasTouch: true, isMobile: true });
+    try {
+        const page = await context.newPage();
+        await openWrapping(page, 320);
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+        await besideFirstLine(page);
+    } finally {
+        await context.close();
+    }
+});
+
+test("keeps a one-line choice's box in the middle of the field's height on a wide screen, and of a thumb's on a phone", async ({
+    page,
+}) => {
+    for (const [width, tall] of [
+        [1280, 36],
+        [320, 44],
+    ] as const) {
+        await openWrapping(page, width);
+        for (const id of ['short', 'end-rounds']) {
+            const choice = await placed(page, id);
+            const at = `${id}, ${String(width)} wide`;
+            expect(choice.lines, at).toBe(1);
+            expect(Math.abs(choice.height - tall), at).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(choice.box - choice.label), at).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(choice.firstLine - choice.label), at).toBeLessThanOrEqual(1);
+        }
+    }
 });
