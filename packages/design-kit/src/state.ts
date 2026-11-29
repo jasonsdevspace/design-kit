@@ -290,8 +290,8 @@ export const crossed = new WeakMap<Window, Element>();
  * same cost, so no event takes a walk past the limits. A next page of another origin there walks it
  * before its read of focus, and where that read finds no listed document with focus it walks the
  * embed once more, so that one event visits up to 129 windows and asks up to 128 questions. A frame
- * past either limit is neither read nor heard. Focus there reads as the frame above it, and a press standing as focus moves there is
- * cleared, since an input there goes unheard.
+ * past either limit is neither read nor heard. Focus there reads as the frame above it, and a press
+ * standing as focus moves there is cleared, since an input there goes unheard.
  */
 const WALK_WINDOWS = 64;
 const WALK_DEPTH = 8;

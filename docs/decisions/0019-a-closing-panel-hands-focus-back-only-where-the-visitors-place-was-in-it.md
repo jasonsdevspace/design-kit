@@ -350,14 +350,14 @@ still enter, the embed's own or one of another origin between listed frames. Suc
 an embed walks the embed again before that read, as a next page of the page's origin does, since
 Firefox still says the document a frame left has focus, and reading it would end the read there, on
 a document whose window now shows a page of another origin. A frame inside an embed without focus
-moving on clears nothing, wherever focus reads. Clearing on every entry into a frame was turned
-down, since a page script focusing a frame of the page's own origin would clear it too. A mousedown
-on the scrollbar of a frame of another origin leaves focus on the page in Chromium and WebKit,
-measured with a scrollbar drawn beside the content and held by a test, so a press stands through a
-scroll there as through a scroll on the page. Firefox draws its scrollbars over the content in a run
-with no screen, where a press at a frame's edge lands in the frame, focuses it and clears the press,
-so whether a scrollbar Firefox draws beside the content takes focus was not probed, and no test
-holds it.
+moving on clears nothing unless focus still reads as that frame itself. Clearing on every entry into
+a frame was turned down, since a page script focusing a frame of the page's own origin would clear
+it too. A mousedown on the scrollbar of a frame of another origin leaves focus on the page in
+Chromium and WebKit, measured with a scrollbar drawn beside the content and held by a test, so a
+press stands through a scroll there as through a scroll on the page. Firefox draws its scrollbars
+over the content in a run with no screen, where a press at a frame's edge lands in the frame,
+focuses it and clears the press, so whether a scrollbar Firefox draws beside the content takes focus
+was not probed, and no test holds it.
 
 ## Consequences
 

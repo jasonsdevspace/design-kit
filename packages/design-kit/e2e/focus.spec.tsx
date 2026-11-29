@@ -1824,6 +1824,7 @@ test("leaves focus in a frame of the page's origin inside one of another origin 
 test("focuses a view's heading as it arrives, where a frame of the page's origin inside one of another origin went on to a page of another origin while focus was beside it", async ({
     page,
 }) => {
+    const errors = errorsOf(page);
     const inner = await openWithHolder(page);
     await page.frameLocator('iframe[title="Holder"]').locator('#near').focus();
     // The order matters: running the clock now lets the kit follow focus into the frame of another
@@ -1840,6 +1841,7 @@ test("focuses a view's heading as it arrives, where a frame of the page's origin
     await expect(inner.locator('#code')).toBeAttached();
     await arrive(page);
     await expect(page.locator('#scores')).toBeFocused();
+    expect(errors).toEqual([]);
 });
 
 test('raises no error for a frame taken from the page while its next page is read', async ({

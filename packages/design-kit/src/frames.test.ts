@@ -529,6 +529,26 @@ describe('a frame inside a frame of another origin', () => {
     });
 });
 
+describe('following focus into a frame inside a frame of another origin', () => {
+    it('reads no frame around it where the document around it is of another origin', async () => {
+        const inner = own();
+        const embed = foreign([inner]);
+        // WebKit throws on reading the frame of a window whose parent is of another origin.
+        let reads = 0;
+        Object.defineProperty(inner, 'frameElement', {
+            get: () => {
+                reads += 1;
+                throw new DOMException('Blocked a frame of another origin', 'SecurityError');
+            },
+        });
+        const { win, doc, listeners } = await load([embed]);
+        doc.activeElement = { contentWindow: embed, ownerDocument: doc };
+        listeners.get('blur')?.({ currentTarget: win });
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(reads).toBe(0);
+    });
+});
+
 describe('a press as focus enters a frame of another origin', () => {
     /** Makes a press, then moves focus onto a frame the page holds, showing the window given. */
     const enter = async (inside: Window) => {
