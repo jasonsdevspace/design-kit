@@ -1047,8 +1047,8 @@ body > .dk-strip {
 }
 
 /*
- * The tests that hold a group, closed under its section as a state's code is, in the small text:
- * each file's name over a list of its tests' names, which hold to the measure as prose does.
+ * The files of the tests that hold a group, closed under its section as a state's code is, in the
+ * small text, which hold to the measure as prose does.
  */
 .site-held {
     font-size: var(--dk-text-small);
@@ -1060,20 +1060,16 @@ body > .dk-strip {
 }
 
 .site-held > p,
-.site-held-tests {
+.site-held-files {
     max-width: var(--dk-measure);
 }
 
-.site-held-file {
-    margin-block: var(--dk-space-4) var(--dk-space-2);
-}
-
-.site-held-tests {
-    margin: 0;
+.site-held-files {
+    margin: var(--dk-space-4) 0 0;
     padding-inline-start: var(--dk-space-5);
 }
 
-.site-held-tests > li + li {
+.site-held-files > li + li {
     margin-top: var(--dk-space-1);
 }
 

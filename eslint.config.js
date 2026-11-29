@@ -1,6 +1,34 @@
 import { base, tests, typed } from '@jasonsdevspace/config/eslint';
 import { defineConfig } from 'eslint/config';
 
+const sources = 'packages/design-kit/src';
+
+/*
+ * A document gives each named element as a property, so `'host' in` a document is true on a page
+ * with a form or a frame named host. A shadow root is told by its node type, 11, as `rootOf` does.
+ */
+const hostIn = {
+    selector: "BinaryExpression[operator='in'][left.value='host']",
+    message: 'Tell a shadow root by its node type, 11, as rootOf does.',
+};
+
+/* `activeOf`, the shallow read of focus a page may call, which the controls give on by name. */
+const shallowReader = {
+    selector:
+        "Identifier[name='activeOf']:not(ImportSpecifier > Identifier.local, ExportSpecifier > Identifier)",
+    message: 'A piece reads focus from the page down, through the focus module.',
+};
+
+/*
+ * The deep reader and the place it gives, which every module but the dialog, the toast and a focus
+ * request reaches only through the one view, as `seenNow`, `isFocused` and `mayHandBack` give it.
+ */
+const deepReader = {
+    selector:
+        'Identifier[name=/^(?:deepActive|placeNow)$/]:not(ImportSpecifier > Identifier.local)',
+    message: 'Read focus through the one view the focus module gives, or through a focus request.',
+};
+
 /*
  * The house's presets from @jasonsdevspace/config, which every project repository takes, and after
  * them the rules that name this repository's own folders.
@@ -44,6 +72,31 @@ export default defineConfig(
                     ],
                 },
             ],
+        },
+    },
+    // Each entry after the first sets the rule again, without the reads its modules may make.
+    {
+        files: [`${sources}/*.ts`, `${sources}/*.tsx`],
+        ignores: [`${sources}/*.test.ts`, `${sources}/*.test.tsx`, `${sources}/*.testing.tsx`],
+        rules: {
+            'no-restricted-syntax': ['error', hostIn, shallowReader, deepReader],
+        },
+    },
+    {
+        files: [
+            `${sources}/dialog.ts`,
+            `${sources}/request.ts`,
+            `${sources}/state.ts`,
+            `${sources}/toast.ts`,
+        ],
+        rules: {
+            'no-restricted-syntax': ['error', hostIn, shallowReader],
+        },
+    },
+    {
+        files: [`${sources}/focus.ts`],
+        rules: {
+            'no-restricted-syntax': ['error', hostIn],
         },
     },
     ...typed({ tsconfigRootDir: import.meta.dirname }),

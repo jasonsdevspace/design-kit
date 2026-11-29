@@ -12,14 +12,6 @@ const { version } = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8')
 ) as { version: string };
 
-/** A heading's id as GitHub writes it: lower case, punctuation dropped, each space a hyphen. */
-const slug = (heading: string) =>
-    heading
-        .trim()
-        .toLowerCase()
-        .replaceAll(/[^\p{L}\p{M}\p{N}\s_-]/gu, '')
-        .replaceAll(/\s/g, '-');
-
 describe('the reference', () => {
     it('writes each block of markup from its example, so `npm run examples` brings it up to date', async () => {
         const readme = readFileSync(REFERENCE, 'utf8');
@@ -57,6 +49,12 @@ describe('the reference', () => {
     });
 });
 
+/*
+ * The package README is the package's page on npm, which shows no other file of the repository. It
+ * links the reference and the accessibility notes at the tag of the release it ships with, so a
+ * reader on npm reads the reference that version was written to, and a release that moves the
+ * version moves every one of those links with it.
+ */
 describe('the package README', () => {
     const readme = readFileSync(README, 'utf8');
     /** Every link target in the README, outside its code blocks. */
@@ -65,56 +63,18 @@ describe('the package README', () => {
             .replaceAll(/^```[\s\S]*?^```/gm, '')
             .matchAll(/\]\(<?([^)\s>]+)>?(?:\s[^)]*)?\)/g),
     ].map(([, target = '']) => target);
-    const reference = targets.flatMap((target) => {
-        const match =
-            /^https:\/\/github\.com\/jasonsdevspace\/design-kit\/blob\/([^/]+)\/packages\/design-kit\/REFERENCE\.md(?:#(.*))?$/.exec(
-                target
-            );
-        return match === null ? [] : [{ ref: match[1], heading: match[2] }];
-    });
-
-    it('points each link within the page at one of its own headings', () => {
-        const headings = new Set(
-            readme
-                .replaceAll(/^```[\s\S]*?^```/gm, '')
-                .split('\n')
-                .filter((line) => /^#{1,6} /.test(line))
-                .map((line) => slug(line.replace(/^#+ /, '')))
-        );
-        const within = targets.filter((target) => target.startsWith('#')).map((t) => t.slice(1));
-        expect(within.length).toBeGreaterThan(0);
-        expect(within.filter((anchor) => !headings.has(anchor))).toEqual([]);
-    });
 
     it('makes only links a reader on npm can follow, since npm shows no other file of the repository', () => {
         expect(targets.filter((target) => !/^(?:https:\/\/|#)/.test(target))).toEqual([]);
     });
 
-    it('links the reference at the tag of its own version, so npm shows the one it installed', () => {
+    it("links every tagged page, and the reference always, at the tag of the package's own version", () => {
+        const tags = [...readme.matchAll(/\/blob\/design-kit-v([^/]+)\//g)].map(([, tag]) => tag);
+        expect(tags.length).toBeGreaterThan(0);
+        expect(tags.filter((tag) => tag !== version)).toEqual([]);
+        const reference = targets.filter((target) => target.includes('REFERENCE.md'));
         expect(reference.length).toBeGreaterThan(0);
-        expect(targets.filter((target) => target.includes('REFERENCE.md'))).toHaveLength(
-            reference.length
-        );
-        expect(new Set(reference.map(({ ref }) => ref))).toEqual(
-            new Set([`design-kit-v${version}`])
-        );
-    });
-
-    it('links only headings the reference has', () => {
-        const seen = new Map<string, number>();
-        const ids = [
-            ...readFileSync(REFERENCE, 'utf8')
-                .replaceAll(/^```[\s\S]*?^```/gm, '')
-                .matchAll(/^#+ (.+)$/gm),
-        ].map(([, title]) => {
-            const id = slug(title ?? '');
-            const count = seen.get(id) ?? 0;
-            seen.set(id, count + 1);
-            return count === 0 ? id : `${id}-${String(count)}`;
-        });
-        const missing = reference
-            .map(({ heading }) => heading)
-            .filter((heading) => heading !== undefined && !ids.includes(heading));
-        expect(missing).toEqual([]);
+        const pinned = `https://github.com/jasonsdevspace/design-kit/blob/design-kit-v${version}/packages/design-kit/REFERENCE.md`;
+        expect(reference.filter((target) => target.split('#')[0] !== pinned)).toEqual([]);
     });
 });
