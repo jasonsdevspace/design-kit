@@ -28,8 +28,9 @@ export type TabRecord = {
     /** Each element focus landed on inside an inert container, with when it landed there. */
     readonly inside: readonly string[];
     /**
-     * Each frame among the stops whose inside the page cannot read, one of another origin or one
-     * that keeps no record, which the walk counts as one stop without walking inside it.
+     * Each frame the page holds whose inside it cannot read: one of another origin, an embed, or
+     * one that keeps no record, as a frame kept from running scripts does. Nothing inside one of
+     * these is walked, and a frame or an object among them that Tab stops on counts as one stop.
      */
     readonly unread: readonly string[];
 };
@@ -64,6 +65,11 @@ type TabScope = {
      * counted as one stop.
      */
     readonly stops: () => Element[];
+    /**
+     * Each frame in this document, and in the frames of its origin inside it, whose inside cannot
+     * be read from here.
+     */
+    readonly unread: () => Element[];
     /** Whether an element of this document sits inside an inert container, around its frame too. */
     readonly inert: (element: Element) => boolean;
     /** The name a record gives an element of this document. */
@@ -90,8 +96,10 @@ declare global {
  * itself a stop, since Chromium then focuses the frame where the HTML standard would pass over it.
  * The recorder runs in the frame too, and passes each Tab and each focus it sees, with the inert
  * check and the stop's name, to the page's record. A frame inside an inert container makes what
- * it holds inert. A frame of another origin cannot be read from the page, so it counts as one
- * stop and is named in the record as unread.
+ * it holds inert. The page cannot read inside a frame of another origin, an embed, which gives the
+ * page no way into its document, or a frame kept from running scripts, where the recorder is added
+ * but none of its listeners run. Each is named in the record as unread and nothing inside it is
+ * walked, and a frame or an object among them that Tab stops on counts as one stop.
  *
  * The walk begins where focus is, on an element the page focused as it loaded or at the start of
  * the document. Every Tab must move focus, to an element or out of the document, and the walk
@@ -114,11 +122,18 @@ export const recordTabs = (): void => {
         }
     };
     const page = (): TabRecorder | undefined => reach(() => window.top?.tabRecorder);
+    /** A frame, an inline frame or an object, which each give a way into the document they hold. */
+    const holder = (
+        element: Element
+    ): element is Element & {
+        readonly contentWindow: WindowProxy | null;
+        readonly contentDocument: Document | null;
+    } => 'contentWindow' in element;
+    /** An element that can hold a document, an embed among them, which gives no way into it. */
+    const frameOf = (element: Element): boolean => holder(element) || element.localName === 'embed';
     /** The scope of the document a frame holds, where the page can read it. */
     const scopeIn = (frame: Element): TabScope | undefined =>
-        frame.localName === 'iframe'
-            ? reach(() => (frame as HTMLIFrameElement).contentWindow?.tabScope)
-            : undefined;
+        holder(frame) ? reach(() => frame.contentWindow?.tabScope) : undefined;
     // The open modal dialogs, in the order the page opened them, so the last is the topmost. Only
     // a modal dialog makes the rest of the page inert, which a full screen element does not.
     const modals: HTMLDialogElement[] = [];
@@ -297,7 +312,21 @@ export const recordTabs = (): void => {
             }
         );
     };
-    const scope: TabScope = { stops, inert, name: nameOf };
+    const unread = (): Element[] =>
+        everyElement(document)
+            .filter(frameOf)
+            .flatMap((frame) => scopeIn(frame)?.unread() ?? [frame]);
+    const scope: TabScope = { stops, unread, inert, name: nameOf };
+    // A document kept from running scripts still takes the recorder but runs none of its
+    // listeners, so it keeps no record, and the page around it reads it as unread.
+    const ran: Event[] = [];
+    const run = (event: Event) => {
+        ran.push(event);
+    };
+    window.addEventListener('tab-recorder', run);
+    window.dispatchEvent(new Event('tab-recorder'));
+    window.removeEventListener('tab-recorder', run);
+    if (ran.length === 0) return;
     window.tabScope = scope;
     // Focus moving within one shadow root goes no further than the root, so each open root found
     // is heard as well as the window, and an event heard at both is read once.
@@ -342,8 +371,8 @@ export const recordTabs = (): void => {
             while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
             const frame = at;
             const inner =
-                frame !== null && scopeIn(frame) !== undefined
-                    ? reach(() => (frame as HTMLIFrameElement).contentDocument)
+                frame !== null && holder(frame) && scopeIn(frame) !== undefined
+                    ? reach(() => frame.contentDocument)
                     : undefined;
             const within = inner?.activeElement ?? null;
             if (inner === undefined || inner === null || within === null) return at;
@@ -368,7 +397,7 @@ export const recordTabs = (): void => {
                 before !== null &&
                 before !== document.body);
         if (left) wrapped ||= complete();
-        else if (now?.localName === 'iframe' && now !== before) reached.add(now);
+        else if (now !== null && frameOf(now) && now !== before) reached.add(now);
         else stalls.push(tabs);
     };
     window.tabRecorder = {
@@ -425,9 +454,7 @@ export const recordTabs = (): void => {
                 missed: tabbable.filter((stop) => !reached.has(stop)).map(named),
                 extra: [...reached].filter((stop) => !tabbable.includes(stop)).map(named),
                 inside: [...inside],
-                unread: tabbable
-                    .filter((stop) => stop.localName === 'iframe' && scopeIn(stop) === undefined)
-                    .map(named),
+                unread: unread().map(named),
             };
         },
     };

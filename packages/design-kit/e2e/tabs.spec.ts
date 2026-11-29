@@ -600,6 +600,81 @@ test('names each frame of another origin, which the walk counts as one stop unre
     expect(walk).toMatchObject({ tabbable: 2, unread: ['iframe "Other"'] });
 });
 
+test('names a sandboxed frame, which has an origin of its own, as unread', async ({ page }) => {
+    await open(
+        page,
+        '<button>One</button><iframe title="Sandboxed" sandbox srcdoc="<button>In</button>"></iframe>'
+    );
+    expect(await walkByTab(page)).toMatchObject({ unread: ['iframe "Sandboxed"'] });
+});
+
+test('names a sandboxed frame of the page origin that runs no script as unread', async ({
+    page,
+}) => {
+    // The recorder is added to the frame, but a frame kept from running scripts runs none of its
+    // listeners, so it keeps no record of its own.
+    await open(
+        page,
+        '<button>One</button><iframe title="Quiet" sandbox="allow-same-origin"' +
+            ' srcdoc="<button>In</button><button>Also</button>"></iframe><button>Two</button>'
+    );
+    await expect(page.frameLocator('iframe').getByRole('button', { name: 'Also' })).toBeAttached();
+    expect(await walkByTab(page)).toMatchObject({ unread: ['iframe "Quiet"'] });
+});
+
+test('walks the stops inside an object of the page origin in its place', async ({ page }) => {
+    await page.route(`${ORIGIN}/inner`, (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><html lang="en"><title>Inner</title><body><button>In</button><button>Also</button></body></html>',
+        })
+    );
+    await open(
+        page,
+        `<button>One</button><object title="Inner" type="text/html" data="${ORIGIN}/inner"` +
+            ' width="200" height="60"></object><button>Two</button>'
+    );
+    // Playwright reaches the document an object holds by its address, not through the object.
+    await expect
+        .poll(
+            () =>
+                page
+                    .frame({ url: `${ORIGIN}/inner` })
+                    ?.getByRole('button')
+                    .count() ?? 0
+        )
+        .toBe(2);
+    expect(await walkByTab(page)).toEqual({
+        tabs: 5,
+        wrapped: true,
+        stalls: [],
+        reached: 4,
+        tabbable: 4,
+        missed: [],
+        extra: [],
+        inside: [],
+        unread: [],
+        pressed: 5,
+    });
+});
+
+test('names an embed as unread, since the page cannot read the document it holds', async ({
+    page,
+}) => {
+    await page.route(`${ORIGIN}/inner`, (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><html lang="en"><title>Inner</title><body><button>In</button></body></html>',
+        })
+    );
+    await open(
+        page,
+        `<button>One</button><embed title="Embedded" type="text/html" src="${ORIGIN}/inner"` +
+            ' width="200" height="60"><button>Two</button>'
+    );
+    expect(await walkByTab(page)).toMatchObject({ unread: ['embed "Embedded"'] });
+});
+
 test('names a stop by the words it is labeled by, its label, its text, its title or its field', async ({
     page,
 }) => {

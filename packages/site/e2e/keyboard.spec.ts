@@ -36,8 +36,8 @@ for (const { path } of ROUTES)
             expect(walk.extra, colorScheme).toEqual([]);
             expect(walk.reached, colorScheme).toBe(walk.tabbable);
             expect(walk.inside, colorScheme).toEqual([]);
-            // A frame whose inside the page cannot read, one of another origin, would be walked as
-            // a single stop with nothing inside it checked, so the site holds none.
+            // A frame whose inside the page cannot read, one of another origin, an embed or one
+            // kept from running scripts, would go unchecked inside, so the site holds none.
             expect(walk.unread, colorScheme).toEqual([]);
         }
     });
