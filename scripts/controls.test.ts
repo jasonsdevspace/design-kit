@@ -64,11 +64,13 @@ const BUDGET = 26.75 * 1024;
  * page's own origin did, and for all three again once hearing a frame as focus enters it and its
  * next page as it begins did, and for `attachForm` alone again in 0.9.5 once the presses heard
  * inside a closed shadow root, each with the control it was made on, did, and for all three again
- * once the release measured whole did.
+ * once the release measured whole did, and for `attachTable` alone again in 0.9.6 once clearing a
+ * press as a focused frame inside an embed moves on to another origin, at 3,844 bytes with a median
+ * function of 640, did.
  */
 const ENTRY_BUDGETS = [
     ['the module imported bare', [], 2.75 * 1024],
-    ['attachTable alone', ['attachTable'], 3.75 * 1024],
+    ['attachTable alone', ['attachTable'], 4.5 * 1024],
     ['attachForm alone', ['attachForm'], 11.5 * 1024],
 ] as const;
 
