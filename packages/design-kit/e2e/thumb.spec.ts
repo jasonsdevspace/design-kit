@@ -1,12 +1,20 @@
-import { type Browser, expect, type LaunchOptions, type Page, test } from '@playwright/test';
+import {
+    type Browser,
+    type BrowserContext,
+    expect,
+    type LaunchOptions,
+    type Page,
+    test,
+} from '@playwright/test';
 
 import { LAUNCHED_HERE, thumbs, thumbTest } from './page.js';
 
 /*
- * The pages a test opens under a thumb, in Chromium, WebKit and Firefox: pages opened at once share
- * the one Firefox launched for them, which keeps the project's launch options beside the pointer
- * preferences, closing them closes every page's context before that Firefox, and the `thumb`
- * fixture closes them as its test is torn down, whether the test passed or failed.
+ * The pages a test opens under a thumb, in Chromium, WebKit and Firefox: Firefox launches one
+ * browser for pages opened at once, keeping the project's launch options beside the pointer
+ * preferences, and Chromium and WebKit launch none. Closing them closes every page's context
+ * before that Firefox, closes the rest and reports the failure when one context will not close,
+ * and the `thumb` fixture closes them as its test is torn down, whether the test passed or failed.
  */
 
 /** The preferences that give Firefox a thumb for its pointer, as the fixture sets them. */
@@ -39,7 +47,9 @@ test('launches one Firefox for pages opened at once, and closes every page and t
 }) => {
     const launches: LaunchOptions[] = [];
     const launched: Browser[] = [];
-    // How many contexts each launched Firefox still held as it was told to close.
+    // Each launched Firefox's own close, which the cleanup calls without counting it.
+    const closers: (() => Promise<void>)[] = [];
+    // How many contexts each launched Firefox still held as the pages' close told it to close.
     const heldAtClose: number[] = [];
     const opened = thumbs({
         browser,
@@ -53,9 +63,10 @@ test('launches one Firefox for pages opened at once, and closes every page and t
                 const each = await playwright.firefox.launch(options);
                 launched.push(each);
                 const close = each.close.bind(each);
-                each.close = async (reason) => {
+                closers.push(() => close());
+                each.close = async (options) => {
                     heldAtClose.push(each.contexts().length);
-                    await close(reason);
+                    await close(options);
                 };
                 return each;
             },
@@ -89,6 +100,66 @@ test('launches one Firefox for pages opened at once, and closes every page and t
         expect(launched.map((each) => each.isConnected())).toEqual(launched.map(() => false));
     } finally {
         // A Firefox the close missed is closed here, so a failure leaves no browser behind.
+        await Promise.allSettled(closers.map((close) => close()));
+    }
+});
+
+test('closes the other context and the browser when one context will not close, and reports it', async ({
+    browser,
+    browserName,
+    launchOptions,
+    headless,
+    channel,
+    playwright,
+}) => {
+    const launched: Browser[] = [];
+    const contexts: BrowserContext[] = [];
+    // The real close of the context made to refuse, which the cleanup calls.
+    let closeRefused: (() => Promise<void>) | undefined;
+    /** The first context opened refuses to close, and every other closes as it would. */
+    const refuseFirst = (context: BrowserContext): BrowserContext => {
+        contexts.push(context);
+        if (closeRefused === undefined) {
+            const close = context.close.bind(context);
+            closeRefused = () => close();
+            context.close = () => Promise.reject(new Error('refused'));
+        }
+        return context;
+    };
+    const opened = thumbs({
+        browser: { newContext: async (options) => refuseFirst(await browser.newContext(options)) },
+        browserName,
+        launchOptions,
+        headless,
+        channel,
+        firefox: {
+            launch: async (options = {}) => {
+                const each = await playwright.firefox.launch(options);
+                launched.push(each);
+                const newContext = each.newContext.bind(each);
+                each.newContext = async (settings) => refuseFirst(await newContext(settings));
+                return each;
+            },
+        },
+    });
+    try {
+        // One after the other, so the context that refuses is the first the close comes to.
+        const first = await opened.open();
+        const second = await opened.open();
+        const failure = await opened.close().then(
+            () => undefined,
+            (error: unknown) => error
+        );
+        expect(failure).toBeInstanceOf(AggregateError);
+        expect((failure as AggregateError).errors.map((each) => (each as Error).message)).toEqual([
+            'refused',
+        ]);
+        expect(contexts).toEqual([first.context(), second.context()]);
+        expect(second.isClosed()).toBe(true);
+        expect(launched.map((each) => each.isConnected())).toEqual(launched.map(() => false));
+        expect(launched).toHaveLength(browserName === 'firefox' ? 1 : 0);
+    } finally {
+        await closeRefused?.();
         await Promise.allSettled(launched.map((each) => each.close()));
     }
 });

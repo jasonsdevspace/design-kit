@@ -8,7 +8,6 @@ import {
     expect,
     type Locator,
     type Page,
-    type PlaywrightWorkerArgs,
     type PlaywrightWorkerOptions,
     test,
 } from '@playwright/test';
@@ -528,17 +527,22 @@ export const withoutHas = async (page: Page): Promise<void> => {
 const THUMB_PREFS = { 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 };
 
 /** What opens pages under a thumb: the worker's browser and what a Firefox of its own needs. */
-export type Thumbing = Pick<PlaywrightWorkerArgs, 'browser'> &
-    Pick<PlaywrightWorkerOptions, 'browserName' | 'launchOptions' | 'headless' | 'channel'> & {
-        readonly firefox: Pick<BrowserType, 'launch'>;
-    };
+export type Thumbing = Pick<
+    PlaywrightWorkerOptions,
+    'browserName' | 'launchOptions' | 'headless' | 'channel'
+> & {
+    readonly browser: Pick<Browser, 'newContext'>;
+    readonly firefox: Pick<BrowserType, 'launch'>;
+};
 
 /**
  * Opens pages whose pointer is a thumb, and closes them. Chromium and WebKit take a touch screen and
  * a phone's settings in the worker's browser. Firefox takes no phone's settings, so a Firefox of its
  * own, launched with the project's launch options and the pointer preferences, takes a thumb for
  * its pointer, and each context a touch screen too, each enough for the pointer query, so either
- * holds if the other changes. It is launched once however many pages open at once, for these pages
+ * holds if the other changes. In Firefox 159 the pressing thumb test still finds a coarse pointer
+ * with the preferences taken out and with the touch screen taken out, and a fine one with both
+ * taken out. It is launched once however many pages open at once, for these pages
  * alone, since every other test in the project's Firefox expects a fine pointer. A context takes
  * every setting it is not given from the test's own, a describe's `test.use` included, as Playwright
  * fills them in for a browser the test launched too.
@@ -573,18 +577,23 @@ export const thumbs = ({
             return (await context).newPage();
         },
         close: async () => {
+            const failed: unknown[] = [];
             try {
                 const opened = await Promise.allSettled(contexts);
                 // Every close is waited on, so one that fails skips none of the others.
-                await Promise.allSettled(
+                const closed = await Promise.allSettled(
                     opened.flatMap((each) =>
                         each.status === 'fulfilled' ? [each.value.close()] : []
                     )
                 );
+                for (const each of closed) if (each.status === 'rejected') failed.push(each.reason);
             } finally {
+                // A teardown waits out a Firefox still launching, so the browser it starts closes.
                 const launched = await launching?.catch(() => undefined);
                 await launched?.close();
             }
+            if (failed.length > 0)
+                throw new AggregateError(failed, 'A context under a thumb did not close');
         },
     };
 };
