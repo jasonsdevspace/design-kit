@@ -4,7 +4,7 @@
  * Those tests open the site as it deploys: the pinned release's sheets and controls, with the
  * markup the site draws from the kit's own examples and React source in this repository. So they
  * can find something new only where a change touches what the site reads: the site itself, the
- * kit's source and examples it draws from, the test helper its specs share, the lockfile that
+ * kit's source and examples it draws from, the test helpers its specs share, the lockfile that
  * resolves the release, the settings its build and its code samples read, and the files that set
  * how the tests run, the workflow's own steps among them. They run on every push, which
  * main and a release's tag are, and on a pull request that touches any of those. A pull request
@@ -44,6 +44,7 @@ export const SITE_INPUTS = [
     'packages/design-kit/src/',
     'packages/design-kit/examples/',
     'packages/design-kit/e2e/hear.ts',
+    'packages/design-kit/e2e/tabs.ts',
     'scripts/summary.mjs',
     'scripts/record.mjs',
     'scripts/parts.mjs',

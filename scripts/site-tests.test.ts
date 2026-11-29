@@ -37,6 +37,7 @@ describe('the site tests against the pinned release', () => {
             'packages/design-kit/src/toast.ts',
             'packages/design-kit/examples/pieces.tsx',
             'packages/design-kit/e2e/hear.ts',
+            'packages/design-kit/e2e/tabs.ts',
             'package-lock.json',
             'package.json',
             '.nvmrc',
