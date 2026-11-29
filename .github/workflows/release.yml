@@ -97,7 +97,7 @@ jobs:
         name: CI
         needs: agree
         cache-mode: read
-        uses: ./.github/workflows/ci.yml
+        uses: $/.github/workflows/ci.yml
         permissions:
             contents: read
 
@@ -148,7 +148,7 @@ jobs:
               env:
                   NPM_VERSION: 12.2.1
                   NPM_INTEGRITY: sha512-bKCmFRVT/BB+YPEYbZwQ1XUI3N5t4xKSpU1MxOjo7z3iWzKBJ0ZXRC1xFdEN+TC7N5TdywaBzf2dMXGJq/e2PQ==
-              run: |
+              run: | # zizmor: ignore[adhoc-packages] npm, held to the pinned checksum above
                   tarball="$RUNNER_TEMP/npm-$NPM_VERSION.tgz"
                   curl -fsSL --retry 3 --retry-all-errors "https://registry.npmjs.org/npm/-/npm-$NPM_VERSION.tgz" -o "$tarball"
                   got="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 | tr -d '\n')"

@@ -107,9 +107,10 @@ The paths are in `packages/site`.
   cursor and a target of the size the kit holds to, at a laptop's width and a phone's.
 - `src/code.test.ts` builds the React each state shows with the pinned version's components, and
   finds it drawing what that version draws for the state.
-- `scripts/workflows.test.ts`, at the root, finds the deploy workflow's deploy job alone asking for
-  the token that can deploy, and no job in CI, never the workflow or a job by `write-all`, since
-  every job in CI runs as the release when the release calls it.
+- The deploy and release workflows grant CI read access alone, and GitHub holds a called workflow
+  to its caller's grants, so no job in CI can hold the token that can deploy when they call it. The
+  Pages environment deploys from main alone, so a pull request's run cannot deploy either. zizmor,
+  on every pull request that changes the workflows, finds a workflow or a job granted `write-all`.
 - `src/published.test.ts` finds the kit pinned to one exact version of the npm package, installed
   from the registry, and no file the site is built, tested or audited from reaching the kit by any
   other name or path. The kit's examples the site may import take only types from the kit and

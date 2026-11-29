@@ -250,7 +250,7 @@ jobs:
             # a check holds what the site resolves to the kit just built. A change that breaks the
             # site's audits or its policy fails here, before it is released, not when the pin moves.
             - name: Site tests over this commit's kit
-              run: |
+              run: | # zizmor: ignore[adhoc-packages] the kit this step just packed
                   npm run build --workspace @jasonsdevspace/design-kit
                   npm pack --workspace @jasonsdevspace/design-kit --pack-destination "$RUNNER_TEMP"
                   kit="$(ls "$RUNNER_TEMP"/jasonsdevspace-design-kit-*.tgz)"
@@ -576,7 +576,7 @@ jobs:
             # 11.14, so it warns of both and ignores them. What it fetches is the packed tarball and
             # React at the exact version this repository locks, from the registry.
             - name: Install the packed package into an empty project
-              run: |
+              run: | # zizmor: ignore[adhoc-packages] the packed kit and locked React
                   mkdir "$RUNNER_TEMP/consumer"
                   cd "$RUNNER_TEMP/consumer"
                   npm init -y
@@ -598,7 +598,7 @@ jobs:
             # the repo check, and this floor Node's npm ignores them, as above.
             - name: Type-check as an installer would
               working-directory: ${{ runner.temp }}/consumer
-              run: |
+              run: | # zizmor: ignore[adhoc-packages] the locked Vite and React types
                   types="$(node -p "require('$GITHUB_WORKSPACE/node_modules/@types/react/package.json').version")"
                   npm install --ignore-scripts --allow-git=none --allow-remote=none --no-save "vite@$(node -p "require('$GITHUB_WORKSPACE/node_modules/vite/package.json').version")" "@types/react@$types"
                   node "$GITHUB_WORKSPACE/node_modules/typescript/bin/tsc" -p tsconfig.nodenext.json
