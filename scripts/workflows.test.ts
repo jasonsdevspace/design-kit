@@ -18,50 +18,129 @@ const workflows = repositoryFiles(import.meta.url, (path) =>
     /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path)
 );
 
-/** One step of a workflow: how far its dash is indented, and its lines. */
-interface Step {
-    readonly indent: string;
-    readonly text: string;
+/** A map in a parsed workflow, such as the workflow itself, a job or a step. */
+type Fields = Readonly<Record<string, unknown>>;
+
+/** Whether a parsed value is a map. */
+const isFields = (value: unknown): value is Fields =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The value at a path of keys, or undefined where the path leaves the maps. */
+const valueAt = (value: unknown, ...keys: readonly string[]): unknown =>
+    keys.reduce<unknown>((at, key) => (isFields(at) ? at[key] : undefined), value);
+
+/** The string at a path of keys, or an empty one where there is none. */
+const textAt = (value: unknown, ...keys: readonly string[]): string => {
+    const found = valueAt(value, ...keys);
+    return typeof found === 'string' ? found : '';
+};
+
+/**
+ * A workflow as GitHub reads it once it is parsed, so quotes, maps and lists on one line, anchors
+ * and every other spelling YAML allows come to the same value, and no comment is left to be taken
+ * for a key. Text that holds no map throws, so a reading that finds nothing fails.
+ */
+const workflowOf = (text: string): Fields => {
+    const workflow: unknown = parse(text);
+    if (!isFields(workflow)) throw new Error('no workflow read');
+    return workflow;
+};
+
+/** One job of a workflow: its id, its map, and its steps in order. */
+interface Job {
+    readonly id: string;
+    readonly job: Fields;
+    readonly steps: readonly Fields[];
 }
 
 /**
- * A workflow's steps, each with its lines, read without comments or Windows line ends. A comment
- * after a value is dropped as well as a line of one, so a step that mentions a flag in a comment
- * is not taken for using it.
+ * A workflow's jobs, each by its id with its map and its steps, read from the parsed workflow. A
+ * workflow with no jobs, a job that is not a map, or steps that are not a list of maps throws.
  */
-const stepsOf = (text: string): Step[] =>
-    [
-        ...`${text}\n`
-            .replace(/\r\n/g, '\n')
-            .replace(/^[ \t]*#.*\n/gm, '')
-            .replace(/[ \t]+#[ \t].*$/gm, '')
-            .matchAll(/^( *)- .*\n(?:\1 {2}.*\n|[ \t]*\n)*/gm),
-    ].map(([step = '', indent = '']) => ({ indent, text: step }));
+const jobsOf = (text: string): Job[] => {
+    const { jobs } = workflowOf(text);
+    if (!isFields(jobs) || Object.keys(jobs).length === 0) {
+        throw new Error('no jobs read in the workflow');
+    }
+    return Object.entries(jobs).map(([id, job]) => {
+        if (!isFields(job)) throw new Error(`job ${id} is not a map`);
+        const steps: unknown = job['steps'] ?? [];
+        if (!Array.isArray(steps) || !steps.every(isFields)) {
+            throw new Error(`job ${id} has steps that are not a list of maps`);
+        }
+        return { id, job, steps };
+    });
+};
+
+/** Every step of every job in a workflow. */
+const stepsOf = (text: string): Fields[] => jobsOf(text).flatMap(({ steps }) => steps);
+
+/**
+ * Every key and every value under a part of a parsed workflow, so a check finds a word wherever the
+ * workflow holds it, in a key, an input, an expression or a script.
+ */
+const wordsOf = (value: unknown): string[] =>
+    Array.isArray(value)
+        ? value.flatMap(wordsOf)
+        : isFields(value)
+          ? Object.entries(value).flatMap(([key, item]) => [key, ...wordsOf(item)])
+          : typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+            ? [String(value)]
+            : [];
+
+/** Whether any key or value under a part of a parsed workflow matches. */
+const mentions = (value: unknown, pattern: RegExp): boolean =>
+    wordsOf(value).some((word) => pattern.test(word));
+
+/** Every key with its value in every map under a part of a parsed workflow. */
+const entriesOf = (value: unknown): (readonly [string, unknown])[] =>
+    Array.isArray(value)
+        ? value.flatMap(entriesOf)
+        : isFields(value)
+          ? Object.entries(value).flatMap((entry) => [entry, ...entriesOf(entry[1])])
+          : [];
+
+/** The script a step runs, or an empty one. */
+const runOf = (step: Fields): string => textAt(step, 'run');
+
+/** The action or workflow a step or a job uses, or an empty string. */
+const usesOf = (fields: Fields): string => textAt(fields, 'uses');
+
+/** The jobs a job needs, whether it names one or a list. */
+const needsOf = (job: Fields | undefined): unknown[] => {
+    const needs = job?.['needs'];
+    return Array.isArray(needs) ? needs : needs === undefined ? [] : [needs];
+};
+
+/** The environment a job runs in, named on its own or as a map's name. */
+const environmentOf = (job: Fields): unknown =>
+    typeof job['environment'] === 'string'
+        ? job['environment']
+        : valueAt(job, 'environment', 'name');
+
+/** The events a workflow runs on, from its `on` as one name, a list or a map. */
+const triggersOf = (text: string): unknown[] => {
+    const { on } = workflowOf(text);
+    return typeof on === 'string'
+        ? [on]
+        : Array.isArray(on)
+          ? on
+          : isFields(on)
+            ? Object.keys(on)
+            : [];
+};
+
+/** The flags that install a browser's system packages. */
+const WITH_DEPS = /--with-deps|\binstall-deps\b/;
 
 /** Whether a step installs a browser, by the Playwright package or command it runs. */
-const installsBrowser = ({ text }: Step) =>
-    /(?:@playwright\/test|playwright(?:-core)?)(?:@\S+)?\s+install\b/.test(text);
+const installsBrowser = (step: Fields) =>
+    mentions(step, /(?:@playwright\/test|playwright(?:-core)?)(?:@\S+)?\s+install\b/);
 
 /** Whether the step has a time limit of its own, as a key of the step and not of an input. */
-const hasOwnTimeLimit = ({ indent, text }: Step) =>
-    new RegExp(`^${indent} {2}timeout-minutes: ['"]?[1-5]['"]?\\s*$`, 'm').test(text);
-
-/** A workflow's jobs, each by its id with the lines under it, read without comments. */
-const jobsOf = (text: string) => {
-    const lines = `${text}\n`
-        .replace(/\r\n/g, '\n')
-        .replace(/^[ \t]*#.*\n/gm, '')
-        .replace(/[ \t]+#[ \t].*$/gm, '');
-    const start = lines.search(/^jobs:/m);
-    if (start < 0) return [];
-    return lines
-        .slice(start)
-        .split(/^ {4}(?=[A-Za-z_][\w-]*:\s*$)/m)
-        .slice(1)
-        .map((block) => ({
-            id: block.slice(0, block.indexOf(':')),
-            body: `\n${block.slice(block.indexOf('\n') + 1)}`,
-        }));
+const hasOwnTimeLimit = (step: Fields) => {
+    const limit = step['timeout-minutes'];
+    return (typeof limit === 'number' || typeof limit === 'string') && /^[1-5]$/.test(`${limit}`);
 };
 
 /**
@@ -109,26 +188,22 @@ const holdingOf = (text: string): string[] => {
  */
 const gateProblems = (text: string): string[] => {
     const jobs = jobsOf(text);
-    const gate = jobs.find(({ id }) => id === 'browser');
+    const gate = jobs.find(({ id }) => id === 'browser')?.job;
     if (!gate) return ['no browser job'];
     const problems: string[] = [];
-    if (!/^ {8}name: Browser tests\s*$/m.test(gate.body)) problems.push('not named Browser tests');
-    if (!/^ {8}if: always\(\)\s*$/m.test(gate.body))
-        problems.push('not run whatever its needs did');
-    const needs = /^ {8}needs: \[([^\]]*)\]/m
-        .exec(gate.body)?.[1]
-        ?.split(',')
-        .map((id) => id.trim());
-    for (const { id, body } of jobs)
+    if (gate['name'] !== 'Browser tests') problems.push('not named Browser tests');
+    if (gate['if'] !== 'always()') problems.push('not run whatever its needs did');
+    const needs = needsOf(gate);
+    for (const { id, job } of jobs)
         if (
             id !== 'browser' &&
-            /--project chromium|playwright test packages\/site/.test(body) &&
-            !needs?.includes(id)
+            mentions(job, /--project chromium|playwright test packages\/site/) &&
+            !needs.includes(id)
         )
             problems.push(`does not need ${id}`);
-    if (!/\$\{\{ join\(needs\.\*\.result, ' '\) \}\}/.test(gate.body))
+    if (!mentions(gate, /\$\{\{ join\(needs\.\*\.result, ' '\) \}\}/))
         problems.push("does not read every needed job's result");
-    if (!/\[ "\$result" = success \] \|\| exit 1/.test(gate.body))
+    if (!mentions(gate, /\[ "\$result" = success \] \|\| exit 1/))
         problems.push('does not hold each result to success');
     return problems;
 };
@@ -156,17 +231,6 @@ const ALLOWED = new Set([
 /** Words an allowed command may not be given, since with them it runs anything. */
 const ESCAPES = /^(?:git\s+(?:-c\b|.*\balias\b)|gh\s+(?:extension|alias)\b)/;
 
-/** The lines of a `run` key's block, which runs on while they sit deeper than the key or are blank. */
-const blockOf = (lines: readonly string[], at: number, indent: number, value: string): string[] => {
-    if (!/^[|>][-+0-9]*$/.test(value)) return [value];
-    const block: string[] = [];
-    for (const next of lines.slice(at + 1)) {
-        if (next.trim() !== '' && next.length - next.trimStart().length <= indent) break;
-        block.push(next);
-    }
-    return block;
-};
-
 /**
  * Each command a script runs, from its first word, those in a `$()`, a process substitution or
  * after a single `&` among them, with the assignments before a command left off.
@@ -185,33 +249,58 @@ const commandsOf = (script: string): string[] =>
         .filter((command) => command !== '' && !command.startsWith('#'));
 
 /**
- * What a job runs beyond what `ALLOWED` names: the first word of each command in its `run` blocks
- * that is not allowed or is given a word that lets it run anything, each action of the
- * repository's own it uses, any shell it names, and any write to the environment or the path later
- * steps run with.
+ * What a job runs beyond what `ALLOWED` names, read from the parsed job: the first word of each
+ * command in its `run` scripts that is not allowed or is given a word that lets it run anything,
+ * each action of the repository's own it uses, any shell it names, and any write to the environment
+ * or the path later steps run with. A key is read wherever it sits in the job, a job's defaults
+ * and an action's inputs included.
  */
-const straysOf = (body: string, repository = 'jasonsdevspace/design-kit'): string[] => {
-    const lines = body.split('\n');
-    return lines.flatMap((line, at) => {
-        const uses = /^\s*(?:-\s+)?uses:\s*['"]?([^'"\s]+)/.exec(line)?.[1];
-        if (uses?.startsWith('.') || uses?.startsWith(`${repository}/`)) return [uses];
-        const shell = /^\s*(?:-\s+)?shell:\s*(\S+)/.exec(line)?.[1];
-        if (shell) return [`shell: ${shell}`];
-        const run = /^(\s*)(?:-\s+)?run:\s*(.*)$/.exec(line);
-        if (!run) return [];
-        const script = blockOf(lines, at, (run[1] ?? '').length, run[2] ?? '').join('\n');
-        const written = /\$\{?GITHUB_(?:ENV|PATH)\b/.test(script)
+const straysOf = (job: unknown, repository = 'jasonsdevspace/design-kit'): string[] =>
+    entriesOf(job).flatMap(([key, value]) => {
+        const text =
+            typeof value === 'string'
+                ? value
+                : typeof value === 'number' || typeof value === 'boolean'
+                  ? String(value)
+                  : undefined;
+        if (text === undefined) return [];
+        if (key === 'uses')
+            return text.startsWith('.') || text.startsWith(`${repository}/`) ? [text] : [];
+        if (key === 'shell') return [`shell: ${text.trim().split(/\s+/)[0] ?? ''}`];
+        if (key !== 'run') return [];
+        const written = /\$\{?GITHUB_(?:ENV|PATH)\b/.test(text)
             ? ['GITHUB_ENV or GITHUB_PATH']
             : [];
         return [
             ...written,
-            ...commandsOf(script).flatMap((command) => {
+            ...commandsOf(text).flatMap((command) => {
                 const first = command.split(/\s+/)[0] ?? '';
                 return !ALLOWED.has(first) || ESCAPES.test(command) ? [first] : [];
             }),
         ];
     });
-};
+
+/** Whether a job takes a token from an app, which can push and open pull requests. */
+const takesAppToken = (job: Fields) => mentions(job, /actions\/create-github-app-token@/);
+
+/**
+ * Every `run` value in a workflow, and every `script` input, which an `actions/github-script` step
+ * runs, read from the parsed workflow, so a test can read what reaches a shell or a script and
+ * nothing else.
+ */
+const runsIn = (text: string): string[] =>
+    entriesOf(parse(text)).flatMap(([key, value]) =>
+        (key === 'run' || key === 'script') && typeof value === 'string' ? [value] : []
+    );
+
+/** Pull request or event text pasted into an expression, which reaches a script as code. */
+const PASTED = /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/;
+
+/** Whether a workflow runs on a trigger that hands a pull request a privileged token. */
+const runsPrivileged = (text: string) =>
+    triggersOf(text).some(
+        (trigger) => trigger === 'pull_request_target' || trigger === 'workflow_run'
+    );
 
 describe('the workflows', () => {
     const steps = [...workflows.values()].flatMap(stepsOf);
@@ -219,7 +308,7 @@ describe('the workflows', () => {
     it('install a browser without the system packages the runner already has', () => {
         // The packages come from Ubuntu's mirror, which has been slow enough to run a job out
         // of time before its tests began.
-        expect(steps.filter(({ text }) => /--with-deps|\binstall-deps\b/.test(text))).toEqual([]);
+        expect(steps.filter((step) => mentions(step, WITH_DEPS))).toEqual([]);
     });
 
     it('give each browser install a time limit of its own', () => {
@@ -232,7 +321,7 @@ describe('the workflows', () => {
     // against. Its publishing job holds the token trusted publishing issues, so what it installs is
     // what a release trusts most, and every such workflow is held to the same rules.
     const releases = [...workflows].filter(([, text]) =>
-        /^\s+environment:\s*(?:npm|\n\s+name:\s*npm)\s*$/m.test(text)
+        jobsOf(text).some(({ job }) => environmentOf(job) === 'npm')
     );
     const publishing = releases.flatMap(([, text]) => stepsOf(text));
 
@@ -240,41 +329,44 @@ describe('the workflows', () => {
     const RELEASE = '.github/workflows/release.yml';
     const PACKAGES = ['design-kit'] as const;
     const releaseJob = (id: string) =>
-        jobsOf(workflows.get(RELEASE) ?? '').find((job) => job.id === id)?.body ?? '';
+        jobsOf(workflows.get(RELEASE) ?? '').find((job) => job.id === id);
 
     it("publish to npm from one workflow, from the kit's tag", () => {
         expect(releases.map(([path]) => path)).toEqual([RELEASE]);
-        for (const name of PACKAGES)
-            expect(workflows.get(RELEASE)).toMatch(new RegExp(`^\\s+- '${name}-v\\*'\\s*$`, 'm'));
+        const tags = valueAt(workflowOf(workflows.get(RELEASE) ?? ''), 'on', 'push', 'tags');
+        for (const name of PACKAGES) expect(tags).toContain(`${name}-v*`);
     });
 
     it('use no cache in any workflow that publishes to npm', () => {
         expect(
             releases
-                .filter(([, text]) => !/^cache-mode: none\s*$/m.test(text))
+                .filter(([, text]) => workflowOf(text)['cache-mode'] !== 'none')
                 .map(([path]) => path)
         ).toEqual([]);
     });
 
     it('publish the tarball CI packed, from its artifact and the checksum the oldest Node check reported', () => {
+        const carries = (action: string) => (step: Fields) =>
+            usesOf(step).startsWith(`actions/${action}@`) &&
+            valueAt(step, 'with', 'name') === 'design-kit-package';
         const publish = releaseJob('publish');
-        expect(publish).toMatch(/^\s+name: design-kit-package\s*$/m);
-        expect(publish).toMatch(
-            /^ {12}SHA256: \$\{\{ needs\.checks\.outputs\.package-sha256 \}\}$/m
+        expect(publish?.steps.some(carries('download-artifact'))).toBe(true);
+        expect(valueAt(publish?.job, 'env', 'SHA256')).toBe(
+            '${{ needs.checks.outputs.package-sha256 }}'
         );
         const ci = workflows.get('.github/workflows/ci.yml') ?? '';
-        expect(ci).toMatch(/^\s+name: design-kit-package\s*$/m);
-        expect(ci).toMatch(/^ {16}value: \$\{\{ jobs\.floor\.outputs\.sha256 \}\}$/m);
+        const floor = jobsOf(ci).find(({ id }) => id === 'floor');
+        expect(floor?.steps.some(carries('upload-artifact'))).toBe(true);
+        expect(
+            valueAt(workflowOf(ci), 'on', 'workflow_call', 'outputs', 'package-sha256', 'value')
+        ).toBe('${{ jobs.floor.outputs.sha256 }}');
     });
 
     it('record only a stable release, and open the records only once they are recorded', () => {
-        expect(releaseJob('records')).toMatch(
-            /^ {8}if: needs\.agree\.outputs\.prerelease != 'true'$/m
-        );
-        expect(releaseJob('records-pull-request')).toMatch(/^\s+needs: \[agree, records\]\s*$/m);
-        expect(releaseJob('records-pull-request')).toMatch(
-            /^\s+if: needs\.records\.result == 'success'\s*$/m
-        );
+        expect(releaseJob('records')?.job['if']).toBe("needs.agree.outputs.prerelease != 'true'");
+        const opening = releaseJob('records-pull-request')?.job;
+        expect(needsOf(opening)).toEqual(['agree', 'records']);
+        expect(opening?.['if']).toBe("needs.records.result == 'success'");
     });
 
     it('stop a release while a change file is left beside its package', () => {
@@ -283,22 +375,24 @@ describe('the workflows', () => {
                 existsSync(new URL(`../packages/${name}/changes/README.md`, import.meta.url)),
                 name
             ).toBe(true);
-        expect(releaseJob('agree')).toMatch(/^\s+dir=packages\/design-kit\s*$/m);
-        expect(releaseJob('agree')).toMatch(
-            /left=\$\(find "\$dir\/changes" ! -type d ! -path "\$dir\/changes\/README\.md"\)\n\s+if \[ -n "\$left" \]; then\n(?:\s+echo[^\n]*\n)+\s+exit 1\n/
+        const scripts = (releaseJob('agree')?.steps ?? []).map(runOf);
+        expect(scripts).toContainEqual(expect.stringMatching(/^dir=packages\/design-kit\s*$/m));
+        expect(scripts).toContainEqual(
+            expect.stringMatching(
+                /left=\$\(find "\$dir\/changes" ! -type d ! -path "\$dir\/changes\/README\.md"\)\n\s*if \[ -n "\$left" \]; then\n(?:\s+echo[^\n]*\n)+\s+exit 1\n/
+            )
         );
     });
 
     it('install npm where a release publishes only from a tarball held to a pinned checksum', () => {
+        const installsNpm = (step: Fields) => /\bnpm install -g\b/.test(runOf(step));
         for (const [path, text] of releases)
-            expect(
-                stepsOf(text).some(({ text: step }) => /\bnpm install -g\b/.test(step)),
-                path
-            ).toBe(true);
-        const installs = publishing.filter(({ text }) => /\bnpm install -g\b/.test(text));
+            expect(stepsOf(text).some(installsNpm), path).toBe(true);
+        const installs = publishing.filter(installsNpm);
         expect(installs.length).toBeGreaterThan(0);
-        for (const { text } of installs) {
-            expect(text).toMatch(/NPM_INTEGRITY: sha512-[A-Za-z0-9+/]+=*\s*$/m);
+        for (const step of installs) {
+            expect(valueAt(step, 'env', 'NPM_INTEGRITY')).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/);
+            const text = runOf(step);
             // The digest is compared with the pin, and a mismatch stops the step, before the
             // install.
             const compared = text.search(
@@ -313,36 +407,37 @@ describe('the workflows', () => {
     });
 
     it('grant only read access to the repository by default, in every workflow', () => {
-        expect(
-            [...workflows]
-                .filter(
-                    ([, text]) => !/^permissions:\n {4}contents: read\n(?! {4}[\w-]+:)/m.test(text)
-                )
-                .map(([path]) => path)
-        ).toEqual([]);
+        for (const [path, text] of workflows)
+            expect(workflowOf(text)['permissions'], path).toEqual({ contents: 'read' });
     });
 
     it('pin every action to a full commit, in every workflow', () => {
+        const usesIn = (text: string) =>
+            entriesOf(workflowOf(text)).flatMap(([key, value]) =>
+                key === 'uses' && typeof value === 'string' ? [value] : []
+            );
         const unpinned = [...workflows].flatMap(([path, text]) =>
-            [...text.matchAll(/^\s+(?:- )?uses: (\S+)/gm)]
-                .map((match) => match[1] ?? '')
+            usesIn(text)
                 .filter((use) => !use.startsWith('./') && !/@[0-9a-f]{40}$/.test(use))
                 .map((use) => `${path} ${use}`)
         );
         expect(unpinned).toEqual([]);
         for (const path of ['.github/workflows/message.yml', '.github/workflows/release.yml'])
-            expect(workflows.get(path) ?? '', path).toMatch(/uses: \S+@[0-9a-f]{40}/);
+            expect(usesIn(workflows.get(path) ?? ''), path).toContainEqual(
+                expect.stringMatching(/@[0-9a-f]{40}$/)
+            );
     });
 
     it('check out without keeping the token in the repository, in every workflow', () => {
+        const checksOut = (step: Fields) => usesOf(step).startsWith('actions/checkout@');
         const keeping = [...workflows].flatMap(([path, text]) =>
             stepsOf(text)
-                .filter(({ text: step }) => /uses: actions\/checkout@/.test(step))
-                .filter(({ text: step }) => !/^\s+persist-credentials: false$/m.test(step))
+                .filter(checksOut)
+                .filter((step) => valueAt(step, 'with', 'persist-credentials') !== false)
                 .map(() => path)
         );
         expect(keeping).toEqual([]);
-        expect(workflows.get('.github/workflows/ci.yml') ?? '').toMatch(/uses: actions\/checkout@/);
+        expect(stepsOf(workflows.get('.github/workflows/ci.yml') ?? '').some(checksOut)).toBe(true);
     });
 
     it('publish a kit that runs no script of its own when it is installed', () => {
@@ -435,8 +530,8 @@ describe('the workflows', () => {
         // could reach it through, fails here whatever runs it.
         const holding = [...workflows].flatMap(([path, text]) =>
             jobsOf(text)
-                .filter(({ body }) => /actions\/create-github-app-token@/.test(body))
-                .map(({ id, body }) => ({ job: `${path} ${id}`, strays: straysOf(body) }))
+                .filter(({ job }) => takesAppToken(job))
+                .map(({ id, job }) => ({ job: `${path} ${id}`, strays: straysOf(job) }))
         );
         expect(holding.map(({ job }) => job)).toEqual(
             expect.arrayContaining([
@@ -449,18 +544,21 @@ describe('the workflows', () => {
         // as a git setting, reaches the folder git runs in but those the job copies in by name.
         const landing = [...workflows].flatMap(([path, text]) =>
             jobsOf(text)
-                .filter(({ body }) => /actions\/create-github-app-token@/.test(body))
-                .flatMap(({ id, body }) =>
-                    body
-                        .split(/\n(?=\s+- name:)/)
-                        .filter((step) => /actions\/download-artifact@/.test(step))
-                        .filter((step) => !/^\s+path:\s*\$\{\{\s*runner\.temp\s*\}\}\//m.test(step))
+                .filter(({ job }) => takesAppToken(job))
+                .flatMap(({ id, steps }) =>
+                    steps
+                        .filter((step) => mentions(step, /actions\/download-artifact@/))
+                        .filter(
+                            (step) =>
+                                !/^\$\{\{\s*runner\.temp\s*\}\}\//.test(
+                                    textAt(step, 'with', 'path')
+                                )
+                        )
                         .map(() => `${path} ${id}`)
                 )
         );
         expect(landing).toEqual([]);
-        const steps = (line: string) => `\n        steps:\n            - ${line}\n`;
-        const stray = (line: string) => straysOf(steps(line));
+        const stray = (step: string) => straysOf(parse(`steps:\n    - ${step}\n`));
         expect(stray('run: npx something')).toEqual(['npx']);
         expect(stray('run: ./scripts/release.sh')).toEqual(['./scripts/release.sh']);
         expect(stray('run: .github/scripts/x.sh')).toEqual(['.github/scripts/x.sh']);
@@ -479,32 +577,28 @@ describe('the workflows', () => {
         expect(stray('uses: jasonsdevspace/design-kit/.github/actions/x@main')).toEqual([
             'jasonsdevspace/design-kit/.github/actions/x@main',
         ]);
-        expect(straysOf(`${steps('run: echo hi')}              shell: node {0}\n`)).toEqual([
-            'shell: node',
+        expect(stray('run: echo hi\n      shell: node {0}')).toEqual(['shell: node']);
+        expect(straysOf(parse('defaults:\n    run:\n        shell: python\n'))).toEqual([
+            'shell: python',
         ]);
-        expect(stray('run: |-\n                  gh pr list')).toEqual([]);
-        expect(
-            stray('run: |\n                  open="$(gh pr list)"\n                  git push')
-        ).toEqual([]);
+        expect(stray('{ name: Build, run: npm run build }')).toEqual(['npm']);
+        expect(stray('run: |-\n          gh pr list')).toEqual([]);
+        expect(stray('run: |\n          open="$(gh pr list)"\n          git push')).toEqual([]);
     });
 
     it('name no secret but in a job that holds the records token, and none for a whole workflow', () => {
         // A secret named in a job is sent to that job's runner, where any code the job runs can
         // read it, so only the jobs that run nothing but git and gh name one, and a secret named
-        // before the jobs, which every job would take, is refused outright.
+        // outside the jobs, which every job would take, is refused outright.
         const naming = [...workflows].flatMap(([path, text]) => {
             const jobs = jobsOf(text);
             expect(jobs.length, `${path} has jobs the test can read`).toBeGreaterThan(0);
-            const before = text.slice(0, Math.max(0, text.search(/^jobs:/m)));
+            const outside = Object.entries(workflowOf(text)).filter(([key]) => key !== 'jobs');
             return [
-                ...(/\bsecrets\b/.test(before) ? [`${path} before its jobs`] : []),
+                ...(mentions(outside, /\bsecrets\b/) ? [`${path} outside its jobs`] : []),
                 ...jobs
-                    .filter(({ body }) => /\bsecrets\b(?!\.GITHUB_TOKEN\b)/.test(body))
-                    .filter(
-                        ({ body }) =>
-                            !/actions\/create-github-app-token@/.test(body) ||
-                            straysOf(body).length > 0
-                    )
+                    .filter(({ job }) => mentions(job, /\bsecrets\b(?!\.GITHUB_TOKEN\b)/))
+                    .filter(({ job }) => !takesAppToken(job) || straysOf(job).length > 0)
                     .map(({ id }) => `${path} ${id}`),
             ];
         });
@@ -519,18 +613,18 @@ describe('the workflows', () => {
             jobsOf(text)
                 // A job that calls another workflow takes the image and the time limits of the
                 // jobs in it.
-                .filter(({ body }) => !/^ {8}uses:/m.test(body))
+                .filter(({ job }) => !('uses' in job))
                 .filter(
-                    ({ id, body }) =>
-                        !/^ {8}name: \S/m.test(body) ||
-                        !/^ {8}timeout-minutes: \d+\s*$/m.test(body) ||
-                        !(
-                            (path === '.github/workflows/ci.yml' && id === 'webkit') ||
+                    ({ id, job }) =>
+                        typeof job['name'] !== 'string' ||
+                        !/\S/.test(job['name']) ||
+                        !Number.isInteger(job['timeout-minutes']) ||
+                        job['runs-on'] !==
+                            ((path === '.github/workflows/ci.yml' && id === 'webkit') ||
                             (path === '.github/workflows/dependencies.yml' &&
                                 id === 'dependencies-mac')
-                                ? /^ {8}runs-on: macos-26\s*$/m
-                                : /^ {8}runs-on: ubuntu-26\.04\s*$/m
-                        ).test(body)
+                                ? 'macos-26'
+                                : 'ubuntu-26.04')
                 )
                 .map(({ id }) => `${path} ${id}`)
         );
@@ -547,25 +641,31 @@ describe('the workflows', () => {
     // its name as for what it runs, so the matrix's list is the one place the number is set.
     it('run WebKit and Firefox in more shards than Chromium, each counted from its matrix alone', () => {
         const jobs = jobsOf(workflows.get('.github/workflows/ci.yml') ?? '');
-        const bodyOf = (engine: string) => jobs.find(({ id }) => id === engine)?.body ?? '';
-        const shardsOf = (engine: string) =>
-            /^ {16}shard: \[([^\]]*)\]\s*$/m
-                .exec(bodyOf(engine))?.[1]
-                ?.split(',')
-                .map((shard) => Number(shard)) ?? [];
+        const jobOf = (engine: string) => jobs.find(({ id }) => id === engine);
+        const shardsOf = (engine: string) => {
+            const shards = valueAt(jobOf(engine)?.job, 'strategy', 'matrix', 'shard');
+            return Array.isArray(shards) ? shards.map((shard) => Number(shard)) : [];
+        };
         const chromium = shardsOf('chromium');
         expect(chromium.length).toBeGreaterThan(0);
         for (const engine of ['chromium', 'webkit', 'firefox']) {
-            const body = bodyOf(engine);
+            const { job, steps }: Job = jobOf(engine) ?? { id: engine, job: {}, steps: [] };
             const shards = shardsOf(engine);
             expect(shards, engine).toEqual(shards.map((_, index) => index + 1));
             if (engine !== 'chromium')
                 expect(shards.length, engine).toBeGreaterThan(chromium.length);
-            expect(body, engine).toMatch(
-                /^ {8}name: .*shard \$\{\{ matrix\.shard \}\} of \$\{\{ strategy\.job-total \}\}\s*$/m
+            expect(job['name'], engine).toMatch(
+                /shard \$\{\{ matrix\.shard \}\} of \$\{\{ strategy\.job-total \}\}$/
             );
-            expect(body, engine).toContain('SHARDS: ${{ strategy.job-total }}');
-            expect(body, engine).toContain(`--project ${engine} --shard "$SHARD/$SHARDS"`);
+            expect(
+                [job, ...steps].some(
+                    (fields) => valueAt(fields, 'env', 'SHARDS') === '${{ strategy.job-total }}'
+                ),
+                engine
+            ).toBe(true);
+            expect(wordsOf(job), engine).toContainEqual(
+                expect.stringContaining(`--project ${engine} --shard "$SHARD/$SHARDS"`)
+            );
         }
     });
 
@@ -581,63 +681,65 @@ describe('the workflows', () => {
         const WRITERS = ['dependencies', 'dependencies-mac'];
         const FRESH = ['floor'];
         const KEY =
-            /key: deps-\$\{\{ runner\.os \}\}-\$\{\{ runner\.arch \}\}-node-\$\{\{ steps\.node\.outputs\.node-version \}\}-\$\{\{ hashFiles\('package-lock\.json'\) \}\}\s*$/m;
-        const PATHS = /path: \|\n\s+node_modules\n\s+packages\/\*\/node_modules\n/;
-        const stepTexts = (body: string) => stepsOf(body).map(({ text }) => text);
-        const at = (steps: readonly string[], pattern: RegExp) =>
-            steps.findIndex((text) => pattern.test(text));
-        const RESTORE = /uses: actions\/cache\/restore@[0-9a-f]{40}\b/;
-        const SAVE = /uses: actions\/cache\/save@[0-9a-f]{40}\b/;
+            /^deps-\$\{\{ runner\.os \}\}-\$\{\{ runner\.arch \}\}-node-\$\{\{ steps\.node\.outputs\.node-version \}\}-\$\{\{ hashFiles\('package-lock\.json'\) \}\}$/;
+        const PATHS = 'node_modules\npackages/*/node_modules\n';
+        const RESTORE = /actions\/cache\/restore@[0-9a-f]{40}\b/;
+        const SAVE = /actions\/cache\/save@[0-9a-f]{40}\b/;
         const INSTALL = /\bnpm ci\b/;
+        const WRITES = /^write\b/;
+        const writes = (mode: unknown) => typeof mode === 'string' && WRITES.test(mode);
+        const restores = (step: Fields) => RESTORE.test(usesOf(step));
+        const saves = (step: Fields) => SAVE.test(usesOf(step));
+        const installs = (step: Fields) => INSTALL.test(runOf(step));
 
         it('reads it in CI and on the site pages, and in a release only in the checks it calls', () => {
-            expect(ci).toMatch(/^cache-mode: read\s*$/m);
+            expect(workflowOf(ci)['cache-mode']).toBe('read');
             // A called workflow that asks for more than its caller allows never starts.
-            expect(ci).not.toMatch(/cache-mode: (?:write|write-only)\b/);
-            expect(workflows.get('.github/workflows/site-pages.yml') ?? '').toMatch(
-                /^cache-mode: read\s*$/m
-            );
-            expect(workflows.get(DEPLOY) ?? '').toMatch(/^cache-mode: read\s*$/m);
+            expect(
+                entriesOf(workflowOf(ci)).filter(
+                    ([key, value]) => key === 'cache-mode' && writes(value)
+                )
+            ).toEqual([]);
+            expect(
+                workflowOf(workflows.get('.github/workflows/site-pages.yml') ?? '')['cache-mode']
+            ).toBe('read');
+            expect(workflowOf(workflows.get(DEPLOY) ?? '')['cache-mode']).toBe('read');
             expect(releases.length).toBe(1);
             for (const [path, text] of releases) {
-                expect(text, path).toMatch(/^cache-mode: none\s*$/m);
-                const checks = jobsOf(text).find(({ body }) =>
-                    /^ {8}uses: \.\/\.github\/workflows\/ci\.yml\s*$/m.test(body)
+                expect(workflowOf(text)['cache-mode'], path).toBe('none');
+                const checks = jobsOf(text).find(
+                    ({ job }) => job['uses'] === './.github/workflows/ci.yml'
                 );
-                expect(checks?.body ?? '', path).toMatch(/^ {8}cache-mode: read\s*$/m);
+                expect(checks?.job['cache-mode'], path).toBe('read');
             }
         });
 
         it('writes it from the dependencies workflow alone, on a push to main, straight after the install', () => {
             const writing = [...workflows].flatMap(([path, text]) =>
-                /^cache-mode: (?:write|write-only)\b/m.test(text)
+                writes(workflowOf(text)['cache-mode'])
                     ? jobsOf(text).map(({ id }) => `${path} ${id}`)
                     : jobsOf(text)
-                          .filter(
-                              ({ body }) =>
-                                  /^ {8}cache-mode: (?:write|write-only)\b/m.test(body) ||
-                                  SAVE.test(body)
-                          )
+                          .filter(({ job }) => writes(job['cache-mode']) || mentions(job, SAVE))
                           .map(({ id }) => `${path} ${id}`)
             );
             expect(writing.sort()).toEqual(
                 WRITERS.map((id) => `.github/workflows/dependencies.yml ${id}`).sort()
             );
-            expect(writer).toMatch(/^on:\n {4}push:\n {8}branches: \[main\]\n\n/m);
+            expect(workflowOf(writer)['on']).toEqual({ push: { branches: ['main'] } });
             for (const id of WRITERS) {
-                const body = jobsOf(writer).find((job) => job.id === id)?.body ?? '';
-                const steps = stepTexts(body);
-                const install = at(steps, INSTALL);
-                expect(install, id).toBeGreaterThan(at(steps, RESTORE));
-                expect(at(steps, SAVE), id).toBe(install + 1);
-                expect(steps[at(steps, SAVE)], id).toMatch(
-                    /key: \$\{\{ steps\.deps\.outputs\.cache-primary-key \}\}/
+                const steps = jobsOf(writer).find((job) => job.id === id)?.steps ?? [];
+                const install = steps.findIndex(installs);
+                const save = steps[steps.findIndex(saves)];
+                expect(install, id).toBeGreaterThan(steps.findIndex(restores));
+                expect(steps.findIndex(saves), id).toBe(install + 1);
+                expect(valueAt(save, 'with', 'key'), id).toBe(
+                    '${{ steps.deps.outputs.cache-primary-key }}'
                 );
-                expect(steps[at(steps, SAVE)], id).toMatch(PATHS);
-                expect(steps[at(steps, RESTORE)], id).toMatch(KEY);
+                expect(valueAt(save, 'with', 'path'), id).toBe(PATHS);
+                expect(textAt(steps[steps.findIndex(restores)], 'with', 'key'), id).toMatch(KEY);
                 // Nothing but the install runs in it.
                 expect(
-                    steps.filter((text) => /^\s*(?:- )?run:/m.test(text)),
+                    steps.filter((step) => entriesOf(step).some(([key]) => key === 'run')),
                     id
                 ).toHaveLength(1);
             }
@@ -645,33 +747,35 @@ describe('the workflows', () => {
 
         it('restores it before each other install, keyed on the system, Node and the lockfile, and installs only on a miss', () => {
             const unready = jobs
-                .filter(({ id, body }) => INSTALL.test(body) && !FRESH.includes(id))
-                .flatMap(({ id, body }) => {
-                    const steps = stepTexts(body);
-                    const restore = at(steps, RESTORE);
-                    const install = at(steps, INSTALL);
+                .filter(({ id, job }) => mentions(job, INSTALL) && !FRESH.includes(id))
+                .flatMap(({ id, steps }) => {
+                    const restore = steps.findIndex(restores);
+                    const install = steps.findIndex(installs);
                     const problems: string[] = [];
                     if (
-                        !/^\s+id: node\s*$/m.test(
-                            steps[at(steps, /uses: actions\/setup-node@/)] ?? ''
-                        )
+                        steps.find((step) => usesOf(step).startsWith('actions/setup-node@'))?.[
+                            'id'
+                        ] !== 'node'
                     )
                         problems.push('names no Node version for its key');
                     if (restore < 0 || restore > install)
                         problems.push('restores nothing before it installs');
                     else {
-                        if (!/^\s+id: deps\s*$/m.test(steps[restore] ?? ''))
-                            problems.push('reads no hit');
-                        if (!KEY.test(steps[restore] ?? ''))
+                        if (steps[restore]?.['id'] !== 'deps') problems.push('reads no hit');
+                        if (!KEY.test(textAt(steps[restore], 'with', 'key')))
                             problems.push('keys its restore on something else');
-                        if (!PATHS.test(steps[restore] ?? ''))
+                        if (valueAt(steps[restore], 'with', 'path') !== PATHS)
                             problems.push('restores other paths');
                     }
-                    if (!/if: steps\.deps\.outputs\.cache-hit != 'true'/.test(steps[install] ?? ''))
+                    if (
+                        !/steps\.deps\.outputs\.cache-hit != 'true'/.test(
+                            textAt(steps[install], 'if')
+                        )
+                    )
                         problems.push('installs on a hit');
                     return problems.map((problem) => `${id} ${problem}`);
                 });
-            expect(jobs.filter(({ body }) => INSTALL.test(body)).length).toBeGreaterThan(
+            expect(jobs.filter(({ job }) => mentions(job, INSTALL)).length).toBeGreaterThan(
                 FRESH.length
             );
             expect(unready).toEqual([]);
@@ -682,23 +786,23 @@ describe('the workflows', () => {
                 ...FRESH.map((id) => jobs.find((job) => job.id === id)),
                 jobsOf(workflows.get(DEPLOY) ?? '').find((job) => job.id === 'site'),
             ];
-            for (const [index, job] of built.entries()) {
-                const id = job?.id ?? String(index);
-                const body = job?.body ?? '';
-                expect(body, id).toMatch(INSTALL);
-                expect(body, id).not.toMatch(RESTORE);
-                expect(body, id).not.toMatch(/cache-hit/);
+            for (const [index, found] of built.entries()) {
+                const id = found?.id ?? String(index);
+                expect(mentions(found?.job, INSTALL), id).toBe(true);
+                expect(mentions(found?.job, RESTORE), id).toBe(false);
+                expect(mentions(found?.job, /cache-hit/), id).toBe(false);
             }
         });
     });
 
     // The WebKit shards name their workers, and the job's comment says why.
     it('run the WebKit shards with two workers on their Mac runners', () => {
-        const webkit =
-            jobsOf(workflows.get('.github/workflows/ci.yml') ?? '').find(
-                ({ id }) => id === 'webkit'
-            )?.body ?? '';
-        expect(webkit).toMatch(/npm run e2e -- --project webkit\b[^\n]*--workers 2\b/);
+        const webkit = jobsOf(workflows.get('.github/workflows/ci.yml') ?? '').find(
+            ({ id }) => id === 'webkit'
+        )?.job;
+        expect(wordsOf(webkit)).toContainEqual(
+            expect.stringMatching(/npm run e2e -- --project webkit\b[^\n]*--workers 2\b/)
+        );
     });
 
     // The Chromium shards run the site's tests against its pinned release only where the site
@@ -707,32 +811,35 @@ describe('the workflows', () => {
     it('run the site tests against the pinned release where the script says, and over the kit always', () => {
         const ci = workflows.get('.github/workflows/ci.yml') ?? '';
         const jobs = jobsOf(ci);
-        const chromium = jobs.find(({ id }) => id === 'chromium')?.body ?? '';
-        const steps = stepsOf(chromium).map(({ text }) => text);
-        const checkout = steps.find((text) => /uses: actions\/checkout@/.test(text)) ?? '';
-        expect(checkout).toMatch(/^\s+fetch-depth: 2\s*$/m);
-        const decide = steps.findIndex((text) =>
-            /node scripts\/site-tests\.mjs "\$EVENT"/.test(text)
+        const steps = jobs.find(({ id }) => id === 'chromium')?.steps ?? [];
+        const checkout = steps.find((step) => usesOf(step).startsWith('actions/checkout@'));
+        expect(valueAt(checkout, 'with', 'fetch-depth')).toBe(2);
+        const decide = steps.findIndex((step) =>
+            /node scripts\/site-tests\.mjs "\$EVENT"/.test(runOf(step))
         );
-        const run = steps.findIndex((text) => /npm run e2e -- --project chromium\b/.test(text));
+        const run = steps.findIndex((step) =>
+            /npm run e2e -- --project chromium\b/.test(runOf(step))
+        );
         expect(decide).toBeGreaterThan(-1);
-        expect(steps[decide]).toMatch(/^\s+id: site\s*$/m);
-        expect(steps[decide]).toMatch(/EVENT: \$\{\{ github\.event_name \}\}/);
+        expect(steps[decide]?.['id']).toBe('site');
+        expect(valueAt(steps[decide], 'env', 'EVENT')).toBe('${{ github.event_name }}');
         expect(run).toBeGreaterThan(decide);
-        expect(steps[run]).toMatch(
-            /SKIP_SITE: \$\{\{ steps\.site\.outputs\.tests == 'skip' && '1' \|\| '' \}\}/
+        expect(valueAt(steps[run], 'env', 'SKIP_SITE')).toBe(
+            "${{ steps.site.outputs.tests == 'skip' && '1' || '' }}"
         );
         const skipping = [...workflows].flatMap(([path, text]) =>
             jobsOf(text)
-                .filter(({ body }) => /\bSKIP_SITE\b/.test(body))
+                .filter(({ job }) => mentions(job, /\bSKIP_SITE\b/))
                 .map(({ id }) => `${path} ${id}`)
         );
         expect(skipping).toEqual(['.github/workflows/ci.yml chromium']);
-        const siteKit = jobs.find(({ id }) => id === 'site-kit')?.body ?? '';
-        expect(siteKit).toMatch(
-            /npx --no-install playwright test packages\/site --project chromium/
+        const siteKit = jobs.find(({ id }) => id === 'site-kit')?.job;
+        expect(wordsOf(siteKit)).toContainEqual(
+            expect.stringMatching(
+                /npx --no-install playwright test packages\/site --project chromium/
+            )
         );
-        expect(siteKit).not.toMatch(/^ {8}if:/m);
+        expect(siteKit).not.toHaveProperty('if');
     });
 
     it('find a gate that stops checking a job it needs', () => {
@@ -748,7 +855,7 @@ describe('the workflows', () => {
         ]);
     });
 
-    it("read a workflow's jobs by their ids, each with its own lines", () => {
+    it("read a workflow's jobs by their ids, each with its own keys and steps", () => {
         const jobs = jobsOf(
             [
                 'on: push',
@@ -761,17 +868,101 @@ describe('the workflows', () => {
                 '        uses: ./.github/workflows/ci.yml',
                 '    Lint_All:',
                 '        runs-on: ubuntu-26.04 # a comment after the value',
+                '        steps:',
+                '            - run: npm run lint',
             ].join('\n')
         );
         expect(jobs.map(({ id }) => id)).toEqual(['build', 'checks', 'Lint_All']);
-        expect(jobs[2]?.body).toMatch(/^ {8}runs-on: ubuntu-26\.04\s*$/m);
-        expect(jobs[0]?.body).toContain('timeout-minutes: 5');
-        expect(jobs[1]?.body).not.toContain('runs-on');
+        expect(jobs[2]?.job['runs-on']).toBe('ubuntu-26.04');
+        expect(jobs[0]?.job['timeout-minutes']).toBe(5);
+        expect(jobs[1]?.job).not.toHaveProperty('runs-on');
+        expect(jobs[1]?.steps).toEqual([]);
+        expect(jobs[2]?.steps).toEqual([{ run: 'npm run lint' }]);
+        expect(() => jobsOf('on: push\njobs: {}\n')).toThrow();
+        expect(() => jobsOf('')).toThrow();
+        expect(() => jobsOf('on: push\njobs:\n    one: x\n')).toThrow();
+        expect(() => jobsOf('on: push\njobs:\n    one:\n        steps: [npm ci]\n')).toThrow();
+    });
+
+    it('read a job or a step written another way YAML allows as its plain form', () => {
+        const plain = [
+            'on: push',
+            'jobs:',
+            '    records:',
+            '        runs-on: ubuntu-26.04',
+            '        steps:',
+            '            - uses: actions/create-github-app-token@v3',
+            '            - run: npm ci',
+            '    shards:',
+            '        runs-on: ubuntu-26.04',
+            '        steps:',
+            '            - run: npx playwright install --with-deps chromium',
+            '    install:',
+            '        runs-on: ubuntu-26.04',
+            '        steps:',
+            '            - name: Install Chromium',
+            '              run: npx playwright install chromium',
+            '    first:',
+            '        runs-on: ubuntu-26.04',
+            '        steps:',
+            '            - run: echo "${{ github.head_ref }}"',
+            '    again:',
+            '        runs-on: ubuntu-26.04',
+            '        steps:',
+            '            - run: echo "${{ github.head_ref }}"',
+        ].join('\n');
+        // A quoted job id, a job on one line, a step as a map on one line, and an anchor a job
+        // reuses.
+        const spelled = [
+            'on: push',
+            'jobs:',
+            "    'records':",
+            '        runs-on: ubuntu-26.04',
+            '        steps:',
+            '            - uses: actions/create-github-app-token@v3',
+            '            - run: npm ci',
+            '    shards: { runs-on: ubuntu-26.04, steps: [{ run: npx playwright install --with-deps chromium }] }',
+            '    install:',
+            '        runs-on: ubuntu-26.04',
+            '        steps:',
+            '            - { name: Install Chromium, run: npx playwright install chromium }',
+            '    first: &job',
+            '        runs-on: ubuntu-26.04',
+            '        steps:',
+            '            - run: echo "${{ github.head_ref }}"',
+            '    again: *job',
+        ].join('\n');
+        expect(jobsOf(spelled)).toEqual(jobsOf(plain));
+        for (const text of [plain, spelled]) {
+            const jobs = jobsOf(text);
+            const job = (id: string) => jobs.find((found) => found.id === id);
+            expect(jobs.map(({ id }) => id)).toEqual([
+                'records',
+                'shards',
+                'install',
+                'first',
+                'again',
+            ]);
+            expect(straysOf(job('records')?.job)).toEqual(['npm']);
+            expect(job('shards')?.steps.filter((step) => mentions(step, WITH_DEPS))).toHaveLength(
+                1
+            );
+            expect(
+                job('install')?.steps.filter(
+                    (step) => installsBrowser(step) && !hasOwnTimeLimit(step)
+                )
+            ).toHaveLength(1);
+            expect(runsIn(text).filter((run) => PASTED.test(run))).toHaveLength(2);
+        }
     });
 
     it('read a step the way GitHub does, whatever the step looks like', () => {
         const [step] = stepsOf(
             [
+                'on: push',
+                'jobs:',
+                '    one:',
+                '        steps:',
                 '            - run: npx @playwright/test install chromium # not --with-deps',
                 '              with:',
                 '                  timeout-minutes: 3',
@@ -779,10 +970,12 @@ describe('the workflows', () => {
         );
         if (!step) throw new Error('expected a step');
         expect(installsBrowser(step)).toBe(true);
-        expect(step.text).not.toMatch(/--with-deps/);
+        expect(mentions(step, WITH_DEPS)).toBe(false);
         // A time limit given to an action's input is not the step's own.
         expect(hasOwnTimeLimit(step)).toBe(false);
-        const [quoted] = stepsOf("    - run: npx playwright install\n      timeout-minutes: '3'");
+        const [quoted] = stepsOf(
+            "on: push\njobs:\n    one:\n        steps:\n            - run: npx playwright install\n              timeout-minutes: '3'"
+        );
         if (!quoted) throw new Error('expected a step');
         expect(hasOwnTimeLimit(quoted)).toBe(true);
     });
@@ -792,137 +985,117 @@ const DEPLOY = '.github/workflows/deploy.yml';
 
 describe('the deploy workflow', () => {
     const text = workflows.get(DEPLOY) ?? '';
-    const job = (id: string) => jobsOf(text).find((found) => found.id === id)?.body ?? '';
+    const job = (id: string) => jobsOf(text).find((found) => found.id === id)?.job ?? {};
 
     it('runs on a push to main alone, and CI runs only on pull requests and when called', () => {
-        expect(text).toMatch(/^on:\n {4}push:\n {8}branches: \[main\]\n\n/m);
-        const ci = workflows.get('.github/workflows/ci.yml') ?? '';
-        const triggers = /^on:\n((?: {4}.*\n|[ \t]*\n)*)/m.exec(ci)?.[1] ?? '';
-        expect(triggers.match(/^ {4}[a-z_]+(?=:)/gm)?.map((name) => name.trim())).toEqual([
+        expect(workflowOf(text)['on']).toEqual({ push: { branches: ['main'] } });
+        expect(triggersOf(workflows.get('.github/workflows/ci.yml') ?? '')).toEqual([
             'pull_request',
             'workflow_call',
         ]);
     });
 
     it('builds the site only once every check in CI has passed, and deploys only what it built', () => {
-        expect(job('checks')).toMatch(/^ {8}uses: \.\/\.github\/workflows\/ci\.yml\s*$/m);
-        expect(job('checks')).toMatch(/^ {8}permissions:\n {12}contents: read\n(?! {12})/m);
-        expect(job('site')).toMatch(/^ {8}needs: checks\s*$/m);
-        expect(job('site')).toMatch(/uses: actions\/upload-pages-artifact@[0-9a-f]{40}\b/);
-        expect(job('deploy')).toMatch(/^ {8}needs: site\s*$/m);
-        expect(job('deploy')).toMatch(
-            /^ {8}permissions:\n {12}pages: write\n {12}id-token: write\n {8}environment:\n {12}name: github-pages\n/m
+        expect(job('checks')['uses']).toBe('./.github/workflows/ci.yml');
+        expect(job('checks')['permissions']).toEqual({ contents: 'read' });
+        expect(needsOf(job('site'))).toEqual(['checks']);
+        expect(wordsOf(job('site'))).toContainEqual(
+            expect.stringMatching(/^actions\/upload-pages-artifact@[0-9a-f]{40}$/)
         );
+        expect(needsOf(job('deploy'))).toEqual(['site']);
+        expect(job('deploy')['permissions']).toEqual({ pages: 'write', 'id-token': 'write' });
+        expect(environmentOf(job('deploy'))).toBe('github-pages');
     });
 
     it('runs one deploy at a time, never canceling one under way', () => {
-        expect(text).toMatch(/^concurrency:\n {4}group: deploy\n {4}cancel-in-progress: false\n/m);
+        expect(workflowOf(text)['concurrency']).toEqual({
+            group: 'deploy',
+            'cancel-in-progress': false,
+        });
     });
 });
 
 describe('the release workflow', () => {
     const text = workflows.get('.github/workflows/release.yml') ?? '';
     const jobs = jobsOf(text);
-    const job = (id: string) => jobs.find((found) => found.id === id)?.body ?? '';
+    const job = (id: string) => jobs.find((found) => found.id === id);
+    const scripts = (id: string) => (job(id)?.steps ?? []).map(runOf);
 
     it('runs one release at a time for a tag, never canceling one under way', () => {
-        expect(text).toMatch(
-            /^concurrency:\n {4}group: release-\$\{\{ github\.ref \}\}\n {4}cancel-in-progress: false\n/m
-        );
+        expect(workflowOf(text)['concurrency']).toEqual({
+            group: 'release-${{ github.ref }}',
+            'cancel-in-progress': false,
+        });
     });
 
     it('releases only a commit on main', () => {
-        expect(job('agree')).toMatch(
-            /^ {18}if ! git merge-base --is-ancestor "\$GITHUB_SHA" origin\/main; then\n {22}echo "the tagged commit is not on main"\n {22}exit 1\n/m
+        expect(scripts('agree')).toContainEqual(
+            expect.stringMatching(
+                /^if ! git merge-base --is-ancestor "\$GITHUB_SHA" origin\/main; then\n {4}echo "the tagged commit is not on main"\n {4}exit 1\n/m
+            )
         );
     });
 
     it('grants the checks it calls read access alone', () => {
-        expect(job('checks')).toMatch(/^ {8}permissions:\n {12}contents: read\n(?! {12})/m);
+        expect(job('checks')?.job['permissions']).toEqual({ contents: 'read' });
     });
 
     it('holds the npm environment and its publishing token in the publish job alone', () => {
         expect(
-            jobs.filter(({ body }) => /^ {8}environment: npm$/m.test(body)).map(({ id }) => id)
+            jobs.filter(({ job: found }) => environmentOf(found) === 'npm').map(({ id }) => id)
         ).toEqual(['publish']);
-        expect(job('publish')).toMatch(
-            /^ {8}permissions:\n {12}contents: read\n {12}id-token: write\n/m
-        );
+        expect(job('publish')?.job['permissions']).toEqual({
+            contents: 'read',
+            'id-token': 'write',
+        });
     });
 
     it('stages with provenance, under next for a version with a hyphen and latest otherwise', () => {
-        const publish = job('publish');
-        expect(publish).toMatch(
-            /^ {18}tag=latest\n {18}\[ "\$PRERELEASE" = "true" \] && tag=next\n {18}npm stage publish "\$tarball" --provenance --access public --tag "\$tag"$/m
+        expect(scripts('publish')).toContainEqual(
+            expect.stringMatching(
+                /^tag=latest\n\[ "\$PRERELEASE" = "true" \] && tag=next\nnpm stage publish "\$tarball" --provenance --access public --tag "\$tag"$/m
+            )
         );
-        expect(job('agree')).toMatch(
-            /^ {22}\*-\*\) echo "prerelease=true" >> "\$GITHUB_OUTPUT" ;;$/m
+        expect(scripts('agree')).toContainEqual(
+            expect.stringMatching(/^ {4}\*-\*\) echo "prerelease=true" >> "\$GITHUB_OUTPUT" ;;$/m)
         );
     });
 
     it("leaves each kit release the repository's latest, as GitHub marks it", () => {
-        expect(text).not.toMatch(/--latest/);
+        expect(wordsOf(workflowOf(text))).not.toContainEqual(expect.stringMatching(/--latest/));
     });
 });
 
-/** How far a line is indented. */
-const indentOf = (line: string): number => line.length - line.trimStart().length;
-
-/** Where a step key sits: its indent, and two more past a dash that opens the step. */
-const keyIndentOf = (line: string): number => indentOf(line) + (/^\s*- /.test(line) ? 2 : 0);
-
-/** The lines after `start` that sit deeper than `base`, blank lines among them. */
-const linesUnder = (lines: readonly string[], start: number, base: number): string[] => {
-    const body: string[] = [];
-    for (const line of lines.slice(start + 1)) {
-        if (line.trim() !== '' && indentOf(line) <= base) break;
-        body.push(line);
-    }
-    return body;
-};
-
-/**
- * Every `run:` value in a workflow, and every `script:` input, which an `actions/github-script`
- * step runs, so a test can read what reaches a shell or a script and nothing else. A block's lines,
- * and a plain or quoted value's continuation lines, sit deeper than its key, and the key of a
- * `- run:` step sits two places past the dash.
- */
-const runsIn = (text: string): string[] => {
-    const lines = text.split('\n');
-    return lines.flatMap((line, at) => {
-        const value = /^\s*(?:- )?(?:run|script):\s*(.*)$/.exec(line)?.[1];
-        if (value === undefined) return [];
-        const first = /^[|>][-+0-9]*\s*$/.test(value) ? '' : value;
-        return [[first, ...linesUnder(lines, at, keyIndentOf(line))].join('\n').trim()];
-    });
-};
-
-/** A workflow's text without its comment lines, so a word in a comment is not taken for a key. */
-const uncommented = (text: string): string => text.replace(/^\s*#.*$/gm, '');
-
 describe('the message workflow', () => {
     const message = workflows.get('.github/workflows/message.yml') ?? '';
+    const jobs = jobsOf(message);
+    const PR_MESSAGE =
+        'jasonsdevspace\\/tooling\\/\\.github\\/workflows\\/pr-message\\.yml@[0-9a-f]{40}';
 
     it('calls the shared check pinned to a commit, with the version it was tagged beside it', () => {
-        expect(message).toMatch(
-            /^ {8}uses: jasonsdevspace\/tooling\/\.github\/workflows\/pr-message\.yml@[0-9a-f]{40} # pr-message-v\d+\.\d+\.\d+\s*$/m
+        expect(jobs.map(({ job }) => job['uses'])).toContainEqual(
+            expect.stringMatching(new RegExp(`^${PR_MESSAGE}$`))
         );
-        expect(message).not.toMatch(/^ {8}steps:/m);
+        // The version sits in a comment beside the pin, which only the text keeps.
+        expect(message).toMatch(
+            new RegExp(`^ {8}uses: ${PR_MESSAGE} # pr-message-v\\d+\\.\\d+\\.\\d+\\s*$`, 'm')
+        );
+        expect(jobs.filter(({ job }) => 'steps' in job).map(({ id }) => id)).toEqual([]);
     });
 
     it('hands the shared check no secret', () => {
-        expect(uncommented(message)).not.toMatch(/\bsecrets\b/);
+        expect(mentions(workflowOf(message), /\bsecrets\b/)).toBe(false);
     });
 
     it('grants the shared check read access to the repository alone', () => {
-        expect(message).toMatch(/^permissions:\n {4}contents: read\n(?! {4}[\w-]+:)/m);
-        expect(message).not.toMatch(/^ {8}permissions:/m);
+        expect(workflowOf(message)['permissions']).toEqual({ contents: 'read' });
+        expect(jobs.filter(({ job }) => 'permissions' in job).map(({ id }) => id)).toEqual([]);
     });
 
     it('runs on pull requests alone, and again on an edit to the title or body', () => {
-        expect(uncommented(message)).toMatch(
-            /^on:\n {4}pull_request:\n {8}types: \[opened, edited, reopened, synchronize\]\n(?! {4}\w)/m
-        );
+        expect(workflowOf(message)['on']).toEqual({
+            pull_request: { types: ['opened', 'edited', 'reopened', 'synchronize'] },
+        });
     });
 });
 
@@ -932,10 +1105,8 @@ describe('what reaches a script', () => {
 
     it('passes no pull request or event text into a script, only through env', () => {
         const pasted = [...workflows].flatMap(([path, text]) =>
-            runsIn(uncommented(text))
-                .filter((run) =>
-                    /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/.test(run)
-                )
+            runsIn(text)
+                .filter((run) => PASTED.test(run))
                 .map(() => path)
         );
         expect(pasted).toEqual([]);
@@ -944,21 +1115,12 @@ describe('what reaches a script', () => {
 
     it('runs on no trigger that hands a pull request a privileged token', () => {
         expect(
-            [...workflows]
-                .filter(([, text]) =>
-                    /^on:.*\b(?:pull_request_target|workflow_run)\b|^\s+(?:- *)?(?:pull_request_target|workflow_run)\s*(?::|$)/m.test(
-                        uncommented(text)
-                    )
-                )
-                .map(([path]) => path)
+            [...workflows].filter(([, text]) => runsPrivileged(text)).map(([path]) => path)
         ).toEqual([]);
     });
 
     it('finds event text in a script however it is written, and a privileged trigger however it is named', () => {
-        const pasted = (yaml: string) =>
-            runsIn(yaml).some((run) =>
-                /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/.test(run)
-            );
+        const pasted = (yaml: string) => runsIn(yaml).some((run) => PASTED.test(run));
         expect(pasted('      - run: echo "${{ github.event.pull_request.title }}"\n')).toBe(true);
         expect(pasted('      - run: |\n          printf %s "${{ toJSON(github.event) }}"\n')).toBe(
             true
@@ -971,6 +1133,7 @@ describe('what reaches a script', () => {
                 "      - uses: actions/github-script@v8\n        with:\n          script: |\n            core.info('${{ format('{0}', github.event.issue.title) }}')\n"
             )
         ).toBe(true);
+        expect(pasted('      - { run: "echo ${{ github.event.issue.title }}" }\n')).toBe(true);
         expect(
             pasted(
                 '      - run: echo "$TITLE"\n        env:\n          TITLE: ${{ github.event.pull_request.title }}\n'
@@ -981,48 +1144,77 @@ describe('what reaches a script', () => {
             'on: [push, workflow_run]\n',
             'on:\n    - pull_request_target\n',
             'on:\n    workflow_run:\n        workflows: [CI]\n',
+            "'on': { pull_request_target: { types: [opened] } }\n",
         ])
-            expect(
-                /^on:.*\b(?:pull_request_target|workflow_run)\b|^\s+(?:- *)?(?:pull_request_target|workflow_run)\s*(?::|$)/m.test(
-                    on
-                ),
-                on
-            ).toBe(true);
+            expect(runsPrivileged(on), on).toBe(true);
+        expect(runsPrivileged('on: [push, pull_request]\n')).toBe(false);
     });
 });
 
 /**
- * Where each of `patterns` first matches in `text`, in order, each search starting where the
- * one before ended, or the first pattern that does not match after the one before it.
+ * The names of the checks that no item meets in order, each search starting after the item the
+ * check before it found.
  */
-const inOrder = (text: string, patterns: readonly RegExp[]): string[] => {
+const inOrder = <T>(
+    items: readonly T[],
+    checks: readonly (readonly [string, (item: T) => boolean])[]
+): string[] => {
     let from = 0;
-    return patterns.flatMap((pattern) => {
-        const match = new RegExp(pattern.source, pattern.flags.replace('g', '')).exec(
-            text.slice(from)
-        );
-        if (!match) return [pattern.source];
-        from += match.index + match[0].length;
+    return checks.flatMap(([name, meets]) => {
+        const found = items.findIndex((item, index) => index >= from && meets(item));
+        if (found < 0) return [name];
+        from = found + 1;
         return [];
     });
 };
 
 describe('the oldest Node job', () => {
     const ci = workflows.get('.github/workflows/ci.yml') ?? '';
-    const floor = /^ {4}floor:\n(?: {8}.*\n|[ \t]*\n)*/m.exec(ci)?.[0] ?? '';
+    const floor = jobsOf(ci).find(({ id }) => id === 'floor')?.steps ?? [];
+    const SETUP = /^actions\/setup-node@[0-9a-f]{40}$/;
+    const CONSUMER = '${{ runner.temp }}/consumer';
+    const setsUp = (file: string) => (step: Fields) =>
+        SETUP.test(usesOf(step)) && valueAt(step, 'with', 'node-version-file') === file;
+    const usesPackage = (step: Fields) =>
+        step['working-directory'] === CONSUMER && /\bnode consumer\.mjs\b/.test(runOf(step));
 
     it('proves the tarball it reports a checksum for, on the oldest Node and the project Node, before uploading that same tarball', () => {
-        expect(floor).not.toBe('');
+        expect(floor.length).toBeGreaterThan(0);
         expect(
             inOrder(floor, [
-                /id: pack\n[\s\S]*?sha256sum "\$\{tarballs\[0\]\}"[\s\S]*?echo "sha256=\$sum" >> "\$GITHUB_OUTPUT"/,
-                /floorOf\(require\('\.\/packages\/design-kit\/package\.json'\)\.engines\.node\)[\s\S]*?> package-floor/,
-                /uses: actions\/setup-node@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+node-version-file: package-floor/,
-                /npm install --engine-strict --ignore-scripts --allow-git=none --allow-remote=none "\$RUNNER_TEMP"\/jasonsdevspace-design-kit-\*\.tgz/,
-                /working-directory: \$\{\{ runner\.temp \}\}\/consumer/,
-                /uses: actions\/setup-node@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+node-version-file: \.nvmrc/,
-                /working-directory: \$\{\{ runner\.temp \}\}\/consumer\n\s+run: [^\n]*node consumer\.mjs/,
-                /uses: actions\/upload-artifact@[0-9a-f]{40}[\s\S]*?path: \$\{\{ runner\.temp \}\}\/jasonsdevspace-design-kit-\*\.tgz/,
+                [
+                    'packs it and reports its checksum',
+                    (step) =>
+                        step['id'] === 'pack' &&
+                        /sha256sum "\$\{tarballs\[0\]\}"[\s\S]*?echo "sha256=\$sum" >> "\$GITHUB_OUTPUT"/.test(
+                            runOf(step)
+                        ),
+                ],
+                [
+                    'finds the oldest Node',
+                    (step) =>
+                        /floorOf\(require\('\.\/packages\/design-kit\/package\.json'\)\.engines\.node\)[\s\S]*?> package-floor/.test(
+                            runOf(step)
+                        ),
+                ],
+                ['sets up the oldest Node', setsUp('package-floor')],
+                [
+                    'installs the tarball',
+                    (step) =>
+                        /npm install --engine-strict --ignore-scripts --allow-git=none --allow-remote=none "\$RUNNER_TEMP"\/jasonsdevspace-design-kit-\*\.tgz/.test(
+                            runOf(step)
+                        ),
+                ],
+                ['uses it on the oldest Node', usesPackage],
+                ['sets up the project Node', setsUp('.nvmrc')],
+                ['uses it on the project Node', usesPackage],
+                [
+                    'uploads that tarball',
+                    (step) =>
+                        /^actions\/upload-artifact@[0-9a-f]{40}$/.test(usesOf(step)) &&
+                        valueAt(step, 'with', 'path') ===
+                            '${{ runner.temp }}/jasonsdevspace-design-kit-*.tgz',
+                ],
             ])
         ).toEqual([]);
     });
