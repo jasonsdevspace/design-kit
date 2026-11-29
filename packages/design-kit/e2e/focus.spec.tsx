@@ -1834,6 +1834,95 @@ test("hears nothing in a frame of the page's origin inside one of another origin
     await expect(page.locator('#scores')).not.toBeFocused();
 });
 
+test('leaves focus in a frame of another origin inside a frame holding a piece, clicked into after a press by pointer in that frame, as the view arrives', async ({
+    page,
+}) => {
+    await openWithFrames(
+        page,
+        `<iframe title="Holds" srcdoc="<button type=button id=held>Bring</button><iframe title=Pay src=https://other.test/pay></iframe>"></iframe>`
+    );
+    const holds = page.frameLocator('iframe[title="Holds"]');
+    const code = holds.frameLocator('iframe[title="Pay"]').locator('#code');
+    await expect(code).toBeAttached();
+    await hold(page, 'Holds', '#held');
+    await page.evaluate(() => {
+        document
+            .querySelector<HTMLIFrameElement>('iframe[title="Holds"]')
+            ?.contentDocument?.querySelector('#held')
+            ?.addEventListener('click', () => {
+                (window as unknown as { bring: () => void }).bring();
+            });
+    });
+    // Safari leaves focus off a button a pointer presses, so the frame's body has it and no control
+    // of the frame loses focus as the visitor goes on into the frame inside it.
+    await holds.locator('#held').click();
+    // A moment passes, as it does for a visitor, so the kit has followed focus into the frame.
+    await page.clock.runFor(10);
+    await code.click();
+    await arrive(page);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(code).toBeFocused();
+});
+
+test('leaves focus in a frame whose last piece was taken down after a press on it, where the visitor clicked a field, as the view arrives', async ({
+    page,
+}) => {
+    await openWithFrames(
+        page,
+        '<iframe title="Notes" srcdoc="<button type=button id=save>Save</button><input id=note aria-label=Note>"></iframe>'
+    );
+    const frame = page.frameLocator('iframe[title="Notes"]');
+    await expect(frame.locator('#note')).toBeAttached();
+    await page.evaluate(async () => {
+        const kit = '/controls.js';
+        const { attachBusy } = (await import(kit)) as {
+            attachBusy: (button: HTMLElement, options: { signal: AbortSignal }) => unknown;
+        };
+        const save = document
+            .querySelector<HTMLIFrameElement>('iframe[title="Notes"]')
+            ?.contentDocument?.querySelector<HTMLElement>('#save');
+        if (!save) throw new Error('expected the button in the frame');
+        const unmount = new AbortController();
+        attachBusy(save, { signal: unmount.signal });
+        // The save takes its button down, as a view that unmounts it does, and brings the view.
+        save.addEventListener('click', () => {
+            unmount.abort();
+            (window as unknown as { bring: () => void }).bring();
+        });
+    });
+    await frame.locator('#save').focus();
+    // A moment passes, as it does for a visitor, so the kit has followed focus into the frame.
+    await page.clock.runFor(10);
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(10);
+    await frame.locator('#note').click();
+    await arrive(page);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(frame.locator('#note')).toBeFocused();
+});
+
+test("focuses a view's heading as it arrives, brought by a press in a frame holding a piece that the press takes from the page", async ({
+    page,
+}) => {
+    await openWithFrames(
+        page,
+        '<iframe title="Overlay" srcdoc="<button type=button id=continue>Continue</button>"></iframe>'
+    );
+    const frame = page.frameLocator('iframe[title="Overlay"]');
+    await expect(frame.locator('#continue')).toBeAttached();
+    await hold(page, 'Overlay', '#continue');
+    await page.evaluate(() => {
+        const overlay = document.querySelector<HTMLIFrameElement>('iframe[title="Overlay"]');
+        overlay?.contentDocument?.querySelector('#continue')?.addEventListener('click', () => {
+            overlay.remove();
+            (window as unknown as { bring: () => void }).bring();
+        });
+    });
+    await frame.locator('#continue').click();
+    await arrive(page);
+    await expect(page.locator('#scores')).toBeFocused();
+});
+
 test('raises no error as the page is left and gone back to', async ({ page }) => {
     const errors = errorsOf(page);
     await openWithFrames(page, '<iframe title="Card" src="/card.html"></iframe>');

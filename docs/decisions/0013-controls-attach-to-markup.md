@@ -343,8 +343,8 @@ higher so an edit has room: `tokens.css` at 7,069 bytes under 7 KB with 99 to sp
 
 Later in 0.9.6 the controls came to hear a frame of the page's origin only while a piece is attached
 in it, and dropped the walk into frames of another origin, which took every function from 18,064
-bytes to 17,390, the module imported bare from 1,778 to 1,063, `attachTable` alone from 2,602 to
-2,026 and `attachForm` alone from 7,951 to 7,244. The three entries' limits were set again by the
+bytes to 17,422, the module imported bare from 1,778 to 1,077, `attachTable` alone from 2,602 to
+2,090 and `attachForm` alone from 7,951 to 7,312. The three entries' limits were set again by the
 same measure, lower: the module imported bare to 1.25 KB, `attachTable` alone to 2.25 KB and
 `attachForm` alone to 8 KB. Every function's stays at 18.25 KB, since the size and a tenth more
 would pass it.

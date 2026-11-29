@@ -211,14 +211,26 @@ const holders = new Map<Document, number>();
 /**
  * Hears the inputs made in a document, or stops, so a press or a key inside it counts as one on the
  * page does, and focus entering an open shadow root in it hears the root's submits. A frame's
- * document hears focus leaving a control in it too, which the page's window never sees when focus
- * goes on from the frame into a frame inside it.
+ * document hears focus leaving a control in it too, and its window its blur, which the page's window
+ * never sees when focus goes on from the frame into a frame inside it, the window's blur where the
+ * frame's body had focus, as Safari leaves it after a press on a button.
  */
 const hear = (doc: Document, on = true) => {
     const how = on ? 'addEventListener' : 'removeEventListener';
     for (const type of ['keydown', 'click', 'submit']) doc[how](type, heard, true);
     doc[how]('focusin', hearOpen, true);
-    if (doc !== document) doc[how]('focusout', entered, true);
+    if (doc === document) return;
+    doc[how]('focusout', entered, true);
+    doc.defaultView?.[how]('blur', entered);
+};
+
+/**
+ * Hears each open shadow root around what has focus in a document, since focus that entered a root
+ * before the document was heard sent no event the kit could hear.
+ */
+const hearOpenFocused = (doc: Document) => {
+    for (let at = doc.activeElement; at?.shadowRoot; at = at.shadowRoot.activeElement)
+        hearOpenRoot(at.shadowRoot);
 };
 
 /** Lets go of each held document whose frame left the page without a takedown. */
@@ -249,6 +261,7 @@ export const hearIn = (node: unknown): (() => void) => {
     // Read only once a document was found, since a module run with no page has no `document`.
     if (docs[0] && doc !== document) docs.length = 0;
     for (const held of docs) {
+        if (!holders.has(held)) hearOpenFocused(held);
         holders.set(held, (holders.get(held) ?? 0) + 1);
         hear(held);
     }
@@ -259,6 +272,9 @@ export const hearIn = (node: unknown): (() => void) => {
             else {
                 holders.delete(held);
                 hear(held, false);
+                // An input there goes unheard from now on, so a press made there or standing while
+                // focus is there is cleared.
+                if (press.on?.ownerDocument === held || held.hasFocus()) clear();
             }
         }
     };
@@ -310,8 +326,7 @@ const entered = (event: Event) => {
 if (typeof document !== 'undefined') {
     hear(document);
     window.addEventListener('blur', entered);
-    for (let at = document.activeElement; at?.shadowRoot; at = at.shadowRoot.activeElement)
-        hearOpenRoot(at.shadowRoot);
+    hearOpenFocused(document);
     document.addEventListener('visibilitychange', () => {
         sightChanges += 1;
     });

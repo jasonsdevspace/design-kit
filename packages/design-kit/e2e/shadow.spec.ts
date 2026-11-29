@@ -1352,6 +1352,31 @@ test.describe('the page of hooks inside shadow roots', () => {
         expect(errors).toEqual([]);
     });
 
+    test('focuses the view a form brings in an open shadow root of a frame holding a piece, whose field had focus before the kit loaded', async ({
+        page,
+    }) => {
+        // The page writes the frame and focuses its root's field before the kit's module runs.
+        const script = `<script>
+        const frame = document.createElement('iframe');
+        frame.id = 'frame-early';
+        document.querySelector('main').append(frame);
+        const doc = frame.contentDocument;
+        doc.open();
+        doc.write('<!doctype html><body><div id="h"></div><div id="frame-held"></div></body>');
+        doc.close();
+        const root = doc.getElementById('h').attachShadow({ mode: 'open' });
+        root.innerHTML =
+            '<form><input id="frame-code" aria-label="Code"></form><div id="frame-holder"></div>';
+        frame.contentWindow.focus();
+        root.getElementById('frame-code').focus();
+    </script>`;
+        const errors = await openClosedHooks(page, script);
+        expect(await focusedInRoot(page, 'frameRoot')).toBe('frame-code');
+        await submitInRoot(page, 'frameRoot');
+        await expect.poll(() => focusedInRoot(page, 'frameRoot')).toBe('view-heading');
+        expect(errors).toEqual([]);
+    });
+
     for (const side of ['above', 'below'])
         test(`leaves focus on a field a view inside a closed shadow root focuses itself as it first draws, ${side} its useArrivalFocus heading`, async ({
             page,

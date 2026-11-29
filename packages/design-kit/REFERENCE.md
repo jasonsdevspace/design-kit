@@ -2437,16 +2437,21 @@ origin is not heard even with a piece attached in it. A piece's element moved in
 after its attach is taken down and attached again, since it is heard in the documents it sat in as
 it was attached.
 
-A frame that holds no piece, a frame of another origin, one sandboxed without `allow-same-origin`
-and one inside a closed shadow root are not heard. Where focus enters one from the page after a
-press there, by a click, a key, the page's script or the frame's own, the press is cleared, so a
-view that arrives leaves focus in the field the visitor moved to inside the frame, and a press
-inside such a frame brings no focus to the view it opens, as a click in an iframe editor's content
-does not. The visitor stays where they were, and the view is there when they read on. A `moveFocus`
-the page calls for a press inside such a frame still moves focus, since the page cannot see the
-visitor move inside it. Focus a page script moves into a frame that holds a piece leaves the press
-standing, since the next input there is heard. In Firefox, a page script that moves focus to the
-page just after focus enters a frame clears the press.
+A frame that holds no piece, a frame of another origin and one sandboxed without `allow-same-origin`
+are not heard. A frame inside a closed shadow root is heard while a piece is attached in it, but
+focus there reads as the root's host to the page, so where focus enters it from the page a standing
+press is cleared as for an unheard frame. Where focus enters one from the page after a press there,
+by a click, a key, the page's script or the frame's own, the press is cleared, so a view that
+arrives leaves focus in the field the visitor moved to inside the frame, and a press inside such a
+frame brings no focus to the view it opens, as a click in an iframe editor's content does not. The
+visitor stays where they were, and the view is there when they read on. A `moveFocus` the page calls
+for a press inside such a frame still moves focus, since the page cannot see the visitor move inside
+it. Focus a page script moves into a frame that holds a piece leaves the press standing, since the
+next input there is heard. Once the last piece in a frame is taken down, a press made there, or
+standing while focus is there, is cleared, since an input there goes unheard from then on. A press
+in a frame the press itself takes from the page, as an overlay's Continue does, still brings focus
+to the view it opens. In Firefox, a page script that moves focus to the page just after focus enters
+a frame clears the press.
 
 A mousedown on the scrollbar of a frame of another origin leaves the press standing in Chromium and
 WebKit, as a scroll on the page does. Firefox, where scrollbars are drawn over the content, may take
