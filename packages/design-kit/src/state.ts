@@ -208,6 +208,7 @@ export const docIn = (win: Window | null | undefined): Document | null => {
  */
 export const deepActive = (closed?: ReadonlyMap<Element, ShadowRoot>): Element | null => {
     let active = document.activeElement;
+    cut = false;
     for (let next; (next = beneath(active, closed));) active = next;
     return active;
 };
@@ -230,7 +231,9 @@ const beneath = (
     // The frame of another origin is kept by its window, so a view lifting an element out of it
     // finds the frame without a search, inside a closed shadow root too.
     if (active) crossed.set(win, active);
-    return focusedOwnIn(win)?.activeElement;
+    const found = walkOwn(win, (own) => own.hasFocus());
+    cut = found === undefined;
+    return found?.activeElement;
 };
 
 /**
@@ -240,37 +243,50 @@ const beneath = (
 export const crossed = new WeakMap<Window, Element>();
 
 /**
- * How many windows one read of focus visits inside a frame of another origin, and how many levels
- * down it goes. Every read walks that frame's windows again, catching an error for each one of
- * another origin, so an embed that nests many frames would make each press and each close pay for
- * them all. Frames of the page's origin nested a few deep inside such a frame sit well within both.
+ * How many windows a walk inside a frame of another origin visits, and how many levels down it
+ * goes. Every read of focus walks that frame's windows again, and so does the hearing of each frame
+ * on a blur or a load, catching an error for each window of another origin, so an embed that nests
+ * many frames would make each press and each close pay for them all. The walk reads each level
+ * before the next, so a frame of the page's origin a few levels down is reached unless the embed
+ * holds that many windows above it or beside it.
  */
 const WALK_WINDOWS = 64;
 const WALK_DEPTH = 8;
 
 /**
- * The document of the page's origin that has focus inside a frame of another origin, found through
- * the frames it holds, which the page reaches by their windows though it cannot read the frame's own
- * document, through frames of other origins too, as far as the limits above.
+ * Walks the windows inside a frame of another origin, level by level, through frames of other
+ * origins, as far as the limits above, and hands each document of the page's origin it meets to
+ * the check given, going no further inside one. The page reaches those windows though it cannot
+ * read the frame's own document. Gives the document the check accepts, null where no window is
+ * left unvisited, or undefined where it stopped at a limit with windows left.
  */
-const focusedOwnIn = (
-    win: Window,
-    walk = { left: WALK_WINDOWS },
-    depth = WALK_DEPTH
-): Document | null => {
-    for (let index = 0; index < win.length && walk.left > 0; index += 1) {
-        walk.left -= 1;
-        const child = win[index];
-        if (!child) continue;
-        const doc = docIn(child);
-        if (doc ? doc.hasFocus() : false) return doc;
-        if (!doc && depth > 1) {
-            const deeper = focusedOwnIn(child, walk, depth - 1);
-            if (deeper) return deeper;
-        }
+const walkOwn = (win: Window, accepts: (doc: Document) => boolean): Document | null | undefined => {
+    let level = [win];
+    let left = WALK_WINDOWS;
+    for (let depth = 0; level.length > 0; depth += 1) {
+        if (depth === WALK_DEPTH) return undefined;
+        const below: Window[] = [];
+        for (const at of level)
+            for (let index = 0; index < at.length; index += 1) {
+                const child = at[index];
+                if (!child) continue;
+                if (left === 0) return undefined;
+                left -= 1;
+                const doc = docIn(child);
+                if (doc ? accepts(doc) : false) return doc;
+                if (!doc && child.length > 0) below.push(child);
+            }
+        level = below;
     }
     return null;
 };
+
+/**
+ * Whether the last read of focus stopped at a limit of the walk inside a frame of another origin,
+ * so the frame it reads as may hold focus in a frame of the page's origin past the limit, and is
+ * not known to be one nothing can hear.
+ */
+let cut = false;
 
 /**
  * Hears the inputs made in a document and the load of each frame in it, the blur of its window and,
@@ -293,13 +309,21 @@ const hear = (doc: Document) => {
 /**
  * Hears a window's document where it is of the page's own origin, and each window under it, so the
  * page and every frame of its own origin in its window tree are heard as they are found, at any
- * depth and through a frame of another origin too, an object and a frame element as an iframe is.
- * Nothing is heard inside a frame of another origin, which shows no document.
+ * depth, an object and a frame element as an iframe is, and through a frame of another origin as
+ * far as the limits of the walk. Nothing is heard inside a frame of another origin, which shows no
+ * document.
  */
 const sweep = (win: Window | null | undefined) => {
     if (!win) return;
     const doc = docIn(win);
-    if (doc) hear(doc);
+    if (!doc) {
+        walkOwn(win, (own) => {
+            sweep(own.defaultView);
+            return false;
+        });
+        return;
+    }
+    hear(doc);
     for (let i = 0; i < win.length; i += 1) sweep(win[i]);
 };
 
@@ -325,7 +349,8 @@ const hearOut = (inner: Document): boolean => {
  * tree misses, so where the read had to wait a task to find one and no input has been heard since
  * the blur, a click in it may have come first unheard, and the press is cleared as it is heard.
  * Where the read ends on a frame that shows no document, focus sits in a frame nothing can hear
- * while the page has focus, and the press is cleared. Where it ends on an element of the window
+ * while the page has focus, and the press is cleared, unless the read stopped at a limit of the
+ * walk inside it, where focus may sit in a frame of the page's origin past the limit. Where it ends on an element of the window
  * that lost focus that is no body, as a closed shadow root's host is, the press is cleared a task
  * later if the page still has focus, since a browser may still say it has focus during the blur
  * that leaves the window. Returns whether it is done.
@@ -346,7 +371,7 @@ const follow = (from: Window, count: number, late: boolean): boolean => {
         return true;
     }
     sweep(inner);
-    if (!docIn(inner) && document.hasFocus()) clear();
+    if (!docIn(inner) && !cut && document.hasFocus()) clear();
     return true;
 };
 /**
@@ -371,7 +396,7 @@ const entered = (event: Event) => {
  * engine measured, so it is read then and heard at once. A frame taken from the page is passed
  * over, a page brought back from the back and forward cache shows the same document and is heard
  * already, and a next page of another origin, which shows no document, clears the press where focus
- * reads as that frame. A read that finds the old document still there leaves the next page to its
+ * reads as that frame and the read did not stop at a limit of the walk inside it. A read that finds the old document still there leaves the next page to its
  * load.
  */
 const next = (event: Event) => {
@@ -384,6 +409,7 @@ const next = (event: Event) => {
             if (doc !== old) sweep(win);
         } else if (
             (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow === win &&
+            !cut &&
             document.hasFocus()
         )
             clear();

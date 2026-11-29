@@ -2511,9 +2511,12 @@ a theme switch and the React hooks drawn there work as they do on the page. The 
 focus is told by its document's own word, which every document gives as false while the browser's
 window itself has no focus, as when another app is in front, so then focus there reads as the frame
 of another origin until the window has focus again.
-The reader goes through at most 64 windows inside a frame of another origin and at most 8 levels
-down, so an embed that nests many frames costs a read of focus no more than that, and a frame of the
-page's origin past either limit reads as the frame of another origin that holds it.
+
+Inside a frame of another origin, the reader and the kit's hearing of frames go through at most 64
+windows and at most 8 levels down, each level before the next, so an embed that nests many frames
+costs a read of focus or a frame's load no more than that. Focus in a frame of the page's origin
+past either limit reads as the outermost frame of another origin around it, the one focus entered
+from the page's side, and a press standing as focus moves there is left as it is.
 
 ### A part of the page that is loading
 
