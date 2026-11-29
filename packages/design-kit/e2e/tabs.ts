@@ -50,14 +50,18 @@ declare global {
  * It reads the element focus lands on from the event's path, so an element inside a shadow root is
  * read as itself, and an element counts as inside an inert container where an ancestor in its own
  * tree or around any shadow host it sits in is inert. A closed shadow root cannot be read from the
- * page, so only open ones are covered. A frame of the page's origin passes its Tabs to the page,
- * and a frame the walk enters counts as one stop, since what it holds is its own document.
+ * page, so only open ones are covered. A frame counts as one stop and what it holds is not walked:
+ * a frame of the page's origin passes its Tabs to the page, so the count of presses holds, but
+ * where focus lands inside a frame, and any trap there, goes unread.
  *
- * The walk wraps when focus comes back to the first element it reached or leaves the document for
- * the browser's own controls. Before then each Tab must move focus, and the elements reached are
- * held to the ones the page counts as stops: every element with a tab index of zero or more that
- * is enabled, drawn and visible and outside any inert container, a radio counted once for its
- * group, where only the checked one or else the first is a stop.
+ * The walk begins where focus is, on a stop the page focused as it loaded or at the start of the
+ * document. It wraps when focus comes back to the first stop it reached, or, where it began at the
+ * start of the document, when focus leaves the document for the browser's own controls. Before
+ * then each Tab must move focus, and the elements reached are held to the ones the page counts as
+ * stops: every element with a tab index of zero or more that is enabled, drawn and visible, a link
+ * or an area only with an address, an area drawn by the picture its map belongs to, a scrolling
+ * box with nothing focusable inside, a radio counted once for its group, where only the checked
+ * one or else the first is a stop, and none inside an inert container or outside an open modal.
  */
 export const recordTabs = (): void => {
     if (window !== window.top) {
@@ -79,6 +83,7 @@ export const recordTabs = (): void => {
     }
     let tabs = 0;
     let first: Element | undefined;
+    let seeded = false;
     let wrapped = false;
     let landed = false;
     let before: Element | null = null;
@@ -87,46 +92,96 @@ export const recordTabs = (): void => {
     const stalls: number[] = [];
     const inside: string[] = [];
 
-    const inert = (element: Element): boolean => {
+    /** The element itself and each shadow host around it, innermost first. */
+    const outward = (element: Element): Element[] => {
+        const chain: Element[] = [];
         for (let at: Element | null = element; at !== null;) {
-            if (at.closest('[inert]') !== null) return true;
+            chain.push(at);
             const root = at.getRootNode();
             at = root instanceof ShadowRoot ? root.host : null;
         }
-        return false;
+        return chain;
     };
-    const nameOf = (element: Element): string => {
-        const root = element.getRootNode() as Document | ShadowRoot;
-        const labeledBy = (element.getAttribute('aria-labelledby') ?? '')
+    const inert = (element: Element): boolean =>
+        outward(element).some((at) => at.closest('[inert]') !== null);
+    const textOf = (element: Element, ids: string): string => {
+        const root = element.getRootNode();
+        if (!(root instanceof Document || root instanceof ShadowRoot)) return '';
+        return ids
             .split(/\s+/)
             .map((id) => (id === '' ? '' : (root.getElementById(id)?.textContent ?? '')))
             .join(' ');
+    };
+    const nameOf = (element: Element): string => {
+        const labels =
+            'labels' in element && element.labels instanceof NodeList
+                ? [...element.labels].map((label) => label.textContent).join(' ')
+                : '';
         // The first of these with any words, so a label of spaces falls through to the next.
         const name =
             [
                 element.getAttribute('aria-label'),
-                labeledBy,
+                textOf(element, element.getAttribute('aria-labelledby') ?? ''),
+                labels,
                 element.textContent,
                 element.getAttribute('title'),
             ]
-                .map((words) => (words ?? '').trim())
+                .map((words) => (words ?? '').trim().replace(/\s+/g, ' '))
                 .find((words) => words !== '') ?? '';
         const id = element.id === '' ? '' : `#${element.id}`;
-        return `${element.localName}${id} "${name.replace(/\s+/g, ' ').slice(0, 40)}"`;
+        // A field with no words is named by its type and its name instead.
+        const field = ['type', 'name']
+            .filter((attribute) => name === '' && element.hasAttribute(attribute))
+            .map((attribute) => ` ${attribute}="${element.getAttribute(attribute) ?? ''}"`)
+            .join('');
+        const words = name === '' && field !== '' ? '' : ` "${name.slice(0, 40)}"`;
+        return `${element.localName}${id}${field}${words}`;
     };
     const everyElement = (root: Document | ShadowRoot): Element[] =>
         [...root.querySelectorAll('*')].flatMap((element) => [
             element,
             ...(element.shadowRoot ? everyElement(element.shadowRoot) : []),
         ]);
-    // A link with no address reports a tab index of zero but takes no focus without one set.
-    const isStop = (element: Element): boolean =>
+    // An area is drawn by the picture that uses its map, and has no box of its own.
+    const drawn = (element: Element): boolean => {
+        if (!(element instanceof HTMLAreaElement))
+            return element.checkVisibility({ visibilityProperty: true });
+        const map = element.closest('map');
+        const picture = map && document.querySelector(`img[usemap="#${CSS.escape(map.name)}"]`);
+        return picture?.checkVisibility({ visibilityProperty: true }) ?? false;
+    };
+    // A link or an area with no address reports a tab index of zero but takes no focus without one.
+    const focusable = (element: Element): boolean =>
         (element instanceof HTMLElement || element instanceof SVGElement) &&
         element.tabIndex >= 0 &&
-        !element.matches(':is(a, area):not([href], [tabindex])') &&
+        !element.matches(':is(a, area):not([href], [tabindex])');
+    // A box that scrolls with nothing focusable inside takes focus itself, so its words can be
+    // scrolled by the keyboard, unless a tab index set on it says otherwise.
+    const scroller = (element: Element): boolean => {
+        if (element.hasAttribute('tabindex') || element === document.documentElement) return false;
+        if (element === document.body) return false;
+        const style = getComputedStyle(element);
+        const scrolls = [style.overflowX, style.overflowY].some((overflow) =>
+            ['auto', 'scroll'].includes(overflow)
+        );
+        const overflows =
+            element.scrollHeight > element.clientHeight ||
+            element.scrollWidth > element.clientWidth;
+        return (
+            scrolls &&
+            overflows &&
+            ![...element.querySelectorAll('*')].some(
+                (inner) => focusable(inner) || inner.hasAttribute('tabindex')
+            )
+        );
+    };
+    const isStop = (element: Element, modals: readonly Element[]): boolean =>
+        (focusable(element) || scroller(element)) &&
         !element.matches(':disabled') &&
-        element.checkVisibility({ visibilityProperty: true }) &&
-        !inert(element);
+        drawn(element) &&
+        !inert(element) &&
+        (modals.length === 0 ||
+            outward(element).some((at) => modals.some((modal) => modal.contains(at))));
     // Tab stops once in a group of radios, on the checked one or, where none is checked, the first.
     const oncePerGroup = (stops: Element[]): Element[] => {
         const groups = new Map<Node, Map<string, HTMLInputElement[]>>();
@@ -145,6 +200,12 @@ export const recordTabs = (): void => {
             }
         return stops.filter((stop) => !skipped.has(stop));
     };
+    /** The element focus is on, inside any open shadow roots. */
+    const focused = (): Element | null => {
+        let at = document.activeElement;
+        while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+        return at;
+    };
     const finish = () => {
         if (tabs === 0 || wrapped || landed) return;
         const now = document.activeElement;
@@ -153,9 +214,11 @@ export const recordTabs = (): void => {
             ((now === null || now === document.body) &&
                 before !== null &&
                 before !== document.body);
-        if (left) wrapped = true;
-        else if (now instanceof HTMLIFrameElement && now !== before) reached.add(now);
-        else stalls.push(tabs);
+        // Leaving the document ends the walk only where it began at the document's start.
+        if (left && !seeded) wrapped = true;
+        else if (left || (now instanceof HTMLIFrameElement && now !== before)) {
+            if (now instanceof HTMLIFrameElement) reached.add(now);
+        } else stalls.push(tabs);
     };
     const tab = (from: Element | null) => {
         finish();
@@ -191,7 +254,16 @@ export const recordTabs = (): void => {
     window.tabRecorder = {
         tab,
         count: () => {
-            tabbable = oncePerGroup(everyElement(document).filter(isStop));
+            const elements = everyElement(document);
+            const modals = elements.filter((element) => element.matches(':modal'));
+            tabbable = oncePerGroup(elements.filter((element) => isStop(element, modals)));
+            // A walk that begins on a stop the page focused counts that stop as its first.
+            const start = focused();
+            if (start !== null && tabbable.includes(start)) {
+                first = start;
+                seeded = true;
+                reached.add(start);
+            }
             return tabbable.length;
         },
         read: () => {

@@ -13,7 +13,8 @@ import { changedFiles, isSiteInput, runsSiteTests } from './site-tests.mjs';
  * The Chromium shards run the site's tests against the release the site pins only where a change
  * could alter what they find: on a push, which main and a release's tag are, and on a pull request
  * that touches what the site reads. A pull request whose changed files cannot be read runs them,
- * so a failure to read never hides one. What the site reads is held to its imports, as scripts/reach.ts walks them.
+ * so a failure to read never hides one. What the site reads is held to its imports, as
+ * scripts/reach.ts walks them.
  */
 describe('the site tests against the pinned release', () => {
     it('run on a push, a release and a call from one, whatever changed', () => {

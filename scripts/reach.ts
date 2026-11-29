@@ -23,62 +23,103 @@ const KIT = join(ROOT, 'packages/design-kit');
 /**
  * How a module names a path: `type` for a declaration-level `import type` or `export type`, or a
  * type written as `import('...')`, which the compiler erases, `read` for a file read by
- * `new URL(path, import.meta.url)`, and `value` for every other import or export, which runs.
- * Under `verbatimModuleSyntax` an `import { type X }` keeps the import, so it is a value.
+ * `new URL(path, import.meta.url)` or found by `import.meta.resolve`, and `value` for every other
+ * import, export or `require`, which runs. Under `verbatimModuleSyntax` an `import { type X }`
+ * keeps the import, so it is a value.
  */
 export type Kind = 'type' | 'read' | 'value';
 
 /**
- * A path a module names and how. A template a URL is read from is kept as the text before its
- * first substitution, with `whole` false, since only that part of the path is known.
+ * A path a module names and how. Where the module builds the path, from a template, a sum or a
+ * variable, or loads through `createRequire`, `built` is true and the path is the code that builds
+ * it, since the walk cannot know where it leads.
  */
-export type Named = { readonly path: string; readonly kind: Kind; readonly whole: boolean };
+export type Named = { readonly path: string; readonly kind: Kind; readonly built: boolean };
 
-/** The text of a string literal or of a template up to its first substitution. */
-const literal = (node: ts.Node | undefined): { text: string; whole: boolean } | undefined => {
-    if (node === undefined) return undefined;
-    if (ts.isStringLiteralLike(node)) return { text: node.text, whole: true };
-    if (ts.isTemplateExpression(node)) return { text: node.head.text, whole: false };
-    return undefined;
-};
+/** Whether a node is the identifier given. */
+const isNamed = (node: ts.Node, name: string): boolean =>
+    ts.isIdentifier(node) && node.text === name;
 
-/** Whether a node is `import.meta.url`. */
-const isMetaUrl = (node: ts.Node | undefined): boolean =>
+/** Whether a node is `import.meta` followed by the property given. */
+const isMeta = (node: ts.Node | undefined, property: string): boolean =>
     node !== undefined &&
     ts.isPropertyAccessExpression(node) &&
-    node.name.text === 'url' &&
+    node.name.text === property &&
     ts.isMetaProperty(node.expression) &&
     node.expression.keywordToken === ts.SyntaxKind.ImportKeyword;
 
 /** Whether a node is `new URL(path, import.meta.url)`. */
 const isUrlFromModule = (node: ts.Node): node is ts.NewExpression =>
     ts.isNewExpression(node) &&
-    ts.isIdentifier(node.expression) &&
-    node.expression.text === 'URL' &&
-    isMetaUrl(node.arguments?.[1]);
+    isNamed(node.expression, 'URL') &&
+    isMeta(node.arguments?.[1], 'url');
 
-/** The path a node names and how, where it is an import, an export or a read of a URL. */
+/** Whether a node is `createRequire(...).resolve`, which finds a file as an import would. */
+const isRequireResolve = (node: ts.Node): boolean =>
+    ts.isPropertyAccessExpression(node) &&
+    node.name.text === 'resolve' &&
+    ts.isCallExpression(node.expression) &&
+    isNamed(node.expression.expression, 'createRequire');
+
+/** The path a call loads or finds and how, for `import()`, `require`, and `import.meta.resolve`. */
+const calling = (node: ts.CallExpression): [ts.Node | undefined, Kind] | undefined => {
+    const callee = node.expression;
+    if (callee.kind === ts.SyntaxKind.ImportKeyword || isNamed(callee, 'require'))
+        return [node.arguments[0], 'value'];
+    if (ts.isCallExpression(callee) && isNamed(callee.expression, 'createRequire'))
+        return [node.arguments[0], 'value'];
+    if (isMeta(callee, 'resolve') || isRequireResolve(callee)) return [node.arguments[0], 'read'];
+    // A require made and kept to call later loads paths the walk cannot see.
+    const parent = ts.isPropertyAccessExpression(node.parent) ? node.parent.parent : node.parent;
+    const called =
+        ts.isCallExpression(parent) &&
+        (parent.expression === node || isRequireResolve(parent.expression));
+    if (isNamed(callee, 'createRequire') && !called) return [node, 'value'];
+    return undefined;
+};
+
+/** The path a node names and how, where it is an import, an export, a load or a read. */
 const naming = (node: ts.Node): [ts.Node | undefined, Kind] | undefined => {
     if (ts.isImportDeclaration(node))
         return [node.moduleSpecifier, node.importClause?.isTypeOnly === true ? 'type' : 'value'];
     if (ts.isExportDeclaration(node))
         return [node.moduleSpecifier, node.isTypeOnly ? 'type' : 'value'];
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
+        return [node.moduleReference.expression, node.isTypeOnly ? 'type' : 'value'];
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
         return [node.argument.literal, 'type'];
-    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
-        return [node.arguments[0], 'value'];
+    if (ts.isCallExpression(node)) return calling(node);
     if (isUrlFromModule(node)) return [node.arguments?.[0], 'read'];
     return undefined;
 };
 
+/** The text a built path begins with: a template's head, or the first part of a sum. */
+const headOf = (node: ts.Node): string => {
+    if (ts.isTemplateExpression(node)) return node.head.text;
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+        return headOf(node.left);
+    return ts.isStringLiteralLike(node) ? node.text : '';
+};
+
+/**
+ * Whether a built path begins with the full name of a package other than the kit, which pins it
+ * inside that package, wherever the rest leads.
+ */
+const pinnedToPackage = (head: string): boolean =>
+    /^(@[^./][^/]*\/)?[^./@][^/]*\//.test(head) && !head.startsWith('@jasonsdevspace/design-kit');
+
 /** Every path a module names, relative or bare, with how it names each. */
 export const namedIn = (file: string, text: string): Named[] => {
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false);
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const named: Named[] = [];
     const visit = (node: ts.Node): void => {
         const [path, kind] = naming(node) ?? [];
-        const found = literal(path);
-        if (found && kind) named.push({ path: found.text, kind, whole: found.whole });
+        if (path && kind) {
+            const head = headOf(path);
+            if (ts.isStringLiteralLike(path)) named.push({ path: path.text, kind, built: false });
+            else if (pinnedToPackage(head)) named.push({ path: head, kind, built: false });
+            else named.push({ path: path.getText(source), kind, built: true });
+        }
         ts.forEachChild(node, visit);
     };
     visit(source);
@@ -115,31 +156,48 @@ const sourcesIn = (dir: string): string[] =>
 /** Whether a file is a module the walk reads. */
 const isModule = (file: string): boolean => /\.(?:ts|tsx|mjs|js)$/.test(file);
 
-/** A module the walk reached, and whether a chain of imports that run reaches it from the site. */
-type Reached = { byValue: boolean };
+/**
+ * How the walk reached a file: by a chain of imports that run, by a type somewhere along the way,
+ * or only by a read, whose file is listed but not walked, since nothing in it runs.
+ */
+export type How = 'value' | 'type' | 'read';
+
+/** The order in which one way of reaching a file outranks another. */
+const RANK: Record<How, number> = { read: 0, type: 1, value: 2 };
+
+/** How a file a module names is reached, from how the module was reached and how it names it. */
+const onward = (from: How, kind: Kind): How => {
+    if (kind === 'read') return 'read';
+    return from === 'value' && kind === 'value' ? 'value' : 'type';
+};
 
 /**
- * Every module the site's sources reach, each marked by whether a chain of imports that run
- * reaches it, and each relative path the walk could not follow, which a new kind of import would
- * be. A path ending in a slash, or in `.` or `..`, names a folder, such as the build's output, not
- * a module.
+ * Every file the site's sources reach, each marked by how, and each path the walk could not
+ * follow: a relative path that names no file, which a new kind of import would be, and, in a module
+ * whose code runs, a path it builds. A path ending in a slash, or in `.` or `..`, names a folder,
+ * such as the build's output, not a module.
  */
 export const reachedFromSite = (
     sources: readonly string[] = sourcesIn(SITE)
-): { reached: Map<string, Reached>; unresolved: string[] } => {
-    const reached = new Map<string, Reached>();
+): { reached: Map<string, How>; unresolved: string[] } => {
+    const reached = new Map<string, How>();
     const unresolved = new Set<string>();
-    const queue = sources.map((file) => ({ file, byValue: true }));
-    while (queue.length > 0) {
-        const { file, byValue } = queue.pop() as { file: string; byValue: boolean };
+    const queue: { file: string; how: How }[] = sources.map((file) => ({ file, how: 'value' }));
+    for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+        const { file, how } = next;
         const known = reached.get(file);
-        if ((known && (known.byValue || !byValue)) || !isModule(file)) continue;
-        reached.set(file, { byValue });
-        for (const { path, kind, whole } of namedIn(file, readFileSync(file, 'utf8'))) {
-            if (!whole || !path.startsWith('.') || /(^|\/)\.{0,2}$/.test(path)) continue;
+        if (known !== undefined && RANK[known] >= RANK[how]) continue;
+        reached.set(file, how);
+        if (how === 'read' || !isModule(file)) continue;
+        for (const { path, kind, built } of namedIn(file, readFileSync(file, 'utf8'))) {
+            if (built) {
+                if (how === 'value') unresolved.add(`${fromRoot(file)} builds a path: ${path}`);
+                continue;
+            }
+            if (!path.startsWith('.') || /(^|\/)\.{0,2}$/.test(path)) continue;
             const target = resolved(file, path);
             if (target === undefined) unresolved.add(`${fromRoot(file)} names ${path}`);
-            else queue.push({ file: target, byValue: byValue && kind !== 'type' });
+            else queue.push({ file: target, how: onward(how, kind) });
         }
     }
     return { reached, unresolved: [...unresolved].sort() };
@@ -152,33 +210,52 @@ export const reachedOutsideSite = (): { outside: string[]; unresolved: string[] 
     return { outside: outside.map(fromRoot).sort(), unresolved };
 };
 
+/** Whether a path is the folder given or lies inside it. */
+const within = (path: string, folder: string): boolean =>
+    path === folder || path.startsWith(folder + sep);
+
 /** Whether a path is the kit's source or build folder or lies inside one. */
 const inKitSourceOrBuild = (path: string): boolean =>
-    [join(KIT, 'src'), join(KIT, 'dist')].some(
-        (folder) => path === folder || path.startsWith(folder + sep)
-    );
+    within(path, join(KIT, 'src')) || within(path, join(KIT, 'dist'));
 
-/** Whether a path a module names points into the kit's source or build, or at the package. */
-const intoKit = (from: string, path: string): boolean =>
-    path.startsWith('@jasonsdevspace/design-kit') ||
-    (path.startsWith('.') && inKitSourceOrBuild(join(dirname(from), path)));
+/** Whether a file of the kit's workspace may be reached in the way given. */
+const mayReach = (file: string, how: How): boolean =>
+    (isModule(file) && ['examples', 'e2e'].some((folder) => within(file, join(KIT, folder)))) ||
+    (how === 'type' && within(file, join(KIT, 'src')));
 
 /**
- * Each way the site's sources reach the kit other than through the release they pin: a module of
- * the kit's source or build that an import that runs reaches, and, in every other module the walk
- * reaches, an import or a read of a URL that points into the kit's source or build or names the
- * package, other than a declaration-level `import type` or `export type`.
+ * Whether a path a module names reaches the kit other than through an example or a test helper:
+ * the package by name, or a path into the kit's source or build, or to a file of its workspace that
+ * is not a module, such as its manifest or its reference.
+ */
+const intoKit = (from: string, path: string): boolean => {
+    if (path.startsWith('@jasonsdevspace/design-kit')) return true;
+    if (!path.startsWith('.')) return false;
+    const target = join(dirname(from), path);
+    return within(target, KIT) && (inKitSourceOrBuild(target) || !isModule(target));
+};
+
+/**
+ * Each way the site's sources reach the kit other than through the release they pin, and each path
+ * the walk could not follow, which could be one:
+ *
+ * - a file of the kit's workspace the walk reaches, other than a module of its examples or its test
+ *   helpers, or a module of its source reached only by a type, which the compiler erases
+ * - in a module whose code runs, an import, a load or a read that names the package or points into
+ *   the kit's source or build, or at a file of its workspace that is not a module, other than a
+ *   declaration-level `import type` or `export type`
  */
 export const kitReachedOtherwise = (sources?: readonly string[]): string[] => {
-    const { reached } = reachedFromSite(sources);
-    const found: string[] = [];
-    for (const [file, { byValue }] of reached) {
-        if (inKitSourceOrBuild(file)) {
-            if (byValue) found.push(`${fromRoot(file)} is reached by an import that runs`);
-            continue;
-        }
-        for (const { path, kind } of namedIn(file, readFileSync(file, 'utf8')))
-            if (kind !== 'type' && intoKit(file, path))
+    const { reached, unresolved } = reachedFromSite(sources);
+    const found = [...unresolved];
+    for (const [file, how] of reached) {
+        if (within(file, KIT) && !mayReach(file, how))
+            found.push(
+                `${fromRoot(file)} is reached ${how === 'value' ? 'by an import that runs' : `by a ${how}`}`
+            );
+        if (how !== 'value' || !isModule(file)) continue;
+        for (const { path, kind, built } of namedIn(file, readFileSync(file, 'utf8')))
+            if (!built && kind !== 'type' && intoKit(file, path))
                 found.push(`${fromRoot(file)} ${kind === 'read' ? 'reads' : 'imports'} ${path}`);
     }
     return found.sort();

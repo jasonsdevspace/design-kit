@@ -28,10 +28,12 @@ const sources = [
 ].filter((file) => /\.(tsx?|css|html)$/.test(file) && !file.endsWith('published.test.ts'));
 
 /**
- * The kit by its own name, or a path into the workspace's source or build, written anywhere in the
- * site's own files. What the site's modules reach of the kit's other files is held by the walk.
+ * The kit by its own name, or a path into the workspace's copy of it other than its examples and
+ * its test helpers, written anywhere in the site's own files, its pages, sheets and comments
+ * included. What the site's modules reach through the examples and the helpers is held by the walk.
  */
-const OTHER_WAY = /@jasonsdevspace\/design-kit\/|design-kit\/(src|dist)\//;
+const OTHER_WAY =
+    /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?:\/(?!(?:examples|e2e)\/)|['"])|design-kit\/(src|dist)\//;
 
 describe('the site', () => {
     it('pins the published kit to one exact version', () => {
@@ -60,8 +62,9 @@ describe('the site', () => {
         expect(reaching).toEqual([]);
     });
 
-    // A module of the kit's the site reaches, an example or a test helper, may take the kit's types,
-    // which the compiler erases, but nothing that runs from the kit's source or build.
+    // The site's modules reach the kit's examples and test helpers and the types of its source,
+    // which the compiler erases, and nothing else of its workspace, by any import, load or read,
+    // and a path the walk cannot follow fails as one that might.
     it('reaches the kit from its modules only through the pinned alias', () => {
         expect(kitReachedOtherwise()).toEqual([]);
     });
