@@ -2426,33 +2426,32 @@ focus there, as [Where focus can be](#where-focus-can-be) has it.
 The presses and keys heard are the page's, those inside each closed shadow root the kit has read
 focus in, a submit inside each open shadow root focus has entered, a key or a click has passed
 through or the kit reads focus through a node in, and those inside each frame of the page's own
-origin the page can reach, at any depth, an
-object, a frame the page writes and a frame of the page's origin held inside one of another origin
-among them. So a press on a control inside such a frame brings focus to the heading of the view it
-opens, and a key that moves or types inside one leaves no press standing, as on the page. A frame is
-heard as the controls load, as it loads a page, and as focus enters it by a click or a key, before
-the click that moved it lands, a frame inside an open shadow root and one whose page is still
-loading among them. A frame's next page of the page's own origin is heard as it begins, before its
-load, so a form sent inside a frame is followed to the page it brings. After a page of another
-origin, the frame's next page is heard from its load, as on the return from a bank's check. A frame
-the page writes with `open()` is heard from its `close()`.
+origin that holds a piece, and each frame around it out to the page, for as long as the piece is
+attached, as React Aria hears a frame only once a component asks from it. A piece holds its frame by
+its attach, and `useArrivalFocus` by its heading while it is drawn. So a press on a control inside
+such a frame brings focus to the heading of the view it opens, and a key that moves or types inside
+one leaves no press standing, as on the page. Focus going on from such a frame into a frame of
+another origin or a frame holding no piece clears the press, and so does the frame going on to
+another page, since the visitor is there now. A frame of the page's origin inside a frame of another
+origin is not heard even with a piece attached in it. A piece's element moved into another document
+after its attach is taken down and attached again, since it is heard in the documents it sat in as
+it was attached.
 
-A frame of another origin, one sandboxed without `allow-same-origin` and one inside a closed shadow
-root show the page no document, so nothing inside them is heard. Where focus enters one from the
-page after a press there, by a click, a key, the page's script or the frame's own, the press is
-cleared, so a view that arrives leaves focus in the field the visitor moved to inside the frame, as
-it does in a heard frame where they typed, and a press inside such a frame brings no focus to the
-view it opens. The visitor stays where they were, and the view is there when they read on. A
-`moveFocus` the page calls for a press inside such a frame still moves focus, since the page cannot
-see the visitor move inside it. A frame of the page's origin inside one of another origin is heard
-as the controls load, as the outer frame loads and as focus comes into it from the page, so a press
-there counts, before the outer frame's load too. One the outer frame adds after its load, reached
-from inside the outer frame, stays unheard until focus next comes in from the page, and the press
-was cleared as focus entered the outer frame. A page script's `click()` in a frame the page adds
-later, before the frame's page loads and with focus never in the frame, is not heard. Focus entering
-a frame inside a closed shadow root from a heard frame, or from the page where a frame of the page's
-origin holds that root, leaves a press on the page standing. In Firefox, a page script that moves
-focus to the page just after focus enters a frame clears the press.
+A frame that holds no piece, a frame of another origin and one sandboxed without `allow-same-origin`
+are not heard. A frame inside a closed shadow root is heard while a piece is attached in it, but
+focus there reads as the root's host to the page, so where focus enters it from the page a standing
+press is cleared as for an unheard frame. Where focus enters one from the page after a press there,
+by a click, a key, the page's script or the frame's own, the press is cleared, so a view that
+arrives leaves focus in the field the visitor moved to inside the frame, and a press inside such a
+frame brings no focus to the view it opens, as a click in an iframe editor's content does not. The
+visitor stays where they were, and the view is there when they read on. A `moveFocus` the page calls
+for a press inside such a frame still moves focus, since the page cannot see the visitor move inside
+it. Focus a page script moves into a frame that holds a piece leaves the press standing, since the
+next input there is heard. Once the last piece in a frame is taken down, a press made there, or
+standing while focus is there, is cleared, since an input there goes unheard from then on. A press
+in a frame the press itself takes from the page, as an overlay's Continue does, still brings focus
+to the view it opens. In Firefox, a page script that moves focus to the page just after focus enters
+a frame clears the press.
 
 A mousedown on the scrollbar of a frame of another origin leaves the press standing in Chromium and
 WebKit, as a scroll on the page does. Firefox, where scrollbars are drawn over the content, may take
@@ -2487,11 +2486,11 @@ The pieces read focus on the page, in an open shadow root, in a frame of the pag
 frame inside an open shadow root, in an open shadow root inside a frame, and in a frame whose next
 page has not yet arrived. In each of those places a dialog and a toast hand focus back to the
 control that had it, `moveFocus` lands, `focusOnArrival` focuses a view's heading after a press
-there, and a view that arrives after the visitor moves on from a press into a field there leaves
-them in it. A stepper going read only or taken down, a form's refusal, a grid of cells, a table's
-pinned column, a theme switch and the React hooks, drawn in any of those places, work there as they
-do on the page, and so does a panel drawn in a frame or beside its button inside an open shadow
-root. That holds in Chromium, Firefox and WebKit.
+there, in a frame only where it holds a piece, and a view that arrives after the visitor moves on
+from a press into a field there leaves them in it. A stepper going read only or taken down, a form's
+refusal, a grid of cells, a table's pinned column, a theme switch and the React hooks, drawn in any
+of those places, work there as they do on the page, and so does a panel drawn in a frame or beside
+its button inside an open shadow root. That holds in Chromium, Firefox and WebKit.
 
 Once a frame has loaded its next page, the control that had focus in it has gone with the page it
 left, so a toast hands focus back to the frame, and so does a dialog whose `returnTo` gives nothing
@@ -2524,34 +2523,10 @@ takes a toast dismissed by Enter on to the main content. A press inside the fram
 so the view it brings takes no focus, while `moveFocus` still lands and a view that arrives after
 the visitor moves into a field there leaves them in it. A page cannot draw a piece inside one.
 
-Focus inside a frame of the page's origin held by a frame of another origin is read through the
-frames the page reaches by their windows, though it cannot read the frame of another origin itself,
-so the reader finds the inner frame that has focus and reads on inside it, and an element there is
-seen at the page's level as the frame of another origin that holds it. A dialog, a toast, a panel, a
-stepper, `moveFocus`, a press there, and a form's refusal, a grid of cells, a table's pinned column,
-a theme switch and the React hooks drawn there work as they do on the page. The inner frame that has
-focus is told by its document's own word, which every document gives as false while the browser's
-window itself has no focus, as when another app is in front, so then focus there reads as the frame
-of another origin until the window has focus again.
-
-An embed is a frame of another origin that the page, or a frame of the page's origin outside every
-embed, holds. The kit hears an embed by one walk from its top, level by level through frames of
-either origin, that visits at most 64 windows and goes at most 8 levels down, and it lists each
-frame of the page's origin it meets. A frame inside a shadow root of a listed frame, which no walk
-of windows reaches, is kept once focus has been followed into it, and every later walk takes it and
-the frames inside it in, within the same limits. Only the latest walk's list counts, so a frame a
-later walk no longer reaches is neither read nor heard. A read of focus goes into an embed only
-through that list, taking the deepest listed frame that has focus, so it reads a frame inside an
-embed exactly when the kit hears it. It visits the embed's own window and asks at most 64 listed
-frames whether they have focus, and where none has, as after a frame made since the last walk takes
-it, it walks the embed again, up to 65 windows in all, and asks the new list, up to 128 questions in
-all, bounded where reading once walked an embed's whole tree. A frame loading or a next page inside
-an embed walks the whole embed again at the same cost, so no event takes a walk past the limits. A
-frame of the page's origin past either limit is neither read nor heard. Focus in one reads as the
-frame above it, and a press standing as focus moves there is cleared, as for any frame the kit
-neither hears nor reads, since an input there goes unheard and a view could otherwise hand focus
-back over it. So is a press standing as focus moves into a frame inside an embed that the kit had
-not heard yet, even where following focus then hears it.
+Focus inside a frame of the page's origin held by a frame of another origin reads as that outer
+frame, as the page reads it, since the page cannot reach into the outer frame. A dialog or a toast
+hands focus back to the outer frame rather than to the control inside, and a press there is not
+heard.
 
 ### A part of the page that is loading
 

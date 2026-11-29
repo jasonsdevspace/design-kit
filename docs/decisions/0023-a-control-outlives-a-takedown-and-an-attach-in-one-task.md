@@ -7,7 +7,8 @@ dialog taken down share, and record 20's hooks, which take their part down at on
 microtask after a null call, and amended in 0.9.4 for a stepper that hands focus back from its
 buttons as it is taken down, and by record 29 in 0.9.4, under which a toast attached inside a frame
 of the page's own origin hears F8 in the frame's document and reads focus from the page down, as the
-dialog and the panels do
+dialog and the panels do, and in 0.9.6 for a frame of the page's origin a control's element sits in,
+heard while the control is held
 
 ## Context
 
@@ -199,7 +200,12 @@ Option C.
 
 `teardown` in `src/teardown.ts` keeps the holders, with `hold` beside `add` and `stop`, and two
 functions beside it, `join` and `keep`, find a control by its element in its kind's map and keep it
-there until it is taken down, so no attach keeps its own registry rule. `attachStatus` joins through
+there until it is taken down, so no attach keeps its own registry rule. `keep` also hears the frame
+of the page's origin the element sits in, and each frame around it, for as long as the control is
+held, by a count of the controls in each frame's document, so the presses there count for a focus
+request as record 19 has it and the last takedown there takes the listeners off. An element moved
+into another document after its attach is taken down and attached again, as record 29 has it for the
+toast, since the frames heard are those it sat in as it was attached. `attachStatus` joins through
 `join` too, and first takes down the attach of a line let go of while still attached, as a toast's
 own line is when the toast is taken down, so a later attach of that line starts afresh. A holder's
 listener on its signal is added once and taken off as it fires or as the control is taken down,

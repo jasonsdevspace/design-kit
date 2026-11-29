@@ -1,3 +1,5 @@
+import { hearIn } from './state.js';
+
 /*
  * How an attach takes itself down, kept in one place so each attach keeps record 22's contract,
  * and record 23's holders, the same way rather than with flags of its own. No entry of the package
@@ -184,8 +186,9 @@ export const join = <Key extends object, Handle, Options>(
 };
 
 /**
- * Keeps a control by its element until its teardown runs, and returns its handle. An attach whose
- * options can change gives the teardown its `set` first.
+ * Keeps a control by its element until its teardown runs, and returns its handle, and hears the
+ * frame of the page's origin the element sits in for as long. An attach whose options can change
+ * gives the teardown its `set` first.
  */
 export const keep = <Key extends object, Handle, Options>(
     registry: WeakMap<Key, Kept<Handle, Options>>,
@@ -194,6 +197,7 @@ export const keep = <Key extends object, Handle, Options>(
     handle: Handle
 ): Handle => {
     registry.set(element, { handle, down });
+    down.add(hearIn(element));
     // Only this control's entry, so an attach made afresh from its own takedown keeps its own.
     down.add(() => {
         if (registry.get(element)?.down === down) registry.delete(element);
