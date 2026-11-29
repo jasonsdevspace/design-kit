@@ -21,27 +21,21 @@ import { frames, ORIGIN, servePage, tabKey } from './page.js';
  */
 
 /**
- * A place focus can be: the name grid-page.tsx builds it by, the words a test reads, the path focus
- * in it is read by, through the frames and shadow hosts that hold it, and whether the page can draw
- * a piece in it, and reach into it, once its frame has gone on.
+ * A place focus can be: the name grid-page.tsx builds it by, the words a test reads, and the path
+ * focus in it is read by, through the frames and shadow hosts that hold it.
  */
 const ROWS = [
-    ['page', 'on the page', '', true],
-    ['frame', "in a frame of the page's origin", 'f/', true],
-    ['other', 'in a frame of another origin', 'x/', false],
-    ['open', 'in an open shadow root', 'host/', true],
-    ['closed', 'in a closed shadow root', 'host/', true],
-    ['frame in shadow', 'in a frame inside an open shadow root', 'host/fs/', true],
-    ['shadow in frame', 'in an open shadow root inside a frame', 'sf/host/', true],
-    [
-        'ours in other',
-        "in a frame of the page's origin inside one of another origin",
-        'xo/xi/',
-        true,
-    ],
-    ['loading', 'in a frame whose next page has not arrived', 'fl/', true],
-    ['arrived', 'in a frame that has loaded its next page', 'fa/', false],
-    ['removed', 'in a frame the page takes away', 'fr/', false],
+    ['page', 'on the page', ''],
+    ['frame', "in a frame of the page's origin", 'f/'],
+    ['other', 'in a frame of another origin', 'x/'],
+    ['open', 'in an open shadow root', 'host/'],
+    ['closed', 'in a closed shadow root', 'host/'],
+    ['frame in shadow', 'in a frame inside an open shadow root', 'host/fs/'],
+    ['shadow in frame', 'in an open shadow root inside a frame', 'sf/host/'],
+    ['ours in other', "in a frame of the page's origin inside one of another origin", 'xo/xi/'],
+    ['loading', 'in a frame whose next page has not arrived', 'fl/'],
+    ['arrived', 'in a frame that has loaded its next page', 'fa/'],
+    ['removed', 'in a frame the page takes away', 'fr/'],
 ] as const;
 
 type Row = (typeof ROWS)[number][0];
@@ -122,9 +116,6 @@ const INNER =
 const NEXT = '<!doctype html><html lang="en"><title>Next</title><p>The next page.</p></html>';
 
 let script = '';
-// Each worker builds the page once, before its first square, and the report counts the build in
-// that square's time, so on a Mac runner the first square a WebKit shard's worker runs reads as
-// several seconds where a square takes under one.
 test.beforeAll(async () => {
     test.setTimeout(120_000);
     script = await bundle('grid-page.tsx');
@@ -653,21 +644,36 @@ const FAILING: Squares<Failing> = {
     },
 };
 
-/** Whether a column's square can run in a place, drawn there or reaching into it from the page. */
-const runs = (column: Column, draws: boolean): boolean =>
-    draws || (!column.inPlace && column.reaches !== true);
+/**
+ * Whether a column's square can run in a place, drawn there or reaching into it from the page,
+ * which a place with a reason in `UNDRAWN` cannot.
+ */
+const runs = (column: Column, row: Row): boolean =>
+    UNDRAWN[row] === undefined || (!column.inPlace && column.reaches !== true);
 
-for (const [row, words, path, draws] of ROWS) {
+/**
+ * How long a square's answer that is a move is polled for. A hand-back lands within a few frames,
+ * so one a timer holds for a second, which a keyboard user notices, fails, while the slow frames of
+ * a loaded runner still fit well inside it.
+ */
+const MOVE_WITHIN = 1000;
+
+for (const [row, words, path] of ROWS) {
     test.describe(`with focus ${words}`, () => {
-        test('gives a reason for the squares it leaves out, and none where it leaves none out', () => {
-            const left = COLUMNS.filter((column) => !runs(column, draws)).map(({ key }) => key);
-            expect(
-                UNDRAWN[row] ?? null,
-                `the reason for leaving out ${left.join(', ') || 'nothing'}`
-            ).toEqual(left.length > 0 ? expect.stringMatching(/\w/) : null);
+        test('can draw in the place once its frame has gone on, unless it gives the reason it cannot', async ({
+            page,
+        }) => {
+            await open(page, row);
+            await call(page, 'leave');
+            expect(await call(page, 'draws'), UNDRAWN[row] ?? 'no reason given').toBe(
+                UNDRAWN[row] === undefined
+            );
         });
 
-        for (const column of COLUMNS.filter((each) => runs(each, draws))) {
+        // The first square a worker runs counts the worker's first page in a fresh browser in its
+        // time, which in a WebKit shard on a Mac runner reads as several seconds where a square
+        // takes under one. The page's build in the beforeAll is counted in no square's time.
+        for (const column of COLUMNS.filter((each) => runs(each, row))) {
             test(column.name, async ({ page, browserName }) => {
                 const square: Square = { page, row, browserName, at: (name) => `${path}${name}` };
                 const failing = FAILING[row]?.[column.key];
@@ -686,7 +692,14 @@ for (const [row, words, path, draws] of ROWS) {
                 await column.act(square);
                 // A move is polled for, and either way the answer is read again after time enough
                 // for a move that lands late, so a second move away from it fails too.
-                if (before !== want) await expect.poll(read, 'where focus lands').toBe(want);
+                if (before !== want)
+                    await expect
+                        .poll(read, {
+                            message: 'where focus lands',
+                            timeout: MOVE_WITHIN,
+                            intervals: [50, 100, 200],
+                        })
+                        .toBe(want);
                 await frames(page, 10);
                 expect(await read(), 'where focus stays').toBe(want);
             });

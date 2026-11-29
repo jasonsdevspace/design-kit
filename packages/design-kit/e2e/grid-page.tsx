@@ -325,6 +325,15 @@ const grid = {
     remove: (name: string): void => {
         named(name).remove();
     },
+    /**
+     * Whether the page can still draw in the place: it has a holder, in the document its window
+     * shows now, so not one in a frame of another origin, one its frame has left, which Firefox
+     * still gives the window of, or one in a frame taken away.
+     */
+    draws: (): boolean => {
+        const doc = place.holder?.ownerDocument;
+        return doc !== undefined && doc.defaultView?.document === doc;
+    },
     /** Whether the element named is drawn in the place yet. */
     has: (name: string): boolean => place.holder?.querySelector(`[data-name="${name}"]`) !== null,
     /** Opens the page's dialog from the field in the place, or from nothing where it is out of reach. */

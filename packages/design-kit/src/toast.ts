@@ -134,11 +134,18 @@ const clearOf = (element: HTMLElement, control: Element, via: readonly Element[]
         const down = place.height / frame.offsetHeight;
         const x = place.left + (frame.clientLeft + parseFloat(edges.paddingLeft)) * across;
         const y = place.top + (frame.clientTop + parseFloat(edges.paddingTop)) * down;
-        const view = inner.scrollingElement ?? inner.documentElement;
+        // What the frame shows inside its scrollbars, read from its visual viewport, since WebKit
+        // gives the document of a frame scaled by zoom a client size scaled by the zoom, unlike the
+        // places read inside it.
+        const client = inner.scrollingElement ?? inner.documentElement;
+        const view = inner.defaultView?.visualViewport ?? {
+            width: client.clientWidth,
+            height: client.clientHeight,
+        };
         [top, right, bottom, left, height] = [
             y + Math.max(top, 0) * down,
-            x + Math.min(right, view.clientWidth) * across,
-            y + Math.min(bottom, view.clientHeight) * down,
+            x + Math.min(right, view.width) * across,
+            y + Math.min(bottom, view.height) * down,
             x + Math.max(left, 0) * across,
             height * down,
         ];
