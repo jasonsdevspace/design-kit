@@ -1470,8 +1470,9 @@ test.describe('the controls page, with its checkbox fields', () => {
                         label: rect(label),
                         box: rect(box),
                         words: rect(words),
-                        // The highlight reaches past the words by the label's own padding.
-                        padding: parseFloat(getComputedStyle(label).paddingInlineEnd),
+                        // The highlight reaches past the words as far as it reaches before the box,
+                        // by the label's own padding at its start.
+                        padding: parseFloat(getComputedStyle(label).paddingInlineStart),
                         error: error ? rect(error) : null,
                     };
                 });
