@@ -12,10 +12,11 @@ listener the module adds for the page going out of sight or coming back, in 0.9.
 a part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for the
 controls shipped in parts a page's bundler can split. Its budgets were set again in 0.7.0, 0.8.0,
 0.8.2, 0.8.4, 0.8.6, 0.9.0, 0.9.3, 0.9.4, 0.9.5 and 0.9.6, as its tables give, and in 0.9.4 for the
-budgets of three entries of the controls, every budget of the controls measured, from the package
-as npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for every budget of
-the controls measured minified, as a site's production build sends them, and in 0.9.6 for every
-budget held by size-limit and set with a fixed margin
+budgets of three entries of the controls, every budget of the controls measured, from the package as
+npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for every budget of the
+controls measured minified, as a site's production build sends them, and in 0.9.6 for every budget
+held by size-limit and set with a fixed margin, and by record 19 in 0.9.6, under which the module's
+listeners for presses sit on a frame's document only while a piece is attached in it
 
 ## Context
 
@@ -48,10 +49,9 @@ Option C. `ThemeSwitch`, `CopyButton` and `CopyStatus` draw the markup, and `att
 `attachCopyButton` make it work, each returning a function that takes it away again, and
 `chooseTheme` saves and draws a choice from anywhere on the page. The markup is hidden until it is
 attached, so a visitor without script meets no control that does nothing. Nothing runs when the
-module is imported but listeners for keys, clicks and submits, in a page, on its document and since
-0.9.4 on that of each frame of its own origin it reaches, with one on each of those documents for a
-frame's load, one on the window of each for focus entering a frame and, on a frame's, one for its
-page going, as record 19 has it, which note whether the visitor's last input was a press for
+module is imported but listeners for keys, clicks and submits, in a page, on its document, with
+one on its window for focus entering a frame, as record 19 has it, and on a frame's document only
+while a piece is attached there, which note whether the visitor's last input was a press for
 `focusOnArrival`, so the press that brings a page's first view is heard, and since 0.9.4 one for the
 page going out of sight or coming back, which drops a focus request made while the page is out of
 sight or before it goes. Since 0.9.4 the controls ship in parts: `dist/controls.js`, the file
@@ -340,6 +340,14 @@ The sheets' budget changed measure. The three sheets together, without their com
 Each limit is the next quarter of a kilobyte above the sheet's size, with `components.css` one step
 higher so an edit has room: `tokens.css` at 7,069 bytes under 7 KB with 99 to spare, `base.css` at
 3,143 under 3.25 KB with 185 and `components.css` at 38,901 under 38.25 KB with 267.
+
+Later in 0.9.6 the controls came to hear a frame of the page's origin only while a piece is attached
+in it, and dropped the walk into frames of another origin, which took every function from 18,064
+bytes to 17,422, the module imported bare from 1,778 to 1,077, `attachTable` alone from 2,602 to
+2,090 and `attachForm` alone from 7,951 to 7,312. The three entries' limits were set again by the
+same measure, lower: the module imported bare to 1.25 KB, `attachTable` alone to 2.25 KB and
+`attachForm` alone to 8 KB. Every function's stays at 18.25 KB, since the size and a tenth more
+would pass it.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 

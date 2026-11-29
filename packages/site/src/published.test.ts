@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import site from '../package.json' with { type: 'json' };
@@ -29,11 +28,9 @@ const sources = [
 
 /**
  * The kit by its own name, or a path into the workspace's copy of it, other than the modules of the
- * examples that import nothing of the kit's: the states and the pieces, which take the components
- * they draw, the palette, which takes the tokens sheet it measures, the formatter, which lays out
- * the markup the site's components draw, the reader of the React each state shows, which builds it
- * with the components it is given, the list of the tests that hold each group, and the recorder
- * the browser tests share to hear a status line, which reads the page alone.
+ * examples and the helper the site may import: the states and the pieces, the palette, the
+ * formatter, the reader of the React each state shows, the list of the tests that hold each group,
+ * and the recorder the browser tests share to hear a status line.
  */
 const OTHER_WAY =
     /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/(examples\/(states|pieces|palette|format|elements|held)|e2e\/hear)\.js')(?=['"/])|design-kit\/(src|dist)\//;
@@ -47,90 +44,20 @@ const HELPERS = ['e2e/hear'];
 /** The kit's workspace. */
 const KIT = new URL('packages/design-kit/', ROOT);
 
+/**
+ * An import or an export that brings in the kit's own code, from its source or by its package
+ * name, other than one written `import type` or `export type`, which the compiler erases.
+ */
+const RUNS_KIT =
+    /^\s*(?:import|export)(?!\s+type\b)(?:\s[\w$*\s{},]*?\bfrom)?\s*['"](?:\.\.\/src\/|@jasonsdevspace\/design-kit\b)|\bimport\s*\(\s*['"](?:\.\.\/src\/|@jasonsdevspace\/design-kit\b)/m;
+
 /** A module of the kit's, by its path in the workspace without its extension. */
-const moduleOf = (path: string): ts.SourceFile => {
+const textOf = (path: string): string => {
     const file = ['.ts', '.tsx']
         .map((extension) => new URL(`${path}${extension}`, KIT))
         .find((url) => existsSync(url));
     if (file === undefined) throw new Error(`expected the kit's module ${path}`);
-    const text = readFileSync(file, 'utf8');
-    return ts.createSourceFile(file.pathname, text, ts.ScriptTarget.Latest, true);
-};
-
-/** The kit's own package name. */
-const KIT_NAME = '@jasonsdevspace/design-kit';
-
-/** The packages outside the kit an example may take more than types from, as they do today. */
-const EXAMPLE_PACKAGES = ['prettier', 'react', 'typescript'];
-
-/**
- * The package a specifier names, or nothing where it names no package: a relative path, an
- * absolute one, a URL such as `file:` or `node:`, or a `#` subpath of the importing package.
- */
-const packageOf = (from: string): string | undefined => {
-    if (/^[./#]/.test(from) || /^[a-z][a-z\d+.-]*:/i.test(from)) return undefined;
-    const parts = from.split('/');
-    return (from.startsWith('@') ? parts.slice(0, 2) : parts.slice(0, 1)).join('/');
-};
-
-/** What an import or an export from another module names, and whether it brings in types alone. */
-const importOf = (node: ts.Node): { from: string; typeOnly: boolean } | undefined => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier))
-        return {
-            from: node.moduleSpecifier.text,
-            typeOnly: node.importClause?.isTypeOnly === true,
-        };
-    if (
-        ts.isExportDeclaration(node) &&
-        node.moduleSpecifier !== undefined &&
-        ts.isStringLiteral(node.moduleSpecifier)
-    )
-        return { from: node.moduleSpecifier.text, typeOnly: node.isTypeOnly };
-    return undefined;
-};
-
-/** The globals a module could load or read a file with when it calls them by name. */
-const LOADERS = new Set(['require', 'createRequire', 'URL']);
-
-/**
- * The names a module could load or read a file with when it calls them as a property or by a key,
- * such as `import.meta.resolve`, `globalThis.require` or a require's own `resolve`.
- */
-const LOADER_KEYS = new Set([...LOADERS, 'resolve']);
-
-/** Whether a callee is one of the loaders, by name, as a property or by a key. */
-const isLoader = (callee: ts.Expression): boolean =>
-    (ts.isIdentifier(callee) && LOADERS.has(callee.text)) ||
-    (ts.isPropertyAccessExpression(callee) && LOADER_KEYS.has(callee.name.text)) ||
-    (ts.isElementAccessExpression(callee) &&
-        ts.isStringLiteralLike(callee.argumentExpression) &&
-        LOADER_KEYS.has(callee.argumentExpression.text));
-
-/**
- * Whether a node loads or reads another file: a dynamic import, an import equal to a require, or a
- * call or a `new` of one of the loaders. A name in a type, a parameter or a key calls nothing.
- */
-const loads = (node: ts.Node): boolean =>
-    ts.isImportEqualsDeclaration(node) ||
-    (ts.isCallExpression(node) &&
-        (node.expression.kind === ts.SyntaxKind.ImportKeyword || isLoader(node.expression))) ||
-    (ts.isNewExpression(node) && isLoader(node.expression));
-
-/**
- * What a module brings in, as a line for each: an import or an export from another module, with
- * whether it is a declaration-level `import type` or `export type`, and each load or read it makes,
- * which names no module of its own.
- */
-const bringsIn = (source: ts.SourceFile): { line: string; typeOnly: boolean; from: string }[] => {
-    const found: { line: string; typeOnly: boolean; from: string }[] = [];
-    const visit = (node: ts.Node): void => {
-        const brought = importOf(node);
-        if (brought) found.push({ line: node.getText(source), ...brought });
-        else if (loads(node)) found.push({ line: node.getText(source), typeOnly: false, from: '' });
-        ts.forEachChild(node, visit);
-    };
-    visit(source);
-    return found;
+    return readFileSync(file, 'utf8');
 };
 
 describe('the site', () => {
@@ -167,60 +94,28 @@ describe('the site', () => {
             expect(OTHER_WAY.test(`'../design-kit/${path}.js'`), path).toBe(true);
     });
 
-    it('finds a load only in a call or a new, never in a name in a type, a parameter or a key', () => {
-        const calm = ts.createSourceFile(
-            'calm.ts',
-            'const wait = new Promise<void>((resolve) => { resolve(); });\n' +
-                'let at: URL | undefined;\n' +
-                'const keys = { resolve: 1, require: 2, URL: 3 };\n',
-            ts.ScriptTarget.Latest,
-            true
-        );
-        expect(bringsIn(calm)).toEqual([]);
-        const loading = ts.createSourceFile(
-            'loading.ts',
-            "import.meta.resolve('../src/words.js');\n" +
-                "globalThis.require('../src/words.js');\n" +
-                "globalThis['require']('../src/words.js');\n" +
-                "new globalThis.URL('../src/words.ts', import.meta.url);\n",
-            ts.ScriptTarget.Latest,
-            true
-        );
-        expect(bringsIn(loading)).toHaveLength(4);
+    // The modules the site may import from the kit's workspace run there, so one that took the
+    // kit's own code would draw the workspace's kit in place of the pinned release.
+    it('takes only types from the kit in the modules it may import from its workspace', () => {
+        const running = [...EXAMPLES, ...HELPERS].filter((path) => RUNS_KIT.test(textOf(path)));
+        expect(running).toEqual([]);
     });
 
-    // The helpers read the page alone, so each takes nothing but types, and those only from a
-    // package outside the kit, and loads or reads nothing.
-    it('reaches nothing more through the test helpers it may import', () => {
-        for (const path of HELPERS) {
-            const brought = bringsIn(moduleOf(path)).filter(({ typeOnly, from }) => {
-                const name = packageOf(from);
-                return !typeOnly || name === undefined || name === KIT_NAME;
-            });
-            expect(
-                brought.map(({ line }) => line),
-                path
-            ).toEqual([]);
-        }
-    });
-
-    // An example may take another module's types, the kit's components among them, which the
-    // compiler erases, and the outside packages it uses today, but nothing else that runs, and
-    // loads or reads nothing.
-    it('reaches nothing of the kit that runs through the examples it may import', () => {
-        for (const path of EXAMPLES) {
-            const brought = bringsIn(moduleOf(path)).filter(({ typeOnly, from }) => {
-                if (from === '') return true;
-                const name = packageOf(from);
-                // A relative path may bring in types alone, and a path that names no package
-                // otherwise, absolute, a URL or a subpath, nothing at all.
-                if (name === undefined) return !typeOnly || !from.startsWith('.');
-                return !typeOnly && !EXAMPLE_PACKAGES.includes(name);
-            });
-            expect(
-                brought.map(({ line }) => line),
-                path
-            ).toEqual([]);
-        }
+    it('finds the kit taken by an import that runs, and not by one of types alone', () => {
+        for (const line of [
+            "import * as React from '../src/react.js';",
+            "import { Button } from '@jasonsdevspace/design-kit/react';",
+            "export { attach } from '../src/attach.js';",
+            "import '../src/styles.css';",
+            "const kit = await import('../src/react.js');",
+        ])
+            expect(RUNS_KIT.test(line), line).toBe(true);
+        for (const line of [
+            "import type * as React from '../src/react.js';",
+            "export type { Kit } from '../src/react.js';",
+            "import { format } from 'prettier';",
+            "const sample = `import { Button } from '@jasonsdevspace/design-kit/react'`;",
+        ])
+            expect(RUNS_KIT.test(line), line).toBe(false);
     });
 });

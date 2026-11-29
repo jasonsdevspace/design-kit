@@ -294,7 +294,7 @@ under `packages/design-kit/`.
 | Every page of the site has no axe findings in either theme, on a phone and a wide screen                          | `packages/site/e2e/site.spec.ts`      |
 | No page of the site scrolls sideways at any width or at twice the text size, or cuts off text under wider spacing | `packages/site/e2e/site.spec.ts`      |
 | The site draws under `style-src 'self'`, its scripts the theme script by its hash and its own path                | `packages/site/e2e/site.spec.ts`      |
-| The site draws the published kit at one exact version, and nothing from the kit's sources                         | `packages/site/src/published.test.ts` |
+| The site pins one exact release of the kit, and the kit modules it imports take only types from its sources       | `packages/site/src/published.test.ts` |
 | The deployed policy allows scripts from the site's own path and the theme script's hash, never the whole origin   | `packages/site/src/policy.test.ts`    |
 | A copy of a state in the other theme draws in that theme                                                          | `packages/site/e2e/site.spec.ts`      |
 | Tab reaches every stop on each page of the site in either theme and never stops inside a copy in the other theme  | `packages/site/e2e/keyboard.spec.ts`  |

@@ -11,21 +11,21 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "{}",
         "gzip": true,
-        "limit": "2 KiB"
+        "limit": "1.25 KiB"
     },
     {
         "name": "attachTable alone",
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ attachTable }",
         "gzip": true,
-        "limit": "3 KiB"
+        "limit": "2.25 KiB"
     },
     {
         "name": "attachForm alone",
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ attachForm }",
         "gzip": true,
-        "limit": "8.5 KiB"
+        "limit": "8 KiB"
     },
     {
         "name": "tokens.css",
