@@ -96,9 +96,9 @@ export interface Control {
 }
 
 /**
- * The terms the consent box links from its hint. A page links its own terms page, as the reference
- * does with `/terms`, and the site has no terms page, so its box links the license the kit is
- * offered under.
+ * The terms the line before the consent box links. A page links its own terms page, as the
+ * reference does with `/terms`, and the site has no terms page, so its line links the license the
+ * kit is offered under.
  */
 const TERMS = 'https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE';
 
@@ -532,29 +532,35 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'A box that must be checked, refused',
                 attribute: 'aria-invalid="true"',
-                react: `<CheckboxField
-    id="terms"
-    name="terms"
-    label="I agree to the terms"
-    hint={
+                react: `<>
+    <p>
         <a href="${TERMS}">
             Read the kit's license
         </a>
-    }
-    mark="required"
-    error="Check the box to go on."
-    required
-/>`,
+    </p>
+    <CheckboxField
+        id="terms"
+        name="terms"
+        label="I agree to the terms"
+        mark="required"
+        error="Check the box to go on."
+        required
+    />
+</>`,
                 draw: ({ CheckboxField }, id) => (
-                    <CheckboxField
-                        id={id('terms')}
-                        name={id('terms')}
-                        label="I agree to the terms"
-                        hint={<a href={TERMS}>Read the kit's license</a>}
-                        mark="required"
-                        error="Check the box to go on."
-                        required
-                    />
+                    <>
+                        <p>
+                            <a href={TERMS}>Read the kit's license</a>
+                        </p>
+                        <CheckboxField
+                            id={id('terms')}
+                            name={id('terms')}
+                            label="I agree to the terms"
+                            mark="required"
+                            error="Check the box to go on."
+                            required
+                        />
+                    </>
                 ),
             },
             {

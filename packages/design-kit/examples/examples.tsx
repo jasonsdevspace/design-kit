@@ -240,8 +240,8 @@ export const choiceField: ReactElement = (
 );
 
 /**
- * One setting a visitor turns on or off, with a hint, and a box for consent a form refused, whose
- * hint links the terms outside the label, so a tap on the words still toggles the box.
+ * One setting a visitor turns on or off, with a hint, and a box for consent a form refused, after
+ * a line of running text that links the terms it asks the visitor to agree to.
  */
 export const checkboxField: ReactElement = (
     <>
@@ -251,11 +251,13 @@ export const checkboxField: ReactElement = (
             label="Hide sold-out items"
             hint="They show again once restocked"
         />
+        <p>
+            <a href="/terms">Read the terms</a>
+        </p>
         <CheckboxField
             id="terms"
             name="terms"
             label="I agree to the terms"
-            hint={<a href="/terms">Read the terms</a>}
             required
             error="Check the box to go on."
         />
