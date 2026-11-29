@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -28,11 +28,9 @@ const sources = [
 
 /**
  * The kit by its own name, or a path into the workspace's copy of it, other than the modules of the
- * examples that import nothing of the kit's: the states and the pieces, which take the components
- * they draw, the palette, which takes the tokens sheet it measures, the formatter, which lays out
- * the markup the site's components draw, the reader of the React each state shows, which builds it
- * with the components it is given, the list of the tests that hold each group, and the recorder
- * the browser tests share to hear a status line, which reads the page alone.
+ * examples and the helper the site may import: the states and the pieces, the palette, the
+ * formatter, the reader of the React each state shows, the list of the tests that hold each group,
+ * and the recorder the browser tests share to hear a status line.
  */
 const OTHER_WAY =
     /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/(examples\/(states|pieces|palette|format|elements|held)|e2e\/hear)\.js')(?=['"/])|design-kit\/(src|dist)\//;
@@ -42,6 +40,25 @@ const EXAMPLES = ['states', 'pieces', 'palette', 'format', 'elements', 'held'].m
     (name) => `examples/${name}`
 );
 const HELPERS = ['e2e/hear'];
+
+/** The kit's workspace. */
+const KIT = new URL('packages/design-kit/', ROOT);
+
+/**
+ * An import or an export that brings in the kit's own code, from its source or by its package
+ * name, other than one written `import type` or `export type`, which the compiler erases.
+ */
+const RUNS_KIT =
+    /^\s*(?:import|export)(?!\s+type\b)(?:\s[\w$*\s{},]*?\bfrom)?\s*['"](?:\.\.\/src\/|@jasonsdevspace\/design-kit\b)|\bimport\s*\(\s*['"](?:\.\.\/src\/|@jasonsdevspace\/design-kit\b)/m;
+
+/** A module of the kit's, by its path in the workspace without its extension. */
+const textOf = (path: string): string => {
+    const file = ['.ts', '.tsx']
+        .map((extension) => new URL(`${path}${extension}`, KIT))
+        .find((url) => existsSync(url));
+    if (file === undefined) throw new Error(`expected the kit's module ${path}`);
+    return readFileSync(file, 'utf8');
+};
 
 describe('the site', () => {
     it('pins the published kit to one exact version', () => {
@@ -75,5 +92,30 @@ describe('the site', () => {
             expect(OTHER_WAY.test(`'../design-kit/${path}.js'`), path).toBe(false);
         for (const path of ['examples/examples', 'examples/games', 'e2e/page', 'smoke/floor'])
             expect(OTHER_WAY.test(`'../design-kit/${path}.js'`), path).toBe(true);
+    });
+
+    // The modules the site may import from the kit's workspace run there, so one that took the
+    // kit's own code would draw the workspace's kit in place of the pinned release.
+    it('takes only types from the kit in the modules it may import from its workspace', () => {
+        const running = [...EXAMPLES, ...HELPERS].filter((path) => RUNS_KIT.test(textOf(path)));
+        expect(running).toEqual([]);
+    });
+
+    it('finds the kit taken by an import that runs, and not by one of types alone', () => {
+        for (const line of [
+            "import * as React from '../src/react.js';",
+            "import { Button } from '@jasonsdevspace/design-kit/react';",
+            "export { attach } from '../src/attach.js';",
+            "import '../src/styles.css';",
+            "const kit = await import('../src/react.js');",
+        ])
+            expect(RUNS_KIT.test(line), line).toBe(true);
+        for (const line of [
+            "import type * as React from '../src/react.js';",
+            "export type { Kit } from '../src/react.js';",
+            "import { format } from 'prettier';",
+            "const sample = `import { Button } from '@jasonsdevspace/design-kit/react'`;",
+        ])
+            expect(RUNS_KIT.test(line), line).toBe(false);
     });
 });

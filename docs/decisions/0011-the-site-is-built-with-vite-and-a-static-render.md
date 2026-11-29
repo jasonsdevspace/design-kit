@@ -112,11 +112,9 @@ The paths are in `packages/site`.
   Pages environment deploys from main alone, so a pull request's run cannot deploy either. zizmor,
   in CI's lint, test and build job, finds a workflow or a job granted `write-all`.
 - `src/published.test.ts` finds the kit pinned to one exact version of the npm package, installed
-  from the registry, and no file the site is built, tested or audited from reaching the kit by any
-  other name or path. The kit's examples the site may import take only types from the kit and
-  values only from the outside packages they use today, the test helpers take only types from
-  outside the kit, and neither names a file by an absolute path, a URL or a subpath, or calls a
-  require, a URL or a resolve, by name, as a property or by a key.
+  from the registry, and no file the site is built, tested or audited from naming the kit by any
+  other name or path. The kit's examples and the test helper the site may import bring in the kit's
+  source or its package by `import type` or `export type` alone.
 - `bench/lighthouse.ts` audits every page in the site's routes, held to the gates ShelfLens is held
   to: accessibility at a hundred, and on a first visit, performance at ninety or more, the largest
   paint within two and a half seconds and a layout shift of no more than a tenth. It holds each
