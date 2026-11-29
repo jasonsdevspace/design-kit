@@ -179,8 +179,8 @@ export const hearOpen = (event: Event): void => {
  * no longer reaches, which is heard no more.
  */
 const dropped = (event: Event): boolean => {
-    const at = event.currentTarget as Node;
-    const doc = (at.ownerDocument ?? at) as Document;
+    const at = event.currentTarget as Node | null;
+    const doc = (at?.ownerDocument ?? at) as Document;
     return listed.has(doc) && !isListed(doc);
 };
 
@@ -243,14 +243,19 @@ const beneath = (
     // The frame of another origin is kept by its window, so a view lifting an element out of it
     // finds the frame without a search, inside a closed shadow root too.
     crossed.set(win, active);
-    let found = focusedIn(win);
-    // An embed whose list holds no focus may hold a frame made since its last walk.
-    if (!found && !listed.has(active.ownerDocument)) {
-        rewalks += 1;
-        hearEmbed(win);
-        found = focusedIn(win);
-    }
-    return found?.activeElement;
+    return (focusedIn(win) ?? walkAgain(win, active))?.activeElement;
+};
+
+/**
+ * The document with focus in an embed whose list holds none, which may hold a frame made since its
+ * last walk, found by walking the embed shown in the frame given again. A frame inside an embed
+ * shows no embed of its own, and no listed document reports focus while the page itself has none.
+ */
+const walkAgain = (embed: Window, frame: Element): Document | undefined => {
+    if (listed.has(frame.ownerDocument) || !document.hasFocus()) return;
+    rewalks += 1;
+    hearEmbed(embed);
+    return focusedIn(embed);
 };
 
 /**
@@ -383,16 +388,17 @@ const hear = (doc: Document) => {
  * page and every frame of its own origin in its window tree outside every embed are heard as they
  * are found, at any depth, an object and a frame element as an iframe is, while an embed it meets
  * is walked by the rule of the limits. A window inside an embed walks that whole embed again, found
- * by the embed that listed the window's document or its parent's, or by climbing to the highest
- * window of another origin above it, as for a next page or a page inside a frame of another origin.
+ * by the embed that listed the window's document, the page it replaces or its parent's, or by
+ * climbing to the highest window of another origin above it, as for a page inside a frame of
+ * another origin.
  * A frame inside a shadow root of a listed document, which no walk of windows reaches, is kept
  * among that document's frames as focus is followed into it, so this walk and every later one take
  * it in.
  */
-const sweep = (win: Window | null | undefined) => {
+const sweep = (win: Window | null | undefined, was?: Document | null) => {
     if (!win) return;
     const doc = docIn(win);
-    const embed = embedOf(win, doc);
+    const embed = embedOf(win, was ?? doc);
     if (embed) {
         if (doc && !isListed(doc)) keepShadowed(win);
         hearEmbed(embed);
@@ -503,7 +509,7 @@ const next = (event: Event) => {
         if (win.closed) return;
         const doc = docIn(win);
         if (doc) {
-            if (doc !== old) sweep(win);
+            if (doc !== old) sweep(win, old);
         } else if (
             (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow === win &&
             document.hasFocus()

@@ -313,13 +313,18 @@ next page inside an embed, found by the embed that listed the frame's document o
 by climbing to the highest window of another origin above it, walks the whole embed again at the
 same cost, which keeps every walk within the limits. A frame of the page's origin past either limit
 is neither read nor heard, so focus there reads as the frame above it and a press standing as focus
-moves there is cleared, as is one standing as focus moves into a frame the kit had not heard yet,
-told from what was heard before following focus hears it. A budget each document of the page's
-origin inside an embed carried, the walk left where it was found, from which every later walk there
-went on, was built and turned down: the read and the hearing agreed only through a three way check
-whose branches missed a frame's next page and a document written anew, and a frame heard only as
-focus was followed into it counted as heard before the click that moved focus, while one list per
-embed, walked again whole on each change, holds the same limits with nothing carried between walks.
+moves there is cleared, as is one standing as focus moves into a frame inside an embed the kit had
+not heard yet, told from what was heard before following focus hears it. Since a read goes from an
+embed straight to the deepest listed document with focus, it no longer keeps the frames of another
+origin it would have passed through on the way, so the first time an element inside a listed
+document is seen at the page's level, the reader searches that listed document once for the frame of
+another origin that holds the element, in its open shadow roots too, and keeps what it finds for the
+reads after. A budget each document of the page's origin inside an embed carried, the walk left
+where it was found, from which every later walk there went on, was built and turned down: the read
+and the hearing agreed only through a three way check whose branches missed a frame's next page and
+a document written anew, and a frame heard only as focus was followed into it counted as heard
+before the click that moved focus, while one list per embed, walked again whole on each change,
+holds the same limits with nothing carried between walks.
 
 A press is meant to stand only while the page can hear what follows it. Where a heard window loses
 focus while the page keeps it, and the read ends on a frame that shows no document, one of another

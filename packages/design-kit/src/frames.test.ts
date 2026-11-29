@@ -210,6 +210,17 @@ describe('focus read through a frame of another origin', () => {
         expect(visits).toBe(1 + 64);
     });
 
+    it('walks the frame no more while the page itself has no focus', async () => {
+        const embed = foreign(nested(3, 6));
+        const { state, doc } = await load([embed]);
+        const frame = { contentWindow: embed, ownerDocument: doc };
+        doc.activeElement = frame;
+        doc.hasFocus = () => false;
+        visits = 0;
+        expect(state.deepActive()).toBe(frame);
+        expect(visits).toBe(1);
+    });
+
     it('goes no deeper than its limit in a chain of frames', async () => {
         expect(await readThrough(chain(20, foreign([])))).toBe('the frame');
         expect(visits).toBe(1 + 8);
@@ -297,6 +308,12 @@ describe('the frames heard through a frame of another origin', () => {
         expect(heardDocs.has(loaded.document)).toBe(true);
     });
 
+    it('hears an open root through an event with no current target', async () => {
+        const { state } = await load([]);
+        const event = { currentTarget: null, composedPath: () => [] };
+        expect(() => state.hearOpen(event as unknown as Event)).not.toThrow();
+    });
+
     it('hears a frame loading whose window has left the window tree', async () => {
         const holder = own();
         await load([foreign([holder])]);
@@ -309,6 +326,21 @@ describe('the frames heard through a frame of another origin', () => {
                 target: { contentWindow: gone },
             })
         ).not.toThrow();
+    });
+
+    it('walks the embed of a next page again without climbing to it', async () => {
+        const frame = own();
+        const between = foreign([frame]);
+        await load([foreign([between])]);
+        visits = 0;
+        (frame as unknown as { listeners: Map<string, (event: object) => void> }).listeners.get(
+            'pagehide'
+        )?.({ currentTarget: frame });
+        showNext(frame);
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(heardDocs.has(frame.document)).toBe(true);
+        // The embed walked again, whose one window of another origin is the frame between.
+        expect(visits).toBe(1);
     });
 
     it('hears the next page of a frame inside it', async () => {

@@ -2528,8 +2528,8 @@ an embed walks the whole embed again at the same cost, so no event takes a walk 
 frame of the page's origin past either limit is neither read nor heard. Focus in one reads as the
 frame above it, and a press standing as focus moves there is cleared, as for any frame the kit
 neither hears nor reads, since an input there goes unheard and a view could otherwise hand focus
-back over it. So is a press standing as focus moves into a frame the kit had not heard yet, even
-where following focus then hears it.
+back over it. So is a press standing as focus moves into a frame inside an embed that the kit had
+not heard yet, even where following focus then hears it.
 
 ### A part of the page that is loading
 
