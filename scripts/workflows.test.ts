@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
+import { parse, parseDocument } from 'yaml';
 
 import { repositoryFiles } from './repository.mjs';
 
@@ -38,11 +38,21 @@ const textAt = (value: unknown, ...keys: readonly string[]): string => {
 /**
  * A workflow as GitHub reads it once it is parsed, so quotes, maps and lists on one line, anchors
  * and every other spelling YAML allows come to the same value, and no comment is left to be taken
- * for a key. Text that holds no map throws, so a reading that finds nothing fails.
+ * for a key. It is read as YAML 1.2, where `on` is a key and not the boolean YAML 1.1 makes of it,
+ * so a directive naming another version throws, as does any error or warning the parser gives,
+ * text that holds no map, and a map without `on` or `jobs`, so a reading that finds nothing fails.
  */
 const workflowOf = (text: string, where = 'the workflow'): Fields => {
-    const workflow: unknown = parse(text);
+    const document = parseDocument(text);
+    const [problem] = [...document.errors, ...document.warnings];
+    if (problem) throw new Error(`${where} does not parse: ${problem.message}`);
+    if (document.directives.yaml.version !== '1.2') {
+        throw new Error(`${where} is not read as YAML 1.2`);
+    }
+    const workflow: unknown = document.toJS();
     if (!isFields(workflow)) throw new Error(`no workflow read in ${where}`);
+    for (const key of ['on', 'jobs'])
+        if (!(key in workflow)) throw new Error(`${where} has no ${key}`);
     return workflow;
 };
 
@@ -57,8 +67,12 @@ interface Job {
  * A workflow's jobs, each by its id with its map and its steps, read from the parsed workflow. A
  * workflow with no jobs, a job that is not a map, or steps that are not a list of maps throws.
  */
-const jobsOf = (text: string, where = 'the workflow'): Job[] => {
-    const { jobs } = workflowOf(text, where);
+const jobsOf = (text: string, where = 'the workflow'): Job[] =>
+    jobsFrom(workflowOf(text, where), where);
+
+/** The jobs of a parsed workflow, as `jobsOf` reads them. */
+const jobsFrom = (workflow: Fields, where: string): Job[] => {
+    const { jobs } = workflow;
     if (!isFields(jobs) || Object.keys(jobs).length === 0) {
         throw new Error(`no jobs read in ${where}`);
     }
@@ -76,11 +90,33 @@ const jobsOf = (text: string, where = 'the workflow'): Job[] => {
 const stepsOf = (text: string, where?: string): Fields[] =>
     jobsOf(text, where).flatMap(({ steps }) => steps);
 
-/** The repository's workflow at a path, parsed, read when a test asks so a bad one fails it. */
-const workflowIn = (path: string): Fields => workflowOf(workflows.get(path) ?? '', path);
+/**
+ * A reading of the repository's workflows by path, made the first time a test asks for it and kept,
+ * its error as well, so each file is parsed once and one that cannot be read fails each test that
+ * reads it, by name, while the others run.
+ */
+const byPath = <T>(read: (path: string) => T) => {
+    const found = new Map<string, { readonly value: T } | { readonly error: Error }>();
+    return (path: string): T => {
+        let entry = found.get(path);
+        if (!entry) {
+            try {
+                entry = { value: read(path) };
+            } catch (error) {
+                entry = { error: error instanceof Error ? error : new Error(String(error)) };
+            }
+            found.set(path, entry);
+        }
+        if ('error' in entry) throw entry.error;
+        return entry.value;
+    };
+};
+
+/** The repository's workflow at a path, parsed. */
+const workflowIn = byPath((path) => workflowOf(workflows.get(path) ?? '', path));
 
 /** The jobs of the repository's workflow at a path. */
-const jobsIn = (path: string): Job[] => jobsOf(workflows.get(path) ?? '', path);
+const jobsIn = byPath((path) => jobsFrom(workflowIn(path), path));
 
 /** The job with an id in the repository's workflow at a path. */
 const jobIn = (path: string, id: string): Job | undefined =>
@@ -127,25 +163,33 @@ const needsOf = (job: Fields | undefined): unknown[] => {
     return Array.isArray(needs) ? needs : needs === undefined ? [] : [needs];
 };
 
-/** The environment a job runs in, named on its own or as a map's name. */
-const environmentOf = (job: Fields): unknown =>
-    typeof job['environment'] === 'string'
-        ? job['environment']
-        : valueAt(job, 'environment', 'name');
+/**
+ * The name an `environment` value gives, on its own or as a map's name, trimmed and in lower case,
+ * since GitHub compares environment names without case, or undefined where it gives none.
+ */
+const environmentName = (value: unknown): string | undefined => {
+    const name = typeof value === 'string' ? value : valueAt(value, 'name');
+    return typeof name === 'string' ? name.trim().toLowerCase() : undefined;
+};
+
+/** The environment a job runs in, as `environmentName` reads it. */
+const environmentOf = (job: Fields): string | undefined => environmentName(job['environment']);
 
 /**
  * Whether an `environment` key anywhere under a job names npm, its own or one it hands a workflow
- * it calls as an input, on its own or as a map's name.
+ * it calls as an input. A name built by an expression could be npm, so it counts as npm.
  */
 const namesNpm = (job: Fields): boolean =>
-    entriesOf(job).some(
-        ([key, value]) =>
-            key === 'environment' && (value === 'npm' || valueAt(value, 'name') === 'npm')
-    );
+    entriesOf(job).some(([key, value]) => {
+        const name = environmentName(value);
+        return (
+            key === 'environment' && name !== undefined && (name === 'npm' || name.includes('${{'))
+        );
+    });
 
 /** The events a workflow runs on, from its `on` as one name, a list or a map. */
-const triggersOf = (text: string): unknown[] => {
-    const { on } = workflowOf(text);
+const triggersOf = (text: string, where?: string): unknown[] => {
+    const { on } = workflowOf(text, where);
     return typeof on === 'string'
         ? [on]
         : Array.isArray(on)
@@ -158,8 +202,12 @@ const triggersOf = (text: string): unknown[] => {
 /** The flags that install a browser's system packages. */
 const WITH_DEPS = /--with-deps|\binstall-deps\b/;
 
-/** A browser install, by the Playwright package or command that runs it. */
-const BROWSER_INSTALL = /(?:@playwright\/test|playwright(?:-core)?)(?:@\S+)?\s+install\b/;
+/**
+ * A browser install, by the Playwright package or command that runs it, with any flags between the
+ * command and `install`, or by the package's command line script.
+ */
+const BROWSER_INSTALL =
+    /(?:@playwright\/test|playwright(?:-core)?)(?:@\S+)?(?:\s+-[-\w]*(?:=\S+)?)*\s+install\b|playwright(?:-core)?\/cli\.js\s+(?:\S+\s+)*?install\b/;
 
 /** Whether a step installs a browser, by the Playwright package or command it runs. */
 const installsBrowser = (step: Fields) => mentions(step, BROWSER_INSTALL);
@@ -189,10 +237,8 @@ const grantsDeploy = (permissions: unknown): boolean =>
  * GitHub gives a job that sets none of its own. A workflow with no jobs, or a job that is not a map,
  * throws, so a reading that finds nothing fails.
  */
-const holdingOf = (text: string): string[] => {
-    const workflow: unknown = parse(text);
-    if (typeof workflow !== 'object' || workflow === null) throw new Error('no workflow read');
-    const { permissions, jobs } = workflow as { permissions?: unknown; jobs?: unknown };
+const holdingOf = (text: string, where?: string): string[] => {
+    const { permissions, jobs } = workflowOf(text, where);
     if (typeof jobs !== 'object' || jobs === null || Object.keys(jobs).length === 0) {
         throw new Error('no jobs read in the workflow');
     }
@@ -278,8 +324,8 @@ const commandsOf = (script: string): string[] =>
 /**
  * What a job runs beyond what `ALLOWED` names, read from the parsed job: the first word of each
  * command in its `run` scripts that is not allowed or is given a word that lets it run anything,
- * each action of the repository's own it uses, any shell it names, and any write to the environment
- * or the path later steps run with. A key is read wherever it sits in the job, a job's defaults
+ * each action of the repository's own it uses, any script it hands `actions/github-script`, any
+ * shell it names, and any write to the environment or the path later steps run with. A key is read wherever it sits in the job, a job's defaults
  * and an action's inputs included.
  */
 const straysOf = (job: unknown, repository = 'jasonsdevspace/design-kit'): string[] =>
@@ -291,8 +337,14 @@ const straysOf = (job: unknown, repository = 'jasonsdevspace/design-kit'): strin
                   ? String(value)
                   : undefined;
         if (text === undefined) return [];
+        // A script given to `actions/github-script` runs with the token too.
         if (key === 'uses')
-            return text.startsWith('.') || text.startsWith(`${repository}/`) ? [text] : [];
+            return text.startsWith('.') ||
+                text.startsWith(`${repository}/`) ||
+                text.startsWith('actions/github-script@')
+                ? [text]
+                : [];
+        if (key === 'script') return ['script'];
         if (key === 'shell') return [`shell: ${text.trim().split(/\s+/)[0] ?? ''}`];
         if (key !== 'run') return [];
         const written = /\$\{?GITHUB_(?:ENV|PATH)\b/.test(text)
@@ -322,8 +374,8 @@ const takesAppToken = (job: Fields) => mentions(job, /actions\/create-github-app
  * runs, read from the parsed workflow, so a test can read what reaches a shell or a script and
  * nothing else.
  */
-const runsIn = (text: string): string[] =>
-    entriesOf(parse(text)).flatMap(([key, value]) =>
+const runsIn = (text: string, where?: string): string[] =>
+    entriesOf(workflowOf(text, where)).flatMap(([key, value]) =>
         (key === 'run' || key === 'script') && typeof value === 'string' ? [value] : []
     );
 
@@ -331,8 +383,8 @@ const runsIn = (text: string): string[] =>
 const PASTED = /\$\{\{(?:(?!\}\})[\s\S])*?\bgithub\.(?:event\b|head_ref)/;
 
 /** Whether a workflow runs on a trigger that hands a pull request a privileged token. */
-const runsPrivileged = (text: string) =>
-    triggersOf(text).some(
+const runsPrivileged = (text: string, where?: string) =>
+    triggersOf(text, where).some(
         (trigger) => trigger === 'pull_request_target' || trigger === 'workflow_run'
     );
 
@@ -381,7 +433,21 @@ describe('the workflows', () => {
     });
 
     it('use no cache in any workflow that publishes to npm', () => {
-        expect(releases().filter((path) => workflowIn(path)['cache-mode'] !== 'none')).toEqual([]);
+        // Nor in any of its jobs, but the checks it calls, which read the cache alone.
+        const found = releases();
+        expect(found.filter((path) => workflowIn(path)['cache-mode'] !== 'none')).toEqual([]);
+        expect(
+            found.flatMap((path) =>
+                jobsIn(path)
+                    .filter(({ job }) => job['uses'] !== './.github/workflows/ci.yml')
+                    .filter(({ job }) =>
+                        entriesOf(job).some(
+                            ([key, value]) => key === 'cache-mode' && value !== 'none'
+                        )
+                    )
+                    .map(({ id }) => `${path} ${id}`)
+            )
+        ).toEqual([]);
     });
 
     it('publish the tarball CI packed, from its artifact and the checksum the oldest Node check reported', () => {
@@ -425,19 +491,22 @@ describe('the workflows', () => {
     it('install npm where a release publishes only from a tarball held to a pinned checksum', () => {
         // A step that names the install anywhere, in an environment variable its script runs
         // included, is held to the pinned form below, and none is named outside a step.
-        const NPM_INSTALL = /\bnpm install -g\b/;
+        // A global install by any of npm's names for it, with the flag before or after.
+        const NPM_INSTALL =
+            /\bnpm\s+(?:i|install|add)\b[^\n]*\s(?:-g|--global)\b|\bnpm\s+(?:-g|--global)\s+(?:i|install|add)\b/;
         const installsNpm = (step: Fields) => mentions(step, NPM_INSTALL);
-        for (const path of releases())
+        const found = releases();
+        for (const path of found)
             expect(stepsOf(workflows.get(path) ?? '', path).some(installsNpm), path).toBe(true);
         expect(
-            releases().flatMap((path) => [
+            found.flatMap((path) => [
                 ...(mentions(without(workflowIn(path), 'jobs'), NPM_INSTALL) ? [path] : []),
                 ...jobsIn(path)
                     .filter(({ job }) => mentions(without(job, 'steps'), NPM_INSTALL))
                     .map(({ id }) => `${path} ${id}`),
             ])
         ).toEqual([]);
-        const installs = releases().flatMap((path) =>
+        const installs = found.flatMap((path) =>
             stepsOf(workflows.get(path) ?? '', path).filter(installsNpm)
         );
         expect(installs.length).toBeGreaterThan(0);
@@ -512,7 +581,7 @@ describe('the workflows', () => {
         // token and naming the npm environment could publish to npm as the release does, and a
         // caller has to grant whatever a job in it asks for. The workflow's own permissions would
         // give it to every job, as write-all would give it to a job.
-        const holdingIn = (path: string) => holdingOf(workflows.get(path) ?? '');
+        const holdingIn = (path: string) => holdingOf(workflows.get(path) ?? '', path);
         expect(holdingIn('.github/workflows/ci.yml')).toEqual([]);
         expect(holdingIn(DEPLOY)).toEqual(['deploy']);
     });
@@ -638,6 +707,10 @@ describe('the workflows', () => {
             'shell: python',
         ]);
         expect(stray('{ name: Build, run: npm run build }')).toEqual(['npm']);
+        expect(stray('uses: actions/github-script@v8')).toEqual(['actions/github-script@v8']);
+        expect(
+            stray('uses: someone/script@v1\n      with:\n          script: core.info(1)')
+        ).toEqual(['script']);
         const job = parse('steps:\n    - run: git status\n') as Fields;
         expect(
             straysOf([
@@ -761,7 +834,9 @@ describe('the workflows', () => {
         const writes = (mode: unknown) => typeof mode === 'string' && WRITES.test(mode);
         const restores = (step: Fields) => RESTORE_USES.test(usesOf(step));
         const saves = (step: Fields) => SAVE_USES.test(usesOf(step));
-        const installs = (step: Fields) => INSTALL.test(runOf(step));
+        const installs = (step: Fields) => mentions(step, INSTALL);
+        // An install's own script runs npm ci and nothing a variable could change.
+        const LITERAL_INSTALL = /^npm ci(?: [^\s$`;&|]+)*$/;
 
         it('reads it in CI and on the site pages, and in a release only in the checks it calls', () => {
             expect(workflowIn(CI)['cache-mode']).toBe('read');
@@ -773,8 +848,9 @@ describe('the workflows', () => {
             ).toEqual([]);
             expect(workflowIn('.github/workflows/site-pages.yml')['cache-mode']).toBe('read');
             expect(workflowIn(DEPLOY)['cache-mode']).toBe('read');
-            expect(releases().length).toBe(1);
-            for (const path of releases()) {
+            const found = releases();
+            expect(found.length).toBe(1);
+            for (const path of found) {
                 expect(workflowIn(path)['cache-mode'], path).toBe('none');
                 const checks = jobsIn(path).find(
                     ({ job }) => job['uses'] === './.github/workflows/ci.yml'
@@ -830,7 +906,7 @@ describe('the workflows', () => {
                     )
                         problems.push('names no Node version for its key');
                     const at = steps.flatMap((step, index) => (installs(step) ? [index] : []));
-                    if (at.length === 0) problems.push('installs on a hit');
+                    if (at.length === 0) problems.push('names npm ci outside its steps');
                     // Each install, not only the first, follows a restore and runs only on a miss.
                     for (const install of at) {
                         const restore = steps.slice(0, install).findLastIndex(restores);
@@ -844,6 +920,8 @@ describe('the workflows', () => {
                         }
                         if (!ON_A_MISS.test(textAt(steps[install], 'if')))
                             problems.push('installs on a hit');
+                        if (!LITERAL_INSTALL.test(runOf(steps[install] ?? {})))
+                            problems.push('runs npm ci from something but its own script');
                     }
                     return problems.map((problem) => `${id} ${problem}`);
                 });
@@ -894,11 +972,15 @@ describe('the workflows', () => {
         expect(valueAt(steps[run], 'env', 'SKIP_SITE')).toBe(
             "${{ steps.site.outputs.tests == 'skip' && '1' || '' }}"
         );
-        const skipping = [...workflows.keys()].flatMap((path) =>
-            jobsIn(path)
+        // Set outside the jobs, it would reach every job, so it is refused there.
+        const skipping = [...workflows.keys()].flatMap((path) => [
+            ...(mentions(without(workflowIn(path), 'jobs'), /\bSKIP_SITE\b/)
+                ? [`${path} outside its jobs`]
+                : []),
+            ...jobsIn(path)
                 .filter(({ job }) => mentions(job, /\bSKIP_SITE\b/))
-                .map(({ id }) => `${path} ${id}`)
-        );
+                .map(({ id }) => `${path} ${id}`),
+        ]);
         expect(skipping).toEqual(['.github/workflows/ci.yml chromium']);
         const siteKit = jobs.find(({ id }) => id === 'site-kit')?.job;
         expect(wordsOf(siteKit)).toContainEqual(
@@ -1045,6 +1127,14 @@ describe('the workflows', () => {
         );
         if (!quoted) throw new Error('expected a step');
         expect(hasOwnTimeLimit(quoted)).toBe(true);
+        for (const run of [
+            'npm exec playwright -- install chromium',
+            'npx playwright --quiet install chromium',
+            'node node_modules/playwright/cli.js install chromium',
+            'npx playwright@1.50.0 install',
+        ])
+            expect(installsBrowser({ run }), run).toBe(true);
+        expect(installsBrowser({ run: 'npx playwright test --project chromium' })).toBe(false);
     });
 });
 
@@ -1055,10 +1145,9 @@ describe('the deploy workflow', () => {
 
     it('runs on a push to main alone, and CI runs only on pull requests and when called', () => {
         expect(workflowIn(DEPLOY)['on']).toEqual({ push: { branches: ['main'] } });
-        expect(triggersOf(workflows.get('.github/workflows/ci.yml') ?? '')).toEqual([
-            'pull_request',
-            'workflow_call',
-        ]);
+        expect(
+            triggersOf(workflows.get('.github/workflows/ci.yml') ?? '', '.github/workflows/ci.yml')
+        ).toEqual(['pull_request', 'workflow_call']);
     });
 
     it('builds the site only once every check in CI has passed, and deploys only what it built', () => {
@@ -1181,22 +1270,25 @@ describe('what reaches a script', () => {
 
     it('passes no pull request or event text into a script, only through env', () => {
         const pasted = [...workflows].flatMap(([path, text]) =>
-            runsIn(text)
+            runsIn(text, path)
                 .filter((run) => PASTED.test(run))
                 .map(() => path)
         );
         expect(pasted).toEqual([]);
-        expect(runsIn(ci()).length).toBeGreaterThan(0);
+        expect(runsIn(ci(), '.github/workflows/ci.yml').length).toBeGreaterThan(0);
     });
 
     it('runs on no trigger that hands a pull request a privileged token', () => {
         expect(
-            [...workflows].filter(([, text]) => runsPrivileged(text)).map(([path]) => path)
+            [...workflows]
+                .filter(([path, text]) => runsPrivileged(text, path))
+                .map(([path]) => path)
         ).toEqual([]);
     });
 
     it('finds event text in a script however it is written, and a privileged trigger however it is named', () => {
-        const pasted = (yaml: string) => runsIn(yaml).some((run) => PASTED.test(run));
+        const pasted = (steps: string) =>
+            runsIn(`on: push\njobs:\n  one:\n    steps:\n${steps}`).some((run) => PASTED.test(run));
         expect(pasted('      - run: echo "${{ github.event.pull_request.title }}"\n')).toBe(true);
         expect(pasted('      - run: |\n          printf %s "${{ toJSON(github.event) }}"\n')).toBe(
             true
@@ -1222,8 +1314,19 @@ describe('what reaches a script', () => {
             'on:\n    workflow_run:\n        workflows: [CI]\n',
             "'on': { pull_request_target: { types: [opened] } }\n",
         ])
-            expect(runsPrivileged(on), on).toBe(true);
-        expect(runsPrivileged('on: [push, pull_request]\n')).toBe(false);
+            expect(runsPrivileged(`${on}jobs:\n    one:\n        runs-on: x\n`), on).toBe(true);
+        expect(
+            runsPrivileged('on: [push, pull_request]\njobs:\n    one:\n        runs-on: x\n')
+        ).toBe(false);
+        // YAML 1.1 reads `on` as the boolean true, which would hide the trigger, so a workflow
+        // read that way, or one with no `on` at all, throws rather than passes.
+        expect(() =>
+            runsPrivileged(
+                '%YAML 1.1\n---\non: pull_request_target\njobs:\n    one:\n        runs-on: x\n'
+            )
+        ).toThrow(/YAML 1\.2/);
+        expect(() => runsPrivileged('true: pull_request_target\njobs: {}\n')).toThrow(/no on/);
+        expect(() => runsPrivileged('on: push\non: pull_request_target\njobs: {}\n')).toThrow();
     });
 });
 
