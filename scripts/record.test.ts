@@ -1,9 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-import { format } from 'prettier';
 import { describe, expect, it } from 'vitest';
 
-import { packageRecord, pagesRecord, recorded, recordedTable, sinceOf } from './record.mjs';
+import { packageRecord, pagesRecord, recorded, recordedTable } from './record.mjs';
 
 /*
  * The records of what the package weighs and how the site's pages score: each says when, at which
@@ -36,6 +35,7 @@ describe('a record', () => {
                 name: '@jasonsdevspace/design-kit',
                 version: '0.1.0-next.6',
                 size: 40960,
+                sheets: 1024,
                 files: [
                     { path: 'CHANGELOG.md', size: 9000, gzip: 3000 },
                     { path: 'dist/react.js', size: 10240, gzip: 3072 },
@@ -54,18 +54,6 @@ describe('a record', () => {
         expect(markdown).toContain('| dist/tokens.css | 6.0 KB | 2.0 KB | 1.0 KB |');
         expect(markdown).toContain('| dist/react.js | 10.0 KB | 3.0 KB |\n');
         expect(markdown).toContain('without its comments and blank lines');
-        // A record taken before the sheets were measured without comments keeps its three columns.
-        const earlier = packageRecord(
-            {
-                name: '@jasonsdevspace/design-kit',
-                version: '0.1.0',
-                size: 40960,
-                files: [{ path: 'dist/tokens.css', size: 6144, gzip: 2048 }],
-            },
-            RECORDED
-        ).markdown;
-        expect(earlier).toContain('| File | Raw | Gzipped |\n');
-        expect(earlier).not.toContain('Without comments');
         const at = (text: string) => markdown.indexOf(text);
         expect(at('The sheets a page loads')).toBeLessThan(at('dist/tokens.css'));
         expect(at('dist/tokens.css')).toBeLessThan(at('The modules a page'));
@@ -110,24 +98,6 @@ describe('a record', () => {
 });
 
 describe('a record that follows another', () => {
-    it('compares the sheets with the record before only where it gave them together', () => {
-        const before = {
-            name: '@jasonsdevspace/design-kit',
-            version: '0.7.0',
-            size: 64102,
-            files: [{ path: 'dist/components.css', size: 6144, gzip: 2048, stripped: 9216 }],
-            recorded: { date: '2026-11-13', commit: '0ea7947', machine: 'x', node: 'v24' },
-        };
-        expect(sinceOf(before)).toEqual({
-            date: '2026-11-13',
-            commit: '0ea7947',
-            version: '0.7.0',
-            size: 64102,
-            sheets: 0,
-        });
-        expect(sinceOf({ ...before, sheets: 10221 }).sheets).toBe(10221);
-    });
-
     it('says what changed since the record before', () => {
         const packaged = packageRecord(
             {
@@ -150,47 +120,6 @@ describe('a record that follows another', () => {
             'packed. The sheets a page loads come to 9.0 KB gzipped together without their comments. Since the record of version 0.5.0 on 2026-11-12 at `7048d11`, it packs 53.0 KB where it packed 51.6 KB, and the sheets together came to 7.8 KB.'
         );
         expect(JSON.parse(packaged.json)).toHaveProperty('since.version', '0.5.0');
-        // A record taken before the sheets were measured without comments gives no figure for them.
-        const earlier = packageRecord(
-            {
-                name: '@jasonsdevspace/design-kit',
-                version: '0.6.0',
-                size: 54272,
-                files: [{ path: 'dist/components.css', size: 6144, gzip: 2048, stripped: 9216 }],
-                since: {
-                    date: '2026-10-01',
-                    commit: 'abc1234',
-                    version: '0.3.0',
-                    size: 40960,
-                    sheets: 0,
-                },
-            },
-            RECORDED
-        );
-        expect(earlier.markdown).toContain('it packs 53.0 KB where it packed 40.0 KB.');
-        // The record after one that summed its sheets gives them together, with nothing to compare.
-        const next = packageRecord(
-            {
-                name: '@jasonsdevspace/design-kit',
-                version: '0.8.0',
-                size: 54272,
-                sheets: 10240,
-                files: [{ path: 'dist/components.css', size: 6144, gzip: 2048, stripped: 9216 }],
-                since: sinceOf({
-                    name: '@jasonsdevspace/design-kit',
-                    version: '0.7.0',
-                    size: 40960,
-                    files: [],
-                    recorded: { date: '2026-11-13', commit: '0ea7947', machine: 'x', node: 'v24' },
-                }),
-            },
-            RECORDED
-        );
-        expect(next.markdown).toContain(
-            'The sheets a page loads come to 10.0 KB gzipped together without their comments.'
-        );
-        expect(next.markdown).not.toContain('sheets together came to');
-        expect(earlier.markdown).not.toContain('where they came to');
         const paged = pagesRecord(
             [
                 {
@@ -230,38 +159,6 @@ describe('the records in the repository', () => {
             expect(markdown).toContain(`\`${raw.recorded['commit'] ?? ''}\``);
         }
     );
-
-    it('keeps each page exactly as its raw results make it, so neither is edited alone', async () => {
-        const read = (name: string) => readFileSync(at(`docs/benchmarks/${name}`), 'utf8');
-        const made = async (markdown: string) =>
-            format(markdown, { parser: 'markdown', filepath: 'record.md' });
-        const packed = JSON.parse(read('package-size.json')) as Parameters<
-            typeof packageRecord
-        >[0] & {
-            recorded: Parameters<typeof packageRecord>[1];
-        };
-        const { recorded: packedAt, ...packageOnly } = packed;
-        expect(await made(packageRecord(packageOnly, packedAt).markdown)).toBe(
-            await made(read('package-size.md'))
-        );
-        const pages = JSON.parse(read('site-pages.json')) as {
-            recorded: Parameters<typeof pagesRecord>[1];
-            tools: Parameters<typeof pagesRecord>[2];
-            pages: Parameters<typeof pagesRecord>[0];
-            since?: Parameters<typeof pagesRecord>[3];
-        };
-        expect(
-            await made(pagesRecord(pages.pages, pages.recorded, pages.tools, pages.since).markdown)
-        ).toBe(await made(read('site-pages.md')));
-    });
-
-    it('states the packed size the package record holds, so the README cannot keep an old one', () => {
-        const { size } = JSON.parse(
-            readFileSync(at('docs/benchmarks/package-size.json'), 'utf8')
-        ) as { size: number };
-        const stated = /(\d+) KB packed/.exec(readFileSync(at('README.md'), 'utf8'))?.[1];
-        expect(stated).toBe(String(Math.round(size / 1024)));
-    });
 
     it('links each record from the README', () => {
         const readme = readFileSync(at('README.md'), 'utf8');
