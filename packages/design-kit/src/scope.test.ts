@@ -108,12 +108,22 @@ const DRAWN = [":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true'
 
 /**
  * The pseudo-elements a component sets in its grid to place its parts, each with the one selector
- * it is placed on: a choice's strut, and a mark a page draws after a choice's words.
+ * it is placed on: a choice's strut, and a mark a page draws after a choice's words, in a choice
+ * of two rows and in one of a single row.
  */
-const PLACED = [':where(.dk-choice)::before', ':where(.dk-choice)::after'];
+const PLACED = [
+    ':where(.dk-choice)::before',
+    ':where(.dk-choice)::after',
+    ':where(.dk-choice:not(:has(> input ~ *)))::after',
+];
 
-/** The strut a choice draws, a space of no width whose empty alternative leaves it out of names. */
-const STRUT = "content: '\\200b' / '';";
+/**
+ * The strut a choice draws, a space of no width whose empty alternative leaves it out of names,
+ * after the same space with no alternative, which an engine that drops the alternative's syntax
+ * keeps, both in the one rule.
+ */
+const STRUT =
+    /:where\(\.dk-choice\)::before \{[^}]*content: '\\200b';[^}]*content: '\\200b' \/ '';[^}]*\}/;
 
 /** The rule for forced colors, the one place a drawn mark may set its colors alone. */
 const FORCED = '@media (forced-colors: active)';
@@ -291,7 +301,7 @@ describe('what the sheets style', () => {
                 }
             }
         }
-        expect(css).toContain(STRUT);
+        expect(withoutComments(css)).toMatch(STRUT);
     });
 
     it('reads a rule inside forced colors apart from the same rule outside it', () => {

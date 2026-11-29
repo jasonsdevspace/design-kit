@@ -607,7 +607,7 @@ const CONTROLS = `<button type="button" class="dk-button" data-kind="button">Und
 <button type="button" class="dk-button dk-button-tall" data-kind="tall">Next round</button>
 <input class="dk-input" aria-label="Name" data-kind="field">
 <select class="dk-select" aria-label="Game" data-kind="select"><option>Hearts</option></select>
-<label class="dk-choice" data-kind="choice"><input type="checkbox"><span>Keep score</span></label>
+<label class="dk-choice" data-kind="choice"><input type="checkbox"> Keep score</label>
 <div class="dk-theme-switch" role="radiogroup" aria-label="Theme"><label class="dk-theme-switch-choice" data-kind="switch"><input type="radio" name="theme" checked><span>System</span></label></div>
 <div class="dk-tabs" role="tablist" aria-label="Views"><button type="button" class="dk-tab" role="tab" aria-selected="true" data-kind="tab">All</button></div>
 <ul class="dk-pills"><li><a class="dk-pill" href="#games" data-kind="pill">Games</a></li></ul>`;
@@ -970,7 +970,7 @@ const PICTURED_ITSELF =
 const DIALOG =
     `<dialog class="dk-dialog" aria-labelledby="d-title"><h2 class="dk-dialog-title" id="d-title">Options</h2>` +
     `<div class="dk-field"><label class="dk-field-label" for="d-name">Name</label><input class="dk-input" id="d-name"></div>` +
-    `<label class="dk-choice"><input type="checkbox"><span>Keep scores</span></label>` +
+    `<label class="dk-choice"><input type="checkbox"> Keep scores</label>` +
     `<div class="dk-dialog-actions"><button type="button" class="dk-button dk-button-accent">Save</button></div></dialog>`;
 
 /** What the page draws that an app's frame of its own changes, read with the dialog open. */

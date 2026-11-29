@@ -1,5 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import {
+    expect,
+    type LaunchOptions,
+    type Page,
+    type PlaywrightWorkerOptions,
+    test,
+} from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CheckboxField, ChoiceField, InputField } from '../src/react.js';
@@ -364,6 +370,24 @@ const besideFirstLine = async (page: Page, ids = ['consent', 'end-score']) => {
     }
 };
 
+/** What a project gives the browser it launches. */
+type LaunchUse = Partial<Pick<PlaywrightWorkerOptions, 'launchOptions' | 'headless' | 'channel'>>;
+
+/**
+ * The launch of the project's own Firefox, its build, its flags and its preferences, with a thumb
+ * for its pointer by the preference Firefox's own tests of the pointer query set.
+ */
+const thumbOf = ({ launchOptions = {}, headless, channel }: LaunchUse): LaunchOptions => ({
+    ...launchOptions,
+    ...(headless === undefined ? {} : { headless }),
+    ...(channel === undefined ? {} : { channel }),
+    firefoxUserPrefs: {
+        ...launchOptions.firefoxUserPrefs,
+        'ui.primaryPointerCapabilities': 1,
+        'ui.allPointerCapabilities': 1,
+    },
+});
+
 /**
  * Whether a choice takes the highlight under the pointer once it is pressed and left resting there,
  * which a pointer that can rest over it brings and a thumb, which cannot, never does.
@@ -400,16 +424,10 @@ test('sits a box beside the first line of words that wrap at 320 wide, in a chec
     browserName,
     playwright,
 }) => {
-    // Firefox emulates no touch screen, so a Firefox of its own takes a thumb for its pointer by
-    // the preference its own tests of the pointer query set.
+    // Firefox emulates no touch screen, so a Firefox of its own takes a thumb for its pointer.
     const thumbed =
         browserName === 'firefox'
-            ? await playwright.firefox.launch({
-                  firefoxUserPrefs: {
-                      'ui.primaryPointerCapabilities': 1,
-                      'ui.allPointerCapabilities': 1,
-                  },
-              })
+            ? await playwright.firefox.launch(thumbOf(test.info().project.use))
             : undefined;
     const context = thumbed
         ? await thumbed.newContext()
@@ -636,4 +654,73 @@ test("sits the box beside the first line of words with a mark the page draws as 
     expect(Math.abs(after.end - after.width - drawn.wordsEnd - step)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
     await expect(page.locator('#score')).toHaveAccessibleName('At a score New');
+});
+
+/** Choices whose words a page writes straight in the label, with no span around them. */
+const BARE = `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><div class="dk-choices">
+<label class="dk-choice"><input type="radio" name="end" id="bare-short" value="short"> After ten rounds</label>
+<label class="dk-choice"><input type="radio" name="end" id="bare-long" value="long"> When a player reaches the score the table agreed on</label>
+</div></fieldset></form></main>`;
+
+/**
+ * Where the box of the choice whose control has the id sits, by its middle, against the middle of
+ * the first line of the words written after it and the middle of its label, with their lines and
+ * the label's height.
+ */
+const placedBare = (page: Page, id: string) =>
+    page.evaluate((id) => {
+        const control = document.getElementById(id);
+        const label = control?.closest('label');
+        if (!control || !label?.lastChild) throw new Error(`expected the choice ${id}`);
+        const range = document.createRange();
+        range.setStartAfter(control);
+        range.setEndAfter(label.lastChild);
+        const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+        const [first] = rects;
+        if (!first) throw new Error(`expected the words of ${id} to be drawn`);
+        const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+        return {
+            box: middle(control.getBoundingClientRect()),
+            firstLine: middle(first),
+            label: middle(label.getBoundingClientRect()),
+            height: label.getBoundingClientRect().height,
+            lines: new Set(rects.map((rect) => Math.round(rect.top / first.height))).size,
+        };
+    }, id);
+
+test('sits the box beside the first line of words written straight in the label, and a line of them in its middle', async ({
+    page,
+}) => {
+    for (const [width, tall] of [
+        [1280, 36],
+        [320, 44],
+    ] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await servePage(page, { title: 'House rules', body: BARE, script: 'window.ready = true;' });
+        await page.waitForFunction(() => 'ready' in window);
+        const at = `${String(width)} wide`;
+        const short = await placedBare(page, 'bare-short');
+        expect(short.lines, at).toBe(1);
+        expect(Math.abs(short.height - tall), at).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(short.box - short.label), at).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(short.firstLine - short.label), at).toBeLessThanOrEqual(0.5);
+        const long = await placedBare(page, 'bare-long');
+        if (width === 320) expect(long.lines, at).toBeGreaterThan(1);
+        expect(Math.abs(long.box - long.firstLine), at).toBeLessThanOrEqual(0.5);
+    }
+});
+
+test('draws words a page writes before the control before it, as they are read', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await servePage(page, {
+        title: 'House rules',
+        body: `<main class="dk-page"><h1>House rules</h1><form><label class="dk-choice"><span>Keep score</span><input type="checkbox" id="first-words"></label></form></main>`,
+        script: 'window.ready = true;',
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const words = await box(page.locator('label:has(#first-words) > span'));
+    const control = await box(page.locator('#first-words'));
+    expect(words.x + words.width).toBeLessThanOrEqual(control.x);
 });
