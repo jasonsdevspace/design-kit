@@ -2,15 +2,6 @@ import { expect, type Frame, type Locator, type Page, test } from '@playwright/t
 
 import { box, forceColors, servePage, tabKey } from './page.js';
 
-/**
- * In WebKit as well: what a table's frame scrolls to as the keyboard reaches a link, its shade
- * where a browser ties an animation to a scroll, and a narrow table's fit in the Mac's system font.
- *
- * In Firefox as well: a frame's shade, drawn only where a browser ties an animation to a scroll,
- * what the frame scrolls to as the keyboard reaches a link, and a narrow table's fit.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * What the keyboard reaches in a table's frame, in Chromium and in WebKit: a link cut by the
  * frame's end edge, or hidden under a pinned column wider than the room the frame keeps for it,
@@ -129,52 +120,50 @@ const whole = async (page: Scope, round: number): Promise<boolean> => {
     return drawn.x >= from - 0.5 && drawn.x + drawn.width <= to + 0.5;
 };
 
-test(
-    'brings a link the frame cuts off fully into view when the keyboard reaches it',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await open(page);
-        // Up to a target's width showing, the frame's own room brings it in, and past that the script.
-        for (const shown of [4, 8, 24, 60]) {
-            await cut(page, 4, shown, 'end');
-            expect(await whole(page, 4), `${String(shown)}px showing, before`).toBe(false);
-            await link(page, 3).focus();
-            await page.keyboard.press(tabKey(browserName));
-            await expect(link(page, 4)).toBeFocused();
-            expect(await whole(page, 4), `${String(shown)}px showing`).toBe(true);
-        }
+test('brings a link the frame cuts off fully into view when the keyboard reaches it', async ({
+    page,
+    browserName,
+}) => {
+    await open(page);
+    // Up to a target's width showing, the frame's own room brings it in, and past that the script.
+    for (const shown of [4, 8, 24, 60]) {
+        await cut(page, 4, shown, 'end');
+        expect(await whole(page, 4), `${String(shown)}px showing, before`).toBe(false);
+        await link(page, 3).focus();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(link(page, 4)).toBeFocused();
+        expect(await whole(page, 4), `${String(shown)}px showing`).toBe(true);
     }
-);
+});
 
-test(
-    'brings a link out from under a pinned column wider than the room kept for it',
-    ENGINES,
-    async ({ page, browserName }) => {
-        // A name that makes the column wider than the room the frame keeps for it.
-        await open(page, {
-            player: 'Annabelle-Ruth',
-            css: '.dk-table-scroll { --dk-table-pinned-size: 3rem; }',
-        });
-        for (const shown of [4, 12, 60]) {
-            await cut(page, 5, shown, 'start');
-            expect(await whole(page, 5), `${String(shown)}px showing, before`).toBe(false);
-            await link(page, 6).focus();
-            await page.keyboard.press(`Shift+${tabKey(browserName)}`);
-            await expect(link(page, 5)).toBeFocused();
-            expect(await whole(page, 5), `${String(shown)}px showing`).toBe(true);
-        }
+test('brings a link out from under a pinned column wider than the room kept for it', async ({
+    page,
+    browserName,
+}) => {
+    // A name that makes the column wider than the room the frame keeps for it.
+    await open(page, {
+        player: 'Annabelle-Ruth',
+        css: '.dk-table-scroll { --dk-table-pinned-size: 3rem; }',
+    });
+    for (const shown of [4, 12, 60]) {
+        await cut(page, 5, shown, 'start');
+        expect(await whole(page, 5), `${String(shown)}px showing, before`).toBe(false);
+        await link(page, 6).focus();
+        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+        await expect(link(page, 5)).toBeFocused();
+        expect(await whole(page, 5), `${String(shown)}px showing`).toBe(true);
     }
-);
+});
 
-test(
-    'brings a link out from under a pinned column in a table inside a frame the page attached',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await page.setViewportSize({ width: 320, height: 700 });
-        await servePage(page, {
-            title: 'Scores',
-            body: '<main><h1>Scores</h1><iframe title="Scores" srcdoc="<!doctype html><title>Frame</title>" style="display: block; width: 100%; height: 400px; border: 0"></iframe></main>',
-            script: `import { attachTable } from './controls.js';
+test('brings a link out from under a pinned column in a table inside a frame the page attached', async ({
+    page,
+    browserName,
+}) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await servePage(page, {
+        title: 'Scores',
+        body: '<main><h1>Scores</h1><iframe title="Scores" srcdoc="<!doctype html><title>Frame</title>" style="display: block; width: 100%; height: 400px; border: 0"></iframe></main>',
+        script: `import { attachTable } from './controls.js';
 const holder = document.querySelector('iframe');
 if (holder.contentDocument?.title !== 'Frame')
     await new Promise((loaded) => holder.addEventListener('load', loaded, { once: true }));
@@ -183,75 +172,71 @@ inner.documentElement.lang = 'en';
 inner.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/kit.css">');
 await new Promise((loaded) => inner.querySelector('link').addEventListener('load', loaded, { once: true }));
 inner.body.innerHTML = ${JSON.stringify(
-                table('Annabelle-Ruth', false)
-            )} + '<style>.dk-table-scroll { --dk-table-pinned-size: 3rem; }</style>';
+            table('Annabelle-Ruth', false)
+        )} + '<style>.dk-table-scroll { --dk-table-pinned-size: 3rem; }</style>';
 attachTable(inner.querySelector('.dk-table-scroll'));
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const holder = await page.locator('iframe').elementHandle();
-        const scope = await holder.contentFrame();
-        if (!scope) throw new Error('expected the frame');
-        for (const shown of [4, 12, 60]) {
-            await cut(scope, 5, shown, 'start');
-            expect(await whole(scope, 5), `${String(shown)}px showing, before`).toBe(false);
-            await link(scope, 6).focus();
-            await page.keyboard.press(`Shift+${tabKey(browserName)}`);
-            await expect(link(scope, 5)).toBeFocused();
-            expect(await whole(scope, 5), `${String(shown)}px showing`).toBe(true);
-        }
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const holder = await page.locator('iframe').elementHandle();
+    const scope = await holder.contentFrame();
+    if (!scope) throw new Error('expected the frame');
+    for (const shown of [4, 12, 60]) {
+        await cut(scope, 5, shown, 'start');
+        expect(await whole(scope, 5), `${String(shown)}px showing, before`).toBe(false);
+        await link(scope, 6).focus();
+        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+        await expect(link(scope, 5)).toBeFocused();
+        expect(await whole(scope, 5), `${String(shown)}px showing`).toBe(true);
     }
-);
+});
 
-test(
-    'brings a link into view the same way in a table that reads right to left',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await open(page, { dir: 'rtl' });
-        await cut(page, 4, 60, 'end');
-        expect(await whole(page, 4)).toBe(false);
-        await link(page, 3).focus();
-        await page.keyboard.press(tabKey(browserName));
-        await expect(link(page, 4)).toBeFocused();
-        expect(await whole(page, 4)).toBe(true);
-    }
-);
+test('brings a link into view the same way in a table that reads right to left', async ({
+    page,
+    browserName,
+}) => {
+    await open(page, { dir: 'rtl' });
+    await cut(page, 4, 60, 'end');
+    expect(await whole(page, 4)).toBe(false);
+    await link(page, 3).focus();
+    await page.keyboard.press(tabKey(browserName));
+    await expect(link(page, 4)).toBeFocused();
+    expect(await whole(page, 4)).toBe(true);
+});
 
-test(
-    'brings a link cut by no more than a target into view without script',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await open(page, { attach: false });
-        await cut(page, 4, 8, 'end');
-        await link(page, 3).focus();
-        await page.keyboard.press(tabKey(browserName));
-        await expect(link(page, 4)).toBeFocused();
-        expect(await whole(page, 4)).toBe(true);
-    }
-);
+test('brings a link cut by no more than a target into view without script', async ({
+    page,
+    browserName,
+}) => {
+    await open(page, { attach: false });
+    await cut(page, 4, 8, 'end');
+    await link(page, 3).focus();
+    await page.keyboard.press(tabKey(browserName));
+    await expect(link(page, 4)).toBeFocused();
+    expect(await whole(page, 4)).toBe(true);
+});
 
-test(
-    'lets the frame go, leaving a link under the pinned column to the browser',
-    ENGINES,
-    async ({ page, browserName }) => {
-        test.skip(
-            browserName !== 'chromium',
-            'Safari brings in a link with this little showing on its own'
-        );
-        await open(page, {
-            player: 'Annabelle-Ruth',
-            css: '.dk-table-scroll { --dk-table-pinned-size: 3rem; }',
-        });
-        await page.evaluate(() => {
-            (window as unknown as { detach: () => void }).detach();
-        });
-        await cut(page, 5, 12, 'start');
-        await link(page, 6).focus();
-        await page.keyboard.press('Shift+Tab');
-        await expect(link(page, 5)).toBeFocused();
-        expect(await whole(page, 5)).toBe(false);
-    }
-);
+test('lets the frame go, leaving a link under the pinned column to the browser', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(
+        browserName !== 'chromium',
+        'Safari brings in a link with this little showing on its own'
+    );
+    await open(page, {
+        player: 'Annabelle-Ruth',
+        css: '.dk-table-scroll { --dk-table-pinned-size: 3rem; }',
+    });
+    await page.evaluate(() => {
+        (window as unknown as { detach: () => void }).detach();
+    });
+    await cut(page, 5, 12, 'start');
+    await link(page, 6).focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(link(page, 5)).toBeFocused();
+    expect(await whole(page, 5)).toBe(false);
+});
 
 /** Whether the link's first words show: the point just inside its start is the link's own. */
 const startShows = (page: Page, round: number): Promise<boolean> =>
@@ -262,90 +247,78 @@ const startShows = (page: Page, round: number): Promise<boolean> =>
         return document.elementFromPoint(x, drawn.top + drawn.height / 2)?.closest('a') === reached;
     });
 
-test(
-    'shows the first words of a link wider than the room, either way a table reads',
-    ENGINES,
-    async ({ page, browserName }) => {
-        for (const dir of ['ltr', 'rtl'] as const) {
-            await open(page, { dir, wide: true });
-            await cut(page, 4, 8, 'end');
-            await link(page, 3).focus();
-            await page.keyboard.press(tabKey(browserName));
-            await expect(link(page, 4)).toBeFocused();
-            const { from, to } = await room(page);
-            expect((await box(link(page, 4), 'the link')).width, dir).toBeGreaterThan(to - from);
-            expect(await startShows(page, 4), dir).toBe(true);
-        }
-    }
-);
-
-test(
-    'leaves a link a pointer presses to the browser, and the press lands',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
+test('shows the first words of a link wider than the room, either way a table reads', async ({
+    page,
+    browserName,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await open(page, { dir, wide: true });
         await cut(page, 4, 8, 'end');
-        const drawn = await box(link(page, 4), 'the link');
-        await page.mouse.click(drawn.x + 4, drawn.y + drawn.height / 2);
-        await expect(page).toHaveURL(/#r4$/);
+        await link(page, 3).focus();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(link(page, 4)).toBeFocused();
+        const { from, to } = await room(page);
+        expect((await box(link(page, 4), 'the link')).width, dir).toBeGreaterThan(to - from);
+        expect(await startShows(page, 4), dir).toBe(true);
     }
-);
+});
 
-test(
-    'refuses an element that is in no frame, rather than attach nothing',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        const refused = await page.evaluate(() => {
-            try {
-                (window as unknown as { attachTable: (element: Element) => void }).attachTable(
-                    document.querySelector('h1') ?? document.body
-                );
-                return '';
-            } catch (error) {
-                return String(error);
-            }
-        });
-        expect(refused).toContain('a table needs its frame');
-    }
-);
+test('leaves a link a pointer presses to the browser, and the press lands', async ({ page }) => {
+    await open(page);
+    await cut(page, 4, 8, 'end');
+    const drawn = await box(link(page, 4), 'the link');
+    await page.mouse.click(drawn.x + 4, drawn.y + drawn.height / 2);
+    await expect(page).toHaveURL(/#r4$/);
+});
 
-test(
-    'moves the frame once a step, where the browser would leave it, under a narrow pinned column',
-    ENGINES,
-    async ({ page, browserName }) => {
-        // A short name leaves the pinned column narrower than the room the frame keeps for it.
-        await open(page);
-        await cut(page, 5, 12, 'start');
-        await link(page, 6).focus();
-        // Where the frame stands once focus has landed and the table has had its say, and then once
-        // the browser has drawn it.
-        await page.evaluate(() => {
-            const scroller = document.querySelector('.dk-table-scroll');
-            const steps: number[] = [];
-            (window as unknown as { steps: number[] }).steps = steps;
-            window.addEventListener('focusin', () => {
-                steps.push(scroller?.scrollLeft ?? 0);
-                requestAnimationFrame(() =>
-                    requestAnimationFrame(() => steps.push(scroller?.scrollLeft ?? 0))
-                );
-            });
+test('refuses an element that is in no frame, rather than attach nothing', async ({ page }) => {
+    await open(page);
+    const refused = await page.evaluate(() => {
+        try {
+            (window as unknown as { attachTable: (element: Element) => void }).attachTable(
+                document.querySelector('h1') ?? document.body
+            );
+            return '';
+        } catch (error) {
+            return String(error);
+        }
+    });
+    expect(refused).toContain('a table needs its frame');
+});
+
+test('moves the frame once a step, where the browser would leave it, under a narrow pinned column', async ({
+    page,
+    browserName,
+}) => {
+    // A short name leaves the pinned column narrower than the room the frame keeps for it.
+    await open(page);
+    await cut(page, 5, 12, 'start');
+    await link(page, 6).focus();
+    // Where the frame stands once focus has landed and the table has had its say, and then once
+    // the browser has drawn it.
+    await page.evaluate(() => {
+        const scroller = document.querySelector('.dk-table-scroll');
+        const steps: number[] = [];
+        (window as unknown as { steps: number[] }).steps = steps;
+        window.addEventListener('focusin', () => {
+            steps.push(scroller?.scrollLeft ?? 0);
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() => steps.push(scroller?.scrollLeft ?? 0))
+            );
         });
-        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
-        await expect(link(page, 5)).toBeFocused();
-        await expect
-            .poll(() =>
-                page.evaluate(() => (window as unknown as { steps: number[] }).steps.length)
-            )
-            .toBe(2);
-        const [landed, drawn] = await page.evaluate(
-            () => (window as unknown as { steps: number[] }).steps
-        );
-        // Chromium scrolls before focus lands, so only a second move after it counts.
-        expect(drawn).toBe(landed);
-        expect(await whole(page, 5)).toBe(true);
-    }
-);
+    });
+    await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+    await expect(link(page, 5)).toBeFocused();
+    await expect
+        .poll(() => page.evaluate(() => (window as unknown as { steps: number[] }).steps.length))
+        .toBe(2);
+    const [landed, drawn] = await page.evaluate(
+        () => (window as unknown as { steps: number[] }).steps
+    );
+    // Chromium scrolls before focus lands, so only a second move after it counts.
+    expect(drawn).toBe(landed);
+    expect(await whole(page, 5)).toBe(true);
+});
 
 /** The pinned column scrolling with the rest, so the start's shade is in sight. */
 const UNPINNED = '.dk-table-pinned :is(th, td):first-child { position: static; }';
@@ -435,58 +408,47 @@ const expectShades = async (
         .toEqual(want);
 };
 
-test(
-    'shades the edges a frame scrolls toward, and neither end once it is in view',
-    ENGINES,
-    async ({ page }) => {
-        for (const theme of ['light', 'dark'] as const) {
-            for (const dir of ['ltr', 'rtl'] as const) {
-                await open(page, { css: UNPINNED, theme, dir });
-                // Where the browser cannot tie an animation to a scroll, no edge is shaded at all.
-                const more: Shade = (await drawsShade(page)) ? 'shaded' : 'none';
-                const where = `${theme} ${dir}`;
-                await expectShades(
-                    page,
-                    { start: 'none', end: more },
-                    `${where} at the start`,
-                    dir
-                );
-                await scrollTo(page, 'middle');
-                await expectShades(page, { start: more, end: more }, `${where} in the middle`, dir);
-                await scrollTo(page, 'end');
-                await expectShades(page, { start: more, end: 'none' }, `${where} at the end`, dir);
-            }
+test('shades the edges a frame scrolls toward, and neither end once it is in view', async ({
+    page,
+}) => {
+    for (const theme of ['light', 'dark'] as const) {
+        for (const dir of ['ltr', 'rtl'] as const) {
+            await open(page, { css: UNPINNED, theme, dir });
+            // Where the browser cannot tie an animation to a scroll, no edge is shaded at all.
+            const more: Shade = (await drawsShade(page)) ? 'shaded' : 'none';
+            const where = `${theme} ${dir}`;
+            await expectShades(page, { start: 'none', end: more }, `${where} at the start`, dir);
+            await scrollTo(page, 'middle');
+            await expectShades(page, { start: more, end: more }, `${where} in the middle`, dir);
+            await scrollTo(page, 'end');
+            await expectShades(page, { start: more, end: 'none' }, `${where} at the end`, dir);
         }
     }
-);
+});
 
-test(
-    "hides the start's shade under a pinned column, and shades the end beside it",
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        test.skip(!(await drawsShade(page)), 'the browser draws no shade');
-        await scrollTo(page, 'middle');
-        await expectShades(page, { start: 'none', end: 'shaded' });
-    }
-);
+test("hides the start's shade under a pinned column, and shades the end beside it", async ({
+    page,
+}) => {
+    await open(page);
+    test.skip(!(await drawsShade(page)), 'the browser draws no shade');
+    await scrollTo(page, 'middle');
+    await expectShades(page, { start: 'none', end: 'shaded' });
+});
 
-test(
-    "shades a frame on a ground of its own with no band of the page's ground",
-    ENGINES,
-    async ({ page }) => {
-        // The pinned cells take the ground the page sets for them, and the shade needs none.
-        await open(page, {
-            css: `${UNPINNED} main { --dk-table-ground: var(--dk-highlight); background: var(--dk-highlight); }`,
-        });
-        test.skip(!(await drawsShade(page)), 'the browser draws no shade');
-        await expectShades(page, { start: 'none', end: 'shaded' }, 'at the start');
-        await scrollTo(page, 'end');
-        await expectShades(page, { end: 'none' }, 'at the end');
-    }
-);
+test("shades a frame on a ground of its own with no band of the page's ground", async ({
+    page,
+}) => {
+    // The pinned cells take the ground the page sets for them, and the shade needs none.
+    await open(page, {
+        css: `${UNPINNED} main { --dk-table-ground: var(--dk-highlight); background: var(--dk-highlight); }`,
+    });
+    test.skip(!(await drawsShade(page)), 'the browser draws no shade');
+    await expectShades(page, { start: 'none', end: 'shaded' }, 'at the start');
+    await scrollTo(page, 'end');
+    await expectShades(page, { end: 'none' }, 'at the end');
+});
 
-test('shades the frame for a visitor who asks for less motion too', ENGINES, async ({ page }) => {
+test('shades the frame for a visitor who asks for less motion too', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, { css: UNPINNED });
     test.skip(!(await drawsShade(page)), 'the browser draws no shade');
@@ -494,26 +456,22 @@ test('shades the frame for a visitor who asks for less motion too', ENGINES, asy
     await expectShades(page, { start: 'shaded', end: 'shaded' });
 });
 
-test(
-    'shades no edge of a frame whose table fits, nor any in forced colors',
-    ENGINES,
-    async ({ page }) => {
-        await open(page, {
-            css: `${UNPINNED} .dk-table :is(th, td):nth-child(n + 3) { display: none; }`,
-        });
-        await expectShades(page, { start: 'none', end: 'none' }, 'a table that fits');
-        await forceColors(page);
-        await open(page, { css: UNPINNED });
-        for (const where of ['start', 'middle'] as const) {
-            await scrollTo(page, where);
-            await expectShades(
-                page,
-                { start: 'none', end: 'none' },
-                `in forced colors at the ${where}`
-            );
-        }
+test('shades no edge of a frame whose table fits, nor any in forced colors', async ({ page }) => {
+    await open(page, {
+        css: `${UNPINNED} .dk-table :is(th, td):nth-child(n + 3) { display: none; }`,
+    });
+    await expectShades(page, { start: 'none', end: 'none' }, 'a table that fits');
+    await forceColors(page);
+    await open(page, { css: UNPINNED });
+    for (const where of ['start', 'middle'] as const) {
+        await scrollTo(page, where);
+        await expectShades(
+            page,
+            { start: 'none', end: 'none' },
+            `in forced colors at the ${where}`
+        );
     }
-);
+});
 
 /** A record table of a word and four figures of up to three digits, as an app's records draw it. */
 const RECORDS = `<p class="dk-table-title" id="records">Records</p>
@@ -532,19 +490,17 @@ for (const [where, body] of [
         `<div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Records</h1></header><main class="dk-app-body">${RECORDS}</main></div>`,
     ],
 ] as const)
-    test(
-        `fits a five column table of a word and four short figures on a 320px phone, in ${where}`,
-        ENGINES,
-        async ({ page }) => {
-            await page.setViewportSize({ width: 320, height: 700 });
-            await servePage(page, { title: 'Records', body });
-            const region = page.getByRole('region', { name: 'Records' });
-            const widths = await region.evaluate((element) => ({
-                scroll: element.scrollWidth,
-                client: element.clientWidth,
-            }));
-            expect(widths.scroll, 'the table is no wider than its frame').toBeLessThanOrEqual(
-                widths.client
-            );
-        }
-    );
+    test(`fits a five column table of a word and four short figures on a 320px phone, in ${where}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 700 });
+        await servePage(page, { title: 'Records', body });
+        const region = page.getByRole('region', { name: 'Records' });
+        const widths = await region.evaluate((element) => ({
+            scroll: element.scrollWidth,
+            client: element.clientWidth,
+        }));
+        expect(widths.scroll, 'the table is no wider than its frame').toBeLessThanOrEqual(
+            widths.client
+        );
+    });

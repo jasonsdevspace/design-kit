@@ -17,12 +17,6 @@ import {
 import { brokenWords, cutOff, lineTops, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
 
-/**
- * In WebKit as well: how a phone's list of rows is pressed and reached by the keyboard, the rings
- * that shows, and words measured in the Mac's system font.
- */
-const WEBKIT = { tag: '@webkit' };
-
 /*
  * A list of rows as a browser draws it: a rule between rows and none after the last, in both themes
  * and in forced colors, each row at the target or the larger one, and a row of one line no taller,
@@ -115,161 +109,166 @@ const RULES = [
     ['solid', 'none'],
 ];
 
-test('draws a rule between rows and none after the last, in both themes and forced colors', async ({
+test(
+    'draws a rule between rows and none after the last, in both themes and forced colors',
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            await open(page, { theme });
+            expect(await rules(page), theme).toEqual(RULES);
+        }
+        // Forced colors where an engine draws them, the rule in the system's text, so it is seen.
+        if (browserName !== 'webkit') {
+            await forceColors(page);
+            await open(page);
+            expect(await rules(page), 'forced colors').toEqual(RULES);
+            expect(
+                await items(games(page))
+                    .nth(1)
+                    .evaluate((row) => getComputedStyle(row).borderTopColor)
+            ).toBe(await colorOf(page, 'CanvasText'));
+        }
+    }
+);
+
+test(
+    'draws each row at the target, and the larger target in a tall list',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const [tall, least] of [
+            [false, 44],
+            [true, 56],
+        ] as const) {
+            await open(page, { tall });
+            for (const row of await games(page).locator('.dk-row').all()) {
+                expect(
+                    (await box(row, 'a row')).height,
+                    `tall: ${String(tall)}`
+                ).toBeGreaterThanOrEqual(least);
+            }
+        }
+    }
+);
+
+test('makes a link row one stop named by its words, title first, with its ring around the whole row', async ({
     page,
     browserName,
 }) => {
-    for (const theme of ['light', 'dark'] as const) {
-        await open(page, { theme });
-        expect(await rules(page), theme).toEqual(RULES);
-    }
-    // Forced colors where an engine draws them, the rule in the system's text, so it is seen.
-    if (browserName !== 'webkit') {
-        await forceColors(page);
-        await open(page);
-        expect(await rules(page), 'forced colors').toEqual(RULES);
-        expect(
-            await items(games(page))
-                .nth(1)
-                .evaluate((row) => getComputedStyle(row).borderTopColor)
-        ).toBe(await colorOf(page, 'CanvasText'));
-    }
-});
-
-test('draws each row at the target, and the larger target in a tall list', async ({ page }) => {
-    for (const [tall, least] of [
-        [false, 44],
-        [true, 56],
-    ] as const) {
-        await open(page, { tall });
-        for (const row of await games(page).locator('.dk-row').all()) {
-            expect(
-                (await box(row, 'a row')).height,
-                `tall: ${String(tall)}`
-            ).toBeGreaterThanOrEqual(least);
-        }
-    }
-});
-
-test(
-    'makes a link row one stop named by its words, title first, with its ring around the whole row',
-    WEBKIT,
-    async ({ page, browserName }) => {
-        await open(page);
-        const link = games(page).getByRole('link').first();
-        // A comma between the parts, with the space a browser may put before it, which is not read.
-        await expect(link).toHaveAccessibleName(
-            /^Flip 7 ?, Four players, won by Ana ?, 212 points$/
-        );
-        // A chevron says it leads somewhere, and is passed over by a screen reader.
-        const sign = link.locator('.dk-row-sign');
-        await expect(sign).toBeVisible();
-        await expect(sign).toHaveAttribute('aria-hidden', 'true');
-        // It sits at the row's end, after the figure.
-        expect((await box(sign, 'the sign')).x).toBeGreaterThan(
-            (await box(link.locator('.dk-row-figure'), 'the figure')).x
-        );
-        await page.keyboard.press(tabKey(browserName));
-        await expect(link).toBeFocused();
-        const ring = await style(link, 'outline-style', 'outline-offset', 'outline-width');
-        expect(ring['outline-style']).toBe('solid');
-        expect(parseFloat(ring['outline-offset'] ?? '')).toBe(
-            -parseFloat(ring['outline-width'] ?? '')
-        );
-        // The link is the row, as wide as its item on a page with no padding of its own.
-        const row = await box(link, 'the row');
-        const item = await box(items(games(page)).first(), 'the item');
-        expect([row.x, row.width]).toEqual([item.x, item.width]);
-    }
-);
-
-test(
-    "makes a button at a row's end its own stop, named for what it does and to which row",
-    WEBKIT,
-    async ({ page, browserName }) => {
-        await open(page);
-        const players = page.getByRole('list', { name: 'Players' });
-        await expect(players.getByRole('button')).toHaveText(['Remove Ana', 'Remove Ben']);
-        await expect(players.getByRole('button', { name: 'Remove Ana' })).toBeVisible();
-        // The keyboard goes through every game, then each player's button, and nothing else.
-        const reached: string[] = [];
-        for (let stop = 0; stop < GAMES.length + 2; stop += 1) {
-            await page.keyboard.press(tabKey(browserName));
-            reached.push(
-                await page.evaluate(
-                    () =>
-                        document.activeElement?.querySelector('[id]')?.id ??
-                        document.activeElement?.textContent ??
-                        ''
-                )
-            );
-        }
-        expect(reached).toEqual(['g12', 'g11', 'g10', 'Remove Ana', 'Remove Ben']);
-    }
-);
-
-test('wraps a long title, and keeps the end beside its first line', async ({ page }) => {
-    await open(page, { width: 320 });
-    const title = page.locator('#g10');
-    expect((await lineTops(title)).length).toBeGreaterThan(1);
-    // The first line's box, which the end stands beside.
-    const first = await title.evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        const { y, height } = range.getClientRects()[0] ?? { y: 0, height: 0 };
-        return { y, height };
-    });
-    const end = await box(page.locator('#g10-s'), 'the figure');
-    const middle = end.y + end.height / 2;
-    expect(middle).toBeGreaterThanOrEqual(first.y);
-    expect(middle).toBeLessThanOrEqual(bottom(first));
-    // The row grew to hold the title, and nothing runs past the screen.
-    expect(bottom(await box(page.locator('#g10-d'), 'the detail'))).toBeLessThanOrEqual(
-        bottom(await box(items(games(page)).nth(2), 'the row'))
+    await open(page);
+    const link = games(page).getByRole('link').first();
+    // A comma between the parts, with the space a browser may put before it, which is not read.
+    await expect(link).toHaveAccessibleName(/^Flip 7 ?, Four players, won by Ana ?, 212 points$/);
+    // A chevron says it leads somewhere, and is passed over by a screen reader.
+    const sign = link.locator('.dk-row-sign');
+    await expect(sign).toBeVisible();
+    await expect(sign).toHaveAttribute('aria-hidden', 'true');
+    // It sits at the row's end, after the figure.
+    expect((await box(sign, 'the sign')).x).toBeGreaterThan(
+        (await box(link.locator('.dk-row-figure'), 'the figure')).x
     );
-    expect(await sideways(page)).toBe(0);
+    await page.keyboard.press(tabKey(browserName));
+    await expect(link).toBeFocused();
+    const ring = await style(link, 'outline-style', 'outline-offset', 'outline-width');
+    expect(ring['outline-style']).toBe('solid');
+    expect(parseFloat(ring['outline-offset'] ?? '')).toBe(-parseFloat(ring['outline-width'] ?? ''));
+    // The link is the row, as wide as its item on a page with no padding of its own.
+    const row = await box(link, 'the row');
+    const item = await box(items(games(page)).first(), 'the item');
+    expect([row.x, row.width]).toEqual([item.x, item.width]);
 });
 
-test('lines a row of one line up in the middle of its height, and its figures in one width', async ({
+test("makes a button at a row's end its own stop, named for what it does and to which row", async ({
+    page,
+    browserName,
+}) => {
+    await open(page);
+    const players = page.getByRole('list', { name: 'Players' });
+    await expect(players.getByRole('button')).toHaveText(['Remove Ana', 'Remove Ben']);
+    await expect(players.getByRole('button', { name: 'Remove Ana' })).toBeVisible();
+    // The keyboard goes through every game, then each player's button, and nothing else.
+    const reached: string[] = [];
+    for (let stop = 0; stop < GAMES.length + 2; stop += 1) {
+        await page.keyboard.press(tabKey(browserName));
+        reached.push(
+            await page.evaluate(
+                () =>
+                    document.activeElement?.querySelector('[id]')?.id ??
+                    document.activeElement?.textContent ??
+                    ''
+            )
+        );
+    }
+    expect(reached).toEqual(['g12', 'g11', 'g10', 'Remove Ana', 'Remove Ben']);
+});
+
+test(
+    'wraps a long title, and keeps the end beside its first line',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page, { width: 320 });
+        const title = page.locator('#g10');
+        expect((await lineTops(title)).length).toBeGreaterThan(1);
+        // The first line's box, which the end stands beside.
+        const first = await title.evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const { y, height } = range.getClientRects()[0] ?? { y: 0, height: 0 };
+            return { y, height };
+        });
+        const end = await box(page.locator('#g10-s'), 'the figure');
+        const middle = end.y + end.height / 2;
+        expect(middle).toBeGreaterThanOrEqual(first.y);
+        expect(middle).toBeLessThanOrEqual(bottom(first));
+        // The row grew to hold the title, and nothing runs past the screen.
+        expect(bottom(await box(page.locator('#g10-d'), 'the detail'))).toBeLessThanOrEqual(
+            bottom(await box(items(games(page)).nth(2), 'the row'))
+        );
+        expect(await sideways(page)).toBe(0);
+    }
+);
+
+test(
+    'lines a row of one line up in the middle of its height, and its figures in one width',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        const row = await box(page.locator('#one-line'), 'the row');
+        const text = await box(page.locator('#one-line .dk-row-text'), 'the text');
+        expect(row.height).toBeGreaterThan(text.height + 8);
+        expect(Math.abs(text.y - row.y - (bottom(row) - bottom(text)))).toBeLessThanOrEqual(1);
+        expect(await style(page.locator('#g12-s'), 'font-variant-numeric', 'text-align')).toEqual({
+            'font-variant-numeric': 'tabular-nums',
+            'text-align': 'end',
+        });
+    }
+);
+
+test(
+    'says how many rows a list holds, and draws an empty list not at all',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        await expect(items(games(page))).toHaveCount(GAMES.length);
+        // Not drawn, though a line break sits in it, and so not a list a screen reader finds.
+        expect((await style(page.locator('#empty'), 'display'))['display']).toBe('none');
+        await expect(page.getByRole('list', { name: 'Nothing yet' })).toHaveCount(0);
+    }
+);
+
+test('keeps a row with a button as tall as one without, the button in the middle and every ring off the words', async ({
     page,
 }) => {
     await open(page);
-    const row = await box(page.locator('#one-line'), 'the row');
-    const text = await box(page.locator('#one-line .dk-row-text'), 'the text');
-    expect(row.height).toBeGreaterThan(text.height + 8);
-    expect(Math.abs(text.y - row.y - (bottom(row) - bottom(text)))).toBeLessThanOrEqual(1);
-    expect(await style(page.locator('#g12-s'), 'font-variant-numeric', 'text-align')).toEqual({
-        'font-variant-numeric': 'tabular-nums',
-        'text-align': 'end',
-    });
+    const player = page.getByRole('list', { name: 'Players' }).locator('.dk-row').first();
+    const game = games(page).locator('.dk-row').first();
+    const button = await box(player.getByRole('button'), 'the button');
+    const held = await box(player, 'the row');
+    expect(held.height).toBeLessThanOrEqual((await box(game, 'a game')).height + 2);
+    expect(Math.abs(button.y - held.y - (bottom(held) - bottom(button)))).toBeLessThanOrEqual(1);
+    // The row's words start past the room a ring drawn inside it takes.
+    const ring = await style(game, 'outline-width', 'outline-offset', 'padding-left');
+    expect(parseFloat(ring['padding-left'] ?? '')).toBeGreaterThanOrEqual(4);
 });
-
-test('says how many rows a list holds, and draws an empty list not at all', async ({ page }) => {
-    await open(page);
-    await expect(items(games(page))).toHaveCount(GAMES.length);
-    // Not drawn, though a line break sits in it, and so not a list a screen reader finds.
-    expect((await style(page.locator('#empty'), 'display'))['display']).toBe('none');
-    await expect(page.getByRole('list', { name: 'Nothing yet' })).toHaveCount(0);
-});
-
-test(
-    'keeps a row with a button as tall as one without, the button in the middle and every ring off the words',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        const player = page.getByRole('list', { name: 'Players' }).locator('.dk-row').first();
-        const game = games(page).locator('.dk-row').first();
-        const button = await box(player.getByRole('button'), 'the button');
-        const held = await box(player, 'the row');
-        expect(held.height).toBeLessThanOrEqual((await box(game, 'a game')).height + 2);
-        expect(Math.abs(button.y - held.y - (bottom(held) - bottom(button)))).toBeLessThanOrEqual(
-            1
-        );
-        // The row's words start past the room a ring drawn inside it takes.
-        const ring = await style(game, 'outline-width', 'outline-offset', 'padding-left');
-        expect(parseFloat(ring['padding-left'] ?? '')).toBeGreaterThanOrEqual(4);
-    }
-);
 
 /** A seat's three buttons as icons, named for what each does and to which seat. */
 const ICONS = [
@@ -349,67 +348,71 @@ const heldInside = async (page: Page, row: Locator): Promise<void> => {
 };
 
 for (const width of [320, 390]) {
-    test(`moves a row's group of buttons under its text on a ${String(width)}px phone at twice the text size, the title on one line`, async ({
-        page,
-    }) => {
-        await openSeats(page, { width });
-        await textSize(page, 2);
-        const row = seat(page);
-        expect(await lineTops(row.locator('.dk-row-title'))).toHaveLength(1);
-        const text = await box(row.locator('.dk-row-text'), "the row's text");
-        const group = await box(row.locator('.dk-row-actions'), 'the group');
-        expect(group.y).toBeGreaterThanOrEqual(bottom(text));
-        // The group keeps to the row's end.
-        expect(Math.abs(group.x + group.width - (text.x + text.width))).toBeLessThanOrEqual(1);
-        await heldInside(page, row);
-    });
+    test(
+        `moves a row's group of buttons under its text on a ${String(width)}px phone at twice the text size, the title on one line`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await openSeats(page, { width });
+            await textSize(page, 2);
+            const row = seat(page);
+            expect(await lineTops(row.locator('.dk-row-title'))).toHaveLength(1);
+            const text = await box(row.locator('.dk-row-text'), "the row's text");
+            const group = await box(row.locator('.dk-row-actions'), 'the group');
+            expect(group.y).toBeGreaterThanOrEqual(bottom(text));
+            // The group keeps to the row's end.
+            expect(Math.abs(group.x + group.width - (text.x + text.width))).toBeLessThanOrEqual(1);
+            await heldInside(page, row);
+        }
+    );
 }
 
+test("keeps a row's group of buttons beside twelve characters of text on a 390px phone at the default size", async ({
+    page,
+}) => {
+    await openSeats(page, { names: ['Christabella', 'Ben'] });
+    const row = seat(page);
+    const words = row.locator('.dk-row-text');
+    const text = await box(words, "the row's text");
+    const group = await box(row.locator('.dk-row-actions'), 'the group');
+    const held = await box(row, 'the row');
+    expect(group.x).toBeGreaterThanOrEqual(text.x + text.width);
+    expect(text.width).toBeGreaterThanOrEqual((await twelve(words)) - 0.5);
+    expect(Math.abs(group.y - held.y - (bottom(held) - bottom(group)))).toBeLessThanOrEqual(1);
+    expect(await lineTops(row.locator('.dk-row-title'))).toHaveLength(1);
+});
+
 test(
-    "keeps a row's group of buttons beside twelve characters of text on a 390px phone at the default size",
-    WEBKIT,
+    "keeps a row's group inside the narrowest phone at twice the text size and the wider spacing",
+    { tag: '@no-webkit' },
     async ({ page }) => {
-        await openSeats(page, { names: ['Christabella', 'Ben'] });
-        const row = seat(page);
-        const words = row.locator('.dk-row-text');
-        const text = await box(words, "the row's text");
-        const group = await box(row.locator('.dk-row-actions'), 'the group');
-        const held = await box(row, 'the row');
-        expect(group.x).toBeGreaterThanOrEqual(text.x + text.width);
-        expect(text.width).toBeGreaterThanOrEqual((await twelve(words)) - 0.5);
-        expect(Math.abs(group.y - held.y - (bottom(held) - bottom(group)))).toBeLessThanOrEqual(1);
-        expect(await lineTops(row.locator('.dk-row-title'))).toHaveLength(1);
+        await openSeats(page, { width: 320, css: SPACED });
+        await textSize(page, 2);
+        for (const row of await page.locator('#seats .dk-row').all()) await heldInside(page, row);
+        expect(await brokenWords(page, '#seats .dk-row-title')).toEqual([]);
     }
 );
 
-test("keeps a row's group inside the narrowest phone at twice the text size and the wider spacing", async ({
-    page,
-}) => {
-    await openSeats(page, { width: 320, css: SPACED });
-    await textSize(page, 2);
-    for (const row of await page.locator('#seats .dk-row').all()) await heldInside(page, row);
-    expect(await brokenWords(page, '#seats .dk-row-title')).toEqual([]);
-});
-
-test("keeps a row's picture beside its title with a group at twice the text size", async ({
-    page,
-}) => {
-    await openSeats(page, { picture: true });
-    await textSize(page, 2);
-    const row = seat(page);
-    const picture = await box(row.locator('.dk-row-picture'), 'the picture');
-    const title = await box(row.locator('.dk-row-title'), 'the title');
-    const group = await box(row.locator('.dk-row-actions'), 'the group');
-    expect(title.x).toBeGreaterThanOrEqual(picture.x + picture.width);
-    expect(title.y).toBeLessThan(bottom(picture));
-    expect(group.y).toBeGreaterThanOrEqual(Math.min(bottom(picture), bottom(title)) - 0.5);
-    await heldInside(page, row);
-});
+test(
+    "keeps a row's picture beside its title with a group at twice the text size",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await openSeats(page, { picture: true });
+        await textSize(page, 2);
+        const row = seat(page);
+        const picture = await box(row.locator('.dk-row-picture'), 'the picture');
+        const title = await box(row.locator('.dk-row-title'), 'the title');
+        const group = await box(row.locator('.dk-row-actions'), 'the group');
+        expect(title.x).toBeGreaterThanOrEqual(picture.x + picture.width);
+        expect(title.y).toBeLessThan(bottom(picture));
+        expect(group.y).toBeGreaterThanOrEqual(Math.min(bottom(picture), bottom(title)) - 0.5);
+        await heldInside(page, row);
+    }
+);
 
 for (const scale of [1, 2])
     test(
         `reaches a row's group of buttons in order by the keyboard at ${String(scale)}x the text size, each named for its seat`,
-        scale === 1 ? WEBKIT : {},
+        scale === 1 ? {} : { tag: '@no-webkit' },
         async ({ page, browserName }) => {
             await openSeats(page);
             if (scale > 1) await textSize(page, scale);
@@ -429,83 +432,98 @@ for (const scale of [1, 2])
     );
 
 for (const theme of ['light', 'dark'] as const)
-    test(`has no audit findings for a list of seats in the ${theme} theme`, async ({ page }) => {
-        await openSeats(page, { theme });
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    });
+    test(
+        `has no audit findings for a list of seats in the ${theme} theme`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await openSeats(page, { theme });
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        }
+    );
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`has no audit findings in the ${theme} theme`, async ({ page }) => {
+    test(`has no audit findings in the ${theme} theme`, { tag: '@no-webkit' }, async ({ page }) => {
         await open(page, { theme });
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
 }
 
-test("starts a row's words on the column's line in what pads, and keeps it inside a bare page", async ({
-    page,
-}) => {
-    const list = `<p class="dk-eyebrow" id="eyebrow">Recent</p><ul class="dk-rows" role="list" aria-label="Games">${gameRows}</ul>`;
-    for (const [name, body] of [
-        ['an explainer', `<main class="dk-explainer"><h1>History</h1>${list}</main>`],
-        ['a panel', `<main><h1>History</h1><div class="dk-panel">${list}</div></main>`],
-        [
-            "an app's body",
-            `<div class="dk-app"><main class="dk-app-body"><h1>History</h1>${list}</main></div>`,
-        ],
-    ] as const) {
-        await writePage(page, { width: 320, title: 'History', body });
-        const eyebrow = await box(page.locator('#eyebrow'), 'the eyebrow');
-        const title = await box(page.locator('#g12'), "a row's title");
-        expect(title.x, name).toBeCloseTo(eyebrow.x, 0);
-        expect(await sideways(page), name).toBe(0);
-    }
-    // At a page's bare edge, and in a table's cell, the row stays inside, so nothing scrolls
-    // sideways and its whole ring shows.
-    for (const [name, body] of [
-        ['a bare page', `<main>${list}</main>`],
-        [
-            "a table's cell",
-            `<div class="dk-table-scroll" role="region" aria-label="Games" tabindex="0"><table class="dk-table"><tbody><tr><td><ul class="dk-rows" role="list" aria-label="Games">${gameRows}</ul></td></tr></tbody></table></div>`,
-        ],
-    ] as const) {
-        await writePage(page, { width: 320, title: 'History', body });
-        expect(await sideways(page), name).toBe(0);
-        const row = await box(page.getByRole('link').first(), 'the row');
-        const item = await box(page.locator('.dk-rows > li').first(), 'the item');
-        expect([row.x, row.width], name).toEqual([item.x, item.width]);
-        if (name === "a table's cell")
-            expect(
-                await page
-                    .locator('.dk-table-scroll')
-                    .evaluate((frame) => frame.scrollWidth - frame.clientWidth),
-                name
-            ).toBe(0);
-    }
-});
-
-test('draws a row of one line at the target tall, no taller', async ({ page }) => {
-    await open(page);
-    expect((await box(page.locator('#one-line'), 'a row of one line')).height).toBeCloseTo(44, 0);
-});
-
-test("keeps a row's end inside the row on a 320px phone at twice the text size", async ({
-    page,
-}) => {
-    await open(page, { width: 320 });
-    await textSize(page, 2);
-    // A title of one word too long for the row, which has to break inside it.
-    await page.locator('#g11').evaluate((title) => {
-        title.textContent = 'Skyjochampionshipfinal';
-    });
-    for (const row of await page.locator('.dk-row').all()) {
-        const drawn = await box(row, 'a row');
-        for (const end of await row.locator('.dk-row-figure, .dk-row-sign, .dk-button').all()) {
-            const at = await box(end, "the row's end");
-            expect(at.x + at.width).toBeLessThanOrEqual(drawn.x + drawn.width + 0.5);
+test(
+    "starts a row's words on the column's line in what pads, and keeps it inside a bare page",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        const list = `<p class="dk-eyebrow" id="eyebrow">Recent</p><ul class="dk-rows" role="list" aria-label="Games">${gameRows}</ul>`;
+        for (const [name, body] of [
+            ['an explainer', `<main class="dk-explainer"><h1>History</h1>${list}</main>`],
+            ['a panel', `<main><h1>History</h1><div class="dk-panel">${list}</div></main>`],
+            [
+                "an app's body",
+                `<div class="dk-app"><main class="dk-app-body"><h1>History</h1>${list}</main></div>`,
+            ],
+        ] as const) {
+            await writePage(page, { width: 320, title: 'History', body });
+            const eyebrow = await box(page.locator('#eyebrow'), 'the eyebrow');
+            const title = await box(page.locator('#g12'), "a row's title");
+            expect(title.x, name).toBeCloseTo(eyebrow.x, 0);
+            expect(await sideways(page), name).toBe(0);
+        }
+        // At a page's bare edge, and in a table's cell, the row stays inside, so nothing scrolls
+        // sideways and its whole ring shows.
+        for (const [name, body] of [
+            ['a bare page', `<main>${list}</main>`],
+            [
+                "a table's cell",
+                `<div class="dk-table-scroll" role="region" aria-label="Games" tabindex="0"><table class="dk-table"><tbody><tr><td><ul class="dk-rows" role="list" aria-label="Games">${gameRows}</ul></td></tr></tbody></table></div>`,
+            ],
+        ] as const) {
+            await writePage(page, { width: 320, title: 'History', body });
+            expect(await sideways(page), name).toBe(0);
+            const row = await box(page.getByRole('link').first(), 'the row');
+            const item = await box(page.locator('.dk-rows > li').first(), 'the item');
+            expect([row.x, row.width], name).toEqual([item.x, item.width]);
+            if (name === "a table's cell")
+                expect(
+                    await page
+                        .locator('.dk-table-scroll')
+                        .evaluate((frame) => frame.scrollWidth - frame.clientWidth),
+                    name
+                ).toBe(0);
         }
     }
-    expect(await sideways(page)).toBe(0);
-});
+);
+
+test(
+    'draws a row of one line at the target tall, no taller',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        expect((await box(page.locator('#one-line'), 'a row of one line')).height).toBeCloseTo(
+            44,
+            0
+        );
+    }
+);
+
+test(
+    "keeps a row's end inside the row on a 320px phone at twice the text size",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page, { width: 320 });
+        await textSize(page, 2);
+        // A title of one word too long for the row, which has to break inside it.
+        await page.locator('#g11').evaluate((title) => {
+            title.textContent = 'Skyjochampionshipfinal';
+        });
+        for (const row of await page.locator('.dk-row').all()) {
+            const drawn = await box(row, 'a row');
+            for (const end of await row.locator('.dk-row-figure, .dk-row-sign, .dk-button').all()) {
+                const at = await box(end, "the row's end");
+                expect(at.x + at.width).toBeLessThanOrEqual(drawn.x + drawn.width + 0.5);
+            }
+        }
+        expect(await sideways(page)).toBe(0);
+    }
+);
 
 /** A list of tiles in an app's body, each game on a ground its page sets, or none. */
 const tiles = (grounds = true): string =>
@@ -526,147 +544,146 @@ const GROUNDS_CSS =
 
 const tileList = (page: Page): Locator => page.getByRole('list', { name: 'Start a new game' });
 
-test('draws each tile on the ground its page sets, with an edge and a gap in place of the rule', async ({
-    page,
-}) => {
-    await writePage(page, { width: 390, css: GROUNDS_CSS, title: 'Play', body: tiles() });
-    const links = await tileList(page).getByRole('link').all();
-    const grounds = await Promise.all(
-        links.map(async (link) => (await style(link, 'background-color'))['background-color'])
-    );
-    expect(grounds).toEqual(['rgb(255, 236, 214)', 'rgb(220, 240, 255)', 'rgb(232, 245, 222)']);
-    const [first, second] = await Promise.all(links.slice(0, 2).map((link) => box(link)));
-    if (!first || !second) throw new Error('expected two tiles');
-    expect(Math.round(second.y - (first.y + first.height))).toBe(12);
-    for (const item of await items(tileList(page)).all())
-        expect((await style(item, 'border-top-width'))['border-top-width']).toBe('0px');
-    const edge = await style(
-        tileList(page).getByRole('link').first(),
-        'border-top-style',
-        'border-top-width'
-    );
-    expect(edge).toEqual({ 'border-top-style': 'solid', 'border-top-width': '1px' });
-    // Each keeps the row's sign that it leads somewhere, seen and hidden from a screen reader.
-    for (const sign of await tileList(page).locator('.dk-row-sign').all()) {
-        await expect(sign).toBeVisible();
-        await expect(sign).toHaveAttribute('aria-hidden', 'true');
-    }
-    // A tile's title is at the lead size, as a place to go that stands alone.
-    expect(
-        (await style(tileList(page).locator('.dk-row-title').first(), 'font-size'))['font-size']
-    ).toBe('17.6px');
-    // A tile stays inside the column, where a row in an app's body reaches past it.
-    const body = await box(page.locator('.dk-app-body'));
-    expect(Math.round(first.x)).toBe(Math.round(body.x + 16));
-});
-
-test('draws a tile on the surface with no ground set and no shadow, unless the page sets its own', async ({
-    page,
-}) => {
-    for (const theme of ['light', 'dark'] as const) {
-        await writePage(page, { width: 390, theme, title: 'Play', body: tiles(false) });
-        const link = tileList(page).getByRole('link').first();
-        expect((await style(link, 'box-shadow'))['box-shadow'], theme).toBe('none');
-        expect((await style(link, 'background-color'))['background-color'], theme).toBe(
-            await colorOf(page, 'var(--dk-surface)')
+test(
+    'draws each tile on the ground its page sets, with an edge and a gap in place of the rule',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, { width: 390, css: GROUNDS_CSS, title: 'Play', body: tiles() });
+        const links = await tileList(page).getByRole('link').all();
+        const grounds = await Promise.all(
+            links.map(async (link) => (await style(link, 'background-color'))['background-color'])
         );
+        expect(grounds).toEqual(['rgb(255, 236, 214)', 'rgb(220, 240, 255)', 'rgb(232, 245, 222)']);
+        const [first, second] = await Promise.all(links.slice(0, 2).map((link) => box(link)));
+        if (!first || !second) throw new Error('expected two tiles');
+        expect(Math.round(second.y - (first.y + first.height))).toBe(12);
+        for (const item of await items(tileList(page)).all())
+            expect((await style(item, 'border-top-width'))['border-top-width']).toBe('0px');
+        const edge = await style(
+            tileList(page).getByRole('link').first(),
+            'border-top-style',
+            'border-top-width'
+        );
+        expect(edge).toEqual({ 'border-top-style': 'solid', 'border-top-width': '1px' });
+        // Each keeps the row's sign that it leads somewhere, seen and hidden from a screen reader.
+        for (const sign of await tileList(page).locator('.dk-row-sign').all()) {
+            await expect(sign).toBeVisible();
+            await expect(sign).toHaveAttribute('aria-hidden', 'true');
+        }
+        // A tile's title is at the lead size, as a place to go that stands alone.
+        expect(
+            (await style(tileList(page).locator('.dk-row-title').first(), 'font-size'))['font-size']
+        ).toBe('17.6px');
+        // A tile stays inside the column, where a row in an app's body reaches past it.
+        const body = await box(page.locator('.dk-app-body'));
+        expect(Math.round(first.x)).toBe(Math.round(body.x + 16));
     }
-    await writePage(page, {
-        width: 390,
-        css: ':root { --dk-tile-shadow: 0 2px 0 rgb(0 0 0 / 0.5); }',
-        title: 'Play',
-        body: tiles(false),
-    });
-    const link = tileList(page).getByRole('link').first();
-    const shadow = (await style(link, 'box-shadow'))['box-shadow'];
-    expect(shadow).not.toBe('none');
-    expect(shadow).toBe(await shadowOf(page, 'var(--dk-tile-shadow)'));
-});
+);
 
-test("draws no tile's shadow in forced colors, a page's own included", async ({
+test(
+    'draws a tile on the surface with no ground set and no shadow, unless the page sets its own',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            await writePage(page, { width: 390, theme, title: 'Play', body: tiles(false) });
+            const link = tileList(page).getByRole('link').first();
+            expect((await style(link, 'box-shadow'))['box-shadow'], theme).toBe('none');
+            expect((await style(link, 'background-color'))['background-color'], theme).toBe(
+                await colorOf(page, 'var(--dk-surface)')
+            );
+        }
+        await writePage(page, {
+            width: 390,
+            css: ':root { --dk-tile-shadow: 0 2px 0 rgb(0 0 0 / 0.5); }',
+            title: 'Play',
+            body: tiles(false),
+        });
+        const link = tileList(page).getByRole('link').first();
+        const shadow = (await style(link, 'box-shadow'))['box-shadow'];
+        expect(shadow).not.toBe('none');
+        expect(shadow).toBe(await shadowOf(page, 'var(--dk-tile-shadow)'));
+    }
+);
+
+test(
+    "draws no tile's shadow in forced colors, a page's own included",
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
+        await forceColors(page);
+        await writePage(page, {
+            width: 390,
+            css: ':root { --dk-tile-shadow: 0 2px 0 rgb(0 0 0 / 0.5); }',
+            title: 'Play',
+            body: tiles(false),
+        });
+        const link = tileList(page).getByRole('link').first();
+        expect((await style(link, 'box-shadow'))['box-shadow']).toBe('none');
+    }
+);
+
+test("underlines a tile's title under a pointer, and rings it outside, as a separate control", async ({
     page,
     browserName,
 }) => {
-    test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
-    await forceColors(page);
-    await writePage(page, {
-        width: 390,
-        css: ':root { --dk-tile-shadow: 0 2px 0 rgb(0 0 0 / 0.5); }',
-        title: 'Play',
-        body: tiles(false),
-    });
+    await writePage(page, { width: 390, css: GROUNDS_CSS, title: 'Play', body: tiles() });
     const link = tileList(page).getByRole('link').first();
-    expect((await style(link, 'box-shadow'))['box-shadow']).toBe('none');
+    const title = link.locator('.dk-row-title');
+    await link.hover();
+    expect((await style(title, 'text-decoration-line'))['text-decoration-line']).toBe('underline');
+    await page.mouse.move(0, 0);
+    await ringByKeyboard(link, browserName);
+    const ring = await style(link, 'outline-style', 'outline-offset', 'outline-width');
+    expect(ring['outline-style']).toBe('solid');
+    expect(ring['outline-offset']).toBe('2px');
 });
 
-test(
-    "underlines a tile's title under a pointer, and rings it outside, as a separate control",
-    WEBKIT,
-    async ({ page, browserName }) => {
+test("underlines a tile's title under a pressing thumb, on a phone where nothing hovers", async ({
+    browser,
+}) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true });
+    try {
+        const page = await context.newPage();
         await writePage(page, { width: 390, css: GROUNDS_CSS, title: 'Play', body: tiles() });
+        expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
         const link = tileList(page).getByRole('link').first();
         const title = link.locator('.dk-row-title');
-        await link.hover();
+        expect((await style(title, 'text-decoration-line'))['text-decoration-line']).toBe('none');
+        const drawn = await box(link);
+        await page.mouse.move(drawn.x + 20, drawn.y + 20);
+        await page.mouse.down();
         expect((await style(title, 'text-decoration-line'))['text-decoration-line']).toBe(
             'underline'
         );
-        await page.mouse.move(0, 0);
-        await ringByKeyboard(link, browserName);
-        const ring = await style(link, 'outline-style', 'outline-offset', 'outline-width');
-        expect(ring['outline-style']).toBe('solid');
-        expect(ring['outline-offset']).toBe('2px');
+        await page.mouse.up();
+    } finally {
+        await context.close();
     }
-);
-
-test(
-    "underlines a tile's title under a pressing thumb, on a phone where nothing hovers",
-    WEBKIT,
-    async ({ browser }) => {
-        const context = await browser.newContext({ hasTouch: true, isMobile: true });
-        try {
-            const page = await context.newPage();
-            await writePage(page, { width: 390, css: GROUNDS_CSS, title: 'Play', body: tiles() });
-            expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
-            const link = tileList(page).getByRole('link').first();
-            const title = link.locator('.dk-row-title');
-            expect((await style(title, 'text-decoration-line'))['text-decoration-line']).toBe(
-                'none'
-            );
-            const drawn = await box(link);
-            await page.mouse.move(drawn.x + 20, drawn.y + 20);
-            await page.mouse.down();
-            expect((await style(title, 'text-decoration-line'))['text-decoration-line']).toBe(
-                'underline'
-            );
-            await page.mouse.up();
-        } finally {
-            await context.close();
-        }
-    }
-);
-
-test("keeps a tile's edge in forced colors, in the system's link color", async ({
-    page,
-    browserName,
-}) => {
-    test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
-    await forceColors(page);
-    await writePage(page, { width: 390, css: GROUNDS_CSS, title: 'Play', body: tiles() });
-    // A link takes the system's link color in forced colors, and its edge with it.
-    const drawn = await style(
-        tileList(page).getByRole('link').first(),
-        'border-top-style',
-        'border-top-color',
-        'color',
-        'box-shadow'
-    );
-    expect(drawn['border-top-style']).toBe('solid');
-    expect(drawn['border-top-color']).toBe(drawn['color']);
-    expect(drawn['color']).toBe(await colorOf(page, 'LinkText'));
-    expect(drawn['box-shadow']).toBe('none');
 });
 
-test('draws an empty list of tiles not at all', async ({ page }) => {
+test(
+    "keeps a tile's edge in forced colors, in the system's link color",
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
+        await forceColors(page);
+        await writePage(page, { width: 390, css: GROUNDS_CSS, title: 'Play', body: tiles() });
+        // A link takes the system's link color in forced colors, and its edge with it.
+        const drawn = await style(
+            tileList(page).getByRole('link').first(),
+            'border-top-style',
+            'border-top-color',
+            'color',
+            'box-shadow'
+        );
+        expect(drawn['border-top-style']).toBe('solid');
+        expect(drawn['border-top-color']).toBe(drawn['color']);
+        expect(drawn['color']).toBe(await colorOf(page, 'LinkText'));
+        expect(drawn['box-shadow']).toBe('none');
+    }
+);
+
+test('draws an empty list of tiles not at all', { tag: '@no-webkit' }, async ({ page }) => {
     await writePage(page, {
         width: 390,
         title: 'Play',
@@ -675,76 +692,84 @@ test('draws an empty list of tiles not at all', async ({ page }) => {
     expect((await style(page.locator('.dk-rows-tiles'), 'display'))['display']).toBe('none');
 });
 
-test('keeps a tile at the larger target, its detail wrapping inside it at twice the text size', async ({
-    page,
-}) => {
-    await textSize(page, 2);
-    await writePage(page, { width: 320, css: GROUNDS_CSS, title: 'Play', body: tiles() });
-    for (const link of await tileList(page).getByRole('link').all()) {
-        const drawn = await box(link);
-        expect((await style(link, 'min-height'))['min-height']).toBe('112px');
-        expect(drawn.height).toBeGreaterThanOrEqual(112);
-        const detail = await box(link.locator('.dk-row-detail'));
-        expect(detail.x + detail.width).toBeLessThanOrEqual(drawn.x + drawn.width);
-    }
-    expect(await sideways(page)).toBe(0);
-});
-
-test("wraps a tile's long detail pretty, so its last line holds more than one word", async ({
-    page,
-}) => {
-    await writePage(page, { width: 320, css: GROUNDS_CSS, title: 'Play', body: tiles() });
-    // Where a browser cannot wrap pretty yet, the rule is dropped and the detail wraps as before.
-    const pretty = await page.evaluate(() => CSS.supports('text-wrap-style', 'pretty'));
-    test.skip(!pretty, 'This browser does not wrap pretty yet.');
-    const detail = tileList(page).locator('.dk-row-detail').first();
-    const found = await detail.evaluate((element) => {
-        element.textContent =
-            'From two to eight players, each with a hand of cards, scored round by round to the end';
-        /** How many words the detail's last line holds. */
-        const lastLine = () => {
-            const tops: number[] = [];
-            const text = element.firstChild;
-            if (!text) return 0;
-            const words = (text.textContent ?? '').split(' ');
-            let at = 0;
-            for (const word of words) {
-                const range = document.createRange();
-                range.setStart(text, at);
-                range.setEnd(text, at + word.length);
-                tops.push(Math.round(range.getBoundingClientRect().top));
-                at += word.length + 1;
-            }
-            const last = Math.max(...tops);
-            return tops.filter((top) => top === last).length;
-        };
-        // A width at which wrapping word by word leaves one word alone on the last line.
-        element.style.display = 'block';
-        for (let width = 280; width >= 120; width -= 1) {
-            element.style.width = `${String(width)}px`;
-            element.style.textWrapStyle = 'auto';
-            if (lastLine() !== 1) continue;
-            element.style.removeProperty('text-wrap-style');
-            return { width, words: lastLine() };
+test(
+    'keeps a tile at the larger target, its detail wrapping inside it at twice the text size',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await textSize(page, 2);
+        await writePage(page, { width: 320, css: GROUNDS_CSS, title: 'Play', body: tiles() });
+        for (const link of await tileList(page).getByRole('link').all()) {
+            const drawn = await box(link);
+            expect((await style(link, 'min-height'))['min-height']).toBe('112px');
+            expect(drawn.height).toBeGreaterThanOrEqual(112);
+            const detail = await box(link.locator('.dk-row-detail'));
+            expect(detail.x + detail.width).toBeLessThanOrEqual(drawn.x + drawn.width);
         }
-        return null;
-    });
-    expect(found, 'a width that strands one word').not.toBeNull();
-    expect(found?.words, `at ${String(found?.width)}px`).toBeGreaterThan(1);
-});
+        expect(await sideways(page)).toBe(0);
+    }
+);
+
+test(
+    "wraps a tile's long detail pretty, so its last line holds more than one word",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, { width: 320, css: GROUNDS_CSS, title: 'Play', body: tiles() });
+        // Where a browser cannot wrap pretty yet, the rule is dropped and the detail wraps as before.
+        const pretty = await page.evaluate(() => CSS.supports('text-wrap-style', 'pretty'));
+        test.skip(!pretty, 'This browser does not wrap pretty yet.');
+        const detail = tileList(page).locator('.dk-row-detail').first();
+        const found = await detail.evaluate((element) => {
+            element.textContent =
+                'From two to eight players, each with a hand of cards, scored round by round to the end';
+            /** How many words the detail's last line holds. */
+            const lastLine = () => {
+                const tops: number[] = [];
+                const text = element.firstChild;
+                if (!text) return 0;
+                const words = (text.textContent ?? '').split(' ');
+                let at = 0;
+                for (const word of words) {
+                    const range = document.createRange();
+                    range.setStart(text, at);
+                    range.setEnd(text, at + word.length);
+                    tops.push(Math.round(range.getBoundingClientRect().top));
+                    at += word.length + 1;
+                }
+                const last = Math.max(...tops);
+                return tops.filter((top) => top === last).length;
+            };
+            // A width at which wrapping word by word leaves one word alone on the last line.
+            element.style.display = 'block';
+            for (let width = 280; width >= 120; width -= 1) {
+                element.style.width = `${String(width)}px`;
+                element.style.textWrapStyle = 'auto';
+                if (lastLine() !== 1) continue;
+                element.style.removeProperty('text-wrap-style');
+                return { width, words: lastLine() };
+            }
+            return null;
+        });
+        expect(found, 'a width that strands one word').not.toBeNull();
+        expect(found?.words, `at ${String(found?.width)}px`).toBeGreaterThan(1);
+    }
+);
 
 for (const theme of ['light', 'dark'] as const)
-    test(`has no audit findings for a list of tiles in the ${theme} theme`, async ({ page }) => {
-        await writePage(page, {
-            width: 390,
-            theme,
-            css: GROUNDS_CSS,
-            title: 'Play',
-            body: tiles(),
-        });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
-    });
+    test(
+        `has no audit findings for a list of tiles in the ${theme} theme`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await writePage(page, {
+                width: 390,
+                theme,
+                css: GROUNDS_CSS,
+                title: 'Play',
+                body: tiles(),
+            });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
 
 /**
  * Reaches each link in a list of tiles by the keyboard, so its ring shows, and measures its title
@@ -783,105 +808,110 @@ const holdsItsRatios = async (list: Locator, at: string, browserName: string) =>
 // grounds a page sets and on the surface a tile takes with none.
 for (const theme of ['light', 'dark'] as const)
     for (const grounds of [true, false])
-        test(
-            `holds a tile's words at 4.5 to 1 and its sign and ring at 3 to 1, on ${grounds ? "the page's grounds" : 'the surface'} in the ${theme} theme`,
-            WEBKIT,
-            async ({ page, browserName }) => {
-                await writePage(page, {
-                    width: 390,
-                    theme,
-                    css: GROUNDS_CSS,
-                    title: 'Play',
-                    body: tiles(grounds),
-                });
-                await expect(tileList(page).getByRole('link')).toHaveCount(3);
-                await holdsItsRatios(tileList(page), theme, browserName);
-            }
-        );
+        test(`holds a tile's words at 4.5 to 1 and its sign and ring at 3 to 1, on ${grounds ? "the page's grounds" : 'the surface'} in the ${theme} theme`, async ({
+            page,
+            browserName,
+        }) => {
+            await writePage(page, {
+                width: 390,
+                theme,
+                css: GROUNDS_CSS,
+                title: 'Play',
+                body: tiles(grounds),
+            });
+            await expect(tileList(page).getByRole('link')).toHaveCount(3);
+            await holdsItsRatios(tileList(page), theme, browserName);
+        });
 
 for (const [where, width] of [
     ['a wide page', 1280],
     ['a phone', 390],
     ["an app's frame", 1280],
 ] as const)
-    test(`starts a tile's words on the line a raised panel's start on above it, on ${where}`, async ({
-        page,
-    }) => {
-        const body =
-            '<div class="dk-panel dk-panel-raised"><p class="dk-panel-title">Flip 7, round 4</p></div>' +
-            tiles(false)
-                .replace(/^<div class="dk-app">.*?<ul/, '<ul')
-                .replace(/<\/main><\/div>$/, '');
-        await writePage(page, {
-            width,
-            title: 'Play',
-            body:
-                where === "an app's frame"
-                    ? `<div class="dk-app"><main class="dk-app-body" id="main-content">${body}</main></div>`
-                    : `<main id="main-content">${body}</main>`,
-        });
-        const panel = await box(page.locator('.dk-panel-title'), "the panel's title");
-        const tile = await box(tileList(page).locator('.dk-row-title').first(), "a tile's title");
-        expect(Math.round(tile.x), where).toBe(Math.round(panel.x));
-    });
-
-test("sets a tile's title in an explainer at the body size, as a panel's title there", async ({
-    page,
-}) => {
-    await writePage(page, {
-        title: 'How it works',
-        body: `<main class="dk-explainer" id="main-content"><h1>How it works</h1>${tiles(false)
-            .replace(/^<div class="dk-app">.*?<ul/, '<ul')
-            .replace(/<\/main><\/div>$/, '')}</main>`,
-    });
-    expect(
-        (await style(tileList(page).locator('.dk-row-title').first(), 'font-size'))['font-size']
-    ).toBe('16px');
-});
+    test(
+        `starts a tile's words on the line a raised panel's start on above it, on ${where}`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            const body =
+                '<div class="dk-panel dk-panel-raised"><p class="dk-panel-title">Flip 7, round 4</p></div>' +
+                tiles(false)
+                    .replace(/^<div class="dk-app">.*?<ul/, '<ul')
+                    .replace(/<\/main><\/div>$/, '');
+            await writePage(page, {
+                width,
+                title: 'Play',
+                body:
+                    where === "an app's frame"
+                        ? `<div class="dk-app"><main class="dk-app-body" id="main-content">${body}</main></div>`
+                        : `<main id="main-content">${body}</main>`,
+            });
+            const panel = await box(page.locator('.dk-panel-title'), "the panel's title");
+            const tile = await box(
+                tileList(page).locator('.dk-row-title').first(),
+                "a tile's title"
+            );
+            expect(Math.round(tile.x), where).toBe(Math.round(panel.x));
+        }
+    );
 
 test(
-    "keeps a tile's whole ring in view as the keyboard scrolls an app's body to it",
-    WEBKIT,
-    async ({ page, browserName }) => {
-        const many = Array.from(
-            { length: 12 },
-            (_, at) =>
-                `<li><a class="dk-row" href="#game-${String(at)}"><span class="dk-row-text"><span class="dk-row-title">Game ${String(at + 1)}</span></span></a></li>`
-        ).join('');
+    "sets a tile's title in an explainer at the body size, as a panel's title there",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
         await writePage(page, {
-            width: 320,
-            height: 568,
-            title: 'Play',
-            body: `<div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Play</h1></header><main class="dk-app-body" id="main-content" tabindex="0"><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Start a new game">${many}</ul></main></div>`,
+            title: 'How it works',
+            body: `<main class="dk-explainer" id="main-content"><h1>How it works</h1>${tiles(false)
+                .replace(/^<div class="dk-app">.*?<ul/, '<ul')
+                .replace(/<\/main><\/div>$/, '')}</main>`,
         });
-        const body = page.locator('.dk-app-body');
-        await body.focus();
-        const ring = 4;
-        const links = await body.getByRole('link').all();
-        // Forward from the body to the last tile, then back from it to the first.
-        for (const [key, presses] of [
-            [tabKey(browserName), links.length],
-            [`Shift+${tabKey(browserName)}`, links.length - 1],
-        ] as const) {
-            // Each tile as the keyboard reaches it, since one scrolled just into view sits at the edge.
-            for (let at = 0; at < presses; at += 1) {
-                await page.keyboard.press(key);
-                const focused = page.locator(':focus');
-                await expect(focused).toHaveClass(/dk-row/);
-                const [tile, port] = await Promise.all([
-                    box(focused, 'the focused tile'),
-                    body.evaluate((element) => {
-                        const top = element.getBoundingClientRect().top + element.clientTop;
-                        return { top, bottom: top + element.clientHeight };
-                    }),
-                ]);
-                const where = `${key}, press ${String(at + 1)}`;
-                expect(tile.y - ring, where).toBeGreaterThanOrEqual(port.top - 0.5);
-                expect(tile.y + tile.height + ring, where).toBeLessThanOrEqual(port.bottom + 0.5);
-            }
-        }
+        expect(
+            (await style(tileList(page).locator('.dk-row-title').first(), 'font-size'))['font-size']
+        ).toBe('16px');
     }
 );
+
+test("keeps a tile's whole ring in view as the keyboard scrolls an app's body to it", async ({
+    page,
+    browserName,
+}) => {
+    const many = Array.from(
+        { length: 12 },
+        (_, at) =>
+            `<li><a class="dk-row" href="#game-${String(at)}"><span class="dk-row-text"><span class="dk-row-title">Game ${String(at + 1)}</span></span></a></li>`
+    ).join('');
+    await writePage(page, {
+        width: 320,
+        height: 568,
+        title: 'Play',
+        body: `<div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Play</h1></header><main class="dk-app-body" id="main-content" tabindex="0"><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Start a new game">${many}</ul></main></div>`,
+    });
+    const body = page.locator('.dk-app-body');
+    await body.focus();
+    const ring = 4;
+    const links = await body.getByRole('link').all();
+    // Forward from the body to the last tile, then back from it to the first.
+    for (const [key, presses] of [
+        [tabKey(browserName), links.length],
+        [`Shift+${tabKey(browserName)}`, links.length - 1],
+    ] as const) {
+        // Each tile as the keyboard reaches it, since one scrolled just into view sits at the edge.
+        for (let at = 0; at < presses; at += 1) {
+            await page.keyboard.press(key);
+            const focused = page.locator(':focus');
+            await expect(focused).toHaveClass(/dk-row/);
+            const [tile, port] = await Promise.all([
+                box(focused, 'the focused tile'),
+                body.evaluate((element) => {
+                    const top = element.getBoundingClientRect().top + element.clientTop;
+                    return { top, bottom: top + element.clientHeight };
+                }),
+            ]);
+            const where = `${key}, press ${String(at + 1)}`;
+            expect(tile.y - ring, where).toBeGreaterThanOrEqual(port.top - 0.5);
+            expect(tile.y + tile.height + ring, where).toBeLessThanOrEqual(port.bottom + 0.5);
+        }
+    }
+});
 
 /** A picture drawn at once, of the shape a page's preview has. */
 const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#8a8a8a"/></svg>')}`;
@@ -897,37 +927,34 @@ const NAMES = ['Ana', 'Benedict, who keeps the score for the whole table', 'Cal'
 const pictureList = (label: string, classes: string, size = ''): string =>
     `<ul class="dk-rows ${classes}" role="list" aria-label="${label}">${NAMES.map((name, at) => pictureRow(name, at, size)).join('')}</ul>`;
 
-test(
-    'starts every title on one line beside a picture, in a row and a tile, with the ring clear of it',
-    WEBKIT,
-    async ({ page, browserName }) => {
-        await writePage(page, {
-            width: 390,
-            title: 'Players',
-            body: `<main><h1>Players</h1>${pictureList('Players', '')}${pictureList('Tiles', 'dk-rows-tiles')}${pictureList('Columns', 'dk-rows-tiles dk-rows-columns', ' width="160" height="90"')}</main>`,
-        });
-        for (const label of ['Players', 'Tiles', 'Columns']) {
-            const links = await page.getByRole('list', { name: label }).getByRole('link').all();
-            const starts = new Set<number>();
-            for (const link of links) {
-                const title = await box(link.locator('.dk-row-title'));
-                starts.add(Math.round(title.x));
-                await ringByKeyboard(link, browserName);
-                const ring = parseFloat(
-                    (await style(link, 'outline-width'))['outline-width'] ?? '0'
-                );
-                const row = await box(link);
-                const picture = await box(link.locator('.dk-row-picture'));
-                expect(ring, label).toBeGreaterThan(0);
-                expect(picture.x - row.x, label).toBeGreaterThan(ring);
-                expect(picture.y - row.y, label).toBeGreaterThan(ring);
-            }
-            expect([...starts], label).toHaveLength(1);
-            // The picture says nothing, so each link's name starts with its title.
-            await expect(links[0] ?? page.locator('#none'), label).toHaveAccessibleName(/^Ana\b/);
+test('starts every title on one line beside a picture, in a row and a tile, with the ring clear of it', async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Players',
+        body: `<main><h1>Players</h1>${pictureList('Players', '')}${pictureList('Tiles', 'dk-rows-tiles')}${pictureList('Columns', 'dk-rows-tiles dk-rows-columns', ' width="160" height="90"')}</main>`,
+    });
+    for (const label of ['Players', 'Tiles', 'Columns']) {
+        const links = await page.getByRole('list', { name: label }).getByRole('link').all();
+        const starts = new Set<number>();
+        for (const link of links) {
+            const title = await box(link.locator('.dk-row-title'));
+            starts.add(Math.round(title.x));
+            await ringByKeyboard(link, browserName);
+            const ring = parseFloat((await style(link, 'outline-width'))['outline-width'] ?? '0');
+            const row = await box(link);
+            const picture = await box(link.locator('.dk-row-picture'));
+            expect(ring, label).toBeGreaterThan(0);
+            expect(picture.x - row.x, label).toBeGreaterThan(ring);
+            expect(picture.y - row.y, label).toBeGreaterThan(ring);
         }
+        expect([...starts], label).toHaveLength(1);
+        // The picture says nothing, so each link's name starts with its title.
+        await expect(links[0] ?? page.locator('#none'), label).toHaveAccessibleName(/^Ana\b/);
     }
-);
+});
 
 /** The tiles in columns, on a plain page, each with a picture across its top. */
 const columns = (): string =>
@@ -949,178 +976,179 @@ const places = (page: Page) =>
             })
         );
 
+test('flows tiles into columns on a wide page, one column on a phone, in reading order for the keyboard', async ({
+    page,
+    browserName,
+}) => {
+    for (const width of [1280, 320]) {
+        await writePage(page, { width, title: 'Pages', body: columns() });
+        const drawn = await places(page);
+        const across = new Set(drawn.map(({ x }) => x)).size;
+        if (width === 1280) {
+            expect(across, '1280px').toBeGreaterThan(1);
+            expect(drawn[1]?.y, '1280px').toBe(drawn[0]?.y);
+            // The tiles on one line end together, a long title's beside a short one's.
+            expect(drawn[1]?.height, '1280px').toBe(drawn[0]?.height);
+        } else expect(across, '320px').toBe(1);
+        // Written order is reading order, row by row, and the keyboard's.
+        const read = [...drawn.keys()].sort(
+            (a, b) =>
+                (drawn[a]?.y ?? 0) - (drawn[b]?.y ?? 0) || (drawn[a]?.x ?? 0) - (drawn[b]?.x ?? 0)
+        );
+        expect(read, `${String(width)}px`).toEqual([...drawn.keys()]);
+        await page.getByRole('heading', { name: 'Pages' }).click();
+        const visited: string[] = [];
+        for (const _ of NAMES) {
+            await page.keyboard.press(tabKey(browserName));
+            visited.push(
+                await page.evaluate(() => document.activeElement?.getAttribute('href') ?? '')
+            );
+        }
+        expect(visited, `${String(width)}px`).toEqual(NAMES.map((_, at) => `#place-${String(at)}`));
+        // The picture spans the tile's top at its own shape, with the title at the body size under it.
+        const tile = page.getByRole('link').first();
+        const picture = await box(tile.locator('.dk-row-picture'));
+        const title = await box(tile.locator('.dk-row-title'));
+        expect(Math.round(picture.height), `${String(width)}px`).toBe(
+            Math.round((picture.width * 90) / 160)
+        );
+        expect(title.y, `${String(width)}px`).toBeGreaterThanOrEqual(picture.y + picture.height);
+        expect((await style(tile.locator('.dk-row-title'), 'font-size'))['font-size']).toBe('16px');
+    }
+});
+
 test(
-    'flows tiles into columns on a wide page, one column on a phone, in reading order for the keyboard',
-    WEBKIT,
-    async ({ page, browserName }) => {
-        for (const width of [1280, 320]) {
-            await writePage(page, { width, title: 'Pages', body: columns() });
-            const drawn = await places(page);
-            const across = new Set(drawn.map(({ x }) => x)).size;
-            if (width === 1280) {
-                expect(across, '1280px').toBeGreaterThan(1);
-                expect(drawn[1]?.y, '1280px').toBe(drawn[0]?.y);
-                // The tiles on one line end together, a long title's beside a short one's.
-                expect(drawn[1]?.height, '1280px').toBe(drawn[0]?.height);
-            } else expect(across, '320px').toBe(1);
-            // Written order is reading order, row by row, and the keyboard's.
-            const read = [...drawn.keys()].sort(
-                (a, b) =>
-                    (drawn[a]?.y ?? 0) - (drawn[b]?.y ?? 0) ||
-                    (drawn[a]?.x ?? 0) - (drawn[b]?.x ?? 0)
-            );
-            expect(read, `${String(width)}px`).toEqual([...drawn.keys()]);
-            await page.getByRole('heading', { name: 'Pages' }).click();
-            const visited: string[] = [];
-            for (const _ of NAMES) {
-                await page.keyboard.press(tabKey(browserName));
-                visited.push(
-                    await page.evaluate(() => document.activeElement?.getAttribute('href') ?? '')
+    'starts each title, and each picture, on one line across tiles in columns, a short tile beside a tall one',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        // The same tiles with pictures and without, the second's long title wrapping.
+        const plain = (label: string) =>
+            pictureList(label, 'dk-rows-tiles dk-rows-columns').replace(/<img [^>]*>/g, '');
+        await writePage(page, {
+            width: 1280,
+            title: 'Pages',
+            body: `<main><h1>Pages</h1>${pictureList('Pictured', 'dk-rows-tiles dk-rows-columns', ' width="160" height="90"')}${plain('Plain')}</main>`,
+        });
+        for (const [label, pictured] of [
+            ['Pictured', true],
+            ['Plain', false],
+        ] as const) {
+            const tiles = await page
+                .getByRole('list', { name: label })
+                .getByRole('link')
+                .evaluateAll((links) =>
+                    links.map((link) => {
+                        const top = (selector: string) => {
+                            const found = link.querySelector(selector);
+                            return found === null
+                                ? null
+                                : Math.round(found.getBoundingClientRect().top);
+                        };
+                        return {
+                            tile: Math.round(link.getBoundingClientRect().top),
+                            height: Math.round(link.getBoundingClientRect().height),
+                            picture: top('.dk-row-picture'),
+                            title: top('.dk-row-title'),
+                        };
+                    })
                 );
-            }
-            expect(visited, `${String(width)}px`).toEqual(
-                NAMES.map((_, at) => `#place-${String(at)}`)
-            );
-            // The picture spans the tile's top at its own shape, with the title at the body size under it.
-            const tile = page.getByRole('link').first();
-            const picture = await box(tile.locator('.dk-row-picture'));
-            const title = await box(tile.locator('.dk-row-title'));
-            expect(Math.round(picture.height), `${String(width)}px`).toBe(
-                Math.round((picture.width * 90) / 160)
-            );
-            expect(title.y, `${String(width)}px`).toBeGreaterThanOrEqual(
-                picture.y + picture.height
-            );
-            expect((await style(tile.locator('.dk-row-title'), 'font-size'))['font-size']).toBe(
-                '16px'
-            );
+            // The first tile stands beside the second on one line, stretched to its height, and keeps
+            // its title, and its picture, where the tall one has them.
+            const [short, tall] = tiles;
+            expect(short?.tile, label).toBe(tall?.tile);
+            expect(short?.height, label).toBe(tall?.height);
+            expect(short?.title, label).not.toBeNull();
+            expect(short?.title, label).toBe(tall?.title);
+            if (pictured) {
+                expect(short?.picture, label).not.toBeNull();
+                expect(short?.picture, label).toBe(tall?.picture);
+            } else expect(short?.picture, label).toBeNull();
         }
     }
 );
 
-test('starts each title, and each picture, on one line across tiles in columns, a short tile beside a tall one', async ({
-    page,
-}) => {
-    // The same tiles with pictures and without, the second's long title wrapping.
-    const plain = (label: string) =>
-        pictureList(label, 'dk-rows-tiles dk-rows-columns').replace(/<img [^>]*>/g, '');
-    await writePage(page, {
-        width: 1280,
-        title: 'Pages',
-        body: `<main><h1>Pages</h1>${pictureList('Pictured', 'dk-rows-tiles dk-rows-columns', ' width="160" height="90"')}${plain('Plain')}</main>`,
-    });
-    for (const [label, pictured] of [
-        ['Pictured', true],
-        ['Plain', false],
-    ] as const) {
-        const tiles = await page
-            .getByRole('list', { name: label })
-            .getByRole('link')
-            .evaluateAll((links) =>
-                links.map((link) => {
-                    const top = (selector: string) => {
-                        const found = link.querySelector(selector);
-                        return found === null
-                            ? null
-                            : Math.round(found.getBoundingClientRect().top);
-                    };
-                    return {
-                        tile: Math.round(link.getBoundingClientRect().top),
-                        height: Math.round(link.getBoundingClientRect().height),
-                        picture: top('.dk-row-picture'),
-                        title: top('.dk-row-title'),
-                    };
-                })
-            );
-        // The first tile stands beside the second on one line, stretched to its height, and keeps
-        // its title, and its picture, where the tall one has them.
-        const [short, tall] = tiles;
-        expect(short?.tile, label).toBe(tall?.tile);
-        expect(short?.height, label).toBe(tall?.height);
-        expect(short?.title, label).not.toBeNull();
-        expect(short?.title, label).toBe(tall?.title);
-        if (pictured) {
-            expect(short?.picture, label).not.toBeNull();
-            expect(short?.picture, label).toBe(tall?.picture);
-        } else expect(short?.picture, label).toBeNull();
+test(
+    'keeps tiles in one column on the narrowest phone at twice the text size and the wider spacing, a word cut off nowhere',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        // A row, a tile and a large picture a page sets, none scrolling sideways or cutting off a word.
+        await textSize(page, 2);
+        await writePage(page, {
+            width: 320,
+            title: 'Pages',
+            css: `${SPACED} #large { --dk-row-picture-size: 6rem; }`,
+            body:
+                columns() +
+                pictureList('Players', '') +
+                pictureList('Tiles', 'dk-rows-tiles') +
+                `<div id="large">${pictureList('Large', 'dk-rows-tiles')}</div>`,
+        });
+        expect(await sideways(page)).toBe(0);
+        expect(new Set((await places(page)).map(({ x }) => x)).size).toBe(1);
+        expect(await cutOff(page, '.dk-row-text')).toEqual([]);
     }
-});
+);
 
-test('keeps tiles in one column on the narrowest phone at twice the text size and the wider spacing, a word cut off nowhere', async ({
-    page,
-}) => {
-    // A row, a tile and a large picture a page sets, none scrolling sideways or cutting off a word.
-    await textSize(page, 2);
-    await writePage(page, {
-        width: 320,
-        title: 'Pages',
-        css: `${SPACED} #large { --dk-row-picture-size: 6rem; }`,
-        body:
-            columns() +
-            pictureList('Players', '') +
-            pictureList('Tiles', 'dk-rows-tiles') +
-            `<div id="large">${pictureList('Large', 'dk-rows-tiles')}</div>`,
-    });
-    expect(await sideways(page)).toBe(0);
-    expect(new Set((await places(page)).map(({ x }) => x)).size).toBe(1);
-    expect(await cutOff(page, '.dk-row-text')).toEqual([]);
-});
-
-test("keeps every word of a tile whole in a plain and a raised panel on the narrowest phone at twice the text size, a panel and a tile holding the card's inset", async ({
-    page,
-}) => {
-    await textSize(page, 2);
-    const tiles = `<ul class="dk-rows dk-rows-tiles" role="list"><li><a class="dk-row" href="#raised"><span class="dk-row-text"><span class="dk-row-title">Raised panel</span><span class="dk-visually-hidden">, </span><span class="dk-row-detail">Places to go, each on its own ground</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>`;
-    await writePage(page, {
-        width: 320,
-        title: 'Pieces',
-        body: `<main class="dk-page"><h1>Pieces</h1><div class="dk-panel">${tiles}</div><div class="dk-panel dk-panel-raised" id="lone"><p>Ana is next to score.</p></div><div class="dk-panel dk-panel-raised">${tiles}</div><div id="page-tiles">${tiles}</div></main>`,
-    });
-    expect(await brokenWords(page, '.dk-panel .dk-row-text')).toEqual([]);
-    expect(await cutOff(page, '.dk-panel .dk-row-text')).toEqual([]);
-    expect(await sideways(page)).toBe(0);
-    // A panel, a tile in it and a tile on the page each hold the card's inset at 16px on a phone,
-    // so the panel's padding and the tile's together leave its words room.
-    for (const selector of [
-        '#lone',
-        '#page-tiles .dk-row',
-        '.dk-panel:not(.dk-panel-raised) .dk-row',
-        '.dk-panel-raised .dk-row',
-    ]) {
-        expect(
-            (await style(page.locator(selector).first(), 'padding-left'))['padding-left'],
-            selector
-        ).toBe('16px');
+test(
+    "keeps every word of a tile whole in a plain and a raised panel on the narrowest phone at twice the text size, a panel and a tile holding the card's inset",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await textSize(page, 2);
+        const tiles = `<ul class="dk-rows dk-rows-tiles" role="list"><li><a class="dk-row" href="#raised"><span class="dk-row-text"><span class="dk-row-title">Raised panel</span><span class="dk-visually-hidden">, </span><span class="dk-row-detail">Places to go, each on its own ground</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>`;
+        await writePage(page, {
+            width: 320,
+            title: 'Pieces',
+            body: `<main class="dk-page"><h1>Pieces</h1><div class="dk-panel">${tiles}</div><div class="dk-panel dk-panel-raised" id="lone"><p>Ana is next to score.</p></div><div class="dk-panel dk-panel-raised">${tiles}</div><div id="page-tiles">${tiles}</div></main>`,
+        });
+        expect(await brokenWords(page, '.dk-panel .dk-row-text')).toEqual([]);
+        expect(await cutOff(page, '.dk-panel .dk-row-text')).toEqual([]);
+        expect(await sideways(page)).toBe(0);
+        // A panel, a tile in it and a tile on the page each hold the card's inset at 16px on a phone,
+        // so the panel's padding and the tile's together leave its words room.
+        for (const selector of [
+            '#lone',
+            '#page-tiles .dk-row',
+            '.dk-panel:not(.dk-panel-raised) .dk-row',
+            '.dk-panel-raised .dk-row',
+        ]) {
+            expect(
+                (await style(page.locator(selector).first(), 'padding-left'))['padding-left'],
+                selector
+            ).toBe('16px');
+        }
     }
-});
+);
 
 for (const theme of ['light', 'dark'] as const)
-    test(`steps a tile's ground off a plain panel to the page's, and off a raised one to the card's, in the ${theme} theme`, async ({
-        page,
-        browserName,
-    }) => {
-        await writePage(page, {
-            theme,
-            title: 'Grounds',
-            body:
-                `<main><h1>Grounds</h1><section class="dk-panel" aria-label="Plain">${pictureList('In a panel', 'dk-rows-tiles')}</section>` +
-                `<section class="dk-panel dk-panel-raised" aria-label="Raised">${pictureList('In a raised panel', 'dk-rows-tiles dk-rows-columns')}</section></main>`,
-        });
-        const ground = (label: string) =>
-            page
-                .getByRole('list', { name: label })
-                .getByRole('link')
-                .first()
-                .evaluate((link) => getComputedStyle(link).backgroundColor);
-        expect(await ground('In a panel')).toBe(await colorOf(page, 'var(--dk-bg)'));
-        expect(await ground('In a raised panel')).toBe(await colorOf(page, 'var(--dk-surface)'));
-        // The title, the muted detail, the sign and the ring hold their ratios on each stepped ground.
-        for (const label of ['In a panel', 'In a raised panel'])
-            await holdsItsRatios(
-                page.getByRole('list', { name: label }),
-                `${theme}, ${label}`,
-                browserName
+    test(
+        `steps a tile's ground off a plain panel to the page's, and off a raised one to the card's, in the ${theme} theme`,
+        { tag: '@no-webkit' },
+        async ({ page, browserName }) => {
+            await writePage(page, {
+                theme,
+                title: 'Grounds',
+                body:
+                    `<main><h1>Grounds</h1><section class="dk-panel" aria-label="Plain">${pictureList('In a panel', 'dk-rows-tiles')}</section>` +
+                    `<section class="dk-panel dk-panel-raised" aria-label="Raised">${pictureList('In a raised panel', 'dk-rows-tiles dk-rows-columns')}</section></main>`,
+            });
+            const ground = (label: string) =>
+                page
+                    .getByRole('list', { name: label })
+                    .getByRole('link')
+                    .first()
+                    .evaluate((link) => getComputedStyle(link).backgroundColor);
+            expect(await ground('In a panel')).toBe(await colorOf(page, 'var(--dk-bg)'));
+            expect(await ground('In a raised panel')).toBe(
+                await colorOf(page, 'var(--dk-surface)')
             );
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
-    });
+            // The title, the muted detail, the sign and the ring hold their ratios on each stepped ground.
+            for (const label of ['In a panel', 'In a raised panel'])
+                await holdsItsRatios(
+                    page.getByRole('list', { name: label }),
+                    `${theme}, ${label}`,
+                    browserName
+                );
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );

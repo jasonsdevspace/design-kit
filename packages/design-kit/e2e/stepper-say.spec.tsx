@@ -4,12 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StatusLine, StepperField } from '../src/react.js';
 import { hearing, servePage, stillClock } from './page.js';
 
-/**
- * In WebKit and Firefox as well: a stepper attached again from a focusout handler, an event each
- * engine fires.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * A stepper speaking through a page's own `say`, as React's `useStatus` hands one, and a stepper
  * taken away and attached again from a page's own focusout handler, as a page that checks a field
@@ -63,73 +57,63 @@ const open = async (page: import('@playwright/test').Page) => {
     await page.waitForFunction(() => 'ready' in window);
 };
 
-test(
-    "says a press through the page's own say, on the page's line and not the stepper's",
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await page.getByRole('button', { name: /^Raise/ }).click();
-        // Past the moment a line puts words in.
-        await page.clock.runFor(300);
-        expect(await page.evaluate(() => (window as unknown as Page).heard)).toEqual(['6']);
-        await expect(page.locator('.dk-stepper-status')).toHaveText('');
-    }
-);
+test("says a press through the page's own say, on the page's line and not the stepper's", async ({
+    page,
+}) => {
+    await open(page);
+    await page.getByRole('button', { name: /^Raise/ }).click();
+    // Past the moment a line puts words in.
+    await page.clock.runFor(300);
+    expect(await page.evaluate(() => (window as unknown as Page).heard)).toEqual(['6']);
+    await expect(page.locator('.dk-stepper-status')).toHaveText('');
+});
 
-test(
-    'keeps its buttons where a focusout handler takes it away and attaches it again',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await page.evaluate(() => {
-            (window as unknown as Page).redrawOnLeave();
-        });
-        await page.getByRole('button', { name: /^Raise/ }).focus();
-        await page.locator('#after').focus();
-        await settle(page);
-        await expect(page.getByRole('button', { name: /^Raise/ })).toBeVisible();
-        await expect(page.getByRole('button', { name: /^Lower/ })).toBeVisible();
-    }
-);
+test('keeps its buttons where a focusout handler takes it away and attaches it again', async ({
+    page,
+}) => {
+    await open(page);
+    await page.evaluate(() => {
+        (window as unknown as Page).redrawOnLeave();
+    });
+    await page.getByRole('button', { name: /^Raise/ }).focus();
+    await page.locator('#after').focus();
+    await settle(page);
+    await expect(page.getByRole('button', { name: /^Raise/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Lower/ })).toBeVisible();
+});
 
-test(
-    "takes its words back from a page's line it no longer speaks on",
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await page.evaluate(() => {
-            const shown = window as unknown as Page;
-            shown.attachStepper(shown.stepper, { status: shown.line });
-        });
-        await page.getByRole('button', { name: /^Raise/ }).click();
-        await page.clock.runFor(150);
-        await expect(page.locator('.screen-status')).toHaveText('6');
-        await page.evaluate(() => {
-            const shown = window as unknown as Page;
-            shown.attachStepper(shown.stepper, { say: shown.say });
-        });
-        await expect(page.locator('.screen-status')).toHaveText('');
-    }
-);
+test("takes its words back from a page's line it no longer speaks on", async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+        const shown = window as unknown as Page;
+        shown.attachStepper(shown.stepper, { status: shown.line });
+    });
+    await page.getByRole('button', { name: /^Raise/ }).click();
+    await page.clock.runFor(150);
+    await expect(page.locator('.screen-status')).toHaveText('6');
+    await page.evaluate(() => {
+        const shown = window as unknown as Page;
+        shown.attachStepper(shown.stepper, { say: shown.say });
+    });
+    await expect(page.locator('.screen-status')).toHaveText('');
+});
 
-test(
-    'keeps its buttons where it is attached again just after its form is reset',
-    ENGINES,
-    async ({ page }) => {
-        await stillClock(page.clock);
-        await servePage(page, {
-            title: 'Bid',
-            body: `<main><h1>Bid</h1><form>${BODY}<button type="reset">Clear</button></form></main>`,
-            script: SCRIPT,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        await page.evaluate(() => {
-            const shown = window as unknown as Page;
-            shown.stepper.closest('form')?.reset();
-            shown.attachStepper(shown.stepper)();
-            shown.attachStepper(shown.stepper, { say: shown.say });
-        });
-        await settle(page);
-        await expect(page.getByRole('button', { name: /^Raise/ })).toBeVisible();
-    }
-);
+test('keeps its buttons where it is attached again just after its form is reset', async ({
+    page,
+}) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Bid',
+        body: `<main><h1>Bid</h1><form>${BODY}<button type="reset">Clear</button></form></main>`,
+        script: SCRIPT,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.evaluate(() => {
+        const shown = window as unknown as Page;
+        shown.stepper.closest('form')?.reset();
+        shown.attachStepper(shown.stepper)();
+        shown.attachStepper(shown.stepper, { say: shown.say });
+    });
+    await settle(page);
+    await expect(page.getByRole('button', { name: /^Raise/ })).toBeVisible();
+});

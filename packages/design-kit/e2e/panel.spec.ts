@@ -4,14 +4,6 @@ import { expect, type Page, test } from '@playwright/test';
 import { STOPS } from '../src/panel.js';
 import { ORIGIN, servePage, tabKey } from './page.js';
 
-/**
- * In WebKit as well: where focus goes after a real press, built around Safari's way.
- *
- * In Firefox as well: focus handed back as the panel closes, to an SVG link too, by each engine's
- * focus.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * A panel a button opens, attached by its button: the panel starting as the button says, the button
  * opening and closing it by pointer and by keyboard, the corner Close and Escape closing it, the
@@ -186,26 +178,28 @@ const tabIntoTips = async (page: Page, browserName: string) => {
     await expect(page.locator('#deal')).toBeFocused();
 };
 
+test('starts each panel as its button says, open or closed, whatever the markup says', async ({
+    page,
+}) => {
+    await open(page);
+    await expect(panel(page)).toBeHidden();
+    await expect(page.locator('#rules')).toBeVisible();
+    // The markup hides the notes, and their button says they are open.
+    await expect(page.locator('#notes')).toBeVisible();
+});
+
 test(
-    'starts each panel as its button says, open or closed, whatever the markup says',
-    ENGINES,
+    'refuses a button that names no panel, saying what it needs',
+    { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page }) => {
         await open(page);
-        await expect(panel(page)).toBeHidden();
-        await expect(page.locator('#rules')).toBeVisible();
-        // The markup hides the notes, and their button says they are open.
-        await expect(page.locator('#notes')).toBeVisible();
+        expect(await page.evaluate(() => (window as unknown as { refused?: string }).refused)).toBe(
+            "a panel's button needs aria-controls"
+        );
     }
 );
 
-test('refuses a button that names no panel, saying what it needs', async ({ page }) => {
-    await open(page);
-    expect(await page.evaluate(() => (window as unknown as { refused?: string }).refused)).toBe(
-        "a panel's button needs aria-controls"
-    );
-});
-
-test('passes an accessibility audit with the panel open and closed', ENGINES, async ({ page }) => {
+test('passes an accessibility audit with the panel open and closed', async ({ page }) => {
     await open(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await button(page).click();
@@ -213,7 +207,7 @@ test('passes an accessibility audit with the panel open and closed', ENGINES, as
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test.describe('the Close', ENGINES, () => {
+test.describe('the Close', () => {
     test('opens and closes the panel by its button, and closes it by its Close, by pointer', async ({
         page,
     }) => {
@@ -361,7 +355,7 @@ test.describe('the Close', ENGINES, () => {
     });
 });
 
-test.describe("the page's code", ENGINES, () => {
+test.describe("the page's code", () => {
     test("opens and closes the panel from the page's code, and returns the same for a button attached twice", async ({
         page,
     }) => {
@@ -556,7 +550,7 @@ test.describe("the page's code", ENGINES, () => {
     });
 });
 
-test.describe("a button of the page's own in the panel", ENGINES, () => {
+test.describe("a button of the page's own in the panel", () => {
     test('hands focus back when it closes the panel', async ({ page }) => {
         await open(page);
         await button(page).click();
@@ -770,7 +764,7 @@ test.describe("a button of the page's own in the panel", ENGINES, () => {
     });
 });
 
-test.describe('a link in the panel', ENGINES, () => {
+test.describe('a link in the panel', () => {
     test('hands focus back when it closes the panel and moves no focus of its own', async ({
         page,
     }) => {
@@ -999,7 +993,7 @@ test.describe('a link in the panel', ENGINES, () => {
     });
 });
 
-test.describe('Escape', ENGINES, () => {
+test.describe('Escape', () => {
     test('reads the path of a key that is not Escape no more than a page with no panel does', async ({
         page,
     }) => {
@@ -1234,7 +1228,7 @@ test.describe('Escape', ENGINES, () => {
     });
 });
 
-test.describe('where focus goes', ENGINES, () => {
+test.describe('where focus goes', () => {
     test('walks the page for what follows the panel only where no button takes focus', async ({
         page,
         browserName,
@@ -1419,7 +1413,7 @@ test.describe('where focus goes', ENGINES, () => {
     });
 });
 
-test.describe('tabindex', ENGINES, () => {
+test.describe('tabindex', () => {
     test('gives the panel, its buttons and its Close a tabindex where the page set none', async ({
         page,
     }) => {
@@ -1474,146 +1468,133 @@ test.describe('tabindex', ENGINES, () => {
 });
 
 test.describe('attaching and letting go', () => {
-    test(
-        'leaves the panel alone when a Close in later content that reuses its id is pressed',
-        ENGINES,
-        async ({ page }) => {
-            await open(page);
-            await button(page).click();
-            await page.evaluate(() => {
-                const copy = document.createElement('div');
-                copy.id = 'round-tips';
-                copy.innerHTML =
-                    '<div class="dk-close"><button type="button">Close the copy</button></div>';
-                document.querySelector('main')?.append(copy);
-            });
-            await page.getByRole('button', { name: 'Close the copy' }).click();
-            await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
-            await expect(page.locator('.dk-panel#round-tips')).toBeVisible();
-        }
-    );
-
-    test(
-        'lets a button go when detached, and takes the listener off only once every button is let go',
-        ENGINES,
-        async ({ page }) => {
-            await open(page);
-            await button(page).click();
-            const detach = (indexes: readonly number[]) =>
-                page.evaluate((chosen) => {
-                    const { panels } = window as unknown as Kit;
-                    for (const index of chosen) panels[index]?.detach();
-                    return (window as unknown as { listenersOff: number }).listenersOff;
-                }, indexes);
-            // The tips' two buttons go, and the rules' button still works on the listener.
-            expect(await detach([0, 2])).toBe(0);
-            await close(page).click();
-            await expect(panel(page)).toBeVisible();
-            // A button let go says it opens nothing, since it no longer follows the panel.
-            await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
-            await page.locator('#rules-button').click();
-            await expect(page.locator('#rules')).toBeHidden();
-            expect(await detach([1, 3])).toBe(1);
-            await page.locator('#rules-button').click();
-            await expect(page.locator('#rules')).toBeHidden();
-        }
-    );
-
-    test(
-        'leaves the tabindex it gave a button in place when the button is let go',
-        ENGINES,
-        async ({ page }) => {
-            await open(page);
-            await page.evaluate(() => {
-                (window as unknown as Kit).panels[0]?.detach();
-            });
-            await expect(button(page)).toHaveAttribute('tabindex', '0');
-        }
-    );
-
-    test('leaves a button attached again alone when what was returned before is detached', async ({
+    test('leaves the panel alone when a Close in later content that reuses its id is pressed', async ({
         page,
     }) => {
         await open(page);
-        const same = await page.evaluate(() => {
-            const { panels, attach } = window as unknown as Kit;
-            const before = panels[0];
-            before?.detach();
-            const again = attach('#tips-button');
-            before?.detach();
-            return again !== before;
-        });
-        expect(same).toBe(true);
         await button(page).click();
+        await page.evaluate(() => {
+            const copy = document.createElement('div');
+            copy.id = 'round-tips';
+            copy.innerHTML =
+                '<div class="dk-close"><button type="button">Close the copy</button></div>';
+            document.querySelector('main')?.append(copy);
+        });
+        await page.getByRole('button', { name: 'Close the copy' }).click();
+        await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('.dk-panel#round-tips')).toBeVisible();
+    });
+
+    test('lets a button go when detached, and takes the listener off only once every button is let go', async ({
+        page,
+    }) => {
+        await open(page);
+        await button(page).click();
+        const detach = (indexes: readonly number[]) =>
+            page.evaluate((chosen) => {
+                const { panels } = window as unknown as Kit;
+                for (const index of chosen) panels[index]?.detach();
+                return (window as unknown as { listenersOff: number }).listenersOff;
+            }, indexes);
+        // The tips' two buttons go, and the rules' button still works on the listener.
+        expect(await detach([0, 2])).toBe(0);
+        await close(page).click();
         await expect(panel(page)).toBeVisible();
+        // A button let go says it opens nothing, since it no longer follows the panel.
+        await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
+        await page.locator('#rules-button').click();
+        await expect(page.locator('#rules')).toBeHidden();
+        expect(await detach([1, 3])).toBe(1);
+        await page.locator('#rules-button').click();
+        await expect(page.locator('#rules')).toBeHidden();
+    });
+
+    test('leaves the tabindex it gave a button in place when the button is let go', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            (window as unknown as Kit).panels[0]?.detach();
+        });
+        await expect(button(page)).toHaveAttribute('tabindex', '0');
     });
 
     test(
-        'follows a button whose aria-controls the page changes to another panel',
-        ENGINES,
+        'leaves a button attached again alone when what was returned before is detached',
+        { tag: ['@no-webkit', '@no-firefox'] },
         async ({ page }) => {
             await open(page);
-            await page.evaluate(() => {
-                document
-                    .querySelector('#notes-button')
-                    ?.setAttribute('aria-controls', 'round-tips');
-                (window as unknown as Kit).panels[3]?.set(true);
+            const same = await page.evaluate(() => {
+                const { panels, attach } = window as unknown as Kit;
+                const before = panels[0];
+                before?.detach();
+                const again = attach('#tips-button');
+                before?.detach();
+                return again !== before;
             });
-            await expect(panel(page)).toBeVisible();
-            await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
-            await close(page).click();
-            await expect(panel(page)).toBeHidden();
-        }
-    );
-
-    test(
-        'leaves the panel alone when an off button is pressed, open or closed, by key or pointer',
-        ENGINES,
-        async ({ page, browserName }) => {
-            await open(page);
-            await page.evaluate(() => {
-                document.querySelector('#tips-button')?.setAttribute('aria-disabled', 'true');
-            });
-            // An off button stays in the tab order, so a keyboard still reaches and presses it.
-            await tab(page, browserName, 1);
-            await expect(button(page)).toBeFocused();
-            await page.keyboard.press('Enter');
-            await expect(panel(page)).toBeHidden();
-            await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
-            // Opened by the other button, the panel stays open when the off one is pressed.
-            await page.locator('#tips-again').click();
-            await expect(panel(page)).toBeVisible();
-            await button(page).click({ force: true });
-            await expect(panel(page)).toBeVisible();
-            await expect(page.locator('#tips-again')).toHaveAttribute('aria-expanded', 'true');
-            await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
-        }
-    );
-
-    test(
-        'keeps an open panel open when a second button is attached to it',
-        ENGINES,
-        async ({ page }) => {
-            await open(page);
+            expect(same).toBe(true);
             await button(page).click();
             await expect(panel(page)).toBeVisible();
-            await page.evaluate(() => {
-                const later = document.createElement('button');
-                later.type = 'button';
-                later.id = 'tips-later';
-                later.textContent = 'Tips again';
-                later.setAttribute('aria-controls', 'round-tips');
-                later.setAttribute('aria-expanded', 'false');
-                document.querySelector('main')?.append(later);
-                (window as unknown as Kit).attach('#tips-later');
-            });
-            await expect(panel(page)).toBeVisible();
-            await expect(page.locator('#tips-later')).toHaveAttribute('aria-expanded', 'true');
-            await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
         }
     );
 
-    test('keeps an open panel open when its button is drawn again', ENGINES, async ({ page }) => {
+    test('follows a button whose aria-controls the page changes to another panel', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            document.querySelector('#notes-button')?.setAttribute('aria-controls', 'round-tips');
+            (window as unknown as Kit).panels[3]?.set(true);
+        });
+        await expect(panel(page)).toBeVisible();
+        await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
+        await close(page).click();
+        await expect(panel(page)).toBeHidden();
+    });
+
+    test('leaves the panel alone when an off button is pressed, open or closed, by key or pointer', async ({
+        page,
+        browserName,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            document.querySelector('#tips-button')?.setAttribute('aria-disabled', 'true');
+        });
+        // An off button stays in the tab order, so a keyboard still reaches and presses it.
+        await tab(page, browserName, 1);
+        await expect(button(page)).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(panel(page)).toBeHidden();
+        await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
+        // Opened by the other button, the panel stays open when the off one is pressed.
+        await page.locator('#tips-again').click();
+        await expect(panel(page)).toBeVisible();
+        await button(page).click({ force: true });
+        await expect(panel(page)).toBeVisible();
+        await expect(page.locator('#tips-again')).toHaveAttribute('aria-expanded', 'true');
+        await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('keeps an open panel open when a second button is attached to it', async ({ page }) => {
+        await open(page);
+        await button(page).click();
+        await expect(panel(page)).toBeVisible();
+        await page.evaluate(() => {
+            const later = document.createElement('button');
+            later.type = 'button';
+            later.id = 'tips-later';
+            later.textContent = 'Tips again';
+            later.setAttribute('aria-controls', 'round-tips');
+            later.setAttribute('aria-expanded', 'false');
+            document.querySelector('main')?.append(later);
+            (window as unknown as Kit).attach('#tips-later');
+        });
+        await expect(panel(page)).toBeVisible();
+        await expect(page.locator('#tips-later')).toHaveAttribute('aria-expanded', 'true');
+        await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('keeps an open panel open when its button is drawn again', async ({ page }) => {
         await open(page);
         await button(page).click();
         await page.evaluate(() => {
@@ -1630,84 +1611,79 @@ test.describe('attaching and letting go', () => {
         await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
     });
 
-    test(
-        'moves no focus when it attaches a button whose markup starts its panel closed',
-        ENGINES,
-        async ({ page, browserName }) => {
-            await open(page);
-            await tab(page, browserName, 5);
-            await expect(page.locator('#after-panels')).toBeFocused();
-            await page.evaluate(() => {
-                const panel = document.createElement('div');
-                panel.id = 'quiet-panel';
-                panel.className = 'dk-panel';
-                panel.innerHTML = '<p>Shown until attached.</p>';
-                const opener = document.createElement('button');
-                opener.type = 'button';
-                opener.id = 'quiet-button';
-                opener.textContent = 'Quiet';
-                opener.setAttribute('aria-controls', 'quiet-panel');
-                opener.setAttribute('aria-expanded', 'false');
-                document.querySelector('main')?.append(opener, panel);
-                (window as unknown as Kit).attach('#quiet-button');
-            });
-            await expect(page.locator('#quiet-panel')).toBeHidden();
-            await twoFrames(page);
-            await expect(page.locator('#after-panels')).toBeFocused();
-        }
-    );
+    test('moves no focus when it attaches a button whose markup starts its panel closed', async ({
+        page,
+        browserName,
+    }) => {
+        await open(page);
+        await tab(page, browserName, 5);
+        await expect(page.locator('#after-panels')).toBeFocused();
+        await page.evaluate(() => {
+            const panel = document.createElement('div');
+            panel.id = 'quiet-panel';
+            panel.className = 'dk-panel';
+            panel.innerHTML = '<p>Shown until attached.</p>';
+            const opener = document.createElement('button');
+            opener.type = 'button';
+            opener.id = 'quiet-button';
+            opener.textContent = 'Quiet';
+            opener.setAttribute('aria-controls', 'quiet-panel');
+            opener.setAttribute('aria-expanded', 'false');
+            document.querySelector('main')?.append(opener, panel);
+            (window as unknown as Kit).attach('#quiet-button');
+        });
+        await expect(page.locator('#quiet-panel')).toBeHidden();
+        await twoFrames(page);
+        await expect(page.locator('#after-panels')).toBeFocused();
+    });
 });
 
-test(
-    'decides a close from where focus last moved, not from a press before it',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        // Every other panel closed, so this one is the only one open.
-        await page.evaluate(() => {
-            for (const other of [1, 3]) (window as unknown as Kit).panels[other]?.set(false);
-        });
-        await button(page).click();
-        // A press in the panel, then a close from the page's code, which records no place of its own,
-        // so the press is a place from before every panel closed.
-        await page.locator('#round-tips p').first().click();
-        await page.evaluate(() => {
-            (window as unknown as Kit).setTips(false);
-        });
-        await expect(panel(page)).toBeHidden();
-        await page.evaluate(() => {
-            (document.activeElement as HTMLElement | null)?.blur();
-            (window as unknown as Kit).setTips(true);
-        });
-        await expect(panel(page)).toBeVisible();
-        await page.evaluate(() => {
-            (window as unknown as Kit).setTips(false);
-        });
-        await twoFrames(page);
-        await expect(button(page)).not.toBeFocused();
-    }
-);
+test('decides a close from where focus last moved, not from a press before it', async ({
+    page,
+}) => {
+    await open(page);
+    // Every other panel closed, so this one is the only one open.
+    await page.evaluate(() => {
+        for (const other of [1, 3]) (window as unknown as Kit).panels[other]?.set(false);
+    });
+    await button(page).click();
+    // A press in the panel, then a close from the page's code, which records no place of its own,
+    // so the press is a place from before every panel closed.
+    await page.locator('#round-tips p').first().click();
+    await page.evaluate(() => {
+        (window as unknown as Kit).setTips(false);
+    });
+    await expect(panel(page)).toBeHidden();
+    await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        (window as unknown as Kit).setTips(true);
+    });
+    await expect(panel(page)).toBeVisible();
+    await page.evaluate(() => {
+        (window as unknown as Kit).setTips(false);
+    });
+    await twoFrames(page);
+    await expect(button(page)).not.toBeFocused();
+});
 
-test(
-    "closes the panel around an off button with Escape, where the button's own panel is closed",
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        // An off button for a closed panel, inside an open one.
-        await page.evaluate(() => {
-            const kit = window as unknown as Kit;
-            const inner = kit.addButton('#round-tips', 'inner-button', 'More');
-            inner.setAttribute('aria-controls', 'notes');
-            kit.attach('#inner-button');
-            kit.panels[3]?.set(false);
-            inner.setAttribute('aria-disabled', 'true');
-        });
-        await button(page).click();
-        await page.locator('#inner-button').focus();
-        await page.keyboard.press('Escape');
-        await expect(panel(page)).toBeHidden();
-    }
-);
+test("closes the panel around an off button with Escape, where the button's own panel is closed", async ({
+    page,
+}) => {
+    await open(page);
+    // An off button for a closed panel, inside an open one.
+    await page.evaluate(() => {
+        const kit = window as unknown as Kit;
+        const inner = kit.addButton('#round-tips', 'inner-button', 'More');
+        inner.setAttribute('aria-controls', 'notes');
+        kit.attach('#inner-button');
+        kit.panels[3]?.set(false);
+        inner.setAttribute('aria-disabled', 'true');
+    });
+    await button(page).click();
+    await page.locator('#inner-button').focus();
+    await page.keyboard.press('Escape');
+    await expect(panel(page)).toBeHidden();
+});
 
 /**
  * A page with a frame of its own origin that holds the tips' button and its panel, and a notes
@@ -1771,165 +1747,147 @@ for (const [what, id] of [
     ['its button in the frame', '#tips-button'],
     ['a button the page made and moved into the frame', '#moved'],
 ] as const) {
-    test(
-        `hands focus back to ${what}, attached inside a frame from the page`,
-        ENGINES,
-        async ({ page }) => {
-            await openFramed(page);
-            const frame = page.frameLocator('iframe');
-            const opener = frame.locator(id);
-            const tips = frame.locator('#round-tips');
-            // By its Close.
-            await opener.click();
-            await expect(tips).toBeVisible();
-            await expect(opener).toHaveAttribute('aria-expanded', 'true');
-            await tips.locator('.dk-close button').click();
-            await expect(tips).toBeHidden();
-            await expect(page.locator('iframe')).toBeFocused();
-            await expect(opener).toBeFocused();
-            // By Escape, with focus in the panel.
-            await opener.click();
-            await expect(tips).toBeVisible();
-            await tips.locator('#deal').focus();
-            await page.keyboard.press('Escape');
-            await expect(tips).toBeHidden();
-            await expect(page.locator('iframe')).toBeFocused();
-            await expect(opener).toBeFocused();
-        }
-    );
+    test(`hands focus back to ${what}, attached inside a frame from the page`, async ({ page }) => {
+        await openFramed(page);
+        const frame = page.frameLocator('iframe');
+        const opener = frame.locator(id);
+        const tips = frame.locator('#round-tips');
+        // By its Close.
+        await opener.click();
+        await expect(tips).toBeVisible();
+        await expect(opener).toHaveAttribute('aria-expanded', 'true');
+        await tips.locator('.dk-close button').click();
+        await expect(tips).toBeHidden();
+        await expect(page.locator('iframe')).toBeFocused();
+        await expect(opener).toBeFocused();
+        // By Escape, with focus in the panel.
+        await opener.click();
+        await expect(tips).toBeVisible();
+        await tips.locator('#deal').focus();
+        await page.keyboard.press('Escape');
+        await expect(tips).toBeHidden();
+        await expect(page.locator('iframe')).toBeFocused();
+        await expect(opener).toBeFocused();
+    });
 }
 
 for (const key of ['Enter', ' '] as const) {
-    test(
-        `opens and closes a panel inside a frame by ${key === ' ' ? 'Space' : key} on its button, attached from the page`,
-        ENGINES,
-        async ({ page }) => {
-            await openFramed(page);
-            const frame = page.frameLocator('iframe');
-            const opener = frame.locator('#tips-button');
-            await opener.focus();
-            await page.keyboard.press(key);
-            await expect(frame.locator('#round-tips')).toBeVisible();
-            await page.keyboard.press(key);
-            await expect(frame.locator('#round-tips')).toBeHidden();
-            await expect(opener).toBeFocused();
-        }
-    );
+    test(`opens and closes a panel inside a frame by ${key === ' ' ? 'Space' : key} on its button, attached from the page`, async ({
+        page,
+    }) => {
+        await openFramed(page);
+        const frame = page.frameLocator('iframe');
+        const opener = frame.locator('#tips-button');
+        await opener.focus();
+        await page.keyboard.press(key);
+        await expect(frame.locator('#round-tips')).toBeVisible();
+        await page.keyboard.press(key);
+        await expect(frame.locator('#round-tips')).toBeHidden();
+        await expect(opener).toBeFocused();
+    });
 }
 
-test(
-    "hands focus back to the frame's button as the page's code closes a panel inside a frame with focus in it, and leaves it there as the button is taken down",
-    ENGINES,
-    async ({ page }) => {
-        await openFramed(page);
-        const frame = page.frameLocator('iframe');
-        await frame.locator('#tips-button').click();
-        await frame.locator('#deal').focus();
-        await setFramedTips(page, false);
-        await expect(frame.locator('#round-tips')).toBeHidden();
-        await expect(page.locator('iframe')).toBeFocused();
-        await expect(frame.locator('#tips-button')).toBeFocused();
-        // Taken down with focus in the open panel, the panel stays as it is and so does focus.
-        await setFramedTips(page, true);
-        await frame.locator('#deal').focus();
-        await page.evaluate(() => {
-            (window as unknown as { framedTips: { detach: () => void } }).framedTips.detach();
-        });
-        await twoFrames(page);
-        await expect(frame.locator('#round-tips')).toBeVisible();
-        await expect(frame.locator('#deal')).toBeFocused();
-    }
-);
+test("hands focus back to the frame's button as the page's code closes a panel inside a frame with focus in it, and leaves it there as the button is taken down", async ({
+    page,
+}) => {
+    await openFramed(page);
+    const frame = page.frameLocator('iframe');
+    await frame.locator('#tips-button').click();
+    await frame.locator('#deal').focus();
+    await setFramedTips(page, false);
+    await expect(frame.locator('#round-tips')).toBeHidden();
+    await expect(page.locator('iframe')).toBeFocused();
+    await expect(frame.locator('#tips-button')).toBeFocused();
+    // Taken down with focus in the open panel, the panel stays as it is and so does focus.
+    await setFramedTips(page, true);
+    await frame.locator('#deal').focus();
+    await page.evaluate(() => {
+        (window as unknown as { framedTips: { detach: () => void } }).framedTips.detach();
+    });
+    await twoFrames(page);
+    await expect(frame.locator('#round-tips')).toBeVisible();
+    await expect(frame.locator('#deal')).toBeFocused();
+});
 
-test(
-    'leaves focus on the page where a visitor moved it, as the page closes a panel inside a frame',
-    ENGINES,
-    async ({ page }) => {
-        await openFramed(page);
-        const frame = page.frameLocator('iframe');
-        await frame.locator('#tips-button').click();
-        await frame.locator('#deal').focus();
-        const elsewhere = page.locator('#elsewhere');
-        await elsewhere.focus();
-        await setFramedTips(page, false);
-        await expect(frame.locator('#round-tips')).toBeHidden();
-        await twoFrames(page);
-        await expect(elsewhere).toBeFocused();
-    }
-);
+test('leaves focus on the page where a visitor moved it, as the page closes a panel inside a frame', async ({
+    page,
+}) => {
+    await openFramed(page);
+    const frame = page.frameLocator('iframe');
+    await frame.locator('#tips-button').click();
+    await frame.locator('#deal').focus();
+    const elsewhere = page.locator('#elsewhere');
+    await elsewhere.focus();
+    await setFramedTips(page, false);
+    await expect(frame.locator('#round-tips')).toBeHidden();
+    await twoFrames(page);
+    await expect(elsewhere).toBeFocused();
+});
 
-test(
-    "keeps a panel inside a frame apart from the page's panel with the same id",
-    ENGINES,
-    async ({ page }) => {
-        await openFramed(page);
-        const frame = page.frameLocator('iframe');
-        // The frame's notes button, attached after the page's, starts its panel open as it says.
-        await expect(frame.locator('#notes')).toBeVisible();
-        await expect(page.locator('#notes')).toBeHidden();
-        await page.locator('#page-tips').click();
-        await frame.locator('#tips-button').click();
-        await expect(page.locator('#round-tips')).toBeVisible();
-        await expect(frame.locator('#round-tips')).toBeVisible();
-        // Escape in the frame's closes the frame's alone, focus going to the frame's button.
-        await frame.locator('#deal').focus();
-        await page.keyboard.press('Escape');
-        await expect(frame.locator('#round-tips')).toBeHidden();
-        await expect(page.locator('#round-tips')).toBeVisible();
-        await expect(frame.locator('#tips-button')).toBeFocused();
-        // Escape in the page's closes the page's, focus going to the page's button.
-        await page.locator('#page-inside').focus();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#round-tips')).toBeHidden();
-        await expect(page.locator('#page-tips')).toBeFocused();
-    }
-);
+test("keeps a panel inside a frame apart from the page's panel with the same id", async ({
+    page,
+}) => {
+    await openFramed(page);
+    const frame = page.frameLocator('iframe');
+    // The frame's notes button, attached after the page's, starts its panel open as it says.
+    await expect(frame.locator('#notes')).toBeVisible();
+    await expect(page.locator('#notes')).toBeHidden();
+    await page.locator('#page-tips').click();
+    await frame.locator('#tips-button').click();
+    await expect(page.locator('#round-tips')).toBeVisible();
+    await expect(frame.locator('#round-tips')).toBeVisible();
+    // Escape in the frame's closes the frame's alone, focus going to the frame's button.
+    await frame.locator('#deal').focus();
+    await page.keyboard.press('Escape');
+    await expect(frame.locator('#round-tips')).toBeHidden();
+    await expect(page.locator('#round-tips')).toBeVisible();
+    await expect(frame.locator('#tips-button')).toBeFocused();
+    // Escape in the page's closes the page's, focus going to the page's button.
+    await page.locator('#page-inside').focus();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#round-tips')).toBeHidden();
+    await expect(page.locator('#page-tips')).toBeFocused();
+});
 
-test(
-    'sends focus to the place a link in a panel inside a frame jumps to, in a frame with an address of its own',
-    ENGINES,
-    async ({ page }) => {
-        await openFramed(page);
-        // A frame with an address of its own, so a link's fragment resolves against the frame's page.
-        await page.route(`${ORIGIN}/tips.html`, (route) =>
-            route.fulfill({
-                contentType: 'text/html',
-                body: `<link rel=stylesheet href=/kit.css><main class=dk-page tabindex=-1>
+test('sends focus to the place a link in a panel inside a frame jumps to, in a frame with an address of its own', async ({
+    page,
+}) => {
+    await openFramed(page);
+    // A frame with an address of its own, so a link's fragment resolves against the frame's page.
+    await page.route(`${ORIGIN}/tips.html`, (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: `<link rel=stylesheet href=/kit.css><main class=dk-page tabindex=-1>
 <p><button type=button class=dk-button id=tips-button aria-expanded=false aria-controls=round-tips>Tips</button></p>
 <div class=dk-panel id=round-tips hidden><h2 class=dk-panel-title>Round tips</h2><p><a href="#dealing" id=to-dealing>How to deal</a></p></div>
 <h2 id=dealing>Dealing</h2></main>`,
-            })
-        );
-        await page.evaluate(async () => {
-            const kit = (await import(`${location.origin}/controls.js`)) as {
-                attachPanel: (button: Element) => { set: (open: boolean) => void };
-            };
-            const frame = document.createElement('iframe');
-            frame.id = 'addressed';
-            frame.title = 'Tips';
-            frame.src = '/tips.html';
-            const loaded = new Promise((done) =>
-                frame.addEventListener('load', done, { once: true })
-            );
-            document.body.append(frame);
-            await loaded;
-            const button = frame.contentDocument?.querySelector('#tips-button');
-            if (button)
-                (window as unknown as { addressed: unknown }).addressed = kit.attachPanel(button);
-        });
-        const frame = page.frameLocator('#addressed');
-        await frame.locator('#tips-button').click();
-        // Following the link, then the page's code closing the panel, as a router does.
-        await frame.locator('#to-dealing').click();
-        await page.evaluate(() => {
-            (window as unknown as { addressed: { set: (open: boolean) => void } }).addressed.set(
-                false
-            );
-        });
-        await expect(frame.locator('#round-tips')).toBeHidden();
-        await expect(frame.locator('#dealing')).toBeFocused();
-    }
-);
+        })
+    );
+    await page.evaluate(async () => {
+        const kit = (await import(`${location.origin}/controls.js`)) as {
+            attachPanel: (button: Element) => { set: (open: boolean) => void };
+        };
+        const frame = document.createElement('iframe');
+        frame.id = 'addressed';
+        frame.title = 'Tips';
+        frame.src = '/tips.html';
+        const loaded = new Promise((done) => frame.addEventListener('load', done, { once: true }));
+        document.body.append(frame);
+        await loaded;
+        const button = frame.contentDocument?.querySelector('#tips-button');
+        if (button)
+            (window as unknown as { addressed: unknown }).addressed = kit.attachPanel(button);
+    });
+    const frame = page.frameLocator('#addressed');
+    await frame.locator('#tips-button').click();
+    // Following the link, then the page's code closing the panel, as a router does.
+    await frame.locator('#to-dealing').click();
+    await page.evaluate(() => {
+        (window as unknown as { addressed: { set: (open: boolean) => void } }).addressed.set(false);
+    });
+    await expect(frame.locator('#round-tips')).toBeHidden();
+    await expect(frame.locator('#dealing')).toBeFocused();
+});
 
 /**
  * A page with a panel of its own that holds a frame with a button, and beside it a frame of the
@@ -1970,49 +1928,44 @@ const setHeld = (page: Page, open: boolean) =>
         (window as unknown as { heldTips: { set: (open: boolean) => void } }).heldTips.set(to);
     }, open);
 
-test(
-    "leaves focus in a frame where a visitor clicked its blank space, as the page's code closes a panel",
-    ENGINES,
-    async ({ page }) => {
-        await openHeld(page);
-        await page.locator('#held-tips').click();
-        await page.locator('#inside').focus();
-        // A click on the frame's blank space, which no panel hears, puts focus on the frame's body.
-        const notes = await page.locator('#notes').boundingBox();
-        if (!notes) throw new Error('no frame drawn');
-        await page.mouse.click(notes.x + notes.width - 10, notes.y + notes.height - 10);
-        await expect(page.locator('#notes')).toBeFocused();
-        await setHeld(page, false);
-        await expect(page.locator('#held-panel')).toBeHidden();
-        await twoFrames(page);
-        await expect(page.locator('#notes')).toBeFocused();
-        await expect(page.locator('#held-tips')).not.toBeFocused();
-    }
-);
+test("leaves focus in a frame where a visitor clicked its blank space, as the page's code closes a panel", async ({
+    page,
+}) => {
+    await openHeld(page);
+    await page.locator('#held-tips').click();
+    await page.locator('#inside').focus();
+    // A click on the frame's blank space, which no panel hears, puts focus on the frame's body.
+    const notes = await page.locator('#notes').boundingBox();
+    if (!notes) throw new Error('no frame drawn');
+    await page.mouse.click(notes.x + notes.width - 10, notes.y + notes.height - 10);
+    await expect(page.locator('#notes')).toBeFocused();
+    await setHeld(page, false);
+    await expect(page.locator('#held-panel')).toBeHidden();
+    await twoFrames(page);
+    await expect(page.locator('#notes')).toBeFocused();
+    await expect(page.locator('#held-tips')).not.toBeFocused();
+});
 
-test(
-    "hands focus back to its button as the page's code closes a panel with focus on a control in a frame it holds",
-    ENGINES,
-    async ({ page }) => {
-        await openHeld(page);
-        await page.locator('#held-tips').click();
-        await page.frameLocator('iframe[title="Preview"]').locator('#held').focus();
-        await setHeld(page, false);
-        await expect(page.locator('#held-panel')).toBeHidden();
-        await expect(page.locator('#held-tips')).toBeFocused();
-    }
-);
+test("hands focus back to its button as the page's code closes a panel with focus on a control in a frame it holds", async ({
+    page,
+}) => {
+    await openHeld(page);
+    await page.locator('#held-tips').click();
+    await page.frameLocator('iframe[title="Preview"]').locator('#held').focus();
+    await setHeld(page, false);
+    await expect(page.locator('#held-panel')).toBeHidden();
+    await expect(page.locator('#held-tips')).toBeFocused();
+});
 
-test(
-    'hands focus back to the button of a panel in a frame inside a frame, attached from the page',
-    ENGINES,
-    async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 900 });
-        await servePage(page, {
-            title: 'Round 3',
-            body: '<main><h1>Round 3</h1><iframe title="Round"></iframe></main>',
-            css: 'iframe { inline-size: 360px; block-size: 480px; }',
-            script: `import { attachPanel } from './controls.js';
+test('hands focus back to the button of a panel in a frame inside a frame, attached from the page', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await servePage(page, {
+        title: 'Round 3',
+        body: '<main><h1>Round 3</h1><iframe title="Round"></iframe></main>',
+        css: 'iframe { inline-size: 360px; block-size: 480px; }',
+        script: `import { attachPanel } from './controls.js';
 const loaded = (frame) => new Promise((done) => frame.addEventListener('load', done, { once: true }));
 const outer = document.querySelector('iframe');
 const outerLoaded = loaded(outer);
@@ -2030,45 +1983,42 @@ outer.contentDocument.body.append(inner);
 await innerLoaded;
 attachPanel(inner.contentDocument.querySelector('#deep'));
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const inner = page.frameLocator('iframe').frameLocator('iframe');
-        await inner.locator('#deep').click();
-        await expect(inner.locator('#deep-tips')).toBeVisible();
-        await inner.locator('#deep-link').focus();
-        await page.keyboard.press('Escape');
-        await expect(inner.locator('#deep-tips')).toBeHidden();
-        await expect(page.locator('iframe')).toBeFocused();
-        await expect(inner.locator('#deep')).toBeFocused();
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const inner = page.frameLocator('iframe').frameLocator('iframe');
+    await inner.locator('#deep').click();
+    await expect(inner.locator('#deep-tips')).toBeVisible();
+    await inner.locator('#deep-link').focus();
+    await page.keyboard.press('Escape');
+    await expect(inner.locator('#deep-tips')).toBeHidden();
+    await expect(page.locator('iframe')).toBeFocused();
+    await expect(inner.locator('#deep')).toBeFocused();
+});
 
-test(
-    'works for a button and panel copied from a template and attached before the page takes them in',
-    ENGINES,
-    async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 700 });
-        await servePage(page, {
-            title: 'Round 3',
-            body:
-                '<main class="dk-page" tabindex="-1"><h1>Round 3</h1></main>' +
-                '<template id="drawn"><p><button type="button" class="dk-button" id="drawn-button" aria-expanded="false" aria-controls="drawn-tips">Tips</button></p>' +
-                '<div class="dk-panel" id="drawn-tips" hidden><p><a href="#rules" id="drawn-link">The rules</a></p></div></template>',
-            script: `import { attachPanel } from './controls.js';
+test('works for a button and panel copied from a template and attached before the page takes them in', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await servePage(page, {
+        title: 'Round 3',
+        body:
+            '<main class="dk-page" tabindex="-1"><h1>Round 3</h1></main>' +
+            '<template id="drawn"><p><button type="button" class="dk-button" id="drawn-button" aria-expanded="false" aria-controls="drawn-tips">Tips</button></p>' +
+            '<div class="dk-panel" id="drawn-tips" hidden><p><a href="#rules" id="drawn-link">The rules</a></p></div></template>',
+        script: `import { attachPanel } from './controls.js';
 // The copy belongs to the template's document, which has no window, until the page takes it in.
 const copy = document.querySelector('#drawn').content.cloneNode(true);
 attachPanel(copy.querySelector('#drawn-button'));
 document.querySelector('main').append(copy);
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const opener = page.locator('#drawn-button');
-        await opener.click();
-        await expect(page.locator('#drawn-tips')).toBeVisible();
-        await expect(opener).toHaveAttribute('aria-expanded', 'true');
-        await page.locator('#drawn-link').focus();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#drawn-tips')).toBeHidden();
-        await expect(opener).toBeFocused();
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const opener = page.locator('#drawn-button');
+    await opener.click();
+    await expect(page.locator('#drawn-tips')).toBeVisible();
+    await expect(opener).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('#drawn-link').focus();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#drawn-tips')).toBeHidden();
+    await expect(opener).toBeFocused();
+});

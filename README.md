@@ -481,10 +481,11 @@ tests. The lint, format and TypeScript settings come from
 [`@jasonsdevspace/config`](https://www.npmjs.com/package/@jasonsdevspace/config), which every
 project repository takes, and `eslint.config.js` adds only the rules that name this repository's
 folders.
-`npm run e2e` runs the browser tests in Chromium, and the tests tagged `@webkit` or `@firefox`, each
-with the reason it runs there by its tag, in WebKit and Firefox too. `npm run lighthouse` builds
-the site and audits every page against the gates CI holds it to. Nothing needs building first, since
-the kit's tests read the sources and the site's tests build and serve the site themselves.
+`npm run e2e` runs the browser tests in Chromium, and the specs each engine's project in
+`playwright.config.ts` lists, each with the reason it runs there, in WebKit and Firefox too.
+`npm run lighthouse` builds the site and audits every page against the gates CI holds it to. Nothing
+needs building first, since the kit's tests read the sources and the site's tests build and serve
+the site themselves.
 `npm run build` compiles the theme module, the controls, the plugin and the components into the
 package's `dist`, beside a copy of each sheet, and builds the site. `npm run prepare` sets up the
 hooks, which lint and format what is staged and check each commit message. It runs by name, since

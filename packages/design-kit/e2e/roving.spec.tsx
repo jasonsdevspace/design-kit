@@ -3,12 +3,6 @@ import { expect, type Page, test } from '@playwright/test';
 import { bundle } from './bundle.js';
 import { frames, servePage } from './page.js';
 
-/**
- * In WebKit as well: the stop placed on a cell a press lands on, where Safari gives the press no
- * focus.
- */
-const WEBKIT = { tag: '@webkit' };
-
 /*
  * A group of cells moved among by the arrow keys with one stop for the Tab key, by `attachRoving`
  * and React's `useRoving`: a grid of buttons, with the toolbar's role, moved up and down to the
@@ -64,99 +58,94 @@ const open = async (page: Page, dir: 'ltr' | 'rtl' = 'ltr') => {
 
 const stops = (page: Page, group: string) => page.locator(`#${group} > [tabindex="0"]`);
 
-test(
-    'gives a grid of buttons one stop and the toolbar role, and moves by the arrows as drawn',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        // A grid written with the group's role, as the reference draws one, takes the toolbar's.
-        await expect(page.locator('#grid')).toHaveAttribute('role', 'toolbar');
-        await expect(stops(page, 'grid')).toHaveCount(1);
-        await expect(stops(page, 'grid')).toHaveId('n1');
-        await page.locator('#n1').focus();
-        await page.keyboard.press('ArrowRight');
-        await expect(page.locator('#n2')).toBeFocused();
-        await page.keyboard.press('ArrowDown');
-        await expect(page.locator('#n5')).toBeFocused();
-        // Down from the middle of the second row reaches the one cell of the last row, the nearest.
-        await page.keyboard.press('ArrowDown');
-        await expect(page.locator('#n7')).toBeFocused();
-        await page.keyboard.press('Home');
-        await expect(page.locator('#n1')).toBeFocused();
-        await page.keyboard.press('End');
-        await expect(page.locator('#n7')).toBeFocused();
-        await expect(stops(page, 'grid')).toHaveId('n7');
-        // Held with a modifier, an arrow is the browser's, left to it and not moved by. A key event is
-        // sent rather than pressed, since a browser acts on its own shortcut and can leave the page.
-        const kept = await page.locator('#n7').evaluate((cell) => {
-            const event = new KeyboardEvent('keydown', {
-                key: 'ArrowLeft',
-                ctrlKey: true,
-                bubbles: true,
-                cancelable: true,
-            });
-            return cell.dispatchEvent(event);
+test('gives a grid of buttons one stop and the toolbar role, and moves by the arrows as drawn', async ({
+    page,
+}) => {
+    await open(page);
+    // A grid written with the group's role, as the reference draws one, takes the toolbar's.
+    await expect(page.locator('#grid')).toHaveAttribute('role', 'toolbar');
+    await expect(stops(page, 'grid')).toHaveCount(1);
+    await expect(stops(page, 'grid')).toHaveId('n1');
+    await page.locator('#n1').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#n2')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#n5')).toBeFocused();
+    // Down from the middle of the second row reaches the one cell of the last row, the nearest.
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#n7')).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(page.locator('#n1')).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(page.locator('#n7')).toBeFocused();
+    await expect(stops(page, 'grid')).toHaveId('n7');
+    // Held with a modifier, an arrow is the browser's, left to it and not moved by. A key event is
+    // sent rather than pressed, since a browser acts on its own shortcut and can leave the page.
+    const kept = await page.locator('#n7').evaluate((cell) => {
+        const event = new KeyboardEvent('keydown', {
+            key: 'ArrowLeft',
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
         });
-        expect(kept).toBe(true);
-        await expect(page.locator('#n7')).toBeFocused();
-    }
-);
+        return cell.dispatchEvent(event);
+    });
+    expect(kept).toBe(true);
+    await expect(page.locator('#n7')).toBeFocused();
+});
 
-test('turns left and right round on a page read from right to left', WEBKIT, async ({ page }) => {
+test('turns left and right round on a page read from right to left', async ({ page }) => {
     await open(page, 'rtl');
     await page.locator('#n1').focus();
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('#n2')).toBeFocused();
 });
 
-test(
-    "puts a row of tabs' stop on the chosen tab, ignores up and down, and lets the page choose",
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        await expect(stops(page, 'tabs')).toHaveId('t2');
-        await page.locator('#t2').focus();
-        await page.keyboard.press('ArrowDown');
-        await expect(page.locator('#t2')).toBeFocused();
-        await page.keyboard.press('ArrowLeft');
-        await expect(page.locator('#t1')).toBeFocused();
-        await expect(page.locator('#t1')).toHaveAttribute('aria-selected', 'true');
-        await expect(stops(page, 'tabs')).toHaveId('t1');
-        // A tab marked off keeps its place and is reached, but is never chosen.
-        await page.keyboard.press('End');
-        await expect(page.locator('#t3')).toBeFocused();
-        await expect(page.locator('#t3')).toHaveAttribute('aria-selected', 'false');
-        // A row of tabs wraps from its last to its first.
-        await page.keyboard.press('ArrowRight');
-        await expect(page.locator('#t1')).toBeFocused();
-        expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual(
-            ['t1', 't1']
-        );
-    }
-);
+test("puts a row of tabs' stop on the chosen tab, ignores up and down, and lets the page choose", async ({
+    page,
+}) => {
+    await open(page);
+    await expect(stops(page, 'tabs')).toHaveId('t2');
+    await page.locator('#t2').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#t2')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('#t1')).toBeFocused();
+    await expect(page.locator('#t1')).toHaveAttribute('aria-selected', 'true');
+    await expect(stops(page, 'tabs')).toHaveId('t1');
+    // A tab marked off keeps its place and is reached, but is never chosen.
+    await page.keyboard.press('End');
+    await expect(page.locator('#t3')).toBeFocused();
+    await expect(page.locator('#t3')).toHaveAttribute('aria-selected', 'false');
+    // A row of tabs wraps from its last to its first.
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#t1')).toBeFocused();
+    expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([
+        't1',
+        't1',
+    ]);
+});
 
-test(
-    'hands focus to the cell in the place of one taken out, and lets the group go',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        await page.locator('#n3').focus();
-        await page.evaluate(() => document.querySelector('#n3')?.remove());
-        await expect(page.locator('#n4')).toBeFocused();
-        await expect(stops(page, 'grid')).toHaveId('n4');
-        await page.evaluate(() => {
-            (window as unknown as { detachGrid: () => void }).detachGrid();
-        });
-        await expect(page.locator('#grid')).toHaveAttribute('role', 'group');
-        await expect(page.locator('#grid > [tabindex]')).toHaveCount(0);
-        // A cell's own tabindex comes back as its group is let go.
-        await page.evaluate(() => {
-            (window as unknown as { detachRow: () => void }).detachRow();
-        });
-        await expect(page.locator('#r1')).toHaveAttribute('tabindex', '0');
-        await expect(page.locator('#r4')).not.toHaveAttribute('tabindex');
-    }
-);
+test('hands focus to the cell in the place of one taken out, and lets the group go', async ({
+    page,
+}) => {
+    await open(page);
+    await page.locator('#n3').focus();
+    await page.evaluate(() => document.querySelector('#n3')?.remove());
+    await expect(page.locator('#n4')).toBeFocused();
+    await expect(stops(page, 'grid')).toHaveId('n4');
+    await page.evaluate(() => {
+        (window as unknown as { detachGrid: () => void }).detachGrid();
+    });
+    await expect(page.locator('#grid')).toHaveAttribute('role', 'group');
+    await expect(page.locator('#grid > [tabindex]')).toHaveCount(0);
+    // A cell's own tabindex comes back as its group is let go.
+    await page.evaluate(() => {
+        (window as unknown as { detachRow: () => void }).detachRow();
+    });
+    await expect(page.locator('#r1')).toHaveAttribute('tabindex', '0');
+    await expect(page.locator('#r4')).not.toHaveAttribute('tabindex');
+});
 
 /** A page with the grid drawn inside a frame of its own origin, attached from the page. */
 const openInFrame = async (page: Page, { editable }: { readonly editable: boolean }) => {
@@ -182,70 +171,60 @@ window.ready = true;`,
 };
 
 for (const editable of [false, true])
-    test(
-        `moves by the arrows and hands focus to the cell in the place of one taken out, in a grid inside a frame${editable ? ' whose body can be typed in' : ''}`,
-        WEBKIT,
-        async ({ page }) => {
-            const inner = await openInFrame(page, { editable });
-            await expect(inner.locator('#grid > [tabindex="0"]')).toHaveId('n1');
-            await inner.locator('#n2').focus();
-            await page.keyboard.press('ArrowRight');
-            await expect(inner.locator('#n3')).toBeFocused();
-            await expect(inner.locator('#grid > [tabindex="0"]')).toHaveId('n3');
-            await inner.locator('#n3').evaluate((cell) => {
-                cell.remove();
-            });
-            await expect(inner.locator('#n4')).toBeFocused();
-            await expect(inner.locator('#grid > [tabindex="0"]')).toHaveId('n4');
-        }
-    );
-
-test(
-    'passes over a cell disabled or out of sight, which is never the stop',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        await page.locator('#r1').focus();
+    test(`moves by the arrows and hands focus to the cell in the place of one taken out, in a grid inside a frame${editable ? ' whose body can be typed in' : ''}`, async ({
+        page,
+    }) => {
+        const inner = await openInFrame(page, { editable });
+        await expect(inner.locator('#grid > [tabindex="0"]')).toHaveId('n1');
+        await inner.locator('#n2').focus();
         await page.keyboard.press('ArrowRight');
-        await expect(page.locator('#r4')).toBeFocused();
-        await page.evaluate(() => {
-            const first = document.querySelector<HTMLButtonElement>('#r1');
-            if (first) first.disabled = true;
+        await expect(inner.locator('#n3')).toBeFocused();
+        await expect(inner.locator('#grid > [tabindex="0"]')).toHaveId('n3');
+        await inner.locator('#n3').evaluate((cell) => {
+            cell.remove();
         });
-        await expect(page.locator('#row > [tabindex="0"]')).toHaveId('r4');
-    }
-);
+        await expect(inner.locator('#n4')).toBeFocused();
+        await expect(inner.locator('#grid > [tabindex="0"]')).toHaveId('n4');
+    });
 
-test(
-    'leaves focus where the visitor moved it when a cell they left is taken out',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        await page.locator('#n3').focus();
-        await page.locator('#t2').focus();
-        await page.evaluate(() => document.querySelector('#n3')?.remove());
-        await expect(page.locator('#t2')).toBeFocused(); // A press on the page's background leaves focus nowhere, and a cell taken out after does not
-        // pull it back.
-        await page.locator('#n5').focus();
-        await page.mouse.click(600, 600);
-        await page.evaluate(() => document.querySelector('#n5')?.remove());
-        // Frames to spare, so a late move of focus back into the group would land before the check.
-        await frames(page, 6);
-        await expect(page.locator('#grid button:focus')).toHaveCount(0);
-    }
-);
+test('passes over a cell disabled or out of sight, which is never the stop', async ({ page }) => {
+    await open(page);
+    await page.locator('#r1').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#r4')).toBeFocused();
+    await page.evaluate(() => {
+        const first = document.querySelector<HTMLButtonElement>('#r1');
+        if (first) first.disabled = true;
+    });
+    await expect(page.locator('#row > [tabindex="0"]')).toHaveId('r4');
+});
 
-test(
-    'places the stop on a cell a press lands on, where Safari gives the press no focus',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        await page.locator('#n5').click();
-        await expect(page.locator('#n5')).toHaveAttribute('tabindex', '0');
-    }
-);
+test('leaves focus where the visitor moved it when a cell they left is taken out', async ({
+    page,
+}) => {
+    await open(page);
+    await page.locator('#n3').focus();
+    await page.locator('#t2').focus();
+    await page.evaluate(() => document.querySelector('#n3')?.remove());
+    await expect(page.locator('#t2')).toBeFocused(); // A press on the page's background leaves focus nowhere, and a cell taken out after does not
+    // pull it back.
+    await page.locator('#n5').focus();
+    await page.mouse.click(600, 600);
+    await page.evaluate(() => document.querySelector('#n5')?.remove());
+    // Frames to spare, so a late move of focus back into the group would land before the check.
+    await frames(page, 6);
+    await expect(page.locator('#grid button:focus')).toHaveCount(0);
+});
 
-test.describe('attached while out of sight', WEBKIT, () => {
+test('places the stop on a cell a press lands on, where Safari gives the press no focus', async ({
+    page,
+}) => {
+    await open(page);
+    await page.locator('#n5').click();
+    await expect(page.locator('#n5')).toHaveAttribute('tabindex', '0');
+});
+
+test.describe('attached while out of sight', () => {
     const HIDDEN =
         '<details id="code"><summary>Code</summary>' +
         '<div class="dk-tabs" role="tablist" aria-label="Language" id="langs">' +
@@ -318,35 +297,33 @@ window.ready = true;`;
     });
 });
 
-test(
-    'hands the stop on from a cell a rule outside the group hides as it resizes the group',
-    WEBKIT,
-    async ({ page }) => {
-        // The column is as tall as its cells, so a cell a page's rule hides makes it shorter.
-        await servePage(page, {
-            title: 'Roving',
-            css: '.narrow #w2 { display: none; }',
-            body:
-                '<main><div class="dk-button-grid" id="column" aria-label="Sizes"' +
-                ' style="display:flex;flex-direction:column;width:max-content">' +
-                '<button type="button" id="w1">Small</button>' +
-                '<button type="button" id="w2">Medium</button>' +
-                '<button type="button" id="w3">Large</button></div></main>',
-            script: `import { attachRoving } from './controls.js';
+test('hands the stop on from a cell a rule outside the group hides as it resizes the group', async ({
+    page,
+}) => {
+    // The column is as tall as its cells, so a cell a page's rule hides makes it shorter.
+    await servePage(page, {
+        title: 'Roving',
+        css: '.narrow #w2 { display: none; }',
+        body:
+            '<main><div class="dk-button-grid" id="column" aria-label="Sizes"' +
+            ' style="display:flex;flex-direction:column;width:max-content">' +
+            '<button type="button" id="w1">Small</button>' +
+            '<button type="button" id="w2">Medium</button>' +
+            '<button type="button" id="w3">Large</button></div></main>',
+        script: `import { attachRoving } from './controls.js';
 attachRoving(document.querySelector('#column'));
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        await page.locator('#w2').focus();
-        await expect(stops(page, 'column')).toHaveId('w2');
-        // A class on the page, outside the group, which the group's own cells never hear change.
-        await page.evaluate(() => document.body.classList.add('narrow'));
-        await expect(page.locator('#w2')).toBeHidden();
-        await expect(stops(page, 'column')).toHaveId('w3');
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.locator('#w2').focus();
+    await expect(stops(page, 'column')).toHaveId('w2');
+    // A class on the page, outside the group, which the group's own cells never hear change.
+    await page.evaluate(() => document.body.classList.add('narrow'));
+    await expect(page.locator('#w2')).toBeHidden();
+    await expect(stops(page, 'column')).toHaveId('w3');
+});
 
-test.describe('in React', WEBKIT, () => {
+test.describe('in React', () => {
     let app = '';
     test.beforeAll(async () => {
         test.setTimeout(120_000);

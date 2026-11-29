@@ -5,14 +5,6 @@ import { box, forceColors, servePage, settle, style } from './page.js';
 import { footRoom } from './spacing.js';
 import { textSize } from './text-size.js';
 
-/**
- * In WebKit as well: the native dialog, its scrim and its sheet at the bottom edge.
- *
- * In Firefox as well: focus handed back to the dialog's opener, an SVG link too, by each engine's
- * focus.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * A dialog as a page attaches it, in Chromium, WebKit and Firefox: opened over a scrim in the kit's
  * scrim color on the raised ground, named by its heading, focus moved in on open and back to what
@@ -158,32 +150,27 @@ const resolved = (page: Page, color: string): Promise<string> =>
         return read;
     }, color);
 
-test(
-    'opens over the scrim on the raised ground, named by its heading, with focus inside',
-    ENGINES,
-    async ({ page }) => {
-        for (const theme of ['light', 'dark'] as const) {
-            await open(page, { theme });
-            await page.locator('#end').click();
-            await expect(endGame(page)).toBeVisible();
-            const scrim = await endGame(page).evaluate(
-                (dialog) => getComputedStyle(dialog, '::backdrop').backgroundColor
-            );
-            expect(scrim, theme).toBe(await resolved(page, 'var(--dk-scrim)'));
-            expect(
-                (await style(endGame(page), 'background-color'))['background-color'],
-                theme
-            ).toBe(await resolved(page, 'var(--dk-raised)'));
-            expect((await style(endGame(page), 'box-shadow'))['box-shadow'], theme).not.toBe(
-                'none'
-            );
-            // Focus is inside, on the answer that keeps things as they are.
-            await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused();
-        }
+test('opens over the scrim on the raised ground, named by its heading, with focus inside', async ({
+    page,
+}) => {
+    for (const theme of ['light', 'dark'] as const) {
+        await open(page, { theme });
+        await page.locator('#end').click();
+        await expect(endGame(page)).toBeVisible();
+        const scrim = await endGame(page).evaluate(
+            (dialog) => getComputedStyle(dialog, '::backdrop').backgroundColor
+        );
+        expect(scrim, theme).toBe(await resolved(page, 'var(--dk-scrim)'));
+        expect((await style(endGame(page), 'background-color'))['background-color'], theme).toBe(
+            await resolved(page, 'var(--dk-raised)')
+        );
+        expect((await style(endGame(page), 'box-shadow'))['box-shadow'], theme).not.toBe('none');
+        // Focus is inside, on the answer that keeps things as they are.
+        await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused();
     }
-);
+});
 
-test('returns focus to what opened it, however it closes', ENGINES, async ({ page }) => {
+test('returns focus to what opened it, however it closes', async ({ page }) => {
     await open(page);
     const opener = page.locator('#end');
     // By an answer.
@@ -206,70 +193,66 @@ test('returns focus to what opened it, however it closes', ENGINES, async ({ pag
     await expect(opener).toBeFocused();
 });
 
-test(
-    'stays open on a tap inside it and on a drag that ends outside it',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await page.locator('#end').click();
-        const drawn = await box(endGame(page), 'the dialog');
-        await page.mouse.click(drawn.x + 8, drawn.y + 8);
-        await expect(endGame(page)).toBeVisible();
-        await page.mouse.move(drawn.x + 8, drawn.y + 8);
-        await page.mouse.down();
-        await page.mouse.move(2, 2);
-        await page.mouse.up();
-        await expect(endGame(page)).toBeVisible();
-    }
-);
-
-test(
-    'stays open on Escape pressed twice and on the scrim when it asks to stay',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await page.locator('#must').click();
-        const dealer = page.getByRole('dialog', { name: 'Who deals first?' });
-        await expect(dealer).toBeVisible();
-        await page.keyboard.press('Escape');
-        await page.keyboard.press('Escape');
-        await expect(dealer).toBeVisible();
-        await page.mouse.click(5, 5);
-        await expect(dealer).toBeVisible();
-        await page.getByRole('button', { name: 'Ana' }).click();
-        await expect(dealer).toBeHidden();
-    }
-);
-
-test('says what an answer leads to before the answers', async ({ page }) => {
+test('stays open on a tap inside it and on a drag that ends outside it', async ({ page }) => {
     await open(page);
     await page.locator('#end').click();
-    await expect(endGame(page)).toHaveAccessibleDescription(
-        'The scores so far are kept in the history.'
-    );
+    const drawn = await box(endGame(page), 'the dialog');
+    await page.mouse.click(drawn.x + 8, drawn.y + 8);
+    await expect(endGame(page)).toBeVisible();
+    await page.mouse.move(drawn.x + 8, drawn.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(2, 2);
+    await page.mouse.up();
+    await expect(endGame(page)).toBeVisible();
+});
+
+test('stays open on Escape pressed twice and on the scrim when it asks to stay', async ({
+    page,
+}) => {
+    await open(page);
+    await page.locator('#must').click();
+    const dealer = page.getByRole('dialog', { name: 'Who deals first?' });
+    await expect(dealer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(dealer).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(dealer).toBeVisible();
+    await page.getByRole('button', { name: 'Ana' }).click();
+    await expect(dealer).toBeHidden();
 });
 
 test(
-    'finds the button a press landed on from a listener on the page or an event from React',
-    ENGINES,
+    'says what an answer leads to before the answers',
+    { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page }) => {
         await open(page);
-        // A press inside a button, handled by a listener on what holds it.
-        await page.locator('#held span').click();
-        await expect(endGame(page)).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#held')).toBeFocused();
-        // An event handed over from React, whose current target is the button.
-        await page.evaluate(() => {
-            (window as unknown as { openFromReact: () => void }).openFromReact();
-        });
-        await expect(endGame(page)).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#options')).toBeFocused();
+        await page.locator('#end').click();
+        await expect(endGame(page)).toHaveAccessibleDescription(
+            'The scores so far are kept in the history.'
+        );
     }
 );
 
-test('returns focus to a link inside an inline svg that opened it', ENGINES, async ({ page }) => {
+test('finds the button a press landed on from a listener on the page or an event from React', async ({
+    page,
+}) => {
+    await open(page);
+    // A press inside a button, handled by a listener on what holds it.
+    await page.locator('#held span').click();
+    await expect(endGame(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#held')).toBeFocused();
+    // An event handed over from React, whose current target is the button.
+    await page.evaluate(() => {
+        (window as unknown as { openFromReact: () => void }).openFromReact();
+    });
+    await expect(endGame(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#options')).toBeFocused();
+});
+
+test('returns focus to a link inside an inline svg that opened it', async ({ page }) => {
     await open(page);
     const chart = page.locator('#chart');
     // Reached by the keyboard and opened by Enter.
@@ -289,228 +272,218 @@ test('returns focus to a link inside an inline svg that opened it', ENGINES, asy
     await expect(chart).toBeFocused();
 });
 
-test(
-    'lands a focus request asked as it closes, where its opener has gone and the browser handed focus elsewhere',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        // Opened from Leave while Notes keeps focus, as a pointer's press that gives no focus leaves
-        // it, so the browser hands focus back to Notes as the dialog closes.
-        await page.evaluate(() => {
-            const kit = (
-                window as unknown as {
-                    kit: { attachDialog: (d: Element | null) => (from?: Element | null) => void };
-                }
-            ).kit;
-            document.querySelector<HTMLElement>('#noting')?.focus();
-            kit.attachDialog(document.querySelector('#end-game'))(
-                document.querySelector('#leaving')
-            );
-        });
-        await expect(endGame(page)).toBeVisible();
-        // The opener goes while the dialog is open, then a request for the fallback is asked from
-        // inside the dialog in the task that closes it.
-        await page.evaluate(async () => {
-            document.querySelector('#leaving')?.remove();
-            const controls = '/controls.js';
-            const { moveFocus } = (await import(controls)) as {
-                moveFocus: (target: string) => () => void;
-            };
-            moveFocus('fallback');
-            document.querySelector<HTMLDialogElement>('#end-game')?.close();
-        });
-        await expect(endGame(page)).toBeHidden();
-        await expect(page.locator('#fallback')).toBeFocused();
-    }
-);
-
-test(
-    'sends focus where it is told when what opened the dialog has gone',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await page.locator('#gone').click();
-        await expect(sheet(page)).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#fallback')).toBeFocused();
-    }
-);
-
-test(
-    'sends focus where it is told when the dialog opens with nothing focused',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        // A dialog a page opens by itself, from a timer or a route, with no control holding focus.
-        await page.evaluate(() => {
-            (document.activeElement as HTMLElement | null)?.blur();
-            const kit = (
-                window as unknown as {
-                    kit: {
-                        attachDialog: (
-                            d: Element | null,
-                            o: { returnTo: () => Element | null }
-                        ) => () => void;
-                    };
-                }
-            ).kit;
-            kit.attachDialog(document.querySelector('#round-options'), {
-                returnTo: () => document.querySelector('#fallback'),
-            })();
-        });
-        await expect(sheet(page)).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#fallback')).toBeFocused();
-    }
-);
-
-test(
-    "sends focus where it is told when the event that opened it names the page's body",
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        // A key heard on the page's body, with nothing focused, opens the dialog.
-        await page.evaluate(() => {
-            (document.activeElement as HTMLElement | null)?.blur();
-            const kit = (
-                window as unknown as {
-                    kit: {
-                        attachDialog: (
-                            d: Element | null,
-                            o: { returnTo: () => Element | null }
-                        ) => (from: { target: EventTarget; currentTarget: EventTarget }) => void;
-                    };
-                }
-            ).kit;
-            kit.attachDialog(document.querySelector('#round-options'), {
-                returnTo: () => document.querySelector('#fallback'),
-            })({ target: document.body, currentTarget: document.body });
-        });
-        await expect(sheet(page)).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#fallback')).toBeFocused();
-    }
-);
-
-test('takes the options it is attached with again, and keeps them when attached again with none', async ({
+test('lands a focus request asked as it closes, where its opener has gone and the browser handed focus elsewhere', async ({
     page,
 }) => {
     await open(page);
-    const attachAgain = (options?: { stay: boolean }) =>
-        page.evaluate((given) => {
-            const kit = (
-                window as unknown as {
-                    kit: { attachDialog: (d: Element | null, o?: { stay: boolean }) => unknown };
-                }
-            ).kit;
-            kit.attachDialog(document.querySelector('#end-game'), given ?? undefined);
-        }, options ?? null);
-    // Options given replace the last, so a dialog attached again to stay stays.
-    await attachAgain({ stay: true });
-    // Attached again with none, from another part of the page, it still stays.
-    await attachAgain();
-    await page.locator('#end').click();
-    await page.keyboard.press('Escape');
+    // Opened from Leave while Notes keeps focus, as a pointer's press that gives no focus leaves
+    // it, so the browser hands focus back to Notes as the dialog closes.
+    await page.evaluate(() => {
+        const kit = (
+            window as unknown as {
+                kit: { attachDialog: (d: Element | null) => (from?: Element | null) => void };
+            }
+        ).kit;
+        document.querySelector<HTMLElement>('#noting')?.focus();
+        kit.attachDialog(document.querySelector('#end-game'))(document.querySelector('#leaving'));
+    });
     await expect(endGame(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Keep playing' }).click();
+    // The opener goes while the dialog is open, then a request for the fallback is asked from
+    // inside the dialog in the task that closes it.
+    await page.evaluate(async () => {
+        document.querySelector('#leaving')?.remove();
+        const controls = '/controls.js';
+        const { moveFocus } = (await import(controls)) as {
+            moveFocus: (target: string) => () => void;
+        };
+        moveFocus('fallback');
+        document.querySelector<HTMLDialogElement>('#end-game')?.close();
+    });
     await expect(endGame(page)).toBeHidden();
-    // Attached again not to stay, Escape closes it.
-    await attachAgain({ stay: false });
-    await page.locator('#end').click();
+    await expect(page.locator('#fallback')).toBeFocused();
+});
+
+test('sends focus where it is told when what opened the dialog has gone', async ({ page }) => {
+    await open(page);
+    await page.locator('#gone').click();
+    await expect(sheet(page)).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(endGame(page)).toBeHidden();
-    // Options given replace the last whole, so options that leave out stay or set it false do not
-    // stay, while an empty set gives no options and keeps the last.
-    for (const given of [{}, { returnTo: true }, { stay: false }]) {
-        await attachAgain({ stay: true });
-        await page.evaluate((options) => {
-            const kit = (
-                window as unknown as {
-                    kit: {
-                        attachDialog: (
-                            d: Element | null,
-                            o?: { returnTo?: () => Element | null; stay?: boolean }
-                        ) => unknown;
-                    };
-                }
-            ).kit;
-            kit.attachDialog(
-                document.querySelector('#end-game'),
-                'returnTo' in options ? { returnTo: () => document.querySelector('main') } : options
-            );
-        }, given);
-        await page.locator('#end').click();
-        await page.keyboard.press('Escape');
-        if (Object.keys(given).length) {
-            await expect(endGame(page), JSON.stringify(given)).toBeHidden();
-        } else {
-            await expect(endGame(page), JSON.stringify(given)).toBeVisible();
-            await page.getByRole('button', { name: 'Keep playing' }).click();
-            await expect(endGame(page)).toBeHidden();
-        }
-    }
+    await expect(page.locator('#fallback')).toBeFocused();
+});
+
+test('sends focus where it is told when the dialog opens with nothing focused', async ({
+    page,
+}) => {
+    await open(page);
+    // A dialog a page opens by itself, from a timer or a route, with no control holding focus.
+    await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        const kit = (
+            window as unknown as {
+                kit: {
+                    attachDialog: (
+                        d: Element | null,
+                        o: { returnTo: () => Element | null }
+                    ) => () => void;
+                };
+            }
+        ).kit;
+        kit.attachDialog(document.querySelector('#round-options'), {
+            returnTo: () => document.querySelector('#fallback'),
+        })();
+    });
+    await expect(sheet(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#fallback')).toBeFocused();
+});
+
+test("sends focus where it is told when the event that opened it names the page's body", async ({
+    page,
+}) => {
+    await open(page);
+    // A key heard on the page's body, with nothing focused, opens the dialog.
+    await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        const kit = (
+            window as unknown as {
+                kit: {
+                    attachDialog: (
+                        d: Element | null,
+                        o: { returnTo: () => Element | null }
+                    ) => (from: { target: EventTarget; currentTarget: EventTarget }) => void;
+                };
+            }
+        ).kit;
+        kit.attachDialog(document.querySelector('#round-options'), {
+            returnTo: () => document.querySelector('#fallback'),
+        })({ target: document.body, currentTarget: document.body });
+    });
+    await expect(sheet(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#fallback')).toBeFocused();
 });
 
 test(
-    'moves focus off a Close in the corner to the first thing after it that takes focus, or the title, with no autofocus written',
-    ENGINES,
+    'takes the options it is attached with again, and keeps them when attached again with none',
+    { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page }) => {
         await open(page);
-        await page.locator('#leaving').click();
-        await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused();
+        const attachAgain = (options?: { stay: boolean }) =>
+            page.evaluate((given) => {
+                const kit = (
+                    window as unknown as {
+                        kit: {
+                            attachDialog: (d: Element | null, o?: { stay: boolean }) => unknown;
+                        };
+                    }
+                ).kit;
+                kit.attachDialog(document.querySelector('#end-game'), given ?? undefined);
+            }, options ?? null);
+        // Options given replace the last, so a dialog attached again to stay stays.
+        await attachAgain({ stay: true });
+        // Attached again with none, from another part of the page, it still stays.
+        await attachAgain();
+        await page.locator('#end').click();
         await page.keyboard.press('Escape');
-        // A field before the answers is what the visitor came to fill in, so it takes focus first.
-        await page.locator('#naming').click();
-        await expect(page.locator('#new-name')).toBeFocused();
+        await expect(endGame(page)).toBeVisible();
+        await page.getByRole('button', { name: 'Keep playing' }).click();
+        await expect(endGame(page)).toBeHidden();
+        // Attached again not to stay, Escape closes it.
+        await attachAgain({ stay: false });
+        await page.locator('#end').click();
         await page.keyboard.press('Escape');
-        // An answer that cannot take focus is passed over, and the title takes it, never the Close.
-        await page.locator('#waiting').click();
-        await expect(page.locator('#wait-title')).toBeFocused();
-        await page.keyboard.press('Escape');
-        // A radio group takes focus on its checked radio, where the order would reach it.
-        await page.locator('#seating').click();
-        await expect(page.locator('#deals-ben')).toBeFocused();
-        await page.keyboard.press('Escape');
-        await page.locator('#noting').click();
-        await expect(page.locator('#notes-title')).toBeFocused();
-        // The title had no place in the order, so it gives back the one it took once the dialog closes.
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#notes')).toBeHidden();
-        await expect(page.locator('#notes-title')).not.toHaveAttribute('tabindex');
+        await expect(endGame(page)).toBeHidden();
+        // Options given replace the last whole, so options that leave out stay or set it false do not
+        // stay, while an empty set gives no options and keeps the last.
+        for (const given of [{}, { returnTo: true }, { stay: false }]) {
+            await attachAgain({ stay: true });
+            await page.evaluate((options) => {
+                const kit = (
+                    window as unknown as {
+                        kit: {
+                            attachDialog: (
+                                d: Element | null,
+                                o?: { returnTo?: () => Element | null; stay?: boolean }
+                            ) => unknown;
+                        };
+                    }
+                ).kit;
+                kit.attachDialog(
+                    document.querySelector('#end-game'),
+                    'returnTo' in options
+                        ? { returnTo: () => document.querySelector('main') }
+                        : options
+                );
+            }, given);
+            await page.locator('#end').click();
+            await page.keyboard.press('Escape');
+            if (Object.keys(given).length) {
+                await expect(endGame(page), JSON.stringify(given)).toBeHidden();
+            } else {
+                await expect(endGame(page), JSON.stringify(given)).toBeVisible();
+                await page.getByRole('button', { name: 'Keep playing' }).click();
+                await expect(endGame(page)).toBeHidden();
+            }
+        }
     }
 );
 
-for (const width of [390, 1280])
-    test(
-        `stands the same room at its foot as at its top, ending in a list or a paragraph, ${String(width)} wide`,
-        ENGINES,
-        async ({ page }) => {
-            await open(page, { width });
-            await page.locator('#noting').click();
-            const notes = page.locator('#notes');
-            const room = async () =>
-                (await footRoom(notes)) -
-                (await notes.evaluate((dialog) => {
-                    const style = getComputedStyle(dialog);
-                    const title = dialog.querySelector('.dk-dialog-title')?.getBoundingClientRect();
-                    if (!title) throw new Error('no title');
-                    return (
-                        title.top -
-                        dialog.getBoundingClientRect().top -
-                        parseFloat(style.borderTopWidth) -
-                        parseFloat(style.paddingTop)
-                    );
-                }));
-            // The room past each padding, at the foot and above the title, is the same.
-            expect(Math.abs(await room()), 'a list').toBeLessThanOrEqual(1);
-            await notes.locator('ul').evaluate((list) => {
-                list.remove();
-            });
-            expect(Math.abs(await room()), 'a paragraph').toBeLessThanOrEqual(1);
-        }
-    );
+test('moves focus off a Close in the corner to the first thing after it that takes focus, or the title, with no autofocus written', async ({
+    page,
+}) => {
+    await open(page);
+    await page.locator('#leaving').click();
+    await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    // A field before the answers is what the visitor came to fill in, so it takes focus first.
+    await page.locator('#naming').click();
+    await expect(page.locator('#new-name')).toBeFocused();
+    await page.keyboard.press('Escape');
+    // An answer that cannot take focus is passed over, and the title takes it, never the Close.
+    await page.locator('#waiting').click();
+    await expect(page.locator('#wait-title')).toBeFocused();
+    await page.keyboard.press('Escape');
+    // A radio group takes focus on its checked radio, where the order would reach it.
+    await page.locator('#seating').click();
+    await expect(page.locator('#deals-ben')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.locator('#noting').click();
+    await expect(page.locator('#notes-title')).toBeFocused();
+    // The title had no place in the order, so it gives back the one it took once the dialog closes.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#notes')).toBeHidden();
+    await expect(page.locator('#notes-title')).not.toHaveAttribute('tabindex');
+});
 
-test('opens a long sheet at its top, with focus on its title', ENGINES, async ({ page }) => {
+for (const width of [390, 1280])
+    test(`stands the same room at its foot as at its top, ending in a list or a paragraph, ${String(width)} wide`, async ({
+        page,
+    }) => {
+        await open(page, { width });
+        await page.locator('#noting').click();
+        const notes = page.locator('#notes');
+        const room = async () =>
+            (await footRoom(notes)) -
+            (await notes.evaluate((dialog) => {
+                const style = getComputedStyle(dialog);
+                const title = dialog.querySelector('.dk-dialog-title')?.getBoundingClientRect();
+                if (!title) throw new Error('no title');
+                return (
+                    title.top -
+                    dialog.getBoundingClientRect().top -
+                    parseFloat(style.borderTopWidth) -
+                    parseFloat(style.paddingTop)
+                );
+            }));
+        // The room past each padding, at the foot and above the title, is the same.
+        expect(Math.abs(await room()), 'a list').toBeLessThanOrEqual(1);
+        await notes.locator('ul').evaluate((list) => {
+            list.remove();
+        });
+        expect(Math.abs(await room()), 'a paragraph').toBeLessThanOrEqual(1);
+    });
+
+test('opens a long sheet at its top, with focus on its title', async ({ page }) => {
     await open(page);
     await page.locator('#options').click();
     await settle(sheet(page));
@@ -518,7 +491,7 @@ test('opens a long sheet at its top, with focus on its title', ENGINES, async ({
     expect(await sheet(page).evaluate((element) => element.scrollTop)).toBe(0);
 });
 
-test('keeps the page behind it still while it is open', ENGINES, async ({ page }) => {
+test('keeps the page behind it still while it is open', async ({ page }) => {
     await open(page);
     await page.locator('#end').click();
     expect((await style(page.locator('html'), 'overflow-y'))['overflow-y']).toBe('hidden');
@@ -526,30 +499,28 @@ test('keeps the page behind it still while it is open', ENGINES, async ({ page }
     expect((await style(page.locator('html'), 'overflow-y'))['overflow-y']).not.toBe('hidden');
 });
 
-test(
-    'draws the sheet at the bottom edge, clear of the home indicator, scrolling inside itself',
-    ENGINES,
-    async ({ page }) => {
-        await open(page, { css: ':root { --dk-safe-bottom: 34px; }' });
-        await page.locator('#options').click();
-        await settle(sheet(page));
-        const drawn = await box(sheet(page), 'the sheet');
-        expect(drawn.y + drawn.height).toBeCloseTo(700, 0);
-        expect(drawn.width).toBe(390);
-        expect(
-            parseFloat((await style(sheet(page), 'padding-bottom'))['padding-bottom'] ?? '')
-        ).toBeGreaterThanOrEqual(34);
-        expect(
-            await sheet(page).evaluate((element) => element.scrollHeight > element.clientHeight)
-        ).toBe(true);
-        // Its last answer is reached by scrolling inside it, and lands above the home indicator.
-        await sheet(page).evaluate((element) => {
-            element.scrollTop = element.scrollHeight;
-        });
-        const done = await box(page.getByRole('button', { name: 'Done' }), 'the last answer');
-        expect(done.y + done.height).toBeLessThanOrEqual(700 - 34);
-    }
-);
+test('draws the sheet at the bottom edge, clear of the home indicator, scrolling inside itself', async ({
+    page,
+}) => {
+    await open(page, { css: ':root { --dk-safe-bottom: 34px; }' });
+    await page.locator('#options').click();
+    await settle(sheet(page));
+    const drawn = await box(sheet(page), 'the sheet');
+    expect(drawn.y + drawn.height).toBeCloseTo(700, 0);
+    expect(drawn.width).toBe(390);
+    expect(
+        parseFloat((await style(sheet(page), 'padding-bottom'))['padding-bottom'] ?? '')
+    ).toBeGreaterThanOrEqual(34);
+    expect(
+        await sheet(page).evaluate((element) => element.scrollHeight > element.clientHeight)
+    ).toBe(true);
+    // Its last answer is reached by scrolling inside it, and lands above the home indicator.
+    await sheet(page).evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+    });
+    const done = await box(page.getByRole('button', { name: 'Done' }), 'the last answer');
+    expect(done.y + done.height).toBeLessThanOrEqual(700 - 34);
+});
 
 /**
  * The animations the sheet runs from here on, each by its name and the time it ran when it ended,
@@ -570,151 +541,137 @@ const listenForRise = (page: Page): Promise<void> =>
 const fired = (page: Page): Promise<[string, string, number][]> =>
     page.evaluate(() => (window as unknown as { fired: [string, string, number][] }).fired);
 
-test(
-    'rises the sheet into place, and opens it in place for less motion',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await listenForRise(page);
-        await page.locator('#options').click();
-        // The time an animation ran is the browser's own count, so a slow run cannot change it.
-        await expect
-            .poll(() => fired(page))
-            .toEqual([
-                ['animationstart', 'dk-sheet-rise', 0],
-                ['animationend', 'dk-sheet-rise', 0.25],
-            ]);
-        await page.keyboard.press('Escape');
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await listenForRise(page);
-        await page.locator('#options').click();
-        await expect.poll(async () => (await fired(page)).length).toBe(2);
-        const [started, ended] = await fired(page);
-        expect(started?.slice(0, 2)).toEqual(['animationstart', 'dk-sheet-rise']);
-        expect(ended?.slice(0, 2)).toEqual(['animationend', 'dk-sheet-rise']);
-        expect(ended?.[2]).toBeLessThan(0.001);
-    }
-);
+test('rises the sheet into place, and opens it in place for less motion', async ({ page }) => {
+    await open(page);
+    await listenForRise(page);
+    await page.locator('#options').click();
+    // The time an animation ran is the browser's own count, so a slow run cannot change it.
+    await expect
+        .poll(() => fired(page))
+        .toEqual([
+            ['animationstart', 'dk-sheet-rise', 0],
+            ['animationend', 'dk-sheet-rise', 0.25],
+        ]);
+    await page.keyboard.press('Escape');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await listenForRise(page);
+    await page.locator('#options').click();
+    await expect.poll(async () => (await fired(page)).length).toBe(2);
+    const [started, ended] = await fired(page);
+    expect(started?.slice(0, 2)).toEqual(['animationstart', 'dk-sheet-rise']);
+    expect(ended?.slice(0, 2)).toEqual(['animationend', 'dk-sheet-rise']);
+    expect(ended?.[2]).toBeLessThan(0.001);
+});
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`has no audit findings in the ${theme} theme, open`, async ({ page }) => {
-        await open(page, { theme });
-        await page.locator('#end').click();
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-        await page.keyboard.press('Escape');
-        await page.locator('#options').click();
-        await settle(sheet(page));
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    });
+    test(
+        `has no audit findings in the ${theme} theme, open`,
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            await open(page, { theme });
+            await page.locator('#end').click();
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            await page.keyboard.press('Escape');
+            await page.locator('#options').click();
+            await settle(sheet(page));
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        }
+    );
 }
 
-test(
-    'pads a dialog and a sheet by the smaller space on a phone, the sheet still clear of the home indicator',
-    ENGINES,
-    async ({ page }) => {
-        for (const [width, room, app] of [
-            [390, 16, false],
-            [1280, 24, false],
-            // On a page that holds an app, at the phone's padding at every width.
-            [1280, 16, true],
-        ] as const) {
-            await open(page, { width, css: ':root { --dk-safe-bottom: 34px; }' });
-            if (app)
-                await page.evaluate(() => {
-                    const frame = document.createElement('div');
-                    frame.className = 'dk-app';
-                    document.body.prepend(frame);
-                });
-            for (const [opener, opened] of [
-                ['#end', page.locator('#end-game')],
-                ['#options', sheet(page)],
-            ] as const) {
-                await page.locator(opener).click();
-                await settle(opened);
-                const padded = await style(opened, 'padding-top', 'padding-left', 'padding-bottom');
-                expect(
-                    padded['padding-top'],
-                    `${String(width)}, app: ${String(app)}, ${opener}`
-                ).toBe(`${String(room)}px`);
-                expect(padded['padding-left'], `${String(width)}, ${opener}`).toBe(
-                    `${String(room)}px`
-                );
-                expect(padded['padding-bottom'], `${String(width)}, ${opener}`).toBe(
-                    `${String(opener === '#options' ? room + 34 : room)}px`
-                );
-                await page.keyboard.press('Escape');
-                await expect(opened).not.toBeVisible();
-            }
-        }
-    }
-);
-
-test(
-    "takes an app's sizes on a wide screen by its class where a page writes it apart from the frame",
-    ENGINES,
-    async ({ page }) => {
-        // A dialog a page portals to the body, beside the wrapper that holds its frame.
-        const apart = (classes: string) =>
-            `<div id="root"><div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Play</h1></header>` +
-            `<main class="dk-app-body" tabindex="0"><p>Pick a game.</p></main></div></div>` +
-            `<dialog class="${classes}" aria-labelledby="apart-title"><h2 class="dk-dialog-title" id="apart-title">Rename</h2>` +
-            `<div class="dk-field"><label class="dk-field-label" for="apart-name">Name</label><input class="dk-input" id="apart-name"></div>` +
-            `<div class="dk-dialog-actions"><button type="button" class="dk-button dk-button-accent" id="apart-save">Save</button></div></dialog>`;
-        const read = async (classes: string) => {
-            await page.setViewportSize({ width: 1280, height: 800 });
-            await servePage(page, { title: 'Play', body: apart(classes) });
-            await page.locator('dialog').evaluate((dialog: HTMLDialogElement) => {
-                dialog.showModal();
+test('pads a dialog and a sheet by the smaller space on a phone, the sheet still clear of the home indicator', async ({
+    page,
+}) => {
+    for (const [width, room, app] of [
+        [390, 16, false],
+        [1280, 24, false],
+        // On a page that holds an app, at the phone's padding at every width.
+        [1280, 16, true],
+    ] as const) {
+        await open(page, { width, css: ':root { --dk-safe-bottom: 34px; }' });
+        if (app)
+            await page.evaluate(() => {
+                const frame = document.createElement('div');
+                frame.className = 'dk-app';
+                document.body.prepend(frame);
             });
-            return [
-                (await style(page.locator('#apart-name'), 'min-height'))['min-height'],
-                (await style(page.locator('dialog'), 'padding-left'))['padding-left'],
-                ...Object.values(
-                    await style(page.locator('#apart-save'), 'min-height', 'flex-grow')
-                ),
-            ];
-        };
-        expect(await read('dk-dialog')).toEqual(['36px', '24px', '36px', '0']);
-        expect(await read('dk-dialog dk-dialog-app')).toEqual(['44px', '16px', '44px', '1']);
-    }
-);
-
-test(
-    'draws a solid edge round an open dialog in forced colors, where its shadow is gone',
-    ENGINES,
-    async ({ page, browserName }) => {
-        test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
-        await forceColors(page);
-        await open(page);
-        await page.locator('#end').click();
-        await expect(endGame(page)).toBeVisible();
-        const edge = await endGame(page).evaluate((element) => {
-            const style = getComputedStyle(element);
-            return [style.borderTopStyle, style.borderTopWidth];
-        });
-        expect(edge).toEqual(['solid', '1px']);
-    }
-);
-
-test(
-    'stacks its actions inside it on a 320px phone at twice the text size',
-    ENGINES,
-    async ({ page }) => {
-        await open(page, { width: 320 });
-        await textSize(page, 2);
-        await page.locator('#end').click();
-        const drawn = await box(endGame(page), 'the dialog');
-        for (const name of ['Keep playing', 'End the game']) {
-            const action = await box(endGame(page).getByRole('button', { name }), name);
-            expect(action.x, name).toBeGreaterThanOrEqual(drawn.x - 0.5);
-            expect(action.x + action.width, name).toBeLessThanOrEqual(drawn.x + drawn.width + 0.5);
+        for (const [opener, opened] of [
+            ['#end', page.locator('#end-game')],
+            ['#options', sheet(page)],
+        ] as const) {
+            await page.locator(opener).click();
+            await settle(opened);
+            const padded = await style(opened, 'padding-top', 'padding-left', 'padding-bottom');
+            expect(padded['padding-top'], `${String(width)}, app: ${String(app)}, ${opener}`).toBe(
+                `${String(room)}px`
+            );
+            expect(padded['padding-left'], `${String(width)}, ${opener}`).toBe(`${String(room)}px`);
+            expect(padded['padding-bottom'], `${String(width)}, ${opener}`).toBe(
+                `${String(opener === '#options' ? room + 34 : room)}px`
+            );
+            await page.keyboard.press('Escape');
+            await expect(opened).not.toBeVisible();
         }
-        // Stacked, one under the other.
-        const keep = await box(endGame(page).getByRole('button', { name: 'Keep playing' }), 'keep');
-        const end = await box(endGame(page).getByRole('button', { name: 'End the game' }), 'end');
-        expect(end.y).toBeGreaterThanOrEqual(keep.y + keep.height);
     }
-);
+});
+
+test("takes an app's sizes on a wide screen by its class where a page writes it apart from the frame", async ({
+    page,
+}) => {
+    // A dialog a page portals to the body, beside the wrapper that holds its frame.
+    const apart = (classes: string) =>
+        `<div id="root"><div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Play</h1></header>` +
+        `<main class="dk-app-body" tabindex="0"><p>Pick a game.</p></main></div></div>` +
+        `<dialog class="${classes}" aria-labelledby="apart-title"><h2 class="dk-dialog-title" id="apart-title">Rename</h2>` +
+        `<div class="dk-field"><label class="dk-field-label" for="apart-name">Name</label><input class="dk-input" id="apart-name"></div>` +
+        `<div class="dk-dialog-actions"><button type="button" class="dk-button dk-button-accent" id="apart-save">Save</button></div></dialog>`;
+    const read = async (classes: string) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await servePage(page, { title: 'Play', body: apart(classes) });
+        await page.locator('dialog').evaluate((dialog: HTMLDialogElement) => {
+            dialog.showModal();
+        });
+        return [
+            (await style(page.locator('#apart-name'), 'min-height'))['min-height'],
+            (await style(page.locator('dialog'), 'padding-left'))['padding-left'],
+            ...Object.values(await style(page.locator('#apart-save'), 'min-height', 'flex-grow')),
+        ];
+    };
+    expect(await read('dk-dialog')).toEqual(['36px', '24px', '36px', '0']);
+    expect(await read('dk-dialog dk-dialog-app')).toEqual(['44px', '16px', '44px', '1']);
+});
+
+test('draws a solid edge round an open dialog in forced colors, where its shadow is gone', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
+    await forceColors(page);
+    await open(page);
+    await page.locator('#end').click();
+    await expect(endGame(page)).toBeVisible();
+    const edge = await endGame(page).evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.borderTopStyle, style.borderTopWidth];
+    });
+    expect(edge).toEqual(['solid', '1px']);
+});
+
+test('stacks its actions inside it on a 320px phone at twice the text size', async ({ page }) => {
+    await open(page, { width: 320 });
+    await textSize(page, 2);
+    await page.locator('#end').click();
+    const drawn = await box(endGame(page), 'the dialog');
+    for (const name of ['Keep playing', 'End the game']) {
+        const action = await box(endGame(page).getByRole('button', { name }), name);
+        expect(action.x, name).toBeGreaterThanOrEqual(drawn.x - 0.5);
+        expect(action.x + action.width, name).toBeLessThanOrEqual(drawn.x + drawn.width + 0.5);
+    }
+    // Stacked, one under the other.
+    const keep = await box(endGame(page).getByRole('button', { name: 'Keep playing' }), 'keep');
+    const end = await box(endGame(page).getByRole('button', { name: 'End the game' }), 'end');
+    expect(end.y).toBeGreaterThanOrEqual(keep.y + keep.height);
+});
 
 /**
  * A page with a frame of its own origin that holds a dialog, with a Close in its corner, and the
@@ -788,113 +745,103 @@ for (const [what, id] of [
     ['a button in the frame', '#inner'],
     ['a button the page made and moved into the frame', '#moved'],
 ] as const) {
-    test(
-        `hands focus back to ${what} that opened it, attached inside a frame from the page`,
-        ENGINES,
-        async ({ page }) => {
-            await openFramed(page);
-            const frame = page.frameLocator('iframe');
-            const opener = frame.locator(id);
-            const dialog = framedDialog(page);
-            // By an answer, focus having moved off the Close in its corner to the answer as it opened.
-            await opener.click();
-            await expect(dialog).toBeVisible();
-            const answer = frame.getByRole('button', { name: 'Keep playing' });
-            await expect(answer).toBeFocused();
-            await answer.click();
-            await expect(dialog).toBeHidden();
-            await expect(page.locator('iframe')).toBeFocused();
-            await expect(opener).toBeFocused();
-            // By Escape, from the opener that has focus, which its press leaves there.
-            await opener.click();
-            await expect(dialog).toBeVisible();
-            await page.keyboard.press('Escape');
-            await expect(dialog).toBeHidden();
-            await expect(page.locator('iframe')).toBeFocused();
-            await expect(opener).toBeFocused();
-            // By the Close in its corner.
-            await opener.click();
-            await expect(dialog).toBeVisible();
-            await frame.getByRole('button', { name: 'Close' }).click();
-            await expect(dialog).toBeHidden();
-            await expect(opener).toBeFocused();
-        }
-    );
+    test(`hands focus back to ${what} that opened it, attached inside a frame from the page`, async ({
+        page,
+    }) => {
+        await openFramed(page);
+        const frame = page.frameLocator('iframe');
+        const opener = frame.locator(id);
+        const dialog = framedDialog(page);
+        // By an answer, focus having moved off the Close in its corner to the answer as it opened.
+        await opener.click();
+        await expect(dialog).toBeVisible();
+        const answer = frame.getByRole('button', { name: 'Keep playing' });
+        await expect(answer).toBeFocused();
+        await answer.click();
+        await expect(dialog).toBeHidden();
+        await expect(page.locator('iframe')).toBeFocused();
+        await expect(opener).toBeFocused();
+        // By Escape, from the opener that has focus, which its press leaves there.
+        await opener.click();
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(page.locator('iframe')).toBeFocused();
+        await expect(opener).toBeFocused();
+        // By the Close in its corner.
+        await opener.click();
+        await expect(dialog).toBeVisible();
+        await frame.getByRole('button', { name: 'Close' }).click();
+        await expect(dialog).toBeHidden();
+        await expect(opener).toBeFocused();
+    });
 }
 
 for (const key of ['Enter', ' '] as const) {
-    test(
-        `hands focus back to the button in the frame that opened it by ${key === ' ' ? 'Space' : key}, attached inside a frame from the page`,
-        ENGINES,
-        async ({ page }) => {
-            await openFramed(page);
-            const opener = page.frameLocator('iframe').locator('#inner');
-            await opener.focus();
-            await page.keyboard.press(key);
-            await expect(framedDialog(page)).toBeVisible();
-            await page.keyboard.press('Escape');
-            await expect(framedDialog(page)).toBeHidden();
-            await expect(page.locator('iframe')).toBeFocused();
-            await expect(opener).toBeFocused();
-        }
-    );
+    test(`hands focus back to the button in the frame that opened it by ${key === ' ' ? 'Space' : key}, attached inside a frame from the page`, async ({
+        page,
+    }) => {
+        await openFramed(page);
+        const opener = page.frameLocator('iframe').locator('#inner');
+        await opener.focus();
+        await page.keyboard.press(key);
+        await expect(framedDialog(page)).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(framedDialog(page)).toBeHidden();
+        await expect(page.locator('iframe')).toBeFocused();
+        await expect(opener).toBeFocused();
+    });
 }
 
 for (const how of ['event', 'button', 'none'] as const) {
-    test(
-        `hands focus back to the page's own button that opened a dialog inside a frame, handed ${how === 'none' ? 'nothing' : `the ${how}`}`,
-        ENGINES,
-        async ({ page }) => {
-            await openFramed(page);
-            await page.evaluate((given) => {
-                (window as unknown as { how: string }).how = given;
-            }, how);
-            const opener = page.locator('#from-page');
-            await opener.focus();
-            await page.keyboard.press('Enter');
-            await expect(framedDialog(page)).toBeVisible();
-            await page.keyboard.press('Escape');
-            await expect(framedDialog(page)).toBeHidden();
-            await expect(opener).toBeFocused();
-        }
-    );
+    test(`hands focus back to the page's own button that opened a dialog inside a frame, handed ${how === 'none' ? 'nothing' : `the ${how}`}`, async ({
+        page,
+    }) => {
+        await openFramed(page);
+        await page.evaluate((given) => {
+            (window as unknown as { how: string }).how = given;
+        }, how);
+        const opener = page.locator('#from-page');
+        await opener.focus();
+        await page.keyboard.press('Enter');
+        await expect(framedDialog(page)).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(framedDialog(page)).toBeHidden();
+        await expect(opener).toBeFocused();
+    });
 }
 
-test(
-    'leaves focus on the page where a visitor moved it, as the page closes a dialog inside a frame',
-    ENGINES,
-    async ({ page }) => {
-        await openFramed(page);
-        await page.frameLocator('iframe').locator('#inner').click();
-        await expect(framedDialog(page)).toBeVisible();
-        // The frame's dialog makes only the frame inert, so the visitor reaches the page around it.
-        const elsewhere = page.locator('#elsewhere');
-        await elsewhere.focus();
-        await page.evaluate(() => {
-            (window as unknown as { framedDialog: HTMLDialogElement }).framedDialog.close();
-        });
-        await expect(framedDialog(page)).toBeHidden();
-        await expect(elsewhere).toBeFocused();
-    }
-);
+test('leaves focus on the page where a visitor moved it, as the page closes a dialog inside a frame', async ({
+    page,
+}) => {
+    await openFramed(page);
+    await page.frameLocator('iframe').locator('#inner').click();
+    await expect(framedDialog(page)).toBeVisible();
+    // The frame's dialog makes only the frame inert, so the visitor reaches the page around it.
+    const elsewhere = page.locator('#elsewhere');
+    await elsewhere.focus();
+    await page.evaluate(() => {
+        (window as unknown as { framedDialog: HTMLDialogElement }).framedDialog.close();
+    });
+    await expect(framedDialog(page)).toBeHidden();
+    await expect(elsewhere).toBeFocused();
+});
 
-test(
-    'leaves focus on the page where a visitor clicked its blank space, as the page closes a dialog inside a frame',
-    ENGINES,
-    async ({ page }) => {
-        await openFramed(page);
-        await page.frameLocator('iframe').locator('#inner').click();
-        await expect(framedDialog(page)).toBeVisible();
-        // A click on the page's heading, which takes no focus, leaves focus on the page's body.
-        await page.locator('h1').click();
-        await page.evaluate(() => {
-            (window as unknown as { framedDialog: HTMLDialogElement }).framedDialog.close();
-        });
-        await expect(framedDialog(page)).toBeHidden();
-        await expect(page.locator('iframe')).not.toBeFocused();
-        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-    }
-);
+test('leaves focus on the page where a visitor clicked its blank space, as the page closes a dialog inside a frame', async ({
+    page,
+}) => {
+    await openFramed(page);
+    await page.frameLocator('iframe').locator('#inner').click();
+    await expect(framedDialog(page)).toBeVisible();
+    // A click on the page's heading, which takes no focus, leaves focus on the page's body.
+    await page.locator('h1').click();
+    await page.evaluate(() => {
+        (window as unknown as { framedDialog: HTMLDialogElement }).framedDialog.close();
+    });
+    await expect(framedDialog(page)).toBeHidden();
+    await expect(page.locator('iframe')).not.toBeFocused();
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
 
 /**
  * A page with a dialog of its own, holding a frame with a button, a place for focus to go where
@@ -932,61 +879,56 @@ document.querySelector('#ask-button').addEventListener('click', ask);
 window.ready = true;`;
 
 for (const design of [false, true]) {
-    test(
-        `hands focus back to a frame's editor, ${design ? 'in design mode' : 'editable'}, that had focus as the page opened a dialog`,
-        ENGINES,
-        async ({ page }) => {
-            await page.setViewportSize({ width: 390, height: 700 });
-            await servePage(page, { title: 'Notes', body: EDITOR, script: ATTACH_EDITOR(design) });
-            await page.waitForFunction(() => 'ready' in window);
-            const editor = page.frameLocator('iframe[title="Editor"]').locator('body');
-            await editor.click();
-            await expect(editor).toBeFocused();
-            // The page opens the dialog from a shortcut of its own, with nothing handed over.
-            await page.evaluate(() => {
-                (window as unknown as { ask: () => void }).ask();
-            });
-            await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeVisible();
-            await page.getByRole('button', { name: 'Keep editing' }).focus();
-            await page.keyboard.press('Enter');
-            await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeHidden();
-            await expect(page.locator('#fallback')).not.toBeFocused();
-            await expect(page.locator('iframe[title="Editor"]')).toBeFocused();
-            await expect(editor).toBeFocused();
-        }
-    );
+    test(`hands focus back to a frame's editor, ${design ? 'in design mode' : 'editable'}, that had focus as the page opened a dialog`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 700 });
+        await servePage(page, { title: 'Notes', body: EDITOR, script: ATTACH_EDITOR(design) });
+        await page.waitForFunction(() => 'ready' in window);
+        const editor = page.frameLocator('iframe[title="Editor"]').locator('body');
+        await editor.click();
+        await expect(editor).toBeFocused();
+        // The page opens the dialog from a shortcut of its own, with nothing handed over.
+        await page.evaluate(() => {
+            (window as unknown as { ask: () => void }).ask();
+        });
+        await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeVisible();
+        await page.getByRole('button', { name: 'Keep editing' }).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeHidden();
+        await expect(page.locator('#fallback')).not.toBeFocused();
+        await expect(page.locator('iframe[title="Editor"]')).toBeFocused();
+        await expect(editor).toBeFocused();
+    });
 }
 
-test(
-    'hands focus back to its opener as it is taken down with focus on a control in a frame it holds',
-    ENGINES,
-    async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 700 });
-        await servePage(page, { title: 'Notes', body: EDITOR, script: ATTACH_EDITOR(false) });
-        await page.waitForFunction(() => 'ready' in window);
-        const opener = page.locator('#ask-button');
-        await opener.focus();
-        await page.keyboard.press('Enter');
-        await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeVisible();
-        await page.frameLocator('iframe[title="Preview"]').locator('#held').focus();
-        await page.evaluate(() => {
-            (window as unknown as { controller: AbortController }).controller.abort();
-        });
-        await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeHidden();
-        await expect(opener).toBeFocused();
-    }
-);
+test('hands focus back to its opener as it is taken down with focus on a control in a frame it holds', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await servePage(page, { title: 'Notes', body: EDITOR, script: ATTACH_EDITOR(false) });
+    await page.waitForFunction(() => 'ready' in window);
+    const opener = page.locator('#ask-button');
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeVisible();
+    await page.frameLocator('iframe[title="Preview"]').locator('#held').focus();
+    await page.evaluate(() => {
+        (window as unknown as { controller: AbortController }).controller.abort();
+    });
+    await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeHidden();
+    await expect(opener).toBeFocused();
+});
 
-test(
-    'hands focus back to the button that opened a dialog in a frame inside a frame, attached from the page',
-    ENGINES,
-    async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 700 });
-        await servePage(page, {
-            title: 'Round 3',
-            body: '<main><h1>Round 3</h1><iframe title="Round"></iframe></main>',
-            css: 'iframe { inline-size: 360px; block-size: 480px; }',
-            script: `import { attachDialog } from './controls.js';
+test('hands focus back to the button that opened a dialog in a frame inside a frame, attached from the page', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await servePage(page, {
+        title: 'Round 3',
+        body: '<main><h1>Round 3</h1><iframe title="Round"></iframe></main>',
+        css: 'iframe { inline-size: 360px; block-size: 480px; }',
+        script: `import { attachDialog } from './controls.js';
 const loaded = (frame) => new Promise((done) => frame.addEventListener('load', done, { once: true }));
 const outer = document.querySelector('iframe');
 const outerLoaded = loaded(outer);
@@ -1005,33 +947,31 @@ await innerLoaded;
 const open = attachDialog(inner.contentDocument.querySelector('dialog'));
 inner.contentDocument.querySelector('#deep').addEventListener('click', open);
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const inner = page.frameLocator('iframe').frameLocator('iframe');
-        const opener = inner.locator('#deep');
-        await opener.focus();
-        await page.keyboard.press('Enter');
-        await expect(inner.getByRole('dialog', { name: 'End the game now?' })).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(inner.getByRole('dialog', { name: 'End the game now?' })).toBeHidden();
-        await expect(page.locator('iframe')).toBeFocused();
-        await expect(opener).toBeFocused();
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const inner = page.frameLocator('iframe').frameLocator('iframe');
+    const opener = inner.locator('#deep');
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(inner.getByRole('dialog', { name: 'End the game now?' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(inner.getByRole('dialog', { name: 'End the game now?' })).toBeHidden();
+    await expect(page.locator('iframe')).toBeFocused();
+    await expect(opener).toBeFocused();
+});
 
-test(
-    "hands focus back to the button in a frame that opened the page's own dialog, where focus is handed to that frame with nothing focused in it",
-    ENGINES,
-    async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 700 });
-        await servePage(page, {
-            title: 'Notes',
-            body:
-                '<main><h1>Notes</h1><button type="button" id="fallback">Where focus lands</button>' +
-                '<iframe title="Notes" srcdoc="<button type=button id=far>Save</button>"></iframe></main>' +
-                '<dialog class="dk-dialog" id="ask" aria-labelledby="ask-title"><h2 class="dk-dialog-title" id="ask-title">Save the notes?</h2>' +
-                '<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button">Keep editing</button></form></dialog>',
-            script: `import { attachDialog } from './controls.js';
+test("hands focus back to the button in a frame that opened the page's own dialog, where focus is handed to that frame with nothing focused in it", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await servePage(page, {
+        title: 'Notes',
+        body:
+            '<main><h1>Notes</h1><button type="button" id="fallback">Where focus lands</button>' +
+            '<iframe title="Notes" srcdoc="<button type=button id=far>Save</button>"></iframe></main>' +
+            '<dialog class="dk-dialog" id="ask" aria-labelledby="ask-title"><h2 class="dk-dialog-title" id="ask-title">Save the notes?</h2>' +
+            '<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button">Keep editing</button></form></dialog>',
+        script: `import { attachDialog } from './controls.js';
 const frame = document.querySelector('iframe');
 if (frame.contentDocument?.readyState !== 'complete' || !frame.contentDocument.querySelector('#far'))
     await new Promise((loaded) => frame.addEventListener('load', loaded, { once: true }));
@@ -1040,143 +980,132 @@ const open = attachDialog(document.querySelector('#ask'), {
 });
 frame.contentDocument.querySelector('#far').addEventListener('click', open);
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const opener = page.frameLocator('iframe').locator('#far');
-        await opener.focus();
-        await page.keyboard.press('Enter');
-        await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeVisible();
-        // The dialog closes and focus is handed to the frame with nothing focused in it, as an engine's
-        // own handback may leave it, before the close event.
-        await page.evaluate(() => {
-            document.querySelector<HTMLDialogElement>('#ask')?.close();
-            document
-                .querySelector('iframe')
-                ?.contentDocument?.querySelector<HTMLElement>('#far')
-                ?.blur();
-        });
-        await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeHidden();
-        await expect(page.locator('iframe')).toBeFocused();
-        await expect(opener).toBeFocused();
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const opener = page.frameLocator('iframe').locator('#far');
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeVisible();
+    // The dialog closes and focus is handed to the frame with nothing focused in it, as an engine's
+    // own handback may leave it, before the close event.
+    await page.evaluate(() => {
+        document.querySelector<HTMLDialogElement>('#ask')?.close();
+        document
+            .querySelector('iframe')
+            ?.contentDocument?.querySelector<HTMLElement>('#far')
+            ?.blur();
+    });
+    await expect(page.getByRole('dialog', { name: 'Save the notes?' })).toBeHidden();
+    await expect(page.locator('iframe')).toBeFocused();
+    await expect(opener).toBeFocused();
+});
 
-test(
-    'works for a dialog copied from a template and attached before the page takes it in',
-    ENGINES,
-    async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 700 });
-        await servePage(page, {
-            title: 'Round 3',
-            body:
-                '<main><h1>Round 3</h1><button type="button" class="dk-button" id="drawn-opener">End the game</button></main>' +
-                '<template id="drawn"><dialog class="dk-dialog" id="drawn-dialog" aria-labelledby="drawn-title"><h2 class="dk-dialog-title" id="drawn-title">End the game now?</h2>' +
-                '<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button">Keep playing</button></form></dialog></template>',
-            script: `import { attachDialog } from './controls.js';
+test('works for a dialog copied from a template and attached before the page takes it in', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await servePage(page, {
+        title: 'Round 3',
+        body:
+            '<main><h1>Round 3</h1><button type="button" class="dk-button" id="drawn-opener">End the game</button></main>' +
+            '<template id="drawn"><dialog class="dk-dialog" id="drawn-dialog" aria-labelledby="drawn-title"><h2 class="dk-dialog-title" id="drawn-title">End the game now?</h2>' +
+            '<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button">Keep playing</button></form></dialog></template>',
+        script: `import { attachDialog } from './controls.js';
 // The copy belongs to the template's document, which has no window, until the page takes it in.
 const copy = document.querySelector('#drawn').content.cloneNode(true);
 const open = attachDialog(copy.querySelector('dialog'));
 document.body.append(copy);
 document.querySelector('#drawn-opener').addEventListener('click', open);
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const opener = page.locator('#drawn-opener');
-        await opener.focus();
-        await page.keyboard.press('Enter');
-        await expect(page.getByRole('dialog', { name: 'End the game now?' })).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.getByRole('dialog', { name: 'End the game now?' })).toBeHidden();
-        await expect(opener).toBeFocused();
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const opener = page.locator('#drawn-opener');
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'End the game now?' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'End the game now?' })).toBeHidden();
+    await expect(opener).toBeFocused();
+});
 
 /** A dialog that asks before a round is deleted, with one answer that closes it. */
 const CONFIRM =
     '<dialog class="dk-dialog" id="confirm" aria-labelledby="confirm-title"><h2 class="dk-dialog-title" id="confirm-title">Delete the round?</h2>' +
     '<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button">Keep it</button></form></dialog>';
 
-test(
-    'hands focus to the main content without scrolling the page, where the page removed what opened it',
-    ENGINES,
-    async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 700 });
-        await servePage(page, {
-            title: 'Rounds',
-            body: `<main tabindex="-1" id="home"><h1>Rounds</h1>${Array.from(
-                { length: 40 },
-                (_, index) => `<p>Round ${String(index + 1)} was played.</p>`
-            ).join(
-                ''
-            )}<button type="button" class="dk-button" id="delete">Delete round 40</button>${Array.from(
-                { length: 40 },
-                (_, index) => `<p>Round ${String(index + 41)} is to come.</p>`
-            ).join('')}</main>${CONFIRM}`,
-            script: `import { attachDialog } from './controls.js';
+test('hands focus to the main content without scrolling the page, where the page removed what opened it', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await servePage(page, {
+        title: 'Rounds',
+        body: `<main tabindex="-1" id="home"><h1>Rounds</h1>${Array.from(
+            { length: 40 },
+            (_, index) => `<p>Round ${String(index + 1)} was played.</p>`
+        ).join(
+            ''
+        )}<button type="button" class="dk-button" id="delete">Delete round 40</button>${Array.from(
+            { length: 40 },
+            (_, index) => `<p>Round ${String(index + 41)} is to come.</p>`
+        ).join('')}</main>${CONFIRM}`,
+        script: `import { attachDialog } from './controls.js';
 const ask = attachDialog(document.querySelector('#confirm'));
 document.querySelector('#delete').addEventListener('click', ask);
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        // The rows after the button keep the page as tall once it goes, so only focus could scroll it.
-        await page.locator('#delete').click();
-        await expect(page.getByRole('dialog', { name: 'Delete the round?' })).toBeVisible();
-        const before = await page.evaluate(() => window.scrollY);
-        expect(before).toBeGreaterThan(0);
-        await page.evaluate(() => document.querySelector('#delete')?.remove());
-        await page.keyboard.press('Escape');
-        await expect(page.getByRole('dialog', { name: 'Delete the round?' })).toBeHidden();
-        await expect(page.locator('#home')).toBeFocused();
-        expect(await page.evaluate(() => window.scrollY)).toBe(before);
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    // The rows after the button keep the page as tall once it goes, so only focus could scroll it.
+    await page.locator('#delete').click();
+    await expect(page.getByRole('dialog', { name: 'Delete the round?' })).toBeVisible();
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await page.evaluate(() => document.querySelector('#delete')?.remove());
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Delete the round?' })).toBeHidden();
+    await expect(page.locator('#home')).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
 
-test(
-    "hands focus to the app frame's body as a dialog opened with nothing focused closes",
-    ENGINES,
-    async ({ page }) => {
-        await servePage(page, {
-            title: 'Welcome',
-            body: `<div class="dk-app"><main class="dk-app-body" id="app-body" tabindex="0"><h1>Welcome</h1></main></div>${CONFIRM}`,
-            script: `import { attachDialog } from './controls.js';
+test("hands focus to the app frame's body as a dialog opened with nothing focused closes", async ({
+    page,
+}) => {
+    await servePage(page, {
+        title: 'Welcome',
+        body: `<div class="dk-app"><main class="dk-app-body" id="app-body" tabindex="0"><h1>Welcome</h1></main></div>${CONFIRM}`,
+        script: `import { attachDialog } from './controls.js';
 window.ask = attachDialog(document.querySelector('#confirm'));
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        await page.evaluate(() => {
-            (window as unknown as { ask: () => void }).ask();
-        });
-        await expect(page.getByRole('dialog', { name: 'Delete the round?' })).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(page.getByRole('dialog', { name: 'Delete the round?' })).toBeHidden();
-        await expect(page.locator('#app-body')).toBeFocused();
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.evaluate(() => {
+        (window as unknown as { ask: () => void }).ask();
+    });
+    await expect(page.getByRole('dialog', { name: 'Delete the round?' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Delete the round?' })).toBeHidden();
+    await expect(page.locator('#app-body')).toBeFocused();
+});
 
-test(
-    "hands focus to the page's main content, not the frame's, where a dialog inside a frame was opened from the page's control the page removed",
-    ENGINES,
-    async ({ page }) => {
-        await servePage(page, {
-            title: 'Rounds',
-            body: `<main tabindex="-1" id="home"><h1>Rounds</h1><button type="button" class="dk-button" id="delete">Delete the round</button><iframe title="Round" srcdoc="<!doctype html><title>Round</title><link rel=stylesheet href=/kit.css><main tabindex=-1 id=frame-home><p>Round 3</p></main>${CONFIRM.replaceAll('"', '')}"></iframe></main>`,
-            script: `import { attachDialog } from './controls.js';
+test("hands focus to the page's main content, not the frame's, where a dialog inside a frame was opened from the page's control the page removed", async ({
+    page,
+}) => {
+    await servePage(page, {
+        title: 'Rounds',
+        body: `<main tabindex="-1" id="home"><h1>Rounds</h1><button type="button" class="dk-button" id="delete">Delete the round</button><iframe title="Round" srcdoc="<!doctype html><title>Round</title><link rel=stylesheet href=/kit.css><main tabindex=-1 id=frame-home><p>Round 3</p></main>${CONFIRM.replaceAll('"', '')}"></iframe></main>`,
+        script: `import { attachDialog } from './controls.js';
 const frame = document.querySelector('iframe');
 if (frame.contentDocument?.title !== 'Round')
     await new Promise((loaded) => frame.addEventListener('load', loaded, { once: true }));
 const ask = attachDialog(frame.contentDocument.querySelector('#confirm'));
 document.querySelector('#delete').addEventListener('click', ask);
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        await page.locator('#delete').click();
-        const dialog = page
-            .frameLocator('iframe')
-            .getByRole('dialog', { name: 'Delete the round?' });
-        await expect(dialog).toBeVisible();
-        await page.evaluate(() => document.querySelector('#delete')?.remove());
-        await page.keyboard.press('Escape');
-        await expect(dialog).toBeHidden();
-        await expect(page.locator('#home')).toBeFocused();
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.locator('#delete').click();
+    const dialog = page.frameLocator('iframe').getByRole('dialog', { name: 'Delete the round?' });
+    await expect(dialog).toBeVisible();
+    await page.evaluate(() => document.querySelector('#delete')?.remove());
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#home')).toBeFocused();
+});

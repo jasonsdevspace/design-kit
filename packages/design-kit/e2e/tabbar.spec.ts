@@ -14,20 +14,6 @@ import {
 } from './page.js';
 import { doubled } from './text-size.js';
 
-/**
- * In WebKit as well: a bar stuck to the bottom of the screen, clear of the home indicator, and its
- * labels measured in the Mac's system font.
- */
-const WEBKIT = { tag: '@webkit' };
-
-/**
- * In WebKit as well: a bar stuck to the bottom of the screen, clear of the home indicator, and its
- * labels measured in the Mac's system font.
- *
- * In Firefox as well: what the keyboard reaches kept clear of the bar at a root size the page sets.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * A tab bar as a browser draws it, in Chromium, WebKit and Firefox, since a bar stuck to the bottom
  * of the screen is where Safari differs: at the bottom while the page scrolls and on a page shorter
@@ -107,7 +93,7 @@ const scrollToEnd = (page: Page): Promise<void> =>
 
 test(
     'stays at the bottom of the screen while the page scrolls, and on a page shorter than the screen',
-    WEBKIT,
+    { tag: '@no-firefox' },
     async ({ page }) => {
         await open(page);
         expect(bottom(await box(bar(page), 'the bar'))).toBe(700);
@@ -129,16 +115,20 @@ test(
     }
 );
 
-test('clears the home indicator, by the bottom safe area token', WEBKIT, async ({ page }) => {
-    await open(page, { css: SAFE_CSS });
-    // The bar's ground runs to the edge, and its links end above what the phone keeps.
-    expect(bottom(await box(bar(page), 'the bar'))).toBe(700);
-    for (const link of await links(page).all()) {
-        expect(bottom(await box(link, 'a link'))).toBe(700 - SAFE_BOTTOM);
+test(
+    'clears the home indicator, by the bottom safe area token',
+    { tag: '@no-firefox' },
+    async ({ page }) => {
+        await open(page, { css: SAFE_CSS });
+        // The bar's ground runs to the edge, and its links end above what the phone keeps.
+        expect(bottom(await box(bar(page), 'the bar'))).toBe(700);
+        for (const link of await links(page).all()) {
+            expect(bottom(await box(link, 'a link'))).toBe(700 - SAFE_BOTTOM);
+        }
     }
-});
+);
 
-test("scrolls the page's last line clear of the bar", WEBKIT, async ({ page }) => {
+test("scrolls the page's last line clear of the bar", { tag: '@no-firefox' }, async ({ page }) => {
     await open(page, { css: SAFE_CSS });
     await expect(page.locator('#last')).not.toBeInViewport();
     await scrollToEnd(page);
@@ -147,70 +137,76 @@ test("scrolls the page's last line clear of the bar", WEBKIT, async ({ page }) =
     );
 });
 
-test('tells the current link apart by its weight and a line, forced colors included', async ({
-    page,
-}) => {
-    await open(page);
-    const current = page.getByRole('link', { name: 'Play', exact: true });
-    const other = page.getByRole('link', { name: 'History' });
-    await expect(current).toHaveAttribute('aria-current', 'page');
-    const told = ['font-weight', 'border-top-width', 'border-top-style'];
-    const marked = await style(current, ...told);
-    const resting = await style(other, ...told);
-    expect([marked['border-top-width'], marked['border-top-style']]).toEqual(['2px', 'solid']);
-    expect(resting['border-top-width']).toBe('0px');
-    expect(Number(marked['font-weight'])).toBeGreaterThan(Number(resting['font-weight']));
-    // The line takes the room the others pad by, so every label sits at one height.
-    expect((await box(current.locator('svg'), 'the icon')).y).toBe(
-        (await box(other.locator('svg'), 'the icon')).y
-    );
-});
+test(
+    'tells the current link apart by its weight and a line, forced colors included',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page);
+        const current = page.getByRole('link', { name: 'Play', exact: true });
+        const other = page.getByRole('link', { name: 'History' });
+        await expect(current).toHaveAttribute('aria-current', 'page');
+        const told = ['font-weight', 'border-top-width', 'border-top-style'];
+        const marked = await style(current, ...told);
+        const resting = await style(other, ...told);
+        expect([marked['border-top-width'], marked['border-top-style']]).toEqual(['2px', 'solid']);
+        expect(resting['border-top-width']).toBe('0px');
+        expect(Number(marked['font-weight'])).toBeGreaterThan(Number(resting['font-weight']));
+        // The line takes the room the others pad by, so every label sits at one height.
+        expect((await box(current.locator('svg'), 'the icon')).y).toBe(
+            (await box(other.locator('svg'), 'the icon')).y
+        );
+    }
+);
 
-test('draws one line in forced colors, over the current link, in a system color', async ({
-    page,
-    browserName,
-}) => {
-    test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
-    await forceColors(page);
-    await open(page);
-    const edge = (name: string) =>
-        style(
-            page.getByRole('link', { name, exact: true }),
-            'border-top-width',
-            'border-top-style',
-            'border-top-color',
-            'color'
+test(
+    'draws one line in forced colors, over the current link, in a system color',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page, browserName }) => {
+        test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
+        await forceColors(page);
+        await open(page);
+        const edge = (name: string) =>
+            style(
+                page.getByRole('link', { name, exact: true }),
+                'border-top-width',
+                'border-top-style',
+                'border-top-color',
+                'color'
+            );
+        // A solid line in the color forced colors give the link's own words, where the accent
+        // is gone, and no edge at all on a link at rest for forced colors to paint.
+        const current = await edge('Play');
+        expect([current['border-top-width'], current['border-top-style']]).toEqual([
+            '2px',
+            'solid',
+        ]);
+        expect(current['border-top-color']).toBe(current['color']);
+        expect((await edge('History'))['border-top-style']).toBe('none');
+        // Its words show as the selection's text, where a backplate would paint them over.
+        expect(
+            await backplateUnderWords(page.getByRole('link', { name: 'Play', exact: true }))
+        ).toBeLessThan(0.8);
+        // The current place stands on the highlight, as the current tab and pill do.
+        const fill = (name: string) =>
+            style(page.getByRole('link', { name, exact: true }), 'background-color').then(
+                (read) => read['background-color']
+            );
+        const highlight = await colorOf(page, 'Highlight');
+        expect(await fill('Play')).toBe(highlight);
+        expect(await fill('History')).not.toBe(highlight);
+        // Its focus ring is drawn inside it, so it takes the selection's text, which shows on the
+        // highlight.
+        const play = page.getByRole('link', { name: 'Play', exact: true });
+        await ringByKeyboard(play, browserName);
+        expect((await style(play, 'outline-color'))['outline-color']).toBe(
+            await colorOf(page, 'HighlightText')
         );
-    // A solid line in the color forced colors give the link's own words, where the accent
-    // is gone, and no edge at all on a link at rest for forced colors to paint.
-    const current = await edge('Play');
-    expect([current['border-top-width'], current['border-top-style']]).toEqual(['2px', 'solid']);
-    expect(current['border-top-color']).toBe(current['color']);
-    expect((await edge('History'))['border-top-style']).toBe('none');
-    // Its words show as the selection's text, where a backplate would paint them over.
-    expect(
-        await backplateUnderWords(page.getByRole('link', { name: 'Play', exact: true }))
-    ).toBeLessThan(0.8);
-    // The current place stands on the highlight, as the current tab and pill do.
-    const fill = (name: string) =>
-        style(page.getByRole('link', { name, exact: true }), 'background-color').then(
-            (read) => read['background-color']
-        );
-    const highlight = await colorOf(page, 'Highlight');
-    expect(await fill('Play')).toBe(highlight);
-    expect(await fill('History')).not.toBe(highlight);
-    // Its focus ring is drawn inside it, so it takes the selection's text, which shows on the
-    // highlight.
-    const play = page.getByRole('link', { name: 'Play', exact: true });
-    await ringByKeyboard(play, browserName);
-    expect((await style(play, 'outline-color'))['outline-color']).toBe(
-        await colorOf(page, 'HighlightText')
-    );
-});
+    }
+);
 
 test(
     'takes no placing of its own in a wrapper, so a frame clears the home indicator once',
-    WEBKIT,
+    { tag: '@no-firefox' },
     async ({ page }) => {
         await writePage(page, {
             width: 390,
@@ -232,7 +228,7 @@ test(
 
 test(
     "shares a phone's narrowest width evenly, from two links to five",
-    WEBKIT,
+    { tag: '@no-firefox' },
     async ({ page }) => {
         for (const count of [2, 3, 4, 5]) {
             await open(page, { width: 320, places: PLACES.slice(0, count) });
@@ -251,7 +247,7 @@ test(
 
 test(
     'wraps a long label at a doubled text size, and grows to hold it',
-    WEBKIT,
+    { tag: '@no-firefox' },
     async ({ page, browserName }) => {
         const places = ['Play', 'Games played before', 'Players', 'Options', 'About'];
         await open(page, { width: 320, height: 900, places });
@@ -278,130 +274,127 @@ test(
     }
 );
 
-test('draws every link at the larger target or taller, with its icon over its label', async ({
-    page,
-}) => {
-    await open(page);
-    for (const link of await links(page).all()) {
-        const drawn = await box(link, 'a link');
-        expect(drawn.height).toBeGreaterThanOrEqual(56);
-        const icon = await box(link.locator('svg'), 'the icon');
-        expect([icon.width, icon.height]).toEqual([24, 24]);
-        expect(bottom(icon)).toBeLessThan(bottom(drawn));
-    }
-});
-
-test("is the app's column in the middle of a wide screen, with the page held to it", async ({
-    page,
-}) => {
-    // A page that does not scroll, so a scrollbar takes no part of the width measured.
-    await open(page, { width: 1280, count: 1 });
-    const wide = await box(bar(page), 'the bar');
-    expect(wide.width).toBe(448);
-    expect(wide.x).toBe((1280 - 448) / 2);
-    expect(bottom(wide)).toBe(700);
-    const content = await box(page.locator('main'), 'the content');
-    expect([content.x, content.width]).toEqual([wide.x, wide.width]);
-});
-
 test(
-    'scrolls what takes focus clear of the bar, so the bar never covers it',
-    ENGINES,
+    'draws every link at the larger target or taller, with its icon over its label',
+    { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page }) => {
-        await open(page, { css: SAFE_CSS });
-        const link = page.getByRole('link', { name: 'A game in the middle' });
-        // The link scrolled to the foot of the screen, where the bar is drawn over it.
-        await link.evaluate((element) => {
-            window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight);
-        });
-        const top = (await box(bar(page), 'the bar')).y;
-        expect(bottom(await box(link, 'the link'))).toBeGreaterThan(top);
-        await link.focus();
-        expect(bottom(await box(link, 'the link'))).toBeLessThanOrEqual(top);
+        await open(page);
+        for (const link of await links(page).all()) {
+            const drawn = await box(link, 'a link');
+            expect(drawn.height).toBeGreaterThanOrEqual(56);
+            const icon = await box(link.locator('svg'), 'the icon');
+            expect([icon.width, icon.height]).toEqual([24, 24]);
+            expect(bottom(icon)).toBeLessThan(bottom(drawn));
+        }
     }
 );
 
 test(
-    'scrolls what takes focus clear of a bar whose labels take two lines',
-    ENGINES,
-    async ({ page, browserName }) => {
-        const places = ['Play', 'Games played', 'Players', 'Settings'];
-        await open(page, { width: 320, height: 700, css: SAFE_CSS, places });
+    "is the app's column in the middle of a wide screen, with the page held to it",
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        // A page that does not scroll, so a scrollbar takes no part of the width measured.
+        await open(page, { width: 1280, count: 1 });
+        const wide = await box(bar(page), 'the bar');
+        expect(wide.width).toBe(448);
+        expect(wide.x).toBe((1280 - 448) / 2);
+        expect(bottom(wide)).toBe(700);
+        const content = await box(page.locator('main'), 'the content');
+        expect([content.x, content.width]).toEqual([wide.x, wide.width]);
+    }
+);
+
+test('scrolls what takes focus clear of the bar, so the bar never covers it', async ({ page }) => {
+    await open(page, { css: SAFE_CSS });
+    const link = page.getByRole('link', { name: 'A game in the middle' });
+    // The link scrolled to the foot of the screen, where the bar is drawn over it.
+    await link.evaluate((element) => {
+        window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight);
+    });
+    const top = (await box(bar(page), 'the bar')).y;
+    expect(bottom(await box(link, 'the link'))).toBeGreaterThan(top);
+    await link.focus();
+    expect(bottom(await box(link, 'the link'))).toBeLessThanOrEqual(top);
+});
+
+test('scrolls what takes focus clear of a bar whose labels take two lines', async ({
+    page,
+    browserName,
+}) => {
+    const places = ['Play', 'Games played', 'Players', 'Settings'];
+    await open(page, { width: 320, height: 700, css: SAFE_CSS, places });
+    const link = page.getByRole('link', { name: 'A game in the middle' });
+    // The link scrolled to the foot of the screen, under the bar, then reached by the keyboard
+    // from the link before it, as a visitor tabbing down the page reaches it.
+    await link.evaluate((element) => {
+        window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight);
+    });
+    await page.getByRole('link', { name: 'The first game' }).evaluate((element) => {
+        element.focus({ preventScroll: true });
+    });
+    await page.keyboard.press(tabKey(browserName));
+    await expect(link).toBeFocused();
+    const drawn = await box(bar(page), 'the bar');
+    expect(bottom(await box(link, 'the link'))).toBeLessThanOrEqual(drawn.y);
+    // A browser may scroll a link further than it needs, so the room the page keeps is held too:
+    // at least the bar's height, labels on two lines and the safe area included.
+    const kept = await page.evaluate(() =>
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)
+    );
+    expect(kept).toBeGreaterThanOrEqual(drawn.height);
+});
+
+// The root size a page doubles in its own sheet, which reaches every engine, and is where Safari
+// draws a rem on the root itself from 16px. A bar of short labels still has its row at this size.
+for (const width of [390, 320]) {
+    test(`scrolls what the keyboard reaches clear of the bar on a page ${String(width)}px wide that doubles its root size`, async ({
+        page,
+        browserName,
+    }) => {
+        await open(page, { width, css: 'html { font-size: 200%; }', places: ['Play', 'Games'] });
+        await expect(bar(page)).toHaveCSS('position', 'sticky');
         const link = page.getByRole('link', { name: 'A game in the middle' });
-        // The link scrolled to the foot of the screen, under the bar, then reached by the keyboard
-        // from the link before it, as a visitor tabbing down the page reaches it.
         await link.evaluate((element) => {
             window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight);
         });
+        const drawn = await box(bar(page), 'the bar');
+        expect(bottom(await box(link, 'the link'))).toBeGreaterThan(drawn.y);
         await page.getByRole('link', { name: 'The first game' }).evaluate((element) => {
             element.focus({ preventScroll: true });
         });
         await page.keyboard.press(tabKey(browserName));
         await expect(link).toBeFocused();
-        const drawn = await box(bar(page), 'the bar');
         expect(bottom(await box(link, 'the link'))).toBeLessThanOrEqual(drawn.y);
-        // A browser may scroll a link further than it needs, so the room the page keeps is held too:
-        // at least the bar's height, labels on two lines and the safe area included.
         const kept = await page.evaluate(() =>
             parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)
         );
         expect(kept).toBeGreaterThanOrEqual(drawn.height);
+    });
+}
+
+test(
+    'scrolls with the page on a phone at twice the text size, where its labels wrap further',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page, browserName }) => {
+        const places = ['Play', 'Games played before', 'Players', 'Stats'];
+        await open(page, { width: 390, height: 900, places });
+        await doubled(page, browserName, { setting: true });
+        await expect(bar(page)).toHaveCSS('position', 'static');
+        expect(
+            await page.evaluate(
+                () => getComputedStyle(document.documentElement).scrollPaddingBottom
+            )
+        ).toBe('0px');
+        await scrollToEnd(page);
+        expect(bottom(await box(page.locator('#last'), 'the last line'))).toBeLessThanOrEqual(
+            (await box(bar(page), 'the bar')).y
+        );
     }
 );
 
-// The root size a page doubles in its own sheet, which reaches every engine, and is where Safari
-// draws a rem on the root itself from 16px. A bar of short labels still has its row at this size.
-for (const width of [390, 320]) {
-    test(
-        `scrolls what the keyboard reaches clear of the bar on a page ${String(width)}px wide that doubles its root size`,
-        ENGINES,
-        async ({ page, browserName }) => {
-            await open(page, {
-                width,
-                css: 'html { font-size: 200%; }',
-                places: ['Play', 'Games'],
-            });
-            await expect(bar(page)).toHaveCSS('position', 'sticky');
-            const link = page.getByRole('link', { name: 'A game in the middle' });
-            await link.evaluate((element) => {
-                window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight);
-            });
-            const drawn = await box(bar(page), 'the bar');
-            expect(bottom(await box(link, 'the link'))).toBeGreaterThan(drawn.y);
-            await page.getByRole('link', { name: 'The first game' }).evaluate((element) => {
-                element.focus({ preventScroll: true });
-            });
-            await page.keyboard.press(tabKey(browserName));
-            await expect(link).toBeFocused();
-            expect(bottom(await box(link, 'the link'))).toBeLessThanOrEqual(drawn.y);
-            const kept = await page.evaluate(() =>
-                parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)
-            );
-            expect(kept).toBeGreaterThanOrEqual(drawn.height);
-        }
-    );
-}
-
-test('scrolls with the page on a phone at twice the text size, where its labels wrap further', async ({
-    page,
-    browserName,
-}) => {
-    const places = ['Play', 'Games played before', 'Players', 'Stats'];
-    await open(page, { width: 390, height: 900, places });
-    await doubled(page, browserName, { setting: true });
-    await expect(bar(page)).toHaveCSS('position', 'static');
-    expect(
-        await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom)
-    ).toBe('0px');
-    await scrollToEnd(page);
-    expect(bottom(await box(page.locator('#last'), 'the last line'))).toBeLessThanOrEqual(
-        (await box(bar(page), 'the bar')).y
-    );
-});
-
 test(
     'scrolls with the page on a screen too short to give it a row of its own',
-    WEBKIT,
+    { tag: '@no-firefox' },
     async ({ page }) => {
         // A small phone on its side, and a window of 1280 by 1024 zoomed to four times.
         for (const [width, height] of [
@@ -422,84 +415,89 @@ test(
     }
 );
 
-test('stays as tall as the screen on a page with padding of its own', WEBKIT, async ({ page }) => {
-    await open(page, { count: 1, css: '.dk-tabbar-page { padding-top: 40px; }' });
-    expect(bottom(await box(bar(page), 'the bar'))).toBe(700);
-    expect(
-        await page.evaluate(
-            () => document.documentElement.scrollHeight - document.documentElement.clientHeight
-        )
-    ).toBe(0);
-});
-
 test(
-    "is the last row of an app's frame, clear of the home indicator once, and the keyboard's last stops",
-    ENGINES,
-    async ({ page, browserName }) => {
-        await writePage(page, {
-            width: 390,
-            height: 700,
-            css: SAFE_CSS,
-            title: 'Round 3',
-            body: `<div class="dk-app">
+    'stays as tall as the screen on a page with padding of its own',
+    { tag: '@no-firefox' },
+    async ({ page }) => {
+        await open(page, { count: 1, css: '.dk-tabbar-page { padding-top: 40px; }' });
+        expect(bottom(await box(bar(page), 'the bar'))).toBe(700);
+        expect(
+            await page.evaluate(
+                () => document.documentElement.scrollHeight - document.documentElement.clientHeight
+            )
+        ).toBe(0);
+    }
+);
+
+test("is the last row of an app's frame, clear of the home indicator once, and the keyboard's last stops", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, {
+        width: 390,
+        height: 700,
+        css: SAFE_CSS,
+        title: 'Round 3',
+        body: `<div class="dk-app">
 <header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header>
 <main class="dk-app-body" tabindex="0">${lines(40)}</main>
 <section class="dk-app-dock" aria-label="Actions"><button type="button" class="dk-button dk-button-accent dk-button-tall">Save the round</button></section>
 ${tabBar(PLACES.slice(0, 3), 'dk-app-tabs ')}
 </div>`,
-        });
-        const drawn = await box(bar(page), 'the bar');
-        expect(bottom(drawn)).toBe(700);
-        expect(drawn.width).toBe(390);
-        expect(drawn.y).toBe(bottom(await box(page.locator('.dk-app-dock'), 'the dock')));
-        // The bar, the frame's last part, pads past the edge once, so its links end clear of it.
-        expect(bottom(await box(links(page).first(), 'a link'))).toBe(700 - SAFE_BOTTOM);
+    });
+    const drawn = await box(bar(page), 'the bar');
+    expect(bottom(drawn)).toBe(700);
+    expect(drawn.width).toBe(390);
+    expect(drawn.y).toBe(bottom(await box(page.locator('.dk-app-dock'), 'the dock')));
+    // The bar, the frame's last part, pads past the edge once, so its links end clear of it.
+    expect(bottom(await box(links(page).first(), 'a link'))).toBe(700 - SAFE_BOTTOM);
 
-        const tab = tabKey(browserName);
-        const reached: string[] = [];
-        for (let stop = 0; stop < 5; stop += 1) {
-            await page.keyboard.press(tab);
-            reached.push(
-                await page.evaluate(() => {
-                    const at = document.activeElement;
-                    return at?.tagName === 'MAIN'
-                        ? 'the body'
-                        : (at?.textContent.trim() ?? 'nothing');
-                })
-            );
-        }
-        expect(reached).toEqual(['the body', 'Save the round', 'Play', 'History', 'Players']);
-    }
-);
-
-test(
-    "draws a link's focus ring inside the bar, where the screen's edge would cut it",
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        const link = links(page).first();
-        await link.focus();
-        const ring = await style(link, 'outline-offset', 'outline-width');
-        expect(parseFloat(ring['outline-offset'] ?? '')).toBe(
-            -parseFloat(ring['outline-width'] ?? '')
+    const tab = tabKey(browserName);
+    const reached: string[] = [];
+    for (let stop = 0; stop < 5; stop += 1) {
+        await page.keyboard.press(tab);
+        reached.push(
+            await page.evaluate(() => {
+                const at = document.activeElement;
+                return at?.tagName === 'MAIN' ? 'the body' : (at?.textContent.trim() ?? 'nothing');
+            })
         );
     }
-);
-
-test('does not print, and leaves a page as long and as wide as what it holds', async ({ page }) => {
-    await open(page, { width: 1280, count: 1 });
-    await page.emulateMedia({ media: 'print' });
-    await expect(bar(page)).toBeHidden();
-    const held = await box(page.locator('body'), 'the page');
-    expect(held.width).toBe(1280);
-    expect(held.height).toBeLessThan(700);
-    expect((await style(page.locator('body'), 'display'))['display']).toBe('block');
+    expect(reached).toEqual(['the body', 'Save the round', 'Play', 'History', 'Players']);
 });
 
+test("draws a link's focus ring inside the bar, where the screen's edge would cut it", async ({
+    page,
+}) => {
+    await open(page);
+    const link = links(page).first();
+    await link.focus();
+    const ring = await style(link, 'outline-offset', 'outline-width');
+    expect(parseFloat(ring['outline-offset'] ?? '')).toBe(-parseFloat(ring['outline-width'] ?? ''));
+});
+
+test(
+    'does not print, and leaves a page as long and as wide as what it holds',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page, { width: 1280, count: 1 });
+        await page.emulateMedia({ media: 'print' });
+        await expect(bar(page)).toBeHidden();
+        const held = await box(page.locator('body'), 'the page');
+        expect(held.width).toBe(1280);
+        expect(held.height).toBeLessThan(700);
+        expect((await style(page.locator('body'), 'display'))['display']).toBe('block');
+    }
+);
+
 for (const theme of ['light', 'dark'] as const) {
-    test(`has no audit findings in the ${theme} theme`, async ({ page }) => {
-        await open(page, { theme, places: PLACES });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations).toEqual([]);
-    });
+    test(
+        `has no audit findings in the ${theme} theme`,
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            await open(page, { theme, places: PLACES });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations).toEqual([]);
+        }
+    );
 }

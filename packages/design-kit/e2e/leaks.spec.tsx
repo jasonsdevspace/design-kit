@@ -6,12 +6,6 @@ import { type Leaks } from './leaks-page.js';
 import { servePage, stillClock } from './page.js';
 import { BODY, DRAW_FRAME, KEPT, type Piece, PIECES, script } from './teardown-pieces.js';
 
-/**
- * In WebKit and Firefox as well: what a piece leaves running once taken down, counted in every
- * engine.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * Record 22's promise that a piece taken down leaves nothing running, held for every attach and
  * `moveFocus` by counting what the page has running, through the counters in leaks.ts, in
@@ -101,40 +95,36 @@ const expectBack = async (
 };
 
 for (const name of PIECES) {
-    test(
-        `leaves nothing running once ${name} is taken down, ${OVER}`,
-        ENGINES,
-        async ({ page }) => {
-            await opened(page);
-            const before = await leaksOf(page);
+    test(`leaves nothing running once ${name} is taken down, ${OVER}`, async ({ page }) => {
+        await opened(page);
+        const before = await leaksOf(page);
+        await expectEngineAgrees(page);
+        let first: Counts | undefined;
+        for (let round = 1; round <= ROUNDS; round += 1) {
+            const what = `${name}, round ${String(round)}`;
+            await call(page, 'attach', name);
+            // Something is running once it is attached and used, so the count that comes back is
+            // one the teardown brought back, and each later round attaches all the first did, so
+            // an attach again that started less, beside a line attached with it, fails here.
+            const attached = await leaksOf(page);
+            expect(attached, what).not.toEqual(before);
+            first ??= attachedIn(attached);
+            expect(attachedIn(attached), what).toEqual(first);
             await expectEngineAgrees(page);
-            let first: Counts | undefined;
-            for (let round = 1; round <= ROUNDS; round += 1) {
-                const what = `${name}, round ${String(round)}`;
-                await call(page, 'attach', name);
-                // Something is running once it is attached and used, so the count that comes back is
-                // one the teardown brought back, and each later round attaches all the first did, so
-                // an attach again that started less, beside a line attached with it, fails here.
-                const attached = await leaksOf(page);
-                expect(attached, what).not.toEqual(before);
-                first ??= attachedIn(attached);
-                expect(attachedIn(attached), what).toEqual(first);
-                await expectEngineAgrees(page);
-                // Far enough for its words to be put on the line and its frames to come, and short of
-                // the timers that end them.
-                await page.clock.runFor(150);
-                await call(page, 'abort', name);
-                await expectBack(page, before, { what });
-                // Calls after the teardown start nothing, and nothing comes due later.
-                await call(page, 'after', name);
-                await page.clock.runFor(10_000);
-                await expectBack(page, before, { what: `${what}, after its teardown` });
-            }
+            // Far enough for its words to be put on the line and its frames to come, and short of
+            // the timers that end them.
+            await page.clock.runFor(150);
+            await call(page, 'abort', name);
+            await expectBack(page, before, { what });
+            // Calls after the teardown start nothing, and nothing comes due later.
+            await call(page, 'after', name);
+            await page.clock.runFor(10_000);
+            await expectBack(page, before, { what: `${what}, after its teardown` });
         }
-    );
+    });
 }
 
-test('adds no listener to the document as a stepper is attached', ENGINES, async ({ page }) => {
+test('adds no listener to the document as a stepper is attached', async ({ page }) => {
     await opened(page);
     const before = await leaksOf(page);
     await call(page, 'attach', 'the stepper');
@@ -143,252 +133,231 @@ test('adds no listener to the document as a stepper is attached', ENGINES, async
     expect(attached.documentListeners).toBe(before.documentListeners);
 });
 
-test(
-    'listens to the document for F8 only while a toast with an action is shown',
-    ENGINES,
-    async ({ page }) => {
-        await opened(page);
-        await page.evaluate(`window.show = kit.attachToast($('.dk-toast'))`);
-        const attached = await leaksOf(page);
-        const listening = () => leaksOf(page).then((counts) => counts.documentListeners);
-        await page.evaluate(`window.dismiss = show('Round 2 saved.')`);
-        expect(await listening()).toBe(attached.documentListeners);
-        await page.evaluate(`show('Round 3 saved.', { label: 'Undo', onAction: () => undefined })`);
-        expect(await listening()).toBe(attached.documentListeners + 1);
-        // Another message with an action adds no second listener, and one without takes it off.
-        await page.evaluate(`show('Round 4 saved.', { label: 'Undo', onAction: () => undefined })`);
-        expect(await listening()).toBe(attached.documentListeners + 1);
-        await page.evaluate(`show('Round 5 saved.')`);
-        expect(await listening()).toBe(attached.documentListeners);
-        // Dismissed by its close button, the toast hears F8 no more.
-        await page.evaluate(`show('Round 6 saved.', { label: 'Undo', onAction: () => undefined })`);
-        await page.locator('.dk-toast-close').click();
-        expect(await listening()).toBe(attached.documentListeners);
-        await expectEngineAgrees(page);
-    }
-);
+test('listens to the document for F8 only while a toast with an action is shown', async ({
+    page,
+}) => {
+    await opened(page);
+    await page.evaluate(`window.show = kit.attachToast($('.dk-toast'))`);
+    const attached = await leaksOf(page);
+    const listening = () => leaksOf(page).then((counts) => counts.documentListeners);
+    await page.evaluate(`window.dismiss = show('Round 2 saved.')`);
+    expect(await listening()).toBe(attached.documentListeners);
+    await page.evaluate(`show('Round 3 saved.', { label: 'Undo', onAction: () => undefined })`);
+    expect(await listening()).toBe(attached.documentListeners + 1);
+    // Another message with an action adds no second listener, and one without takes it off.
+    await page.evaluate(`show('Round 4 saved.', { label: 'Undo', onAction: () => undefined })`);
+    expect(await listening()).toBe(attached.documentListeners + 1);
+    await page.evaluate(`show('Round 5 saved.')`);
+    expect(await listening()).toBe(attached.documentListeners);
+    // Dismissed by its close button, the toast hears F8 no more.
+    await page.evaluate(`show('Round 6 saved.', { label: 'Undo', onAction: () => undefined })`);
+    await page.locator('.dk-toast-close').click();
+    expect(await listening()).toBe(attached.documentListeners);
+    await expectEngineAgrees(page);
+});
 
-test(
-    'leaves nothing in the page or its frame once a toast the page attached in the frame is taken down',
-    ENGINES,
-    async ({ page }) => {
-        await opened(page);
-        await page.evaluate(DRAW_FRAME);
-        const inFrame = (): Promise<Counts> => page.evaluate('frame.contentWindow.leaks.counts()');
-        const before = await leaksOf(page);
-        const frameBefore = await inFrame();
-        await page.evaluate(`(() => {
+test('leaves nothing in the page or its frame once a toast the page attached in the frame is taken down', async ({
+    page,
+}) => {
+    await opened(page);
+    await page.evaluate(DRAW_FRAME);
+    const inFrame = (): Promise<Counts> => page.evaluate('frame.contentWindow.leaks.counts()');
+    const before = await leaksOf(page);
+    const frameBefore = await inFrame();
+    await page.evaluate(`(() => {
         window.framed = new AbortController();
         window.showIn = kit.attachToast(frameToast, { signal: framed.signal });
         showIn('Round 2 saved.');
     })()`);
-        // The toast listens in the frame's document and adds nothing to the page's, and a message with
-        // an action adds the frame's listener for F8.
-        const attached = await inFrame();
-        expect(attached.documentListeners).toBeGreaterThan(frameBefore.documentListeners);
-        await page.evaluate(
-            `showIn('Round 3 saved.', { label: 'Undo', onAction: () => undefined })`
-        );
-        await page.clock.runFor(150);
-        expect((await inFrame()).documentListeners).toBe(attached.documentListeners + 1);
-        // It listens to the frame's window for its size, and to nothing more of the page's.
-        expect(attached.windowListeners).toBe(frameBefore.windowListeners + 1);
-        expect((await leaksOf(page)).documentListeners).toBe(before.documentListeners);
-        expect((await leaksOf(page)).windowListeners).toBe(before.windowListeners);
-        await page.evaluate('framed.abort()');
-        await expectBack(page, frameBefore, { what: 'the frame', read: inFrame });
-        await expectBack(page, before, { what: 'the page' });
-        await page.clock.runFor(10_000);
-        await expectBack(page, frameBefore, { what: 'the frame, later', read: inFrame });
-        await expectBack(page, before, { what: 'the page, later' });
-    }
-);
+    // The toast listens in the frame's document and adds nothing to the page's, and a message with
+    // an action adds the frame's listener for F8.
+    const attached = await inFrame();
+    expect(attached.documentListeners).toBeGreaterThan(frameBefore.documentListeners);
+    await page.evaluate(`showIn('Round 3 saved.', { label: 'Undo', onAction: () => undefined })`);
+    await page.clock.runFor(150);
+    expect((await inFrame()).documentListeners).toBe(attached.documentListeners + 1);
+    // It listens to the frame's window for its size, and to nothing more of the page's.
+    expect(attached.windowListeners).toBe(frameBefore.windowListeners + 1);
+    expect((await leaksOf(page)).documentListeners).toBe(before.documentListeners);
+    expect((await leaksOf(page)).windowListeners).toBe(before.windowListeners);
+    await page.evaluate('framed.abort()');
+    await expectBack(page, frameBefore, { what: 'the frame', read: inFrame });
+    await expectBack(page, before, { what: 'the page' });
+    await page.clock.runFor(10_000);
+    await expectBack(page, frameBefore, { what: 'the frame, later', read: inFrame });
+    await expectBack(page, before, { what: 'the page, later' });
+});
 
-test(
-    'leaves nothing in the page or its frame once a dialog and a panel the page attached in the frame are taken down',
-    ENGINES,
-    async ({ page }) => {
-        await opened(page);
-        await page.evaluate(DRAW_FRAME);
-        const inFrame = (): Promise<Counts> => page.evaluate('frame.contentWindow.leaks.counts()');
-        const before = await leaksOf(page);
-        const frameBefore = await inFrame();
-        await page.evaluate(`(() => {
+test('leaves nothing in the page or its frame once a dialog and a panel the page attached in the frame are taken down', async ({
+    page,
+}) => {
+    await opened(page);
+    await page.evaluate(DRAW_FRAME);
+    const inFrame = (): Promise<Counts> => page.evaluate('frame.contentWindow.leaks.counts()');
+    const before = await leaksOf(page);
+    const frameBefore = await inFrame();
+    await page.evaluate(`(() => {
         window.framed = new AbortController();
         const open = kit.attachDialog(frameDialog, { signal: framed.signal });
         kit.attachPanel(frameTips, { signal: framed.signal }).set(true);
         open(frame.contentDocument.querySelector('#inner'));
     })()`);
-        // The panels listen on the frame's document and the dialog on its own element, and neither
-        // adds anything to the page's document or window.
-        const attached = await inFrame();
-        expect(attached.documentListeners).toBeGreaterThan(frameBefore.documentListeners);
-        expect(attached.elementListeners).toBeGreaterThan(frameBefore.elementListeners);
-        expect((await leaksOf(page)).documentListeners).toBe(before.documentListeners);
-        expect((await leaksOf(page)).windowListeners).toBe(before.windowListeners);
-        await page.evaluate('framed.abort()');
-        await expectBack(page, frameBefore, { what: 'the frame', read: inFrame });
-        await expectBack(page, before, { what: 'the page' });
-        await page.clock.runFor(10_000);
-        await expectBack(page, frameBefore, { what: 'the frame, later', read: inFrame });
-        await expectBack(page, before, { what: 'the page, later' });
-    }
-);
+    // The panels listen on the frame's document and the dialog on its own element, and neither
+    // adds anything to the page's document or window.
+    const attached = await inFrame();
+    expect(attached.documentListeners).toBeGreaterThan(frameBefore.documentListeners);
+    expect(attached.elementListeners).toBeGreaterThan(frameBefore.elementListeners);
+    expect((await leaksOf(page)).documentListeners).toBe(before.documentListeners);
+    expect((await leaksOf(page)).windowListeners).toBe(before.windowListeners);
+    await page.evaluate('framed.abort()');
+    await expectBack(page, frameBefore, { what: 'the frame', read: inFrame });
+    await expectBack(page, before, { what: 'the page' });
+    await page.clock.runFor(10_000);
+    await expectBack(page, frameBefore, { what: 'the frame, later', read: inFrame });
+    await expectBack(page, before, { what: 'the page, later' });
+});
 
-test(
-    "takes the panels' listeners off a frame's document once the frame leaves the page without a takedown",
-    ENGINES,
-    async ({ page }) => {
-        await opened(page);
-        await page.evaluate(DRAW_FRAME);
-        // The frame's counters and document, kept to read once the frame is gone.
-        await page.evaluate(`(() => {
+test("takes the panels' listeners off a frame's document once the frame leaves the page without a takedown", async ({
+    page,
+}) => {
+    await opened(page);
+    await page.evaluate(DRAW_FRAME);
+    // The frame's counters and document, kept to read once the frame is gone.
+    await page.evaluate(`(() => {
         window.frameLeaks = frame.contentWindow.leaks;
         window.frameDocument = frame.contentDocument;
     })()`);
-        const onFrame = (): Promise<number> => page.evaluate('frameLeaks.on([frameDocument])');
-        const before = await onFrame();
-        await page.evaluate('kit.attachPanel(frameTips)');
-        expect(await onFrame()).toBeGreaterThan(before);
-        // The frame leaves the page with its button still attached, and a button attached next on the
-        // page lets the frame's go.
-        await page.evaluate(`(() => {
+    const onFrame = (): Promise<number> => page.evaluate('frameLeaks.on([frameDocument])');
+    const before = await onFrame();
+    await page.evaluate('kit.attachPanel(frameTips)');
+    expect(await onFrame()).toBeGreaterThan(before);
+    // The frame leaves the page with its button still attached, and a button attached next on the
+    // page lets the frame's go.
+    await page.evaluate(`(() => {
         frame.remove();
         kit.attachPanel($('#rules-button'));
     })()`);
-        expect(await onFrame()).toBe(before);
-    }
-);
+    expect(await onFrame()).toBe(before);
+});
 
 for (const name of KEPT) {
-    test(
-        `keeps ${name} joined ${OVER} without growing, and leaves nothing once taken down`,
-        ENGINES,
-        async ({ page }) => {
-            await opened(page);
-            const before = await leaksOf(page);
-            await call(page, 'attach', name);
-            await page.clock.runFor(150);
-            const held = await leaksOf(page);
-            expect(held, `${name}, attached`).not.toEqual(before);
-            for (let round = 1; round <= ROUNDS; round += 1) {
-                const what = `${name}, joined ${String(round)} times`;
-                await call(page, 'join', name);
-                expect(await leaksOf(page), what).toEqual(held);
-                await expectEngineAgrees(page);
-            }
-            await call(page, 'abort', name);
-            await expectBack(page, before, { what: `${name}, taken down after its joins` });
-            await page.clock.runFor(10_000);
-            await expectBack(page, before, { what: `${name}, later` });
+    test(`keeps ${name} joined ${OVER} without growing, and leaves nothing once taken down`, async ({
+        page,
+    }) => {
+        await opened(page);
+        const before = await leaksOf(page);
+        await call(page, 'attach', name);
+        await page.clock.runFor(150);
+        const held = await leaksOf(page);
+        expect(held, `${name}, attached`).not.toEqual(before);
+        for (let round = 1; round <= ROUNDS; round += 1) {
+            const what = `${name}, joined ${String(round)} times`;
+            await call(page, 'join', name);
+            expect(await leaksOf(page), what).toEqual(held);
+            await expectEngineAgrees(page);
         }
-    );
+        await call(page, 'abort', name);
+        await expectBack(page, before, { what: `${name}, taken down after its joins` });
+        await page.clock.runFor(10_000);
+        await expectBack(page, before, { what: `${name}, later` });
+    });
 }
 
-test(
-    'starts nothing for any piece given a signal already aborted, used and called after',
-    ENGINES,
-    async ({ page }) => {
-        await opened(page);
-        const before = await leaksOf(page);
-        await page.evaluate((names) => {
-            const { pieces } = window as unknown as { pieces: Record<string, Piece> };
-            const aborted = AbortSignal.abort();
-            for (const name of names) {
-                const piece = pieces[name];
-                if (!piece) throw new Error(`no piece named ${name}`);
-                const handle = piece.attach(aborted);
-                piece.use(handle);
-                piece.detach?.(handle);
-                piece.after(handle);
-            }
-        }, PIECES);
-        expect(await leaksOf(page)).toEqual(before);
-        await page.clock.runFor(10_000);
-        await expectBack(page, before, {
-            what: 'every piece given a signal already aborted',
-        });
-    }
-);
-
-test(
-    'counts a listener added once as the engine does, whether it runs or is taken off first',
-    ENGINES,
-    async ({ page }) => {
-        await opened(page);
-        const before = await leaksOf(page);
-        // Taken off before it runs, added again, and then run by a press that one before it stops.
-        await page.evaluate(() => {
-            const button = document.querySelector('#start');
-            if (!button) throw new Error('no button');
-            const listener = () => undefined;
-            button.addEventListener('click', listener, { once: true });
-            button.removeEventListener('click', listener);
-            button.addEventListener('click', listener, { once: true });
-        });
-        expect((await leaksOf(page)).elementListeners).toBe(before.elementListeners + 1);
-        await expectEngineAgrees(page);
-        await page.evaluate(() => {
-            const button = document.querySelector('#start');
-            if (!button) throw new Error('no button');
-            const stop = (event: Event) => {
-                event.stopImmediatePropagation();
-            };
-            button.addEventListener('click', stop, { once: true });
-            button.dispatchEvent(new Event('click'));
-            (button as HTMLButtonElement).click();
-        });
-        await expectBack(page, before, { what: 'a listener added once' });
-    }
-);
-
-test(
-    'counts a bound listener on the window with the window, and one on an element apart',
-    ENGINES,
-    async ({ page }) => {
-        await opened(page);
-        const before = await leaksOf(page);
-        await page.evaluate(() => {
-            const listener = () => undefined;
-            window.addEventListener('resize', listener.bind(null));
-            document.querySelector('#start')?.addEventListener('click', listener.bind(null));
-        });
-        expect(await leaksOf(page)).toEqual({
-            ...before,
-            windowListeners: before.windowListeners + 1,
-            boundElementListeners: before.boundElementListeners + 1,
-        });
-        await expectEngineAgrees(page);
-    }
-);
-
-test(
-    'refuses to count where the stand-in clock is missing or came after the counters',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await countLeaks(page, { clock: true });
-        await servePage(page, { title: 'Leaks', body: BODY, script: script(LEAKS) });
-        await expect(leaksOf(page)).rejects.toThrow('expected a stand-in clock installed before');
-        await stillClock(page.clock);
-        await page.reload();
-        // Chromium runs a clock installed later after the counters, which then find their timers
-        // replaced. WebKit and Firefox run it ahead of every other script, so the counters wrap it.
-        if (browserName === 'chromium') {
-            await expect(leaksOf(page)).rejects.toThrow(
-                'the timers were replaced after the counters'
-            );
-            return;
+test('starts nothing for any piece given a signal already aborted, used and called after', async ({
+    page,
+}) => {
+    await opened(page);
+    const before = await leaksOf(page);
+    await page.evaluate((names) => {
+        const { pieces } = window as unknown as { pieces: Record<string, Piece> };
+        const aborted = AbortSignal.abort();
+        for (const name of names) {
+            const piece = pieces[name];
+            if (!piece) throw new Error(`no piece named ${name}`);
+            const handle = piece.attach(aborted);
+            piece.use(handle);
+            piece.detach?.(handle);
+            piece.after(handle);
         }
-        await page.evaluate(() => {
-            window.setTimeout(() => undefined, 1000);
-        });
-        expect((await leaksOf(page)).timers).toBe(1);
-        await page.clock.runFor(1000);
-        expect((await leaksOf(page)).timers).toBe(0);
-    }
-);
+    }, PIECES);
+    expect(await leaksOf(page)).toEqual(before);
+    await page.clock.runFor(10_000);
+    await expectBack(page, before, {
+        what: 'every piece given a signal already aborted',
+    });
+});
 
-test.describe('the hooks', ENGINES, () => {
+test('counts a listener added once as the engine does, whether it runs or is taken off first', async ({
+    page,
+}) => {
+    await opened(page);
+    const before = await leaksOf(page);
+    // Taken off before it runs, added again, and then run by a press that one before it stops.
+    await page.evaluate(() => {
+        const button = document.querySelector('#start');
+        if (!button) throw new Error('no button');
+        const listener = () => undefined;
+        button.addEventListener('click', listener, { once: true });
+        button.removeEventListener('click', listener);
+        button.addEventListener('click', listener, { once: true });
+    });
+    expect((await leaksOf(page)).elementListeners).toBe(before.elementListeners + 1);
+    await expectEngineAgrees(page);
+    await page.evaluate(() => {
+        const button = document.querySelector('#start');
+        if (!button) throw new Error('no button');
+        const stop = (event: Event) => {
+            event.stopImmediatePropagation();
+        };
+        button.addEventListener('click', stop, { once: true });
+        button.dispatchEvent(new Event('click'));
+        (button as HTMLButtonElement).click();
+    });
+    await expectBack(page, before, { what: 'a listener added once' });
+});
+
+test('counts a bound listener on the window with the window, and one on an element apart', async ({
+    page,
+}) => {
+    await opened(page);
+    const before = await leaksOf(page);
+    await page.evaluate(() => {
+        const listener = () => undefined;
+        window.addEventListener('resize', listener.bind(null));
+        document.querySelector('#start')?.addEventListener('click', listener.bind(null));
+    });
+    expect(await leaksOf(page)).toEqual({
+        ...before,
+        windowListeners: before.windowListeners + 1,
+        boundElementListeners: before.boundElementListeners + 1,
+    });
+    await expectEngineAgrees(page);
+});
+
+test('refuses to count where the stand-in clock is missing or came after the counters', async ({
+    page,
+    browserName,
+}) => {
+    await countLeaks(page, { clock: true });
+    await servePage(page, { title: 'Leaks', body: BODY, script: script(LEAKS) });
+    await expect(leaksOf(page)).rejects.toThrow('expected a stand-in clock installed before');
+    await stillClock(page.clock);
+    await page.reload();
+    // Chromium runs a clock installed later after the counters, which then find their timers
+    // replaced. WebKit and Firefox run it ahead of every other script, so the counters wrap it.
+    if (browserName === 'chromium') {
+        await expect(leaksOf(page)).rejects.toThrow('the timers were replaced after the counters');
+        return;
+    }
+    await page.evaluate(() => {
+        window.setTimeout(() => undefined, 1000);
+    });
+    expect((await leaksOf(page)).timers).toBe(1);
+    await page.clock.runFor(1000);
+    expect((await leaksOf(page)).timers).toBe(0);
+});
+
+test.describe('the hooks', () => {
     /*
      * React keeps a listener of its own on each field it draws, which it never takes off, so one
      * stays on a field after the field is taken away. Those are set apart, as the listeners on

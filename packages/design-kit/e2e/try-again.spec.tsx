@@ -8,12 +8,6 @@ import { forceColors, servePage, sideways, tabKey, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
 
-/**
- * In WebKit as well: focus moved to a heading as a load starts again, by each engine's own focus,
- * and its words measured in the Mac's system font.
- */
-const WEBKIT = { tag: '@webkit' };
-
 /*
  * A failure with Try again, as the reference builds it from a live callout and its actions, with the
  * reference's own component: mounted empty and out of sight beside the loading line, filled at the
@@ -68,20 +62,16 @@ const tryAgain = (page: Page) => page.getByRole('button', { name: 'Try again' })
 
 const FAILURE = 'Error: The products could not be loadedCheck your connection.';
 
-test(
-    'mounts the callout empty and out of sight beside the loading line',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        const callout = page.locator('.dk-callout');
-        await expect(callout).toHaveAttribute('data-empty', '');
-        await expect(page.getByRole('alert')).toHaveText('');
-        expect((await callout.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
-        await expect(page.locator('[aria-busy="true"] > .dk-loading')).toHaveCount(1);
-    }
-);
+test('mounts the callout empty and out of sight beside the loading line', async ({ page }) => {
+    await open(page);
+    const callout = page.locator('.dk-callout');
+    await expect(callout).toHaveAttribute('data-empty', '');
+    await expect(page.getByRole('alert')).toHaveText('');
+    expect((await callout.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
+    await expect(page.locator('[aria-busy="true"] > .dk-loading')).toHaveCount(1);
+});
 
-test('fills the callout at the first failure and moves no focus', WEBKIT, async ({ page }) => {
+test('fills the callout at the first failure and moves no focus', async ({ page }) => {
     await open(page);
     await end(page, false);
     await expect(page.locator('.dk-callout')).not.toHaveAttribute('data-empty');
@@ -90,7 +80,7 @@ test('fills the callout at the first failure and moves no focus', WEBKIT, async 
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 });
 
-test('reads the failure and never the button in the alert', WEBKIT, async ({ page }) => {
+test('reads the failure and never the button in the alert', async ({ page }) => {
     await open(page);
     await end(page, false);
     const alert = page.getByRole('alert');
@@ -102,63 +92,56 @@ test('reads the failure and never the button in the alert', WEBKIT, async ({ pag
     ).toBeVisible();
 });
 
-test(
-    'reads the same failure twice with focus left on what is loading again',
-    WEBKIT,
-    async ({ page, browserName }) => {
-        await open(page);
-        await end(page, false);
-        await tryAgain(page).press('Enter');
-        await expect.poll(() => loads(page)).toBe(2);
-        await expect(page.getByRole('alert')).toHaveText('');
-        await expect(page.locator('[aria-busy="true"] > .dk-loading')).toHaveCount(1);
-        expect(await focused(page)).toBe('h2');
-        await end(page, false);
-        await expect.poll(() => heard(page)).toEqual([FAILURE, FAILURE]);
-        expect(await focused(page)).toBe('h2');
-        // The next Tab from the heading reaches Try again.
-        await page.keyboard.press(tabKey(browserName));
-        await expect(tryAgain(page)).toBeFocused();
-    }
-);
+test('reads the same failure twice with focus left on what is loading again', async ({
+    page,
+    browserName,
+}) => {
+    await open(page);
+    await end(page, false);
+    await tryAgain(page).press('Enter');
+    await expect.poll(() => loads(page)).toBe(2);
+    await expect(page.getByRole('alert')).toHaveText('');
+    await expect(page.locator('[aria-busy="true"] > .dk-loading')).toHaveCount(1);
+    expect(await focused(page)).toBe('h2');
+    await end(page, false);
+    await expect.poll(() => heard(page)).toEqual([FAILURE, FAILURE]);
+    expect(await focused(page)).toBe('h2');
+    // The next Tab from the heading reaches Try again.
+    await page.keyboard.press(tabKey(browserName));
+    await expect(tryAgain(page)).toBeFocused();
+});
 
-test(
-    'puts a failure that comes back at once in a moment after the callout empties',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        await end(page, false);
-        await expect(tryAgain(page)).toBeVisible();
-        await page.evaluate(() => {
-            document.querySelector<HTMLButtonElement>('.dk-callout-actions button')?.click();
-            (window as unknown as Loads).pending?.reject();
-        });
-        await expect.poll(() => heard(page)).toEqual([FAILURE, FAILURE]);
-        const changes = await said(page);
-        const emptied = changes.findLast(({ words }) => words === '');
-        const filled = changes.at(-1);
-        expect(emptied).toBeDefined();
-        expect((filled?.at ?? 0) - (emptied?.at ?? 0)).toBeGreaterThanOrEqual(90);
-    }
-);
+test('puts a failure that comes back at once in a moment after the callout empties', async ({
+    page,
+}) => {
+    await open(page);
+    await end(page, false);
+    await expect(tryAgain(page)).toBeVisible();
+    await page.evaluate(() => {
+        document.querySelector<HTMLButtonElement>('.dk-callout-actions button')?.click();
+        (window as unknown as Loads).pending?.reject();
+    });
+    await expect.poll(() => heard(page)).toEqual([FAILURE, FAILURE]);
+    const changes = await said(page);
+    const emptied = changes.findLast(({ words }) => words === '');
+    const filled = changes.at(-1);
+    expect(emptied).toBeDefined();
+    expect((filled?.at ?? 0) - (emptied?.at ?? 0)).toBeGreaterThanOrEqual(90);
+});
 
-test(
-    'draws the list and marks the callout empty again when Try again works',
-    WEBKIT,
-    async ({ page }) => {
-        await open(page);
-        await end(page, false);
-        await tryAgain(page).click();
-        await expect(page.locator('#list')).toHaveCount(0);
-        await end(page, true);
-        await expect(page.locator('#list')).toBeVisible();
-        await expect(page.locator('.dk-callout')).toHaveAttribute('data-empty', '');
-        await expect(page.getByRole('alert')).toHaveText('');
-        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-        expect(await focused(page)).toBe('h2');
-        expect(await heard(page)).toEqual([FAILURE]);
-    }
-);
+test('draws the list and marks the callout empty again when Try again works', async ({ page }) => {
+    await open(page);
+    await end(page, false);
+    await tryAgain(page).click();
+    await expect(page.locator('#list')).toHaveCount(0);
+    await end(page, true);
+    await expect(page.locator('#list')).toBeVisible();
+    await expect(page.locator('.dk-callout')).toHaveAttribute('data-empty', '');
+    await expect(page.getByRole('alert')).toHaveText('');
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    expect(await focused(page)).toBe('h2');
+    expect(await heard(page)).toEqual([FAILURE]);
+});
 
 /** The failure as it is once filled, drawn in plain markup for its look. */
 const FILLED = renderToStaticMarkup(
@@ -178,14 +161,18 @@ const FILLED = renderToStaticMarkup(
 
 const PARTS = '.dk-callout, .dk-callout-body, .dk-callout-title, .dk-callout-actions, .dk-button';
 
-test('stays whole on a 320px phone at twice the text size', async ({ page }) => {
-    await writePage(page, { title: 'Products', body: FILLED, width: 320, height: 640 });
-    await textSize(page, 2);
-    expect(await sideways(page)).toBe(0);
-    expect(await cutOff(page, PARTS)).toEqual([]);
-});
+test(
+    'stays whole on a 320px phone at twice the text size',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, { title: 'Products', body: FILLED, width: 320, height: 640 });
+        await textSize(page, 2);
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, PARTS)).toEqual([]);
+    }
+);
 
-test('stays whole under wider text spacing', WEBKIT, async ({ page }) => {
+test('stays whole under wider text spacing', async ({ page }) => {
     await writePage(page, {
         title: 'Products',
         body: FILLED,
@@ -198,16 +185,18 @@ test('stays whole under wider text spacing', WEBKIT, async ({ page }) => {
 });
 
 for (const colors of ['light', 'dark', 'forced'] as const) {
-    test(`has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`, async ({
-        page,
-    }) => {
-        if (colors === 'forced') await forceColors(page);
-        await writePage(page, {
-            title: 'Products',
-            body: FILLED,
-            theme: colors === 'dark' ? 'dark' : 'light',
-        });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
-    });
+    test(
+        `has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            if (colors === 'forced') await forceColors(page);
+            await writePage(page, {
+                title: 'Products',
+                body: FILLED,
+                theme: colors === 'dark' ? 'dark' : 'light',
+            });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
 }

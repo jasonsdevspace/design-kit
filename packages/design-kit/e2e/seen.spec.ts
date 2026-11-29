@@ -3,12 +3,6 @@ import { expect, type Page, test } from '@playwright/test';
 import { bundle } from './bundle.js';
 import { servePage } from './page.js';
 
-/**
- * In WebKit and Firefox as well: focus read through frames, by each engine's record of focus in a
- * frame.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * The one view of focus every piece compares and judges through, `seen`, read as a pure function
  * over a page with a frame, a frame inside it, a frame beside it and a frame taken from the page:
@@ -72,86 +66,79 @@ const TABLE: readonly (readonly [string, readonly [string, string, string, strin
     ["a removed frame's control", ['rc', 'rc', 'rc', 'rc']],
 ];
 
-test(
-    'reads focus on each element as a piece in each document sees it, and a kept place the same',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        const read = await page.evaluate(() => {
-            const { seen, isBlank } = (window as unknown as { model: Model }).model;
-            const frame = (doc: Document, id: string) =>
-                doc.querySelector<HTMLIFrameElement>(`#${id}`)?.contentDocument as Document;
-            const F = frame(document, 'F');
-            const G = frame(F, 'G');
-            const S = frame(document, 'S');
-            const removed = frame(document, 'R').querySelector('#rc') as Element;
-            document.querySelector('#R')?.remove();
-            const names = new Map<Element, string>([
-                [document.body, 'page body'],
-                [F.body, 'F body'],
-                [G.body, 'G body'],
-                [S.body, 'S body'],
-            ]);
-            const name = (element: Element | null) =>
-                element === null ? 'null' : (names.get(element) ?? element.id);
-            const editing = (body: HTMLElement, read: () => Element) => () => {
-                body.contentEditable = 'true';
-                return [read(), () => body.removeAttribute('contenteditable')] as const;
-            };
-            const still = (read: () => Element) => () => [read(), () => undefined] as const;
-            const rows: [string, () => readonly [Element, () => void]][] = [
-                ['page control', still(() => document.querySelector('#pc') as Element)],
-                ['page blank body', still(() => document.body)],
-                ['page editor body', editing(document.body, () => document.body)],
-                ["F's control", still(() => F.querySelector('#fc') as Element)],
-                ["F's blank body", still(() => F.body)],
-                ["F's editor body", editing(F.body, () => F.body)],
-                ["G's control", still(() => G.querySelector('#gc') as Element)],
-                ["G's blank body", still(() => G.body)],
-                ["S's control", still(() => S.querySelector('#sc') as Element)],
-                ["S's blank body", still(() => S.body)],
-                ["a removed frame's control", still(() => removed)],
-            ];
-            return rows.map(([row, take]) => {
-                const [element, done] = take();
-                const cells = [document, F, G, S].map((doc) => {
-                    const kept = isBlank(element) ? seen(element, doc) : element;
-                    return [
-                        name(seen(element, doc)),
-                        seen(kept, doc) === seen(element, doc),
-                    ] as const;
-                });
-                done();
-                return [row, cells.map(([cell]) => cell), cells.every(([, same]) => same)] as const;
+test('reads focus on each element as a piece in each document sees it, and a kept place the same', async ({
+    page,
+}) => {
+    await open(page);
+    const read = await page.evaluate(() => {
+        const { seen, isBlank } = (window as unknown as { model: Model }).model;
+        const frame = (doc: Document, id: string) =>
+            doc.querySelector<HTMLIFrameElement>(`#${id}`)?.contentDocument as Document;
+        const F = frame(document, 'F');
+        const G = frame(F, 'G');
+        const S = frame(document, 'S');
+        const removed = frame(document, 'R').querySelector('#rc') as Element;
+        document.querySelector('#R')?.remove();
+        const names = new Map<Element, string>([
+            [document.body, 'page body'],
+            [F.body, 'F body'],
+            [G.body, 'G body'],
+            [S.body, 'S body'],
+        ]);
+        const name = (element: Element | null) =>
+            element === null ? 'null' : (names.get(element) ?? element.id);
+        const editing = (body: HTMLElement, read: () => Element) => () => {
+            body.contentEditable = 'true';
+            return [read(), () => body.removeAttribute('contenteditable')] as const;
+        };
+        const still = (read: () => Element) => () => [read(), () => undefined] as const;
+        const rows: [string, () => readonly [Element, () => void]][] = [
+            ['page control', still(() => document.querySelector('#pc') as Element)],
+            ['page blank body', still(() => document.body)],
+            ['page editor body', editing(document.body, () => document.body)],
+            ["F's control", still(() => F.querySelector('#fc') as Element)],
+            ["F's blank body", still(() => F.body)],
+            ["F's editor body", editing(F.body, () => F.body)],
+            ["G's control", still(() => G.querySelector('#gc') as Element)],
+            ["G's blank body", still(() => G.body)],
+            ["S's control", still(() => S.querySelector('#sc') as Element)],
+            ["S's blank body", still(() => S.body)],
+            ["a removed frame's control", still(() => removed)],
+        ];
+        return rows.map(([row, take]) => {
+            const [element, done] = take();
+            const cells = [document, F, G, S].map((doc) => {
+                const kept = isBlank(element) ? seen(element, doc) : element;
+                return [name(seen(element, doc)), seen(kept, doc) === seen(element, doc)] as const;
             });
+            done();
+            return [row, cells.map(([cell]) => cell), cells.every(([, same]) => same)] as const;
         });
-        for (const [row, cells, same] of read) {
-            const expected = TABLE.find(([name]) => name === row)?.[1];
-            expect(cells, row).toEqual(expected);
-            expect(same, `${row}, kept as a place`).toBe(true);
-        }
-        expect(read.map(([row]) => row)).toEqual(TABLE.map(([row]) => row));
+    });
+    for (const [row, cells, same] of read) {
+        const expected = TABLE.find(([name]) => name === row)?.[1];
+        expect(cells, row).toEqual(expected);
+        expect(same, `${row}, kept as a place`).toBe(true);
     }
-);
+    expect(read.map(([row]) => row)).toEqual(TABLE.map(([row]) => row));
+});
 
-test(
-    "goes on past a place in a frame whose own listener drops focus to the page's body",
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await page.locator('#pc').focus();
-        const took = await page.evaluate(() => {
-            const S = document.querySelector<HTMLIFrameElement>('#S')?.contentDocument as Document;
-            const inner = S.querySelector<HTMLElement>('#sc') as HTMLElement;
-            // The frame's control takes focus and its own listener sends focus to the page's body.
-            inner.addEventListener('focus', () => {
-                inner.blur();
-                (document.activeElement as HTMLElement | null)?.blur();
-            });
-            const { focusFirst } = (window as unknown as { model: Model }).model;
-            return focusFirst(inner, document.querySelector('#next'));
+test("goes on past a place in a frame whose own listener drops focus to the page's body", async ({
+    page,
+}) => {
+    await open(page);
+    await page.locator('#pc').focus();
+    const took = await page.evaluate(() => {
+        const S = document.querySelector<HTMLIFrameElement>('#S')?.contentDocument as Document;
+        const inner = S.querySelector<HTMLElement>('#sc') as HTMLElement;
+        // The frame's control takes focus and its own listener sends focus to the page's body.
+        inner.addEventListener('focus', () => {
+            inner.blur();
+            (document.activeElement as HTMLElement | null)?.blur();
         });
-        expect(took).toBe(true);
-        await expect(page.locator('#next')).toBeFocused();
-    }
-);
+        const { focusFirst } = (window as unknown as { model: Model }).model;
+        return focusFirst(inner, document.querySelector('#next'));
+    });
+    expect(took).toBe(true);
+    await expect(page.locator('#next')).toBeFocused();
+});

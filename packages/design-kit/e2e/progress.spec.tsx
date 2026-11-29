@@ -20,9 +20,6 @@ import {
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
-/** In WebKit and Firefox as well: the native bar, which each engine draws its own way. */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * Progress with a known amount, as the reference draws it: the native bar a short track in the line
  * color with its fill in the accent on pill corners, an empty track and no fill for a bar with no
@@ -154,24 +151,22 @@ const draw = (
         width,
     });
 
-test(
-    'draws a short track in the line color on pill corners, filled in the accent',
-    ENGINES,
-    async ({ page }) => {
-        await draw(page);
-        const bar = page.locator('.dk-progress');
-        const look = await style(bar, 'height', 'border-top-left-radius');
-        expect(look['height']).toBe(`${String(await lengthOf(page, 'var(--dk-space-2)'))}px`);
-        expect(Number.parseFloat(look['border-top-left-radius'] ?? '')).toBeGreaterThan(0);
-        // Twelve of forty is three tenths, so a tenth in is filled and eight tenths in is the track.
-        expect(await drawnAt(page, 0.1, 0.8)).toEqual([
-            await opaque(page, 'var(--dk-accent)'),
-            await opaque(page, 'var(--dk-line)'),
-        ]);
-    }
-);
+test('draws a short track in the line color on pill corners, filled in the accent', async ({
+    page,
+}) => {
+    await draw(page);
+    const bar = page.locator('.dk-progress');
+    const look = await style(bar, 'height', 'border-top-left-radius');
+    expect(look['height']).toBe(`${String(await lengthOf(page, 'var(--dk-space-2)'))}px`);
+    expect(Number.parseFloat(look['border-top-left-radius'] ?? '')).toBeGreaterThan(0);
+    // Twelve of forty is three tenths, so a tenth in is filled and eight tenths in is the track.
+    expect(await drawnAt(page, 0.1, 0.8)).toEqual([
+        await opaque(page, 'var(--dk-accent)'),
+        await opaque(page, 'var(--dk-line)'),
+    ]);
+});
 
-test('draws an empty track with no fill for a bar with no value', ENGINES, async ({ page }) => {
+test('draws an empty track with no fill for a bar with no value', async ({ page }) => {
     await draw(page, { body: EXAMPLE.replace(' value="12"', '') });
     const track = await opaque(page, 'var(--dk-line)');
     // A paint is a frame away, and the bar has no transition to wait out.
@@ -179,29 +174,25 @@ test('draws an empty track with no fill for a bar with no value', ENGINES, async
     expect(await drawnAt(page, 0.1, 0.5, 0.9)).toEqual([track, track, track]);
 });
 
-test(
-    'fills in the highlight on an edged canvas track in forced colors',
-    ENGINES,
-    async ({ page }) => {
-        await forceColors(page);
-        await draw(page);
-        // The highlight is drawn over the canvas, so the fill is told apart from the track by it.
-        const [fill, track] = await drawnAt(page, 0.1, 0.8);
-        expect(track).toBe(await opaque(page, 'Canvas'));
-        expect(fill).not.toBe(track);
-        expect(
-            (await style(page.locator('.dk-progress'), 'border-top-style'))['border-top-style']
-        ).toBe('solid');
-        await page.evaluate(() => {
-            document.querySelector('.dk-progress')?.removeAttribute('value');
-        });
-        // A paint is a frame away, and the bar has no transition to wait out.
-        await frames(page);
-        expect(await drawnAt(page, 0.1, 0.8)).toEqual([track, track]);
-    }
-);
+test('fills in the highlight on an edged canvas track in forced colors', async ({ page }) => {
+    await forceColors(page);
+    await draw(page);
+    // The highlight is drawn over the canvas, so the fill is told apart from the track by it.
+    const [fill, track] = await drawnAt(page, 0.1, 0.8);
+    expect(track).toBe(await opaque(page, 'Canvas'));
+    expect(fill).not.toBe(track);
+    expect(
+        (await style(page.locator('.dk-progress'), 'border-top-style'))['border-top-style']
+    ).toBe('solid');
+    await page.evaluate(() => {
+        document.querySelector('.dk-progress')?.removeAttribute('value');
+    });
+    // A paint is a frame away, and the bar has no transition to wait out.
+    await frames(page);
+    expect(await drawnAt(page, 0.1, 0.8)).toEqual([track, track]);
+});
 
-test('reads the label, the amount and the words', ENGINES, async ({ page }) => {
+test('reads the label, the amount and the words', async ({ page }) => {
     await draw(page);
     const bar = page.getByRole('progressbar', { name: 'Importing products' });
     await expect(bar).toHaveAttribute('value', '12');
@@ -209,7 +200,7 @@ test('reads the label, the amount and the words', ENGINES, async ({ page }) => {
     await expect(bar).toHaveAccessibleDescription('12 of 40');
 });
 
-test('says each quarter once, and the end once', ENGINES, async ({ page }) => {
+test('says each quarter once, and the end once', async ({ page }) => {
     await open(page);
     for (const done of [5, 10, 15, 20, 25, 30, 35, 40]) await step(page, done);
     expect(await heard(page)).toEqual([said(10), said(20), said(30), said(40)]);
@@ -217,7 +208,7 @@ test('says each quarter once, and the end once', ENGINES, async ({ page }) => {
     expect(await heard(page)).toEqual([said(10), said(20), said(30), said(40)]);
 });
 
-test('waits three seconds between steps, and never before the end', ENGINES, async ({ page }) => {
+test('waits three seconds between steps, and never before the end', async ({ page }) => {
     await open(page);
     await step(page, 10, 500);
     await step(page, 20, 500);
@@ -228,7 +219,7 @@ test('waits three seconds between steps, and never before the end', ENGINES, asy
     expect(await heard(page)).toEqual([said(10), said(30), said(40)]);
 });
 
-test('says the end of a run that never pauses, and nothing after it', ENGINES, async ({ page }) => {
+test('says the end of a run that never pauses, and nothing after it', async ({ page }) => {
     await open(page);
     await page.evaluate(() => {
         const { move: to } = window as unknown as Moving;
@@ -238,13 +229,13 @@ test('says the end of a run that never pauses, and nothing after it', ENGINES, a
     expect(await heard(page)).toEqual([said(40)]);
 });
 
-test('says a jump across several quarters once', ENGINES, async ({ page }) => {
+test('says a jump across several quarters once', async ({ page }) => {
     await open(page);
     await step(page, 35);
     expect(await heard(page)).toEqual([said(35)]);
 });
 
-test("gives way to a page's own words said just before it", ENGINES, async ({ page }) => {
+test("gives way to a page's own words said just before it", async ({ page }) => {
     await open(page);
     for (const done of [10, 40]) {
         await page.evaluate((to) => {
@@ -260,78 +251,72 @@ test("gives way to a page's own words said just before it", ENGINES, async ({ pa
     ]);
 });
 
-test('says the done words in place of the end', ENGINES, async ({ page }) => {
+test('says the done words in place of the end', async ({ page }) => {
     await open(page);
     await reattach(page, { done: 'Imported 40 products.' });
     await step(page, 40);
     expect(await heard(page)).toEqual(['Imported 40 products.']);
 });
 
-test(
-    'says a run that starts again, and not the amount a bar first shows once known',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await step(page, 40);
-        await move(page, 0);
-        await step(page, 10);
-        expect(await heard(page)).toEqual([said(40), said(10)]);
-        await page.evaluate(() => {
-            document.querySelector('#import')?.removeAttribute('value');
-        });
-        await step(page, 0);
-        expect(await heard(page)).toEqual([said(40), said(10)]);
-        await step(page, 20);
-        expect(await heard(page)).toEqual([said(40), said(10), said(20)]);
-    }
-);
+test('says a run that starts again, and not the amount a bar first shows once known', async ({
+    page,
+}) => {
+    await open(page);
+    await step(page, 40);
+    await move(page, 0);
+    await step(page, 10);
+    expect(await heard(page)).toEqual([said(40), said(10)]);
+    await page.evaluate(() => {
+        document.querySelector('#import')?.removeAttribute('value');
+    });
+    await step(page, 0);
+    expect(await heard(page)).toEqual([said(40), said(10)]);
+    await step(page, 20);
+    expect(await heard(page)).toEqual([said(40), said(10), said(20)]);
+});
 
-test(
-    'counts its steps again when the page sets new ones, and says nothing once taken away',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await reattach(page, { steps: 10 });
-        await step(page, 20);
-        expect(await heard(page)).toEqual([said(20)]);
-        await reattach(page, { steps: 4 });
-        await step(page, 25);
-        expect(await heard(page)).toEqual([said(20)]);
-        await step(page, 30);
-        expect(await heard(page)).toEqual([said(20), said(30)]);
-        await page.evaluate(() => {
-            (window as unknown as Moving).detach();
-        });
-        await step(page, 40);
-        expect(await heard(page)).toEqual([said(20), said(30)]);
-    }
-);
+test('counts its steps again when the page sets new ones, and says nothing once taken away', async ({
+    page,
+}) => {
+    await open(page);
+    await reattach(page, { steps: 10 });
+    await step(page, 20);
+    expect(await heard(page)).toEqual([said(20)]);
+    await reattach(page, { steps: 4 });
+    await step(page, 25);
+    expect(await heard(page)).toEqual([said(20)]);
+    await step(page, 30);
+    expect(await heard(page)).toEqual([said(20), said(30)]);
+    await page.evaluate(() => {
+        (window as unknown as Moving).detach();
+    });
+    await step(page, 40);
+    expect(await heard(page)).toEqual([said(20), said(30)]);
+});
 
-test(
-    'names a bar by its own label, and says hundredths where it has no words',
-    ENGINES,
-    async ({ page }) => {
-        await stillClock(page.clock);
-        await servePage(page, {
-            title: 'Upload',
-            body:
-                '<main><h1>Upload</h1><progress class="dk-progress" aria-label="Uploading" max="40" value="0"></progress>' +
-                '<p class="screen-status" role="status"></p></main>',
-            script: `import { attachProgress } from './controls.js';
+test('names a bar by its own label, and says hundredths where it has no words', async ({
+    page,
+}) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Upload',
+        body:
+            '<main><h1>Upload</h1><progress class="dk-progress" aria-label="Uploading" max="40" value="0"></progress>' +
+            '<p class="screen-status" role="status"></p></main>',
+        script: `import { attachProgress } from './controls.js';
 const line = document.querySelector('.screen-status');
 ${hearing('.screen-status')}attachProgress(document.querySelector('progress'), { status: line });
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        await page.evaluate(() => {
-            document.querySelector('progress')?.setAttribute('value', '10');
-        });
-        await page.clock.runFor(300);
-        expect(await heard(page)).toEqual(['Uploading, 25%.']);
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.evaluate(() => {
+        document.querySelector('progress')?.setAttribute('value', '10');
+    });
+    await page.clock.runFor(300);
+    expect(await heard(page)).toEqual(['Uploading, 25%.']);
+});
 
-test.describe('in React', ENGINES, () => {
+test.describe('in React', () => {
     let app = '';
 
     test.beforeAll(async () => {
@@ -358,32 +343,26 @@ test.describe('in React', ENGINES, () => {
     });
 });
 
-test(
-    'stays whole on a 320px phone at twice the text size',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await draw(page, { width: 320 });
-        await doubled(page, browserName);
-        expect(await sideways(page)).toBe(0);
-        expect(await cutOff(page, '.dk-field, .dk-field > :not(progress)')).toEqual([]);
-    }
-);
+test('stays whole on a 320px phone at twice the text size', async ({ page, browserName }) => {
+    await draw(page, { width: 320 });
+    await doubled(page, browserName);
+    expect(await sideways(page)).toBe(0);
+    expect(await cutOff(page, '.dk-field, .dk-field > :not(progress)')).toEqual([]);
+});
 
-test('stays whole under wider text spacing', ENGINES, async ({ page }) => {
+test('stays whole under wider text spacing', async ({ page }) => {
     await draw(page, { css: SPACED, width: 320 });
     expect(await sideways(page)).toBe(0);
     expect(await cutOff(page, '.dk-field, .dk-field > :not(progress)')).toEqual([]);
 });
 
 for (const colors of ['light', 'dark', 'forced'] as const) {
-    test(
-        `has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`,
-        ENGINES,
-        async ({ page }) => {
-            if (colors === 'forced') await forceColors(page);
-            await draw(page, { theme: colors === 'dark' ? 'dark' : 'light' });
-            const results = await new AxeBuilder({ page }).analyze();
-            expect(results.violations.map(({ id }) => id)).toEqual([]);
-        }
-    );
+    test(`has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`, async ({
+        page,
+    }) => {
+        if (colors === 'forced') await forceColors(page);
+        await draw(page, { theme: colors === 'dark' ? 'dark' : 'light' });
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(results.violations.map(({ id }) => id)).toEqual([]);
+    });
 }

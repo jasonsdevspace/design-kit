@@ -5,12 +5,6 @@ import { colorOf, forceColors, ringByKeyboard, tabKey, writePage } from './page.
 import { lineTops } from './spacing.js';
 import { textSize } from './text-size.js';
 
-/**
- * In WebKit as well: a dialog's Close closing it with no script, in the native dialog, its ring on
- * focus, and its place measured in the Mac's system font.
- */
-const WEBKIT = { tag: '@webkit' };
-
 /*
  * A quiet Close in the top corner of a dialog and of a panel, in a dk-close after the title: the
  * title wraps beside it rather than run under it, the Close is the target and its ring stays inside
@@ -87,7 +81,7 @@ for (const [width, scale] of [
 ] as const)
     test(
         `sets a quiet Close in the top corner of a dialog and a panel, at the target and clear of the title, ${String(width)} wide at ${String(scale)} times the text`,
-        scale === 1 ? WEBKIT : {},
+        scale === 1 ? {} : { tag: '@no-webkit' },
         async ({ page, browserName }) => {
             test.skip(
                 browserName !== 'chromium' && scale !== 1,
@@ -177,86 +171,88 @@ for (const [width, scale] of [
         }
     );
 
-test("pads a dialog on a page with an app by a phone's step at every width, its Close on its title's line", async ({
-    page,
-}) => {
-    await writePage(page, {
-        width: 1280,
-        title: 'Round 3',
-        body: `<div class="dk-app"></div>${BODY}`,
-    });
-    await openDialog(page);
-    expect(
-        await page.locator('#end-game').evaluate((dialog) => getComputedStyle(dialog).paddingTop)
-    ).toBe('16px');
-    const drawn = await corner(page, '#end-game');
-    expect(Math.abs(drawn.closeMiddle - drawn.firstLine)).toBeLessThanOrEqual(1);
-});
-
 test(
-    "opens a dialog on its first answer, meets the Close after the title's question, and closes by it with no script",
-    WEBKIT,
-    async ({ page, browserName }) => {
-        await writePage(page, { width: 390, title: 'Round 3', body: BODY });
+    "pads a dialog on a page with an app by a phone's step at every width, its Close on its title's line",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Round 3',
+            body: `<div class="dk-app"></div>${BODY}`,
+        });
         await openDialog(page);
-        const dialog = page.getByRole('dialog', { name: /End the game now/ });
-        await expect(dialog.getByRole('button', { name: 'Keep playing' })).toBeFocused();
-        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
-        await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
-        await dialog.getByRole('button', { name: 'Close' }).click();
-        await expect(dialog).toBeHidden();
         expect(
             await page
                 .locator('#end-game')
-                .evaluate((element: HTMLDialogElement) => element.returnValue)
-        ).toBe('close');
+                .evaluate((dialog) => getComputedStyle(dialog).paddingTop)
+        ).toBe('16px');
+        const drawn = await corner(page, '#end-game');
+        expect(Math.abs(drawn.closeMiddle - drawn.firstLine)).toBeLessThanOrEqual(1);
     }
 );
 
-test(
-    "names a panel's Close for what it closes, and draws a closed dialog with a Close not at all",
-    WEBKIT,
-    async ({ page }) => {
-        await writePage(page, { width: 390, title: 'Round 3', body: BODY });
-        await expect(page.getByRole('button', { name: 'Close round tips' })).toBeVisible();
-        await expect(page.locator('#end-game')).toBeHidden();
-        // A panel hidden by its page, as its Close asks, is drawn not at all.
-        await expect(page.locator('#gone')).toBeHidden();
-    }
-);
+test("opens a dialog on its first answer, meets the Close after the title's question, and closes by it with no script", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, { width: 390, title: 'Round 3', body: BODY });
+    await openDialog(page);
+    const dialog = page.getByRole('dialog', { name: /End the game now/ });
+    await expect(dialog.getByRole('button', { name: 'Keep playing' })).toBeFocused();
+    await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toBeHidden();
+    expect(
+        await page
+            .locator('#end-game')
+            .evaluate((element: HTMLDialogElement) => element.returnValue)
+    ).toBe('close');
+});
 
-test(
-    'keeps the Close drawn in forced colors, its × in the text and its ring on focus',
-    WEBKIT,
-    async ({ page, browserName }) => {
-        await forceColors(page);
-        await writePage(page, { width: 390, title: 'Round 3', body: BODY });
-        await openDialog(page);
-        const close = page.locator('#end-game .dk-close button');
-        await ringByKeyboard(close, browserName);
-        const drawn = await close.evaluate((button) => ({
-            mark: getComputedStyle(button.querySelector('[aria-hidden="true"]') ?? button).color,
-            ring: getComputedStyle(button).outlineStyle,
-        }));
-        expect(drawn.ring).not.toBe('none');
-        expect([await colorOf(page, 'ButtonText'), await colorOf(page, 'LinkText')]).toContain(
-            drawn.mark
-        );
-    }
-);
+test("names a panel's Close for what it closes, and draws a closed dialog with a Close not at all", async ({
+    page,
+}) => {
+    await writePage(page, { width: 390, title: 'Round 3', body: BODY });
+    await expect(page.getByRole('button', { name: 'Close round tips' })).toBeVisible();
+    await expect(page.locator('#end-game')).toBeHidden();
+    // A panel hidden by its page, as its Close asks, is drawn not at all.
+    await expect(page.locator('#gone')).toBeHidden();
+});
+
+test('keeps the Close drawn in forced colors, its × in the text and its ring on focus', async ({
+    page,
+    browserName,
+}) => {
+    await forceColors(page);
+    await writePage(page, { width: 390, title: 'Round 3', body: BODY });
+    await openDialog(page);
+    const close = page.locator('#end-game .dk-close button');
+    await ringByKeyboard(close, browserName);
+    const drawn = await close.evaluate((button) => ({
+        mark: getComputedStyle(button.querySelector('[aria-hidden="true"]') ?? button).color,
+        ring: getComputedStyle(button).outlineStyle,
+    }));
+    expect(drawn.ring).not.toBe('none');
+    expect([await colorOf(page, 'ButtonText'), await colorOf(page, 'LinkText')]).toContain(
+        drawn.mark
+    );
+});
 
 for (const theme of ['light', 'dark'] as const)
-    test(`has no audit findings with a Close in the corner, in the ${theme} theme`, async ({
-        page,
-    }) => {
-        await writePage(page, { width: 390, theme, title: 'Round 3', body: BODY });
-        expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual(
-            []
-        );
-        await openDialog(page);
-        expect(
-            (await new AxeBuilder({ page }).include('dialog').analyze()).violations.map(
-                ({ id }) => id
-            )
-        ).toEqual([]);
-    });
+    test(
+        `has no audit findings with a Close in the corner, in the ${theme} theme`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await writePage(page, { width: 390, theme, title: 'Round 3', body: BODY });
+            expect(
+                (await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)
+            ).toEqual([]);
+            await openDialog(page);
+            expect(
+                (await new AxeBuilder({ page }).include('dialog').analyze()).violations.map(
+                    ({ id }) => id
+                )
+            ).toEqual([]);
+        }
+    );

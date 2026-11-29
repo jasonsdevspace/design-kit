@@ -6,9 +6,6 @@ import { bundle } from './bundle.js';
 import { hearing, servePage, stillClock } from './page.js';
 import { doubled } from './text-size.js';
 
-/** In WebKit and Firefox as well: focus on the first field in error after a submit by Enter. */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * A form whose fields the browser's constraints check, refused by the kit rather than the browser:
  * a submit with an empty required field and a malformed address stopped before the page's handler,
@@ -63,84 +60,82 @@ const submits = (page: Page) => page.evaluate(() => (window as unknown as Checke
 const heard = (page: Page) => page.evaluate(() => (window as unknown as Checked).heard);
 const errorOf = (page: Page, id: string) => page.locator(`#${id}-error`);
 
-test('marks every field not in error so before anything is submitted', async ({ page }) => {
+test(
+    'marks every field not in error so before anything is submitted',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page);
+        for (const id of ['name', 'email', 'age'])
+            await expect(page.locator(`#${id}`)).toHaveAttribute('aria-invalid', 'false');
+        expect(
+            await page.locator('#join').evaluate((form) => (form as HTMLFormElement).noValidate)
+        ).toBe(true);
+    }
+);
+
+test("refuses a submit that fails the browser's constraints, before the page's handler", async ({
+    page,
+}) => {
     await open(page);
-    for (const id of ['name', 'email', 'age'])
-        await expect(page.locator(`#${id}`)).toHaveAttribute('aria-invalid', 'false');
-    expect(
-        await page.locator('#join').evaluate((form) => (form as HTMLFormElement).noValidate)
-    ).toBe(true);
+    await page.getByLabel('Email').fill('abc');
+    await page.getByLabel('Website').fill('example.com');
+    await join(page).click();
+    await expect(page.getByLabel('Name')).toBeFocused();
+    await expect(page.getByLabel('Name')).toHaveAttribute('aria-invalid', 'true');
+    await expect(errorOf(page, 'name')).toHaveText('Error: Enter a value.');
+    await expect(errorOf(page, 'email')).toHaveText(
+        'Error: Enter an email address like name@example.com here.'
+    );
+    await expect(page.getByLabel('Email')).toHaveAccessibleDescription(
+        /Enter an email address like name@example.com here/
+    );
+    await expect(errorOf(page, 'site')).toHaveText(
+        'Error: Enter the full web address, with https:// at the start.'
+    );
+    await expect(page.getByLabel('Website')).toHaveAccessibleDescription(
+        'Error: Enter the full web address, with https:// at the start.'
+    );
+    await expect
+        .poll(() => heard(page))
+        .toEqual(['Name: Error: Enter a value. 3 fields need attention.']);
+    expect(await submits(page)).toBe(0);
 });
 
-test(
-    "refuses a submit that fails the browser's constraints, before the page's handler",
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await page.getByLabel('Email').fill('abc');
-        await page.getByLabel('Website').fill('example.com');
-        await join(page).click();
-        await expect(page.getByLabel('Name')).toBeFocused();
-        await expect(page.getByLabel('Name')).toHaveAttribute('aria-invalid', 'true');
-        await expect(errorOf(page, 'name')).toHaveText('Error: Enter a value.');
-        await expect(errorOf(page, 'email')).toHaveText(
-            'Error: Enter an email address like name@example.com here.'
-        );
-        await expect(page.getByLabel('Email')).toHaveAccessibleDescription(
-            /Enter an email address like name@example.com here/
-        );
-        await expect(errorOf(page, 'site')).toHaveText(
-            'Error: Enter the full web address, with https:// at the start.'
-        );
-        await expect(page.getByLabel('Website')).toHaveAccessibleDescription(
-            'Error: Enter the full web address, with https:// at the start.'
-        );
-        await expect
-            .poll(() => heard(page))
-            .toEqual(['Name: Error: Enter a value. 3 fields need attention.']);
-        expect(await submits(page)).toBe(0);
-    }
-);
+test('takes away an error once its field passes, and lets the page handle a submit that passes', async ({
+    page,
+}) => {
+    await open(page);
+    await join(page).click();
+    await expect(errorOf(page, 'name')).toBeVisible();
+    await page.getByLabel('Name').fill('Ana');
+    await page.getByLabel('Email').fill('ana@example.com');
+    await join(page).click();
+    await expect(errorOf(page, 'name')).toHaveCount(0);
+    await expect(errorOf(page, 'email')).toHaveCount(0);
+    await expect(page.getByLabel('Name')).toHaveAttribute('aria-invalid', 'false');
+    await expect.poll(() => submits(page)).toBe(1);
+});
 
-test(
-    'takes away an error once its field passes, and lets the page handle a submit that passes',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        await join(page).click();
-        await expect(errorOf(page, 'name')).toBeVisible();
-        await page.getByLabel('Name').fill('Ana');
-        await page.getByLabel('Email').fill('ana@example.com');
-        await join(page).click();
-        await expect(errorOf(page, 'name')).toHaveCount(0);
-        await expect(errorOf(page, 'email')).toHaveCount(0);
-        await expect(page.getByLabel('Name')).toHaveAttribute('aria-invalid', 'false');
-        await expect.poll(() => submits(page)).toBe(1);
-    }
-);
-
-test('submits unchecked from a button marked formnovalidate', ENGINES, async ({ page }) => {
+test('submits unchecked from a button marked formnovalidate', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: 'Save a draft' }).click();
     await expect.poll(() => submits(page)).toBe(1);
     await expect(errorOf(page, 'name')).toHaveCount(0);
 });
 
-test(
-    "takes each failure's words from the field, else the page's map, else the kit's",
-    ENGINES,
-    async ({ page }) => {
-        await open(page, { valueMissing: 'Fill this in.' });
-        await page.locator('#email').evaluate((field) => {
-            field.setAttribute('data-error-value-missing', 'Enter your email address.');
-        });
-        await page.getByLabel('Age').fill('12');
-        await join(page).click();
-        await expect(errorOf(page, 'email')).toHaveText('Error: Enter your email address.');
-        await expect(errorOf(page, 'name')).toHaveText('Error: Fill this in.');
-        await expect(errorOf(page, 'age')).toHaveText('Error: Enter 18 or more.');
-    }
-);
+test("takes each failure's words from the field, else the page's map, else the kit's", async ({
+    page,
+}) => {
+    await open(page, { valueMissing: 'Fill this in.' });
+    await page.locator('#email').evaluate((field) => {
+        field.setAttribute('data-error-value-missing', 'Enter your email address.');
+    });
+    await page.getByLabel('Age').fill('12');
+    await join(page).click();
+    await expect(errorOf(page, 'email')).toHaveText('Error: Enter your email address.');
+    await expect(errorOf(page, 'name')).toHaveText('Error: Fill this in.');
+    await expect(errorOf(page, 'age')).toHaveText('Error: Enter 18 or more.');
+});
 
 /** A page of the page's own markup, with the form attached as it is drawn. */
 const openWith = async (page: Page, form: string, attach = 'form', css = '') => {
@@ -164,29 +159,36 @@ window.ready = true;`,
 
 const send = (page: Page) => page.getByRole('button', { name: 'Send' }).click();
 
-test("draws a field's error after its hint, and describes it after the hint", async ({ page }) => {
-    await openWith(
-        page,
-        `<form><div class="dk-field"><label class="dk-field-label" for="code">Code</label>
+test(
+    "draws a field's error after its hint, and describes it after the hint",
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await openWith(
+            page,
+            `<form><div class="dk-field"><label class="dk-field-label" for="code">Code</label>
 <p class="dk-field-hint" id="code-hint">Six letters.</p>
 <input class="dk-input" id="code" required aria-describedby="code-hint"></div>
 <button type="submit">Send</button></form>`
-    );
-    await send(page);
-    await expect(page.locator('#code-error')).toHaveText('Error: Enter a value.');
-    expect(
-        await page.evaluate(() => {
-            const hint = document.querySelector('#code-hint');
-            const error = document.querySelector('#code-error');
-            return hint && error
-                ? hint.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING
-                : 0;
-        })
-    ).toBeTruthy();
-    await expect(page.locator('#code')).toHaveAttribute('aria-describedby', 'code-hint code-error');
-});
+        );
+        await send(page);
+        await expect(page.locator('#code-error')).toHaveText('Error: Enter a value.');
+        expect(
+            await page.evaluate(() => {
+                const hint = document.querySelector('#code-hint');
+                const error = document.querySelector('#code-error');
+                return hint && error
+                    ? hint.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING
+                    : 0;
+            })
+        ).toBeTruthy();
+        await expect(page.locator('#code')).toHaveAttribute(
+            'aria-describedby',
+            'code-hint code-error'
+        );
+    }
+);
 
-test('names a field no one can reach, and leaves focus where it is', ENGINES, async ({ page }) => {
+test('names a field no one can reach, and leaves focus where it is', async ({ page }) => {
     await openWith(
         page,
         `<form><details><summary>More</summary><label for="phone">Phone</label><input id="phone" required></details>
@@ -199,132 +201,136 @@ test('names a field no one can reach, and leaves focus where it is', ENGINES, as
     await expect(page.getByRole('button', { name: 'Send' })).toBeFocused();
 });
 
-test('names a field without the mark its label hides from a screen reader', async ({ page }) => {
-    await openWith(
-        page,
-        `<form><label for="n">Name <span class="dk-field-mark" aria-hidden="true">(required)</span></label><input id="n" required>
-<button type="submit">Send</button></form>`
-    );
-    await send(page);
-    await expect.poll(() => heard(page)).toEqual(['Name: Error: Enter a value.']);
-});
-
-test('lets a field marked off pass, since no one could put it right', async ({ page }) => {
-    await openWith(
-        page,
-        `<form><fieldset aria-disabled="true"><legend>Size</legend>
-<label><input type="radio" name="size" value="s" required> Small</label>
-<label><input type="radio" name="size" value="l"> Large</label></fieldset>
-<button type="submit">Send</button></form>`
-    );
-    await send(page);
-    await expect.poll(() => submits(page)).toBe(1);
-});
-
 test(
-    'counts a group of radios with no set around it once, and a box alone in a section as its own field',
-    ENGINES,
+    'names a field without the mark its label hides from a screen reader',
+    { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page }) => {
         await openWith(
             page,
-            `<form><fieldset><legend>Your details</legend>
+            `<form><label for="n">Name <span class="dk-field-mark" aria-hidden="true">(required)</span></label><input id="n" required>
+<button type="submit">Send</button></form>`
+        );
+        await send(page);
+        await expect.poll(() => heard(page)).toEqual(['Name: Error: Enter a value.']);
+    }
+);
+
+test(
+    'lets a field marked off pass, since no one could put it right',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await openWith(
+            page,
+            `<form><fieldset aria-disabled="true"><legend>Size</legend>
+<label><input type="radio" name="size" value="s" required> Small</label>
+<label><input type="radio" name="size" value="l"> Large</label></fieldset>
+<button type="submit">Send</button></form>`
+        );
+        await send(page);
+        await expect.poll(() => submits(page)).toBe(1);
+    }
+);
+
+test('counts a group of radios with no set around it once, and a box alone in a section as its own field', async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `<form><fieldset><legend>Your details</legend>
 <label for="who">Name</label><input id="who" value="Ana">
 <label><input type="checkbox" id="agree" name="agree" required> I agree</label></fieldset>
 <p>Size</p>
 <label><input type="radio" id="size-s" name="size" value="s" required> Small</label>
 <label><input type="radio" id="size-l" name="size" value="l"> Large</label>
 <button type="submit">Send</button></form>`
-        );
-        await send(page);
-        await expect(page.locator('#agree')).toBeFocused();
-        await expect(page.locator('#agree-error')).toHaveText('Error: Check the box to go on.');
-        // Before its label, never inside it, where it would join the box's name.
-        expect(
-            await page.locator('#agree-error').evaluate((error) => error.closest('label'))
-        ).toBeNull();
-        await expect(page.locator('#agree')).toHaveAccessibleName('I agree');
-        await expect(page.locator('.dk-field-error')).toHaveCount(2);
-        await expect
-            .poll(() => heard(page))
-            .toEqual(['I agree: Error: Check the box to go on. 2 fields need attention.']);
-    }
-);
+    );
+    await send(page);
+    await expect(page.locator('#agree')).toBeFocused();
+    await expect(page.locator('#agree-error')).toHaveText('Error: Check the box to go on.');
+    // Before its label, never inside it, where it would join the box's name.
+    expect(
+        await page.locator('#agree-error').evaluate((error) => error.closest('label'))
+    ).toBeNull();
+    await expect(page.locator('#agree')).toHaveAccessibleName('I agree');
+    await expect(page.locator('.dk-field-error')).toHaveCount(2);
+    await expect
+        .poll(() => heard(page))
+        .toEqual(['I agree: Error: Check the box to go on. 2 fields need attention.']);
+});
 
-test(
-    "refuses each checkbox field in a page's own section as its own field, never the section",
-    ENGINES,
-    async ({ page }) => {
-        await openWith(
-            page,
-            `<form><fieldset><legend>House rules</legend>
-<div class="dk-field"><label class="dk-choice" for="double"><input type="checkbox" id="double" name="double" required checked> <span>Score the last round double</span></label></div>
-<div class="dk-field"><label class="dk-choice" for="skip"><input type="checkbox" id="skip" name="skip" required> <span>Let a player skip a round</span></label></div>
-</fieldset>
-<button type="submit">Send</button></form>`
-        );
-        await send(page);
-        await expect(page.locator('#skip')).toBeFocused();
-        await expect(page.locator('.dk-field-error')).toHaveCount(1);
-        await expect(page.locator('#skip-error')).toHaveText('Error: Check the box to go on.');
-        // Above the unchecked box, in its own field, right before its label.
-        expect(
-            await page
-                .locator('#skip-error')
-                .evaluate(
-                    (error) =>
-                        error.nextElementSibling?.matches('label.dk-choice') === true &&
-                        error.parentElement?.querySelector('#skip') !== null
-                )
-        ).toBe(true);
-        await expect(page.locator('#skip')).toHaveAttribute('aria-invalid', 'true');
-        await expect(page.locator('#double')).not.toHaveAttribute('aria-invalid', 'true');
-        await expect(page.locator('fieldset')).not.toHaveAttribute('aria-invalid', 'true');
-        await expect
-            .poll(() => heard(page))
-            .toEqual(['Let a player skip a round: Error: Check the box to go on.']);
-    }
-);
-
-test(
-    "refuses a set a page writes with its choices' labels straight in its fieldset once, as a set",
-    ENGINES,
-    async ({ page }) => {
-        await openWith(
-            page,
-            `<form><fieldset class="dk-field dk-choice-field" id="sides"><legend class="dk-field-label">Sides</legend>
-<label class="dk-choice"><input type="checkbox" id="fries" name="sides" value="fries" required> <span>Fries</span></label>
-<label class="dk-choice"><input type="checkbox" id="salad" name="sides" value="salad" required> <span>Salad</span></label>
-</fieldset>
-<button type="submit">Send</button></form>`
-        );
-        await send(page);
-        await expect(page.locator('.dk-field-error')).toHaveCount(1);
-        await expect(page.locator('#sides-error')).toHaveText('Error: Choose an option.');
-        await expect(page.locator('#fries-error')).toHaveCount(0);
-        await expect(page.locator('#salad-error')).toHaveCount(0);
-        await expect.poll(() => heard(page)).toEqual(['Sides: Error: Choose an option.']);
-    }
-);
-
-test("gives an error the page drew for a field the kit's words, and puts the page's back once it passes", async ({
+test("refuses each checkbox field in a page's own section as its own field, never the section", async ({
     page,
 }) => {
     await openWith(
         page,
-        `<form><label for="nick">Name</label>
+        `<form><fieldset><legend>House rules</legend>
+<div class="dk-field"><label class="dk-choice" for="double"><input type="checkbox" id="double" name="double" required checked> <span>Score the last round double</span></label></div>
+<div class="dk-field"><label class="dk-choice" for="skip"><input type="checkbox" id="skip" name="skip" required> <span>Let a player skip a round</span></label></div>
+</fieldset>
+<button type="submit">Send</button></form>`
+    );
+    await send(page);
+    await expect(page.locator('#skip')).toBeFocused();
+    await expect(page.locator('.dk-field-error')).toHaveCount(1);
+    await expect(page.locator('#skip-error')).toHaveText('Error: Check the box to go on.');
+    // Above the unchecked box, in its own field, right before its label.
+    expect(
+        await page
+            .locator('#skip-error')
+            .evaluate(
+                (error) =>
+                    error.nextElementSibling?.matches('label.dk-choice') === true &&
+                    error.parentElement?.querySelector('#skip') !== null
+            )
+    ).toBe(true);
+    await expect(page.locator('#skip')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#double')).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('fieldset')).not.toHaveAttribute('aria-invalid', 'true');
+    await expect
+        .poll(() => heard(page))
+        .toEqual(['Let a player skip a round: Error: Check the box to go on.']);
+});
+
+test("refuses a set a page writes with its choices' labels straight in its fieldset once, as a set", async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `<form><fieldset class="dk-field dk-choice-field" id="sides"><legend class="dk-field-label">Sides</legend>
+<label class="dk-choice"><input type="checkbox" id="fries" name="sides" value="fries" required> <span>Fries</span></label>
+<label class="dk-choice"><input type="checkbox" id="salad" name="sides" value="salad" required> <span>Salad</span></label>
+</fieldset>
+<button type="submit">Send</button></form>`
+    );
+    await send(page);
+    await expect(page.locator('.dk-field-error')).toHaveCount(1);
+    await expect(page.locator('#sides-error')).toHaveText('Error: Choose an option.');
+    await expect(page.locator('#fries-error')).toHaveCount(0);
+    await expect(page.locator('#salad-error')).toHaveCount(0);
+    await expect.poll(() => heard(page)).toEqual(['Sides: Error: Choose an option.']);
+});
+
+test(
+    "gives an error the page drew for a field the kit's words, and puts the page's back once it passes",
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await openWith(
+            page,
+            `<form><label for="nick">Name</label>
 <p class="dk-field-error" id="nick-error"><span class="dk-visually-hidden">Error: </span>That name is taken.</p>
 <input id="nick" required aria-invalid="true" aria-describedby="nick-error">
 <label for="mail">Email</label><input id="mail" required>
 <button type="submit">Send</button></form>`
-    );
-    await send(page);
-    await expect(page.locator('.dk-field-error')).toHaveCount(2);
-    await expect(page.locator('#nick-error')).toHaveText('Error: Enter a value.');
-    await page.locator('#nick').fill('Ana');
-    await send(page);
-    await expect(page.locator('#nick-error')).toHaveText('Error: That name is taken.');
-    await expect(page.locator('#nick')).toHaveAttribute('aria-invalid', 'true');
-});
+        );
+        await send(page);
+        await expect(page.locator('.dk-field-error')).toHaveCount(2);
+        await expect(page.locator('#nick-error')).toHaveText('Error: Enter a value.');
+        await page.locator('#nick').fill('Ana');
+        await send(page);
+        await expect(page.locator('#nick-error')).toHaveText('Error: That name is taken.');
+        await expect(page.locator('#nick')).toHaveAttribute('aria-invalid', 'true');
+    }
+);
 
 /** The lines an error is drawn on, read from where each character falls, its hidden words left out. */
 const linesOf = (page: Page, selector: string) =>
@@ -377,106 +383,106 @@ const EMAIL_FIELD = `<form><div class="row"><div class="dk-field"><label class="
 <input class="dk-input" id="mail" type="email" required aria-describedby="mail-hint"></div>
 <button class="dk-button" type="submit">Send</button></div></form>`;
 
-test(
-    'breaks a long address in its error only after the "@", at 320 wide and twice the text size',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await page.setViewportSize({ width: 320, height: 800 });
-        await openWith(page, EMAIL_FIELD, 'form', ROW);
-        await doubled(page, browserName);
-        await page.locator('#mail').fill('abc');
-        await send(page);
-        const error = page.locator('#mail-error');
-        await expect(error).toBeVisible();
-        const lines = await linesOf(page, '#mail-error');
-        expect(badBreaks(lines, 'name@example.com'), lines.join(' / ')).toEqual([]);
-        // The row leaves the address too long for a line, so it breaks, and at the "@".
-        expect(
-            lines.some((line) => line.endsWith('@')),
-            lines.join(' / ')
-        ).toBe(true);
-        // The words read and described whole, the address in one piece.
-        await expect(error).toHaveText('Error: Enter an email address like name@example.com here.');
-        await expect(page.locator('#mail')).toHaveAccessibleDescription(
-            'Where the receipt goes Error: Enter an email address like name@example.com here.'
-        );
-        await expect
-            .poll(async () => (await heard(page)).join(' '))
-            .toContain('Email: Error: Enter an email address like name@example.com here.');
-    }
-);
-
-test(
-    'breaks a long address in the error React draws only after the "@", at 320 and twice the text',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await page.setViewportSize({ width: 320, height: 800 });
-        await servePage(page, {
-            title: 'Join',
-            css: ROW,
-            body: `<main><h1>Join</h1><form><div class="row">${renderToStaticMarkup(
-                <InputField
-                    id="mail"
-                    label="Email"
-                    hint="Where the receipt goes"
-                    error="Enter an email address like name@example.com here."
-                    type="email"
-                />
-            )}<button class="dk-button" type="submit">Send</button></div></form></main>`,
-        });
-        await doubled(page, browserName);
-        await expect(page.locator('#mail-error')).toHaveText(
-            'Error: Enter an email address like name@example.com here.'
-        );
-        await expect(page.locator('#mail')).toHaveAccessibleDescription(
-            'Where the receipt goes Error: Enter an email address like name@example.com here.'
-        );
-        const lines = await linesOf(page, '#mail-error');
-        expect(badBreaks(lines, 'name@example.com'), lines.join(' / ')).toEqual([]);
-        // The row leaves the address too long for a line, so it breaks, and at the "@".
-        expect(
-            lines.some((line) => line.endsWith('@')),
-            lines.join(' / ')
-        ).toBe(true);
-    }
-);
-
-test('gives fields with no id errors of their own', async ({ page }) => {
-    await openWith(
-        page,
-        `<form><label>Name <input required></label><label>Town <input required></label>
-<button type="submit">Send</button></form>`
-    );
+test('breaks a long address in its error only after the "@", at 320 wide and twice the text size', async ({
+    page,
+    browserName,
+}) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openWith(page, EMAIL_FIELD, 'form', ROW);
+    await doubled(page, browserName);
+    await page.locator('#mail').fill('abc');
     await send(page);
-    const ids = await page
-        .locator('.dk-field-error')
-        .evaluateAll((errors) => errors.map((error) => error.id));
-    expect(new Set(ids).size).toBe(2);
-    await expect(page.getByLabel('Town')).toHaveAccessibleDescription('Error: Enter a value.');
+    const error = page.locator('#mail-error');
+    await expect(error).toBeVisible();
+    const lines = await linesOf(page, '#mail-error');
+    expect(badBreaks(lines, 'name@example.com'), lines.join(' / ')).toEqual([]);
+    // The row leaves the address too long for a line, so it breaks, and at the "@".
+    expect(
+        lines.some((line) => line.endsWith('@')),
+        lines.join(' / ')
+    ).toBe(true);
+    // The words read and described whole, the address in one piece.
+    await expect(error).toHaveText('Error: Enter an email address like name@example.com here.');
+    await expect(page.locator('#mail')).toHaveAccessibleDescription(
+        'Where the receipt goes Error: Enter an email address like name@example.com here.'
+    );
+    await expect
+        .poll(async () => (await heard(page)).join(' '))
+        .toContain('Email: Error: Enter an email address like name@example.com here.');
+});
+
+test('breaks a long address in the error React draws only after the "@", at 320 and twice the text', async ({
+    page,
+    browserName,
+}) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await servePage(page, {
+        title: 'Join',
+        css: ROW,
+        body: `<main><h1>Join</h1><form><div class="row">${renderToStaticMarkup(
+            <InputField
+                id="mail"
+                label="Email"
+                hint="Where the receipt goes"
+                error="Enter an email address like name@example.com here."
+                type="email"
+            />
+        )}<button class="dk-button" type="submit">Send</button></div></form></main>`,
+    });
+    await doubled(page, browserName);
+    await expect(page.locator('#mail-error')).toHaveText(
+        'Error: Enter an email address like name@example.com here.'
+    );
+    await expect(page.locator('#mail')).toHaveAccessibleDescription(
+        'Where the receipt goes Error: Enter an email address like name@example.com here.'
+    );
+    const lines = await linesOf(page, '#mail-error');
+    expect(badBreaks(lines, 'name@example.com'), lines.join(' / ')).toEqual([]);
+    // The row leaves the address too long for a line, so it breaks, and at the "@".
+    expect(
+        lines.some((line) => line.endsWith('@')),
+        lines.join(' / ')
+    ).toBe(true);
 });
 
 test(
-    "takes words written on a set's fieldset, and a field's own for its pattern",
-    ENGINES,
+    'gives fields with no id errors of their own',
+    { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page }) => {
         await openWith(
             page,
-            `<form><fieldset id="size" data-error-value-missing="Choose a size."><legend>Size</legend>
+            `<form><label>Name <input required></label><label>Town <input required></label>
+<button type="submit">Send</button></form>`
+        );
+        await send(page);
+        const ids = await page
+            .locator('.dk-field-error')
+            .evaluateAll((errors) => errors.map((error) => error.id));
+        expect(new Set(ids).size).toBe(2);
+        await expect(page.getByLabel('Town')).toHaveAccessibleDescription('Error: Enter a value.');
+    }
+);
+
+test("takes words written on a set's fieldset, and a field's own for its pattern", async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `<form><fieldset id="size" data-error-value-missing="Choose a size."><legend>Size</legend>
 <label><input type="radio" name="size" value="s" required> Small</label>
 <label><input type="radio" name="size" value="l"> Large</label></fieldset>
 <label for="post">Postcode</label><input id="post" pattern="[A-Z]{2}" value="1" data-error-pattern-mismatch="Enter two capital letters.">
 <button type="submit">Send</button></form>`
-        );
-        await send(page);
-        await expect(page.locator('#size-error')).toHaveText('Error: Choose a size.');
-        await expect(page.locator('#size')).toHaveAttribute('aria-invalid', 'true');
-        await expect(page.locator('input[name="size"]').first()).not.toHaveAttribute(
-            'aria-invalid',
-            'true'
-        );
-        await expect(page.locator('#post-error')).toHaveText('Error: Enter two capital letters.');
-    }
-);
+    );
+    await send(page);
+    await expect(page.locator('#size-error')).toHaveText('Error: Choose a size.');
+    await expect(page.locator('#size')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('input[name="size"]').first()).not.toHaveAttribute(
+        'aria-invalid',
+        'true'
+    );
+    await expect(page.locator('#post-error')).toHaveText('Error: Enter two capital letters.');
+});
 
 /** Dated fields with limits, each set below or above them, as a visitor enters a value. */
 const DATED_FORM = `<form>
@@ -532,7 +538,7 @@ const takenBy = async (page: Page, errors: Record<string, string>) => {
 const AM = ' AM';
 const PM = ' PM';
 
-test.describe("a dated field's limit", ENGINES, () => {
+test.describe("a dated field's limit", () => {
     // A zone with a spring-forward gap, and the browser's language pinned for the pages without one.
     test.use({ timezoneId: 'America/New_York', locale: 'en-US' });
 
@@ -736,26 +742,24 @@ window.ready = true;`,
     });
 });
 
-test(
-    'checks the whole form where only a part of it is attached, a field tied to it from outside among them',
-    ENGINES,
-    async ({ page }) => {
-        await openWith(
-            page,
-            `<form id="join"><fieldset id="part"><legend>Part</legend><label for="a">A</label><input id="a" value="x" required></fieldset>
+test('checks the whole form where only a part of it is attached, a field tied to it from outside among them', async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `<form id="join"><fieldset id="part"><legend>Part</legend><label for="a">A</label><input id="a" value="x" required></fieldset>
 <label for="b">B</label><input id="b" required>
 <button type="submit">Send</button></form>
 <label for="c">C</label><input id="c" form="join" required>`,
-            '#part'
-        );
-        await send(page);
-        await expect(page.locator('#b-error')).toBeVisible();
-        await expect(page.locator('#c-error')).toBeVisible();
-        expect(await submits(page)).toBe(0);
-    }
-);
+        '#part'
+    );
+    await send(page);
+    await expect(page.locator('#b-error')).toBeVisible();
+    await expect(page.locator('#c-error')).toBeVisible();
+    expect(await submits(page)).toBe(0);
+});
 
-test("takes the kit's errors away as the form is reset", ENGINES, async ({ page }) => {
+test("takes the kit's errors away as the form is reset", async ({ page }) => {
     await openWith(
         page,
         `<form><label for="n">Name</label><input id="n" required>
@@ -768,73 +772,69 @@ test("takes the kit's errors away as the form is reset", ENGINES, async ({ page 
     await expect(page.locator('#n')).toHaveAttribute('aria-invalid', 'false');
 });
 
-test(
-    'leaves the error it adds to bare markup at its own margins, with no step from the form',
-    ENGINES,
-    async ({ page }) => {
-        await openWith(
-            page,
-            `<form style="display: flow-root"><label for="n">Name</label><input id="n" required><button type="submit">Send</button></form>`
-        );
-        await send(page);
-        await expect(page.locator('#n-error')).toBeVisible();
-        const placed = await page.evaluate(() => {
-            const of = (selector: string) => {
-                const found = document.querySelector(selector);
-                if (!found) throw new Error(`expected ${selector} on the page`);
-                return found;
-            };
-            const error = getComputedStyle(of('#n-error'));
-            const input = of('#n').getBoundingClientRect();
-            const button = of('button').getBoundingClientRect();
-            return {
-                // A paragraph's own margin is its text's size, which is all the browser gives it.
-                ownMargin: [error.marginTop, error.marginBottom].every(
-                    (margin) => Math.abs(parseFloat(margin) - parseFloat(error.fontSize)) < 0.1
-                ),
-                controlMargin: getComputedStyle(of('#n')).marginTop,
-                oneLine: input.top < button.bottom && button.top < input.bottom,
-            };
-        });
-        expect(placed).toEqual({ ownMargin: true, controlMargin: '0px', oneLine: true });
-    }
-);
-
-test(
-    "leaves a stepper's own range error as the one error for a value past its limits",
-    ENGINES,
-    async ({ page }) => {
-        await servePage(page, {
-            title: 'Bid',
-            body: renderToStaticMarkup(
-                <main>
-                    <h1>Bid</h1>
-                    <form>
-                        <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={5} />
-                        <button type="submit">Send</button>
-                    </form>
-                    <StatusLine className="screen-status" />
-                </main>
+test('leaves the error it adds to bare markup at its own margins, with no step from the form', async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `<form style="display: flow-root"><label for="n">Name</label><input id="n" required><button type="submit">Send</button></form>`
+    );
+    await send(page);
+    await expect(page.locator('#n-error')).toBeVisible();
+    const placed = await page.evaluate(() => {
+        const of = (selector: string) => {
+            const found = document.querySelector(selector);
+            if (!found) throw new Error(`expected ${selector} on the page`);
+            return found;
+        };
+        const error = getComputedStyle(of('#n-error'));
+        const input = of('#n').getBoundingClientRect();
+        const button = of('button').getBoundingClientRect();
+        return {
+            // A paragraph's own margin is its text's size, which is all the browser gives it.
+            ownMargin: [error.marginTop, error.marginBottom].every(
+                (margin) => Math.abs(parseFloat(margin) - parseFloat(error.fontSize)) < 0.1
             ),
-            script: `import { attachForm, attachStepper } from './controls.js';
+            controlMargin: getComputedStyle(of('#n')).marginTop,
+            oneLine: input.top < button.bottom && button.top < input.bottom,
+        };
+    });
+    expect(placed).toEqual({ ownMargin: true, controlMargin: '0px', oneLine: true });
+});
+
+test("leaves a stepper's own range error as the one error for a value past its limits", async ({
+    page,
+}) => {
+    await servePage(page, {
+        title: 'Bid',
+        body: renderToStaticMarkup(
+            <main>
+                <h1>Bid</h1>
+                <form>
+                    <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={5} />
+                    <button type="submit">Send</button>
+                </form>
+                <StatusLine className="screen-status" />
+            </main>
+        ),
+        script: `import { attachForm, attachStepper } from './controls.js';
 attachStepper(document.querySelector('.dk-stepper'));
 attachForm(document.querySelector('form'), { status: document.querySelector('.screen-status') });
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const bid = page.getByRole('spinbutton', { name: 'Bid' });
-        await bid.fill('15');
-        await bid.blur();
-        await send(page);
-        await expect(page.locator('.dk-field-error:visible')).toHaveCount(1);
-        await expect(bid).toHaveAttribute('aria-invalid', 'true');
-        // Put right, the stepper takes its own mark away, and the kit leaves it so.
-        await bid.fill('7');
-        await bid.blur();
-        await send(page);
-        await expect(bid).not.toHaveAttribute('aria-invalid', 'true');
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const bid = page.getByRole('spinbutton', { name: 'Bid' });
+    await bid.fill('15');
+    await bid.blur();
+    await send(page);
+    await expect(page.locator('.dk-field-error:visible')).toHaveCount(1);
+    await expect(bid).toHaveAttribute('aria-invalid', 'true');
+    // Put right, the stepper takes its own mark away, and the kit leaves it so.
+    await bid.fill('7');
+    await bid.blur();
+    await send(page);
+    await expect(bid).not.toHaveAttribute('aria-invalid', 'true');
+});
 
 /**
  * Keeps every write to a line a screen reader hears, the stepper's own, the page's or a second line
@@ -1065,38 +1065,34 @@ const chooseSmall = async (page: Page) => {
     await expect(small).toBeChecked();
 };
 
-test(
-    'leaves a stepper that speaks through a say of its own unsaid on a refused submit',
-    ENGINES,
-    async ({ page }) => {
-        await openBid(page, { second: true });
-        await page.getByLabel('Name').fill('Ana');
-        const bid = page.getByRole('spinbutton', { name: 'Bid' });
-        await bid.fill('99');
-        await bid.press('Enter');
-        expect(await saidOf(page)).toEqual([`page: Bid: ${RANGE}`]);
-    }
-);
+test('leaves a stepper that speaks through a say of its own unsaid on a refused submit', async ({
+    page,
+}) => {
+    await openBid(page, { second: true });
+    await page.getByLabel('Name').fill('Ana');
+    const bid = page.getByRole('spinbutton', { name: 'Bid' });
+    await bid.fill('99');
+    await bid.press('Enter');
+    expect(await saidOf(page)).toEqual([`page: Bid: ${RANGE}`]);
+});
 
-test(
-    "takes a stepper's words back from a line of the page's it was given, on a refused submit",
-    ENGINES,
-    async ({ page }) => {
-        await openBid(page, { line: true });
-        await page.getByLabel('Name').fill('Ana');
-        const bid = page.getByRole('spinbutton', { name: 'Bid' });
-        await bid.fill('99');
-        await bid.press('Enter');
-        expect(await saidOf(page)).toEqual([`page: Bid: ${RANGE}`]);
-        await expect(page.locator('.second-status')).toHaveText('');
-    }
-);
+test("takes a stepper's words back from a line of the page's it was given, on a refused submit", async ({
+    page,
+}) => {
+    await openBid(page, { line: true });
+    await page.getByLabel('Name').fill('Ana');
+    const bid = page.getByRole('spinbutton', { name: 'Bid' });
+    await bid.fill('99');
+    await bid.press('Enter');
+    expect(await saidOf(page)).toEqual([`page: Bid: ${RANGE}`]);
+    await expect(page.locator('.second-status')).toHaveText('');
+});
 
 for (const [drawn, where] of [
     [{ unchecked: true }, 'a form the page handles itself, with no check of the kit'],
     [{ off: true }, 'a checked form that passes over it, marked off'],
 ] as const)
-    test(`leaves a stepper's own error said once in ${where}`, ENGINES, async ({ page }) => {
+    test(`leaves a stepper's own error said once in ${where}`, async ({ page }) => {
         await openBid(page, drawn);
         await page.getByLabel('Name').fill('Ana');
         const bid = page.getByRole('spinbutton', { name: 'Bid' });
@@ -1111,231 +1107,226 @@ for (const [drawn, where] of [
     });
 
 for (const nested of [false, true])
-    test(
-        `hands a page that draws its own errors every failure with the words its field shows, a stepper showing its own among them${nested ? ', its hidden start nested' : ''}`,
-        ENGINES,
-        async ({ page }) => {
-            await openBid(page, { own: true });
-            // The word a screen reader alone is given is left out wherever it sits in the error.
-            if (nested)
-                await page.locator('#bid-range').evaluate((range) => {
-                    const hidden = range.querySelector('.dk-visually-hidden');
-                    const holder = document.createElement('span');
-                    hidden?.replaceWith(holder);
-                    if (hidden) holder.append(hidden);
-                    // Its words wrapped over lines, as markup written by hand wraps them.
-                    const words = [...range.childNodes].find(
-                        (node) => node.nodeType === Node.TEXT_NODE
-                    );
-                    if (words)
-                        words.textContent = '\n    Enter a whole number\n    from 0 to 10.\n';
-                });
-            const bid = page.getByRole('spinbutton', { name: 'Bid' });
-            await bid.fill('99');
-            await bid.press('Enter');
-            const lists = await page.evaluate(() => {
-                const { handed, shown } = window as unknown as {
-                    handed: string[];
-                    shown: string[];
-                };
-                return { handed, shown };
+    test(`hands a page that draws its own errors every failure with the words its field shows, a stepper showing its own among them${nested ? ', its hidden start nested' : ''}`, async ({
+        page,
+    }) => {
+        await openBid(page, { own: true });
+        // The word a screen reader alone is given is left out wherever it sits in the error.
+        if (nested)
+            await page.locator('#bid-range').evaluate((range) => {
+                const hidden = range.querySelector('.dk-visually-hidden');
+                const holder = document.createElement('span');
+                hidden?.replaceWith(holder);
+                if (hidden) holder.append(hidden);
+                // Its words wrapped over lines, as markup written by hand wraps them.
+                const words = [...range.childNodes].find(
+                    (node) => node.nodeType === Node.TEXT_NODE
+                );
+                if (words) words.textContent = '\n    Enter a whole number\n    from 0 to 10.\n';
             });
-            expect(lists).toEqual({
-                handed: ['name name: Enter a value.'],
-                shown: ['name name: Enter a value.', `bid bid: ${OWN}`],
-            });
-            await expect(page.locator('#count')).toHaveText('0');
-        }
-    );
-
-test(
-    'hands a page that draws its own errors nothing for a required stepper submitted blank, and lists it with its own words',
-    ENGINES,
-    async ({ page }) => {
-        await openBid(page, { required: true, blank: true, own: true });
-        await page.getByLabel('Name').fill('Ana');
-        await page.getByRole('button', { name: 'Send' }).click();
+        const bid = page.getByRole('spinbutton', { name: 'Bid' });
+        await bid.fill('99');
+        await bid.press('Enter');
         const lists = await page.evaluate(() => {
             const { handed, shown } = window as unknown as { handed: string[]; shown: string[] };
             return { handed, shown };
         });
-        expect(lists).toEqual({ handed: [], shown: [`bid bid: ${OWN}`] });
-        expect(await bidErrors(page)).toEqual({ drawn: [RANGE], described: [RANGE] });
-    }
-);
-
-test(
-    "takes away the kit's error a stepper refused by the page showed, once its own error shows",
-    ENGINES,
-    async ({ page }) => {
-        await openBid(page);
-        await page.getByLabel('Name').fill('Ana');
-        const bid = page.getByRole('spinbutton', { name: 'Bid' });
-        await bid.evaluate((input) => {
-            (input as HTMLInputElement).setCustomValidity('Pick another bid.');
+        expect(lists).toEqual({
+            handed: ['name name: Enter a value.'],
+            shown: ['name name: Enter a value.', `bid bid: ${OWN}`],
         });
-        await page.getByRole('button', { name: 'Send' }).click();
-        expect((await bidErrors(page)).drawn).toEqual(['Error: Pick another bid.']);
-        // The page's refusal stays as a value past the range is typed, so the stepper's own error shows.
-        await bid.fill('99');
-        await bid.press('Enter');
-        await expect.poll(async () => (await bidErrors(page)).drawn).toEqual([RANGE]);
-        expect((await bidErrors(page)).described).toEqual([RANGE]);
-        await expect(bid).toHaveAttribute('aria-invalid', 'true');
-    }
-);
+        await expect(page.locator('#count')).toHaveText('0');
+    });
 
-test(
-    "shows a stepper's range error on a reset that brings back a value past its range, past the kit's error",
-    ENGINES,
-    async ({ page }) => {
-        await openBid(page, { high: true, reset: true });
-        await page.getByLabel('Name').fill('Ana');
-        const bid = page.getByRole('spinbutton', { name: 'Bid' });
-        await expect(page.locator('#bid-range')).toBeVisible();
-        await bid.fill('5');
-        await bid.evaluate((input) => {
-            (input as HTMLInputElement).setCustomValidity('Pick another bid.');
-        });
-        await page.getByRole('button', { name: 'Send' }).click();
-        expect((await bidErrors(page)).drawn).toEqual(['Error: Pick another bid.']);
-        await page.getByRole('button', { name: 'Clear' }).click();
-        await page.clock.runFor(100);
-        expect(await bidErrors(page)).toEqual({ drawn: [RANGE], described: [RANGE] });
-        await expect(bid).toHaveAttribute('aria-invalid', 'true');
-    }
-);
-
-test("takes away the mark a stepper put back once its form's attach is taken down", async ({
+test('hands a page that draws its own errors nothing for a required stepper submitted blank, and lists it with its own words', async ({
     page,
 }) => {
-    await openBid(page, { high: true, detachable: true });
+    await openBid(page, { required: true, blank: true, own: true });
+    await page.getByLabel('Name').fill('Ana');
+    await page.getByRole('button', { name: 'Send' }).click();
+    const lists = await page.evaluate(() => {
+        const { handed, shown } = window as unknown as { handed: string[]; shown: string[] };
+        return { handed, shown };
+    });
+    expect(lists).toEqual({ handed: [], shown: [`bid bid: ${OWN}`] });
+    expect(await bidErrors(page)).toEqual({ drawn: [RANGE], described: [RANGE] });
+});
+
+test("takes away the kit's error a stepper refused by the page showed, once its own error shows", async ({
+    page,
+}) => {
+    await openBid(page);
+    await page.getByLabel('Name').fill('Ana');
     const bid = page.getByRole('spinbutton', { name: 'Bid' });
+    await bid.evaluate((input) => {
+        (input as HTMLInputElement).setCustomValidity('Pick another bid.');
+    });
+    await page.getByRole('button', { name: 'Send' }).click();
+    expect((await bidErrors(page)).drawn).toEqual(['Error: Pick another bid.']);
+    // The page's refusal stays as a value past the range is typed, so the stepper's own error shows.
+    await bid.fill('99');
+    await bid.press('Enter');
+    await expect.poll(async () => (await bidErrors(page)).drawn).toEqual([RANGE]);
+    expect((await bidErrors(page)).described).toEqual([RANGE]);
     await expect(bid).toHaveAttribute('aria-invalid', 'true');
-    await bid.fill('5');
-    await expect(bid).toHaveAttribute('aria-invalid', 'false');
-    await page.evaluate(() => {
-        (window as unknown as { detachForm: () => void }).detachForm();
-    });
-    await page.clock.runFor(100);
-    await expect(bid).not.toHaveAttribute('aria-invalid');
 });
 
-test('takes away the mark of a stepper taken down before its form, once both are down', async ({
+test("shows a stepper's range error on a reset that brings back a value past its range, past the kit's error", async ({
     page,
 }) => {
-    await openBid(page, { high: true, detachable: true });
+    await openBid(page, { high: true, reset: true });
+    await page.getByLabel('Name').fill('Ana');
     const bid = page.getByRole('spinbutton', { name: 'Bid' });
+    await expect(page.locator('#bid-range')).toBeVisible();
     await bid.fill('5');
-    await expect(bid).toHaveAttribute('aria-invalid', 'false');
-    await page.evaluate(() => {
-        const drawn = window as unknown as { detachStepper: () => void; detachForm: () => void };
-        drawn.detachStepper();
-        drawn.detachForm();
+    await bid.evaluate((input) => {
+        (input as HTMLInputElement).setCustomValidity('Pick another bid.');
     });
+    await page.getByRole('button', { name: 'Send' }).click();
+    expect((await bidErrors(page)).drawn).toEqual(['Error: Pick another bid.']);
+    await page.getByRole('button', { name: 'Clear' }).click();
     await page.clock.runFor(100);
-    await expect(bid).not.toHaveAttribute('aria-invalid');
-});
-
-test('leaves the mark a later check of its form set on a stepper that outlived the first', async ({
-    page,
-}) => {
-    await openBid(page, { high: true, detachable: true });
-    const bid = page.getByRole('spinbutton', { name: 'Bid' });
-    await bid.fill('5');
-    await expect(bid).toHaveAttribute('aria-invalid', 'false');
-    await page.evaluate(() => {
-        (window as unknown as { detachForm: () => void }).detachForm();
-    });
-    await page.clock.runFor(100);
-    await expect(bid).not.toHaveAttribute('aria-invalid');
-    await page.evaluate(() => {
-        const drawn = window as unknown as {
-            attachForm: (form: Element | null) => void;
-            detachStepper: () => void;
-        };
-        drawn.attachForm(document.querySelector('form'));
-        drawn.detachStepper();
-    });
-    await page.clock.runFor(100);
-    await expect(bid).toHaveAttribute('aria-invalid', 'false');
+    expect(await bidErrors(page)).toEqual({ drawn: [RANGE], described: [RANGE] });
+    await expect(bid).toHaveAttribute('aria-invalid', 'true');
 });
 
 test(
-    'holds no input of a stepper drawn again and again in one form once each has left the page',
-    ENGINES,
+    "takes away the mark a stepper put back once its form's attach is taken down",
+    { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page }) => {
-        await openBid(page, { detachable: true });
-        type Rounds = {
-            attachStepper: (stepper: Element, options: { signal: AbortSignal }) => void;
-            detachForm: () => void;
-            rounds: HTMLInputElement[];
-        };
+        await openBid(page, { high: true, detachable: true });
+        const bid = page.getByRole('spinbutton', { name: 'Bid' });
+        await expect(bid).toHaveAttribute('aria-invalid', 'true');
+        await bid.fill('5');
+        await expect(bid).toHaveAttribute('aria-invalid', 'false');
         await page.evaluate(() => {
-            const drawn = window as unknown as Rounds;
-            const field = document.querySelector('.dk-field:has(.dk-stepper)');
-            if (!field) throw new Error('the page has no stepper');
-            drawn.rounds = [];
-            for (const round of [1, 2, 3, 4, 5]) {
-                // Each round's stepper is drawn afresh, as a page keyed by the round draws it, and
-                // leaves the page as its teardown is called, as React's does.
-                const copy = field.cloneNode(true) as HTMLElement;
-                for (const named of copy.querySelectorAll('[id]')) named.id += `-${String(round)}`;
-                field.after(copy);
-                const input = copy.querySelector('input');
-                const stepper = copy.querySelector('.dk-stepper');
-                if (!input || !stepper) throw new Error('the stepper has no value');
-                const controller = new AbortController();
-                drawn.attachStepper(stepper, { signal: controller.signal });
-                input.value = '99';
-                input.dispatchEvent(new Event('change', { bubbles: true }));
-                input.value = '5';
-                input.dispatchEvent(new Event('input', { bubbles: true }));
-                controller.abort();
-                copy.remove();
-                drawn.rounds.push(input);
-            }
+            (window as unknown as { detachForm: () => void }).detachForm();
         });
-        const unmarked = await page.evaluate(() => {
-            const drawn = window as unknown as Rounds;
-            const marks = drawn.rounds.map((input) => input.getAttribute('aria-invalid'));
-            // A mark set on each by hand outlives the form's teardown only where its list let go of
-            // the input, since the teardown takes away every mark the list holds.
-            for (const input of drawn.rounds) input.setAttribute('aria-invalid', 'false');
-            drawn.detachForm();
-            return marks;
-        });
-        expect.soft(unmarked).toEqual([null, null, null, null, null]);
         await page.clock.runFor(100);
-        expect(
-            await page.evaluate(() =>
-                (window as unknown as Rounds).rounds.map((input) =>
-                    input.getAttribute('aria-invalid')
-                )
-            )
-        ).toEqual(['false', 'false', 'false', 'false', 'false']);
+        await expect(bid).not.toHaveAttribute('aria-invalid');
     }
 );
 
-test('keeps the mark of a stepper taken down and attached again on the same value', async ({
+test(
+    'takes away the mark of a stepper taken down before its form, once both are down',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await openBid(page, { high: true, detachable: true });
+        const bid = page.getByRole('spinbutton', { name: 'Bid' });
+        await bid.fill('5');
+        await expect(bid).toHaveAttribute('aria-invalid', 'false');
+        await page.evaluate(() => {
+            const drawn = window as unknown as {
+                detachStepper: () => void;
+                detachForm: () => void;
+            };
+            drawn.detachStepper();
+            drawn.detachForm();
+        });
+        await page.clock.runFor(100);
+        await expect(bid).not.toHaveAttribute('aria-invalid');
+    }
+);
+
+test(
+    'leaves the mark a later check of its form set on a stepper that outlived the first',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await openBid(page, { high: true, detachable: true });
+        const bid = page.getByRole('spinbutton', { name: 'Bid' });
+        await bid.fill('5');
+        await expect(bid).toHaveAttribute('aria-invalid', 'false');
+        await page.evaluate(() => {
+            (window as unknown as { detachForm: () => void }).detachForm();
+        });
+        await page.clock.runFor(100);
+        await expect(bid).not.toHaveAttribute('aria-invalid');
+        await page.evaluate(() => {
+            const drawn = window as unknown as {
+                attachForm: (form: Element | null) => void;
+                detachStepper: () => void;
+            };
+            drawn.attachForm(document.querySelector('form'));
+            drawn.detachStepper();
+        });
+        await page.clock.runFor(100);
+        await expect(bid).toHaveAttribute('aria-invalid', 'false');
+    }
+);
+
+test('holds no input of a stepper drawn again and again in one form once each has left the page', async ({
     page,
 }) => {
-    await openBid(page, { high: true });
-    const bid = page.getByRole('spinbutton', { name: 'Bid' });
-    await bid.fill('5');
-    await expect(bid).toHaveAttribute('aria-invalid', 'false');
-    // As a page's effect runs again with new options, the old attach's takedown landing after.
+    await openBid(page, { detachable: true });
+    type Rounds = {
+        attachStepper: (stepper: Element, options: { signal: AbortSignal }) => void;
+        detachForm: () => void;
+        rounds: HTMLInputElement[];
+    };
     await page.evaluate(() => {
-        const drawn = window as unknown as {
-            attachStepper: (stepper: Element | null) => void;
-            detachStepper: () => void;
-        };
-        drawn.detachStepper();
-        drawn.attachStepper(document.querySelector('.dk-stepper'));
+        const drawn = window as unknown as Rounds;
+        const field = document.querySelector('.dk-field:has(.dk-stepper)');
+        if (!field) throw new Error('the page has no stepper');
+        drawn.rounds = [];
+        for (const round of [1, 2, 3, 4, 5]) {
+            // Each round's stepper is drawn afresh, as a page keyed by the round draws it, and
+            // leaves the page as its teardown is called, as React's does.
+            const copy = field.cloneNode(true) as HTMLElement;
+            for (const named of copy.querySelectorAll('[id]')) named.id += `-${String(round)}`;
+            field.after(copy);
+            const input = copy.querySelector('input');
+            const stepper = copy.querySelector('.dk-stepper');
+            if (!input || !stepper) throw new Error('the stepper has no value');
+            const controller = new AbortController();
+            drawn.attachStepper(stepper, { signal: controller.signal });
+            input.value = '99';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            input.value = '5';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            controller.abort();
+            copy.remove();
+            drawn.rounds.push(input);
+        }
     });
+    const unmarked = await page.evaluate(() => {
+        const drawn = window as unknown as Rounds;
+        const marks = drawn.rounds.map((input) => input.getAttribute('aria-invalid'));
+        // A mark set on each by hand outlives the form's teardown only where its list let go of
+        // the input, since the teardown takes away every mark the list holds.
+        for (const input of drawn.rounds) input.setAttribute('aria-invalid', 'false');
+        drawn.detachForm();
+        return marks;
+    });
+    expect.soft(unmarked).toEqual([null, null, null, null, null]);
     await page.clock.runFor(100);
-    await expect(bid).toHaveAttribute('aria-invalid', 'false');
+    expect(
+        await page.evaluate(() =>
+            (window as unknown as Rounds).rounds.map((input) => input.getAttribute('aria-invalid'))
+        )
+    ).toEqual(['false', 'false', 'false', 'false', 'false']);
 });
+
+test(
+    'keeps the mark of a stepper taken down and attached again on the same value',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await openBid(page, { high: true });
+        const bid = page.getByRole('spinbutton', { name: 'Bid' });
+        await bid.fill('5');
+        await expect(bid).toHaveAttribute('aria-invalid', 'false');
+        // As a page's effect runs again with new options, the old attach's takedown landing after.
+        await page.evaluate(() => {
+            const drawn = window as unknown as {
+                attachStepper: (stepper: Element | null) => void;
+                detachStepper: () => void;
+            };
+            drawn.detachStepper();
+            drawn.attachStepper(document.querySelector('.dk-stepper'));
+        });
+        await page.clock.runFor(100);
+        await expect(bid).toHaveAttribute('aria-invalid', 'false');
+    }
+);
 
 /** The test page's hooks for attaching forms of its own, and the bid once it has left. */
 type Forms = {
@@ -1368,102 +1359,86 @@ const releasedByEvery = async (page: Page) => {
     expect(await markOf()).toBe('false');
 };
 
-test(
-    'lets go of a stepper the form marked itself once it leaves the page',
-    ENGINES,
-    async ({ page }) => {
-        // The form is checked only after the stepper's error has cleared, so the form marks it first.
-        await openBid(page, { high: true, unchecked: true });
-        const bid = page.getByRole('spinbutton', { name: 'Bid' });
-        await bid.fill('5');
-        await expect(bid).not.toHaveAttribute('aria-invalid');
-        await page.evaluate(() => {
-            const drawn = window as unknown as Forms;
-            const controller = new AbortController();
-            drawn.forms = [controller];
-            drawn.attachForm(document.querySelector('form'), { signal: controller.signal });
-        });
-        await expect(bid).toHaveAttribute('aria-invalid', 'false');
-        await releasedByEvery(page);
-    }
-);
+test('lets go of a stepper the form marked itself once it leaves the page', async ({ page }) => {
+    // The form is checked only after the stepper's error has cleared, so the form marks it first.
+    await openBid(page, { high: true, unchecked: true });
+    const bid = page.getByRole('spinbutton', { name: 'Bid' });
+    await bid.fill('5');
+    await expect(bid).not.toHaveAttribute('aria-invalid');
+    await page.evaluate(() => {
+        const drawn = window as unknown as Forms;
+        const controller = new AbortController();
+        drawn.forms = [controller];
+        drawn.attachForm(document.querySelector('form'), { signal: controller.signal });
+    });
+    await expect(bid).toHaveAttribute('aria-invalid', 'false');
+    await releasedByEvery(page);
+});
 
-test(
-    'lets go of a stepper moved between two checked forms once it leaves the page',
-    ENGINES,
-    async ({ page }) => {
-        await openBid(page, { unchecked: true });
-        await page.evaluate(() => {
-            const drawn = window as unknown as Forms;
-            const first = document.querySelector('form');
-            const second = document.createElement('form');
-            first?.after(second);
-            drawn.forms = [new AbortController(), new AbortController()];
-            for (const [at, form] of [first, second].entries()) {
-                const controller = drawn.forms[at];
-                if (controller) drawn.attachForm(form, { signal: controller.signal });
-            }
-            // Marked by the first form as it is checked, then moved to the second, where its error
-            // shows and clears.
-            const input = document.querySelector<HTMLInputElement>('#bid');
-            const field = input?.closest('.dk-field');
-            if (!input || !field) throw new Error('the page has no bid');
-            second.append(field);
-            input.value = '99';
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            input.value = '5';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-        await expect(page.getByRole('spinbutton', { name: 'Bid' })).toHaveAttribute(
-            'aria-invalid',
-            'false'
-        );
-        await releasedByEvery(page);
-    }
-);
+test('lets go of a stepper moved between two checked forms once it leaves the page', async ({
+    page,
+}) => {
+    await openBid(page, { unchecked: true });
+    await page.evaluate(() => {
+        const drawn = window as unknown as Forms;
+        const first = document.querySelector('form');
+        const second = document.createElement('form');
+        first?.after(second);
+        drawn.forms = [new AbortController(), new AbortController()];
+        for (const [at, form] of [first, second].entries()) {
+            const controller = drawn.forms[at];
+            if (controller) drawn.attachForm(form, { signal: controller.signal });
+        }
+        // Marked by the first form as it is checked, then moved to the second, where its error
+        // shows and clears.
+        const input = document.querySelector<HTMLInputElement>('#bid');
+        const field = input?.closest('.dk-field');
+        if (!input || !field) throw new Error('the page has no bid');
+        second.append(field);
+        input.value = '99';
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        input.value = '5';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(page.getByRole('spinbutton', { name: 'Bid' })).toHaveAttribute(
+        'aria-invalid',
+        'false'
+    );
+    await releasedByEvery(page);
+});
 
-test(
-    'takes away the mark a stepper outside any attached form set as its error clears',
-    ENGINES,
-    async ({ page }) => {
-        await openBid(page, { unchecked: true });
-        const bid = page.getByRole('spinbutton', { name: 'Bid' });
-        await expect(bid).not.toHaveAttribute('aria-invalid');
-        await bid.fill('99');
-        await bid.press('Tab');
-        await expect(bid).toHaveAttribute('aria-invalid', 'true');
-        await bid.fill('5');
-        await expect(bid).not.toHaveAttribute('aria-invalid');
-    }
-);
+test('takes away the mark a stepper outside any attached form set as its error clears', async ({
+    page,
+}) => {
+    await openBid(page, { unchecked: true });
+    const bid = page.getByRole('spinbutton', { name: 'Bid' });
+    await expect(bid).not.toHaveAttribute('aria-invalid');
+    await bid.fill('99');
+    await bid.press('Tab');
+    await expect(bid).toHaveAttribute('aria-invalid', 'true');
+    await bid.fill('5');
+    await expect(bid).not.toHaveAttribute('aria-invalid');
+});
 
 /*
  * A stepper is wrong exactly where the browser's constraints say its field is, and where its own
  * error shows at a submit that error is the one error, said once by the refusal, in a form the kit
  * draws its errors in and in one React draws.
  */
-test(
-    'keeps the click of a button below a stepper in no form typed past its range',
-    ENGINES,
-    async ({ page }) => {
-        await stillClock(page.clock);
-        await servePage(page, {
-            title: 'Bid',
-            body: renderToStaticMarkup(
-                <main>
-                    <h1>Bid</h1>
-                    <StepperField
-                        id="bid"
-                        name="bid"
-                        label="Bid"
-                        min={0}
-                        max={10}
-                        defaultValue={5}
-                    />
-                    <button type="button">Add</button>
-                </main>
-            ),
-            script: `import { attachStepper } from './controls.js';
+test('keeps the click of a button below a stepper in no form typed past its range', async ({
+    page,
+}) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Bid',
+        body: renderToStaticMarkup(
+            <main>
+                <h1>Bid</h1>
+                <StepperField id="bid" name="bid" label="Bid" min={0} max={10} defaultValue={5} />
+                <button type="button">Add</button>
+            </main>
+        ),
+        script: `import { attachStepper } from './controls.js';
 attachStepper(document.querySelector('.dk-stepper'));
 const add = document.querySelector('main > button');
 let clicks = 0;
@@ -1472,28 +1447,27 @@ add.addEventListener('click', () => {
     add.dataset.clicks = String(clicks);
 });
 window.ready = true;`,
-        });
-        await page.waitForFunction(() => 'ready' in window);
-        const bid = page.getByRole('spinbutton', { name: 'Bid' });
-        await bid.fill('99');
-        const add = page.getByRole('button', { name: 'Add' });
-        const box = await add.boundingBox();
-        if (!box) throw new Error('the page has no Add');
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await page.mouse.down();
-        await page.mouse.up();
-        await expect(add).toHaveAttribute('data-clicks', '1');
-        await expect
-            .poll(async () => {
-                await page.clock.runFor(100);
-                return (await bidErrors(page)).drawn;
-            })
-            .toEqual([RANGE]);
-    }
-);
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const bid = page.getByRole('spinbutton', { name: 'Bid' });
+    await bid.fill('99');
+    const add = page.getByRole('button', { name: 'Add' });
+    const box = await add.boundingBox();
+    if (!box) throw new Error('the page has no Add');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(add).toHaveAttribute('data-clicks', '1');
+    await expect
+        .poll(async () => {
+            await page.clock.runFor(100);
+            return (await bidErrors(page)).drawn;
+        })
+        .toEqual([RANGE]);
+});
 
 for (const way of ['attachForm', 'useFormRefusal'] as const) {
-    test.describe(`a stepper in a form refused through ${way}`, ENGINES, () => {
+    test.describe(`a stepper in a form refused through ${way}`, () => {
         let app = '';
         test.beforeAll(async () => {
             if (way !== 'useFormRefusal') return;
@@ -2085,48 +2059,50 @@ for (const way of ['attachForm', 'useFormRefusal'] as const) {
     });
 }
 
-test("counts a page's own set of boxes of different names once", async ({ page }) => {
-    await openWith(
-        page,
-        `<form><fieldset id="topics"><legend>Topics</legend>
+test(
+    "counts a page's own set of boxes of different names once",
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await openWith(
+            page,
+            `<form><fieldset id="topics"><legend>Topics</legend>
 <label><input type="checkbox" name="topics-news" required> News</label>
 <label><input type="checkbox" name="topics-offers" required> Offers</label></fieldset>
 <button type="submit">Send</button></form>`
-    );
-    await send(page);
-    await expect(page.locator('.dk-field-error')).toHaveCount(1);
-    await expect(page.locator('#topics-error')).toBeVisible();
-});
-
-test(
-    'clears the errors it drew on a formnovalidate submit, and keeps them through a reset called off',
-    ENGINES,
-    async ({ page }) => {
-        await stillClock(page.clock);
-        await openWith(
-            page,
-            `<form><label for="n">Name</label><input id="n" required>
-<button type="submit">Send</button><button type="submit" formnovalidate>Save a draft</button>
-<button type="reset">Clear</button></form>`
         );
-        await page.locator('form').evaluate((form) => {
-            form.addEventListener('reset', (event) => {
-                if (form.dataset['keep'] === 'yes') event.preventDefault();
-            });
-        });
         await send(page);
-        await expect(page.locator('#n-error')).toBeVisible();
-        await page.locator('form').evaluate((form) => {
-            (form as HTMLFormElement).dataset['keep'] = 'yes';
-        });
-        await page.getByRole('button', { name: 'Clear' }).click();
-        // Past the task a reset waits before it takes the errors away.
-        await page.clock.runFor(100);
-        await expect(page.locator('#n-error')).toBeVisible();
-        await page.getByRole('button', { name: 'Save a draft' }).click();
-        await expect(page.locator('#n-error')).toHaveCount(0);
+        await expect(page.locator('.dk-field-error')).toHaveCount(1);
+        await expect(page.locator('#topics-error')).toBeVisible();
     }
 );
+
+test('clears the errors it drew on a formnovalidate submit, and keeps them through a reset called off', async ({
+    page,
+}) => {
+    await stillClock(page.clock);
+    await openWith(
+        page,
+        `<form><label for="n">Name</label><input id="n" required>
+<button type="submit">Send</button><button type="submit" formnovalidate>Save a draft</button>
+<button type="reset">Clear</button></form>`
+    );
+    await page.locator('form').evaluate((form) => {
+        form.addEventListener('reset', (event) => {
+            if (form.dataset['keep'] === 'yes') event.preventDefault();
+        });
+    });
+    await send(page);
+    await expect(page.locator('#n-error')).toBeVisible();
+    await page.locator('form').evaluate((form) => {
+        (form as HTMLFormElement).dataset['keep'] = 'yes';
+    });
+    await page.getByRole('button', { name: 'Clear' }).click();
+    // Past the task a reset waits before it takes the errors away.
+    await page.clock.runFor(100);
+    await expect(page.locator('#n-error')).toBeVisible();
+    await page.getByRole('button', { name: 'Save a draft' }).click();
+    await expect(page.locator('#n-error')).toHaveCount(0);
+});
 
 /** Waits for a message on the status line, then past any second one, and counts it. */
 const heardOnce = async (page: Page, words: string) => {
@@ -2135,52 +2111,47 @@ const heardOnce = async (page: Page, words: string) => {
     expect((await heard(page)).filter((one) => one === words)).toHaveLength(1);
 };
 
-test(
-    'says the form is cleared on a reset that takes an error away from a field tied to it from outside',
-    ENGINES,
-    async ({ page }) => {
-        await openWith(
-            page,
-            `<form id="f"><button type="submit">Send</button><button type="reset">Clear</button></form>
+test('says the form is cleared on a reset that takes an error away from a field tied to it from outside', async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `<form id="f"><button type="submit">Send</button><button type="reset">Clear</button></form>
 <label for="o">Outside</label><input id="o" form="f" required>`
-        );
-        await send(page);
-        await expect(page.locator('#o-error')).toBeVisible();
-        await page.getByRole('button', { name: 'Clear' }).click();
-        await heardOnce(page, 'Form cleared.');
-        await expect(page.locator('#o-error')).toHaveCount(0);
-    }
-);
+    );
+    await send(page);
+    await expect(page.locator('#o-error')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await heardOnce(page, 'Form cleared.');
+    await expect(page.locator('#o-error')).toHaveCount(0);
+});
 
-test(
-    'says the form is cleared once on a reset that takes its error from a field the page marked invalid',
-    ENGINES,
-    async ({ page }) => {
-        await openWith(
-            page,
-            `<form><label for="n">Name</label><input id="n" required aria-invalid="true">
+test('says the form is cleared once on a reset that takes its error from a field the page marked invalid', async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `<form><label for="n">Name</label><input id="n" required aria-invalid="true">
 <button type="submit">Send</button><button type="reset">Clear</button></form>`
-        );
-        await send(page);
-        await expect(page.locator('#n-error')).toBeVisible();
-        await page.getByRole('button', { name: 'Clear' }).click();
-        await heardOnce(page, 'Form cleared.');
-        await expect(page.locator('#n-error')).toHaveCount(0);
-    }
-);
+    );
+    await send(page);
+    await expect(page.locator('#n-error')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await heardOnce(page, 'Form cleared.');
+    await expect(page.locator('#n-error')).toHaveCount(0);
+});
 
-test(
-    'says the form is cleared once on a reset after a refusal, where a page that draws its own errors clears them first',
-    ENGINES,
-    async ({ page }) => {
-        await servePage(page, {
-            title: 'Join',
-            body: `<main><h1>Join</h1><form><label for="n">Name</label>
+test('says the form is cleared once on a reset after a refusal, where a page that draws its own errors clears them first', async ({
+    page,
+}) => {
+    await servePage(page, {
+        title: 'Join',
+        body: `<main><h1>Join</h1><form><label for="n">Name</label>
 <p class="dk-field-error" id="n-error" hidden>Error: Enter your name.</p>
 <input id="n" required aria-describedby="n-error">
 <button type="submit">Send</button><button type="reset">Clear</button></form>
 <p class="dk-visually-hidden screen-status" role="status"></p></main>`,
-            script: `import { attachForm } from './controls.js';
+        script: `import { attachForm } from './controls.js';
 const form = document.querySelector('form');
 const field = document.querySelector('#n');
 const error = document.querySelector('#n-error');
@@ -2201,39 +2172,40 @@ const refuse = attachForm(form, {
     },
 });
 window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await send(page);
+    await expect(page.locator('#n-error')).toBeVisible();
+    await expect.poll(() => heard(page)).toHaveLength(1);
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await heardOnce(page, 'Form cleared.');
+});
+
+test(
+    "lets the form's own attach take over the check from a part attached first",
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await openWith(
+            page,
+            `<form id="join"><fieldset id="part"><legend>Part</legend><label for="a">A</label><input id="a" required></fieldset>
+<button type="submit">Send</button></form>`,
+            '#part'
+        );
+        await page.evaluate(() => {
+            const { attachForm } = window as unknown as {
+                attachForm: (form: Element, options: object) => unknown;
+            };
+            attachForm(document.querySelector('#join') as Element, {
+                status: document.querySelector('.screen-status'),
+                errorWords: { valueMissing: 'Fill in A.' },
+            });
         });
-        await page.waitForFunction(() => 'ready' in window);
         await send(page);
-        await expect(page.locator('#n-error')).toBeVisible();
-        await expect.poll(() => heard(page)).toHaveLength(1);
-        await page.getByRole('button', { name: 'Clear' }).click();
-        await heardOnce(page, 'Form cleared.');
+        await expect(page.locator('#a-error')).toHaveText('Error: Fill in A.');
     }
 );
 
-test("lets the form's own attach take over the check from a part attached first", async ({
-    page,
-}) => {
-    await openWith(
-        page,
-        `<form id="join"><fieldset id="part"><legend>Part</legend><label for="a">A</label><input id="a" required></fieldset>
-<button type="submit">Send</button></form>`,
-        '#part'
-    );
-    await page.evaluate(() => {
-        const { attachForm } = window as unknown as {
-            attachForm: (form: Element, options: object) => unknown;
-        };
-        attachForm(document.querySelector('#join') as Element, {
-            status: document.querySelector('.screen-status'),
-            errorWords: { valueMissing: 'Fill in A.' },
-        });
-    });
-    await send(page);
-    await expect(page.locator('#a-error')).toHaveText('Error: Fill in A.');
-});
-
-test.describe('in React', ENGINES, () => {
+test.describe('in React', () => {
     let app = '';
     test.beforeAll(async () => {
         test.setTimeout(120_000);

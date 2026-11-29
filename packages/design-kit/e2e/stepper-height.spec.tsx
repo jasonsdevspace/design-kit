@@ -5,12 +5,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { InputField, SelectField, StepperField } from '../src/react.js';
 import { servePage } from './page.js';
 
-/**
- * In WebKit and Firefox as well: a stepper's height beside a field's, by each engine's number
- * field.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * How tall a stepper stands, by the switch every control takes its height from: the field's height
  * on a page wider than 48rem outside an app's frame, so in a row of fields its label and its
@@ -153,17 +147,15 @@ const level = (found: Awaited<ReturnType<typeof drawn>>, where: string): void =>
     expect.soft(stepperFoot, `${where}, the controls' feet`).toBeCloseTo(fieldFoot ?? NaN, 0);
 };
 
-test(
-    "draws a stepper the field's height beside a text field on a wide page, their labels and controls level",
-    ENGINES,
-    async ({ page }) => {
-        await open(page, 1280, onPage(ROW));
-        const found = await drawn(page);
-        expect(found.field).toBeCloseTo(36, 0);
-        stands(found, 36, 'a page at 1280');
-        level(found, 'a page at 1280');
-    }
-);
+test("draws a stepper the field's height beside a text field on a wide page, their labels and controls level", async ({
+    page,
+}) => {
+    await open(page, 1280, onPage(ROW));
+    const found = await drawn(page);
+    expect(found.field).toBeCloseTo(36, 0);
+    stands(found, 36, 'a page at 1280');
+    level(found, 'a page at 1280');
+});
 
 for (const [where, width, body] of [
     ['a phone', 390, onPage(ROW)],
@@ -173,109 +165,90 @@ for (const [where, width, body] of [
     ['a dialog over an app at 1280', 1280, inApp(dialog(ROW))],
     ['a dialog over a page that ends in a tab bar at 1280', 1280, onTabs(dialog(ROW))],
 ] as const) {
-    test(
-        `draws a stepper the target tall and level with a text field on ${where}`,
-        ENGINES,
-        async ({ page }) => {
-            await open(page, width, body);
-            const found = await drawn(page);
-            expect(found.field).toBeCloseTo(44, 0);
-            stands(found, 44, where);
-            level(found, where);
-        }
-    );
+    test(`draws a stepper the target tall and level with a text field on ${where}`, async ({
+        page,
+    }) => {
+        await open(page, width, body);
+        const found = await drawn(page);
+        expect(found.field).toBeCloseTo(44, 0);
+        stands(found, 44, where);
+        level(found, where);
+    });
 }
 
 for (const [where, body] of [
     ['a dialog', onPage(dialog(ROW))],
     ['a panel', onPage(<section className="dk-panel">{ROW}</section>)],
 ] as const) {
-    test(
-        `draws a stepper the field's height in ${where} on a wide page`,
-        ENGINES,
-        async ({ page }) => {
-            await open(page, 1280, body);
-            const found = await drawn(page);
-            expect(found.field).toBeCloseTo(36, 0);
-            stands(found, 36, where);
-            level(found, where);
-        }
-    );
+    test(`draws a stepper the field's height in ${where} on a wide page`, async ({ page }) => {
+        await open(page, 1280, body);
+        const found = await drawn(page);
+        expect(found.field).toBeCloseTo(36, 0);
+        stands(found, 36, where);
+        level(found, where);
+    });
 }
 
-test(
-    'keeps a tall stepper at the larger target at every width, its buttons as wide',
-    ENGINES,
-    async ({ page }) => {
-        for (const width of [390, 1280]) {
-            await open(
-                page,
-                width,
-                onPage(
-                    <>
-                        <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} tall />
-                        <InputField id="player" label="Player" />
-                    </>
-                )
-            );
-            stands(await drawn(page), 56, `a tall stepper at ${String(width)}`, { wide: 56 });
-        }
+test('keeps a tall stepper at the larger target at every width, its buttons as wide', async ({
+    page,
+}) => {
+    for (const width of [390, 1280]) {
+        await open(
+            page,
+            width,
+            onPage(
+                <>
+                    <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} tall />
+                    <InputField id="player" label="Player" />
+                </>
+            )
+        );
+        stands(await drawn(page), 56, `a tall stepper at ${String(width)}`, { wide: 56 });
     }
-);
+});
 
-test(
-    "draws an inline stepper and a read-only value by the field's switch too",
-    ENGINES,
-    async ({ page }) => {
-        for (const [width, height] of [
-            [1280, 36],
-            [390, 44],
-        ] as const) {
-            const at = String(width);
-            await open(
-                page,
-                width,
-                onPage(
-                    <>
-                        <InputField id="player" label="Player" />
-                        <StepperField
-                            id="bid"
-                            label="Bid"
-                            min={0}
-                            max={10}
-                            defaultValue={3}
-                            inline
-                        />
-                        <StepperField
-                            id="tricks"
-                            label="Tricks"
-                            min={0}
-                            max={10}
-                            defaultValue={3}
-                            readOnly
-                            inline
-                        />
-                        <StepperField
-                            id="cards"
-                            label="Cards each"
-                            min={1}
-                            max={10}
-                            defaultValue={3}
-                            readOnly
-                        />
-                    </>
-                )
-            );
-            stands(await drawn(page), height, `an inline stepper at ${at}`);
-            stands(await drawn(page, 'tricks'), height, `a read-only inline stepper at ${at}`, {
-                buttons: 0,
-            });
-            stands(await drawn(page, 'cards'), height, `a read-only stepper at ${at}`, {
-                buttons: 0,
-            });
-        }
+test("draws an inline stepper and a read-only value by the field's switch too", async ({
+    page,
+}) => {
+    for (const [width, height] of [
+        [1280, 36],
+        [390, 44],
+    ] as const) {
+        const at = String(width);
+        await open(
+            page,
+            width,
+            onPage(
+                <>
+                    <InputField id="player" label="Player" />
+                    <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} inline />
+                    <StepperField
+                        id="tricks"
+                        label="Tricks"
+                        min={0}
+                        max={10}
+                        defaultValue={3}
+                        readOnly
+                        inline
+                    />
+                    <StepperField
+                        id="cards"
+                        label="Cards each"
+                        min={1}
+                        max={10}
+                        defaultValue={3}
+                        readOnly
+                    />
+                </>
+            )
+        );
+        stands(await drawn(page), height, `an inline stepper at ${at}`);
+        stands(await drawn(page, 'tricks'), height, `a read-only inline stepper at ${at}`, {
+            buttons: 0,
+        });
+        stands(await drawn(page, 'cards'), height, `a read-only stepper at ${at}`, { buttons: 0 });
     }
-);
+});
 
 for (const [name, neighbor] of [
     [
@@ -298,32 +271,30 @@ for (const [name, neighbor] of [
         />,
     ],
 ] as const) {
-    test(
-        `stands a stepper as tall as ${name} beside it in a row, on a wide page and on a phone`,
-        ENGINES,
-        async ({ page }) => {
-            for (const [width, height] of [
-                [1280, 36],
-                [390, 44],
-            ] as const) {
-                const at = `${name} at ${String(width)}`;
-                await open(
-                    page,
-                    width,
-                    onPage(
-                        <div className="dk-fields">
-                            <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} />
-                            {neighbor}
-                        </div>
-                    )
-                );
-                const found = await drawn(page);
-                expect.soft(found.field, at).toBeCloseTo(height, 0);
-                stands(found, height, at);
-                // On a phone an action's button moves under its control, so that field stands taller
-                // and the row, lined up along its foot, sets its label lower. The heights still match.
-                if (width === 1280 || name === 'a select') level(found, at);
-            }
+    test(`stands a stepper as tall as ${name} beside it in a row, on a wide page and on a phone`, async ({
+        page,
+    }) => {
+        for (const [width, height] of [
+            [1280, 36],
+            [390, 44],
+        ] as const) {
+            const at = `${name} at ${String(width)}`;
+            await open(
+                page,
+                width,
+                onPage(
+                    <div className="dk-fields">
+                        <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} />
+                        {neighbor}
+                    </div>
+                )
+            );
+            const found = await drawn(page);
+            expect.soft(found.field, at).toBeCloseTo(height, 0);
+            stands(found, height, at);
+            // On a phone an action's button moves under its control, so that field stands taller
+            // and the row, lined up along its foot, sets its label lower. The heights still match.
+            if (width === 1280 || name === 'a select') level(found, at);
         }
-    );
+    });
 }

@@ -18,22 +18,6 @@ import {
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
 
-/**
- * In Firefox as well: lengths Firefox rounds to a sixty-fourth of a pixel, and a pill, a tab and a
- * brand pressed under a coarse pointer, in a Firefox launched with one.
- */
-const FIREFOX = { tag: '@firefox' };
-
-/**
- * In WebKit as well: how a pressing thumb and a pointer change the pieces, the focus rings Safari
- * draws, and words measured in the Mac's system font. The theme switch collapsed in a strip runs in
- * WebKit under attach.
- *
- * In Firefox as well: lengths Firefox rounds to a sixty-fourth of a pixel, and a pill, a tab and a
- * brand pressed under a coarse pointer, in a Firefox launched with one.
- */
-const ENGINES = { tag: ['@webkit', '@firefox'] };
-
 /*
  * The theme switch, the pill, the tab, the eyebrow and the copy button's words as a browser draws
  * them from the kit's sheets, from the examples the reference prints: the chosen theme told apart by an edge rather
@@ -94,7 +78,7 @@ const word = (page: Page, name: string) =>
 
 test(
     'marks the chosen theme by an edge in the accent, not by its ground alone',
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         await open(page);
         const chosen = await word(page, 'Light').evaluate((element) => {
@@ -110,7 +94,7 @@ test(
     }
 );
 
-test('keeps every word in place as the choice moves', FIREFOX, async ({ page }) => {
+test('keeps every word in place as the choice moves', { tag: '@no-webkit' }, async ({ page }) => {
     await open(page);
     const places = () =>
         Promise.all(
@@ -125,7 +109,7 @@ test('keeps every word in place as the choice moves', FIREFOX, async ({ page }) 
 
 test(
     'makes each choice the field height tall, and a thumb wide and tall on a phone',
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         for (const [width, size] of [
             [1280, 36],
@@ -160,33 +144,29 @@ const switchFit = (page: Page, within = '') =>
         };
     });
 
-test(
-    'wraps its choices in a narrow column at a large text size, rather than scroll them away',
-    ENGINES,
-    async ({ page }) => {
-        // A 320px screen with a 20px gutter, and the browser's text at twice the usual size.
-        await open(page, { width: 320, css: 'html { font-size: 200%; } main { width: 280px; }' });
-        const fit = await switchFit(page);
-        expect(fit.rows).toBeGreaterThan(1);
-        expect(fit.inside).toEqual([true, true, true, true]);
-        expect(fit.scrolls).toBe(false);
-        expect(fit.pageScrolls).toBe(false);
-    }
-);
+test('wraps its choices in a narrow column at a large text size, rather than scroll them away', async ({
+    page,
+}) => {
+    // A 320px screen with a 20px gutter, and the browser's text at twice the usual size.
+    await open(page, { width: 320, css: 'html { font-size: 200%; } main { width: 280px; }' });
+    const fit = await switchFit(page);
+    expect(fit.rows).toBeGreaterThan(1);
+    expect(fit.inside).toEqual([true, true, true, true]);
+    expect(fit.scrolls).toBe(false);
+    expect(fit.pageScrolls).toBe(false);
+});
 
-test(
-    'keeps its name and choices on one row at the usual text size, phone to wide',
-    ENGINES,
-    async ({ page }) => {
-        for (const width of [320, 375, 400, 700, 768, 1280]) {
-            await open(page, { width, css: 'main { padding-inline: 20px; }' });
-            const fit = await switchFit(page);
-            expect(fit.rows, `${String(width)}px`).toBe(1);
-            expect(fit.scrolls, `${String(width)}px`).toBe(false);
-            expect(fit.pageScrolls, `${String(width)}px`).toBe(false);
-        }
+test('keeps its name and choices on one row at the usual text size, phone to wide', async ({
+    page,
+}) => {
+    for (const width of [320, 375, 400, 700, 768, 1280]) {
+        await open(page, { width, css: 'main { padding-inline: 20px; }' });
+        const fit = await switchFit(page);
+        expect(fit.rows, `${String(width)}px`).toBe(1);
+        expect(fit.scrolls, `${String(width)}px`).toBe(false);
+        expect(fit.pageScrolls, `${String(width)}px`).toBe(false);
     }
-);
+});
 
 /** The switch moved into a strip's section for switches, as a demo's script puts it there. */
 const inStrip = (page: Page) =>
@@ -199,7 +179,7 @@ const inStrip = (page: Page) =>
 
 test(
     "collapses to its name and one button naming the choice in a demo's strip narrower than 20rem",
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         // A 320px screen with the browser's text at twice the usual size is 10rem wide.
         await textSize(page, 2);
@@ -244,35 +224,34 @@ test(
     }
 );
 
-test(
-    "keeps the row of three choices in a demo's strip at 20rem and wider, and outside the strip at any width",
-    ENGINES,
-    async ({ page, browserName }) => {
-        // 320px at the usual text size is 20rem, where every phone sits, and a wide screen at twice
-        // the text is 40rem, which only Chromium sets from a test.
-        for (const [width, scale] of [
-            [320, 1],
-            ...(browserName === 'chromium' ? ([[1280, 2]] as const) : []),
-        ] as const) {
-            await textSize(page, scale);
-            await open(page, { width, css: 'main { padding-inline: 20px; }' });
-            await inStrip(page);
-            await expect(page.getByRole('button', { name: 'Theme System' })).toBeHidden();
-            const fit = await switchFit(page, '.dk-strip-tools');
-            expect(fit.rows, `${String(width)}px at text ${String(scale)}`).toBe(1);
-            expect(fit.pageScrolls).toBe(false);
-        }
-        // Outside the strip the switch wraps instead, and draws no button, however narrow its column.
-        // A column narrower than the three choices in any engine's own font.
-        await open(page, { width: 320, css: 'main { width: 200px; }' });
+test("keeps the row of three choices in a demo's strip at 20rem and wider, and outside the strip at any width", async ({
+    page,
+    browserName,
+}) => {
+    // 320px at the usual text size is 20rem, where every phone sits, and a wide screen at twice
+    // the text is 40rem, which only Chromium sets from a test.
+    for (const [width, scale] of [
+        [320, 1],
+        ...(browserName === 'chromium' ? ([[1280, 2]] as const) : []),
+    ] as const) {
+        await textSize(page, scale);
+        await open(page, { width, css: 'main { padding-inline: 20px; }' });
+        await inStrip(page);
         await expect(page.getByRole('button', { name: 'Theme System' })).toBeHidden();
-        expect((await switchFit(page)).rows).toBeGreaterThan(1);
+        const fit = await switchFit(page, '.dk-strip-tools');
+        expect(fit.rows, `${String(width)}px at text ${String(scale)}`).toBe(1);
+        expect(fit.pageScrolls).toBe(false);
     }
-);
+    // Outside the strip the switch wraps instead, and draws no button, however narrow its column.
+    // A column narrower than the three choices in any engine's own font.
+    await open(page, { width: 320, css: 'main { width: 200px; }' });
+    await expect(page.getByRole('button', { name: 'Theme System' })).toBeHidden();
+    expect((await switchFit(page)).rows).toBeGreaterThan(1);
+});
 
 test(
     'draws a chip that never reads as a control, and marks the current page by weight',
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         await open(page);
         const chip = page.locator('li.dk-pill').first();
@@ -317,7 +296,7 @@ const tabColors = async (page: Page) => ({
 
 test(
     "marks the chosen tab by the page's text over an accent line, and by the system's selection in forced colors, the others on the rule's line",
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         for (const theme of ['light', 'dark'] as const) {
             for (const forcedColors of ['none', 'active'] as const) {
@@ -351,7 +330,7 @@ test(
 
 test(
     'draws a tab, a link among pages and a toggle alike, chosen or not',
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         await open(page);
         const tab = page.getByRole('tab', { name: 'Markup' });
@@ -368,7 +347,7 @@ test(
     }
 );
 
-test('keeps every tab in place as the choice moves', FIREFOX, async ({ page }) => {
+test('keeps every tab in place as the choice moves', { tag: '@no-webkit' }, async ({ page }) => {
     await open(page);
     const tabs = page.getByRole('tab');
     const places = async () =>
@@ -384,7 +363,7 @@ test('keeps every tab in place as the choice moves', FIREFOX, async ({ page }) =
 
 test(
     "keeps the chosen link's line on the rule when a neighbor's words wrap",
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         // A row a page keeps to one line, so a long name wraps its words beside the others.
         await open(page, { width: 320, css: '.dk-tabs { flex-wrap: nowrap; }' });
@@ -462,7 +441,7 @@ const pixelAt = (page: Page, x: number, y: number) =>
 
 test(
     'stands every tab on a line when the row wraps, in both themes and forced colors',
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
         for (const forced of [false, true])
@@ -499,7 +478,7 @@ test(
 
 test(
     "lays a tab row on its container's rule, the chosen line over it, and a plain row as it was",
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         for (const forced of [false, true])
             for (const theme of ['light', 'dark'] as const)
@@ -510,7 +489,7 @@ test(
 
 test(
     "makes each tab the strip's height, and a thumb wide and tall on a phone",
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         for (const [width, size] of [
             [1280, 40],
@@ -524,24 +503,22 @@ test(
     }
 );
 
-test(
-    'cuts no word off the pill, the copy button or the switch under the wider spacing a visitor may set',
-    ENGINES,
-    async ({ page }) => {
-        // A 320px screen with a 20px gutter.
-        await open(page, { width: 320, css: `main { padding-inline: 20px; } ${SPACED}` });
-        expect(
-            await cutOff(page, '.dk-pill, .dk-copy, .dk-theme-switch, .dk-tab, .dk-eyebrow')
-        ).toEqual([]);
-        const fit = await switchFit(page);
-        expect(fit.inside).toEqual([true, true, true, true]);
-        expect(fit.pageScrolls).toBe(false);
-    }
-);
+test('cuts no word off the pill, the copy button or the switch under the wider spacing a visitor may set', async ({
+    page,
+}) => {
+    // A 320px screen with a 20px gutter.
+    await open(page, { width: 320, css: `main { padding-inline: 20px; } ${SPACED}` });
+    expect(
+        await cutOff(page, '.dk-pill, .dk-copy, .dk-theme-switch, .dk-tab, .dk-eyebrow')
+    ).toEqual([]);
+    const fit = await switchFit(page);
+    expect(fit.inside).toEqual([true, true, true, true]);
+    expect(fit.pageScrolls).toBe(false);
+});
 
 test(
     'draws an eyebrow in caps at the caption size in the muted text, tracked, with no margin of its own',
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         await open(page);
         const eyebrow = page.locator('.dk-eyebrow');
@@ -566,81 +543,74 @@ test(
     }
 );
 
-test(
-    'keeps the copy button as wide as its longest word, whichever word shows',
-    ENGINES,
-    async ({ page }) => {
-        await open(page);
-        const button = page.locator('.dk-copy');
-        await expect(button).toHaveAccessibleName('Copy install command');
-        const width = async () => Math.round((await button.boundingBox())?.width ?? 0);
-        const resting = await width();
-        await button.evaluate((element) => {
-            const [copy, copied] = element.querySelectorAll('.dk-copy-words > span');
-            copy?.setAttribute('aria-hidden', 'true');
-            copied?.removeAttribute('aria-hidden');
-        });
-        expect(await width()).toBe(resting);
-        await expect(button).toHaveAccessibleName('Copied install command');
-    }
-);
+test('keeps the copy button as wide as its longest word, whichever word shows', async ({
+    page,
+}) => {
+    await open(page);
+    const button = page.locator('.dk-copy');
+    await expect(button).toHaveAccessibleName('Copy install command');
+    const width = async () => Math.round((await button.boundingBox())?.width ?? 0);
+    const resting = await width();
+    await button.evaluate((element) => {
+        const [copy, copied] = element.querySelectorAll('.dk-copy-words > span');
+        copy?.setAttribute('aria-hidden', 'true');
+        copied?.removeAttribute('aria-hidden');
+    });
+    expect(await width()).toBe(resting);
+    await expect(button).toHaveAccessibleName('Copied install command');
+});
 
-test(
-    "rings focus and edges a pointer's button in the focus color a page sets",
-    ENGINES,
-    async ({ page, browserName }) => {
-        await open(page, { css: ':root { --dk-focus: rgb(0, 128, 128); }' });
-        await page.keyboard.press(tabKey(browserName));
-        const ring = await page.evaluate(() =>
-            document.activeElement === null
-                ? ''
-                : getComputedStyle(document.activeElement).outlineColor
-        );
-        expect(ring).toBe('rgb(0, 128, 128)');
-        await page.getByRole('button', { name: 'Filters' }).hover();
-        await expect
-            .poll(() =>
-                page
-                    .getByRole('button', { name: 'Filters' })
-                    .evaluate((element) => getComputedStyle(element).borderTopColor)
-            )
-            .toBe('rgb(0, 128, 128)');
-    }
-);
-
-test(
-    "draws the switch's own ring, on the chosen word, in the focus color",
-    ENGINES,
-    async ({ page, browserName }) => {
-        await open(page, { css: ':root { --dk-focus: rgb(0, 128, 128); }' });
-        await page.keyboard.press(tabKey(browserName));
-        await expect(page.getByRole('radio', { name: 'Light' })).toBeFocused();
-        const ring = await word(page, 'Light').evaluate((element) => {
-            const style = getComputedStyle(element);
-            return { color: style.outlineColor, style: style.outlineStyle };
-        });
-        expect(ring).toEqual({ color: 'rgb(0, 128, 128)', style: 'solid' });
-    }
-);
-
-test(
-    'rings in the accent a part of the page sets, where the page sets no focus color',
-    ENGINES,
-    async ({ page, browserName }) => {
-        await open(page, {
-            css: 'main { --dk-accent: light-dark(rgb(0, 112, 64), rgb(0, 112, 64)); }',
-        });
-        await ringByKeyboard(page.getByRole('button', { name: 'Filters' }), browserName);
-        expect(
-            await page
+test("rings focus and edges a pointer's button in the focus color a page sets", async ({
+    page,
+    browserName,
+}) => {
+    await open(page, { css: ':root { --dk-focus: rgb(0, 128, 128); }' });
+    await page.keyboard.press(tabKey(browserName));
+    const ring = await page.evaluate(() =>
+        document.activeElement === null ? '' : getComputedStyle(document.activeElement).outlineColor
+    );
+    expect(ring).toBe('rgb(0, 128, 128)');
+    await page.getByRole('button', { name: 'Filters' }).hover();
+    await expect
+        .poll(() =>
+            page
                 .getByRole('button', { name: 'Filters' })
-                .evaluate((element) => getComputedStyle(element).outlineColor)
-        ).toBe('rgb(0, 112, 64)');
-    }
-);
+                .evaluate((element) => getComputedStyle(element).borderTopColor)
+        )
+        .toBe('rgb(0, 128, 128)');
+});
+
+test("draws the switch's own ring, on the chosen word, in the focus color", async ({
+    page,
+    browserName,
+}) => {
+    await open(page, { css: ':root { --dk-focus: rgb(0, 128, 128); }' });
+    await page.keyboard.press(tabKey(browserName));
+    await expect(page.getByRole('radio', { name: 'Light' })).toBeFocused();
+    const ring = await word(page, 'Light').evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { color: style.outlineColor, style: style.outlineStyle };
+    });
+    expect(ring).toEqual({ color: 'rgb(0, 128, 128)', style: 'solid' });
+});
+
+test('rings in the accent a part of the page sets, where the page sets no focus color', async ({
+    page,
+    browserName,
+}) => {
+    await open(page, {
+        css: 'main { --dk-accent: light-dark(rgb(0, 112, 64), rgb(0, 112, 64)); }',
+    });
+    await ringByKeyboard(page.getByRole('button', { name: 'Filters' }), browserName);
+    expect(
+        await page
+            .getByRole('button', { name: 'Filters' })
+            .evaluate((element) => getComputedStyle(element).outlineColor)
+    ).toBe('rgb(0, 112, 64)');
+});
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`has no audit findings in the ${theme} theme`, FIREFOX, async ({ page }) => {
+    test(`has no audit findings in the ${theme} theme`, { tag: '@no-webkit' }, async ({ page }) => {
         await open(page, { theme });
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations.map(({ id }) => id)).toEqual([]);
@@ -669,7 +639,7 @@ const COLLAPSED = {
 
 test(
     "draws every chosen thing's words in forced colors, on the system's selection",
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page }) => {
         // Forced before the page is written, so no ground is still easing from the author's color.
         await forceColors(page);
@@ -698,7 +668,7 @@ test(
 
 test(
     'underlines a pill and a tab under a press in forced colors, where their color is replaced',
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'only Chromium draws forced colors here');
         await writePage(page, {
@@ -729,7 +699,6 @@ test(
 
 thumbTest(
     "changes a resting pill, a resting tab and the site's brand under a pressing thumb, where nothing hovers",
-    ENGINES,
     async ({ thumb }) => {
         const page = await thumb();
         await writePage(page, {
@@ -767,7 +736,7 @@ thumbTest(
 
 test(
     "rings every chosen thing in the system's text in forced colors, the theme word too",
-    FIREFOX,
+    { tag: '@no-webkit' },
     async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'only Chromium draws forced colors here');
         await forceColors(page);

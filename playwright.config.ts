@@ -4,8 +4,9 @@ import { defineConfig, devices } from '@playwright/test';
  * The sheets, the theme script and the components in a real browser, since only a browser resolves
  * light-dark(), draws the focus ring, gives a page its storage and attaches a ref. The theme
  * script's tests serve their page from a test origin, from memory, and the kit's other tests write
- * it into the browser. A test tagged `@webkit` or `@firefox` runs in that engine as well, with the
- * reason by its tag. The site's tests open the built site, which the config builds and serves
+ * it into the browser. The specs that run in WebKit and Firefox as well are listed in each
+ * engine's project, each with its reason, and a test tagged `@no-webkit` or `@no-firefox` is left
+ * out of that engine. The site's tests open the built site, which the config builds and serves
  * under the path GitHub Pages gives it.
  */
 /** The preview's port, and the origin the site's policy is written for, so its scripts load. */
@@ -54,13 +55,207 @@ export default defineConfig({
         // The pieces Safari draws its own way, in its engine too.
         {
             name: 'webkit',
-            grep: /@webkit/,
+            testMatch: [
+                // The still clock the specs share, which each engine's page runs.
+                'design-kit/e2e/clock.spec.ts',
+                // The pages a test opens under a thumb, in a context with a phone's settings.
+                'design-kit/e2e/thumb.spec.ts',
+                // A bar that stays put and a height that follows the browser's own bars, and a
+                // title's words measured in the Mac's system font.
+                'design-kit/e2e/app.spec.ts',
+                // A bar stuck to the bottom of the screen, clear of the home indicator, and its
+                // labels measured in the Mac's system font.
+                'design-kit/e2e/tabbar.spec.ts',
+                // Where focus is after a press by pointer, which Safari leaves off the button.
+                'design-kit/e2e/toast.spec.tsx',
+                // The native dialog, its scrim and its sheet at the bottom edge.
+                'design-kit/e2e/dialog.spec.ts',
+                // A dialog's Close closing it with no script, in the native dialog, its ring on
+                // focus, and its place measured in the Mac's system font.
+                'design-kit/e2e/close.spec.ts',
+                // A number field's inner room, and a press by pointer that gives no focus.
+                'design-kit/e2e/stepper.spec.tsx',
+                // Where focus goes as a stepper is taken down, which is each engine's own.
+                'design-kit/e2e/stepper-takedown.spec.tsx',
+                // A stepper attached again from a focusout handler, an event each engine fires.
+                'design-kit/e2e/stepper-say.spec.tsx',
+                // A stepper's height beside a field's, by each engine's number field.
+                'design-kit/e2e/stepper-height.spec.tsx',
+                // What a table's frame scrolls to as the keyboard reaches a link, its shade where a
+                // browser ties an animation to a scroll, and a narrow table's fit in the Mac's
+                // system font.
+                'design-kit/e2e/table.spec.ts',
+                // How an svg's stroke is drawn.
+                'design-kit/e2e/icon.spec.ts',
+                // How a phone's list of rows is pressed and reached by the keyboard, the rings that
+                // shows, and words measured in the Mac's system font.
+                'design-kit/e2e/rows.spec.ts',
+                // Where focus goes after a real press, built around Safari's way.
+                'design-kit/e2e/panel.spec.ts',
+                // The clipboard, which Safari lets a press write to and refuses a read from.
+                'design-kit/e2e/attach.spec.tsx',
+                // How a pressing thumb and a pointer change the pieces, the focus rings Safari
+                // draws, and words measured in the Mac's system font. The theme switch collapsed in
+                // a strip runs in WebKit under attach.
+                'design-kit/e2e/pieces.spec.ts',
+                // A grid's columns, which rest on each engine's sums of a share and clamps.
+                'design-kit/e2e/buttongrid-columns.spec.ts',
+                // The stop placed on a cell a press lands on, where Safari gives the press no
+                // focus.
+                'design-kit/e2e/roving.spec.tsx',
+                // Two actions sharing a phone's row, by each engine's widths of the words.
+                'design-kit/e2e/dock.spec.ts',
+                // Focus moved to a heading as a load starts again, by each engine's own focus, and
+                // its words measured in the Mac's system font.
+                'design-kit/e2e/try-again.spec.tsx',
+                // The list role Safari drops with a list's markers, and words measured in the Mac's
+                // system font.
+                'design-kit/e2e/stack.spec.ts',
+                // A long first word broken at a phone's width, by each engine's line breaks.
+                'design-kit/e2e/split.spec.ts',
+                // Focus back on the search field as the list comes back, and words measured in the
+                // Mac's system font.
+                'design-kit/e2e/empty.spec.tsx',
+                // A heading broken between words only, by each engine's line breaks.
+                'design-kit/e2e/hero.spec.ts',
+                // The native bar, which each engine draws its own way.
+                'design-kit/e2e/progress.spec.tsx',
+                // A box's name and description in each engine's tree, a tap on its words, and the
+                // order of keyboard stops before it.
+                'design-kit/e2e/consent.spec.tsx',
+                // A lone box's name and description in each engine's tree, a refused submit that
+                // focuses it, and its label's target and reflow in each engine's layout.
+                'design-kit/e2e/checkbox.spec.tsx',
+                // Focus on the first field in error after a submit by Enter.
+                'design-kit/e2e/checked.spec.tsx',
+                // Focus handed back inside a shadow root, from where Safari leaves it.
+                'design-kit/e2e/shadow.spec.ts',
+                // A signal's abort and what follows it, the dialog's close event among them.
+                'design-kit/e2e/teardown.spec.tsx',
+                // Where focus falls as a control leaves, which is each engine's own.
+                'design-kit/e2e/focus.spec.tsx',
+                // What a piece leaves running once taken down, counted in every engine.
+                'design-kit/e2e/leaks.spec.tsx',
+                // The hooks under StrictMode, whose second run meets each engine's focus and
+                // events.
+                'design-kit/e2e/strict.spec.tsx',
+                // A busy button's dots, a gradient each engine draws and places on its own.
+                'design-kit/e2e/busy.spec.tsx',
+                // Each hook letting go of an element swapped, through each engine's events.
+                'design-kit/e2e/hooks.spec.tsx',
+                // Where focus is after a refusal and a reset, which Safari sets its own way.
+                'design-kit/e2e/form.spec.tsx',
+                // A row of fields holding each engine's stepper and labels inside the length it
+                // wraps by.
+                'design-kit/e2e/fields.spec.tsx',
+                // One step between pieces, over the margins each engine gives a list, a form and a
+                // dialog.
+                'design-kit/e2e/flow.spec.ts',
+                // A date or a time field, which Safari never counts as focused by the keyboard.
+                'design-kit/e2e/dated.spec.ts',
+                // A read-only value sized to its words, by each engine's field-sizing and line box.
+                'design-kit/e2e/readonly.spec.tsx',
+                // Focus read through frames, by each engine's record of focus in a frame.
+                'design-kit/e2e/seen.spec.ts',
+                // A press on a frame's scrollbar, which takes no focus in Safari either.
+                'design-kit/e2e/frame-scrollbar.spec.ts',
+                // Every place focus can be against every piece that reads it, in each engine.
+                'design-kit/e2e/focus-grid.spec.tsx',
+            ],
+            grepInvert: /@no-webkit/,
             use: { ...devices['Desktop Safari'] },
         },
         // The pieces Firefox draws its own way, in its engine too.
         {
             name: 'firefox',
-            grep: /@firefox/,
+            testMatch: [
+                // The still clock the specs share, which each engine's page runs.
+                'design-kit/e2e/clock.spec.ts',
+                // The words a browser keeps from a form sent, which Firefox lists over the page.
+                'design-kit/e2e/history.spec.ts',
+                // A busy button's dots, a gradient each engine draws and places on its own.
+                'design-kit/e2e/busy.spec.tsx',
+                // A number field keeps its spin buttons unless `appearance: textfield` takes them.
+                'design-kit/e2e/stepper.spec.tsx',
+                // Where focus goes as a stepper is taken down, which is each engine's own.
+                'design-kit/e2e/stepper-takedown.spec.tsx',
+                // A stepper attached again from a focusout handler, an event each engine fires.
+                'design-kit/e2e/stepper-say.spec.tsx',
+                // A stepper's height beside a field's, by each engine's number field.
+                'design-kit/e2e/stepper-height.spec.tsx',
+                // Lengths Firefox rounds to a sixty-fourth of a pixel, and a toggle tapped under a
+                // coarse pointer, in a Firefox launched with one.
+                'design-kit/e2e/controls.spec.tsx',
+                // Lengths Firefox rounds to a sixty-fourth of a pixel, and a pill, a tab and a
+                // brand pressed under a coarse pointer, in a Firefox launched with one.
+                'design-kit/e2e/pieces.spec.ts',
+                // The pages a test opens under a thumb, in a Firefox of their own and its contexts.
+                'design-kit/e2e/thumb.spec.ts',
+                // A frame's shade, drawn only where a browser ties an animation to a scroll, what
+                // the frame scrolls to as the keyboard reaches a link, and a narrow table's fit.
+                'design-kit/e2e/table.spec.ts',
+                // How an svg's stroke is drawn.
+                'design-kit/e2e/icon.spec.ts',
+                // A grid's columns, which rest on each engine's sums of a share and clamps.
+                'design-kit/e2e/buttongrid-columns.spec.ts',
+                // The native bar, which each engine draws its own way.
+                'design-kit/e2e/progress.spec.tsx',
+                // A box's name and description in each engine's tree, a tap on its words, and the
+                // order of keyboard stops before it.
+                'design-kit/e2e/consent.spec.tsx',
+                // A lone box's name and description in each engine's tree, a refused submit that
+                // focuses it, and its label's target and reflow in each engine's layout.
+                'design-kit/e2e/checkbox.spec.tsx',
+                // Focus on the first field in error after a submit by Enter.
+                'design-kit/e2e/checked.spec.tsx',
+                // Focus handed back inside a shadow root.
+                'design-kit/e2e/shadow.spec.ts',
+                // A signal's abort and what follows it, the dialog's close event among them.
+                'design-kit/e2e/teardown.spec.tsx',
+                // Where focus falls as a control leaves, which is each engine's own.
+                'design-kit/e2e/focus.spec.tsx',
+                // What a piece leaves running once taken down, counted in every engine.
+                'design-kit/e2e/leaks.spec.tsx',
+                // Focus handed back by where it came from, and by a key past a frame of another
+                // origin.
+                'design-kit/e2e/toast.spec.tsx',
+                // The hooks under StrictMode, whose second run meets each engine's focus and
+                // events.
+                'design-kit/e2e/strict.spec.tsx',
+                // Each hook letting go of an element swapped, through each engine's events.
+                'design-kit/e2e/hooks.spec.tsx',
+                // Focus handed back to the dialog's opener, an SVG link too, by each engine's
+                // focus.
+                'design-kit/e2e/dialog.spec.ts',
+                // Focus handed back as the panel closes, to an SVG link too, by each engine's
+                // focus.
+                'design-kit/e2e/panel.spec.ts',
+                // Where focus is after a refusal, and a field's error drawn again while it stands.
+                'design-kit/e2e/form.spec.tsx',
+                // A row of fields holding each engine's stepper and labels inside the length it
+                // wraps by.
+                'design-kit/e2e/fields.spec.tsx',
+                // One step between pieces, over the margins each engine gives a list, a form and a
+                // dialog.
+                'design-kit/e2e/flow.spec.ts',
+                // A heading broken between words only, by each engine's line breaks.
+                'design-kit/e2e/hero.spec.ts',
+                // A long first word broken at a phone's width, by each engine's line breaks.
+                'design-kit/e2e/split.spec.ts',
+                // Two actions sharing a phone's row, by each engine's widths of the words.
+                'design-kit/e2e/dock.spec.ts',
+                // A date or a time field's ring, drawn once where the field is focused two ways.
+                'design-kit/e2e/dated.spec.ts',
+                // What the keyboard reaches kept clear of the bar at a root size the page sets.
+                'design-kit/e2e/tabbar.spec.ts',
+                // A read-only value sized to its words, by each engine's field-sizing and line box.
+                'design-kit/e2e/readonly.spec.tsx',
+                // Focus read through frames, by each engine's record of focus in a frame.
+                'design-kit/e2e/seen.spec.ts',
+                // Every place focus can be against every piece that reads it, in each engine.
+                'design-kit/e2e/focus-grid.spec.tsx',
+            ],
+            grepInvert: /@no-firefox/,
             use: {
                 ...devices['Desktop Firefox'],
                 launchOptions: {
