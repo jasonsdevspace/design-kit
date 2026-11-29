@@ -1215,14 +1215,14 @@ again. A signal already aborted leaves the form as its markup drew it.
     <div class="dk-choices">
         <label class="dk-choice">
             <input type="radio" aria-describedby="rule-error" name="rule" value="pin" />
-            <span>
+            <span class="dk-choice-words">
                 Pin
                 <span class="dk-choice-hint"> to the top of the results</span>
             </span>
         </label>
         <label class="dk-choice">
             <input type="radio" aria-describedby="rule-error" name="rule" value="hide" />
-            <span>Hide</span>
+            <span class="dk-choice-words">Hide</span>
         </label>
     </div>
 </fieldset>
@@ -1231,11 +1231,11 @@ again. A signal already aborted leaves the form as its markup drew it.
     <div class="dk-choices dk-choices-row">
         <label class="dk-choice">
             <input type="checkbox" name="facets" checked="" value="brand" />
-            <span>Brand</span>
+            <span class="dk-choice-words">Brand</span>
         </label>
         <label class="dk-choice">
             <input type="checkbox" name="facets" value="price" />
-            <span>Price</span>
+            <span class="dk-choice-words">Price</span>
         </label>
     </div>
 </fieldset>
@@ -1244,15 +1244,15 @@ again. A signal already aborted leaves the form as its markup drew it.
 A set of radios or checkboxes is a `fieldset` with the field's class and `.dk-choice-field`, whose
 legend is the field's label, then the hint and the error as a field has them, then the choices in
 `.dk-choices`, one under the other, or `.dk-choices-row` for a row that wraps. Each choice is a
-`label.dk-choice` holding a native radio or checkbox and its word, with a gloss in `.dk-choice-hint`
-after the word, inside its span, which is read as part of the choice's name. The hint and the error
-describe the set, through `aria-describedby` on the fieldset. A set of radios carries
-`role="radiogroup"`, and `aria-invalid="true"` on the fieldset while an error is drawn, since the
-keyboard enters a radio group at the chosen radio, wherever that is, and a radio takes no invalid
-state of its own. Each radio is described by the error as well, since a screen reader that lands on
-a radio may read nothing of its group. Checkboxes are each a stop of their own, so each carries
-`aria-invalid="true"` instead. The arrow keys move and check among radios, as the browser has them,
-and a choice a visitor cannot make uses `disabled` on its control.
+`label.dk-choice` holding a native radio or checkbox and its word in `span.dk-choice-words`, with a
+gloss in `.dk-choice-hint` after the word, inside that span, which is read as part of the choice's
+name. The hint and the error describe the set, through `aria-describedby` on the fieldset. A set of
+radios carries `role="radiogroup"`, and `aria-invalid="true"` on the fieldset while an error is
+drawn, since the keyboard enters a radio group at the chosen radio, wherever that is, and a radio
+takes no invalid state of its own. Each radio is described by the error as well, since a screen
+reader that lands on a radio may read nothing of its group. Checkboxes are each a stop of their own,
+so each carries `aria-invalid="true"` instead. The arrow keys move and check among radios, as the
+browser has them, and a choice a visitor cannot make uses `disabled` on its control.
 
 <details>
 <summary>How a choice is drawn</summary>
@@ -1260,14 +1260,27 @@ and a choice a visitor cannot make uses `disabled` on its control.
 A choice is the field's height, and a thumb's target on a phone and at every width in an app's frame
 and on a page that ends in a tab bar, and takes the highlight under a pointer and after the
 keyboard, as the ring does, so the whole word reads as one target with the ring on the control
-itself, and a tap leaves no choice lit once it is done. The highlight reaches past the control by
-the choice's own padding, so the control stays in line with the legend, into the room around the
-field, which a container that clips must leave. A gloss is in the muted text at the caption size,
-and a choice whose control is disabled is in the muted text with no highlight. Every control of an
-invalid set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in
-forced colors, each giving way to the ring. The theme switch's choice is the same label of a radio
-and its word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch
-section says.
+itself, and a tap leaves no choice lit once it is done. A choice centers its control on its words. A
+choice that holds its words in `.dk-choice-words`, as the kit's components and the markup above
+write them, sets its box beside the first line of its words instead: its control comes first, then
+its words, which keep the label's font family and size, then anything a page adds after them, such
+as a mark. A page that writes a choice by hand marks its words the same way to have its box set so.
+Words of one line sit in the middle of the choice with the control beside them, and words that wrap
+run down from beside the control, which stays in the middle of their first line whatever line height
+the words take. The box and the line it is set by take the label's type, so words given a font size
+of their own move the box off their line. The control, the words and anything after them stand on
+the first line's baseline, each a gap past the last however wide a field stretches the choice, so a
+mark taller than a line keeps the words and the box on its line. Such a choice's `::before` is the
+kit's, where it draws a space of no width that holds the box on the words' first line, so a page
+sets no content there, and its display is the kit's, so a page sets none of its own on it. A choice
+written without `.dk-choice-words`, and every choice in Firefox 120, which lacks `:has()`, keeps the
+box in the middle of everything it holds. The highlight reaches past the control by the choice's own
+padding, so the control stays in line with the legend, into the room around the field, which a
+container that clips must leave. A gloss is in the muted text at the caption size, and a choice
+whose control is disabled is in the muted text with no highlight. Every control of an invalid set
+draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced colors,
+each giving way to the ring. The theme switch's choice is the same label of a radio and its word,
+drawn by rules of its own as a pill word with the radio under it, as the Theme switch section says.
 
 </details>
 
@@ -1282,7 +1295,7 @@ one, which would name the setting twice, once in its legend and once on its box.
 <div class="dk-field">
     <label class="dk-choice" for="sold-out" id="sold-out-label">
         <input type="checkbox" id="sold-out" aria-describedby="sold-out-hint" name="sold-out" />
-        <span>Hide sold-out items</span>
+        <span class="dk-choice-words">Hide sold-out items</span>
     </label>
     <p class="dk-field-hint" id="sold-out-hint">They show again once restocked</p>
 </div>
@@ -1300,7 +1313,7 @@ one, which would name the setting twice, once in its legend and once on its box.
             aria-invalid="true"
             name="terms"
         />
-        <span>I agree to the terms</span>
+        <span class="dk-choice-words">I agree to the terms</span>
     </label>
 </div>
 ```

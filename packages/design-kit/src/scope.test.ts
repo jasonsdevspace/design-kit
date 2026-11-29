@@ -15,9 +15,11 @@ import { CONTAINER_GROUNDS, withoutComments } from '../examples/palette.js';
  * backdrop or a progress bar's track and fill, the parts of a browser's own element a component has
  * to draw or take away and only a pseudo-element reaches, and a busy button may follow its own with
  * ::after, where it draws the dots that show it at work. That mark holds no words and is placed
- * absolutely, which the tests below hold it to. So only those classes, the focus rules and those
- * pseudo-elements carry any weight, and none of it counts against a page's own rule outside a
- * layer.
+ * absolutely, which the tests below hold it to. A choice that marks its words follows its own with
+ * ::before, where it draws a strut of no width that holds its box beside the words' first line, and
+ * with ::after, where it places a mark a page draws there and draws nothing of its own. So only
+ * those classes, the focus rules and those pseudo-elements carry any weight, and none of it counts
+ * against a page's own rule outside a layer.
  */
 
 /** The kit's layers, in the order the tokens declare them. Each sheet fills the one it names. */
@@ -103,6 +105,24 @@ const CONTROL_PARTS = [
  * drawn on, a busy button's dots of work alone.
  */
 const DRAWN = [":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after"];
+
+/**
+ * The pseudo-elements a component sets in its grid to place its parts, each with the one selector
+ * it is placed on: the strut of a choice that marks its words, and a mark a page draws after
+ * them.
+ */
+const PLACED = [
+    ':where(.dk-choice:has(> .dk-choice-words))::before',
+    ':where(.dk-choice:has(> .dk-choice-words))::after',
+];
+
+/**
+ * The strut's whole rule: a space of no width, then the same space with an empty alternative,
+ * which leaves it out of names where an engine reads the alternative and is dropped where one does
+ * not know its syntax, and the cell it stands in, with nothing else.
+ */
+const STRUT =
+    /:where\(\.dk-choice:has\(> \.dk-choice-words\)\)::before \{\s*content: '\\200b';\s*content: '\\200b' \/ '';\s*grid-area: 1 \/ 1;\s*\}/;
 
 /** The rule for forced colors, the one place a drawn mark may set its colors alone. */
 const FORCED = '@media (forced-colors: active)';
@@ -223,7 +243,11 @@ describe('what the sheets style', () => {
                             !scoped(selector, {
                                 pseudo: layerOf(name) === 'dk.base',
                                 parts: layerOf(name) === 'dk.components' ? CONTROL_PARTS : [],
-                            }) && !(layerOf(name) === 'dk.components' && DRAWN.includes(selector))
+                            }) &&
+                            !(
+                                layerOf(name) === 'dk.components' &&
+                                [...DRAWN, ...PLACED].includes(selector)
+                            )
                     )
             ).toEqual([]);
         });
@@ -254,6 +278,32 @@ describe('what the sheets style', () => {
                 }
             }
         }
+    });
+
+    it('places each part it names in PLACED, drawing no words, the strut alone holding a space of no width', () => {
+        const css = readFileSync(new URL('components.css', folder), 'utf8');
+        const rules = rulesOf(css);
+        // The rules read a quoted string as empty, so the name is read the same way.
+        const on = (placed: string) =>
+            rules.filter(({ selector }) =>
+                split(selector).includes(placed.replace(/"[^"]*"|'[^']*'/g, "''"))
+            );
+        expect(PLACED.filter((placed) => on(placed).length === 0)).toEqual([]);
+        for (const placed of PLACED) {
+            for (const { body } of on(placed)) {
+                const properties = propertiesOf(body).filter((property) => property !== 'content');
+                expect(
+                    properties.every((property) => property.startsWith('grid-')),
+                    placed
+                ).toBe(true);
+                // Only the strut draws, and only a space of no width with an empty alternative,
+                // written first without one for an engine that drops the alternative's syntax.
+                if (propertiesOf(body).includes('content')) {
+                    expect(placed).toBe(':where(.dk-choice:has(> .dk-choice-words))::before');
+                }
+            }
+        }
+        expect(withoutComments(css)).toMatch(STRUT);
     });
 
     it('reads a rule inside forced colors apart from the same rule outside it', () => {
@@ -303,7 +353,8 @@ describe('what the sheets style', () => {
         ]);
         // A component styles no pseudo-element, so its arrows and marks are elements of their own,
         // but a number field's spin buttons, a dialog's backdrop and a progress bar's track and
-        // fill, which only a pseudo-element reaches, and a busy button's ::after, named in DRAWN.
+        // fill, which only a pseudo-element reaches, a busy button's ::after, named in DRAWN, and a
+        // choice's ::before and ::after, named in PLACED.
         expect(candidates.filter((selector) => scoped(selector))).toEqual([]);
         expect(
             [

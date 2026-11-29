@@ -122,7 +122,7 @@ export const CheckboxField = (props: CheckboxFieldProps) => {
             <FieldError parts={props} field={field} />
             <label className="dk-choice" htmlFor={field.id} id={`${field.id}-label`}>
                 <input {...box} type="checkbox" {...field.wired} />
-                <span>
+                <span className="dk-choice-words">
                     <Labeled parts={props} />
                 </span>
             </label>
