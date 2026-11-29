@@ -1321,15 +1321,16 @@ rather than a choice the visitor must make. What a consent box asks the visitor 
 linked from running text just before its field, so the link is read and reached by the keyboard just
 before the box. A link in the label would take the tap meant for the box, and a link in the hint
 would be read as part of the box's description, with no sign that it is a link. The line is a
-`p.dk-field-intro`, which stands nearer the field than what comes before it, so it reads as leading
-into the box, while a paragraph with no class keeps the flow's step. The box's error says where the
-terms are, such as "Select if you agree to the terms above.", since a refused submit moves focus to
-the box, past the line. A box a visitor cannot change uses `disabled` on its control, never
-`aria-disabled`, which would leave it toggling. A checkbox has no read-only state, so
-`CheckboxField` with `readOnly` draws its state in words, "On" or "Off" unless given others, as a
-value a visitor reads, as a read-only select does, with a hidden field carrying the box's value
-while it is checked, so the form sends what the box would. A read-only box is never refused, since
-no one could change it, so it takes no `required` and says nothing of being required.
+`p.dk-field-intro`, which takes a plain form's step above it as a field does, or the flow's step in
+a page, a band, a stack, a panel, an app's body or a dialog, and stands the short step above its
+field, so it reads as leading into the box. A paragraph with no class keeps the flow's step. The
+box's error says where the terms are, such as "Select if you agree to the terms above.", since a
+refused submit moves focus to the box, past the line. A box a visitor cannot change uses `disabled`
+on its control, never `aria-disabled`, which would leave it toggling. A checkbox has no read-only
+state, so `CheckboxField` with `readOnly` draws its state in words, "On" or "Off" unless given
+others, as a value a visitor reads, as a read-only select does, with a hidden field carrying the
+box's value while it is checked, so the form sends what the box would. A read-only box is never
+refused, since no one could change it, so it takes no `required` and says nothing of being required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>
