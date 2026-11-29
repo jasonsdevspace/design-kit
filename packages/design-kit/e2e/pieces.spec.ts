@@ -12,6 +12,7 @@ import {
     ringByKeyboard,
     style,
     tabKey,
+    underThumb,
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
@@ -663,11 +664,9 @@ test('underlines a pill and a tab under a press in forced colors, where their co
 test("changes a resting pill, a resting tab and the site's brand under a pressing thumb, where nothing hovers", async ({
     browser,
     browserName,
+    playwright,
 }) => {
-    test.skip(browserName === 'firefox', 'Firefox emulates no touch screen');
-    const context = await browser.newContext({ hasTouch: true, isMobile: true });
-    try {
-        const page = await context.newPage();
+    await underThumb({ browser, browserName, playwright }, async (page) => {
         await writePage(page, {
             width: 390,
             title: 'Pressed',
@@ -676,6 +675,7 @@ test("changes a resting pill, a resting tab and the site's brand under a pressin
                 '<nav aria-label="Site"><ul class="dk-pills" role="list"><li><a class="dk-pill" href="#home" aria-current="page">Home</a></li><li><a class="dk-pill" href="#about" id="resting-pill">About</a></li></ul></nav></header>' +
                 '<main><nav aria-label="Categories"><ul class="dk-tabs" role="list"><li><a class="dk-tab" href="#all" aria-current="page">All</a></li><li><a class="dk-tab" href="#books" id="resting-tab">Books</a></li></ul></nav></main>',
         });
+        expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
         expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
         const text = await colorOf(page, 'var(--dk-fg)');
         for (const [selector, property, pressed] of [
@@ -697,9 +697,7 @@ test("changes a resting pill, a resting tab and the site's brand under a pressin
             await page.mouse.up();
             await page.mouse.move(0, 0);
         }
-    } finally {
-        await context.close();
-    }
+    });
 });
 
 test("rings every chosen thing in the system's text in forced colors, the theme word too", async ({

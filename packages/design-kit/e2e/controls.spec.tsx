@@ -18,6 +18,7 @@ import {
     settle,
     sideways,
     style,
+    underThumb,
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
@@ -311,25 +312,28 @@ test('turns the edge to the focus color under a pointer, and underlines the acce
 test("leaves a toggle's edge as it was after a tap on a touch screen, where no pointer rests", async ({
     browser,
     browserName,
+    playwright,
 }) => {
-    test.skip(browserName === 'firefox', 'Firefox emulates no touch screen');
-    const context = await browser.newContext({ hasTouch: true, isMobile: true });
-    try {
-        const page = await context.newPage();
-        await open(page, { width: 360 });
-        // A touch screen reports no pointer that can rest over a button, so the pointer rule is off.
-        expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
-        const toggle = page.getByRole('button', { name: 'Guest', pressed: false });
-        const resting = await style(toggle, 'border-top-color', 'box-shadow');
-        await toggle.tap();
-        // A frame for the tap to be styled, and any transition it started run out.
-        await frames(page);
-        await settle(toggle);
-        expect(await style(toggle, 'border-top-color', 'box-shadow')).toEqual(resting);
-        expect(resting['border-top-color']).toBe('rgb(133, 133, 133)');
-    } finally {
-        await context.close();
-    }
+    await underThumb(
+        { browser, browserName, playwright },
+        async (page) => {
+            await open(page, { width: 360 });
+            expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+            // A touch screen reports no pointer that can rest over a button, so the pointer rule is
+            // off.
+            expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
+            const toggle = page.getByRole('button', { name: 'Guest', pressed: false });
+            const resting = await style(toggle, 'border-top-color', 'box-shadow');
+            await toggle.tap();
+            // A frame for the tap to be styled, and any transition it started run out.
+            await frames(page);
+            await settle(toggle);
+            expect(await style(toggle, 'border-top-color', 'box-shadow')).toEqual(resting);
+            expect(resting['border-top-color']).toBe('rgb(133, 133, 133)');
+        },
+        // A tap needs a touch screen, which Firefox's context takes too.
+        { hasTouch: true }
+    );
 });
 
 test('cuts no text off a callout or a field under the wider spacing a visitor may set', async ({

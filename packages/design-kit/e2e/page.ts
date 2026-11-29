@@ -1,6 +1,18 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
-import { type BrowserContext, type Clock, expect, type Locator, type Page } from '@playwright/test';
+import {
+    type BrowserContext,
+    type BrowserContextOptions,
+    type Clock,
+    expect,
+    type LaunchOptions,
+    type Locator,
+    type Page,
+    type PlaywrightTestOptions,
+    type PlaywrightWorkerArgs,
+    type PlaywrightWorkerOptions,
+    test,
+} from '@playwright/test';
 import ts from 'typescript';
 
 import { contrast as ratio } from '../examples/palette.js';
@@ -506,4 +518,93 @@ export const withoutHas = async (page: Page): Promise<void> => {
         [KIT, KIT_WITHOUT_HAS] as const
     );
     await frames(page);
+};
+
+/** What a project gives the browser it launches. */
+type LaunchUse = Partial<Pick<PlaywrightWorkerOptions, 'launchOptions' | 'headless' | 'channel'>>;
+
+/**
+ * The launch of the project's own Firefox, its build, its flags and its preferences, with a thumb
+ * for its pointer by the preference Firefox's own tests of the pointer query set.
+ */
+const thumbOf = ({ launchOptions = {}, headless, channel }: LaunchUse): LaunchOptions => ({
+    ...launchOptions,
+    ...(headless === undefined ? {} : { headless }),
+    ...(channel === undefined ? {} : { channel }),
+    firefoxUserPrefs: {
+        ...launchOptions.firefoxUserPrefs,
+        'ui.primaryPointerCapabilities': 1,
+        'ui.allPointerCapabilities': 1,
+    },
+});
+
+/** What a project gives each context its browser opens. */
+type ContextUse = Partial<
+    Pick<
+        PlaywrightTestOptions,
+        | 'baseURL'
+        | 'colorScheme'
+        | 'deviceScaleFactor'
+        | 'locale'
+        | 'timezoneId'
+        | 'userAgent'
+        | 'viewport'
+    >
+>;
+
+/** The project's own context, its address, its screen, its agent and its language. */
+const contextOf = ({
+    baseURL,
+    colorScheme,
+    deviceScaleFactor,
+    locale,
+    timezoneId,
+    userAgent,
+    viewport,
+}: ContextUse): BrowserContextOptions => ({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    ...(colorScheme === undefined ? {} : { colorScheme }),
+    ...(deviceScaleFactor === undefined ? {} : { deviceScaleFactor }),
+    ...(locale === undefined ? {} : { locale }),
+    ...(timezoneId === undefined ? {} : { timezoneId }),
+    ...(userAgent === undefined ? {} : { userAgent }),
+    ...(viewport === undefined ? {} : { viewport }),
+});
+
+/** The fixtures a test opens a page under a thumb from. */
+export type Thumbing = Pick<PlaywrightWorkerArgs, 'browser' | 'playwright'> &
+    Pick<PlaywrightWorkerOptions, 'browserName'>;
+
+/**
+ * Runs the steps given on a page whose pointer is a thumb, in a context of the project's own with
+ * the options given, and closes the context, and any browser launched for it, however the steps
+ * end. Chromium and WebKit take a phone's settings. Firefox takes no phone's settings, so a
+ * Firefox of its own takes a thumb for its pointer, launched for the page alone, since every other
+ * test in the project's Firefox expects a fine pointer.
+ */
+export const underThumb = async (
+    { browser, browserName, playwright }: Thumbing,
+    steps: (page: Page) => Promise<void>,
+    options: BrowserContextOptions = {}
+): Promise<void> => {
+    const { use } = test.info().project;
+    const thumbed =
+        browserName === 'firefox' ? await playwright.firefox.launch(thumbOf(use)) : undefined;
+    try {
+        const context = thumbed
+            ? await thumbed.newContext({ ...contextOf(use), ...options })
+            : await browser.newContext({
+                  ...contextOf(use),
+                  ...options,
+                  hasTouch: true,
+                  isMobile: true,
+              });
+        try {
+            await steps(await context.newPage());
+        } finally {
+            await context.close();
+        }
+    } finally {
+        await thumbed?.close();
+    }
 };
