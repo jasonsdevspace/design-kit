@@ -210,13 +210,43 @@ for (const path of PAGES) {
     test(`${path} keeps the keyboard out of every copy in the other theme`, async ({ page }) => {
         await page.goto(path);
         const stops = await page.locator('a, button, input, select, textarea, [tabindex]').count();
-        for (let stop = 0; stop <= stops; stop += 1) {
-            await page.keyboard.press('Tab');
-            const inside = await page.evaluate(
-                () => document.activeElement?.closest('[inert]') !== null
+        // The page keeps the record, so each press is the browser's own Tab and the test asks the
+        // page once at the end rather than after every stop. Every Tab is counted, and every
+        // element focus lands on inside an inert copy is named with the Tab that brought it there.
+        await page.evaluate(() => {
+            const record = { tabs: 0, inside: [] as string[] };
+            (window as unknown as { tabRecord: typeof record }).tabRecord = record;
+            window.addEventListener(
+                'keydown',
+                (event) => {
+                    if (event.key === 'Tab') record.tabs += 1;
+                },
+                true
             );
-            expect(inside, `tab stop ${String(stop + 1)}`).toBe(false);
-        }
+            window.addEventListener(
+                'focusin',
+                (event) => {
+                    const target = event.target;
+                    if (!(target instanceof Element) || target.closest('[inert]') === null) return;
+                    const name = (target.getAttribute('aria-label') ?? target.textContent)
+                        .trim()
+                        .replace(/\s+/g, ' ')
+                        .slice(0, 40);
+                    const id = target.id === '' ? '' : `#${target.id}`;
+                    record.inside.push(
+                        `tab stop ${String(record.tabs)}: ${target.localName}${id} "${name}"`
+                    );
+                },
+                true
+            );
+        });
+        for (let stop = 0; stop <= stops; stop += 1) await page.keyboard.press('Tab');
+        const record = await page.evaluate(
+            () => (window as unknown as { tabRecord: { tabs: number; inside: string[] } }).tabRecord
+        );
+        // Every press reached the page, so a record left empty is one that heard each Tab.
+        expect(record.tabs).toBe(stops + 1);
+        expect(record.inside).toEqual([]);
     });
 
     test(`${path} draws each copy in the other theme in the scheme the page is not in`, async ({
