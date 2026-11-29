@@ -85,6 +85,21 @@ jobs:
             - name: Prose check
               run: npm run prose
 
+            # Every link and heading anchor in the Markdown, offline, with a link to this
+            # repository's files on GitHub read from the checkout. The report goes outside the
+            # checkout, so the checks after it read none of it.
+            - name: Link check
+              uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+              with:
+                  args: >-
+                      --offline --include-fragments --hidden --extensions md --no-progress
+                      --remap 'https://github\.com/jasonsdevspace/design-kit/blob/[^/]+/(.*) file://${{ github.workspace }}/$1'
+                      .
+                  output: ${{ runner.temp }}/lychee/out.md
+
+            - name: Link check
+              run: npm run links
+
             - name: Node version check
               run: npm run node-check
 
