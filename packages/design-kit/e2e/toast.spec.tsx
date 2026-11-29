@@ -2137,6 +2137,9 @@ const listen = (page: Page): Promise<void> =>
  * browser maps the point through the zoom.
  */
 const hit = async (page: Page, x: number, y: number): Promise<string> => {
+    // Moved first to the page's top corner beside the frame, so the move to the point is always a
+    // move and the frame hears it.
+    await page.mouse.move((page.viewportSize()?.width ?? 1) - 1, 1);
     await page.evaluate(() => {
         (window as unknown as { hit: string | null }).hit = null;
     });
@@ -2163,7 +2166,11 @@ const footFound = async (page: Page): Promise<{ x: number; bottom: number }> => 
  * past what the frame shows, where the zoom comes after the document loads, and at the size it
  * draws it, as Chromium and Firefox always do, where the document loads into a frame already
  * scaled. A frame given its zoom in its markup takes either in WebKit, so each layout is reached on
- * purpose, and read once the page is scrolled and the button focused.
+ * purpose. The test of a frame laid out at the size it draws it, in every engine, sets the zoom
+ * and then loads the frame's document again, and the test of a frame laid out larger than it draws
+ * it, in WebKit alone, sets the zoom on the document already loaded. The layout is read and
+ * asserted once it holds still after the load, before the button is measured, and again once the
+ * page is scrolled and the button focused.
  */
 const zoomed = async (page: Page, layout: 'larger' | 'at size'): Promise<number> => {
     await open(page, { body: PAGE.replace('</button>', `</button>${padded(1200, 1100)}`) });
@@ -2179,15 +2186,22 @@ const zoomed = async (page: Page, layout: 'larger' | 'at size'): Promise<number>
         await loaded;
     }, layout === 'at size');
     await expect(low(page)).toBeAttached();
+    const laid = async (): Promise<void> => {
+        const inFrame = await settledTop(low(page));
+        if (layout === 'at size') expect(inFrame, 'the button at its depth').toBeCloseTo(1100, -1);
+        else
+            expect(inFrame, 'the button at its depth over the zoom').toBeGreaterThan(
+                1100 / 0.6 - 2
+            );
+    };
+    await laid();
     const { y: top } = await resting(page);
     const by = (await drawn(page)).bottom - (top + 6);
     await page.evaluate((y) => {
         window.scrollBy(0, y);
     }, by);
     await focusStill(low(page));
-    const inFrame = await settledTop(low(page));
-    if (layout === 'at size') expect(inFrame, 'the button at its depth').toBeCloseTo(1100, -1);
-    else expect(inFrame, 'the button at its depth over the zoom').toBeGreaterThan(1100 / 0.6 - 2);
+    await laid();
     return top;
 };
 

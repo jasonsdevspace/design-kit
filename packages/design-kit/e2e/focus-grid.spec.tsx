@@ -702,6 +702,12 @@ for (const [row, words, path] of ROWS) {
                         .toBe(want);
                 await frames(page, 10);
                 expect(await read(), 'where focus stays').toBe(want);
+                // An answer that is that focus stays put holds for as long as a move is given, so a
+                // move a timer holds past the frames fails too.
+                if (before === want) {
+                    await page.waitForTimeout(MOVE_WITHIN);
+                    expect(await read(), 'where focus stays after a while').toBe(want);
+                }
             });
         }
     });
