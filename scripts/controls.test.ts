@@ -66,7 +66,7 @@ const BUDGET = 26.75 * 1024;
  * inside a closed shadow root, each with the control it was made on, did, and for all three again
  * once the release measured whole did, and for `attachTable` alone again in 0.9.6, where earlier
  * work had left 3 bytes of room, once clearing a press as a focused frame inside an embed moves on
- * to another origin went past them, at 3,884 bytes with a median function of 638.
+ * to another origin went past them, at 3,871 bytes with a median function of 639.
  */
 const ENTRY_BUDGETS = [
     ['the module imported bare', [], 2.75 * 1024],

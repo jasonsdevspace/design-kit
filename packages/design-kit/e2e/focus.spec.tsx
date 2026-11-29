@@ -1755,6 +1755,25 @@ test('leaves focus in a frame whose form went on to a page of another origin wit
     expect(errors).toEqual([]);
 });
 
+test('leaves focus in a frame whose form went on to a page of another origin with focus inside, as the view the submit brought arrives with no input since', async ({
+    page,
+}) => {
+    await openWithFrames(page, '<iframe title="Card" src="/card.html"></iframe>');
+    const frame = page.frameLocator('iframe[title="Card"]');
+    await frame.locator('#card').click();
+    // Firefox reads focus entering the frame a task after the page's blur, which runs now, as it
+    // would in a moment, rather than after the frame goes on.
+    await page.clock.runFor(10);
+    await page.keyboard.type('4');
+    await frame.locator('#send').click();
+    await expect(frame.locator('#code')).toBeAttached();
+    // Nothing moves focus as the frame goes on, so only the read after its page went clears.
+    await page.clock.runFor(10);
+    await arrive(page);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(page.locator('iframe[title="Card"]')).toBeFocused();
+});
+
 test('raises no error for a frame taken from the page while its next page is read', async ({
     page,
 }) => {
