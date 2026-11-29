@@ -1,4 +1,4 @@
-import { isElement, isOff } from './find.js';
+import { frameOf, isElement, isOff, readIn } from './find.js';
 
 /*
  * The state the parts of the controls share, held once for a page however its bundler splits them:
@@ -203,14 +203,8 @@ const hearOpenFocused = () => {
     }
 };
 
-/** The document a window shows, where it is of the page's own origin, read in a try. */
-export const docIn = (win: Window | null | undefined): Document | null => {
-    try {
-        return win?.document ?? null;
-    } catch {
-        return null;
-    }
-};
+/** The document a window shows, where it is of the page's own origin. */
+export const docIn = (win: Window | null | undefined): Document | null => readIn(win, 'document');
 
 /**
  * What has focus, read from the page down: followed into each shadow root that holds it, and into
@@ -322,17 +316,23 @@ const framesOf = function* (win: Window): Generator<Window> {
         else shadowFrames.get(win)?.delete(frame);
 };
 
-/** Keeps a frame found inside a shadow root of a listed document among that document's frames. */
-const keepShadowed = (win: Window) => {
-    const holder = shadowHolder(win);
-    const at = holder && isListed(holder) && holder.defaultView;
-    if (at) shadowFrames.set(at, (shadowFrames.get(at) ?? new Set()).add(win));
+/**
+ * Keeps a frame found inside a shadow root of a document its embed lists among that document's
+ * frames. The document is found among those the embed lists by its window, so the frame is read
+ * only where its parent is of the page's origin.
+ */
+const keepShadowed = (win: Window, embed: Window) => {
+    const at = win.parent;
+    const holder = inside.get(embed)?.find((doc) => doc.defaultView === at);
+    if (holder && shadowHolder(win) === holder)
+        shadowFrames.set(at, (shadowFrames.get(at) ?? new Set()).add(win));
 };
 
 /** The document whose shadow root holds the frame of a window of the page's origin, if one does. */
 const shadowHolder = (win: Window): Document | null | undefined =>
     docIn(win) &&
-    (win.frameElement?.getRootNode() as Partial<ShadowRoot> | undefined)?.host?.ownerDocument;
+    (readIn(win, 'frameElement')?.getRootNode() as Partial<ShadowRoot> | undefined)?.host
+        ?.ownerDocument;
 
 /** How many times a read has walked an embed again, so following focus knows it did. */
 let rewalks = 0;
@@ -409,7 +409,7 @@ const sweep = (win: Window | null | undefined, was?: Document | null) => {
     const doc = docIn(win);
     const embed = embedOf(win, was ?? doc);
     if (embed) {
-        if (doc && !isListed(doc)) keepShadowed(win);
+        if (doc && !isListed(doc)) keepShadowed(win, embed);
         hearEmbed(embed);
     } else if (doc) {
         hear(doc);
@@ -443,10 +443,7 @@ const hearOut = (inner: Document): boolean => {
         // listeners since, as `open()` takes them.
         if (isListed(doc)) hear(doc);
         else sweep(doc.defaultView);
-        // Read only where the document around it can be, since WebKit throws on reading the frame
-        // of a window whose parent is of another origin, where the HTML standard gives null.
-        const frame: Element | null | undefined =
-            docIn(doc.defaultView?.parent) && doc.defaultView?.frameElement;
+        const frame = frameOf(doc);
         missed ||= frame?.getRootNode() !== frame?.ownerDocument;
         doc = frame?.ownerDocument;
     }

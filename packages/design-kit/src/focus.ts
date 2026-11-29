@@ -1,4 +1,4 @@
-import { isElement, rootOf } from './find.js';
+import { frameOf, isElement, rootOf } from './find.js';
 import {
     closedHeard,
     crossed,
@@ -101,7 +101,7 @@ export const isBlank = (element: Element): boolean =>
 
 /** Whether a document is the one given or sits in a frame inside it, at any depth. */
 const within = (inner: Document, outer: Document): boolean => {
-    for (let at: Document | undefined = inner; at; at = at.defaultView?.frameElement?.ownerDocument)
+    for (let at: Document | undefined = inner; at; at = frameOf(at)?.ownerDocument)
         if (at === outer) return true;
     return false;
 };
@@ -118,7 +118,7 @@ export const seen = (element: Element | null, doc: Document = document): Element
     if (!element || (element.ownerDocument === doc && isBlank(element))) return null;
     let at = element;
     while (!within(doc, at.ownerDocument)) {
-        const frame = at.ownerDocument.defaultView?.frameElement ?? frameAcross(at);
+        const frame = frameOf(at.ownerDocument) ?? frameAcross(at);
         if (!frame) break;
         at = frame;
     }
@@ -197,8 +197,7 @@ export const holds = (place: Element, node: Node | null): boolean => {
             (inside as Partial<Element>).assignedSlot ??
             inside.parentNode ??
             (inside as Partial<ShadowRoot>).host ??
-            (inside as Partial<Document>).defaultView?.frameElement ??
-            null;
+            frameOf(inside);
     return !!inside;
 };
 
@@ -306,7 +305,7 @@ export const framesOf = (control: Element | null, doc: Document | null): [Elemen
     const via: Element[] = [];
     let at = control?.ownerDocument;
     while (at && at !== doc) {
-        const frame = at.defaultView?.frameElement;
+        const frame = frameOf(at);
         if (!frame) break;
         via.push(frame);
         at = frame.ownerDocument;

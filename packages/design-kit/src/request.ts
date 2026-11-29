@@ -10,7 +10,7 @@ import {
     seen,
     seenNow,
 } from './focus.js';
-import { handed, inputs, press, restoring, sightChanges } from './state.js';
+import { docIn, handed, inputs, press, restoring, sightChanges } from './state.js';
 import { teardown } from './teardown.js';
 
 export { hearClosed } from './focus.js';
@@ -110,7 +110,7 @@ const isFree = (
  * document its frame has left.
  */
 const comparedOf = ({ from, page }: FocusWas): Element | null =>
-    from && from.ownerDocument.defaultView?.document === from.ownerDocument ? from : page;
+    docIn(from?.ownerDocument.defaultView) === from?.ownerDocument ? from : page;
 
 /**
  * Focuses a request's target or a fallback, where focus is still where it was, or where the kit has
