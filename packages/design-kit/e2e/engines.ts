@@ -474,6 +474,7 @@ export const FIREFOX: Engine = {
     controls:
         'Lengths Firefox rounds to a sixty-fourth of a pixel, and a toggle tapped under a coarse pointer, in a Firefox launched with one.',
     pieces: 'Lengths Firefox rounds to a sixty-fourth of a pixel, and a pill, a tab and a brand pressed under a coarse pointer, in a Firefox launched with one.',
+    thumb: 'The Firefox a test launches for a coarse pointer, which no other engine needs.',
     table: "A frame's shade, drawn only where a browser ties an animation to a scroll, what the frame scrolls to as the keyboard reaches a link, and a narrow table's fit.",
     icon: "How an svg's stroke is drawn.",
     'buttongrid-columns':

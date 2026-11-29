@@ -3,11 +3,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import {
     type Browser,
     type BrowserContext,
-    type BrowserContextOptions,
+    type BrowserType,
     type Clock,
     expect,
     type Locator,
     type Page,
+    type PlaywrightWorkerArgs,
+    type PlaywrightWorkerOptions,
     test,
 } from '@playwright/test';
 import ts from 'typescript';
@@ -517,52 +519,105 @@ export const withoutHas = async (page: Page): Promise<void> => {
     await frames(page);
 };
 
-/** What a test may set on a page under a thumb, all but the touch settings the fixture owns. */
-export type ThumbOptions = Omit<BrowserContextOptions, 'hasTouch' | 'isMobile'>;
-
 /**
  * The preferences Mozilla's own tests of the pointer query set, which give Firefox a thumb for its
- * pointer, coarse and unable to rest over anything, and no other pointer.
+ * pointer, coarse and unable to rest over anything, and no other pointer. Mozilla's bug 2042906
+ * would bring these capabilities under fingerprinting protection, where the touch screen each
+ * context takes would be the one route to a coarse pointer left.
  */
 const THUMB_PREFS = { 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 };
 
+/** What opens pages under a thumb: the worker's browser and what a Firefox of its own needs. */
+export type Thumbing = Pick<PlaywrightWorkerArgs, 'browser'> &
+    Pick<PlaywrightWorkerOptions, 'browserName' | 'launchOptions' | 'headless' | 'channel'> & {
+        readonly firefox: Pick<BrowserType, 'launch'>;
+    };
+
 /**
- * The tests that open a page whose pointer is a thumb, by the `thumb` fixture, which opens one in a
- * context with any options given. Playwright fills every setting a context is not given from the
- * test's own, a describe's `test.use` included, in a browser the test launched too. Chromium and
- * WebKit take a touch screen and a phone's settings. Firefox takes no phone's settings, so a
- * Firefox of the test's own, with the project's launch options, takes a thumb for its pointer by
- * preference and a touch screen too, each enough for the pointer query, so either holds if the
- * other changes. It is launched for the test alone, since every other test in the project's Firefox
- * expects a fine pointer. The fixture closes every context it opened, and the Firefox, as the test
- * is torn down, a test that times out included.
+ * Opens pages whose pointer is a thumb, and closes them. Chromium and WebKit take a touch screen and
+ * a phone's settings in the worker's browser. Firefox takes no phone's settings, so a Firefox of its
+ * own, launched with the project's launch options and the pointer preferences, takes a thumb for
+ * its pointer, and each context a touch screen too, each enough for the pointer query, so either
+ * holds if the other changes. It is launched once however many pages open at once, for these pages
+ * alone, since every other test in the project's Firefox expects a fine pointer. A context takes
+ * every setting it is not given from the test's own, a describe's `test.use` included, as Playwright
+ * fills them in for a browser the test launched too.
  */
-export const thumbTest = test.extend<{ thumb: (options?: ThumbOptions) => Promise<Page> }>({
-    thumb: async ({ browser, browserName, playwright, launchOptions }, use) => {
-        const contexts: BrowserContext[] = [];
-        let thumbed: Browser | undefined;
+export const thumbs = ({
+    browser,
+    browserName,
+    launchOptions,
+    headless,
+    channel,
+    firefox,
+}: Thumbing): { readonly open: () => Promise<Page>; readonly close: () => Promise<void> } => {
+    let launching: Promise<Browser> | undefined;
+    const contexts: Promise<BrowserContext>[] = [];
+    const contextOf = async (): Promise<BrowserContext> => {
+        if (browserName !== 'firefox')
+            return browser.newContext({ hasTouch: true, isMobile: true });
+        launching ??= firefox.launch({
+            ...launchOptions,
+            headless,
+            ...(channel === undefined ? {} : { channel }),
+            // The project's preferences are kept, since a launch's own replace them whole.
+            firefoxUserPrefs: { ...launchOptions.firefoxUserPrefs, ...THUMB_PREFS },
+        });
+        return (await launching).newContext({ hasTouch: true });
+    };
+    return {
+        open: async () => {
+            // Held before it is waited on, so a close while it opens still finds it.
+            const context = contextOf();
+            contexts.push(context);
+            return (await context).newPage();
+        },
+        close: async () => {
+            try {
+                const opened = await Promise.allSettled(contexts);
+                // Every close is waited on, so one that fails skips none of the others.
+                await Promise.allSettled(
+                    opened.flatMap((each) =>
+                        each.status === 'fulfilled' ? [each.value.close()] : []
+                    )
+                );
+            } finally {
+                const launched = await launching?.catch(() => undefined);
+                await launched?.close();
+            }
+        },
+    };
+};
+
+/** Why a test that launches Firefox under a thumb skips a suite that connects to a browser. */
+export const LAUNCHED_HERE =
+    'Firefox under a thumb is launched here, and this suite connects to a browser elsewhere';
+
+/**
+ * The tests that open a page whose pointer is a thumb, by the `thumb` fixture, which closes every
+ * page it opened, and the Firefox it launched, as the test is torn down, a test that times out
+ * included. Firefox under a thumb is launched on this machine, so a suite that connects to a
+ * browser elsewhere skips these tests in Firefox.
+ */
+export const thumbTest = test.extend<{ thumb: () => Promise<Page> }>({
+    thumb: async (
+        { browser, browserName, launchOptions, headless, channel, connectOptions, playwright },
+        use,
+        testInfo
+    ) => {
+        testInfo.skip(browserName === 'firefox' && connectOptions !== undefined, LAUNCHED_HERE);
+        const opened = thumbs({
+            browser,
+            browserName,
+            launchOptions,
+            headless,
+            channel,
+            firefox: playwright.firefox,
+        });
         try {
-            await use(async (options = {}) => {
-                let context: BrowserContext;
-                if (browserName === 'firefox') {
-                    // The project's preferences are kept, since a launch's own replace them whole.
-                    thumbed ??= await playwright.firefox.launch({
-                        firefoxUserPrefs: { ...launchOptions.firefoxUserPrefs, ...THUMB_PREFS },
-                    });
-                    context = await thumbed.newContext({ ...options, hasTouch: true });
-                } else {
-                    context = await browser.newContext({
-                        ...options,
-                        hasTouch: true,
-                        isMobile: true,
-                    });
-                }
-                contexts.push(context);
-                return context.newPage();
-            });
+            await use(opened.open);
         } finally {
-            for (const context of contexts) await context.close();
-            await thumbed?.close();
+            await opened.close();
         }
     },
 });
