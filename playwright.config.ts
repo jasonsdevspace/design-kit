@@ -13,18 +13,9 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4180;
 const ORIGIN = `http://localhost:${String(PORT)}`;
 
-/**
- * Set by CI's Chromium shards where a change touches nothing the site's tests against its pinned
- * release read, which they can find nothing new in, as scripts/site-tests.mjs decides. Those runs
- * leave the site's specs out, and build and serve no site, since only the site's tests open it.
- * The site's tests over the commit's kit run in a job of their own regardless.
- */
-const SKIP_SITE = process.env['SKIP_SITE'] === '1';
-
 export default defineConfig({
     testDir: 'packages',
     testMatch: '*/e2e/*.spec.{ts,tsx}',
-    testIgnore: SKIP_SITE ? /[\\/]packages[\\/]site[\\/]/ : [],
     fullyParallel: true,
     forbidOnly: Boolean(process.env['CI']),
     retries: process.env['CI'] ? 1 : 0,
@@ -39,17 +30,15 @@ export default defineConfig({
           ]
         : 'list',
     use: { trace: 'retain-on-failure', baseURL: ORIGIN },
-    webServer: SKIP_SITE
-        ? []
-        : {
-              command: `npm run site && npm exec --workspace @jasonsdevspace/design-kit-site --no -- vite preview --port ${String(PORT)} --strictPort`,
-              // The site's policy names the origin its scripts come from, here the preview's.
-              env: { SITE_ORIGIN: ORIGIN },
-              url: `${ORIGIN}/design-kit/`,
-              // Built fresh for every run, so a preview left running never serves an older build.
-              reuseExistingServer: false,
-              timeout: 120_000,
-          },
+    webServer: {
+        command: `npm run site && npm exec --workspace @jasonsdevspace/design-kit-site --no -- vite preview --port ${String(PORT)} --strictPort`,
+        // The site's policy names the origin its scripts come from, here the preview's.
+        env: { SITE_ORIGIN: ORIGIN },
+        url: `${ORIGIN}/design-kit/`,
+        // Built fresh for every run, so a preview left running never serves an older build.
+        reuseExistingServer: false,
+        timeout: 120_000,
+    },
     projects: [
         { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
         // The pieces Safari draws its own way, in its engine too.
