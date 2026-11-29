@@ -1760,7 +1760,10 @@ test("stops what the keyboard reaches in the frame's body short of a toast float
     browserName,
 }) => {
     for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
-        await open(page, { body: FULL, height: 844 });
+        // At twice the text size the full screen's body is at its least and the toast takes a row
+        // of its own, which another test covers, so there the frame drops the second dock button
+        // and the tab bar and the toast still floats over the body.
+        await open(page, { body: scale === 2 ? FRAME : FULL, height: 844 });
         if (scale === 2) await textSize(page, 2);
         await page.locator('.dk-app-body').evaluate((element) => {
             // A paragraph with a link in it, as a body holds.
@@ -1784,13 +1787,20 @@ test("stops what the keyboard reaches in the frame's body short of a toast float
                 link.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom;
             element.focus({ preventScroll: true });
         });
-        await page.keyboard.press(tabKey(browserName));
-        await expect(page.locator('#end')).toBeFocused();
         const card = await box(toast(page), 'the toast');
         expect(
             bottom(await box(page.locator('#end'), 'the link')),
             `at ${String(scale)}x`
-        ).toBeLessThanOrEqual(card.y);
+        ).toBeGreaterThan(card.y);
+        await page.keyboard.press(tabKey(browserName));
+        await expect(page.locator('#end')).toBeFocused();
+        // WebKit scrolls a focused control into view in a task after the focus, not with it, so
+        // the link is read again until that scroll lands, where one read could come before it.
+        await expect
+            .poll(async () => bottom(await box(page.locator('#end'), 'the link')), {
+                message: `at ${String(scale)}x`,
+            })
+            .toBeLessThanOrEqual(card.y);
     }
 });
 
@@ -2543,9 +2553,11 @@ for (const [size, css] of [
             });
             await page.keyboard.press(tabKey(browserName));
             await expect(page.locator('#foot')).toBeFocused();
-            expect(bottom(await box(page.locator('#foot'), 'the link'))).toBeLessThanOrEqual(
-                card.y
-            );
+            // WebKit scrolls a focused control into view in a task after the focus, not with it,
+            // so the link is read again until that scroll lands, where one read could come before.
+            await expect
+                .poll(async () => bottom(await box(page.locator('#foot'), 'the link')))
+                .toBeLessThanOrEqual(card.y);
             await page.evaluate(() => {
                 window.scrollTo(0, document.documentElement.scrollHeight);
             });
