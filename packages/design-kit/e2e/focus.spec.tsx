@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
 
 import { bundle } from './bundle.js';
-import { leaksOf, listenersOn, openCounted } from './leaks.js';
+import { countLeaks, leaksOf, listenersOn, openCounted } from './leaks.js';
 import { box, frames, ORIGIN, servePage, stillClock, tabKey } from './page.js';
 
 /*
@@ -1725,6 +1725,113 @@ test('still leaves focus, as before, in a frame the page holds whose form went o
     await arrive(page);
     await expect(page.locator('#scores')).not.toBeFocused();
     await expect(page.locator('iframe[title="Card"]')).toBeFocused();
+});
+
+/** Attaches a piece on the control named inside the frame with the title given, so the kit hears it. */
+const hold = (page: Page, title: string, control: string) =>
+    page.evaluate(
+        async ([frameTitle, name]) => {
+            // A path held in a value, so the page's own module is imported, not one the test resolves.
+            const kit = '/controls.js';
+            const { attachBusy } = (await import(kit)) as {
+                attachBusy: (button: HTMLElement) => unknown;
+            };
+            const frame = document.querySelector<HTMLIFrameElement>(
+                `iframe[title="${frameTitle}"]`
+            );
+            const found = frame?.contentDocument?.querySelector<HTMLElement>(name);
+            if (!found) throw new Error(`no ${name} in the frame ${frameTitle}`);
+            attachBusy(found);
+        },
+        [title, control] as const
+    );
+
+test('leaves focus in a frame of another origin inside a frame holding a piece, clicked into after a press in that frame, as the view arrives', async ({
+    page,
+}) => {
+    await openWithFrames(
+        page,
+        `<iframe title="Holds" srcdoc="<button type=button id=held>Bring</button><iframe title=Pay src=https://other.test/pay></iframe>"></iframe>`
+    );
+    const holds = page.frameLocator('iframe[title="Holds"]');
+    const code = holds.frameLocator('iframe[title="Pay"]').locator('#code');
+    await expect(code).toBeAttached();
+    await hold(page, 'Holds', '#held');
+    await page.evaluate(() => {
+        document
+            .querySelector<HTMLIFrameElement>('iframe[title="Holds"]')
+            ?.contentDocument?.querySelector('#held')
+            ?.addEventListener('click', () => {
+                (window as unknown as { bring: () => void }).bring();
+            });
+    });
+    await holds.locator('#held').focus();
+    await page.keyboard.press('Enter');
+    await code.click();
+    await arrive(page);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(code).toBeFocused();
+});
+
+test('leaves focus in a frame holding a piece whose form went on to a page of another origin with focus inside, as the view the submit brought arrives with no input since', async ({
+    page,
+}) => {
+    await openWithFrames(page, '<iframe title="Card" src="/card.html"></iframe>');
+    const frame = page.frameLocator('iframe[title="Card"]');
+    await expect(frame.locator('#send')).toBeAttached();
+    await hold(page, 'Card', '#send');
+    await frame.locator('#card').click();
+    await page.keyboard.type('4');
+    await frame.locator('#send').click();
+    await expect(frame.locator('#code')).toBeAttached();
+    await arrive(page);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(page.locator('iframe[title="Card"]')).toBeFocused();
+});
+
+test("hears nothing in a frame of the page's origin inside one of another origin, where a piece is attached", async ({
+    page,
+}) => {
+    await openWithFrames(page);
+    await countLeaks(page);
+    await page.route('https://other.test/holder', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: `<!doctype html><title>Holder</title><iframe name="inner" title="Inner" src="${ORIGIN}/inner"></iframe>`,
+        })
+    );
+    await page.route(`${ORIGIN}/inner`, (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><title>Inner</title><button type="button" id="inner-bring">Bring the scores</button><script>document.querySelector("#inner-bring").addEventListener("click", () => top.bring());</script>',
+        })
+    );
+    await page.evaluate(() => {
+        const frame = document.createElement('iframe');
+        frame.title = 'Holder';
+        frame.src = 'https://other.test/holder';
+        document.body.append(frame);
+    });
+    await expect.poll(() => page.frame({ name: 'inner' })?.url()).toBe(`${ORIGIN}/inner`);
+    const inner = page.frame({ name: 'inner' });
+    if (!inner) throw new Error('expected the inner frame');
+    await expect(inner.locator('#inner-bring')).toBeAttached();
+    const listening = (): Promise<number> =>
+        inner.evaluate<number>('window.leaks.counts().documentListeners');
+    const before = await listening();
+    // The inner frame reaches the page, of its own origin, and attaches a piece there by the kit
+    // the page loaded, which cannot reach back through the frame of another origin around it.
+    await inner.evaluate(async () => {
+        const { attachBusy } = (await (
+            top as unknown as { eval: (code: string) => Promise<unknown> }
+        ).eval("import('/controls.js')")) as { attachBusy: (button: HTMLElement) => unknown };
+        const button = document.querySelector<HTMLElement>('#inner-bring');
+        if (button) attachBusy(button);
+    });
+    expect(await listening()).toBe(before);
+    await inner.locator('#inner-bring').click();
+    await arrive(page);
+    await expect(page.locator('#scores')).not.toBeFocused();
 });
 
 test('raises no error as the page is left and gone back to', async ({ page }) => {

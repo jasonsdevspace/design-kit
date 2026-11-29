@@ -227,7 +227,7 @@ own functions, with the medians the package record gave at each.
 | 0.9.5   | What follows a panel walked in the order the page draws it, with too little room left    | 25,728 bytes   | 653 bytes       | 26 KB      |
 | 0.9.5   | The release measured whole, with too little room left                                    | 26,537 bytes   | 664 bytes       | 26.75 KB   |
 | 0.9.6   | The controls measured minified, as a site's production build sends them                  | 18,088 bytes   | 474 bytes       | 18.25 KB   |
-| 0.9.6   | Frames heard only where a piece is attached, and no walk into frames of another origin   | 17,340 bytes   | 464 bytes       | 17.5 KB    |
+| 0.9.6   | Frames heard only where a piece is attached, and no walk into frames of another origin   | 17,390 bytes   | 462 bytes       | 17.5 KB    |
 
 Every 0.9.4 and 0.9.5 row of these tables is measured at the commit on main that set its budget, the
 rows for the release measured whole at the commit that settled it, the controls from the package
@@ -290,9 +290,9 @@ fits the whole's budget of 21.75 KB, so it stays.
 | 0.9.6   | The module imported bare | Measured minified, as a site sends it           | 1,763 bytes  | 474 bytes       | 2.25 KB    |
 | 0.9.6   | `attachTable` alone      | Measured minified, as a site sends it           | 2,608 bytes  | 474 bytes       | 3.25 KB    |
 | 0.9.6   | `attachForm` alone       | Measured minified, as a site sends it           | 7,985 bytes  | 474 bytes       | 8.5 KB     |
-| 0.9.6   | The module imported bare | Frames heard only where a piece is attached     | 1,006 bytes  | 464 bytes       | 1.5 KB     |
-| 0.9.6   | `attachTable` alone      | Frames heard only where a piece is attached     | 2,007 bytes  | 464 bytes       | 2.5 KB     |
-| 0.9.6   | `attachForm` alone       | Frames heard only where a piece is attached     | 7,248 bytes  | 464 bytes       | 7.75 KB    |
+| 0.9.6   | The module imported bare | Frames heard only where a piece is attached     | 1,082 bytes  | 462 bytes       | 1.75 KB    |
+| 0.9.6   | `attachTable` alone      | Frames heard only where a piece is attached     | 2,063 bytes  | 462 bytes       | 2.5 KB     |
+| 0.9.6   | `attachForm` alone       | Frames heard only where a piece is attached     | 7,297 bytes  | 462 bytes       | 7.75 KB    |
 
 In 0.9.6 every budget of the controls came to be measured on the controls minified as a site's
 production build minifies them, where it had taken them with only their comments and blank lines
@@ -313,8 +313,8 @@ table of every function. The rows before them were measured without comments and
 Later in 0.9.6 the controls came to hear a frame of the page's origin only while a piece is attached
 in it, as React Aria hears a window only once a component asks from it, and dropped the walk into
 frames of another origin, which no leading library makes. That took every function from 18,094 bytes
-to 17,340, the module imported bare from 1,803 to 1,006, `attachTable` alone from 2,651 to 2,007 and
-`attachForm` alone from 8,023 to 7,248, each leaving more than twice the median function of room, so
+to 17,390, the module imported bare from 1,803 to 1,082, `attachTable` alone from 2,651 to 2,063 and
+`attachForm` alone from 8,023 to 7,297, each leaving more than twice the median function of room, so
 every budget was set again by the rule, lower, as the rows for it give.
 
 In 0.9.5 the module imported bare grew from 1,433 bytes to 1,925, and `attachTable` alone with it,

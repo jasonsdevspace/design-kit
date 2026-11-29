@@ -184,8 +184,15 @@ export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): 
 /** How long a press may wait for the view it brings, in milliseconds, as one a slow load brings. */
 const PRESS_LIVES = 5000;
 
-/** Whether the visitor's last press still waits for the view it brings. */
-const pressFresh = (): boolean => press.at !== null && performance.now() - press.at <= PRESS_LIVES;
+/**
+ * Whether the visitor's last press still waits for the view it brings, made in a document its window
+ * still shows, so a press in a frame that has since gone on to another page brings no focus, as the
+ * visitor is on that page now.
+ */
+const pressFresh = (): boolean =>
+    press.at !== null &&
+    performance.now() - press.at <= PRESS_LIVES &&
+    (!press.on || docIn(press.on.ownerDocument.defaultView) === press.on.ownerDocument);
 
 /**
  * The control the visitor's waiting press was made on, inside a closed shadow root the kit hears

@@ -210,76 +210,91 @@ const holders = new Map<Document, number>();
 
 /**
  * Hears the inputs made in a document, or stops, so a press or a key inside it counts as one on the
- * page does, and focus entering an open shadow root in it hears the root's submits.
+ * page does, and focus entering an open shadow root in it hears the root's submits. A frame's
+ * document hears focus leaving a control in it too, which the page's window never sees when focus
+ * goes on from the frame into a frame inside it.
  */
 const hear = (doc: Document, on = true) => {
     const how = on ? 'addEventListener' : 'removeEventListener';
     for (const type of ['keydown', 'click', 'submit']) doc[how](type, heard, true);
     doc[how]('focusin', hearOpen, true);
+    if (doc !== document) doc[how]('focusout', entered, true);
+};
+
+/** Lets go of each held document whose frame left the page without a takedown. */
+const letGo = () => {
+    for (const [doc] of holders)
+        if (!doc.defaultView) {
+            holders.delete(doc);
+            hear(doc, false);
+        }
 };
 
 /**
  * Hears the document of the page's origin a piece is attached in, and each document around it out
  * to the page, while the piece is held, as React Aria hears a window only once a component asks
  * from it, and returns what lets go of them. A frame holding no piece is not heard, so a press in
- * it counts for nothing on the page, and focus entering it clears a standing press. The DOM ignores
- * a listener added again, so a document written anew with `open()`, which loses its listeners, is
- * heard again as the next piece is attached in it, and a document whose frame left the page without
- * a takedown is let go as the next piece is attached anywhere, so it keeps nothing of the kit's.
+ * it counts for nothing on the page, and focus entering it clears a standing press. Nor is a
+ * document whose frames do not reach the page, as one inside a frame of another origin, which the
+ * kit neither reads nor hears. The DOM ignores a listener added again, so a document written anew
+ * with `open()`, which loses its listeners, is heard again as the next piece is attached in it, and
+ * a document whose frame left the page without a takedown is let go as the next piece is attached
+ * or focus is next followed, so it keeps nothing of the kit's.
  */
 export const hearIn = (node: unknown): (() => void) => {
-    for (const [doc] of holders)
-        if (!doc.defaultView) {
-            holders.delete(doc);
-            hear(doc, false);
-        }
+    letGo();
     const docs: Document[] = [];
-    for (
-        let doc = (node as Partial<Node> | null | undefined)?.ownerDocument;
-        doc?.defaultView && doc !== document;
-        doc = frameOf(doc)?.ownerDocument
-    ) {
-        docs.push(doc);
-        holders.set(doc, (holders.get(doc) ?? 0) + 1);
-        hear(doc);
+    let doc = (node as Partial<Node> | null | undefined)?.ownerDocument;
+    for (; doc?.defaultView && doc !== document; doc = frameOf(doc)?.ownerDocument) docs.push(doc);
+    // Read only once a document was found, since a module run with no page has no `document`.
+    if (docs[0] && doc !== document) docs.length = 0;
+    for (const held of docs) {
+        holders.set(held, (holders.get(held) ?? 0) + 1);
+        hear(held);
     }
     return () => {
-        for (const doc of docs) {
-            const left = (holders.get(doc) ?? 1) - 1;
-            if (left) holders.set(doc, left);
+        for (const held of docs) {
+            const left = (holders.get(held) ?? 1) - 1;
+            if (left) holders.set(held, left);
             else {
-                holders.delete(doc);
-                hear(doc, false);
+                holders.delete(held);
+                hear(held, false);
             }
         }
     };
 };
 
 /**
- * The page's window losing focus while the page keeps it, as focus moves into a frame. Where no
- * input has been heard since, a press still standing is cleared where focus reads as a frame the
- * kit cannot read into, one of another origin, or as anything inside a frame whose document no
- * piece holds, since an input there goes unheard. Focus is read a microtask after the blur, so a
- * click that follows at once finds the press cleared, and where it still reads as on the page,
- * which Firefox gives as the body during the blur, it is read again a task later, once the browser
- * no longer says the page has focus where focus has left the browser window. Then an element of the
- * page other than its body, as the host of a closed shadow root a frame sits in, clears the press.
+ * Focus leaving the page's window, or a control of a held frame, while the page keeps focus, as it
+ * moves into a frame. Focus is read a microtask after, so a click that follows at once finds the
+ * press cleared. Where it reads as a frame the kit cannot read into, one of another origin, a press
+ * still standing is cleared, and where no input has been heard since, so is one where focus reads
+ * as anything inside a frame whose document no piece holds, since an input there goes unheard.
+ * Where focus left the page's window and still reads as on the page, which Firefox gives as the body
+ * during the blur, it is read again a task later, once the browser no longer says the page has focus
+ * where focus has left the browser window. Then an element of the page other than its body, as the
+ * host of a closed shadow root a frame sits in, clears the press. Focus that left a control of a
+ * held frame reads as that frame's body until the move is done, so it is read again a task later
+ * too.
  */
-const entered = () => {
+const entered = (event: Event) => {
     const count = inputs;
+    const page = event.currentTarget === window;
     const follow = (late: boolean) => {
+        letGo();
         const at = deepActive();
-        if (!at || !document.hasFocus() || inputs !== count) return;
+        if (!at || !document.hasFocus()) return;
         const doc = at.ownerDocument;
-        if (
-            (at as Partial<HTMLIFrameElement>).contentWindow !== undefined ||
-            (doc === document ? late && at !== document.body : !holders.has(doc))
-        )
-            clear();
-        else if (doc === document && !late)
-            setTimeout(() => {
-                follow(true);
-            });
+        if ((at as Partial<HTMLIFrameElement>).contentWindow !== undefined) clear();
+        else if (inputs === count) {
+            if (doc !== document && !holders.has(doc)) clear();
+            else if (late) {
+                if (doc === document && at !== document.body) clear();
+            } else if (doc === document ? page : at === doc.body)
+                setTimeout(() => {
+                    follow(true);
+                });
+        }
     };
     queueMicrotask(() => {
         follow(false);

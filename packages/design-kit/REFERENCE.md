@@ -2430,7 +2430,12 @@ origin that holds a piece, and each frame around it out to the page, for as long
 attached, as React Aria hears a frame only once a component asks from it. A piece holds its frame by
 its attach, and `useArrivalFocus` by its heading while it is drawn. So a press on a control inside
 such a frame brings focus to the heading of the view it opens, and a key that moves or types inside
-one leaves no press standing, as on the page.
+one leaves no press standing, as on the page. Focus going on from such a frame into a frame of
+another origin or a frame holding no piece clears the press, and so does the frame going on to
+another page, since the visitor is there now. A frame of the page's origin inside a frame of another
+origin is not heard even with a piece attached in it. A piece's element moved into another document
+after its attach is taken down and attached again, since it is heard in the documents it sat in as
+it was attached.
 
 A frame that holds no piece, a frame of another origin, one sandboxed without `allow-same-origin`
 and one inside a closed shadow root are not heard. Where focus enters one from the page after a

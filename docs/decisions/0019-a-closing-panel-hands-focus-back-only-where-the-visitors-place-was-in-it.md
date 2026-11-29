@@ -268,26 +268,36 @@ content, counts for no press of the page's, so a view it brings leaves focus whe
 which is the safe way to fail.
 
 A press is meant to stand only while the page can hear what follows it. Where the page's window
-loses focus while the page keeps it, focus is read through the one reader a microtask later, and
-where no input has been heard since the blur, the standing press is cleared where the read ends on a
-frame that shows no document, one of another origin or one sandboxed without `allow-same-origin`, or
-inside a frame whose document no piece holds, as a key that moves focus clears it, counted as an
-input so a focus request called off cannot hand it back. Where the read ends on the page, it is read
-again a task later, since Firefox gives the body during the blur by the order of the HTML standard's
-focus update steps, and a browser may still say the page has focus during the blur as the visitor
-switches to another app or a sheet for a payment, a passkey or a file opens over the page. Then an
-element of the page other than its body, as the host of a closed shadow root a frame sits in, clears
-the press, while the body, or focus that has left the browser window, clears nothing. Focus a page
-script moves into a frame that holds a piece leaves the press standing, since the next input there
-is heard, and so does a press made there with no pause between down and up, as a tap in Firefox on
-Android or a screen reader's default action makes it. A frame's next page needs no read of its own,
-since a frame that holds no piece clears the press as focus enters it, and a frame's next page takes
-the pieces of the page before it. A mousedown on the scrollbar of a frame of another origin leaves
-focus on the page in Chromium and WebKit, measured with a scrollbar drawn beside the content and
-held by a test, so a press stands through a scroll there as through a scroll on the page. Firefox
-draws its scrollbars over the content in a run with no screen, where a press at a frame's edge lands
-in the frame, focuses it and clears the press, so whether a scrollbar Firefox draws beside the
-content takes focus was not probed, and no test holds it.
+loses focus while the page keeps it, or focus leaves a control of a frame a piece holds, heard by a
+capture `focusout` on that frame's document since the page's window sees no blur as focus goes on
+from the frame into a frame inside it, focus is read through the one reader a microtask later. Where
+the read ends on a frame that shows no document, one of another origin or one sandboxed without
+`allow-same-origin`, the standing press is cleared, as a key that moves focus clears it, counted as
+an input so a focus request called off cannot hand it back. Where no input has been heard since, it
+is cleared too where the read ends inside a frame whose document no piece holds. Where the read ends
+on the page after the page's window lost focus, or on the body of the held frame focus left, it is
+read again a task later, since Firefox gives the body during the blur by the order of the HTML
+standard's focus update steps, a frame's document reads its body until the move is done, and a
+browser may still say the page has focus during the blur as the visitor switches to another app or a
+sheet for a payment, a passkey or a file opens over the page. Then an element of the page other than
+its body, as the host of a closed shadow root a frame sits in, clears the press, while the body, or
+focus that has left the browser window, clears nothing. Focus a page script moves into a frame that
+holds a piece leaves the press standing, since the next input there is heard, and so does a press
+made there with no pause between down and up, as a tap in Firefox on Android or a screen reader's
+default action makes it. A press made in a frame that has since gone on to another page, as a card
+form sent to a bank's check, counts for nothing once that frame's window no longer shows the
+document the press was made in, told as a view asks, with no listener on the frame's window, so a
+view the press brings leaves focus on the frame the visitor is in. A document a piece holds whose
+frame left the page without a takedown is let go as the next piece is attached or focus is next
+followed. A document whose frames do not reach the page, as one inside a frame of another origin, is
+neither read nor heard, even with a piece attached in it. A piece's element moved into another
+document after its attach is taken down and attached again, as record 29 has it for the toast, since
+the documents it is heard in are those it sat in as it was attached. A mousedown on the scrollbar of
+a frame of another origin leaves focus on the page in Chromium and WebKit, measured with a scrollbar
+drawn beside the content and held by a test, so a press stands through a scroll there as through a
+scroll on the page. Firefox draws its scrollbars over the content in a run with no screen, where a
+press at a frame's edge lands in the frame, focuses it and clears the press, so whether a scrollbar
+Firefox draws beside the content takes focus was not probed, and no test holds it.
 
 ## Consequences
 
@@ -474,14 +484,17 @@ The path is in `packages/design-kit`.
 - `e2e/focus.spec.tsx`, in the three engines, finds focus left in a frame where the visitor tabbed,
   or clicked a field and typed, after a press on the page that brought a view, focus left in a frame
   holding no piece that the page moved focus into after a press, which failed in each engine while
-  every frame was heard, and the view taking focus where the frame holds a piece. It finds focus
-  left on a control pressed inside a frame holding no piece, a frame that loaded another page, a
-  frame the page added inside a frame, a frame of the page whose page is still loading, a frame the
-  page wrote with `open()` and an object showing a page of the page's origin, served by a server of
-  the test's own, since Firefox loads an object's page past a test's routes. It finds a keydown with
-  no key, sent on the page and in a frame, throwing nothing and counting for no input, and a frame's
-  document heard once however many pieces are attached in it, until the last is taken down, with
-  nothing added to the page's.
+  every frame was heard, and the view taking focus where the frame holds a piece. It finds the press
+  cleared, each failing before its rule, as focus goes on from a frame holding a piece into a frame
+  of another origin inside it, and as such a frame's form goes on to a page of another origin with
+  focus inside, and a frame of the page's origin inside one of another origin adding no listener and
+  counting no press where a piece is attached in it. It finds focus left on a control pressed inside
+  a frame holding no piece, a frame that loaded another page, a frame the page added inside a frame,
+  a frame of the page whose page is still loading, a frame the page wrote with `open()` and an
+  object showing a page of the page's origin, served by a server of the test's own, since Firefox
+  loads an object's page past a test's routes. It finds a keydown with no key, sent on the page and
+  in a frame, throwing nothing and counting for no input, and a frame's document heard once however
+  many pieces are attached in it, until the last is taken down, with nothing added to the page's.
 - `e2e/focus.spec.tsx`, in the three engines, finds focus left in a field of a frame inside an open
   shadow root that the visitor clicked and typed in after a press on the page, and never taken from
   that field where it was pressed with no pause between down and up, so the read in a microtask

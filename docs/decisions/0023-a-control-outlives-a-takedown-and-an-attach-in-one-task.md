@@ -203,12 +203,14 @@ functions beside it, `join` and `keep`, find a control by its element in its kin
 there until it is taken down, so no attach keeps its own registry rule. `keep` also hears the frame
 of the page's origin the element sits in, and each frame around it, for as long as the control is
 held, by a count of the controls in each frame's document, so the presses there count for a focus
-request as record 19 has it and the last takedown there takes the listeners off. `attachStatus`
-joins through `join` too, and first takes down the attach of a line let go of while still attached,
-as a toast's own line is when the toast is taken down, so a later attach of that line starts afresh.
-A holder's listener on its signal is added once and taken off as it fires or as the control is taken
-down, rather than given the control's own signal, which would leave an entry on the control's signal
-for every signal it has ever held.
+request as record 19 has it and the last takedown there takes the listeners off. An element moved
+into another document after its attach is taken down and attached again, as record 29 has it for the
+toast, since the frames heard are those it sat in as it was attached. `attachStatus` joins through
+`join` too, and first takes down the attach of a line let go of while still attached, as a toast's
+own line is when the toast is taken down, so a later attach of that line starts afresh. A holder's
+listener on its signal is added once and taken off as it fires or as the control is taken down,
+rather than given the control's own signal, which would leave an entry on the control's signal for
+every signal it has ever held.
 
 ## Consequences
 
