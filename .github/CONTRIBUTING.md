@@ -66,12 +66,8 @@ release reaches npm". Around it, a maintainer:
 - moves npm's `next` tag to a stable version once it is promoted and no newer prerelease is staged,
   with `npm dist-tag add @jasonsdevspace/design-kit@VERSION next`, so `next` is never older than
   `latest`
-- reviews the pull request the release workflow opens with the package's record, taken from the
-  tagged commit, once a stable version is staged
 - moves the site's pin in `packages/site/package.json` to the promoted version, in a pull request,
-  as a demo's pin moves, with no record in it
-- reviews the pull request the site pages workflow opens with the site's record, taken from the
-  commit on main that moves the pin, once the pin's pull request merges
+  as a demo's pin moves
 
 The release workflow stages nothing for a version npm has already published, and passes, with its
 summary saying so. It stops on a version that is staged and not yet promoted, since npm's lookup does

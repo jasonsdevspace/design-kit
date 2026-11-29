@@ -24,34 +24,15 @@ import { isRunDirectly } from './repository.mjs';
 import { fileRows, isModule, isSheet, kb, packedOf, table } from './summary.mjs';
 
 /**
- * What the record says of the sheets once they are measured without their comments, for a record
- * taken since, and nothing for one taken before.
- *
- * @param {readonly import('./summary.mjs').PackedFile[]} files
- */
-const sheetsNote = (files) =>
-    files.some((file) => file.stripped !== undefined)
-        ? ", and each sheet is also shown gzipped without its comments and blank lines, which is most of what a page's minifier takes out"
-        : '';
-
-/**
  * The sheets as a table: each path, raw, gzipped, and gzipped without its comments and blank lines.
- * A record taken before the sheets were measured that way has no such column.
  *
  * @param {readonly import('./summary.mjs').PackedFile[]} sheets
  */
-const sheetTable = (sheets) => {
-    const measured = sheets.some((sheet) => sheet.stripped !== undefined);
-    return table(
-        ['File', 'Raw', 'Gzipped', ...(measured ? ['Without comments'] : [])],
-        sheets.map((sheet) => [
-            sheet.path,
-            kb(sheet.size),
-            kb(sheet.gzip),
-            ...(measured ? [sheet.stripped === undefined ? '' : kb(sheet.stripped)] : []),
-        ])
+const sheetTable = (sheets) =>
+    table(
+        ['File', 'Raw', 'Gzipped', 'Without comments'],
+        sheets.map((sheet) => [sheet.path, kb(sheet.size), kb(sheet.gzip), kb(sheet.stripped ?? 0)])
     );
-};
 
 /** @typedef {{ date: string, commit: string, machine: string, node: string }} Recorded */
 /** @typedef {import('./summary.mjs').Packed} Packed */
@@ -134,36 +115,14 @@ export const recordedTable = ({ date, commit: at, machine, node }) =>
     table(['Recorded', 'Commit', 'Machine', 'Node'], [[date, `\`${at}\``, machine, node]]);
 
 /**
- * The sheets a page loads, gzipped together without their comments. The record kept before that
- * figure was, which the records' test writes again to hold it to its page, gives each sheet
- * gzipped on its own, summed, so it reads as it was written.
- */
-const sheetsOf = (/** @type {Packed} */ packed) =>
-    packed.sheets ?? packed.files.reduce((sum, file) => sum + (file.stripped ?? 0), 0);
-
-/** The sentence that gives the sheets together, for a record that keeps that figure. */
-const sheetsTogether = (/** @type {Packed} */ packed) =>
-    packed.sheets === undefined
-        ? ''
-        : ` The sheets a page loads come to ${kb(packed.sheets)} gzipped together without their comments.`;
-
-/**
  * What changed since the package record before this one, for a record that knows it.
  *
  * @param {Measured} packed
  */
-const packageSince = ({ since, ...packed }) => {
-    if (!since) return '';
-    // A record that gives the sheets together says only what they came to before, and the record
-    // kept before that figure was reads as it was written.
-    const sheets =
-        since.sheets <= 0
-            ? ''
-            : packed.sheets === undefined
-              ? `, and the sheets a page loads come to ${kb(sheetsOf(packed))} gzipped without their comments where they came to ${kb(since.sheets)}`
-              : `, and the sheets together came to ${kb(since.sheets)}`;
-    return ` Since the record of version ${since.version} on ${since.date} at \`${since.commit}\`, it packs ${kb(packed.size)} where it packed ${kb(since.size)}${sheets}.`;
-};
+const packageSince = ({ since, ...packed }) =>
+    since
+        ? ` Since the record of version ${since.version} on ${since.date} at \`${since.commit}\`, it packs ${kb(packed.size)} where it packed ${kb(since.size)}, and the sheets together came to ${kb(since.sheets)}.`
+        : '';
 
 /** What the pages download together. */
 const downloadsOf = (/** @type {readonly Page[]} */ pages) =>
@@ -192,22 +151,6 @@ const committed = (name) => {
 };
 
 /**
- * What a record says changed since the record before it, from that record as committed. A record
- * whose sheets were summed one by one does not compare with one that joins them, so it gives none,
- * and the record after it says nothing of the sheets in what changed.
- *
- * @param {Packed & { recorded: Recorded }} before
- * @returns {PackageSince}
- */
-export const sinceOf = (before) => ({
-    date: before.recorded.date,
-    commit: before.recorded.commit,
-    version: before.version,
-    size: before.size,
-    sheets: before.sheets ?? 0,
-});
-
-/**
  * The package record the run before wrote, as what changed is measured from, or nothing where there
  * is none or it was taken at the commit given.
  *
@@ -219,7 +162,13 @@ export const packageBefore = (at) => {
         committed('package-size')
     );
     if (!before || before.recorded.commit === at.commit) return undefined;
-    return sinceOf(before);
+    return {
+        date: before.recorded.date,
+        commit: before.recorded.commit,
+        version: before.version,
+        size: before.size,
+        sheets: before.sheets ?? 0,
+    };
 };
 
 /**
@@ -256,10 +205,10 @@ export const packageRecord = (packed, at) => {
 
 Run \`npm run bench:package\` to reproduce it. The raw results are in [package-size.json](package-size.json).
 
-What a demo installs when it adds the kit, measured from the tarball \`npm pack\` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports${sheetsNote(packed.files)}. Of the modules, the plugin in \`vite.js\` runs only in a build, the theme script from \`theme.js\` goes inline in the page's head, \`react.js\` reaches a visitor only on a page that renders React in the browser, and \`controls.js\` reaches one on a page that attaches a control.
+What a demo installs when it adds the kit, measured from the tarball \`npm pack\` makes, which is what npm publishes. Each file is shown as it sits in the package and gzipped, as a server would send it. A page loads the sheets it imports, and each sheet is also shown gzipped without its comments and blank lines, which is most of what a page's minifier takes out. Of the modules, the plugin in \`vite.js\` runs only in a build, the theme script from \`theme.js\` goes inline in the page's head, \`react.js\` reaches a visitor only on a page that renders React in the browser, and \`controls.js\` reaches one on a page that attaches a control.
 
 ${recordedTable(at)}
-\`${packed.name}@${packed.version}\`, ${kb(packed.size)} packed.${sheetsTogether(packed)}${packageSince(packed)}
+\`${packed.name}@${packed.version}\`, ${kb(packed.size)} packed. The sheets a page loads come to ${kb(packed.sheets ?? 0)} gzipped together without their comments.${packageSince(packed)}
 
 The sheets a page loads:
 

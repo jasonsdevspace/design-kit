@@ -328,10 +328,10 @@ minified, as a site's production build sends them. A test holds the theme script
 | `attachForm` alone                                      | 8.5 KB   |
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
-sends a page only what it imports. The package npm publishes is 182 KB packed, the sheets and
-modules a page loads together with the README, the types and the tokens in the design tokens format,
-which it never does. [The record](docs/benchmarks/package-size.md) lists every file, raw and
-gzipped, and each sheet without its comments.
+sends a page only what it imports. The package npm publishes holds the sheets and modules a page
+loads, and the README, the types and the tokens in the design tokens format, which a page never
+loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and gzipped, and each
+sheet without its comments.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores a hundred for accessibility and at least 99 for performance,
@@ -551,14 +551,9 @@ The steps a maintainer takes around a release are in
 page scores through the same audit `npm run lighthouse` runs, writing only when every page passes.
 Each record sits in `docs/benchmarks` beside its raw results, with the date, commit, machine and
 Node it ran on, and a recording run refuses a working tree with uncommitted changes, so the commit
-it names is the code it measured. The release workflow records the package from each stable
-version's tagged commit, which is on main. The site pages workflow records the pages from the commit
-on main that moves the site's pin, since the pin is what changes what the pages draw, and at the tag
-the site still draws from the version before. A run by hand records them where the record names
-another version than the site pins, as after a run that failed. Each opens a pull request with its
-record, with a token from the records app, since a pull request opened with the run's own token runs
-no other workflow. To measure a change before it ships, run `npm run lighthouse`, which audits the
-same pages and writes no record.
+it names is the code it measured. Each is run by hand when a snapshot is wanted, and no workflow
+writes them. To measure a change before it ships, run `npm run lighthouse`, which audits the same
+pages and writes no record.
 
 ```bash
 npm run bench:package
