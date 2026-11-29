@@ -1159,22 +1159,25 @@
 
     /*
      * The highlight reaches past the control by the choice's own padding, so the control stays in
-     * line with the legend. The control, its words and anything a page adds after them share one
-     * row, centered in the choice's height, so words of one line sit in its middle. Each takes a
-     * column of its own, packed at the start, so the room a field gives a choice written straight
-     * in it goes after the last of them, and each stays a gap from the next. They stand on the
-     * first line's baseline, so words that wrap run down from beside the box, and a taller mark
-     * after the words keeps them on its line, whatever line height the words take. Every engine
-     * stands a radio or a checkbox with its bottom edge on the baseline, so the box is lowered by
-     * half its height less half the height of a capital, which puts its middle on the line's.
+     * line with the legend. A choice is its control, then its words in an element of their own in
+     * the label's family and size, then anything a page adds after them, each in a column of its
+     * own, packed at the start, so the room a field gives a choice written straight in it goes
+     * after the last of them and each stays a gap from the next. The words and what follows span
+     * two rows centered in the choice's height, so words of one line sit in its middle. The first
+     * row holds a strut, a space of no width standing on the words' first baseline in the box's
+     * cell, and the box at that row's end with a margin making it a line tall, so its middle is the
+     * middle of the words' first line in any type, whatever line height the words take, and words
+     * that wrap run down from beside it. The strut's empty alternative keeps it out of the choice's
+     * name, though Firefox before 128, which reads no such alternative, starts the name with it.
      */
     :where(.dk-choice) {
         display: inline-grid;
         grid-auto-flow: column;
+        grid-template-rows: auto auto;
         justify-content: start;
         align-content: center;
         align-items: first baseline;
-        gap: var(--dk-space-2);
+        column-gap: var(--dk-space-2);
         min-height: var(--dk-field-height);
         margin-inline: calc(-1 * var(--dk-space-2));
         padding-inline: var(--dk-space-2);
@@ -1182,16 +1185,27 @@
         transition: background-color var(--dk-duration-short);
     }
 
+    :where(.dk-choice)::before {
+        content: '\200b';
+        content: '\200b' / '';
+        grid-area: 1 / 1;
+    }
+
+    :where(.dk-choice)::after,
+    :where(.dk-choice > *) {
+        grid-row: span 2;
+    }
+
     /*
-     * The control takes the label's type, so its capital is the words' on a page without the base
+     * The control takes the label's type, so its line is the words' on a page without the base
      * sheet too.
      */
     :where(.dk-choice > input) {
-        position: relative;
-        inset-block-start: calc(0.5rem - 0.5cap);
+        grid-area: 1 / 1;
+        align-self: end;
         width: 1rem;
         height: 1rem;
-        margin: 0;
+        margin: calc((1lh - 1rem) / 2) 0;
         font: inherit;
     }
 

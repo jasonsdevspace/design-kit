@@ -1260,19 +1260,20 @@ and a choice a visitor cannot make uses `disabled` on its control.
 A choice is the field's height, and a thumb's target on a phone and at every width in an app's frame
 and on a page that ends in a tab bar, and takes the highlight under a pointer and after the
 keyboard, as the ring does, so the whole word reads as one target with the ring on the control
-itself, and a tap leaves no choice lit once it is done. Words of one line sit in the middle of the
-choice with the control beside them, and words that wrap run down from beside the control, which
-stays in the middle of their first line. The control, the words and anything a page adds after them,
-such as a mark, stand on the first line's baseline, each a gap past the last however wide a field
-stretches the choice, so a mark taller than a line keeps the words and the box on its line. The box
-is set by the label's type, whatever line height the words take, so words in a type of their own
-size move it off their line. The highlight reaches past the control by the choice's own padding, so
-the control stays in line with the legend, into the room around the field, which a container that
-clips must leave. A gloss is in the muted text at the caption size, and a choice whose control is
-disabled is in the muted text with no highlight. Every control of an invalid set draws a thin line
-in the danger color around it, and a dashed line in `CanvasText` in forced colors, each giving way
-to the ring. The theme switch's choice is the same label of a radio and its word, drawn by rules of
-its own as a pill word with the radio under it, as the Theme switch section says.
+itself, and a tap leaves no choice lit once it is done. A choice's words are an element of their
+own, a span as the markup above writes them, in the label's font family and size. Words of one line
+sit in the middle of the choice with the control beside them, and words that wrap run down from
+beside the control, which stays in the middle of their first line whatever line height the words
+take. The control, the words and anything a page adds after them, such as a mark, stand on the first
+line's baseline, each a gap past the last however wide a field stretches the choice, so a mark
+taller than a line keeps the words and the box on its line. The highlight reaches past the control
+by the choice's own padding, so the control stays in line with the legend, into the room around the
+field, which a container that clips must leave. A gloss is in the muted text at the caption size,
+and a choice whose control is disabled is in the muted text with no highlight. Every control of an
+invalid set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in
+forced colors, each giving way to the ring. The theme switch's choice is the same label of a radio
+and its word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch
+section says.
 
 </details>
 

@@ -360,7 +360,7 @@ const besideFirstLine = async (page: Page, ids = ['consent', 'end-score']) => {
     for (const id of ids) {
         const choice = await placed(page, id);
         expect(choice.lines, id).toBeGreaterThan(1);
-        expect(Math.abs(choice.box - choice.firstLine), id).toBeLessThanOrEqual(1);
+        expect(Math.abs(choice.box - choice.firstLine), id).toBeLessThanOrEqual(0.5);
     }
 };
 
@@ -387,6 +387,11 @@ test('sits a box beside the first line of words that wrap at 320 wide, in a chec
     await openWrapping(page, 320);
     expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
     await besideFirstLine(page);
+    // Named by the words alone, with nothing the choice draws around them.
+    await expect(page.locator('#end-score')).toHaveAccessibleName(
+        'When a player reaches the score the table agreed on'
+    );
+    await expect(page.locator('#short')).toHaveAccessibleName('Show the scores');
     await lights(page, true);
 });
 
@@ -434,10 +439,8 @@ test("keeps a one-line choice's box in the middle of the field's height on a wid
             const at = `${id}, ${String(width)} wide`;
             expect(choice.lines, at).toBe(1);
             expect(Math.abs(choice.height - tall), at).toBeLessThanOrEqual(0.5);
-            // Within a pixel, as beside words that wrap, since the box is set from the type's
-            // capital and Chromium rounds the line's ascent and descent to whole pixels.
-            expect(Math.abs(choice.box - choice.label), at).toBeLessThanOrEqual(1);
-            expect(Math.abs(choice.firstLine - choice.label), at).toBeLessThanOrEqual(1);
+            expect(Math.abs(choice.box - choice.label), at).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(choice.firstLine - choice.label), at).toBeLessThanOrEqual(0.5);
         }
     }
 });
@@ -470,19 +473,24 @@ test('keeps the box a step from its words in a choice wider than them, written s
     }
 });
 
-test("sits a box beside the first line of words that wrap on a page that loads the kit's components without its base", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 320, height: 900 });
-    await page.setContent(
-        '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width">' +
-            `<title>House rules</title><style>${sheet('tokens.css')}${sheet('components.css')}</style>` +
-            // A large type and a tall line, so a control left at the browser's own type, whose
-            // line is far shorter, misses the first line's middle by many pixels.
-            `</head><body style="font: 1.5rem / 2 var(--dk-font-sans)"><main class="dk-page"><form>${WRAPPING}</form></main></body></html>`
-    );
-    await besideFirstLine(page);
-});
+for (const [type, font] of [
+    ["the browser's own serif", '1.5rem / 2 serif'],
+    ["the kit's sans", '1.5rem / 2 var(--dk-font-sans)'],
+] as const) {
+    test(`sits a box beside the first line of words that wrap on a page that loads the kit's components without its base, in ${type}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 900 });
+        await page.setContent(
+            '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width">' +
+                `<title>House rules</title><style>${sheet('tokens.css')}${sheet('components.css')}</style>` +
+                // A large type and a tall line, so a control left at the browser's own type, whose
+                // line is far shorter, misses the first line's middle by many pixels.
+                `</head><body style="font: ${font}"><main class="dk-page"><form>${WRAPPING}</form></main></body></html>`
+        );
+        await besideFirstLine(page);
+    });
+}
 
 /** Choices a page writes straight in its fieldset, with a mark after their words or a line of their own. */
 const ADDED = `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend>
@@ -567,7 +575,7 @@ test('keeps a mark a page adds after the words beside them and the box on their 
         expect(mark.height, id).toBeGreaterThan(30);
         expect(Math.abs(mark.baseline - drawn.baseline), id).toBeLessThanOrEqual(0.5);
         expect(Math.abs(mark.middle - drawn.firstLine), id).toBeLessThanOrEqual(1.5);
-        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(1);
+        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
     }
     // Words of one line keep room to spare past the mark, and share its middle, and words that
     // wrap run on below it.
@@ -586,5 +594,46 @@ test('sits the box beside the first line of words a page gives a taller line of 
     await page.waitForFunction(() => 'ready' in window);
     const drawn = await parts(page, 'spaced');
     expect(drawn.lines).toBeGreaterThan(1);
-    expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(1);
+    expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
+});
+
+test("sits the box beside the first line of words with a mark the page draws as the label's own last part", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await servePage(page, {
+        title: 'House rules',
+        css: `${MARK.replace('.mark', '.marked::after')} .marked::after { content: 'New'; }`,
+        // In a set of choices, where each hugs what it holds, so its end is the mark's.
+        body: `<main class="dk-page"><h1>House rules</h1><form><fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">End of the game</legend><div class="dk-choices">
+<label class="dk-choice marked"><input type="radio" name="end" id="score" value="score"><span>At a score</span></label>
+<label class="dk-choice marked"><input type="radio" name="end" id="agreed" value="agreed"><span>When a player reaches the score the table agreed on</span></label>
+<label class="dk-choice marked"><input type="radio" name="end" id="spaced" value="spaced"><span style="line-height: 2">When a player reaches the score the table agreed on</span></label>
+</div></fieldset></form></main>`,
+        script: 'window.ready = true;',
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const step = await lengthOf(page, 'var(--dk-space-2)');
+    for (const id of ['spaced', 'agreed']) {
+        const drawn = await parts(page, id);
+        expect(drawn.lines, id).toBeGreaterThan(1);
+        expect(Math.abs(drawn.box - drawn.firstLine), id).toBeLessThanOrEqual(0.5);
+    }
+    // The mark stands beside the words of one line, a step past them, and the choice holds them in
+    // its middle.
+    const label = page.locator('label:has(#score)');
+    const drawn = await parts(page, 'score');
+    const after = await label.evaluate((element) => {
+        const style = getComputedStyle(element, '::after');
+        return {
+            width: Number.parseFloat(style.width),
+            end:
+                element.getBoundingClientRect().right -
+                Number.parseFloat(getComputedStyle(element).paddingRight),
+        };
+    });
+    expect(drawn.lines).toBe(1);
+    expect(Math.abs(after.end - after.width - drawn.wordsEnd - step)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(drawn.box - drawn.firstLine)).toBeLessThanOrEqual(0.5);
+    await expect(page.locator('#score')).toHaveAccessibleName('At a score New');
 });
