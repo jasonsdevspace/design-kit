@@ -115,7 +115,7 @@ The paths are in `packages/site`.
   other name or path. The kit's examples the site may import take only types from the kit and
   values only from the outside packages they use today, the test helpers take only types from
   outside the kit, and neither names a file by an absolute path, a URL or a subpath, or calls a
-  require, a URL or a resolve by any name.
+  require, a URL or a resolve, by name, as a property or by a key.
 - `bench/lighthouse.ts` audits every page in the site's routes, held to the gates ShelfLens is held
   to: accessibility at a hundred, and on a first visit, performance at ninety or more, the largest
   paint within two and a half seconds and a layout shift of no more than a tenth. It holds each

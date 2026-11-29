@@ -90,20 +90,32 @@ const importOf = (node: ts.Node): { from: string; typeOnly: boolean } | undefine
     return undefined;
 };
 
-/** The names by which a module could load or read a file, called, made or reached as a property. */
-const LOADERS = new Set(['require', 'createRequire', 'URL', 'resolve']);
+/** The globals a module could load or read a file with when it calls them by name. */
+const LOADERS = new Set(['require', 'createRequire', 'URL']);
 
 /**
- * Whether a node loads or reads another file, or reaches what could: a dynamic import, an import
- * equal to a require, or any of the loaders by name, as a property or by a key.
+ * The names a module could load or read a file with when it calls them as a property or by a key,
+ * such as `import.meta.resolve`, `globalThis.require` or a require's own `resolve`.
+ */
+const LOADER_KEYS = new Set([...LOADERS, 'resolve']);
+
+/** Whether a callee is one of the loaders, by name, as a property or by a key. */
+const isLoader = (callee: ts.Expression): boolean =>
+    (ts.isIdentifier(callee) && LOADERS.has(callee.text)) ||
+    (ts.isPropertyAccessExpression(callee) && LOADER_KEYS.has(callee.name.text)) ||
+    (ts.isElementAccessExpression(callee) &&
+        ts.isStringLiteralLike(callee.argumentExpression) &&
+        LOADER_KEYS.has(callee.argumentExpression.text));
+
+/**
+ * Whether a node loads or reads another file: a dynamic import, an import equal to a require, or a
+ * call or a `new` of one of the loaders. A name in a type, a parameter or a key calls nothing.
  */
 const loads = (node: ts.Node): boolean =>
     ts.isImportEqualsDeclaration(node) ||
-    (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) ||
-    (ts.isIdentifier(node) && LOADERS.has(node.text)) ||
-    (ts.isElementAccessExpression(node) &&
-        ts.isStringLiteralLike(node.argumentExpression) &&
-        LOADERS.has(node.argumentExpression.text));
+    (ts.isCallExpression(node) &&
+        (node.expression.kind === ts.SyntaxKind.ImportKeyword || isLoader(node.expression))) ||
+    (ts.isNewExpression(node) && isLoader(node.expression));
 
 /**
  * What a module brings in, as a line for each: an import or an export from another module, with
@@ -115,8 +127,7 @@ const bringsIn = (source: ts.SourceFile): { line: string; typeOnly: boolean; fro
     const visit = (node: ts.Node): void => {
         const brought = importOf(node);
         if (brought) found.push({ line: node.getText(source), ...brought });
-        else if (loads(node))
-            found.push({ line: node.parent.getText(source), typeOnly: false, from: '' });
+        else if (loads(node)) found.push({ line: node.getText(source), typeOnly: false, from: '' });
         ts.forEachChild(node, visit);
     };
     visit(source);
@@ -155,6 +166,28 @@ describe('the site', () => {
             expect(OTHER_WAY.test(`'../design-kit/${path}.js'`), path).toBe(false);
         for (const path of ['examples/examples', 'examples/games', 'e2e/page', 'smoke/floor'])
             expect(OTHER_WAY.test(`'../design-kit/${path}.js'`), path).toBe(true);
+    });
+
+    it('finds a load only in a call or a new, never in a name in a type, a parameter or a key', () => {
+        const calm = ts.createSourceFile(
+            'calm.ts',
+            'const wait = new Promise<void>((resolve) => { resolve(); });\n' +
+                'let at: URL | undefined;\n' +
+                'const keys = { resolve: 1, require: 2, URL: 3 };\n',
+            ts.ScriptTarget.Latest,
+            true
+        );
+        expect(bringsIn(calm)).toEqual([]);
+        const loading = ts.createSourceFile(
+            'loading.ts',
+            "import.meta.resolve('../src/words.js');\n" +
+                "globalThis.require('../src/words.js');\n" +
+                "globalThis['require']('../src/words.js');\n" +
+                "new globalThis.URL('../src/words.ts', import.meta.url);\n",
+            ts.ScriptTarget.Latest,
+            true
+        );
+        expect(bringsIn(loading)).toHaveLength(4);
     });
 
     // The helpers read the page alone, so each takes nothing but types, and those only from a

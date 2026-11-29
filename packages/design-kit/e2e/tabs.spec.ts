@@ -96,6 +96,49 @@ test('counts scrolling boxes and areas as the browser takes them', async ({ page
     });
 });
 
+test('counts only the stops inside an open modal in a shadow root', async ({ page }) => {
+    await open(
+        page,
+        '<button>Out</button><div id="host"><template shadowrootmode="open">' +
+            '<button>Beside</button><dialog><button>In</button><button>Also</button></dialog>' +
+            '</template></div>' +
+            "<script>document.querySelector('#host').shadowRoot.querySelector('dialog')" +
+            '.showModal();</script>'
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        wrapped: true,
+        stalls: [],
+        reached: 2,
+        tabbable: 2,
+        missed: [],
+        extra: [],
+    });
+});
+
+test('counts a scrolling box that holds only an element taken out of the order', async ({
+    page,
+}) => {
+    await open(
+        page,
+        '<button>One</button><div style="height: 3em; overflow: auto">' +
+            '<p style="height: 9em"><span tabindex="-1">Held</span></p></div>'
+    );
+    expect(await walkByTab(page)).toMatchObject({
+        wrapped: true,
+        stalls: [],
+        missed: [],
+        extra: [],
+    });
+});
+
+test('walks a page twice on one load, each walk from a clean record', async ({ page }) => {
+    await open(page, '<button>One</button><button>Two</button>');
+    const once = await walkByTab(page);
+    const twice = await walkByTab(page);
+    expect(twice).toEqual(once);
+    expect(twice).toMatchObject({ tabs: 3, wrapped: true, stalls: [], reached: 2, tabbable: 2 });
+});
+
 test('counts only the stops inside an open modal', async ({ page }) => {
     await open(
         page,

@@ -99,6 +99,8 @@ export const recordTabs = (): void => {
     let wrapped = false;
     let landed = false;
     let before: Element | null = null;
+    // Whether a walk has begun. What focus did as the page loaded counts for the first walk only.
+    let walked = false;
     let tabbable: Element[] = [];
     const reached = new Set<Element>();
     const stalls: number[] = [];
@@ -107,17 +109,22 @@ export const recordTabs = (): void => {
     // a modal dialog makes the rest of the page inert, which a full screen element does not.
     const modals: HTMLDialogElement[] = [];
     // A dialog says when it opens and closes, and one that opens as a modal matches `:modal` then.
-    window.addEventListener(
-        'toggle',
-        (event) => {
-            const dialog = event.target;
-            if (!(dialog instanceof HTMLDialogElement) || !(event instanceof ToggleEvent)) return;
-            const at = modals.indexOf(dialog);
-            if (at >= 0) modals.splice(at, 1);
-            if (event.newState === 'open' && dialog.matches(':modal')) modals.push(dialog);
-        },
-        true
-    );
+    // The news stops at the shadow root a dialog sits in, so each open root found is heard too.
+    const heard = new WeakSet<ShadowRoot>();
+    const toggled = (event: Event) => {
+        const dialog = event.target;
+        if (!(dialog instanceof HTMLDialogElement) || !(event instanceof ToggleEvent)) return;
+        const at = modals.indexOf(dialog);
+        if (at >= 0) modals.splice(at, 1);
+        if (event.newState === 'open' && dialog.matches(':modal')) modals.push(dialog);
+    };
+    window.addEventListener('toggle', toggled, true);
+    const hear = (root: ShadowRoot) => {
+        if (heard.has(root)) return;
+        heard.add(root);
+        root.addEventListener('toggle', toggled, true);
+        root.addEventListener('focusin', focusedIn, true);
+    };
 
     /** The element itself and each shadow host around it, innermost first. */
     const outward = (element: Element): Element[] => {
@@ -165,11 +172,13 @@ export const recordTabs = (): void => {
         const words = name === '' && field !== '' ? '' : ` "${name.slice(0, 40)}"`;
         return `${element.localName}${id}${field}${words}`;
     };
-    const everyElement = (root: Document | ShadowRoot): Element[] =>
-        [...root.querySelectorAll('*')].flatMap((element) => [
+    const everyElement = (root: Document | ShadowRoot): Element[] => {
+        if (root instanceof ShadowRoot) hear(root);
+        return [...root.querySelectorAll('*')].flatMap((element) => [
             element,
             ...(element.shadowRoot ? everyElement(element.shadowRoot) : []),
         ]);
+    };
     // An area is drawn by the picture that uses its map, by the map's name or id written exactly,
     // and has no box of its own. Chromium draws no map inside a shadow root, and matches the
     // name with regard to case, as the HTML standard now says.
@@ -280,32 +289,52 @@ export const recordTabs = (): void => {
         },
         true
     );
-    window.addEventListener(
-        'focusin',
-        (event) => {
-            const [target] = event.composedPath();
-            if (!(target instanceof Element)) return;
-            if (tabs > 0) {
-                landed = true;
-                const back = target === first;
-                first ??= target;
-                reached.add(target);
-                if (back) wrapped ||= complete();
-            }
-            if (inert(target))
-                inside.push(
-                    `${tabs === 0 ? 'before the first Tab' : `tab stop ${String(tabs)}`}: ${nameOf(target)}`
-                );
-        },
-        true
-    );
+    // Focus moving within one shadow root goes no further than the root, so each open root found
+    // is heard as well as the window, and an event heard at both is read once.
+    const read = new WeakSet<Event>();
+    const focusedIn = (event: Event) => {
+        if (read.has(event)) return;
+        read.add(event);
+        const [target] = event.composedPath();
+        if (!(target instanceof Element)) return;
+        if (tabs > 0) {
+            landed = true;
+            const back = target === first;
+            first ??= target;
+            reached.add(target);
+            if (back) wrapped ||= complete();
+        }
+        if (inert(target))
+            inside.push(
+                `${tabs === 0 ? 'before the first Tab' : `tab stop ${String(tabs)}`}: ${nameOf(target)}`
+            );
+    };
+    window.addEventListener('focusin', focusedIn, true);
     window.tabRecorder = {
         tab,
         count: () => {
-            const modal = modals.filter((dialog) => dialog.matches(':modal')).at(-1);
-            tabbable = oncePerGroup(
-                everyElement(document).filter((element) => isStop(element, modal))
+            // Each count begins a walk of its own, from a clean record.
+            tabs = 0;
+            first = undefined;
+            wrapped = false;
+            landed = false;
+            before = null;
+            reached.clear();
+            stalls.length = 0;
+            if (walked) inside.length = 0;
+            walked = true;
+            const elements = everyElement(document);
+            // The open modal dialogs in every tree, in the order the page opened them where it was
+            // heard, so the last is the topmost, and any opened before its root was heard first.
+            const open = elements.filter(
+                (element): element is HTMLDialogElement =>
+                    element instanceof HTMLDialogElement && element.matches(':modal')
             );
+            const modal = [
+                ...open.filter((dialog) => !modals.includes(dialog)),
+                ...modals.filter((dialog) => open.includes(dialog)),
+            ].at(-1);
+            tabbable = oncePerGroup(elements.filter((element) => isStop(element, modal)));
             // A walk begins where the page put focus, and counts that element as its first where it
             // is a stop. Begun on focus on no stop, it takes one more press to come back round.
             const start = focused();

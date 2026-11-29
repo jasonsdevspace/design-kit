@@ -41,5 +41,8 @@ for (const { path } of ROUTES)
             expect(walk.extra, note).toEqual([]);
             expect(walk.reached, note).toBe(walk.tabbable);
             expect(walk.inside, note).toEqual([]);
+            // The site holds no frame, and one added would be walked as a single stop with
+            // nothing inside it read, so it fails here until the walk reads inside frames.
+            expect(walk.frames, note).toEqual([]);
         }
     });
