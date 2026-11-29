@@ -323,9 +323,9 @@ minified, as a site's production build sends them. A test holds the theme script
 | `components.css`                                        | 38.25 KB |
 | The theme script, inline in the page's head             | 1 KB     |
 | Every function of the controls, as a bundler sends them | 18.25 KB |
-| The controls' entry imported with no names              | 2 KB     |
-| `attachTable` alone                                     | 3 KB     |
-| `attachForm` alone                                      | 8.5 KB   |
+| The controls' entry imported with no names              | 1.25 KB  |
+| `attachTable` alone                                     | 2.25 KB  |
+| `attachForm` alone                                      | 8 KB     |
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
 sends a page only what it imports. The package npm publishes holds the sheets and modules a page

@@ -7,6 +7,106 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.6
+
+A choice whose words wrap keeps its box beside their first line, a line written just before a field,
+such as one linking the terms a consent box agrees to, takes a field's steps, and a toast keeps a
+control inside a frame scaled by zoom clear of it in Safari. The controls hear a frame of the page's
+own origin only while a piece is attached in it, read no further into a frame of another origin than
+the page can, and read a frame's element or a window's document only where the window is of the
+page's origin, with no page error in Firefox or WebKit. Upgrading names what a page and its tests
+change. No public token is added or renamed and the theme script is unchanged, so `themeScriptHash`
+is the same. size-limit now holds every budget but the theme script's, on the built package, the
+controls minified as a site's production build sends them and every part gzipped, and a limit rises
+only in a pull request that fails it, as record 13 gives. Every function of the controls is within
+18.25 KB, at 17,422 bytes, the module imported bare within 1.25 KB, at 1,077, `attachTable` alone
+within 2.25 KB, at 2,090, and `attachForm` alone within 8 KB, at 7,312. Each sheet is held as the
+package ships it, comments included, where the three were held together without their comments:
+`tokens.css` within 7 KB, at 7,069 bytes, `base.css` within 3.25 KB, at 3,143, and `components.css`
+within 38.25 KB, at 38,901. The theme script stays within 1 KB of its own, at 757.
+
+- **Upgrading.** A choice a page writes by hand holds its words in `span.dk-choice-words` to have
+  its box set beside their first line, as the kit's components now do. A page sets no `display` of
+  its own on a choice that marks its words and no content in its `::before`, which the kit draws its
+  strut in, and the words of such a choice keep the label's font size. A press inside a frame of the
+  page's origin that holds no piece, such as a click in an iframe editor's content, no longer counts
+  as a press for a view on the page, so the view it brings leaves focus where the visitor is. Attach
+  a piece in the frame, or draw a `useArrivalFocus` heading there, for its presses to count. Focus
+  inside a frame of the page's origin held by a frame of another origin now reads as that outer
+  frame, as the page reads it, so a toast or a dialog hands focus back to the outer frame rather
+  than to the control inside, and a press made there no longer counts.
+- **Sheets.** A choice that holds its words in `.dk-choice-words` sets its box beside their first
+  line. Its words and anything a page adds after them stand on the first line's baseline beside a
+  strut, a space of no width the label's `::before` draws in the box's cell, and the box sits at the
+  end of that first row with a margin making it a line tall, so its middle is the middle of the
+  words' first line in any family and at any line height, while the words keep the label's font
+  size. Words of one line still sit in the middle of the field's height, and of a thumb's on a
+  phone, a mark taller than a line keeps the words and the box on its line, and a choice a field
+  stretches keeps its parts a gap apart at its start. The control takes the label's type, so this
+  holds on a page without the base sheet too. A choice that does not mark its words, and every
+  choice in Firefox 120, which lacks `:has()`, draws as before, with the box in the middle of
+  everything it holds. The strut's empty alternative keeps it out of the choice's name, though
+  Firefox before 128 starts the name with it. `dk-field-intro` on a line written just before a field
+  takes a plain form's step above it as a field does, or the flow's step in a page, a band, a stack,
+  a panel, an app's body or a dialog, and stands its field the short step below it. The line holds
+  to the field's measure.
+- **Controls.** A toast reads what a frame of the page's own origin shows from the frame's visual
+  viewport, since WebKit gives the document of a frame scaled by zoom a client size scaled by the
+  zoom, which cut a control the toast covered to above the toast and left it covered. Every read of
+  the frame that shows a document, and of the document a window shows, goes through one guarded read
+  that gives null for a window of another origin. In Firefox, a document whose frame went on to a
+  page of another origin still gives that frame's window, and a request to move focus asked inside
+  such a frame no longer throws as it lands. In WebKit, which reports a page error on reading the
+  frame of a window whose parent is of another origin, a frame is read only once its parent's
+  document can be. A frame's document, and each around it out to the page, is heard while a piece is
+  attached in it, as React Aria hears a window only once a component asks from it, and let go with
+  the last piece's takedown. Focus entering a frame that holds no piece, a frame of another origin
+  among them, clears a standing press, and so does focus going on from a frame holding a piece into
+  a frame of another origin or one holding none, heard on that frame's document, or that frame going
+  on to another page. A frame of the page's origin inside a frame of another origin is not heard,
+  even with a piece attached in it. A piece's element moved into another document after its attach
+  is taken down and attached again. A press made in a frame, or standing while focus is there, is
+  cleared once the frame's last piece is taken down, a press in a frame it takes from the page still
+  counts, and a frame newly held has the open shadow roots around its focus heard. The walk of every
+  frame of the page's origin from the page's load, at each frame's load and after each frame's next
+  page begins, and the walk through frames of another origin, are gone, which takes the controls'
+  budgets lower.
+- **React.** `CheckboxField` and the choices of `ChoiceField` hold their words in
+  `span.dk-choice-words`, so their boxes sit beside the first line of words that wrap.
+  `useArrivalFocus` holds the frame its heading sits in while the heading is drawn, as an attached
+  piece does, so a press there counts.
+- **Docs.** The reference says how a choice marks its words and where its parts then sit, its HTML
+  examples mark their words, and the known limitations name the strut in a marked choice's name
+  before Firefox 128. The reference's consent box follows a line linking the terms, and the
+  reference says why the link sits in neither the box's label nor its hint. The examples' refused
+  consent box follows a line linking the kit's license, the terms the kit is offered under, and each
+  box's error says where the terms are, since a refused submit moves focus to the box past them. The
+  reference's "Where focus can be" and records 13, 19, 23 and 29 give the rule for the frames the
+  controls hear, and record 19 the design it replaces. Record 13 gives the budgets' new rule,
+  measured by size-limit with a fixed margin, and keeps the tables of the median rule it retires as
+  a ledger. The root README gives the new limits, and no longer states the packed size, and the
+  package record no longer tables what each piece and each function costs. No workflow writes the
+  benchmark records any more, so the release no longer records the package or opens a pull request
+  with the record, the release steps no longer review one, and `npm run bench:package` and
+  `npm run bench:pages` write them when run by hand. The accessibility statement points at the
+  Playwright config for the specs each engine runs. The package README's links, and the reference's
+  link to the accessibility statement, point at the `design-kit-v0.9.6` tag.
+- **Tests.** Browser tests wait on what each one asserts rather than on a fixed delay, so a focus
+  grid square polls for a move and reads its answer again later, and the toast's two layouts of a
+  frame scaled by zoom are tests of their own. Browser tests in every engine find a marked choice's
+  box beside the first line of words that wrap and a choice that does not mark its words drawn as
+  before, the consent box's link outside its label and reached by the keyboard just before it, and
+  the frames the controls hear and let go as a piece is attached and taken down. Firefox runs the
+  tests of a coarse pointer it skipped. The site's keyboard test, in a file of its own, walks each
+  page by Tab in both themes with the browser's own focus order. The site's tests run on every pull
+  request, no longer pin its wording, and its panels on the tests link the spec files. In the
+  repository's tooling, zizmor audits the workflows in place of the workflow test, size-limit holds
+  the budgets in place of the budget tests, each engine's Playwright project lists the specs it runs
+  and leaves out tests tagged `@no-webkit` or `@no-firefox`, lychee checks the Markdown's links and
+  anchors, `tar` and `diff` check the packed kit, ESLint rules hold which modules read focus, the CI
+  jobs share one setup action, Playwright's `github` reporter marks a failed browser test, and the
+  jobs that release, pack the package or build the site to deploy set up Node without npm's cache.
+
 ## 0.9.5
 
 Pieces inside shadow roots and frames hand focus back where a visitor expects it. A piece drawn
