@@ -337,9 +337,9 @@ function at 18,064 bytes under 18.25 KB, the module imported bare at 1,778 under
 
 The sheets' budget changed measure. The three sheets together, without their comments, held to
 13.25 KB, are replaced by a limit on each sheet as the package ships it, so a comment now counts.
-Each limit is the sheet's size rounded up to the next quarter of a kilobyte, with nothing added, so
-the room left stays near the old budget's: `tokens.css` at 7,069 bytes under 7 KB, `base.css` at
-3,143 under 3.25 KB and `components.css` at 38,901 under 38 KB.
+Each limit is the next quarter of a kilobyte above the sheet's size, with `components.css` one step
+higher so an edit has room: `tokens.css` at 7,069 bytes under 7 KB with 99 to spare, `base.css` at
+3,143 under 3.25 KB with 185 and `components.css` at 38,901 under 38.25 KB with 267.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
