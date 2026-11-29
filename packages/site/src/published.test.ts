@@ -32,18 +32,17 @@ const sources = [
  * examples that import nothing of the kit's: the states and the pieces, which take the components
  * they draw, the palette, which takes the tokens sheet it measures, the formatter, which lays out
  * the markup the site's components draw, the reader of the React each state shows, which builds it
- * with the components it is given, the list of the tests that hold each group, and the recorders
- * the browser tests share to hear a status line and to walk a page by Tab, which read the page
- * alone.
+ * with the components it is given, the list of the tests that hold each group, and the recorder
+ * the browser tests share to hear a status line, which reads the page alone.
  */
 const OTHER_WAY =
-    /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/(examples\/(states|pieces|palette|format|elements|held)|e2e\/(hear|tabs))\.js')(?=['"/])|design-kit\/(src|dist)\//;
+    /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/(examples\/(states|pieces|palette|format|elements|held)|e2e\/hear)\.js')(?=['"/])|design-kit\/(src|dist)\//;
 
 /** The kit's modules the site may reach, as paths in its workspace without their extensions. */
 const EXAMPLES = ['states', 'pieces', 'palette', 'format', 'elements', 'held'].map(
     (name) => `examples/${name}`
 );
-const HELPERS = ['e2e/hear', 'e2e/tabs'];
+const HELPERS = ['e2e/hear'];
 
 /** The kit's workspace. */
 const KIT = new URL('packages/design-kit/', ROOT);

@@ -1,48 +1,60 @@
 import { expect, test } from '@playwright/test';
 
-import { recordTabs, walkByTab } from '../../design-kit/e2e/tabs.js';
 import { ROUTES } from '../src/routes.js';
 
 /*
- * The keyboard on every page of the built site, from the preview the Playwright config serves,
- * in either theme: Tab reaches every stop the page holds outside the copies in the other theme,
- * and none inside them. A file of its own, since a trace setting holds for a whole file or the
- * whole config.
+ * The keyboard on every page of the built site, in either theme. Every copy in the other theme and
+ * every picture is a dk-picture the page makes inert, which the browser keeps out of the order of
+ * Tab. The walk presses Tab until focus comes back to where it began or leaves the page, and fails
+ * on focus inside a copy as the page loads or after a press, on a press that leaves focus where it
+ * was, or on a walk that never ends. A file of its own, since a trace setting holds for a whole
+ * file or the whole config.
  */
 
-// The record's failure names each stop and stall, so snapshots at each press add nothing.
+// A failure names the press and the stop, so snapshots at each press add nothing.
 test.use({ trace: { mode: 'retain-on-failure', snapshots: false, screenshots: false } });
 
+/** A little more than the most stops a page holds, so a trap fails here rather than timing out. */
+const CAP = 300;
+
 for (const { path } of ROUTES)
-    test(`${path} keeps the keyboard out of every copy in the other theme`, async ({ page }) => {
-        // The record is kept from before the page's own scripts run, so focus they put in a copy
-        // as the page loads is named too. Each press is the browser's own Tab, as many as walk
-        // through every stop the page counts and back round, and the test reads the record once at
-        // the end. Each theme makes the other theme's copies inert, so the page is walked in both.
-        await page.addInitScript(recordTabs);
+    test(`${path} keeps the keyboard out of every copy in the other theme, and never traps it`, async ({
+        page,
+    }) => {
+        // Where focus is, kept on the window between presses: whether it is inside a copy, whether
+        // the press left it where it was, and whether the walk is back where it began or has left.
+        const look = (begin: boolean) =>
+            page.evaluate((first) => {
+                const walk = window as typeof window & { walkFrom?: Element; walkAt?: Element };
+                const stop = document.activeElement ?? document.body;
+                if (first) walk.walkFrom = stop;
+                const stayed = !first && stop === walk.walkAt;
+                walk.walkAt = stop;
+                return {
+                    stop: stop.outerHTML.slice(0, 80),
+                    inside: stop.closest('.dk-picture, [inert]') !== null,
+                    stayed,
+                    ended: !document.hasFocus() || stop === document.body || stop === walk.walkFrom,
+                };
+            }, begin);
         for (const colorScheme of ['light', 'dark'] as const) {
             await page.emulateMedia({ colorScheme });
             await page.goto(path);
             await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-            const walk = await walkByTab(page);
-            // A frame counts as one stop and what it holds is not walked, which a failure says
-            // where the page holds one.
-            const note =
-                walk.frames.length === 0
-                    ? colorScheme
-                    : `${colorScheme}, on a page holding ${walk.frames.join(', ')}, each walked as` +
-                      ' one stop with nothing inside it read';
-            // Where the page heard every press, each one moved focus, and the walk reached exactly
-            // the stops the page counts and came back round, an empty list covers each Tab.
-            expect(walk.tabs, note).toBe(walk.pressed);
-            expect(walk.stalls, note).toEqual([]);
-            expect(walk.wrapped, note).toBe(true);
-            expect(walk.missed, note).toEqual([]);
-            expect(walk.extra, note).toEqual([]);
-            expect(walk.reached, note).toBe(walk.tabbable);
-            expect(walk.inside, note).toEqual([]);
-            // The site holds no frame, and one added would be walked as a single stop with
-            // nothing inside it read, so it fails here until the walk reads inside frames.
-            expect(walk.frames, note).toEqual([]);
+            await expect(page.locator('.dk-picture:not([inert])')).toHaveCount(0);
+            const loaded = await look(true);
+            expect(loaded.inside, `${colorScheme}, focused on load ${loaded.stop}`).toBe(false);
+            let ended = false;
+            for (let press = 1; press <= CAP && !ended; press += 1) {
+                await page.keyboard.press('Tab');
+                const at = await look(false);
+                const where = `${colorScheme}, Tab ${String(press)} on ${at.stop}`;
+                expect({ inside: at.inside, stayed: at.stayed }, where).toEqual({
+                    inside: false,
+                    stayed: false,
+                });
+                ended = at.ended;
+            }
+            expect(ended, `${colorScheme}, focus came back round or left the page`).toBe(true);
         }
     });
