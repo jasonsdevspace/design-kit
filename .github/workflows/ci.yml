@@ -97,9 +97,6 @@ jobs:
                       .
                   output: ${{ runner.temp }}/lychee/out.md
 
-            - name: Link check
-              run: npm run links
-
             - name: Node version check
               run: npm run node-check
 
