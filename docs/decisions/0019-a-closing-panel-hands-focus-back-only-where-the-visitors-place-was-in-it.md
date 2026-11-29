@@ -340,16 +340,18 @@ find a frame inside an open shadow root, a click in it may have come first unhea
 cleared as that frame is heard, but only where no input has been heard since the blur, so a press in
 a frame heard before, made with no pause between down and up as a tap in Firefox on Android or a
 screen reader's default action makes it, stands. A heard frame whose next page is of another origin
-clears it too where focus reads as that frame, as a card form sent to a bank's check does, or, for a
-frame an embed listed, where focus reads as the embed's frame, since with no listed document holding
-focus a read goes no deeper than that frame. Clearing
-on every entry into a frame was turned down, since a page script focusing a frame of the page's own
-origin would clear it too. A mousedown on the scrollbar of a frame of another origin leaves focus on
-the page in Chromium and WebKit, measured with a scrollbar drawn beside the content and held by a
-test, so a press stands through a scroll there as through a scroll on the page. Firefox draws its
-scrollbars over the content in a run with no screen, where a press at a frame's edge lands in the
-frame, focuses it and clears the press, so whether a scrollbar Firefox draws beside the content
-takes focus was not probed, and no test holds it.
+clears it too, as a card form sent to a bank's check does, where the page that went held focus as it
+went, read as its `pagehide` is heard, and focus, with the page's, still reads as that frame or a
+frame around it a task later, since inside an embed a read stops at the deepest frame it can still
+enter, the embed's own or one of another origin between listed frames. A frame without focus moving
+on clears nothing, wherever focus reads. Clearing on every entry into a frame was turned down, since
+a page script focusing a frame of the page's own origin would clear it too. A mousedown on the
+scrollbar of a frame of another origin leaves focus on the page in Chromium and WebKit, measured
+with a scrollbar drawn beside the content and held by a test, so a press stands through a scroll
+there as through a scroll on the page. Firefox draws its scrollbars over the content in a run with
+no screen, where a press at a frame's edge lands in the frame, focuses it and clears the press, so
+whether a scrollbar Firefox draws beside the content takes focus was not probed, and no test holds
+it.
 
 ## Consequences
 

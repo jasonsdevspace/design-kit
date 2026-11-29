@@ -498,25 +498,29 @@ const entered = (event: Event) => {
  * the page the next document before its load, and the frame's window shows it a task later in every
  * engine measured, so it is read then and heard at once. A frame taken from the page is passed
  * over, a page brought back from the back and forward cache shows the same document and is heard
- * already, and a next page of another origin, which shows no document, clears the press where focus
- * reads as that frame. For a frame an embed listed, focus reads no deeper than the embed's frame
- * once no listed document has it, so focus reading as that frame clears the press too. A read that
- * finds the old document still there leaves the next page to its load.
+ * already, and a next page of another origin, which shows no document, clears the press where the
+ * page it replaced held focus as it went and focus, with the page's, still reads as that frame or a
+ * frame around it, since a read inside an embed stops at the deepest frame it can still enter. A
+ * read that finds the old document still there leaves the next page to its load.
  */
 const next = (event: Event) => {
     const win = event.currentTarget as Window;
     const old = docIn(win);
+    const held = old?.hasFocus();
     setTimeout(() => {
         const doc = docIn(win);
         if (win.closed || doc === old) return;
         if (doc) sweep(win, old);
-        else if (
-            [win, listed.get(old as Document) ?? win].includes(
-                (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow as Window
-            ) &&
-            document.hasFocus()
-        )
-            clear();
+        else if (held && document.hasFocus()) {
+            const at = (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow;
+            // A frame taken from the page mid-event has no parent.
+            for (
+                let up: Window | null = win;
+                up && up !== window && up.parent !== up;
+                up = (up as { parent: Window | null }).parent
+            )
+                if (up === at) clear();
+        }
     });
 };
 
