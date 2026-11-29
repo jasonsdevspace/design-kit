@@ -136,9 +136,10 @@ describe('the controls', () => {
         }
     }, 60_000);
 
-    // A minifier writes strings between backticks, so the script is looked for by its own lines,
-    // those with no quote, backslash or value put in, which a bundle that keeps the script holds as
-    // written, and which are found in a bundle that names it.
+    // A minifier writes the theme script, which runs over many lines, between backticks, so a
+    // backtick no longer marks the script. It is looked for by its own lines, those with no quote,
+    // backslash or value put in, which a bundle that keeps the script holds as written, and which
+    // are found in a bundle that names it.
     it('bundle the theme names the controls import with nothing of the theme script', async () => {
         const lines = theme.themeScript
             .split('\n')
