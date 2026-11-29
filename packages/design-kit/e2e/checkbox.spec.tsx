@@ -434,7 +434,9 @@ test("keeps a one-line choice's box in the middle of the field's height on a wid
             const at = `${id}, ${String(width)} wide`;
             expect(choice.lines, at).toBe(1);
             expect(Math.abs(choice.height - tall), at).toBeLessThanOrEqual(0.5);
-            expect(Math.abs(choice.box - choice.label), at).toBeLessThanOrEqual(0.5);
+            // Within a pixel, as beside words that wrap, since the box is set from the type's
+            // capital and Chromium rounds the line's ascent and descent to whole pixels.
+            expect(Math.abs(choice.box - choice.label), at).toBeLessThanOrEqual(1);
             expect(Math.abs(choice.firstLine - choice.label), at).toBeLessThanOrEqual(1);
         }
     }
