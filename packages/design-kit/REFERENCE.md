@@ -1296,12 +1296,13 @@ one, which would name the setting twice, once in its legend and once on its box.
             required=""
             type="checkbox"
             id="terms"
-            aria-describedby="terms-error"
+            aria-describedby="terms-hint terms-error"
             aria-invalid="true"
             name="terms"
         />
         <span>I agree to the terms</span>
     </label>
+    <p class="dk-field-hint" id="terms-hint"><a href="/terms">Read the terms</a></p>
 </div>
 ```
 
@@ -1316,12 +1317,15 @@ stands, so a page's own section of settings in a `fieldset` never takes its boxe
 each box's error goes above that box alone.
 
 A required box is for a visitor's consent, such as agreeing to terms, since a setting has a default
-rather than a choice the visitor must make. A box a visitor cannot change uses `disabled` on its
-control, never `aria-disabled`, which would leave it toggling. A checkbox has no read-only state, so
-`CheckboxField` with `readOnly` draws its state in words, "On" or "Off" unless given others, as a
-value a visitor reads, as a read-only select does, with a hidden field carrying the box's value
-while it is checked, so the form sends what the box would. A read-only box is never refused, since
-no one could change it, so it takes no `required` and says nothing of being required.
+rather than a choice the visitor must make. A consent box links what the visitor agrees to from its
+hint, outside the label, since a link inside the label would take the tap meant for the box, and the
+hint describes the box, so a screen reader reads the link's words on it. A box a visitor cannot
+change uses `disabled` on its control, never `aria-disabled`, which would leave it toggling. A
+checkbox has no read-only state, so `CheckboxField` with `readOnly` draws its state in words, "On"
+or "Off" unless given others, as a value a visitor reads, as a read-only select does, with a hidden
+field carrying the box's value while it is checked, so the form sends what the box would. A
+read-only box is never refused, since no one could change it, so it takes no `required` and says
+nothing of being required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>

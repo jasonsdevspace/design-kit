@@ -95,6 +95,12 @@ export interface Control {
     readonly laidOut?: true;
 }
 
+/**
+ * The terms the consent box links from its hint. A page links its own, as the reference does, and
+ * the site has none, so its box links the kit's license, the terms the kit is offered under.
+ */
+const TERMS = 'https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE';
+
 export const CONTROLS: readonly Control[] = [
     {
         name: 'Buttons',
@@ -529,6 +535,9 @@ export const CONTROLS: readonly Control[] = [
     id="terms"
     name="terms"
     label="I agree to the terms"
+    hint={
+        <a href="${TERMS}">Read the terms</a>
+    }
     mark="required"
     error="Check the box to go on."
     required
@@ -538,6 +547,7 @@ export const CONTROLS: readonly Control[] = [
                         id={id('terms')}
                         name={id('terms')}
                         label="I agree to the terms"
+                        hint={<a href={TERMS}>Read the terms</a>}
                         mark="required"
                         error="Check the box to go on."
                         required

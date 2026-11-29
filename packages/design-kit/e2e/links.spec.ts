@@ -25,6 +25,7 @@ const PLACES =
     `<section class="dk-panel" aria-label="Panel" data-in="a panel">${RUNNING}</section>` +
     `<div class="dk-explainer" data-in="an explainer">${RUNNING}</div>` +
     `<div class="dk-page" data-in="a content page"><section>${RUNNING}</section></div>` +
+    `<div class="dk-field" data-in="a field's hint"><label class="dk-choice" for="agree"><input type="checkbox" id="agree" aria-describedby="agree-hint" /><span>I agree to the terms</span></label><p class="dk-field-hint" id="agree-hint"><a href="#terms">Read the terms</a></p></div>` +
     `<p class="dk-lead" data-in="a lead">Keep score with <a href="#how">no sign-up</a>.</p>` +
     `<div class="dk-table-scroll" role="region" aria-label="Games" tabindex="0" data-in="a table cell"><table class="dk-table"><thead><tr><th scope="col">Game</th></tr></thead><tbody><tr><td><a href="#flip">Flip 7</a></td></tr></tbody></table></div>` +
     `<div class="dk-toast" data-shown data-in="a toast's message"><p class="dk-toast-message">Round saved. <a href="#round">See it</a>.</p></div>` +
@@ -45,7 +46,7 @@ const BODY =
     `<dialog class="dk-dialog" aria-labelledby="options-title" data-in="a dialog's body"><h2 class="dk-dialog-title" id="options-title">Options</h2>${RUNNING}</dialog>`;
 
 /** How many links each kind of holder above holds, so a test that finds none fails. */
-const COUNT = { in: 16, piece: 9 } as const;
+const COUNT = { in: 17, piece: 9 } as const;
 
 /** Draws the page in a theme with the dialog open and nothing under the pointer. */
 const open = async (page: Page, theme: 'light' | 'dark') => {

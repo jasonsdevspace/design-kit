@@ -1382,7 +1382,7 @@ test.describe('the controls page, with its checkbox fields', () => {
             .filter({ has: page.getByRole('heading', { name, exact: true }) })
             .locator('.site-copy:not([inert])');
 
-    test('draws a plain box, one with a hint, a refused one and a read-only one, each named by its words', async ({
+    test('draws a plain box, one with a hint, a refused one linking its terms and a read-only one, each named by its words', async ({
         page,
     }) => {
         await page.goto('/design-kit/controls/');
@@ -1408,7 +1408,16 @@ test.describe('the controls page, with its checkbox fields', () => {
         await expect(terms).toHaveAttribute('aria-invalid', 'true');
         await expect(terms).toHaveAttribute('required', '');
         await expect(terms).toHaveAttribute('aria-required', 'true');
-        await expect(terms).toHaveAccessibleDescription('Error: Check the box to go on.');
+        await expect(terms).toHaveAccessibleDescription(
+            'Read the terms Error: Check the box to go on.'
+        );
+        // The terms are linked from the hint, outside the label, so a tap on the words toggles the
+        // box and a tap on the link does not.
+        const link = refused
+            .locator('.dk-field-hint')
+            .getByRole('link', { name: 'Read the terms' });
+        await expect(link).toHaveAttribute('href', /^https:\/\//);
+        await expect(refused.locator('label').getByRole('link')).toHaveCount(0);
         const read = live(page, 'A setting to read but not change');
         await expect(read.getByRole('checkbox')).toHaveCount(0);
         const sounds = read.getByRole('textbox', { name: 'Sounds', exact: true });
