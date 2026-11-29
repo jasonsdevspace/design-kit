@@ -280,12 +280,35 @@ describe('the frames heard through a frame of another origin', () => {
     });
 
     it('visits no more than the limit of windows as a frame loads deep inside it', async () => {
-        const deep = own([foreign([])]);
+        const loaded = own();
+        const deep = own([foreign([loaded])]);
         await load([foreign([deep, ...nested(3, 6)])]);
+        // The frame's next page, whose listeners are not yet added.
+        heardDocs.delete(loaded.document);
         visits = 0;
-        docOf(deep).listeners.get('load')?.({ type: 'load', target: { contentWindow: deep[0] } });
-        // The loading frame's own window, then the embed walked again up to the limit.
-        expect(visits).toBeLessThanOrEqual(1 + 64);
+        docOf(deep).listeners.get('load')?.({
+            type: 'load',
+            currentTarget: deep.document,
+            target: { contentWindow: deep[0] },
+        });
+        // The loading frame's own window, then the embed walked again up to the limit, of whose 64
+        // windows two are of the page's origin and cost no error.
+        expect(visits).toBe(1 + 62);
+        expect(heardDocs.has(loaded.document)).toBe(true);
+    });
+
+    it('hears a frame loading whose window has left the window tree', async () => {
+        const holder = own();
+        await load([foreign([holder])]);
+        const gone = foreign([]);
+        Object.assign(gone, { parent: null });
+        expect(() =>
+            docOf(holder).listeners.get('load')?.({
+                type: 'load',
+                currentTarget: holder.document,
+                target: { contentWindow: gone },
+            })
+        ).not.toThrow();
     });
 
     it('hears the next page of a frame inside it', async () => {
@@ -308,7 +331,11 @@ describe('the frames heard through a frame of another origin', () => {
         // Writing a document anew takes its listeners away, and its frame's load follows.
         heardDocs.delete(written.document);
         docOf(written).listeners.clear();
-        docOf(holder).listeners.get('load')?.({ type: 'load', target: { contentWindow: written } });
+        docOf(holder).listeners.get('load')?.({
+            type: 'load',
+            currentTarget: holder.document,
+            target: { contentWindow: written },
+        });
         expect(heardDocs.has(written.document)).toBe(true);
     });
 
@@ -373,13 +400,37 @@ describe('the frames heard through a frame of another origin', () => {
         expect(state.deepActive()).toBe(docOf(holder).activeElement);
         expect(state.press.at).toBeNull();
         // A press inside the frame past the limit is not heard.
-        const control = { nodeType: 1, closest: () => control, getAttribute: () => null };
+        const control = {
+            nodeType: 1,
+            closest: (selector: string) => (selector.includes('tablist') ? null : control),
+            getAttribute: () => null,
+        };
         docOf(later).listeners.get('click')?.({
             type: 'click',
             currentTarget: later.document,
             composedPath: () => [control],
         });
         expect(state.press.at).toBeNull();
+        // Nor is one inside a shadow root there, or focus entering an open root there.
+        const root = {
+            nodeType: 11,
+            mode: 'open',
+            host: { ownerDocument: later.document },
+            ownerDocument: later.document,
+            addEventListener: vi.fn(),
+        };
+        state.heardInRoot({
+            type: 'click',
+            currentTarget: root,
+            composedPath: () => [control, root],
+        } as unknown as Event);
+        expect(state.press.at).toBeNull();
+        docOf(later).listeners.get('focusin')?.({
+            type: 'focusin',
+            currentTarget: later.document,
+            composedPath: () => [control, root],
+        });
+        expect(root.addEventListener).not.toHaveBeenCalled();
     });
 
     it('still hears a frame of the page origin inside it', async () => {
@@ -414,6 +465,7 @@ describe('the frames heard through a frame of another origin', () => {
                 if (heardDocs.has(inner.document))
                     docOf(inner).listeners.get('load')?.({
                         type: 'load',
+                        currentTarget: inner.document,
                         target: { contentWindow: inner[0] },
                     });
             listeners.get('blur')?.({ currentTarget: win });
@@ -458,6 +510,18 @@ describe('a press as focus enters a frame of another origin', () => {
 
     it('is cleared where the frame holds nothing the page can hear', async () => {
         expect(await enter(foreign([foreign([])]))).toBeNull();
+    });
+
+    it('is cleared once as focus enters an embed with nothing listed', async () => {
+        const embed = foreign([foreign([])]);
+        const { state, win, doc, listeners } = await load([embed]);
+        state.press.at = 1;
+        doc.activeElement = { contentWindow: embed, ownerDocument: doc };
+        const before = state.inputs;
+        listeners.get('blur')?.({ currentTarget: win });
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(state.press.at).toBeNull();
+        expect(state.inputs).toBe(before + 1);
     });
 
     it('is cleared where focus enters a frame unheard, though following it hears it', async () => {
