@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 
 import { repositoryFiles } from './repository.mjs';
 
@@ -64,36 +65,40 @@ const jobsOf = (text: string) => {
 };
 
 /**
- * Whether lines of a workflow grant what a publish or a deploy needs, in every form GitHub takes: a
- * scope or its value in quotes, a map written on one line, and write-all.
+ * Whether permissions grant what a publish or a deploy needs: `write-all`, or a map giving
+ * `id-token` or `pages` write, as GitHub reads them once the workflow is parsed, so quotes, maps on
+ * one line, anchors and every other spelling YAML allows come to the same value.
  */
-const grantsDeploy = (part: string): boolean =>
-    /(?:^|[{,\s])['"]?(?:id-token|pages)['"]?\s*:\s*['"]?write['"]?(?=\s*(?:[,}]|$))/m.test(part) ||
-    /^\s*permissions:\s*['"]?write-all['"]?\s*$/m.test(part);
+const grantsDeploy = (permissions: unknown): boolean =>
+    permissions === 'write-all' ||
+    (typeof permissions === 'object' &&
+        permissions !== null &&
+        ['id-token', 'pages'].some(
+            (scope) => (permissions as Record<string, unknown>)[scope] === 'write'
+        ));
 
 /**
- * What holds what a publish or a deploy needs in a workflow: the workflow itself, by its own
- * permissions, and each job by its own or by the workflow's, which GitHub gives a job that sets none
- * of its own. A workflow whose jobs cannot be read throws, so a reading that finds nothing fails.
+ * What holds what a publish or a deploy needs in a workflow, read from the parsed workflow: the
+ * workflow itself, by its own permissions, and each job by its own or by the workflow's, which
+ * GitHub gives a job that sets none of its own. A workflow with no jobs, or a job that is not a map,
+ * throws, so a reading that finds nothing fails.
  */
 const holdingOf = (text: string): string[] => {
-    const plain = `${text}\n`
-        .replace(/\r\n/g, '\n')
-        .replace(/^[ \t]*#.*\n/gm, '')
-        .replace(/[ \t]+#.*$/gm, '');
-    const start = plain.search(/^jobs:/m);
-    const jobs = jobsOf(plain);
-    if (start < 0 || jobs.length === 0) throw new Error('no jobs read in the workflow');
-    const inherited = grantsDeploy(plain.slice(0, start));
-    const own = ({ body }: { body: string }) => {
-        const indent = /^( +)\S/m.exec(body)?.[1] ?? '';
-        return new RegExp(`^${indent}permissions:`, 'm').test(body);
-    };
+    const workflow: unknown = parse(text);
+    if (typeof workflow !== 'object' || workflow === null) throw new Error('no workflow read');
+    const { permissions, jobs } = workflow as { permissions?: unknown; jobs?: unknown };
+    if (typeof jobs !== 'object' || jobs === null || Object.keys(jobs).length === 0) {
+        throw new Error('no jobs read in the workflow');
+    }
+    const inherited = grantsDeploy(permissions);
     return [
         ...(inherited ? ['the workflow'] : []),
-        ...jobs
-            .filter((job) => grantsDeploy(job.body) || (inherited && !own(job)))
-            .map(({ id }) => id),
+        ...Object.entries(jobs).flatMap(([id, job]: [string, unknown]) => {
+            if (typeof job !== 'object' || job === null) throw new Error(`job ${id} is not a map`);
+            const own = 'permissions' in job;
+            const holds = own ? grantsDeploy(job.permissions) : inherited;
+            return holds ? [id] : [];
+        }),
     ];
 };
 
@@ -392,8 +397,35 @@ describe('the workflows', () => {
                 'on: push\njobs:\n    one:\n      permissions:\n        pages: write\n      runs-on: x\n'
             )
         ).toEqual(['one']);
-        expect(() => holdingOf('on: push\njobs:\n  one:\n    permissions: write-all\n')).toThrow();
+        expect(holdingOf(workflow('', '        "permissions": write-all\n'))).toEqual(['one']);
+        expect(holdingOf(workflow('', '        permissions : write-all\n'))).toEqual(['one']);
+        expect(holdingOf(workflow('', '        permissions: >-\n            write-all\n'))).toEqual(
+            ['one']
+        );
+        expect(
+            holdingOf(
+                'on: push\njobs:\n    one:\n        runs-on: x\n    two: { runs-on: x, permissions: write-all }\n'
+            )
+        ).toEqual(['two']);
+        expect(
+            holdingOf(
+                "on: push\njobs:\n    one:\n        runs-on: x\n    'two':\n        permissions:\n            pages: write\n"
+            )
+        ).toEqual(['two']);
+        expect(
+            holdingOf(
+                'on: push\njobs:\n    one:\n        permissions: &grant\n            pages: write\n    two:\n        permissions: *grant\n'
+            )
+        ).toEqual(['one', 'two']);
+        expect(
+            holdingOf(
+                'on: push\njobs:\n    one:\n        runs-on: x\npermissions:\n    id-token: write\n'
+            )
+        ).toEqual(['the workflow', 'one']);
+        expect(holdingOf('on: push\njobs:\n  one:\n    permissions: write-all\n')).toEqual(['one']);
+        expect(() => holdingOf('on: push\njobs: {}\n')).toThrow();
         expect(() => holdingOf('')).toThrow();
+        expect(() => holdingOf('on: push\njobs:\n    one: x\n')).toThrow();
     });
 
     it("run only git, gh and the shell's own words in a job that holds a token that can write", () => {
