@@ -651,3 +651,44 @@ describe('the frame found across a frame of another origin', () => {
         expect(searches.count).toBe(3);
     });
 });
+
+describe('a press as a frame of the page origin moves on to another origin', () => {
+    /**
+     * Makes a press with focus in the frame given, which the page holds through the window given,
+     * then moves the frame on to a page of another origin, and returns the press.
+     */
+    const moveOn = async (held: Window, frame: Window, focused = true) => {
+        const { state, doc } = await load([held]);
+        state.press.at = 1;
+        doc.activeElement = { contentWindow: held, ownerDocument: doc };
+        docOf(frame).focus = focused;
+        (frame as unknown as { listeners: Map<string, (event: object) => void> }).listeners.get(
+            'pagehide'
+        )?.({ currentTarget: frame });
+        // The page it goes from no longer has focus, and the next one shows the page nothing.
+        docOf(frame).focus = false;
+        Object.defineProperty(frame, 'document', {
+            get: () => {
+                throw new DOMException('Blocked a frame of another origin', 'SecurityError');
+            },
+        });
+        await new Promise((resolve) => setTimeout(resolve));
+        return state.press.at;
+    };
+
+    it('is cleared where the page holds the frame', async () => {
+        const frame = own();
+        expect(await moveOn(frame, frame)).toBeNull();
+    });
+
+    it('is cleared where the frame sits inside a frame of another origin', async () => {
+        const frame = own();
+        expect(await moveOn(foreign([frame]), frame)).toBeNull();
+    });
+
+    it('stands where focus is elsewhere in that frame of another origin', async () => {
+        const frame = own([], false);
+        const other = own();
+        expect(await moveOn(foreign([frame, other]), frame, false)).toBe(1);
+    });
+});

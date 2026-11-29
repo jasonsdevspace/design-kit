@@ -499,19 +499,21 @@ const entered = (event: Event) => {
  * engine measured, so it is read then and heard at once. A frame taken from the page is passed
  * over, a page brought back from the back and forward cache shows the same document and is heard
  * already, and a next page of another origin, which shows no document, clears the press where focus
- * reads as that frame. A read that finds the old document still there leaves the next page to its
- * load.
+ * reads as that frame. For a frame an embed listed, focus reads no deeper than the embed's frame
+ * once no listed document has it, so focus reading as that frame clears the press too. A read that
+ * finds the old document still there leaves the next page to its load.
  */
 const next = (event: Event) => {
     const win = event.currentTarget as Window;
     const old = docIn(win);
     setTimeout(() => {
-        if (win.closed) return;
         const doc = docIn(win);
-        if (doc) {
-            if (doc !== old) sweep(win, old);
-        } else if (
-            (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow === win &&
+        if (win.closed || doc === old) return;
+        if (doc) sweep(win, old);
+        else if (
+            [win, listed.get(old as Document) ?? win].includes(
+                (deepActive() as Partial<HTMLIFrameElement> | null)?.contentWindow as Window
+            ) &&
             document.hasFocus()
         )
             clear();
