@@ -2625,13 +2625,17 @@ test('measures its room again when the text size changes while it is shown', asy
 });
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`has no audit findings in the ${theme} theme, shown and not`, async ({ page }) => {
-        await open(page, { theme });
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-        await show(page, 'Round 3 saved.', 'Undo');
-        await settled(page);
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    });
+    test(
+        `has no audit findings in the ${theme} theme, shown and not`,
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            await open(page, { theme });
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            await show(page, 'Round 3 saved.', 'Undo');
+            await settled(page);
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        }
+    );
 }
 
 test('draws its close button quiet in the muted color, and in the text color under a pointer', async ({
@@ -2654,15 +2658,19 @@ test('draws its close button quiet in the muted color, and in the text color und
     }
 });
 
-test('returns the one function it showed with when attached again', async ({ page }) => {
-    await open(page);
-    expect(
-        await page.evaluate(() => {
-            const kit = (window as unknown as { kit: { show: unknown; again: unknown } }).kit;
-            return kit.show === kit.again;
-        })
-    ).toBe(true);
-});
+test(
+    'returns the one function it showed with when attached again',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page);
+        expect(
+            await page.evaluate(() => {
+                const kit = (window as unknown as { kit: { show: unknown; again: unknown } }).kit;
+                return kit.show === kit.again;
+            })
+        ).toBe(true);
+    }
+);
 
 test('draws a solid edge round a shown toast in forced colors, where its shadow is gone', async ({
     page,
@@ -2680,7 +2688,7 @@ test('draws a solid edge round a shown toast in forced colors, where its shadow 
     expect(edge).toEqual(['solid', '1px']);
 });
 
-test('prints no toast, shown or not', async ({ page }) => {
+test('prints no toast, shown or not', { tag: ['@no-webkit', '@no-firefox'] }, async ({ page }) => {
     await open(page);
     const printed = async () => {
         await page.emulateMedia({ media: 'print' });

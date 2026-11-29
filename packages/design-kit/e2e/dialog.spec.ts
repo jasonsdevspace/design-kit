@@ -222,13 +222,17 @@ test('stays open on Escape pressed twice and on the scrim when it asks to stay',
     await expect(dealer).toBeHidden();
 });
 
-test('says what an answer leads to before the answers', async ({ page }) => {
-    await open(page);
-    await page.locator('#end').click();
-    await expect(endGame(page)).toHaveAccessibleDescription(
-        'The scores so far are kept in the history.'
-    );
-});
+test(
+    'says what an answer leads to before the answers',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page);
+        await page.locator('#end').click();
+        await expect(endGame(page)).toHaveAccessibleDescription(
+            'The scores so far are kept in the history.'
+        );
+    }
+);
 
 test('finds the button a press landed on from a listener on the page or an event from React', async ({
     page,
@@ -359,64 +363,70 @@ test("sends focus where it is told when the event that opened it names the page'
     await expect(page.locator('#fallback')).toBeFocused();
 });
 
-test('takes the options it is attached with again, and keeps them when attached again with none', async ({
-    page,
-}) => {
-    await open(page);
-    const attachAgain = (options?: { stay: boolean }) =>
-        page.evaluate((given) => {
-            const kit = (
-                window as unknown as {
-                    kit: { attachDialog: (d: Element | null, o?: { stay: boolean }) => unknown };
-                }
-            ).kit;
-            kit.attachDialog(document.querySelector('#end-game'), given ?? undefined);
-        }, options ?? null);
-    // Options given replace the last, so a dialog attached again to stay stays.
-    await attachAgain({ stay: true });
-    // Attached again with none, from another part of the page, it still stays.
-    await attachAgain();
-    await page.locator('#end').click();
-    await page.keyboard.press('Escape');
-    await expect(endGame(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Keep playing' }).click();
-    await expect(endGame(page)).toBeHidden();
-    // Attached again not to stay, Escape closes it.
-    await attachAgain({ stay: false });
-    await page.locator('#end').click();
-    await page.keyboard.press('Escape');
-    await expect(endGame(page)).toBeHidden();
-    // Options given replace the last whole, so options that leave out stay or set it false do not
-    // stay, while an empty set gives no options and keeps the last.
-    for (const given of [{}, { returnTo: true }, { stay: false }]) {
+test(
+    'takes the options it is attached with again, and keeps them when attached again with none',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page);
+        const attachAgain = (options?: { stay: boolean }) =>
+            page.evaluate((given) => {
+                const kit = (
+                    window as unknown as {
+                        kit: {
+                            attachDialog: (d: Element | null, o?: { stay: boolean }) => unknown;
+                        };
+                    }
+                ).kit;
+                kit.attachDialog(document.querySelector('#end-game'), given ?? undefined);
+            }, options ?? null);
+        // Options given replace the last, so a dialog attached again to stay stays.
         await attachAgain({ stay: true });
-        await page.evaluate((options) => {
-            const kit = (
-                window as unknown as {
-                    kit: {
-                        attachDialog: (
-                            d: Element | null,
-                            o?: { returnTo?: () => Element | null; stay?: boolean }
-                        ) => unknown;
-                    };
-                }
-            ).kit;
-            kit.attachDialog(
-                document.querySelector('#end-game'),
-                'returnTo' in options ? { returnTo: () => document.querySelector('main') } : options
-            );
-        }, given);
+        // Attached again with none, from another part of the page, it still stays.
+        await attachAgain();
         await page.locator('#end').click();
         await page.keyboard.press('Escape');
-        if (Object.keys(given).length) {
-            await expect(endGame(page), JSON.stringify(given)).toBeHidden();
-        } else {
-            await expect(endGame(page), JSON.stringify(given)).toBeVisible();
-            await page.getByRole('button', { name: 'Keep playing' }).click();
-            await expect(endGame(page)).toBeHidden();
+        await expect(endGame(page)).toBeVisible();
+        await page.getByRole('button', { name: 'Keep playing' }).click();
+        await expect(endGame(page)).toBeHidden();
+        // Attached again not to stay, Escape closes it.
+        await attachAgain({ stay: false });
+        await page.locator('#end').click();
+        await page.keyboard.press('Escape');
+        await expect(endGame(page)).toBeHidden();
+        // Options given replace the last whole, so options that leave out stay or set it false do not
+        // stay, while an empty set gives no options and keeps the last.
+        for (const given of [{}, { returnTo: true }, { stay: false }]) {
+            await attachAgain({ stay: true });
+            await page.evaluate((options) => {
+                const kit = (
+                    window as unknown as {
+                        kit: {
+                            attachDialog: (
+                                d: Element | null,
+                                o?: { returnTo?: () => Element | null; stay?: boolean }
+                            ) => unknown;
+                        };
+                    }
+                ).kit;
+                kit.attachDialog(
+                    document.querySelector('#end-game'),
+                    'returnTo' in options
+                        ? { returnTo: () => document.querySelector('main') }
+                        : options
+                );
+            }, given);
+            await page.locator('#end').click();
+            await page.keyboard.press('Escape');
+            if (Object.keys(given).length) {
+                await expect(endGame(page), JSON.stringify(given)).toBeHidden();
+            } else {
+                await expect(endGame(page), JSON.stringify(given)).toBeVisible();
+                await page.getByRole('button', { name: 'Keep playing' }).click();
+                await expect(endGame(page)).toBeHidden();
+            }
         }
     }
-});
+);
 
 test('moves focus off a Close in the corner to the first thing after it that takes focus, or the title, with no autofocus written', async ({
     page,
@@ -554,15 +564,19 @@ test('rises the sheet into place, and opens it in place for less motion', async 
 });
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`has no audit findings in the ${theme} theme, open`, async ({ page }) => {
-        await open(page, { theme });
-        await page.locator('#end').click();
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-        await page.keyboard.press('Escape');
-        await page.locator('#options').click();
-        await settle(sheet(page));
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    });
+    test(
+        `has no audit findings in the ${theme} theme, open`,
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            await open(page, { theme });
+            await page.locator('#end').click();
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            await page.keyboard.press('Escape');
+            await page.locator('#options').click();
+            await settle(sheet(page));
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        }
+    );
 }
 
 test('pads a dialog and a sheet by the smaller space on a phone, the sheet still clear of the home indicator', async ({

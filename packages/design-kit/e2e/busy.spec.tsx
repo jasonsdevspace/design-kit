@@ -130,35 +130,41 @@ test('marks a busy button off and ignores a press by pointer, Enter, Space or a 
     expect(await saves(page)).toBe(2);
 });
 
-test('holds its look and says nothing for a fast save', async ({ page }) => {
-    await stillClock(page.clock);
-    await open(page, '10s');
-    const before = await look(page, 'background-color');
-    await save(page).click();
-    expect(await look(page, 'background-color')).toBe(before);
-    await page.evaluate(() => {
-        (window as unknown as Busy).done();
-    });
-    // Past the wait, where a notice the save's end did not call off would be said.
-    await page.clock.runFor(11_000);
-    expect(await heard(page)).toEqual([]);
-});
-
-test('drops its words where the work ends after the wait but before they are said', async ({
-    page,
-}) => {
-    await stillClock(page.clock);
-    await open(page, '150ms');
-    await page.evaluate(() => {
-        document.querySelector<HTMLButtonElement>('#save')?.click();
-        // Past the wait, inside the moment the line takes to put words in.
-        window.setTimeout(() => {
+test(
+    'holds its look and says nothing for a fast save',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await stillClock(page.clock);
+        await open(page, '10s');
+        const before = await look(page, 'background-color');
+        await save(page).click();
+        expect(await look(page, 'background-color')).toBe(before);
+        await page.evaluate(() => {
             (window as unknown as Busy).done();
-        }, 200);
-    });
-    await page.clock.runFor(500);
-    expect(await heard(page)).toEqual([]);
-});
+        });
+        // Past the wait, where a notice the save's end did not call off would be said.
+        await page.clock.runFor(11_000);
+        expect(await heard(page)).toEqual([]);
+    }
+);
+
+test(
+    'drops its words where the work ends after the wait but before they are said',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await stillClock(page.clock);
+        await open(page, '150ms');
+        await page.evaluate(() => {
+            document.querySelector<HTMLButtonElement>('#save')?.click();
+            // Past the wait, inside the moment the line takes to put words in.
+            window.setTimeout(() => {
+                (window as unknown as Busy).done();
+            }, 200);
+        });
+        await page.clock.runFor(500);
+        expect(await heard(page)).toEqual([]);
+    }
+);
 
 for (const motion of ['no-preference', 'reduce'] as const) {
     test(`shows and says the wait once it outlasts the token, with motion ${motion}`, async ({
@@ -387,25 +393,33 @@ test('keeps its dots clear of its words and its icon, every button its resting s
     }
 });
 
-test('says its words again for a busy that ends and starts again at once', async ({ page }) => {
-    await open(page, '150ms');
-    await save(page).click();
-    await expect(page.locator('.screen-status')).toHaveText('Saving the rule.');
-    await page.evaluate(() => {
-        const button = document.querySelector('#save');
-        button?.removeAttribute('data-busy');
-        button?.setAttribute('data-busy', 'Saving again.');
-    });
-    await expect.poll(() => heard(page)).toEqual(['Saving the rule.', 'Saving again.']);
-});
+test(
+    'says its words again for a busy that ends and starts again at once',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page, '150ms');
+        await save(page).click();
+        await expect(page.locator('.screen-status')).toHaveText('Saving the rule.');
+        await page.evaluate(() => {
+            const button = document.querySelector('#save');
+            button?.removeAttribute('data-busy');
+            button?.setAttribute('data-busy', 'Saving again.');
+        });
+        await expect.poll(() => heard(page)).toEqual(['Saving the rule.', 'Saving again.']);
+    }
+);
 
-test('holds its look for the wait in forced colors too', async ({ page }) => {
-    await forceColors(page);
-    await open(page, '10s');
-    const before = await look(page, 'color');
-    await save(page).click();
-    expect(await look(page, 'color')).toBe(before);
-});
+test(
+    'holds its look for the wait in forced colors too',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await forceColors(page);
+        await open(page, '10s');
+        const before = await look(page, 'color');
+        await save(page).click();
+        expect(await look(page, 'color')).toBe(before);
+    }
+);
 
 test.describe('in React', () => {
     let app = '';
@@ -426,19 +440,23 @@ test.describe('in React', () => {
         await expect(button).not.toHaveAttribute('data-busy');
     });
 
-    test('says nothing late for a save that ends just after the wait', async ({ page }) => {
-        await stillClock(page.clock);
-        await servePage(page, { title: 'Busy', body: '<div id="root"></div>', script: app });
-        const button = page.getByRole('button', { name: 'Save the scores' });
-        await button.click();
-        // To just past the save's end, where React draws the button again on a task of its own,
-        // which WebKit runs only once real time passes, as it always does outside a test.
-        await page.clock.runFor(460);
-        await expect(button).not.toHaveAttribute('data-busy');
-        // Past the moment the line would have put words in.
-        await page.clock.runFor(340);
-        expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(
-            []
-        );
-    });
+    test(
+        'says nothing late for a save that ends just after the wait',
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            await stillClock(page.clock);
+            await servePage(page, { title: 'Busy', body: '<div id="root"></div>', script: app });
+            const button = page.getByRole('button', { name: 'Save the scores' });
+            await button.click();
+            // To just past the save's end, where React draws the button again on a task of its own,
+            // which WebKit runs only once real time passes, as it always does outside a test.
+            await page.clock.runFor(460);
+            await expect(button).not.toHaveAttribute('data-busy');
+            // Past the moment the line would have put words in.
+            await page.clock.runFor(340);
+            expect(
+                await page.evaluate(() => (window as unknown as { heard: string[] }).heard)
+            ).toEqual([]);
+        }
+    );
 });

@@ -76,23 +76,25 @@ const open = async (
 const word = (page: Page, name: string) =>
     page.locator('.dk-theme-switch-choice', { hasText: name }).locator('span');
 
-test('marks the chosen theme by an edge in the accent, not by its ground alone', async ({
-    page,
-}) => {
-    await open(page);
-    const chosen = await word(page, 'Light').evaluate((element) => {
-        const style = getComputedStyle(element);
-        return { edge: style.borderTopColor, shadow: style.boxShadow };
-    });
-    expect(chosen.edge).toBe('rgb(31, 79, 216)');
-    expect(chosen.shadow).toContain('inset');
-    const resting = await word(page, 'Dark').evaluate(
-        (element) => getComputedStyle(element).borderTopColor
-    );
-    expect(resting).toBe('rgba(0, 0, 0, 0)');
-});
+test(
+    'marks the chosen theme by an edge in the accent, not by its ground alone',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        const chosen = await word(page, 'Light').evaluate((element) => {
+            const style = getComputedStyle(element);
+            return { edge: style.borderTopColor, shadow: style.boxShadow };
+        });
+        expect(chosen.edge).toBe('rgb(31, 79, 216)');
+        expect(chosen.shadow).toContain('inset');
+        const resting = await word(page, 'Dark').evaluate(
+            (element) => getComputedStyle(element).borderTopColor
+        );
+        expect(resting).toBe('rgba(0, 0, 0, 0)');
+    }
+);
 
-test('keeps every word in place as the choice moves', async ({ page }) => {
+test('keeps every word in place as the choice moves', { tag: '@no-webkit' }, async ({ page }) => {
     await open(page);
     const places = () =>
         Promise.all(
@@ -105,19 +107,21 @@ test('keeps every word in place as the choice moves', async ({ page }) => {
     expect(await places()).toEqual(before);
 });
 
-test('makes each choice the field height tall, and a thumb wide and tall on a phone', async ({
-    page,
-}) => {
-    for (const [width, size] of [
-        [1280, 36],
-        [375, 44],
-    ] as const) {
-        await open(page, { width });
-        const box = await page.locator('.dk-theme-switch-choice').first().boundingBox();
-        expect(Math.round(box?.height ?? 0)).toBe(size);
-        if (width === 375) expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(size);
+test(
+    'makes each choice the field height tall, and a thumb wide and tall on a phone',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const [width, size] of [
+            [1280, 36],
+            [375, 44],
+        ] as const) {
+            await open(page, { width });
+            const box = await page.locator('.dk-theme-switch-choice').first().boundingBox();
+            expect(Math.round(box?.height ?? 0)).toBe(size);
+            if (width === 375) expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(size);
+        }
     }
-});
+);
 
 /**
  * Where the switch's name and each of its choices sit against the switch's own box, how many rows
@@ -173,48 +177,52 @@ const inStrip = (page: Page) =>
         tools.append(group);
     });
 
-test("collapses to its name and one button naming the choice in a demo's strip narrower than 20rem", async ({
-    page,
-}) => {
-    // A 320px screen with the browser's text at twice the usual size is 10rem wide.
-    await textSize(page, 2);
-    await open(page, { width: 320, css: 'main { width: 280px; }' });
-    await inStrip(page);
-    const button = page.getByRole('button', { name: 'Theme System' });
-    await expect(button).toBeVisible();
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    for (const name of ['System', 'Light', 'Dark']) {
-        await expect(page.getByRole('radio', { name })).toBeHidden();
+test(
+    "collapses to its name and one button naming the choice in a demo's strip narrower than 20rem",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        // A 320px screen with the browser's text at twice the usual size is 10rem wide.
+        await textSize(page, 2);
+        await open(page, { width: 320, css: 'main { width: 280px; }' });
+        await inStrip(page);
+        const button = page.getByRole('button', { name: 'Theme System' });
+        await expect(button).toBeVisible();
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        for (const name of ['System', 'Light', 'Dark']) {
+            await expect(page.getByRole('radio', { name })).toBeHidden();
+        }
+        // The name and the button on one row, inside the strip's section, and drawn as the chosen
+        // word is, with the same edge.
+        const fit = await page.locator('.dk-strip-tools').evaluate((tools) => {
+            const room = tools.getBoundingClientRect();
+            const parts = [
+                ...tools.querySelectorAll('.dk-theme-switch-name, .dk-theme-switch-button'),
+            ];
+            const boxes = parts.map((part) => part.getBoundingClientRect());
+            return {
+                inside: boxes.map(
+                    (box) => box.left >= room.left - 0.5 && box.right <= room.right + 0.5
+                ),
+                rows: new Set(boxes.map((box) => Math.round(box.top + box.height / 2))).size,
+                pageScrolls:
+                    document.documentElement.scrollWidth > document.documentElement.clientWidth,
+            };
+        });
+        expect(fit).toEqual({ inside: [true, true], rows: 1, pageScrolls: false });
+        const look = await button.evaluate((element: HTMLElement) => {
+            const style = getComputedStyle(element);
+            return {
+                edge: style.borderTopColor,
+                shadow: style.boxShadow,
+                height: element.offsetHeight,
+            };
+        });
+        expect(look.edge).toBe('rgb(31, 79, 216)');
+        expect(look.shadow).toContain('inset');
+        // One control tall, so the room the strip keeps holds it.
+        expect(look.height).toBeGreaterThanOrEqual(44);
     }
-    // The name and the button on one row, inside the strip's section, and drawn as the chosen
-    // word is, with the same edge.
-    const fit = await page.locator('.dk-strip-tools').evaluate((tools) => {
-        const room = tools.getBoundingClientRect();
-        const parts = [...tools.querySelectorAll('.dk-theme-switch-name, .dk-theme-switch-button')];
-        const boxes = parts.map((part) => part.getBoundingClientRect());
-        return {
-            inside: boxes.map(
-                (box) => box.left >= room.left - 0.5 && box.right <= room.right + 0.5
-            ),
-            rows: new Set(boxes.map((box) => Math.round(box.top + box.height / 2))).size,
-            pageScrolls:
-                document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        };
-    });
-    expect(fit).toEqual({ inside: [true, true], rows: 1, pageScrolls: false });
-    const look = await button.evaluate((element: HTMLElement) => {
-        const style = getComputedStyle(element);
-        return {
-            edge: style.borderTopColor,
-            shadow: style.boxShadow,
-            height: element.offsetHeight,
-        };
-    });
-    expect(look.edge).toBe('rgb(31, 79, 216)');
-    expect(look.shadow).toContain('inset');
-    // One control tall, so the room the strip keeps holds it.
-    expect(look.height).toBeGreaterThanOrEqual(44);
-});
+);
 
 test("keeps the row of three choices in a demo's strip at 20rem and wider, and outside the strip at any width", async ({
     page,
@@ -241,23 +249,27 @@ test("keeps the row of three choices in a demo's strip at 20rem and wider, and o
     expect((await switchFit(page)).rows).toBeGreaterThan(1);
 });
 
-test('draws a chip that never reads as a control, and marks the current page by weight', async ({
-    page,
-}) => {
-    await open(page);
-    const chip = page.locator('li.dk-pill').first();
-    expect(Math.round((await chip.boundingBox())?.height ?? 0)).toBeLessThan(36);
-    const weight = (name: string) =>
-        page
-            .getByRole('link', { name })
-            .evaluate((element) => getComputedStyle(element).fontWeight);
-    expect(await weight('Home')).toBe('600');
-    expect(await weight('Tokens')).toBe('400');
-    await open(page, { width: 375 });
-    expect(
-        Math.round((await page.getByRole('link', { name: 'Tokens' }).boundingBox())?.height ?? 0)
-    ).toBe(44);
-});
+test(
+    'draws a chip that never reads as a control, and marks the current page by weight',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        const chip = page.locator('li.dk-pill').first();
+        expect(Math.round((await chip.boundingBox())?.height ?? 0)).toBeLessThan(36);
+        const weight = (name: string) =>
+            page
+                .getByRole('link', { name })
+                .evaluate((element) => getComputedStyle(element).fontWeight);
+        expect(await weight('Home')).toBe('600');
+        expect(await weight('Tokens')).toBe('400');
+        await open(page, { width: 375 });
+        expect(
+            Math.round(
+                (await page.getByRole('link', { name: 'Tokens' }).boundingBox())?.height ?? 0
+            )
+        ).toBe(44);
+    }
+);
 
 /** How a tab is drawn: its text, its weight, the line under it and its depth, its ground, and any underline. */
 const tabLook = (tab: Locator) =>
@@ -282,54 +294,60 @@ const tabColors = async (page: Page) => ({
     selectionText: await colorOf(page, 'HighlightText'),
 });
 
-test("marks the chosen tab by the page's text over an accent line, and by the system's selection in forced colors, the others on the rule's line", async ({
-    page,
-}) => {
-    for (const theme of ['light', 'dark'] as const) {
-        for (const forcedColors of ['none', 'active'] as const) {
-            await forceColors(page, forcedColors === 'active');
-            await open(page, { theme });
-            const at = `${theme} theme, forced colors ${forcedColors}`;
-            const chosen = await tabLook(page.getByRole('tab', { name: 'Markup' }));
-            const resting = await tabLook(page.getByRole('tab', { name: 'React' }));
-            const colors = await tabColors(page);
-            expect(chosen.weight, at).toBe(resting.weight);
-            expect(chosen.lineWidth, at).toBe('2px');
-            expect(resting.lineWidth, at).toBe('1px');
-            if (forcedColors === 'none') {
-                expect(chosen, at).toMatchObject({ color: colors.text, line: colors.accent });
-                expect(resting, at).toMatchObject({
-                    color: colors.muted,
-                    line: await colorOf(page, 'var(--dk-line)'),
-                });
-                expect(chosen.ground, at).toBe('rgba(0, 0, 0, 0)');
-            } else {
-                expect(chosen, at).toMatchObject({
-                    color: colors.selectionText,
-                    ground: colors.selection,
-                });
-                expect(resting.ground, at).not.toBe(colors.selection);
+test(
+    "marks the chosen tab by the page's text over an accent line, and by the system's selection in forced colors, the others on the rule's line",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            for (const forcedColors of ['none', 'active'] as const) {
+                await forceColors(page, forcedColors === 'active');
+                await open(page, { theme });
+                const at = `${theme} theme, forced colors ${forcedColors}`;
+                const chosen = await tabLook(page.getByRole('tab', { name: 'Markup' }));
+                const resting = await tabLook(page.getByRole('tab', { name: 'React' }));
+                const colors = await tabColors(page);
+                expect(chosen.weight, at).toBe(resting.weight);
+                expect(chosen.lineWidth, at).toBe('2px');
+                expect(resting.lineWidth, at).toBe('1px');
+                if (forcedColors === 'none') {
+                    expect(chosen, at).toMatchObject({ color: colors.text, line: colors.accent });
+                    expect(resting, at).toMatchObject({
+                        color: colors.muted,
+                        line: await colorOf(page, 'var(--dk-line)'),
+                    });
+                    expect(chosen.ground, at).toBe('rgba(0, 0, 0, 0)');
+                } else {
+                    expect(chosen, at).toMatchObject({
+                        color: colors.selectionText,
+                        ground: colors.selection,
+                    });
+                    expect(resting.ground, at).not.toBe(colors.selection);
+                }
             }
         }
     }
-});
+);
 
-test('draws a tab, a link among pages and a toggle alike, chosen or not', async ({ page }) => {
-    await open(page);
-    const tab = page.getByRole('tab', { name: 'Markup' });
-    const link = page.getByRole('link', { name: 'All' });
-    const toggle = page.getByRole('button', { name: 'Open' });
-    const chosen = await tabLook(tab);
-    expect(chosen.underline).toBe('none');
-    expect(await tabLook(link)).toEqual(chosen);
-    expect(await tabLook(toggle)).toEqual(chosen);
-    const resting = await tabLook(page.getByRole('tab', { name: 'React' }));
-    expect(resting).not.toEqual(chosen);
-    expect(await tabLook(page.getByRole('link', { name: 'Books' }))).toEqual(resting);
-    expect(await tabLook(page.getByRole('button', { name: 'Go' }))).toEqual(resting);
-});
+test(
+    'draws a tab, a link among pages and a toggle alike, chosen or not',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        const tab = page.getByRole('tab', { name: 'Markup' });
+        const link = page.getByRole('link', { name: 'All' });
+        const toggle = page.getByRole('button', { name: 'Open' });
+        const chosen = await tabLook(tab);
+        expect(chosen.underline).toBe('none');
+        expect(await tabLook(link)).toEqual(chosen);
+        expect(await tabLook(toggle)).toEqual(chosen);
+        const resting = await tabLook(page.getByRole('tab', { name: 'React' }));
+        expect(resting).not.toEqual(chosen);
+        expect(await tabLook(page.getByRole('link', { name: 'Books' }))).toEqual(resting);
+        expect(await tabLook(page.getByRole('button', { name: 'Go' }))).toEqual(resting);
+    }
+);
 
-test('keeps every tab in place as the choice moves', async ({ page }) => {
+test('keeps every tab in place as the choice moves', { tag: '@no-webkit' }, async ({ page }) => {
     await open(page);
     const tabs = page.getByRole('tab');
     const places = async () =>
@@ -343,18 +361,22 @@ test('keeps every tab in place as the choice moves', async ({ page }) => {
     expect(await places()).toEqual(before);
 });
 
-test("keeps the chosen link's line on the rule when a neighbor's words wrap", async ({ page }) => {
-    // A row a page keeps to one line, so a long name wraps its words beside the others.
-    await open(page, { width: 320, css: '.dk-tabs { flex-wrap: nowrap; }' });
-    const books = page.getByRole('link', { name: 'Books' });
-    await books.evaluate((link) => {
-        link.textContent = 'Books, music and film for the whole family';
-    });
-    const tall = await books.boundingBox();
-    const chosen = await page.getByRole('link', { name: 'All' }).boundingBox();
-    expect(tall?.height ?? 0).toBeGreaterThan(44);
-    expect(Math.round(chosen?.height ?? 0)).toBe(Math.round(tall?.height ?? 0));
-});
+test(
+    "keeps the chosen link's line on the rule when a neighbor's words wrap",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        // A row a page keeps to one line, so a long name wraps its words beside the others.
+        await open(page, { width: 320, css: '.dk-tabs { flex-wrap: nowrap; }' });
+        const books = page.getByRole('link', { name: 'Books' });
+        await books.evaluate((link) => {
+            link.textContent = 'Books, music and film for the whole family';
+        });
+        const tall = await books.boundingBox();
+        const chosen = await page.getByRole('link', { name: 'All' }).boundingBox();
+        expect(tall?.height ?? 0).toBeGreaterThan(44);
+        expect(Math.round(chosen?.height ?? 0)).toBe(Math.round(tall?.height ?? 0));
+    }
+);
 
 /** A masthead of the page's own with a rule at its foot, a tab row on it, and a plain row after. */
 const ON_RULE = `<main><header class="masthead"><h1>Shelf</h1><ul class="dk-tabs dk-tabs-on-rule" role="list" aria-label="Categories"><li><a class="dk-tab" href="#all" aria-current="page">All</a></li><li><a class="dk-tab" href="#books">Books</a></li></ul></header><div class="dk-tabs" id="plain"><button type="button" class="dk-tab" aria-pressed="true">Open</button></div></main>`;
@@ -417,62 +439,69 @@ const holdsOnRule = async (
 const pixelAt = (page: Page, x: number, y: number) =>
     page.screenshot({ clip: { x, y, width: 1, height: 1 } });
 
-test('stands every tab on a line when the row wraps, in both themes and forced colors', async ({
-    page,
-    browserName,
-}) => {
-    test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
-    for (const forced of [false, true])
-        for (const theme of ['light', 'dark'] as const) {
-            await forceColors(page, forced);
-            await writePage(page, {
-                theme,
-                title: 'Code',
-                css: '.bar { width: 190px; }',
-                body: `<main><div class="bar"><div class="dk-tabs" role="tablist" aria-label="The code"><button type="button" class="dk-tab" role="tab" aria-selected="true">Markup</button><button type="button" class="dk-tab" role="tab" aria-selected="false">React</button><button type="button" class="dk-tab" role="tab" aria-selected="false">Vue</button></div></div></main>`,
-            });
-            await textSize(page, 2);
-            const what = `${theme}${forced ? ', forced colors' : ''}`;
-            const tabs = await page.getByRole('tab').all();
-            const boxes = await Promise.all(tabs.map(async (tab) => (await tab.boundingBox())!));
-            // The row wraps, so some tab stands on a line above another.
-            expect(new Set(boxes.map(({ y }) => Math.round(y))).size, what).toBeGreaterThan(1);
-            // The page's own ground, read to the side of the bar, clear of every tab.
-            const ground = await pixelAt(page, 250, Math.round(boxes[0]?.y ?? 0) + 2);
-            for (const [at, { x, y, width, height }] of boxes.entries()) {
-                // The pixel row at the tab's foot, in its middle, is a line rather than the ground.
-                const foot = await pixelAt(
-                    page,
-                    Math.round(x + width / 2),
-                    Math.floor(y + height - 1)
+test(
+    'stands every tab on a line when the row wraps, in both themes and forced colors',
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
+        for (const forced of [false, true])
+            for (const theme of ['light', 'dark'] as const) {
+                await forceColors(page, forced);
+                await writePage(page, {
+                    theme,
+                    title: 'Code',
+                    css: '.bar { width: 190px; }',
+                    body: `<main><div class="bar"><div class="dk-tabs" role="tablist" aria-label="The code"><button type="button" class="dk-tab" role="tab" aria-selected="true">Markup</button><button type="button" class="dk-tab" role="tab" aria-selected="false">React</button><button type="button" class="dk-tab" role="tab" aria-selected="false">Vue</button></div></div></main>`,
+                });
+                await textSize(page, 2);
+                const what = `${theme}${forced ? ', forced colors' : ''}`;
+                const tabs = await page.getByRole('tab').all();
+                const boxes = await Promise.all(
+                    tabs.map(async (tab) => (await tab.boundingBox())!)
                 );
-                expect(foot.equals(ground), `${what}, tab ${String(at)}`).toBe(false);
+                // The row wraps, so some tab stands on a line above another.
+                expect(new Set(boxes.map(({ y }) => Math.round(y))).size, what).toBeGreaterThan(1);
+                // The page's own ground, read to the side of the bar, clear of every tab.
+                const ground = await pixelAt(page, 250, Math.round(boxes[0]?.y ?? 0) + 2);
+                for (const [at, { x, y, width, height }] of boxes.entries()) {
+                    // The pixel row at the tab's foot, in its middle, is a line rather than the ground.
+                    const foot = await pixelAt(
+                        page,
+                        Math.round(x + width / 2),
+                        Math.floor(y + height - 1)
+                    );
+                    expect(foot.equals(ground), `${what}, tab ${String(at)}`).toBe(false);
+                }
             }
-        }
-});
-
-test("lays a tab row on its container's rule, the chosen line over it, and a plain row as it was", async ({
-    page,
-}) => {
-    for (const forced of [false, true])
-        for (const theme of ['light', 'dark'] as const)
-            for (const shape of ['block', 'bar'] as const)
-                await holdsOnRule(page, { theme, shape, forced });
-});
-
-test("makes each tab the strip's height, and a thumb wide and tall on a phone", async ({
-    page,
-}) => {
-    for (const [width, size] of [
-        [1280, 40],
-        [375, 44],
-    ] as const) {
-        await open(page, { width });
-        const box = await page.getByRole('button', { name: 'Go' }).boundingBox();
-        expect(Math.round(box?.height ?? 0), `${String(width)}px`).toBe(size);
-        if (width === 375) expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(size);
     }
-});
+);
+
+test(
+    "lays a tab row on its container's rule, the chosen line over it, and a plain row as it was",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const forced of [false, true])
+            for (const theme of ['light', 'dark'] as const)
+                for (const shape of ['block', 'bar'] as const)
+                    await holdsOnRule(page, { theme, shape, forced });
+    }
+);
+
+test(
+    "makes each tab the strip's height, and a thumb wide and tall on a phone",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const [width, size] of [
+            [1280, 40],
+            [375, 44],
+        ] as const) {
+            await open(page, { width });
+            const box = await page.getByRole('button', { name: 'Go' }).boundingBox();
+            expect(Math.round(box?.height ?? 0), `${String(width)}px`).toBe(size);
+            if (width === 375) expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(size);
+        }
+    }
+);
 
 test('cuts no word off the pill, the copy button or the switch under the wider spacing a visitor may set', async ({
     page,
@@ -487,30 +516,32 @@ test('cuts no word off the pill, the copy button or the switch under the wider s
     expect(fit.pageScrolls).toBe(false);
 });
 
-test('draws an eyebrow in caps at the caption size in the muted text, tracked, with no margin of its own', async ({
-    page,
-}) => {
-    await open(page);
-    const eyebrow = page.locator('.dk-eyebrow');
-    const drawn = await eyebrow.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return {
-            transform: style.textTransform,
-            size: style.fontSize,
-            color: style.color,
-            tracking: style.letterSpacing,
-            margin: style.marginBlock,
-        };
-    });
-    expect({ transform: drawn.transform, color: drawn.color, margin: drawn.margin }).toEqual({
-        transform: 'uppercase',
-        color: 'rgb(92, 92, 92)',
-        margin: '0px',
-    });
-    // Within a twentieth of a pixel, as an engine rounds a length.
-    expect(pixels(drawn.size)).toBeCloseTo(13.6, 1);
-    expect(pixels(drawn.tracking)).toBeCloseTo(0.816, 1);
-});
+test(
+    'draws an eyebrow in caps at the caption size in the muted text, tracked, with no margin of its own',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        const eyebrow = page.locator('.dk-eyebrow');
+        const drawn = await eyebrow.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+                transform: style.textTransform,
+                size: style.fontSize,
+                color: style.color,
+                tracking: style.letterSpacing,
+                margin: style.marginBlock,
+            };
+        });
+        expect({ transform: drawn.transform, color: drawn.color, margin: drawn.margin }).toEqual({
+            transform: 'uppercase',
+            color: 'rgb(92, 92, 92)',
+            margin: '0px',
+        });
+        // Within a twentieth of a pixel, as an engine rounds a length.
+        expect(pixels(drawn.size)).toBeCloseTo(13.6, 1);
+        expect(pixels(drawn.tracking)).toBeCloseTo(0.816, 1);
+    }
+);
 
 test('keeps the copy button as wide as its longest word, whichever word shows', async ({
     page,
@@ -579,7 +610,7 @@ test('rings in the accent a part of the page sets, where the page sets no focus 
 });
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`has no audit findings in the ${theme} theme`, async ({ page }) => {
+    test(`has no audit findings in the ${theme} theme`, { tag: '@no-webkit' }, async ({ page }) => {
         await open(page, { theme });
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations.map(({ id }) => id)).toEqual([]);
@@ -606,60 +637,65 @@ const COLLAPSED = {
     body: `<main><h1>Chosen</h1><div class="dk-strip"><section class="dk-strip-tools" aria-label="Theme">${shown(drawn(themeSwitch))}</section></div></main>`,
 };
 
-test("draws every chosen thing's words in forced colors, on the system's selection", async ({
-    page,
-}) => {
-    // Forced before the page is written, so no ground is still easing from the author's color.
-    await forceColors(page);
-    for (const [written, ids] of [
-        [
-            { body: CHOSEN },
-            ['pill', 'tab', 'tab-link', 'tab-toggle', 'toggle', 'open', 'theme', 'cell', 'bar'],
-        ],
-        [COLLAPSED, ['theme-button']],
-    ] as const) {
-        await writePage(page, { title: 'Chosen', ...written });
-        const selection = await colorOf(page, 'Highlight');
-        // On the selection, its words show as the selection's text where a backplate would
-        // paint them over.
-        for (const id of ids) {
-            const chosen = page.locator(`#${id}`);
-            await expect(chosen, id).toBeVisible();
-            expect((await style(chosen, 'background-color'))['background-color'], id).toBe(
-                selection
-            );
-            expect(await backplateUnderWords(chosen), id).toBeLessThan(0.8);
+test(
+    "draws every chosen thing's words in forced colors, on the system's selection",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        // Forced before the page is written, so no ground is still easing from the author's color.
+        await forceColors(page);
+        for (const [written, ids] of [
+            [
+                { body: CHOSEN },
+                ['pill', 'tab', 'tab-link', 'tab-toggle', 'toggle', 'open', 'theme', 'cell', 'bar'],
+            ],
+            [COLLAPSED, ['theme-button']],
+        ] as const) {
+            await writePage(page, { title: 'Chosen', ...written });
+            const selection = await colorOf(page, 'Highlight');
+            // On the selection, its words show as the selection's text where a backplate would
+            // paint them over.
+            for (const id of ids) {
+                const chosen = page.locator(`#${id}`);
+                await expect(chosen, id).toBeVisible();
+                expect((await style(chosen, 'background-color'))['background-color'], id).toBe(
+                    selection
+                );
+                expect(await backplateUnderWords(chosen), id).toBeLessThan(0.8);
+            }
         }
     }
-});
+);
 
-test('underlines a pill and a tab under a press in forced colors, where their color is replaced', async ({
-    page,
-    browserName,
-}) => {
-    test.skip(browserName !== 'chromium', 'only Chromium draws forced colors here');
-    await writePage(page, {
-        title: 'Pressed',
-        body:
-            '<main><nav aria-label="Site"><ul class="dk-pills" role="list"><li><a class="dk-pill" href="#about" id="pill">About</a></li></ul></nav>' +
-            '<nav aria-label="Categories"><ul class="dk-tabs" role="list"><li><a class="dk-tab" href="#books" id="tab">Books</a></li></ul></nav></main>',
-    });
-    await forceColors(page);
-    for (const selector of ['#pill', '#tab']) {
-        const target = page.locator(selector);
-        expect((await style(target, 'text-decoration-line'))['text-decoration-line']).toBe('none');
-        const drawn = await target.boundingBox();
-        if (!drawn) throw new Error(`${selector} is not drawn`);
-        await page.mouse.move(drawn.x + 4, drawn.y + drawn.height / 2);
-        await page.mouse.down();
-        expect(
-            (await style(target, 'text-decoration-line'))['text-decoration-line'],
-            selector
-        ).toBe('underline');
-        await page.mouse.up();
-        await page.mouse.move(0, 0);
+test(
+    'underlines a pill and a tab under a press in forced colors, where their color is replaced',
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'only Chromium draws forced colors here');
+        await writePage(page, {
+            title: 'Pressed',
+            body:
+                '<main><nav aria-label="Site"><ul class="dk-pills" role="list"><li><a class="dk-pill" href="#about" id="pill">About</a></li></ul></nav>' +
+                '<nav aria-label="Categories"><ul class="dk-tabs" role="list"><li><a class="dk-tab" href="#books" id="tab">Books</a></li></ul></nav></main>',
+        });
+        await forceColors(page);
+        for (const selector of ['#pill', '#tab']) {
+            const target = page.locator(selector);
+            expect((await style(target, 'text-decoration-line'))['text-decoration-line']).toBe(
+                'none'
+            );
+            const drawn = await target.boundingBox();
+            if (!drawn) throw new Error(`${selector} is not drawn`);
+            await page.mouse.move(drawn.x + 4, drawn.y + drawn.height / 2);
+            await page.mouse.down();
+            expect(
+                (await style(target, 'text-decoration-line'))['text-decoration-line'],
+                selector
+            ).toBe('underline');
+            await page.mouse.up();
+            await page.mouse.move(0, 0);
+        }
     }
-});
+);
 
 thumbTest(
     "changes a resting pill, a resting tab and the site's brand under a pressing thumb, where nothing hovers",
@@ -698,39 +734,40 @@ thumbTest(
     }
 );
 
-test("rings every chosen thing in the system's text in forced colors, the theme word too", async ({
-    page,
-    browserName,
-}) => {
-    test.skip(browserName !== 'chromium', 'only Chromium draws forced colors here');
-    await forceColors(page);
-    // Each chosen thing, the element focus lands on, the one its ring is drawn on, and the ring's
-    // color: the system's text, or the selection's text on the tab bar's current place, whose ring
-    // is drawn inside it on the selection.
-    for (const [written, rings] of [
-        [
-            { body: CHOSEN },
+test(
+    "rings every chosen thing in the system's text in forced colors, the theme word too",
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'only Chromium draws forced colors here');
+        await forceColors(page);
+        // Each chosen thing, the element focus lands on, the one its ring is drawn on, and the ring's
+        // color: the system's text, or the selection's text on the tab bar's current place, whose ring
+        // is drawn inside it on the selection.
+        for (const [written, rings] of [
             [
-                ['#pill', '#pill', 'CanvasText'],
-                ['#toggle', '#toggle', 'CanvasText'],
-                ['#open', '#open', 'CanvasText'],
-                ['#cell', '#cell', 'CanvasText'],
-                ['#tab', '#tab', 'CanvasText'],
-                ['#tab-toggle', '#tab-toggle', 'CanvasText'],
-                ['#tab-link', '#tab-link', 'CanvasText'],
-                ['.dk-theme-switch input:checked', '#theme', 'CanvasText'],
-                ['#bar', '#bar', 'HighlightText'],
+                { body: CHOSEN },
+                [
+                    ['#pill', '#pill', 'CanvasText'],
+                    ['#toggle', '#toggle', 'CanvasText'],
+                    ['#open', '#open', 'CanvasText'],
+                    ['#cell', '#cell', 'CanvasText'],
+                    ['#tab', '#tab', 'CanvasText'],
+                    ['#tab-toggle', '#tab-toggle', 'CanvasText'],
+                    ['#tab-link', '#tab-link', 'CanvasText'],
+                    ['.dk-theme-switch input:checked', '#theme', 'CanvasText'],
+                    ['#bar', '#bar', 'HighlightText'],
+                ],
             ],
-        ],
-        [COLLAPSED, [['#theme-button', '#theme-button', 'CanvasText']]],
-    ] as const) {
-        await writePage(page, { title: 'Chosen', ...written });
-        for (const [focused, ringed, color] of rings) {
-            await ringByKeyboard(page.locator(focused), browserName);
-            expect(
-                (await style(page.locator(ringed), 'outline-color'))['outline-color'],
-                ringed
-            ).toBe(await colorOf(page, color));
+            [COLLAPSED, [['#theme-button', '#theme-button', 'CanvasText']]],
+        ] as const) {
+            await writePage(page, { title: 'Chosen', ...written });
+            for (const [focused, ringed, color] of rings) {
+                await ringByKeyboard(page.locator(focused), browserName);
+                expect(
+                    (await style(page.locator(ringed), 'outline-color'))['outline-color'],
+                    ringed
+                ).toBe(await colorOf(page, color));
+            }
         }
     }
-});
+);

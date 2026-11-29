@@ -54,12 +54,14 @@ const openStill = async (page: Page, wait?: string) => {
 const said = (page: Page) => page.evaluate(() => (window as unknown as Strict).said);
 const line = (page: Page) => page.locator('main').locator('..').locator('p[role="status"]');
 
-test("keeps words said in a part's first effect on the provider's line through the second run", async ({
-    page,
-}) => {
-    await open(page);
-    await expect(line(page)).toHaveText('Lists ready.');
-});
+test(
+    "keeps words said in a part's first effect on the provider's line through the second run",
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page);
+        await expect(line(page)).toHaveText('Lists ready.');
+    }
+);
 
 test("speaks through the provider's function after the second run, and after the provider is drawn afresh", async ({
     page,

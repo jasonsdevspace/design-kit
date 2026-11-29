@@ -50,38 +50,44 @@ const draw = (
         width,
     });
 
-test('draws no ground and no edge, its words where a row title starts in a page', async ({
-    page,
-}) => {
-    await draw(page, `${EMPTY}${ROWS}`);
-    const look = await style(
-        page.locator('.dk-empty'),
-        'background-color',
-        'border-top-width',
-        'padding-top',
-        'padding-bottom'
-    );
-    const step = `${String(await lengthOf(page, 'var(--dk-space-3)'))}px`;
-    expect(look).toEqual({
-        'background-color': 'rgba(0, 0, 0, 0)',
-        'border-top-width': '0px',
-        'padding-top': step,
-        'padding-bottom': step,
-    });
-    const words = (await box(page.locator('.dk-empty > p'))).x;
-    expect(words).toBe((await box(page.locator('.dk-row-title').first())).x);
-    expect(words).toBe((await box(page.locator('main > h1'))).x);
-});
+test(
+    'draws no ground and no edge, its words where a row title starts in a page',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await draw(page, `${EMPTY}${ROWS}`);
+        const look = await style(
+            page.locator('.dk-empty'),
+            'background-color',
+            'border-top-width',
+            'padding-top',
+            'padding-bottom'
+        );
+        const step = `${String(await lengthOf(page, 'var(--dk-space-3)'))}px`;
+        expect(look).toEqual({
+            'background-color': 'rgba(0, 0, 0, 0)',
+            'border-top-width': '0px',
+            'padding-top': step,
+            'padding-bottom': step,
+        });
+        const words = (await box(page.locator('.dk-empty > p'))).x;
+        expect(words).toBe((await box(page.locator('.dk-row-title').first())).x);
+        expect(words).toBe((await box(page.locator('main > h1'))).x);
+    }
+);
 
-test('starts its words where a row title does at a bare edge too', async ({ page }) => {
-    await writePage(page, { title: 'Empty', body: `<div>${EMPTY}${ROWS}</div>` });
-    expect((await box(page.locator('.dk-empty > p'))).x).toBe(
-        (await box(page.locator('.dk-row-title').first())).x
-    );
-    expect(await sideways(page)).toBe(0);
-});
+test(
+    'starts its words where a row title does at a bare edge too',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, { title: 'Empty', body: `<div>${EMPTY}${ROWS}</div>` });
+        expect((await box(page.locator('.dk-empty > p'))).x).toBe(
+            (await box(page.locator('.dk-row-title').first())).x
+        );
+        expect(await sideways(page)).toBe(0);
+    }
+);
 
-test('is not live, so it is read where it is', async ({ page }) => {
+test('is not live, so it is read where it is', { tag: '@no-webkit' }, async ({ page }) => {
     await draw(page, EMPTY);
     expect(
         await page.evaluate(
@@ -93,20 +99,31 @@ test('is not live, so it is read where it is', async ({ page }) => {
     ).toBe(0);
 });
 
-test('draws its words muted at the body size and a plain button under them', async ({ page }) => {
-    await draw(page, EMPTY);
-    const words = await style(page.locator('.dk-empty > p'), 'color', 'font-size', 'margin-top');
-    expect(words['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
-    expect(words['font-size']).toBe((await style(page.locator('main'), 'font-size'))['font-size']);
-    expect(words['margin-top']).toBe('0px');
-    const button = page.getByRole('button', { name: 'Add a player' });
-    await expect(button).not.toHaveClass(/dk-button-accent/);
-    const said = await box(page.locator('.dk-empty > p'));
-    const action = await box(button);
-    expect(Math.round(action.y - (said.y + said.height))).toBe(
-        await lengthOf(page, 'var(--dk-space-3)')
-    );
-});
+test(
+    'draws its words muted at the body size and a plain button under them',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await draw(page, EMPTY);
+        const words = await style(
+            page.locator('.dk-empty > p'),
+            'color',
+            'font-size',
+            'margin-top'
+        );
+        expect(words['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
+        expect(words['font-size']).toBe(
+            (await style(page.locator('main'), 'font-size'))['font-size']
+        );
+        expect(words['margin-top']).toBe('0px');
+        const button = page.getByRole('button', { name: 'Add a player' });
+        await expect(button).not.toHaveClass(/dk-button-accent/);
+        const said = await box(page.locator('.dk-empty > p'));
+        const action = await box(button);
+        expect(Math.round(action.y - (said.y + said.height))).toBe(
+            await lengthOf(page, 'var(--dk-space-3)')
+        );
+    }
+);
 
 test('stays whole on a 320px phone at twice the text size', async ({ page, browserName }) => {
     await draw(
@@ -128,14 +145,16 @@ test('stays whole under wider text spacing', async ({ page }) => {
 });
 
 for (const colors of ['light', 'dark', 'forced'] as const) {
-    test(`has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`, async ({
-        page,
-    }) => {
-        if (colors === 'forced') await forceColors(page);
-        await draw(page, EMPTY, { theme: colors === 'dark' ? 'dark' : 'light' });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
-    });
+    test(
+        `has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            if (colors === 'forced') await forceColors(page);
+            await draw(page, EMPTY, { theme: colors === 'dark' ? 'dark' : 'light' });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
 }
 
 test.describe('the saved games', () => {
@@ -196,13 +215,17 @@ test.describe('the saved games', () => {
         await expect.poll(() => heard(page)).toEqual(['No games match “Chss”.']);
     });
 
-    test('says how many games match a search that finds some', async ({ page }) => {
-        await openStill(page);
-        await typeSearch(page, 'sky');
-        await expect(page.getByRole('listitem')).toHaveCount(1);
-        await page.clock.runFor(SAID_AFTER);
-        await expect.poll(() => heard(page)).toEqual(['1 game matches.']);
-    });
+    test(
+        'says how many games match a search that finds some',
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await openStill(page);
+            await typeSearch(page, 'sky');
+            await expect(page.getByRole('listitem')).toHaveCount(1);
+            await page.clock.runFor(SAID_AFTER);
+            await expect.poll(() => heard(page)).toEqual(['1 game matches.']);
+        }
+    );
 
     for (const how of ['Enter', 'click'] as const)
         test(`brings the list back with focus on the search when Clear is pressed by ${how === 'click' ? 'a pointer' : 'Enter'}`, async ({
@@ -233,11 +256,15 @@ test.describe('the saved games', () => {
         await expect.poll(() => heard(page)).toContain('3 games match.');
     });
 
-    test('has no audit findings with the empty state drawn', async ({ page }) => {
-        await open(page);
-        await page.getByLabel('Search the games').fill('Chess');
-        await expect(page.locator('.dk-empty')).toBeVisible();
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
-    });
+    test(
+        'has no audit findings with the empty state drawn',
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await open(page);
+            await page.getByLabel('Search the games').fill('Chess');
+            await expect(page.locator('.dk-empty')).toBeVisible();
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
 });

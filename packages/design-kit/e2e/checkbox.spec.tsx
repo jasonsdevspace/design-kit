@@ -216,30 +216,31 @@ test('starts the hint under the words, and toggles the box by its words and neve
     await expect(double).toBeChecked();
 });
 
-test('draws an invalid box with a dashed line and one that is off in the system color for it, in forced colors', async ({
-    page,
-    browserName,
-}) => {
-    test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors.');
-    await open(page);
-    await page.getByRole('button', { name: 'Start' }).click();
-    await expect(page.locator('#agree')).toBeFocused();
-    await page.locator('#double').focus();
-    await forceColors(page);
-    expect(await style(page.locator('#agree'), 'outline-style')).toEqual({
-        'outline-style': 'dashed',
-    });
-    const off = await page.evaluate(() => {
-        const probe = document.createElement('span');
-        probe.style.color = 'GrayText';
-        document.body.append(probe);
-        const gray = getComputedStyle(probe).color;
-        probe.remove();
-        const label = document.querySelector('label[for="skip"]');
-        return { gray, label: label ? getComputedStyle(label).color : '' };
-    });
-    expect(off.label).toBe(off.gray);
-});
+test(
+    'draws an invalid box with a dashed line and one that is off in the system color for it, in forced colors',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors.');
+        await open(page);
+        await page.getByRole('button', { name: 'Start' }).click();
+        await expect(page.locator('#agree')).toBeFocused();
+        await page.locator('#double').focus();
+        await forceColors(page);
+        expect(await style(page.locator('#agree'), 'outline-style')).toEqual({
+            'outline-style': 'dashed',
+        });
+        const off = await page.evaluate(() => {
+            const probe = document.createElement('span');
+            probe.style.color = 'GrayText';
+            document.body.append(probe);
+            const gray = getComputedStyle(probe).color;
+            probe.remove();
+            const label = document.querySelector('label[for="skip"]');
+            return { gray, label: label ? getComputedStyle(label).color : '' };
+        });
+        expect(off.label).toBe(off.gray);
+    }
+);
 
 test('passes the audit unchecked, checked, refused, off and read only, in both themes', async ({
     page,

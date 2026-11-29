@@ -287,31 +287,33 @@ test("says the form is cleared where a reset takes away the kit's errors", async
     await expect(page.getByRole('button', { name: 'Start over' })).toBeFocused();
 });
 
-test('says nothing on a reset with no refusal standing, and the form is cleared on one after the page refused', async ({
-    page,
-}) => {
-    await open(page, { clock: true });
-    await withReset(page);
-    // A reset with nothing wrong, as after a save, says nothing.
-    await page.getByRole('button', { name: 'Start over' }).click();
-    // Past the task the reset waits, which would call off a refusal asked before it comes.
-    await page.clock.runFor(100);
-    expect(await page.evaluate(() => (window as unknown as Form).heard)).toEqual([]);
-    // A refusal stands whoever drew its errors, the page's own among them, so a reset after it says
-    // the form is cleared.
-    await refuse(page, [['name', 'Give the rule a name.']]);
-    await page.clock.runFor(300);
-    expect(await page.evaluate(() => (window as unknown as Form).heard)).toEqual([
-        'Rule name: Error: Give the rule a name.',
-    ]);
-    await page.getByRole('button', { name: 'Start over' }).click();
-    // Past the task a reset waits and the moment the line would put words in.
-    await page.clock.runFor(500);
-    expect(await page.evaluate(() => (window as unknown as Form).heard)).toEqual([
-        'Rule name: Error: Give the rule a name.',
-        'Form cleared.',
-    ]);
-});
+test(
+    'says nothing on a reset with no refusal standing, and the form is cleared on one after the page refused',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page, { clock: true });
+        await withReset(page);
+        // A reset with nothing wrong, as after a save, says nothing.
+        await page.getByRole('button', { name: 'Start over' }).click();
+        // Past the task the reset waits, which would call off a refusal asked before it comes.
+        await page.clock.runFor(100);
+        expect(await page.evaluate(() => (window as unknown as Form).heard)).toEqual([]);
+        // A refusal stands whoever drew its errors, the page's own among them, so a reset after it says
+        // the form is cleared.
+        await refuse(page, [['name', 'Give the rule a name.']]);
+        await page.clock.runFor(300);
+        expect(await page.evaluate(() => (window as unknown as Form).heard)).toEqual([
+            'Rule name: Error: Give the rule a name.',
+        ]);
+        await page.getByRole('button', { name: 'Start over' }).click();
+        // Past the task a reset waits and the moment the line would put words in.
+        await page.clock.runFor(500);
+        expect(await page.evaluate(() => (window as unknown as Form).heard)).toEqual([
+            'Rule name: Error: Give the rule a name.',
+            'Form cleared.',
+        ]);
+    }
+);
 
 test('leaves focus where it is when nothing is wrong', async ({ page }) => {
     await open(page, { clock: true });

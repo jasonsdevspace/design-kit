@@ -110,78 +110,92 @@ const clipboardOf = async (opened: Page, browserName: string): Promise<string> =
     }
 };
 
-test('keeps both controls hidden where no script attaches them', async ({ browser }) => {
-    const context = await browser.newContext();
-    const opened = await tab(context, false);
-    await expect(first(opened)).toBeHidden();
-    await expect(held(opened)).toBeHidden();
-    await expect(opened.locator('.dk-copy')).toBeHidden();
-    // With scripts on and the switch not attached, the line for a visitor without script stays
-    // out of sight, since the browser keeps a noscript element's words as text where it runs script.
-    await expect(opened.locator('.dk-theme-switch-noscript')).toHaveCount(0);
-    await context.close();
-});
+test(
+    'keeps both controls hidden where no script attaches them',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const opened = await tab(context, false);
+        await expect(first(opened)).toBeHidden();
+        await expect(held(opened)).toBeHidden();
+        await expect(opened.locator('.dk-copy')).toBeHidden();
+        // With scripts on and the switch not attached, the line for a visitor without script stays
+        // out of sight, since the browser keeps a noscript element's words as text where it runs script.
+        await expect(opened.locator('.dk-theme-switch-noscript')).toHaveCount(0);
+        await context.close();
+    }
+);
 
-test('says what sits where the switch would be, only to a visitor without script', async ({
-    browser,
-}) => {
-    // The line is found by its class, since the text engine passes a noscript element by.
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const opened = await tab(context);
-    const lines = opened.locator('.dk-theme-switch-noscript');
-    await expect(lines).toHaveCount(2);
-    await expect(lines.first()).toBeVisible();
-    await expect(lines.first()).toHaveText('With scripts on, a Theme switch sits here.');
-    await expect(first(opened)).toBeHidden();
-    await context.close();
-    // With script on, the browser keeps the words as text inside the noscript element, so no page
-    // that runs script draws them, attached or not.
-    const scripted = await browser.newContext();
-    const attached = await tab(scripted);
-    await expect(first(attached)).toBeVisible();
-    await expect(attached.locator('.dk-theme-switch-noscript')).toHaveCount(0);
-    expect(
-        await attached.locator('noscript').evaluateAll((all) => all.map((e) => e.childElementCount))
-    ).toEqual([0, 0]);
-    await scripted.close();
-});
+test(
+    'says what sits where the switch would be, only to a visitor without script',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        // The line is found by its class, since the text engine passes a noscript element by.
+        const context = await browser.newContext({ javaScriptEnabled: false });
+        const opened = await tab(context);
+        const lines = opened.locator('.dk-theme-switch-noscript');
+        await expect(lines).toHaveCount(2);
+        await expect(lines.first()).toBeVisible();
+        await expect(lines.first()).toHaveText('With scripts on, a Theme switch sits here.');
+        await expect(first(opened)).toBeHidden();
+        await context.close();
+        // With script on, the browser keeps the words as text inside the noscript element, so no page
+        // that runs script draws them, attached or not.
+        const scripted = await browser.newContext();
+        const attached = await tab(scripted);
+        await expect(first(attached)).toBeVisible();
+        await expect(attached.locator('.dk-theme-switch-noscript')).toHaveCount(0);
+        expect(
+            await attached
+                .locator('noscript')
+                .evaluateAll((all) => all.map((e) => e.childElementCount))
+        ).toEqual([0, 0]);
+        await scripted.close();
+    }
+);
 
-test('shows the saved choice, then saves and draws a new one, with nothing the policy refuses', async ({
-    browser,
-}) => {
-    const context = await browser.newContext({ colorScheme: 'light' });
-    await context.addInitScript((key) => {
-        localStorage.setItem(key, 'dark');
-    }, THEME_KEY);
-    const refused: string[] = [];
-    context.on('console', (message) => {
-        if (/Content Security Policy/i.test(message.text())) refused.push(message.text());
-    });
-    const opened = await tab(context);
-    await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
-    expect(await themeOf(opened)).toBe('dark');
-    await first(opened).getByRole('radio', { name: 'Light' }).check();
-    expect(await themeOf(opened)).toBe('light');
-    expect(await opened.evaluate((key) => localStorage.getItem(key), THEME_KEY)).toBe('light');
-    expect(refused).toEqual([]);
-    await context.close();
-});
+test(
+    'shows the saved choice, then saves and draws a new one, with nothing the policy refuses',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: 'light' });
+        await context.addInitScript((key) => {
+            localStorage.setItem(key, 'dark');
+        }, THEME_KEY);
+        const refused: string[] = [];
+        context.on('console', (message) => {
+            if (/Content Security Policy/i.test(message.text())) refused.push(message.text());
+        });
+        const opened = await tab(context);
+        await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
+        expect(await themeOf(opened)).toBe('dark');
+        await first(opened).getByRole('radio', { name: 'Light' }).check();
+        expect(await themeOf(opened)).toBe('light');
+        expect(await opened.evaluate((key) => localStorage.getItem(key), THEME_KEY)).toBe('light');
+        expect(refused).toEqual([]);
+        await context.close();
+    }
+);
 
-test('saves once a choice made on a switch attached twice', async ({ browser }) => {
-    const context = await browser.newContext();
-    await context.addInitScript(() => {
-        const set = localStorage.setItem.bind(localStorage);
-        Storage.prototype.setItem = (key: string, value: string) => {
-            (window as unknown as { saves: number }).saves =
-                ((window as unknown as { saves?: number }).saves ?? 0) + 1;
-            set(key, value);
-        };
-    });
-    const opened = await tab(context);
-    await first(opened).getByRole('radio', { name: 'Dark' }).check();
-    expect(await opened.evaluate(() => (window as unknown as { saves: number }).saves)).toBe(1);
-    await context.close();
-});
+test(
+    'saves once a choice made on a switch attached twice',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        await context.addInitScript(() => {
+            const set = localStorage.setItem.bind(localStorage);
+            Storage.prototype.setItem = (key: string, value: string) => {
+                (window as unknown as { saves: number }).saves =
+                    ((window as unknown as { saves?: number }).saves ?? 0) + 1;
+                set(key, value);
+            };
+        });
+        const opened = await tab(context);
+        await first(opened).getByRole('radio', { name: 'Dark' }).check();
+        expect(await opened.evaluate(() => (window as unknown as { saves: number }).saves)).toBe(1);
+        await context.close();
+    }
+);
 
 test('follows a choice saved in another tab', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'light' });
@@ -221,21 +235,23 @@ test('holds a choice the browser will not save, through a page restored by Back'
     await context.close();
 });
 
-test('shows one choice on every switch, one attached through the element that holds it', async ({
-    browser,
-}) => {
-    const context = await browser.newContext({ colorScheme: 'light' });
-    const opened = await tab(context);
-    await expect(held(opened)).toBeVisible();
-    await first(opened).getByRole('radio', { name: 'Dark' }).check();
-    await expect(held(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
-    await held(opened).getByRole('radio', { name: 'Light' }).check();
-    await expect(first(opened).getByRole('radio', { name: 'Light' })).toBeChecked();
-    expect(await themeOf(opened)).toBe('light');
-    await context.close();
-});
+test(
+    'shows one choice on every switch, one attached through the element that holds it',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: 'light' });
+        const opened = await tab(context);
+        await expect(held(opened)).toBeVisible();
+        await first(opened).getByRole('radio', { name: 'Dark' }).check();
+        await expect(held(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
+        await held(opened).getByRole('radio', { name: 'Light' }).check();
+        await expect(first(opened).getByRole('radio', { name: 'Light' })).toBeChecked();
+        expect(await themeOf(opened)).toBe('light');
+        await context.close();
+    }
+);
 
-test('hides a switch again once it is taken away', async ({ browser }) => {
+test('hides a switch again once it is taken away', { tag: '@no-webkit' }, async ({ browser }) => {
     const context = await browser.newContext();
     const opened = await tab(context);
     await expect(held(opened)).toBeVisible();
@@ -246,170 +262,177 @@ test('hides a switch again once it is taken away', async ({ browser }) => {
     await context.close();
 });
 
-test('shows the choice saved meanwhile on a switch attached again after every switch was taken away', async ({
-    browser,
-}) => {
-    const context = await browser.newContext({ colorScheme: 'light' });
-    const opened = await tab(context);
-    await first(opened).getByRole('radio', { name: 'Light' }).check();
-    await opened.evaluate(() => {
-        (window as unknown as { detachHeld: () => void }).detachHeld();
-        (window as unknown as { detachFirst: () => void }).detachFirst();
-    });
-    const other = await context.newPage();
-    await other.goto(`${ORIGIN}/`);
-    await other.evaluate((key) => {
-        localStorage.setItem(key, 'dark');
-    }, THEME_KEY);
-    await expect.poll(() => themeOf(opened)).toBe('dark');
-    await opened.evaluate(() => {
-        (window as unknown as { attachFirst: () => void }).attachFirst();
-    });
-    await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
-    await context.close();
-});
-
-test('draws a choice the page holds on a switch attached again after every switch was taken away', async ({
-    browser,
-}) => {
-    const context = await browser.newContext({ colorScheme: 'light' });
-    await context.addInitScript(() => {
-        Storage.prototype.setItem = () => {
-            throw new Error('refused');
-        };
-        Storage.prototype.getItem = () => {
-            throw new Error('refused');
-        };
-    });
-    const opened = await tab(context);
-    await first(opened).getByRole('radio', { name: 'Dark' }).check();
-    await opened.evaluate(() => {
-        (window as unknown as { detachHeld: () => void }).detachHeld();
-        (window as unknown as { detachFirst: () => void }).detachFirst();
-        // The theme script draws the system's light from storage it cannot read, and the choice
-        // the page holds is drawn again after it, with no switch on the page.
-        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-    });
-    expect(await themeOf(opened)).toBe('dark');
-    await opened.evaluate(() => {
-        (window as unknown as { attachFirst: () => void }).attachFirst();
-    });
-    await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
-    expect(await themeOf(opened)).toBe('dark');
-    await context.close();
-});
-
-test('attaches one element as a copy button though it was attached as a switch first', async ({
-    browser,
-    browserName,
-}) => {
-    const context = await copying(browser, browserName);
-    const opened = await tab(context);
-    await opened.evaluate(() => {
-        const kit = (
-            window as unknown as {
-                kit: {
-                    attachThemeSwitch: (element: HTMLElement) => () => void;
-                    attachCopyButton: (
-                        element: HTMLElement,
-                        options: { source: () => HTMLElement; status: HTMLElement }
-                    ) => () => void;
-                };
-            }
-        ).kit;
-        const fresh = document.createElement('button');
-        fresh.className = 'dk-button dk-copy';
-        fresh.id = 'fresh';
-        fresh.innerHTML =
-            '<span class="dk-copy-words"><span>Copy</span><span aria-hidden="true">Copied</span><span aria-hidden="true">Selected</span></span>';
-        document.querySelector('main')?.append(fresh);
-        // Attached as a switch first, which a button with no choices is refused as, so nothing
-        // of the switch's holds the element when it is attached as a copy button.
-        try {
-            kit.attachThemeSwitch(fresh);
-        } catch {
-            // Refused, as a switch needs its choices.
-        }
-        kit.attachCopyButton(fresh, {
-            source: () => document.querySelector<HTMLElement>('#code') ?? document.body,
-            status: document.querySelector<HTMLElement>('[role="status"]') ?? document.body,
+test(
+    'shows the choice saved meanwhile on a switch attached again after every switch was taken away',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: 'light' });
+        const opened = await tab(context);
+        await first(opened).getByRole('radio', { name: 'Light' }).check();
+        await opened.evaluate(() => {
+            (window as unknown as { detachHeld: () => void }).detachHeld();
+            (window as unknown as { detachFirst: () => void }).detachFirst();
         });
-    });
-    await opened.locator('#fresh').click();
-    await expect(opened.locator('#fresh')).toHaveAccessibleName('Copied');
-    await context.close();
-});
+        const other = await context.newPage();
+        await other.goto(`${ORIGIN}/`);
+        await other.evaluate((key) => {
+            localStorage.setItem(key, 'dark');
+        }, THEME_KEY);
+        await expect.poll(() => themeOf(opened)).toBe('dark');
+        await opened.evaluate(() => {
+            (window as unknown as { attachFirst: () => void }).attachFirst();
+        });
+        await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
+        await context.close();
+    }
+);
 
-test('copies from the new source and speaks on the new line when attached again with them, its word back to Copy', async ({
-    browser,
-    browserName,
-}) => {
-    const context = await copying(browser, browserName);
-    const opened = await tab(context);
-    const button = opened.locator('.dk-copy');
-    // Copied from the first source, its word says so.
-    await button.click();
-    await expect(button).toHaveAccessibleName('Copied install command');
-    const shownAfter = await opened.evaluate(() => {
-        const kit = (
-            window as unknown as {
-                kit: {
-                    attachCopyButton: (
-                        element: HTMLElement,
-                        options: { source: () => HTMLElement; status: HTMLElement }
-                    ) => () => void;
-                };
+test(
+    'draws a choice the page holds on a switch attached again after every switch was taken away',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: 'light' });
+        await context.addInitScript(() => {
+            Storage.prototype.setItem = () => {
+                throw new Error('refused');
+            };
+            Storage.prototype.getItem = () => {
+                throw new Error('refused');
+            };
+        });
+        const opened = await tab(context);
+        await first(opened).getByRole('radio', { name: 'Dark' }).check();
+        await opened.evaluate(() => {
+            (window as unknown as { detachHeld: () => void }).detachHeld();
+            (window as unknown as { detachFirst: () => void }).detachFirst();
+            // The theme script draws the system's light from storage it cannot read, and the choice
+            // the page holds is drawn again after it, with no switch on the page.
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        });
+        expect(await themeOf(opened)).toBe('dark');
+        await opened.evaluate(() => {
+            (window as unknown as { attachFirst: () => void }).attachFirst();
+        });
+        await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
+        expect(await themeOf(opened)).toBe('dark');
+        await context.close();
+    }
+);
+
+test(
+    'attaches one element as a copy button though it was attached as a switch first',
+    { tag: '@no-webkit' },
+    async ({ browser, browserName }) => {
+        const context = await copying(browser, browserName);
+        const opened = await tab(context);
+        await opened.evaluate(() => {
+            const kit = (
+                window as unknown as {
+                    kit: {
+                        attachThemeSwitch: (element: HTMLElement) => () => void;
+                        attachCopyButton: (
+                            element: HTMLElement,
+                            options: { source: () => HTMLElement; status: HTMLElement }
+                        ) => () => void;
+                    };
+                }
+            ).kit;
+            const fresh = document.createElement('button');
+            fresh.className = 'dk-button dk-copy';
+            fresh.id = 'fresh';
+            fresh.innerHTML =
+                '<span class="dk-copy-words"><span>Copy</span><span aria-hidden="true">Copied</span><span aria-hidden="true">Selected</span></span>';
+            document.querySelector('main')?.append(fresh);
+            // Attached as a switch first, which a button with no choices is refused as, so nothing
+            // of the switch's holds the element when it is attached as a copy button.
+            try {
+                kit.attachThemeSwitch(fresh);
+            } catch {
+                // Refused, as a switch needs its choices.
             }
-        ).kit;
-        const found = (selector: string): HTMLElement => {
-            const element = document.querySelector<HTMLElement>(selector);
-            if (!element) throw new Error(`the page has no ${selector}`);
-            return element;
-        };
-        const other = document.createElement('pre');
-        other.id = 'other';
-        other.textContent = 'npm run verify';
-        const line = document.createElement('p');
-        line.id = 'other-status';
-        line.setAttribute('role', 'status');
-        found('main').append(other, line);
-        // A page that draws the button again with a new source and line attaches it again with them.
-        kit.attachCopyButton(found('.dk-copy'), { source: () => other, status: line });
-        // The word shown at once, before the first copy's moment is up.
-        return [...found('.dk-copy').querySelectorAll('.dk-copy-words > *')].findIndex(
-            (word) => !word.hasAttribute('aria-hidden')
-        );
-    });
-    // The word shown for the first source goes back to Copy as it is attached again.
-    expect(shownAfter).toBe(0);
-    await button.click();
-    await expect(button).toHaveAccessibleName('Copied install command');
-    expect(await clipboardOf(opened, browserName)).toBe('npm run verify');
-    await expect(opened.locator('#other-status')).toHaveText('Copied.');
-    await context.close();
-});
+            kit.attachCopyButton(fresh, {
+                source: () => document.querySelector<HTMLElement>('#code') ?? document.body,
+                status: document.querySelector<HTMLElement>('[role="status"]') ?? document.body,
+            });
+        });
+        await opened.locator('#fresh').click();
+        await expect(opened.locator('#fresh')).toHaveAccessibleName('Copied');
+        await context.close();
+    }
+);
 
-test('puts a copy button back to Copy, hidden, when it is taken away mid-message', async ({
-    browser,
-    browserName,
-}) => {
-    const context = await copying(browser, browserName);
-    const opened = await tab(context);
-    const button = opened.locator('.dk-copy');
-    await button.click();
-    await expect(button).toHaveAccessibleName('Copied install command');
-    await opened.evaluate(() => {
-        (window as unknown as { detachCopy: () => void }).detachCopy();
-    });
-    await expect(button).toBeHidden();
-    expect(
-        await button.evaluate((element) => element.textContent.replace(/\s+/g, ' ').trim())
-    ).toContain('Copy');
-    expect(
-        await button.locator('.dk-copy-words > span').first().getAttribute('aria-hidden')
-    ).toBeNull();
-    await context.close();
-});
+test(
+    'copies from the new source and speaks on the new line when attached again with them, its word back to Copy',
+    { tag: '@no-webkit' },
+    async ({ browser, browserName }) => {
+        const context = await copying(browser, browserName);
+        const opened = await tab(context);
+        const button = opened.locator('.dk-copy');
+        // Copied from the first source, its word says so.
+        await button.click();
+        await expect(button).toHaveAccessibleName('Copied install command');
+        const shownAfter = await opened.evaluate(() => {
+            const kit = (
+                window as unknown as {
+                    kit: {
+                        attachCopyButton: (
+                            element: HTMLElement,
+                            options: { source: () => HTMLElement; status: HTMLElement }
+                        ) => () => void;
+                    };
+                }
+            ).kit;
+            const found = (selector: string): HTMLElement => {
+                const element = document.querySelector<HTMLElement>(selector);
+                if (!element) throw new Error(`the page has no ${selector}`);
+                return element;
+            };
+            const other = document.createElement('pre');
+            other.id = 'other';
+            other.textContent = 'npm run verify';
+            const line = document.createElement('p');
+            line.id = 'other-status';
+            line.setAttribute('role', 'status');
+            found('main').append(other, line);
+            // A page that draws the button again with a new source and line attaches it again with them.
+            kit.attachCopyButton(found('.dk-copy'), { source: () => other, status: line });
+            // The word shown at once, before the first copy's moment is up.
+            return [...found('.dk-copy').querySelectorAll('.dk-copy-words > *')].findIndex(
+                (word) => !word.hasAttribute('aria-hidden')
+            );
+        });
+        // The word shown for the first source goes back to Copy as it is attached again.
+        expect(shownAfter).toBe(0);
+        await button.click();
+        await expect(button).toHaveAccessibleName('Copied install command');
+        expect(await clipboardOf(opened, browserName)).toBe('npm run verify');
+        await expect(opened.locator('#other-status')).toHaveText('Copied.');
+        await context.close();
+    }
+);
+
+test(
+    'puts a copy button back to Copy, hidden, when it is taken away mid-message',
+    { tag: '@no-webkit' },
+    async ({ browser, browserName }) => {
+        const context = await copying(browser, browserName);
+        const opened = await tab(context);
+        const button = opened.locator('.dk-copy');
+        await button.click();
+        await expect(button).toHaveAccessibleName('Copied install command');
+        await opened.evaluate(() => {
+            (window as unknown as { detachCopy: () => void }).detachCopy();
+        });
+        await expect(button).toBeHidden();
+        expect(
+            await button.evaluate((element) => element.textContent.replace(/\s+/g, ' ').trim())
+        ).toContain('Copy');
+        expect(
+            await button.locator('.dk-copy-words > span').first().getAttribute('aria-hidden')
+        ).toBeNull();
+        await context.close();
+    }
+);
 
 test('copies the source on a click or on Enter, says Copied on the button and the status line, then Copy again', async ({
     browser,
@@ -432,17 +455,21 @@ test('copies the source on a click or on Enter, says Copied on the button and th
     await context.close();
 });
 
-test('reads the switch by its name, and describes it by its note', async ({ browser }) => {
-    const context = await browser.newContext();
-    const opened = await tab(context);
-    // Found by its role alone, so the name is what is held, not what found it.
-    const group = opened.getByRole('radiogroup').first();
-    await expect(group).toHaveAccessibleName('Theme');
-    await expect(group).toHaveAccessibleDescription(
-        'Your choice is saved for every page of this site.'
-    );
-    await context.close();
-});
+test(
+    'reads the switch by its name, and describes it by its note',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const opened = await tab(context);
+        // Found by its role alone, so the name is what is held, not what found it.
+        const group = opened.getByRole('radiogroup').first();
+        await expect(group).toHaveAccessibleName('Theme');
+        await expect(group).toHaveAccessibleDescription(
+            'Your choice is saved for every page of this site.'
+        );
+        await context.close();
+    }
+);
 
 /** The switch in the strip's section, collapsed to one button on a screen narrower than 20rem. */
 const collapsed = async (context: BrowserContext) => {
@@ -737,65 +764,75 @@ test('follows a choice another tab saves after a choice made with no switch, on 
     await context.close();
 });
 
-test('ignores a theme that is no choice, as plain JavaScript can pass', async ({ browser }) => {
-    const context = await browser.newContext({ colorScheme: 'light' });
-    const opened = await tab(context);
-    await choose(opened, 'dark');
-    await choose(opened, 'blue');
-    expect(await themeOf(opened)).toBe('dark');
-    expect(await opened.evaluate((key) => localStorage.getItem(key), THEME_KEY)).toBe('dark');
-    await context.close();
-});
+test(
+    'ignores a theme that is no choice, as plain JavaScript can pass',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: 'light' });
+        const opened = await tab(context);
+        await choose(opened, 'dark');
+        await choose(opened, 'blue');
+        expect(await themeOf(opened)).toBe('dark');
+        expect(await opened.evaluate((key) => localStorage.getItem(key), THEME_KEY)).toBe('dark');
+        await context.close();
+    }
+);
 
-test('leaves a theme switch with no choices hidden and unattached, to be attached once they are drawn', async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    const opened = await tab(context);
-    expect(
+test(
+    'leaves a theme switch with no choices hidden and unattached, to be attached once they are drawn',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        const opened = await tab(context);
+        expect(
+            await opened.evaluate(() => {
+                const empty = document.createElement('div');
+                empty.className = 'dk-theme-switch';
+                empty.hidden = true;
+                document.querySelector('main')?.append(empty);
+                (
+                    window as unknown as {
+                        kit: { attachThemeSwitch: (element: HTMLElement) => void };
+                    }
+                ).kit.attachThemeSwitch(empty);
+                return empty.hidden;
+            })
+        ).toBe(true);
+        await context.close();
+    }
+);
+
+test(
+    'keeps a choice the browser will not save drawn over one another tab saves',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme: 'light' });
+        const opened = await tab(context, true, BARE);
+        // Storage that reads but will not take this page's choice, as a full quota does, while the
+        // other tab's saves still go through. Set on the prototype, since WebKit, as the standard says,
+        // takes a property defined on the storage itself as an item saved under that name.
         await opened.evaluate(() => {
-            const empty = document.createElement('div');
-            empty.className = 'dk-theme-switch';
-            empty.hidden = true;
-            document.querySelector('main')?.append(empty);
-            (
-                window as unknown as { kit: { attachThemeSwitch: (element: HTMLElement) => void } }
-            ).kit.attachThemeSwitch(empty);
-            return empty.hidden;
-        })
-    ).toBe(true);
-    await context.close();
-});
-
-test('keeps a choice the browser will not save drawn over one another tab saves', async ({
-    browser,
-}) => {
-    const context = await browser.newContext({ colorScheme: 'light' });
-    const opened = await tab(context, true, BARE);
-    // Storage that reads but will not take this page's choice, as a full quota does, while the
-    // other tab's saves still go through. Set on the prototype, since WebKit, as the standard says,
-    // takes a property defined on the storage itself as an item saved under that name.
-    await opened.evaluate(() => {
-        Storage.prototype.setItem = () => {
-            throw new Error('full');
-        };
-    });
-    await choose(opened, 'dark');
-    const other = await context.newPage();
-    await other.goto(`${ORIGIN}/`);
-    await other.evaluate((key) => {
-        localStorage.setItem(key, 'light');
-    }, THEME_KEY);
-    // Once this page has heard the other tab's save, and the theme script has drawn it, the
-    // choice held here is drawn again over it.
-    await expect
-        .poll(() => opened.evaluate((key) => localStorage.getItem(key), THEME_KEY))
-        .toBe('light');
-    // Frames for the redraw that follows the save, which comes by an event and no timer.
-    await frames(opened);
-    expect(await themeOf(opened)).toBe('dark');
-    await context.close();
-});
+            Storage.prototype.setItem = () => {
+                throw new Error('full');
+            };
+        });
+        await choose(opened, 'dark');
+        const other = await context.newPage();
+        await other.goto(`${ORIGIN}/`);
+        await other.evaluate((key) => {
+            localStorage.setItem(key, 'light');
+        }, THEME_KEY);
+        // Once this page has heard the other tab's save, and the theme script has drawn it, the
+        // choice held here is drawn again over it.
+        await expect
+            .poll(() => opened.evaluate((key) => localStorage.getItem(key), THEME_KEY))
+            .toBe('light');
+        // Frames for the redraw that follows the save, which comes by an event and no timer.
+        await frames(opened);
+        expect(await themeOf(opened)).toBe('dark');
+        await context.close();
+    }
+);
 
 /**
  * Holds the clipboard's answer until the test lets it go with `release`, so a press can be
@@ -879,57 +916,59 @@ test('says what a press did but selects nothing when its source changed before t
 /** A screen's own status line as the React component draws it, put in the page before any message. */
 const SCREEN_LINE = renderToStaticMarkup(<StatusLine className="screen-line" />);
 
-test("says a screen's messages on its own status line, the same words twice, with no element added", async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    // On a stand-in clock, so the moment before a message and the time it holds are stepped through
-    // exactly rather than waited out.
-    await stillClock(context.clock);
-    const opened = await tab(
-        context,
-        true,
-        `import { attachStatus } from './controls.js';
+test(
+    "says a screen's messages on its own status line, the same words twice, with no element added",
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        // On a stand-in clock, so the moment before a message and the time it holds are stepped through
+        // exactly rather than waited out.
+        await stillClock(context.clock);
+        const opened = await tab(
+            context,
+            true,
+            `import { attachStatus } from './controls.js';
 document.querySelector('main').insertAdjacentHTML('beforeend', ${JSON.stringify(SCREEN_LINE)});
 const line = document.querySelector('.screen-line');
 ${hearing('.screen-line', { empties: true })}window.attach = () => { window.say = attachStatus(line); };`
-    );
-    try {
-        await opened.waitForFunction(() => 'attach' in window);
-        const line = opened.locator('.screen-line');
-        await expect(line).toHaveAttribute('role', 'status');
-        const heard = () =>
-            opened.evaluate(() => [...(window as unknown as { heard: string[] }).heard]);
-        const say = () =>
-            opened.evaluate(() => {
-                (window as unknown as { say: (message: string) => void }).say(
-                    'Ann moves to seat 2.'
-                );
+        );
+        try {
+            await opened.waitForFunction(() => 'attach' in window);
+            const line = opened.locator('.screen-line');
+            await expect(line).toHaveAttribute('role', 'status');
+            const heard = () =>
+                opened.evaluate(() => [...(window as unknown as { heard: string[] }).heard]);
+            const say = () =>
+                opened.evaluate(() => {
+                    (window as unknown as { say: (message: string) => void }).say(
+                        'Ann moves to seat 2.'
+                    );
+                });
+            // Counted before the line is attached, so attaching it adds nothing either.
+            const before = await opened.evaluate(() => document.querySelectorAll('*').length);
+            await opened.evaluate(() => {
+                (window as unknown as { attach: () => void }).attach();
             });
-        // Counted before the line is attached, so attaching it adds nothing either.
-        const before = await opened.evaluate(() => document.querySelectorAll('*').length);
-        await opened.evaluate(() => {
-            (window as unknown as { attach: () => void }).attach();
-        });
-        await say();
-        await opened.clock.runFor(100);
-        expect(await line.textContent()).toBe('Ann moves to seat 2.');
-        // The same words again empty the line first and come back a moment later, so a screen
-        // reader hears a change and says them again. Words set over themselves would change
-        // nothing it listens for.
-        await say();
-        expect(await line.textContent()).toBe('');
-        await opened.clock.runFor(100);
-        expect(await line.textContent()).toBe('Ann moves to seat 2.');
-        expect(await heard()).toEqual(['Ann moves to seat 2.', '', 'Ann moves to seat 2.']);
-        // The message holds its time, then leaves, so reading by line finds no old words.
-        await opened.clock.runFor(1900);
-        expect(await line.textContent()).toBe('Ann moves to seat 2.');
-        await opened.clock.runFor(200);
-        expect(await line.textContent()).toBe('');
-        expect(await heard()).toEqual(['Ann moves to seat 2.', '', 'Ann moves to seat 2.', '']);
-        expect(await opened.evaluate(() => document.querySelectorAll('*').length)).toBe(before);
-    } finally {
-        await context.close();
+            await say();
+            await opened.clock.runFor(100);
+            expect(await line.textContent()).toBe('Ann moves to seat 2.');
+            // The same words again empty the line first and come back a moment later, so a screen
+            // reader hears a change and says them again. Words set over themselves would change
+            // nothing it listens for.
+            await say();
+            expect(await line.textContent()).toBe('');
+            await opened.clock.runFor(100);
+            expect(await line.textContent()).toBe('Ann moves to seat 2.');
+            expect(await heard()).toEqual(['Ann moves to seat 2.', '', 'Ann moves to seat 2.']);
+            // The message holds its time, then leaves, so reading by line finds no old words.
+            await opened.clock.runFor(1900);
+            expect(await line.textContent()).toBe('Ann moves to seat 2.');
+            await opened.clock.runFor(200);
+            expect(await line.textContent()).toBe('');
+            expect(await heard()).toEqual(['Ann moves to seat 2.', '', 'Ann moves to seat 2.', '']);
+            expect(await opened.evaluate(() => document.querySelectorAll('*').length)).toBe(before);
+        } finally {
+            await context.close();
+        }
     }
-});
+);

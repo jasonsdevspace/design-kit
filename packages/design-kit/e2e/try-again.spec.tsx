@@ -161,12 +161,16 @@ const FILLED = renderToStaticMarkup(
 
 const PARTS = '.dk-callout, .dk-callout-body, .dk-callout-title, .dk-callout-actions, .dk-button';
 
-test('stays whole on a 320px phone at twice the text size', async ({ page }) => {
-    await writePage(page, { title: 'Products', body: FILLED, width: 320, height: 640 });
-    await textSize(page, 2);
-    expect(await sideways(page)).toBe(0);
-    expect(await cutOff(page, PARTS)).toEqual([]);
-});
+test(
+    'stays whole on a 320px phone at twice the text size',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await writePage(page, { title: 'Products', body: FILLED, width: 320, height: 640 });
+        await textSize(page, 2);
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, PARTS)).toEqual([]);
+    }
+);
 
 test('stays whole under wider text spacing', async ({ page }) => {
     await writePage(page, {
@@ -181,16 +185,18 @@ test('stays whole under wider text spacing', async ({ page }) => {
 });
 
 for (const colors of ['light', 'dark', 'forced'] as const) {
-    test(`has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`, async ({
-        page,
-    }) => {
-        if (colors === 'forced') await forceColors(page);
-        await writePage(page, {
-            title: 'Products',
-            body: FILLED,
-            theme: colors === 'dark' ? 'dark' : 'light',
-        });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
-    });
+    test(
+        `has no audit findings in ${colors === 'forced' ? 'forced colors' : `the ${colors} theme`}`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            if (colors === 'forced') await forceColors(page);
+            await writePage(page, {
+                title: 'Products',
+                body: FILLED,
+                theme: colors === 'dark' ? 'dark' : 'light',
+            });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
 }

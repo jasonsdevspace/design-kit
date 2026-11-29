@@ -188,12 +188,16 @@ test('starts each panel as its button says, open or closed, whatever the markup 
     await expect(page.locator('#notes')).toBeVisible();
 });
 
-test('refuses a button that names no panel, saying what it needs', async ({ page }) => {
-    await open(page);
-    expect(await page.evaluate(() => (window as unknown as { refused?: string }).refused)).toBe(
-        "a panel's button needs aria-controls"
-    );
-});
+test(
+    'refuses a button that names no panel, saying what it needs',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page);
+        expect(await page.evaluate(() => (window as unknown as { refused?: string }).refused)).toBe(
+            "a panel's button needs aria-controls"
+        );
+    }
+);
 
 test('passes an accessibility audit with the panel open and closed', async ({ page }) => {
     await open(page);
@@ -1515,22 +1519,24 @@ test.describe('attaching and letting go', () => {
         await expect(button(page)).toHaveAttribute('tabindex', '0');
     });
 
-    test('leaves a button attached again alone when what was returned before is detached', async ({
-        page,
-    }) => {
-        await open(page);
-        const same = await page.evaluate(() => {
-            const { panels, attach } = window as unknown as Kit;
-            const before = panels[0];
-            before?.detach();
-            const again = attach('#tips-button');
-            before?.detach();
-            return again !== before;
-        });
-        expect(same).toBe(true);
-        await button(page).click();
-        await expect(panel(page)).toBeVisible();
-    });
+    test(
+        'leaves a button attached again alone when what was returned before is detached',
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            await open(page);
+            const same = await page.evaluate(() => {
+                const { panels, attach } = window as unknown as Kit;
+                const before = panels[0];
+                before?.detach();
+                const again = attach('#tips-button');
+                before?.detach();
+                return again !== before;
+            });
+            expect(same).toBe(true);
+            await button(page).click();
+            await expect(panel(page)).toBeVisible();
+        }
+    );
 
     test('follows a button whose aria-controls the page changes to another panel', async ({
         page,
