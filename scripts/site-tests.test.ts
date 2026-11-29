@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { changedFiles, isSiteInput, runsSiteTests } from './site-tests.mjs';
@@ -99,12 +100,55 @@ describe('the site tests against the pinned release', () => {
 /** The repository's root, from which the inputs are named. */
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-/** The relative paths a module names: what it imports, and what it reads by a URL from itself. */
-const namedIn = (text: string): string[] =>
-    [
-        ...text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g),
-        ...text.matchAll(/new URL\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*,\s*import\.meta\.url/g),
-    ].map(([, path = '']) => path);
+/** The string a literal is, or nothing where it is no string. */
+const textOf = (node: ts.Node | undefined): string | undefined =>
+    node !== undefined && ts.isStringLiteralLike(node) ? node.text : undefined;
+
+/** The literal a declaration imports or exports a module by, where it is one. */
+const declaredOf = (node: ts.Node): string | undefined => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+        return textOf(node.moduleSpecifier);
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
+        return textOf(node.moduleReference.expression);
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
+        return textOf(node.argument.literal);
+    return undefined;
+};
+
+/** Whether a node is `import.meta.url`. */
+const isMetaUrl = (node: ts.Node | undefined): boolean =>
+    node !== undefined &&
+    ts.isPropertyAccessExpression(node) &&
+    ts.isMetaProperty(node.expression) &&
+    node.name.text === 'url';
+
+/** The literal a dynamic import loads, or a URL from the module itself reads, where it is one. */
+const loadedOf = (node: ts.Node): string | undefined => {
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+        return textOf(node.arguments[0]);
+    if (!ts.isNewExpression(node) || node.expression.getText() !== 'URL') return undefined;
+    const [first, second] = node.arguments ?? [];
+    return isMetaUrl(second) ? textOf(first) : undefined;
+};
+
+/**
+ * The relative paths a module names: what it imports, its types among them, those its doc
+ * comments name too, and what it reads by a URL from itself. The module is parsed, so a path
+ * written in a string or a comment of its own is not taken for one it names.
+ */
+const namedIn = (file: string, text: string): string[] => {
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const found: string[] = [];
+    const visit = (node: ts.Node): void => {
+        const path = declaredOf(node) ?? loadedOf(node);
+        if (path !== undefined && /^\.{1,2}\//.test(path)) found.push(path);
+        for (const tag of ts.getJSDocTags(node))
+            if ('typeExpression' in tag && tag.typeExpression) visit(tag.typeExpression as ts.Node);
+        ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+};
 
 /** The file a relative path names from a module, as a source file where it names its built one. */
 const resolved = (from: string, path: string): string | undefined => {
@@ -144,7 +188,7 @@ const fromRoot = (file: string): string => relative(ROOT, file).split(sep).join(
 const followed = (file: string): { targets: string[]; unresolved: string[] } => {
     const targets: string[] = [];
     const unresolved: string[] = [];
-    for (const path of namedIn(readFileSync(file, 'utf8'))) {
+    for (const path of namedIn(file, readFileSync(file, 'utf8'))) {
         if (path.endsWith('/')) continue;
         const target = resolved(file, path);
         if (target === undefined) unresolved.push(`${fromRoot(file)} names ${path}`);
