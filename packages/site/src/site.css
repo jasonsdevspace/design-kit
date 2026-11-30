@@ -1,8 +1,12 @@
 /*
  * The kit's own sheets, from the version the site pins, in the order a demo loads them, and the
  * little the site adds. The build bundles them into one file the page loads from its own origin,
- * so the page draws under `style-src 'self'` as a demo does.
+ * so the page draws under `style-src 'self'` as a demo does. The layer named first, under the
+ * kit's own, holds what a copy of a state draws by default, so every rule of the kit's wins over
+ * it.
  */
+@layer copy-defaults;
+
 @import 'design-kit-release/tokens.css';
 @import 'design-kit-release/base.css';
 @import 'design-kit-release/components.css';
@@ -697,6 +701,25 @@ body > .dk-strip {
     color: var(--dk-fg);
 }
 
+/*
+ * A copy is a page of its own, so a list in it draws the markers a page's list draws, rather than
+ * those of a list nested in the page's list of states, and a stack's list drops them as the kit
+ * has it.
+ */
+@layer copy-defaults {
+    .site-copy ul {
+        list-style-type: disc;
+    }
+
+    .site-copy :is(ul, ol) ul {
+        list-style-type: circle;
+    }
+
+    .site-copy :is(ul, ol) :is(ul, ol) ul {
+        list-style-type: square;
+    }
+}
+
 /* What a copy holds starts and ends at its padding, whatever margins its parts bring. */
 .site-copy > :first-child {
     margin-top: 0;
@@ -796,7 +819,7 @@ body > .dk-strip {
     }
 }
 
-/* What a tap on a preview is told, under the state's two copies. */
+/* What a tap on a preview or on a picture's button is told, under the state's two copies. */
 .site-preview-note {
     grid-column: 1 / -1;
     margin: 0;
@@ -1401,6 +1424,14 @@ section:has(> .site-roles) {
     border-end-start-radius: calc(var(--site-copy-radius) - 1px);
     border-end-end-radius: calc(var(--site-copy-radius) - 1px);
     overflow: clip;
+}
+
+/*
+ * A content page pictured runs to the frame's sides too, so its words start at the page's own
+ * inset, as a band's do, rather than at that inset inside the frame's padding as well.
+ */
+.site-copy > .dk-page {
+    margin-inline: calc(-1 * var(--site-copy-pad));
 }
 
 .site-ground-leaf {

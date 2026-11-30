@@ -14,8 +14,8 @@ import {
  * The site's own script, which puts the kit's theme switch in the strip and a copy button beside
  * each block of code, attaches the kit's steppers, dialogs, panels, toast and arrow keys where a
  * page shows them, and adds what the kit does not ship: tabs drawn where a state's code has two
- * blocks, the live copies of the states a reader can change, and the note a tap on a preview
- * brings, said on the kit's status line. The theme script the kit puts inline has already drawn the
+ * blocks, the live copies of the states a reader can change, and the note a tap on a preview or
+ * on a picture's button brings, said on the kit's status line. The theme script the kit puts inline has already drawn the
  * theme before this runs, so the switch shows the choice, and saves and draws a new one. It saves
  * under the portfolio's key and with the portfolio's values, so a choice made here holds on every
  * page of jasonsdevspace.com, and the other way around. The behavior page's examples are attached
@@ -331,14 +331,22 @@ if (toast && toastShow) {
  * preview, so the note is never needed there, and it adds nothing to the keyboard's path until a
  * tap brings it. It closes on Escape, on a tap anywhere else, and whenever the page's theme
  * changes, by its button, the strip's switch, the system or another tab, so it never names a theme
- * the preview is not in. A picture is a picture in either theme, so a tap on one is left alone.
+ * the preview is not in. A picture is a picture in either theme, so a tap on a button or a link in
+ * one brings the same note saying only that it is a picture, and a tap anywhere else on it is left
+ * alone, as a tap on a page's words is.
  */
 const previews = [
     ...document.querySelectorAll<HTMLElement>(
         'main .site-state:not(.site-state-pictured) .site-other'
     ),
 ];
-if (previews.length > 0) {
+/** The buttons and links the pictures draw, which look as though a tap would do something. */
+const pressables = [
+    ...document.querySelectorAll<HTMLElement>(
+        'main .site-state-pictured .site-copy :is(a[href], button)'
+    ),
+];
+if (previews.length > 0 || pressables.length > 0) {
     /** The system's theme, light where the browser cannot say, as the theme script reads it. */
     const systemTheme = () => {
         try {
@@ -360,6 +368,17 @@ if (previews.length > 0) {
             live.tabIndex = -1;
             live.focus();
         }
+    };
+    /** The note for a button or a link in a picture, after both of the state's copies. */
+    const pictureNote = (pressable: HTMLElement) => {
+        closeNote();
+        live = undefined;
+        const only = 'This is only a picture, so its buttons and links do nothing.';
+        note = document.createElement('p');
+        note.className = 'site-preview-note';
+        note.append(only);
+        pressable.closest('.site-state-copies')?.append(note);
+        say(only);
     };
     const noteFor = (preview: HTMLElement) => {
         closeNote();
@@ -388,33 +407,38 @@ if (previews.length > 0) {
         attributes: true,
         attributeFilter: ['data-theme'],
     });
-    /** The preview whose box a pointer is in, on the preview or on an element that holds it. */
-    const previewAt = (event: MouseEvent) => {
+    /**
+     * The preview, or the button or link in a picture, whose box a pointer is in, on it or on an
+     * element that holds it. A link that wraps is in a box for each of its lines.
+     */
+    const tappedAt = (event: MouseEvent) => {
         const target = event.target;
         if (!(target instanceof Node)) return undefined;
-        return previews.find((preview) => {
-            if (!(preview.contains(target) || target.contains(preview))) return false;
-            const box = preview.getBoundingClientRect();
-            return (
-                event.clientX >= box.left &&
-                event.clientX <= box.right &&
-                event.clientY >= box.top &&
-                event.clientY <= box.bottom
+        return [...previews, ...pressables].find((element) => {
+            if (!(element.contains(target) || target.contains(element))) return false;
+            return [...element.getClientRects()].some(
+                (box) =>
+                    event.clientX >= box.left &&
+                    event.clientX <= box.right &&
+                    event.clientY >= box.top &&
+                    event.clientY <= box.bottom
             );
         });
     };
     // A tap on an inert copy is given to an element that holds it, the root in some browsers, so a
-    // tap is on a preview when it starts and ends inside the preview's box. A drag that only ends
-    // there is not a tap on it.
+    // tap is on a preview, or on a button or link in a picture, when it starts and ends inside its
+    // box. A drag that only ends there is not a tap on it.
     let pressed: HTMLElement | undefined;
     document.addEventListener('pointerdown', (event) => {
-        pressed = previewAt(event);
+        pressed = tappedAt(event);
     });
     document.addEventListener('click', (event) => {
         if (event.target instanceof Node && note?.contains(event.target)) return;
-        const tapped = previewAt(event);
-        if (tapped && tapped === pressed) noteFor(tapped);
-        else closeNote();
+        const tapped = tappedAt(event);
+        if (tapped && tapped === pressed) {
+            if (previews.includes(tapped)) noteFor(tapped);
+            else pictureNote(tapped);
+        } else closeNote();
         pressed = undefined;
     });
     document.addEventListener('keydown', (event) => {

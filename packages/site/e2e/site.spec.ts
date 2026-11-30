@@ -2415,6 +2415,101 @@ test.describe('the app pieces page', () => {
     });
 });
 
+test.describe('the layouts page', () => {
+    test("starts every picture's words at one edge, and draws the content page's list with discs", async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/layouts/');
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            const drawn = await page.evaluate(() => ({
+                // How far each picture's first heading starts from its frame's outer edge.
+                starts: [...document.querySelectorAll('.site-state-pictured .site-copy')].map(
+                    (copy) => {
+                        const heading = copy.querySelector(':is(h1, h2)');
+                        if (!heading) return { name: 'a picture with no heading', start: NaN };
+                        return {
+                            name: heading.textContent,
+                            start: Math.round(
+                                heading.getBoundingClientRect().left -
+                                    copy.getBoundingClientRect().left
+                            ),
+                        };
+                    }
+                ),
+                markers: [...document.querySelectorAll('.site-copy .dk-page ul')].map(
+                    (list) => getComputedStyle(list).listStyleType
+                ),
+            }));
+            const at = `at ${String(width)}`;
+            expect(drawn.starts.length, at).toBeGreaterThan(2);
+            const first = drawn.starts[0]?.start ?? NaN;
+            expect(
+                drawn.starts.filter(({ start }) => !(Math.abs(start - first) <= 1)),
+                at
+            ).toEqual([]);
+            expect(drawn.markers, at).toEqual(['disc', 'disc']);
+        }
+    });
+
+    test('names each stack by its step, spaces it at that step, and draws a label over its value as a note', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/layouts/');
+        const stacks = LAYOUTS.find(({ name }) => name === 'Stacks');
+        if (!stacks) throw new Error('no stacks');
+        for (const { name } of stacks.states) {
+            const step = /(\d+(?:\.\d+)?)rem/.exec(name)?.[1];
+            expect(step, `the step in ${name}`).toBeDefined();
+            const gaps = await page
+                .locator('.site-state', {
+                    has: page.locator('.site-state-name', { hasText: name }),
+                })
+                .locator('.site-copy:not([inert]) > .dk-stack')
+                .evaluate((stack) => {
+                    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+                    const parts = [...stack.children];
+                    return parts.slice(1).map((part, index) => {
+                        const before = parts[index];
+                        if (!before) return NaN;
+                        return (
+                            (part.getBoundingClientRect().top -
+                                before.getBoundingClientRect().bottom) /
+                            rem
+                        );
+                    });
+                });
+            expect(gaps.length, name).toBeGreaterThan(0);
+            for (const gap of gaps) expect(gap, name).toBeCloseTo(Number(step), 2);
+        }
+        const pair = page
+            .locator('.site-state', {
+                has: page.locator('.site-state-name', { hasText: 'A label over its value' }),
+            })
+            .locator('.site-copy:not([inert]) > .dk-stack-pair');
+        await expect(pair.locator('> :first-child')).toHaveClass(/\bdk-note\b/);
+        await expect(pair.locator('> :last-child')).not.toHaveClass(/\bdk-note\b/);
+    });
+
+    test('gives the hero the one action the content page has, the accent button', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/layouts/');
+        /** The accent links in both pictures of the layout that holds what the selector finds. */
+        const actions = async (holder: string) => {
+            const copies = page
+                .locator('.site-state-pictured')
+                .filter({ has: page.locator(holder) })
+                .locator('.site-copy');
+            await expect(copies, holder).toHaveCount(2);
+            const found = copies.locator('a.dk-button.dk-button-accent');
+            await expect(found, holder).toHaveCount(2);
+            return found.allTextContents();
+        };
+        expect(await actions('.dk-band-hero')).toEqual(await actions('.dk-page'));
+    });
+});
+
 test.describe('the explainer pieces page', () => {
     test("draws each piece live, and the explainer's layout as a picture", async ({ page }) => {
         await page.goto('/design-kit/explainer-pieces/');
@@ -4563,6 +4658,46 @@ test.describe('how each state is shown', () => {
         // And a tap that starts there too opens it, so the drag is what was refused.
         await page.mouse.click(to.x + to.width / 2, to.y + to.height / 2);
         await expect(page.locator('.site-preview-note')).toHaveCount(1);
+    });
+
+    test('answers a tap on a button or link in a picture with the note, on every page of states', async ({
+        page,
+    }) => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        const said = 'This is only a picture, so its buttons and links do nothing.';
+        const note = page.locator('.site-preview-note');
+        for (const path of [
+            '/design-kit/controls/',
+            '/design-kit/app-pieces/',
+            '/design-kit/layouts/',
+            '/design-kit/page-chrome/',
+            '/design-kit/explainer-pieces/',
+        ]) {
+            await page.goto(path);
+            const pictures = page.locator('.site-state-pictured .site-copy');
+            expect(await pictures.count(), path).toBeGreaterThan(0);
+            // Each copy of each picture, in the page's theme and the other, the first of its
+            // buttons and links that is shown.
+            let tapped = 0;
+            for (const copy of await pictures.all()) {
+                const target = copy.locator('a[href], button').filter({ visible: true }).first();
+                if ((await target.count()) === 0) continue;
+                await target.scrollIntoViewIfNeeded();
+                const box = await target.boundingBox();
+                if (!box) throw new Error(`${path}: a button with no box`);
+                await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+                await expect(note, path).toHaveCount(1);
+                await expect(note, path).toHaveText(said);
+                await expect(page.locator(STATUS), path).toHaveText(said);
+                // A tap on the picture's label, which is no button, closes it and brings none.
+                const label = await copy.locator('.site-copy-label').boundingBox();
+                if (!label) throw new Error(`${path}: a picture with no label`);
+                await page.mouse.click(label.x + 2, label.y + label.height / 2);
+                await expect(note, path).toHaveCount(0);
+                tapped += 1;
+            }
+            expect(tapped, path).toBeGreaterThan(0);
+        }
     });
 
     test("adds nothing to the keyboard's path for the previews until a tap brings the note", async ({
