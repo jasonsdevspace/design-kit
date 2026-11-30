@@ -3867,8 +3867,11 @@ alone, since the cells' state is the page's.
 <div class="dk-button-grid dk-button-grid-tall" role="group" aria-label="Score">
     <button type="button" class="dk-button">1</button>
     <button type="button" class="dk-button">2</button>
-    <button type="button" class="dk-button">
-        <span aria-hidden="true">⌫</span>
+    <button type="button" class="dk-button dk-button-icon">
+        <svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M8 4h13v16H8l-6-8z"></path>
+            <path d="m11 9 6 6m0-6-6 6"></path>
+        </svg>
         <span class="dk-visually-hidden">Delete</span>
     </button>
 </div>
@@ -3878,8 +3881,8 @@ The grid is a `role="group"` named for what it holds, by `aria-labelledby` where
 that name already, and each cell is a kit button, never an accent one, since a filled cell reads as
 a toggle that is on. A toggle carries `aria-pressed`, so a screen reader says whether it is on, and
 acts at once, so it is never a checkbox in a form. A plain key carries no pressed state, and is
-named for what it enters, with a name out of sight where its face is a symbol, as Delete is above. A
-grid where only one can be on is a choice field.
+named for what it enters, with a name out of sight where its face is a mark, which it draws as the
+kit's icon in an icon button, as Delete is above. A grid where only one can be on is a choice field.
 
 A cell marked `aria-disabled` keeps its place in the tab order and still fires its click, so the
 page's handler ignores it, as the kit's `Button` does when it is off. Each cell is a stop for the
