@@ -712,11 +712,12 @@ test.describe('the built sheet', () => {
 });
 
 test.describe('the tokens page', () => {
-    test('draws each color role as a card, its light and dark swatches in the values it prints', async ({
+    test('draws each color role as a card, its light and dark swatches in the values it prints, in forced colors too', async ({
         page,
     }) => {
-        for (const colorScheme of ['light', 'dark'] as const) {
-            await page.emulateMedia({ colorScheme });
+        for (const colorScheme of ['light', 'dark', 'forced colors'] as const) {
+            if (colorScheme === 'forced colors') await forceColors(page);
+            else await page.emulateMedia({ colorScheme });
             await page.goto('/design-kit/tokens/');
             const cards = await page.locator('.site-roles > li').evaluateAll((all) => {
                 const hex = (rgb: string) =>
@@ -758,37 +759,51 @@ test.describe('the tokens page', () => {
         }
     });
 
-    test('names each hex value by its theme, the dark value always under the dark swatch', async ({
+    test('names each hex value by its theme, the dark value under the dark swatch, or on its side on a phone', async ({
         page,
     }) => {
-        for (const [width, scale] of [
-            [1280, 1],
-            [390, 2],
+        // On a phone the swatches run down the card's start, beside the words, so each value
+        // stands on the side its swatch does rather than under it.
+        for (const [width, scale, under] of [
+            [1280, 1, true],
+            [390, 1, false],
+            [390, 2, false],
         ] as const) {
             await page.setViewportSize({ width, height: 900 });
             await textSize(page, scale);
             await page.goto('/design-kit/tokens/');
-            const wrong = await page.locator('.site-roles > li').evaluateAll((cards) =>
-                cards.flatMap((card) => {
-                    const name = card.querySelector('code')?.textContent ?? '';
-                    const label = (theme: string) => {
-                        const value = card.querySelector<HTMLElement>(`.site-role-${theme}`);
-                        const swatch = card.querySelector(`.site-swatch.site-${theme}`);
-                        if (!value || !swatch) return 'missing';
-                        const box = value.getBoundingClientRect();
-                        const under = swatch.getBoundingClientRect();
-                        // Named by a word that is drawn, not one only a screen reader hears.
-                        const word = value.querySelector('.site-role-theme');
-                        const named =
-                            word?.textContent.trim() === (theme === 'light' ? 'Light' : 'Dark') &&
-                            word.getBoundingClientRect().width > 1;
-                        const placed = box.left >= under.left - 1 && box.right <= under.right + 1;
-                        if (named && placed) return '';
-                        return `${theme}${named ? '' : ' unnamed'}${placed ? '' : ' misplaced'}`;
-                    };
-                    const found = ['light', 'dark'].map(label).filter(Boolean);
-                    return found.length === 0 ? [] : [`${name}: ${found.join(', ')}`];
-                })
+            const wrong = await page.locator('.site-roles > li').evaluateAll(
+                (cards, below) =>
+                    cards.flatMap((card) => {
+                        const name = card.querySelector('code')?.textContent ?? '';
+                        // The light value and swatch on the left, the dark ones on the right.
+                        const left = (selector: string) =>
+                            card.querySelector(selector)?.getBoundingClientRect().left ?? 0;
+                        const sided =
+                            left('.site-role-light') < left('.site-role-dark') &&
+                            left('.site-swatch.site-light') < left('.site-swatch.site-dark');
+                        const label = (theme: string) => {
+                            const value = card.querySelector<HTMLElement>(`.site-role-${theme}`);
+                            const swatch = card.querySelector(`.site-swatch.site-${theme}`);
+                            if (!value || !swatch) return 'missing';
+                            const box = value.getBoundingClientRect();
+                            const under = swatch.getBoundingClientRect();
+                            // Named by a word that is drawn, not one only a screen reader hears.
+                            const word = value.querySelector('.site-role-theme');
+                            const named =
+                                word?.textContent.trim() ===
+                                    (theme === 'light' ? 'Light' : 'Dark') &&
+                                word.getBoundingClientRect().width > 1;
+                            const placed = below
+                                ? box.left >= under.left - 1 && box.right <= under.right + 1
+                                : sided;
+                            if (named && placed) return '';
+                            return `${theme}${named ? '' : ' unnamed'}${placed ? '' : ' misplaced'}`;
+                        };
+                        const found = ['light', 'dark'].map(label).filter(Boolean);
+                        return found.length === 0 ? [] : [`${name}: ${found.join(', ')}`];
+                    }),
+                under
             );
             expect(wrong, `${String(width)} at ${String(scale)}`).toEqual([]);
         }
@@ -902,6 +917,189 @@ test.describe('the tokens page', () => {
         expect(declared.length).toBeGreaterThanOrEqual(6);
         expect(steps.map(({ name }) => name)).toEqual(declared);
         expect(steps.filter(({ sized, value }) => !sized || !/rem$/.test(value))).toEqual([]);
+    });
+
+    test('draws each spacing step as a bar on a line of its own, its ends square, at every width and twice the text size', async ({
+        page,
+    }) => {
+        for (const scale of [1, 2]) {
+            await textSize(page, scale);
+            for (const width of [390, 768, 1280]) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto('/design-kit/tokens/');
+                const steps = await page.locator('.site-spaces > li').evaluateAll((all) =>
+                    all.map((step) => {
+                        const bar = step.querySelector('.site-space-drawn');
+                        const name = step.querySelector('code');
+                        if (!bar || !name) return null;
+                        const box = bar.getBoundingClientRect();
+                        const words = name.getBoundingClientRect();
+                        const style = getComputedStyle(bar);
+                        return {
+                            top: step.getBoundingClientRect().top,
+                            bottom: step.getBoundingClientRect().bottom,
+                            left: box.left,
+                            height: box.height,
+                            // Beside the name, on its line, rather than above or under it.
+                            beside: box.right <= words.left && box.bottom > words.top,
+                            under: Math.abs(words.left - box.left) < 0.5 && words.top >= box.bottom,
+                            square: style.borderRadius === '0px',
+                        };
+                    })
+                );
+                const at = `${String(width)} at text ${String(scale)}`;
+                // At twice the text size on a phone the longest bar and a name are wider than the
+                // line, so each name wraps under its bar, starting where the bar does.
+                const roomy = !(width === 390 && scale === 2);
+                expect(steps.length, at).toBeGreaterThanOrEqual(6);
+                expect(steps.includes(null), at).toBe(false);
+                const drawn = steps.flatMap((step) => (step === null ? [] : [step]));
+                const [first] = drawn;
+                // One step to a line, each bar starting where the first does and as thick.
+                expect(
+                    drawn.slice(1).filter((step, index) => step.top < (drawn[index]?.bottom ?? 0)),
+                    at
+                ).toEqual([]);
+                expect(
+                    drawn.filter(
+                        (step) =>
+                            Math.abs(step.left - (first?.left ?? 0)) > 0.5 ||
+                            Math.abs(step.height - (first?.height ?? 0)) > 0.5 ||
+                            (roomy ? !step.beside : !step.under) ||
+                            !step.square
+                    ),
+                    at
+                ).toEqual([]);
+            }
+        }
+    });
+
+    test("pins each pairing's names on a phone, with Needs and Light beside them and each bar under its figure", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto('/design-kit/tokens/');
+        const table = page.getByRole('table', {
+            name: 'The contrast of every pairing, the tightest first',
+        });
+        await expect(table).toHaveClass(/\bdk-table-pinned\b/);
+        const frame = page.locator('.dk-table-scroll:has(> .site-contrast-table)');
+        const read = () =>
+            table.evaluate((element) => {
+                const frame = element.parentElement?.getBoundingClientRect();
+                if (!frame) throw new Error('no frame');
+                /** The box of a cell's figure, its first line of text, or of nothing. */
+                const figure = (cell: Element | null) => {
+                    const range = document.createRange();
+                    if (cell?.firstChild) range.selectNode(cell.firstChild);
+                    return range.getBoundingClientRect();
+                };
+                return [...element.querySelectorAll('tbody tr')].map((row) => {
+                    const head = row.querySelector('th[scope="row"]');
+                    const needs = row.querySelector('td:nth-of-type(1)');
+                    const light = row.querySelector('td:nth-of-type(2)');
+                    const bar = light?.querySelector('svg.site-bar')?.getBoundingClientRect();
+                    return {
+                        names: head?.querySelectorAll('code').length ?? 0,
+                        headLeft: Math.round(head?.getBoundingClientRect().left ?? -1),
+                        frameLeft: Math.round(frame.left),
+                        shown:
+                            Math.max(figure(needs).right, figure(light).right) <= frame.right + 0.5,
+                        under: bar !== undefined && bar.top >= figure(light).bottom - 0.5,
+                    };
+                });
+            });
+        const rows = await read();
+        expect(rows.length).toBeGreaterThan(0);
+        expect(rows.filter(({ names, shown, under }) => names !== 2 || !shown || !under)).toEqual(
+            []
+        );
+        // Scrolled to its far end, each row's names still start at the frame's edge.
+        await frame.evaluate((element) => {
+            element.scrollLeft = element.scrollWidth;
+        });
+        expect((await read()).filter(({ headLeft, frameLeft }) => headLeft !== frameLeft)).toEqual(
+            []
+        );
+    });
+
+    test('keeps each contrast bar beside its figure on a wide screen', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/tokens/');
+        const beside = await page
+            .locator('.site-contrast-table td.dk-table-number:has(svg.site-bar)')
+            .evaluateAll((cells) =>
+                cells.map((cell) => {
+                    const range = document.createRange();
+                    if (cell.firstChild) range.selectNode(cell.firstChild);
+                    const figure = range.getBoundingClientRect();
+                    const bar = cell.querySelector('svg.site-bar')?.getBoundingClientRect();
+                    return bar !== undefined && bar.left >= figure.right && bar.top < figure.bottom;
+                })
+            );
+        expect(beside.length).toBeGreaterThan(0);
+        expect(beside.every(Boolean)).toBe(true);
+    });
+
+    test("ends its tables at the column's edge on a wide screen, the scale's values starting at one place", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/tokens/');
+        const edges = await page
+            .locator('main section')
+            .evaluateAll((sections) =>
+                sections.flatMap((section) =>
+                    [...section.querySelectorAll(':scope > .dk-table-scroll')].map(
+                        (frame) =>
+                            Math.round(section.getBoundingClientRect().right) -
+                            Math.round(frame.getBoundingClientRect().right)
+                    )
+                )
+            );
+        expect(edges.length).toBeGreaterThan(1);
+        expect(edges.filter((gap) => gap !== 0)).toEqual([]);
+        const starts = await page
+            .locator('.site-scale-table tbody tr > td:first-of-type')
+            .evaluateAll((cells) =>
+                cells.map((cell) => Math.round(cell.getBoundingClientRect().left))
+            );
+        expect(starts.length).toBeGreaterThan(1);
+        expect(new Set(starts).size).toBe(1);
+    });
+
+    test('sets each color card with its swatches beside its words on a phone, and in full rows wide', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto('/design-kit/tokens/');
+        const narrow = await page.locator('.site-roles > li').evaluateAll((cards) =>
+            cards.map((card) => {
+                const swatches = card.querySelector('.site-role-swatches')?.getBoundingClientRect();
+                const name = card.querySelector('.site-role-name')?.getBoundingClientRect();
+                const values = card.querySelector('.site-role-values')?.getBoundingClientRect();
+                if (!swatches || !name || !values) return 'missing';
+                return swatches.right <= name.left && swatches.bottom >= values.bottom - 0.5
+                    ? ''
+                    : (card.querySelector('code')?.textContent ?? '');
+            })
+        );
+        expect(narrow.length).toBeGreaterThan(10);
+        expect(narrow.filter(Boolean)).toEqual([]);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        const rows = await page.locator('.site-roles > li').evaluateAll((cards) => {
+            const tops = cards.map((card) => Math.round(card.getBoundingClientRect().top));
+            return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
+        });
+        expect(rows.length).toBeGreaterThan(1);
+        expect(rows.filter((count) => count !== rows[0])).toEqual([]);
+    });
+
+    test("ends the Scale section with its tests' disclosure", async ({ page }) => {
+        await page.goto('/design-kit/tokens/');
+        await expect(page.locator('section:has(> #scale) > :last-child')).toHaveClass(
+            /\bsite-held\b/
+        );
     });
 
     test('lists every pairing at or above what it needs, the tightest first', async ({ page }) => {
