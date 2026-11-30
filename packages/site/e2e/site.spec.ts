@@ -356,8 +356,10 @@ for (const path of PAGES) {
 }
 
 /**
- * Opens every disclosure on the page and waits for each to say so, since the page's script builds
- * what it builds inside one as it first opens. Fails on a page with none, so the audit after it
+ * Opens every disclosure on the page and waits for each to say so, which shows what axe skips while
+ * it is hidden and has the page's script attach the arrow keys to each tab list inside. Then waits
+ * for each of those lists to give one tab the tab stop, which the kit settles on a later frame, so
+ * the audit sees what a reader reaches. Fails on a page with no disclosure, so the audit after it
  * never passes on a page it opened nothing on.
  */
 const openEvery = async (page: Page) => {
@@ -374,6 +376,22 @@ const openEvery = async (page: Page) => {
     );
     expect(opened, 'the disclosures opened').toBeGreaterThan(0);
     await expect(page.locator('details:not([open])')).toHaveCount(0);
+    await expect
+        .poll(
+            () =>
+                page
+                    .locator('details [role="tablist"]')
+                    .evaluateAll((lists) =>
+                        lists
+                            .filter(
+                                (list) =>
+                                    list.querySelectorAll('[role="tab"][tabindex="0"]').length !== 1
+                            )
+                            .map((list) => list.getAttribute('aria-label'))
+                    ),
+            { message: 'the opened tab lists with no single tab stop' }
+        )
+        .toEqual([]);
 };
 
 test.describe('each page of states, with every disclosure open', () => {
