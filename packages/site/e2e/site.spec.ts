@@ -3802,43 +3802,72 @@ test.describe('the state cards', () => {
     test("sets a state's copies side by side by the card's own width, the live copy first when they stack", async ({
         page,
     }) => {
-        for (const scheme of ['light', 'dark'] as const) {
-            await page.emulateMedia({ colorScheme: scheme });
-            for (const width of [390, 768, 1280]) {
-                await page.setViewportSize({ width, height: 900 });
-                await page.goto('/design-kit/controls/');
-                const out = await page.evaluate(() =>
-                    [...document.querySelectorAll('.site-state')].map((state) => {
-                        const live = state.querySelector('.site-copy:not(.site-other)');
-                        const other = state.querySelector('.site-other');
-                        const room = state.querySelector('.site-state-copies');
-                        const [a, b] = [live, other].map((copy) => copy?.getBoundingClientRect());
-                        const name = state.querySelector('.site-state-name')?.textContent ?? '';
-                        if (!a || !b || !room) return { name, side: false, live: false, fits: 0 };
-                        // The room two copies of the narrowest a state is drawn at on a phone
-                        // take, with the gap between them.
-                        const pad = parseFloat(getComputedStyle(room).paddingLeft);
-                        return {
-                            name,
-                            side: a.top === b.top,
-                            live: a.left < b.left || a.bottom <= b.top,
-                            fits: (room.clientWidth - 2 * pad - 12) / 2 - 34,
-                        };
-                    })
-                );
-                const at = `${String(width)} in ${scheme}`;
-                for (const { name, side, live, fits } of out) {
-                    // Side by side wherever each copy keeps the 18rem a phone draws it at.
-                    expect(side, `${name} at ${at}`).toBe(fits >= 288);
-                    // Stacked, the live copy comes first, and side by side light is on the left.
-                    if (!side) expect(live, `${name} at ${at}`).toBe(true);
-                    else expect(live, `${name} at ${at}`).toBe(scheme === 'light');
+        for (const path of STATED) {
+            for (const scheme of ['light', 'dark'] as const) {
+                await page.emulateMedia({ colorScheme: scheme });
+                for (const width of [390, 768, 1280]) {
+                    await page.setViewportSize({ width, height: 900 });
+                    await page.goto(path);
+                    const out = await page.evaluate(() =>
+                        [...document.querySelectorAll('.site-state')].map((state) => {
+                            const live = state.querySelector('.site-copy:not(.site-other)');
+                            const other = state.querySelector('.site-other');
+                            const room = state.querySelector('.site-state-copies');
+                            const [a, b] = [live, other].map((copy) =>
+                                copy?.getBoundingClientRect()
+                            );
+                            const name = state.querySelector('.site-state-name')?.textContent ?? '';
+                            if (!a || !b || !room || !live)
+                                return { name, side: false, live: false, fits: 0, free: false };
+                            // The width a copy's own content would have beside the other, from
+                            // the room's padding and gap and the copy's padding and edges.
+                            const space = getComputedStyle(room);
+                            const copy = getComputedStyle(live);
+                            const inner =
+                                room.clientWidth -
+                                parseFloat(space.paddingLeft) -
+                                parseFloat(space.paddingRight) -
+                                parseFloat(space.columnGap);
+                            const edges =
+                                parseFloat(copy.paddingLeft) +
+                                parseFloat(copy.paddingRight) +
+                                parseFloat(copy.borderLeftWidth) +
+                                parseFloat(copy.borderRightWidth);
+                            const rem = parseFloat(
+                                getComputedStyle(document.documentElement).fontSize
+                            );
+                            return {
+                                name,
+                                side: a.top === b.top,
+                                live: a.left < b.left || a.bottom <= b.top,
+                                fits: (inner / 2 - edges) / rem,
+                                // A card that is neither wide nor a picture of an app's frame
+                                // is set by the 18rem a phone draws a copy at alone.
+                                free:
+                                    state.closest('.site-states-wide') === null &&
+                                    state.querySelector(
+                                        '.site-copy > :is(.dk-app, .dk-tabbar-page, .dk-tabbar)'
+                                    ) === null,
+                            };
+                        })
+                    );
+                    const at = `${path} at ${String(width)} in ${scheme}`;
+                    // Side by side wherever each copy keeps the 18rem a phone draws it at, and
+                    // stacked, the live copy first, while side by side light is on the left.
+                    const wrong = out
+                        .filter(
+                            ({ side, live, fits, free }) =>
+                                (free && side !== fits >= 18) ||
+                                live !== (side ? scheme === 'light' : true)
+                        )
+                        .map(({ name, side }) => `${name}, ${side ? 'side by side' : 'stacked'}`);
+                    expect(wrong, at).toEqual([]);
+                    if (path === '/design-kit/controls/' && width === 768)
+                        expect(
+                            out.every(({ side }) => side),
+                            at
+                        ).toBe(true);
                 }
-                if (width === 768)
-                    expect(
-                        out.every(({ side }) => side),
-                        at
-                    ).toBe(true);
             }
         }
     });
@@ -3888,6 +3917,10 @@ test.describe('the state cards', () => {
             for (const width of [768, 1280]) {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(path);
+                // A picture's box is measured once it has loaded.
+                await page.waitForFunction(() =>
+                    [...document.images].every((image) => image.complete)
+                );
                 const stretched = await page.evaluate(() =>
                     [...document.querySelectorAll('.site-copy')].flatMap((copy) => {
                         const style = getComputedStyle(copy);
@@ -3900,6 +3933,8 @@ test.describe('the state cards', () => {
                             copy.getBoundingClientRect().bottom -
                             parseFloat(style.paddingBottom) -
                             parseFloat(style.borderBottomWidth);
+                        // A copy with nothing drawn in it has nothing to end under.
+                        if (ends.length === 0) return [];
                         return foot - Math.max(...ends) > 1
                             ? [copy.closest('.site-state')?.querySelector('h3')?.textContent ?? '']
                             : [];
@@ -4006,6 +4041,22 @@ test.describe('the state cards', () => {
             );
             expect(wrong, path).toEqual([]);
         }
+    });
+
+    test("lets find in page match a run of a chip's words", async ({ page }) => {
+        await page.goto('/design-kit/controls/');
+        const found = await page.evaluate(() => {
+            // The browser's own search, which the DOM's types leave out as nonstandard.
+            const find = (window as unknown as { find: (text: string, cased: boolean) => boolean })
+                .find;
+            const where: string[] = [];
+            while (where.length < 10 && find.call(window, 'dk-dialog dk-dialog-sheet', true)) {
+                const node = getSelection()?.anchorNode?.parentElement;
+                where.push(node?.closest('.site-state-attribute') ? 'chip' : 'elsewhere');
+            }
+            return where;
+        });
+        expect(found).toContain('chip');
     });
 
     test("hides the other theme's copy in forced colors, which draw both in the system's colors", async ({

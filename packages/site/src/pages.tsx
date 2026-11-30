@@ -616,16 +616,19 @@ const ThemeName = ({ of }: { readonly of: 'page' | 'other' }) => (
 );
 
 /**
- * Code in a state's chip, each of its words in a box of its own, so a line breaks between words
+ * Code in a state's chip, each of its words in a span of its own, so a line breaks between words
  * and never shows a part of a class as if it were one.
  */
 const Words = ({ of }: { readonly of: string }) =>
-    of.split(' ').map((word, index) => (
-        <Fragment key={index}>
-            {index === 0 ? null : ' '}
-            <span className="site-word">{word}</span>
-        </Fragment>
-    ));
+    of
+        .trim()
+        .split(/\s+/)
+        .map((word, index) => (
+            <Fragment key={index}>
+                {index === 0 ? null : ' '}
+                <span className="site-word">{word}</span>
+            </Fragment>
+        ));
 
 /**
  * The kit's classes a state's markup uses past the ones its attribute names, in the order they
@@ -633,7 +636,7 @@ const Words = ({ of }: { readonly of: string }) =>
  */
 const kitClassesIn = (markup: string, attribute: string) => {
     const named = new Set(attribute.split(/[\s"=]+/));
-    const used = [...markup.matchAll(/\bclass="([^"]*)"/g)].flatMap(([, value = '']) =>
+    const used = [...markup.matchAll(/(?<=\s)class="([^"]*)"/g)].flatMap(([, value = '']) =>
         value.split(/\s+/)
     );
     return [...new Set(used)].filter((name) => name.startsWith('dk-') && !named.has(name));
