@@ -715,9 +715,15 @@ test.describe('the tokens page', () => {
     test('draws each color role as a card, its light and dark swatches in the values it prints, in forced colors too', async ({
         page,
     }) => {
-        for (const colorScheme of ['light', 'dark', 'forced colors'] as const) {
-            if (colorScheme === 'forced colors') await forceColors(page);
-            else await page.emulateMedia({ colorScheme });
+        for (const [colorScheme, forced] of [
+            ['light', false],
+            ['dark', false],
+            ['light', true],
+            ['dark', true],
+        ] as const) {
+            await page.emulateMedia({ colorScheme, forcedColors: 'none' });
+            if (forced) await forceColors(page);
+            const at = `${colorScheme}${forced ? ', forced colors' : ''}`;
             await page.goto('/design-kit/tokens/');
             const cards = await page.locator('.site-roles > li').evaluateAll((all) => {
                 const hex = (rgb: string) =>
@@ -747,13 +753,13 @@ test.describe('the tokens page', () => {
                     return { name, drawn, printed, ordered: left < right };
                 });
             });
-            expect(cards.length, colorScheme).toBeGreaterThan(10);
+            expect(cards.length, at).toBeGreaterThan(10);
             expect(
                 cards.filter(
                     ({ drawn, printed, ordered }) =>
                         !ordered || drawn[0] !== printed[0] || drawn[1] !== printed[1]
                 ),
-                colorScheme
+                at
             ).toEqual([]);
             expect(cards.every(({ name }) => name.startsWith('--dk-'))).toBe(true);
         }
@@ -779,7 +785,10 @@ test.describe('the tokens page', () => {
                         // The light value and swatch on the left, the dark ones on the right.
                         const left = (selector: string) =>
                             card.querySelector(selector)?.getBoundingClientRect().left ?? 0;
+                        const right = (selector: string) =>
+                            card.querySelector(selector)?.getBoundingClientRect().right ?? 0;
                         const sided =
+                            right('.site-role-light') <= left('.site-role-dark') + 0.5 &&
                             left('.site-role-light') < left('.site-role-dark') &&
                             left('.site-swatch.site-light') < left('.site-swatch.site-dark');
                         const label = (theme: string) => {
@@ -1000,6 +1009,7 @@ test.describe('the tokens page', () => {
                     const light = row.querySelector('td:nth-of-type(2)');
                     const bar = light?.querySelector('svg.site-bar')?.getBoundingClientRect();
                     return {
+                        cells: needs !== null && light !== null,
                         names: head?.querySelectorAll('code').length ?? 0,
                         headLeft: Math.round(head?.getBoundingClientRect().left ?? -1),
                         frameLeft: Math.round(frame.left),
@@ -1011,13 +1021,19 @@ test.describe('the tokens page', () => {
             });
         const rows = await read();
         expect(rows.length).toBeGreaterThan(0);
-        expect(rows.filter(({ names, shown, under }) => names !== 2 || !shown || !under)).toEqual(
-            []
-        );
-        // Scrolled to its far end, each row's names still start at the frame's edge.
-        await frame.evaluate((element) => {
+        expect(
+            rows.filter(
+                ({ cells, names, shown, under }) => !cells || names !== 2 || !shown || !under
+            )
+        ).toEqual([]);
+        // The frame holds more than it shows, so it scrolls, and scrolled to its far end, each
+        // row's names still start at the frame's edge.
+        const scrolled = await frame.evaluate((element) => {
+            const overflows = element.scrollWidth > element.clientWidth;
             element.scrollLeft = element.scrollWidth;
+            return { overflows, moved: element.scrollLeft > 0 };
         });
+        expect(scrolled).toEqual({ overflows: true, moved: true });
         expect((await read()).filter(({ headLeft, frameLeft }) => headLeft !== frameLeft)).toEqual(
             []
         );
@@ -1091,8 +1107,13 @@ test.describe('the tokens page', () => {
             const tops = cards.map((card) => Math.round(card.getBoundingClientRect().top));
             return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
         });
+        // Four columns, set where four fit, which the roles fill row by row.
+        const columns = await page
+            .locator('.site-roles')
+            .evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(' ').length);
+        expect(columns).toBe(4);
         expect(rows.length).toBeGreaterThan(1);
-        expect(rows.filter((count) => count !== rows[0])).toEqual([]);
+        expect(rows.filter((count) => count !== columns)).toEqual([]);
     });
 
     test("ends the Scale section with its tests' disclosure", async ({ page }) => {
