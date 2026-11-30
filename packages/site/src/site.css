@@ -439,9 +439,23 @@ body > .dk-strip {
         border: 0;
     }
 
+    /*
+     * On a window too short for the whole list, the list scrolls within the window's height, so
+     * its last link stays in reach, and a link the keyboard reaches scrolls into view with its
+     * ring. The room past its sides and end keeps a focused link's ring clear of the scrolling
+     * edge, with the words where they were.
+     */
     .site-listed > .site-toc > .site-toc-words {
+        --site-ring-room: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+
         position: sticky;
         top: var(--dk-space-4);
+        max-height: calc(100vh - var(--dk-space-4) * 2);
+        overflow-y: auto;
+        margin-inline: calc(var(--site-ring-room) * -1);
+        padding-inline: var(--site-ring-room);
+        padding-bottom: var(--site-ring-room);
+        scroll-padding-block: var(--site-ring-room);
     }
 }
 
@@ -458,6 +472,11 @@ body > .dk-strip {
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+/* A section's own groups, set in under it by as far as its words are set in. */
+.site-toc ul ul {
+    padding-inline-start: var(--dk-space-3);
 }
 
 .site-toc a {

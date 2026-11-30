@@ -3381,7 +3381,7 @@ test.describe('the state cards', () => {
                     'SECTION'
                 );
                 const targets = await list
-                    .getByRole('link')
+                    .locator('.site-toc-words > ul > li > a')
                     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
                 const sections = await page
                     .locator('main > section > h2')
@@ -3418,9 +3418,55 @@ test.describe('the state cards', () => {
         await page.goto('/design-kit/tokens/');
         const targets = await page
             .getByRole('navigation', { name: 'On this page' })
-            .getByRole('link')
+            .locator('.site-toc-words > ul > li > a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
         expect(targets).toEqual(['#color', '#contrast', '#scale', '#theme']);
+    });
+
+    test('names each group of the scale under Scale in the tokens list, each leading to its heading', async ({
+        page,
+    }) => {
+        for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/design-kit/tokens/');
+            const at = String(width);
+            const scale = page
+                .getByRole('navigation', { name: 'On this page' })
+                .getByRole('listitem')
+                .filter({ has: page.getByRole('link', { name: 'Scale', exact: true }) });
+            const groups = scale.getByRole('list').getByRole('link');
+            const named = await groups.evaluateAll((links) =>
+                links.map((link) => [link.textContent, link.getAttribute('href')])
+            );
+            const headings = await page
+                .locator('#scale ~ h3')
+                .evaluateAll((all) =>
+                    all.map((heading) => [heading.textContent, `#${heading.id}`])
+                );
+            expect(
+                headings.map(([name]) => name),
+                at
+            ).toEqual([
+                'Spacing',
+                'Type',
+                'Radius',
+                'Motion and waits',
+                'Sizes',
+                'Shadows, layers and grounds',
+            ]);
+            expect(named, at).toEqual(headings);
+            for (const [name, href] of named) {
+                // Each link names a heading of the Scale section and no other.
+                await expect(
+                    page.locator(`section:has(> #scale) h3${href ?? ''}`),
+                    `${at} ${String(name)}`
+                ).toHaveCount(1);
+                await page.goto('/design-kit/tokens/');
+                await groups.getByText(name ?? '', { exact: true }).click();
+                await expect(page, `${at} ${String(name)}`).toHaveURL(new RegExp(`${href ?? ''}$`));
+                await expect(page.locator(href ?? ''), `${at} ${String(name)}`).toBeInViewport();
+            }
+        }
     });
 
     test('makes the section list the next stop after the skip link', async ({ page }) => {
@@ -3482,21 +3528,59 @@ test.describe('the state cards', () => {
         }
     });
 
+    test('keeps the side list in sight on a wide but short window, each link reached by the keyboard', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 450 });
+        await page.goto('/design-kit/tokens/');
+        await page.evaluate(() => {
+            window.scrollTo(0, document.documentElement.scrollHeight / 2);
+        });
+        const words = page.locator('.site-toc-words');
+        const bottom = () =>
+            words.evaluate((element) => Math.round(element.getBoundingClientRect().bottom));
+        expect(await bottom()).toBeLessThanOrEqual(450);
+        const scrolled = await page.evaluate(() => window.scrollY);
+        const last = page.locator('.site-toc-words > ul > li:last-child > a');
+        await last.focus();
+        await expect(last).toBeInViewport({ ratio: 1 });
+        // Its focus ring in view too, clear of the list's scrolling edge.
+        const clear = await last.evaluate((link) => {
+            const { outlineWidth, outlineOffset } = getComputedStyle(link);
+            const ring = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+            const edge = link.closest('.site-toc-words')?.getBoundingClientRect().bottom ?? 0;
+            return edge - link.getBoundingClientRect().bottom - ring;
+        });
+        expect(clear).toBeGreaterThanOrEqual(0);
+        expect(await bottom()).toBeLessThanOrEqual(450);
+        // The list scrolls to the link, and the page stays where it was.
+        expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+    });
+
     test('keeps the side list inside the content however short the window', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 300 });
         for (const path of LISTED) {
             await page.goto(path);
+            // The page at its end, and the list, which scrolls on so short a window, at its own.
             await page.evaluate(() => {
                 window.scrollTo(0, document.documentElement.scrollHeight);
+                const words = document.querySelector('.site-toc-words');
+                words?.scrollTo(0, words.scrollHeight);
             });
-            const [last, main] = await page.evaluate(() => [
+            const [last, words, main] = await page.evaluate(() => [
                 Math.round(
-                    document.querySelector('.site-toc li:last-child')?.getBoundingClientRect()
-                        .bottom ?? Infinity
+                    document
+                        .querySelector('.site-toc-words > ul > li:last-child')
+                        ?.getBoundingClientRect().bottom ?? Infinity
+                ),
+                Math.round(
+                    document.querySelector('.site-toc-words')?.getBoundingClientRect().bottom ??
+                        Infinity
                 ),
                 Math.round(document.querySelector('main')?.getBoundingClientRect().bottom ?? 0),
             ]);
             expect(last, path).toBeLessThanOrEqual(main);
+            expect(words, path).toBeLessThanOrEqual(main);
         }
     });
 
