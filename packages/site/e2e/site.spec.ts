@@ -2535,7 +2535,8 @@ test.describe('the app pieces page', () => {
                 .evaluateAll((rows) =>
                     rows.map((row) => {
                         const tall = row.closest('.dk-rows-tall') !== null;
-                        const probe = row.appendChild(document.createElement('div'));
+                        // Measured outside the row, so nothing the row lays out sizes the probe.
+                        const probe = document.body.appendChild(document.createElement('div'));
                         probe.style.height = tall ? 'var(--dk-target-large)' : 'var(--dk-target)';
                         const target = probe.getBoundingClientRect().height;
                         probe.remove();

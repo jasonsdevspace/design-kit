@@ -102,15 +102,46 @@ const kitSheets = ['tokens.css', 'base.css', 'components.css']
     .join('\n');
 const siteSheet = readFileSync(new URL('site.css', import.meta.url), 'utf8');
 
-/** The pinned version's modules, which write the classes of the parts a component draws. */
+/**
+ * The kit's class names the pinned version's modules write in their strings, such as the classes
+ * a stepper gives the buttons and the words it draws, which no sheet styles by that name. Each
+ * module is parsed, so a name in a comment or an identifier is not counted, only one in a string
+ * or a template's text, and only a name the kit's prefix starts.
+ */
 const kitModules = new URL(
     'dist/',
     pathToFileURL(createRequire(import.meta.url).resolve('design-kit-release/package.json'))
 );
-const kitScripts = readdirSync(kitModules)
-    .filter((file) => file.endsWith('.js'))
-    .map((file) => readFileSync(new URL(file, kitModules), 'utf8'))
-    .join('\n');
+const written = new Set(
+    readdirSync(kitModules)
+        .filter((file) => file.endsWith('.js'))
+        .flatMap((file) => {
+            const source = ts.createSourceFile(
+                file,
+                readFileSync(new URL(file, kitModules), 'utf8'),
+                ts.ScriptTarget.Latest,
+                true,
+                ts.ScriptKind.JS
+            );
+            const texts: string[] = [];
+            const visit = (node: ts.Node): void => {
+                if (
+                    ts.isStringLiteral(node) ||
+                    ts.isNoSubstitutionTemplateLiteral(node) ||
+                    ts.isTemplateHead(node) ||
+                    ts.isTemplateMiddle(node) ||
+                    ts.isTemplateTail(node)
+                ) {
+                    texts.push(node.text);
+                }
+                ts.forEachChild(node, visit);
+            };
+            visit(source);
+            return texts.flatMap((text) =>
+                [...text.matchAll(/(?<![\w-])dk-[\w-]+/g)].map((match) => match[0])
+            );
+        })
+);
 
 /** A name as written, not as a pattern. */
 const literal = (name: string) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -121,13 +152,6 @@ const literal = (name: string) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
  */
 const styles = (sheet: string, name: string) =>
     new RegExp(`\\.${literal(name)}(?![\\w-])`).test(sheet.replaceAll(/\/\*[\s\S]*?\*\//g, ''));
-
-/**
- * Whether the kit's modules write or find a class, as a stepper writes the classes of the buttons
- * and the words it draws, which no sheet styles by that name.
- */
-const writes = (name: string) =>
-    new RegExp(`(?<![\\w-])${literal(name)}(?![\\w-])`).test(kitScripts);
 
 /** Every state a page of states shows, on every such page. */
 const pagesOfStates = [
@@ -150,7 +174,7 @@ describe('the classes each state shows', () => {
             );
             const missing = names.filter(
                 (name) =>
-                    !styles(kitSheets, name) && !writes(name) && !styles(state.css ?? '', name)
+                    !styles(kitSheets, name) && !written.has(name) && !styles(state.css ?? '', name)
             );
             return missing.length === 0 ? [] : [`${state.name}: ${missing.join(' ')}`];
         });

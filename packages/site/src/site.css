@@ -1272,16 +1272,22 @@ section:has(> .site-roles) {
 
 /*
  * On a phone, three frames would draw a screen narrower than any phone the kit supports, so a
- * picture of one runs to its copy's sides and foot, the copy's edge drawing the screen's there, and
- * draws the app at about the width a phone gives it.
+ * picture of one runs to its copy's sides, the copy's edge drawing the screen's there, and draws
+ * the app at about the width a phone gives it. A screen that ends its copy runs to its foot too,
+ * where nothing follows it.
  */
 @media (max-width: 48rem) {
     .site-copy > :is(.dk-app, .dk-tabbar-page) {
         margin-inline: calc(-1 * var(--site-copy-pad));
-        margin-block-end: calc(-1 * var(--site-copy-pad));
         border-inline: 0;
+        border-radius: 0;
+    }
+
+    .site-copy > :is(.dk-app, .dk-tabbar-page):last-child {
+        margin-block-end: calc(-1 * var(--site-copy-pad));
         border-block-end: 0;
-        border-radius: 0 0 calc(var(--site-copy-radius) - 1px) calc(var(--site-copy-radius) - 1px);
+        border-end-start-radius: calc(var(--site-copy-radius) - 1px);
+        border-end-end-radius: calc(var(--site-copy-radius) - 1px);
     }
 }
 
