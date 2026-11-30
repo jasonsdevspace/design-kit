@@ -528,7 +528,6 @@ body > .dk-strip {
     .site-back a {
         position: absolute;
         top: calc(var(--dk-space-1) - var(--dk-flow-step));
-        left: 0;
     }
 
     .site-back a:not(:focus) {
@@ -624,6 +623,11 @@ body > .dk-strip {
     align-items: start;
     gap: var(--dk-space-3);
     padding: var(--dk-space-4-held);
+}
+
+/* A state drawn alone waits hidden until the site's script can show it. */
+.site-state-copies[hidden] {
+    display: none;
 }
 
 /*
@@ -1269,13 +1273,13 @@ section:has(> .site-roles) {
      * The list of sections runs in two columns, read down the first and then the second, so a
      * list of links a thumb's height each ends sooner before the first section. A column keeps
      * room for a long word at any text size, so where two would not hold one the list stays in
-     * one column, and a link never breaks across the two.
+     * one column, and an entry stays in one column with the groups under it.
      */
     .site-toc-words > ul {
         columns: 8em 2;
     }
 
-    .site-toc a {
+    .site-toc-words > ul > li {
         break-inside: avoid;
     }
 

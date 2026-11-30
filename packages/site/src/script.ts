@@ -311,6 +311,9 @@ const toastShow = document.querySelector<HTMLButtonElement>('main .site-toast-sh
 const toast = toastShow?.closest('.site-copy')?.querySelector<HTMLElement>('.dk-toast');
 if (toast && toastShow) {
     const show = attachToast(toast);
+    // The copy and its button wait hidden until the toast can be shown.
+    const copies = toastShow.closest<HTMLElement>('.site-state-copies');
+    if (copies) copies.hidden = false;
     toastShow.hidden = false;
     toastShow.addEventListener('click', () => {
         show('Round 3 saved.', {

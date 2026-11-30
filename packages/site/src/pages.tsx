@@ -700,9 +700,12 @@ const StateChip = ({
  * picture. Every inert copy is a dk-picture, so a frame, a page that ends in a tab bar or a toast
  * in one is not the page's own, and a page's main in one is drawn as a div, so this page keeps its
  * one main. A state drawn alone has its live copy only, which holds what the page shows the state
- * with, such as a button that shows it, before the state itself, apart from the state's own markup. The code is closed until a reader opens it: its markup, with the main, the rule a page
- * writes for it where no sheet of the kit holds one, and the React a page writes for it where a
- * component draws it, which the site's script shows as tabs.
+ * with, such as a button that shows it, before the state itself, apart from the state's own
+ * markup. It draws nothing until a script shows it, so its copy waits hidden until the site's
+ * script attaches it, and with no script the card holds its name and its code. The code is closed
+ * until a reader opens it: its markup, with the main, the rule a page writes for it where no sheet
+ * of the kit holds one, and the React a page writes for it where a component draws it, which the
+ * site's script shows as tabs.
  */
 const StateShown = ({
     state,
@@ -736,7 +739,7 @@ const StateShown = ({
             </h3>
             <StateChip attribute={state.attribute} markup={markup} />
         </div>
-        <div className="site-state-copies">
+        <div className="site-state-copies" hidden={alone}>
             {pictured ? (
                 <div className="site-copy dk-picture" inert>
                     <p className="site-copy-label">
@@ -782,6 +785,23 @@ const StateShown = ({
 );
 
 /**
+ * Nothing, or a build that fails where a control drawn alone has other than one live state, or
+ * where something to show a state with is given to a control not drawn alone, rather than a page
+ * that draws it twice or under a picture.
+ */
+const checkedAlone = (control: Control, shownWith: ReactNode) => {
+    if (control.alone === true) {
+        if (control.states.length !== 1)
+            throw new Error(`${control.name} is drawn alone, so it holds one state`);
+        if (control.pictured === true || control.states.some((state) => state.pictured))
+            throw new Error(`${control.name} is drawn alone, so it is live, not pictured`);
+    } else if (shownWith !== undefined) {
+        throw new Error(`${control.name} is shown with something but is not drawn alone`);
+    }
+    return null;
+};
+
+/**
  * Each control under its own heading, with each of its states, its two copies side by side, or one
  * above the other at the column's full width where `wide` is set, then the tests that check it and
  * the link back to the list of sections. A control's note sits under its heading, and what a
@@ -802,6 +822,7 @@ const Shown = ({
 }) =>
     controls.map((control) => (
         <section key={control.name}>
+            {checkedAlone(control, shownWith[control.name])}
             <h2 id={idOf(control.name)}>{control.name}</h2>
             {notes[control.name]}
             <ul

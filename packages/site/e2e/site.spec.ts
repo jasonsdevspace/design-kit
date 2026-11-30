@@ -4926,7 +4926,7 @@ test.describe('the links back to the contents', () => {
      * The link that ends a section, after its tests, which leads to the list of contents and is
      * out of sight, taking no room, until it has focus on a wide screen.
      */
-    const backOf = async (section: Locator, name: string, wide: boolean) => {
+    const backOf = async (section: Locator, name: string, width: number) => {
         const last = section.locator(':scope > :last-child');
         await expect(last, name).toHaveClass(/\bsite-back\b/);
         const back = last.getByRole('link', { includeHidden: true });
@@ -4937,7 +4937,13 @@ test.describe('the links back to the contents', () => {
             await last.evaluate((block) => block.previousElementSibling?.matches('.site-held')),
             name
         ).toBe(true);
-        if (wide) {
+        if (width < 1024) {
+            // In sight before anything has focus, at a target's size.
+            await expect(back, name).toBeVisible();
+            const shown = await back.boundingBox();
+            expect(shown?.width ?? 0, name).toBeGreaterThan(24);
+            expect(shown?.height ?? 0, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
+        } else {
             const hidden = await back.boundingBox();
             expect(Math.max(hidden?.width ?? 0, hidden?.height ?? 0), name).toBeLessThanOrEqual(1);
             // Between sections it takes no room, and the last keeps room for it in the content.
@@ -5006,10 +5012,13 @@ test.describe('the links back to the contents', () => {
                 expect(sections.length, at).toBeGreaterThan(0);
                 for (const section of sections) {
                     const name = `${at} ${(await section.locator(':scope > h2').textContent()) ?? ''}`;
-                    const back = await backOf(section, name, width >= 1024);
+                    const back = await backOf(section, name, width);
                     await reachBack(section, back, name, width);
                     // It leads to the list and moves focus there, so the list's first link is the
-                    // next stop.
+                    // next stop. The address is cleared first, so it is this link that sets it.
+                    await page.evaluate(() => {
+                        history.replaceState(null, '', location.pathname);
+                    });
                     await page.keyboard.press('Enter');
                     await expect(page, name).toHaveURL(/#contents$/);
                     await expect(list, name).toBeFocused();
@@ -5064,6 +5073,32 @@ test.describe('the links back to the contents', () => {
             }
         }
     });
+
+    test('keeps each entry of the tokens list with the groups under it in one column on a phone', async ({
+        page,
+    }) => {
+        for (const width of [390, 768]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/design-kit/tokens/');
+            const split = await page.evaluate(() => {
+                const list = document.querySelector('.site-toc-words > ul');
+                if (!list) return ['no list'];
+                const middle =
+                    list.getBoundingClientRect().left + list.getBoundingClientRect().width / 2;
+                return [...list.children].flatMap((item) => {
+                    const columns = new Set(
+                        [...item.querySelectorAll('a')].map(
+                            (link) => link.getBoundingClientRect().left < middle
+                        )
+                    );
+                    return columns.size === 1
+                        ? []
+                        : [item.querySelector('a')?.textContent ?? 'an entry'];
+                });
+            });
+            expect(split, String(width)).toEqual([]);
+        }
+    });
 });
 
 test.describe('the controls page, in the order a reader works', () => {
@@ -5114,6 +5149,7 @@ test.describe('the controls page, in the order a reader works', () => {
         // One copy, live in the visitor's theme, since a toast draws nothing until it is shown.
         const copies = card.locator('.site-copy');
         await expect(copies).toHaveCount(1);
+        await expect(copies).toBeVisible();
         const live = card.getByRole('group', { name, exact: true });
         await expect(live).toBeVisible();
         await expect(live.getByRole('button', { name: 'Save round 3' })).toBeVisible();
@@ -5144,5 +5180,22 @@ test.describe('the controls page, in the order a reader works', () => {
         }
         // The toast is the one card on the page with a single copy.
         await expect(page.locator('.site-state:not(:has(.site-other))')).toHaveCount(1);
+    });
+});
+
+test.describe('the controls page with no script', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("shows the toast's card with its name and code, and no empty copy where nothing can show it", async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/controls/');
+        const card = page.locator('main > section:has(> h2#toast) .site-state');
+        await expect(card).toHaveCount(1);
+        await expect(card.locator('h3.site-state-name')).toBeVisible();
+        await expect(card.locator('.site-state-attribute')).toBeVisible();
+        await expect(card.locator('details.site-code > summary')).toBeVisible();
+        await expect(card.locator('.site-state-copies')).toBeHidden();
+        await expect(card.getByRole('button', { name: 'Save round 3' })).toBeHidden();
     });
 });

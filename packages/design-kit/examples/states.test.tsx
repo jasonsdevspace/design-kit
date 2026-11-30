@@ -62,6 +62,21 @@ describe('the states a page shows', () => {
         }
     });
 
+    it('drawn alone are one live state each', () => {
+        const alone = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, ...EXPLAINER].filter(
+            (control) => control.alone === true
+        );
+        expect(alone.length).toBeGreaterThan(0);
+        for (const control of alone) {
+            expect(control.states, control.name).toHaveLength(1);
+            expect(control.pictured, control.name).toBeUndefined();
+            expect(
+                control.states.filter((state) => state.pictured),
+                control.name
+            ).toEqual([]);
+        }
+    });
+
     it('give each copy ids of its own', () => {
         // The live copy, the picture in the visitor's theme and the copy in the other theme, as
         // the site names their ids.
