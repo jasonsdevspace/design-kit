@@ -9,7 +9,6 @@ import {
     CopyButton,
     CopyStatus,
     InputField,
-    PortfolioStrip,
     Progress,
     SelectField,
     StatusLine,
@@ -37,15 +36,8 @@ export { SOURCE } from './pieces.js';
 /** The skip link, and the main content it leads to. */
 export const skipLink: ReactElement = pieces.skipLink.draw(kit, pieces.asWritten);
 
-/** The strip, with a demo's switch in its section after the links. */
-export const strip: ReactElement = (
-    <PortfolioStrip
-        about="./about/"
-        source={pieces.SOURCE}
-        tools={<Button>Tour</Button>}
-        toolsLabel="Tour"
-    />
-);
+/** The strip, with the theme switch in its section after the links, named Settings. */
+export const strip: ReactElement = pieces.stripSwitches.draw(kit, pieces.asWritten);
 
 /** The strip's section while the demo's switches are on their way, holding only their room. */
 export const stripWaiting: ReactElement = (

@@ -102,6 +102,26 @@ export const footerAside: State = {
     ),
 };
 
+/** The strip with a demo's switches, the kit's theme switch, in a section named Settings. */
+export const stripSwitches: State = {
+    name: "The strip with a demo's switches",
+    attribute: 'aria-label="Settings"',
+    react: `<PortfolioStrip
+    about="./about/"
+    source="https://github.com/jasonsdevspace/example"
+    tools={<ThemeSwitch id="theme" name="theme" />}
+    toolsLabel="Settings"
+/>`,
+    draw: ({ PortfolioStrip, ThemeSwitch }, id) => (
+        <PortfolioStrip
+            about={ABOUT}
+            source={SOURCE}
+            tools={<ThemeSwitch id={id('theme')} name={id('theme')} />}
+            toolsLabel="Settings"
+        />
+    ),
+};
+
 export const CHROME: readonly Control[] = [
     {
         name: 'Strip',
@@ -114,24 +134,7 @@ export const CHROME: readonly Control[] = [
                 react: `<PortfolioStrip about="./about/" source="https://github.com/jasonsdevspace/example" />`,
                 draw: ({ PortfolioStrip }) => <PortfolioStrip about={ABOUT} source={SOURCE} />,
             },
-            {
-                name: "The strip with a demo's switches",
-                attribute: 'aria-label="Settings"',
-                react: `<PortfolioStrip
-    about="./about/"
-    source="https://github.com/jasonsdevspace/example"
-    tools={<ThemeSwitch id="theme" name="theme" />}
-    toolsLabel="Settings"
-/>`,
-                draw: ({ PortfolioStrip, ThemeSwitch }, id) => (
-                    <PortfolioStrip
-                        about={ABOUT}
-                        source={SOURCE}
-                        tools={<ThemeSwitch id={id('theme')} name={id('theme')} />}
-                        toolsLabel="Settings"
-                    />
-                ),
-            },
+            stripSwitches,
             {
                 name: 'The strip keeping room for switches that load later',
                 attribute: 'class="dk-strip-room"',
