@@ -65,7 +65,8 @@ export interface State {
     /**
      * The state is a picture in both themes, where its control's other states are live, since a
      * live copy would act as the page loads, such as an alert read out or a part of the page busy
-     * for good, or would need a script the page does not attach to say what it shows.
+     * for good, would need a script the page does not attach to say what it shows, or would give
+     * the page a second navigation beside its own.
      */
     readonly pictured?: true;
     /**
@@ -1042,6 +1043,7 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'Links among pages, one the current page',
                 attribute: 'aria-current="page"',
+                pictured: true,
                 react: `<nav aria-label="Pages" id="pages">
     <ul className="dk-pills" role="list">
         <li>
@@ -1082,6 +1084,7 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'Links in a row, the current page underlined',
                 attribute: 'class="dk-tab"',
+                pictured: true,
                 react: `<nav aria-label="Categories" id="categories">
     <ul className="dk-tabs" role="list">
         <li>

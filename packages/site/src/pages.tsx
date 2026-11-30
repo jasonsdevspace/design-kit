@@ -848,8 +848,8 @@ const Shown = ({
     ));
 
 /**
- * A note under the heading of each control on the controls page with a state pictured because it
- * would act as the page loads, leading to where it is shown working.
+ * A note under the heading of each control on the controls page with a state pictured, leading to
+ * where it is shown working, or to the site's own navigation where the picture is navigation.
  */
 const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     Buttons: (
@@ -871,6 +871,18 @@ const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
             The part of the page that is loading is a picture here.{' '}
             <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Behavior</a> shows one working when
             you press it.
+        </p>
+    ),
+    Pills: (
+        <p>
+            The links among pages are a picture here. The site&rsquo;s own navigation, at the top of
+            this page, is the live one.
+        </p>
+    ),
+    Tabs: (
+        <p>
+            The links in a row are a picture here. The site&rsquo;s own navigation, at the top of
+            this page, is the live one.
         </p>
     ),
 };
@@ -896,11 +908,27 @@ const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.
 const TOAST = 'Toast';
 
 /**
- * Each note on the controls page: the ones that lead from a picture to its working copy, and the
- * toast's, which says what it is and where it is shown in an app's frame.
+ * Each note on the controls page: the ones that lead from a picture to its working copy, the ones
+ * that say the errors under fields and checkbox fields are drawn by this page and lead to the form
+ * the kit clears one in, and the toast's, which says what it is and where it is shown in an app's
+ * frame.
  */
 const controlNotes = () => ({
     ...picturedNotes(),
+    Fields: (
+        <p>
+            The errors here are drawn by this page, so they stay as you fix them. The{' '}
+            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>refused form on Behavior</a> shows the kit
+            clearing one.
+        </p>
+    ),
+    'Checkbox field': (
+        <p>
+            The error here is drawn by this page, so it stays as you check the box. The{' '}
+            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>refused form on Behavior</a> shows the kit
+            clearing one.
+        </p>
+    ),
     [TOAST]: (
         <p>
             A toast says what just happened, at the foot of the screen, and can offer one action,

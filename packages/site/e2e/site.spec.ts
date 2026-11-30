@@ -1837,14 +1837,79 @@ test.describe('the controls page', () => {
             states
         );
         // The alert, the busy button and the part that is loading are pictures in both themes,
-        // so nothing is read out or held busy as the page loads.
+        // so nothing is read out or held busy as the page loads, and the links among pages and
+        // in a row, so the page holds no navigation but its own.
         const pictured = page.locator('.site-state-pictured');
-        await expect(pictured).toHaveCount(3);
+        await expect(pictured).toHaveCount(5);
         await expect(pictured.locator('.site-copy:not([inert])')).toHaveCount(0);
         const acting = await page
             .locator('[role="alert"], [data-busy], [aria-busy="true"]')
             .evaluateAll((all) => all.filter((each) => each.closest('[inert]') === null).length);
         expect(acting).toBe(0);
+    });
+
+    test('turns on the toggle pressed in a row of tabs and the others off, and leaves the one on as it is', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/controls/');
+        const row = page
+            .locator('.site-state')
+            .filter({ has: page.getByRole('heading', { name: 'Toggles in a row, one on' }) })
+            .locator('.site-copy:not([inert]) .dk-tabs');
+        const open = row.getByRole('button', { name: 'Open', exact: true });
+        const closed = row.getByRole('button', { name: 'Closed', exact: true });
+        await closed.click();
+        await expect(closed).toHaveAttribute('aria-pressed', 'true');
+        await expect(open).toHaveAttribute('aria-pressed', 'false');
+        await closed.click();
+        await expect(closed).toHaveAttribute('aria-pressed', 'true');
+        await expect(open).toHaveAttribute('aria-pressed', 'false');
+        await open.click();
+        await expect(open).toHaveAttribute('aria-pressed', 'true');
+        await expect(closed).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    test("holds no navigation in its main but pictures, each saying the site's own is the live one", async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/controls/');
+        // Playwright finds a role inside an inert copy, which a screen reader is not given, so
+        // only the landmarks outside every copy are counted. The page's own list of contents is
+        // the one left.
+        const live = await page
+            .getByRole('main')
+            .getByRole('navigation')
+            .evaluateAll((all) =>
+                all.filter((each) => each.closest('[inert]') === null).map((each) => each.id)
+            );
+        expect(live).toEqual(['contents']);
+        for (const name of ['Pills', 'Tabs']) {
+            await expect(
+                page
+                    .locator('section')
+                    .filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) })
+                    .getByText(
+                        'The site\u2019s own navigation, at the top of this page, is the live one.'
+                    )
+            ).toBeVisible();
+        }
+    });
+
+    test('says under the fields and the checkbox fields that their errors are drawn by the page, and leads to the form the kit clears one in', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/controls/');
+        for (const name of ['Fields', 'Checkbox field']) {
+            const note = page
+                .locator('section')
+                .filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) })
+                .locator('h2 + p');
+            await expect(note).toContainText('drawn by this page');
+            await expect(note.getByRole('link')).toHaveAttribute(
+                'href',
+                '/design-kit/behavior/#a-refused-form'
+            );
+        }
     });
 });
 
