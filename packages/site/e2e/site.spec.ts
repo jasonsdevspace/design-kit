@@ -3786,6 +3786,9 @@ test.describe(() => {
     test('says the switch needs scripts, where scripts are off', async ({ page }) => {
         await page.goto('/design-kit/tokens/');
         await expect(page.locator('#theme + p')).toBeVisible();
+        await expect(page.locator('body > .dk-strip .dk-strip-noscript')).toHaveText(
+            'With scripts on, a Theme switch sits here.'
+        );
     });
 });
 
