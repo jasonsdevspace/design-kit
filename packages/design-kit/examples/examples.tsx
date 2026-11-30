@@ -420,8 +420,8 @@ export const contentPage: ReactElement = (
 );
 
 /**
- * A landing page in bands: a hero with its words in a stack beside its picture, and a band with a
- * group of sections.
+ * A landing page in bands: a hero with its words and its one action in a stack beside its picture,
+ * and a band with a group of sections.
  */
 export const bands: ReactElement = (
     <main id="main-content" tabIndex={-1}>
@@ -431,6 +431,11 @@ export const bands: ReactElement = (
                     <p className="dk-eyebrow">For game night</p>
                     <h1 id="title">Scorekeeper</h1>
                     <p className="dk-lead">Keep score for any card game on one phone.</p>
+                    <p>
+                        <a className="dk-button dk-button-accent" href="/app/">
+                            Start a game
+                        </a>
+                    </p>
                 </div>
                 <img src="table.jpg" width="880" height="1008" alt="" />
             </div>
@@ -452,13 +457,13 @@ export const bands: ReactElement = (
 );
 
 /**
- * A label a pair's step over its value, and a round's heading a heading's step over the list of
- * scores it heads, the list drawn as a stack with its role kept.
+ * A label drawn as a note a pair's step over its value, and a round's heading a heading's step over
+ * the list of scores it heads, the list drawn as a stack with its role kept.
  */
 export const stacks: ReactElement = (
     <>
         <div className="dk-stack dk-stack-pair">
-            <p>Next to play</p>
+            <p className="dk-note">Next to play</p>
             <p>Ann</p>
         </div>
         <div className="dk-stack dk-stack-heading">

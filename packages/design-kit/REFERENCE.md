@@ -2717,6 +2717,7 @@ band with `dk-band` rather than a content page, and a group of sections side by 
                 <p class="dk-eyebrow">For game night</p>
                 <h1 id="title">Scorekeeper</h1>
                 <p class="dk-lead">Keep score for any card game on one phone.</p>
+                <p><a class="dk-button dk-button-accent" href="/app/">Start a game</a></p>
             </div>
             <img src="table.jpg" width="880" height="1008" alt="" />
         </div>
@@ -2784,7 +2785,7 @@ header's lines, and `dk-stack-heading` at `--dk-space-3`, for a heading over wha
 
 ```html
 <div class="dk-stack dk-stack-pair">
-    <p>Next to play</p>
+    <p class="dk-note">Next to play</p>
     <p>Ann</p>
 </div>
 <div class="dk-stack dk-stack-heading">

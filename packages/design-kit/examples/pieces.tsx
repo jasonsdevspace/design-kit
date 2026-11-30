@@ -796,6 +796,11 @@ export const LAYOUTS: readonly Control[] = [
                                     <p className="dk-lead">
                                         Keep score for any card game on one phone.
                                     </p>
+                                    <p>
+                                        <a className="dk-button dk-button-accent" href="../">
+                                            Start a game
+                                        </a>
+                                    </p>
                                 </div>
                                 <img src={asset('hero.svg')} width="880" height="1008" alt="" />
                             </div>
@@ -814,7 +819,7 @@ export const LAYOUTS: readonly Control[] = [
         pictured: true,
         states: [
             {
-                name: 'Two ways to do one thing, side by side',
+                name: 'Two ways to do one thing, side by side where they fit',
                 attribute: 'class="dk-sections"',
                 draw: (_kit, id) => (
                     <main id={id('main-content')} tabIndex={-1}>
@@ -841,17 +846,17 @@ export const LAYOUTS: readonly Control[] = [
         laidOut: true,
         states: [
             {
-                name: 'A label over its value',
+                name: 'A label over its value, 0.5rem apart',
                 attribute: 'class="dk-stack dk-stack-pair"',
                 draw: () => (
                     <div className="dk-stack dk-stack-pair">
-                        <p>Next to play</p>
+                        <p className="dk-note">Next to play</p>
                         <p>Ana</p>
                     </div>
                 ),
             },
             {
-                name: 'A heading over the list it heads',
+                name: 'A heading over the list it heads, 0.75rem apart',
                 attribute: 'class="dk-stack dk-stack-heading"',
                 draw: () => (
                     <div className="dk-stack dk-stack-heading">
