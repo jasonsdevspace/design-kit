@@ -12,7 +12,7 @@ import { OWN_PIECES } from './own-palette.js';
 import { ABOUT, BASE, NPM, type Route, ROUTES, SOURCE } from './routes.js';
 import { Colors, Contrast, Scale, SCALE_GROUPS, Spaces, Table, TypeScale } from './tokens.js';
 
-const { DemoFooter, PortfolioStrip, SkipLink, Toast } = kit;
+const { DemoFooter, PortfolioStrip, SkipLink } = kit;
 
 /**
  * The version of the kit the site pins, its tokens sheet as the package ships it, its three sheets
@@ -117,6 +117,18 @@ const Tests = ({ group, commit }: { readonly group: Group; readonly commit: stri
             ))}
         </ul>
     </details>
+);
+
+/**
+ * The end of a section on a page with a list of sections, a link back to the list, so a reader on
+ * a phone or zoomed in who jumped to a section has a way back without scrolling the whole page, and
+ * a keyboard far down a long page has one on a wide screen too. The list takes focus when the link
+ * is followed, so the keyboard goes on from there.
+ */
+const BackToContents = () => (
+    <p className="site-back">
+        <a href="#contents">Back to contents</a>
+    </p>
 );
 
 /**
@@ -687,24 +699,37 @@ const StateChip = ({
  * Live, the other a preview, which the site's script explains when it is tapped, and a picture a
  * picture. Every inert copy is a dk-picture, so a frame, a page that ends in a tab bar or a toast
  * in one is not the page's own, and a page's main in one is drawn as a div, so this page keeps its
- * one main. The code is closed until a reader opens it: its markup, with the main, the rule a page
+ * one main. A state drawn alone has its live copy only, which holds what the page shows the state
+ * with, such as a button that shows it, before the state itself, apart from the state's own markup. The code is closed until a reader opens it: its markup, with the main, the rule a page
  * writes for it where no sheet of the kit holds one, and the React a page writes for it where a
  * component draws it, which the site's script shows as tabs.
  */
 const StateShown = ({
     state,
     pictured,
+    alone = false,
+    shownWith,
     markup,
     id,
     laidOut,
 }: {
     readonly state: State;
     readonly pictured: boolean;
+    readonly alone?: boolean;
+    readonly shownWith?: ReactNode;
     readonly markup: string;
     readonly id: string;
     readonly laidOut: boolean;
 }) => (
-    <li className={pictured ? 'site-state site-state-pictured' : 'site-state'}>
+    <li
+        className={[
+            'site-state',
+            pictured ? 'site-state-pictured' : null,
+            alone ? 'site-state-alone' : null,
+        ]
+            .filter(Boolean)
+            .join(' ')}
+    >
         <div className="site-state-head">
             <h3 className="site-state-name" id={`${id}-name`}>
                 {state.name}
@@ -724,16 +749,21 @@ const StateShown = ({
                     <p className="site-copy-label" aria-hidden="true">
                         <ThemeName of="page" /> <span className="site-live">Live</span>
                     </p>
+                    {shownWith === undefined ? null : (
+                        <div className="site-shown-with">{shownWith}</div>
+                    )}
                     {asShown(state.draw(kit, (name) => name, served))}
                 </div>
             )}
-            <div className="site-copy site-other dk-picture" inert>
-                <p className="site-copy-label">
-                    <ThemeName of="other" />
-                    {pictured ? ', a picture' : ', preview only'}
-                </p>
-                {asShown(state.draw(kit, (name) => `${name}-other`, served))}
-            </div>
+            {alone ? null : (
+                <div className="site-copy site-other dk-picture" inert>
+                    <p className="site-copy-label">
+                        <ThemeName of="other" />
+                        {pictured ? ', a picture' : ', preview only'}
+                    </p>
+                    {asShown(state.draw(kit, (name) => `${name}-other`, served))}
+                </div>
+            )}
         </div>
         <details className="site-code" data-layout={laidOut ? 'laid-out' : 'as-written'}>
             <summary>
@@ -753,18 +783,22 @@ const StateShown = ({
 
 /**
  * Each control under its own heading, with each of its states, its two copies side by side, or one
- * above the other at the column's full width where `wide` is set, and then the tests that check it.
+ * above the other at the column's full width where `wide` is set, then the tests that check it and
+ * the link back to the list of sections. A control's note sits under its heading, and what a
+ * control alone is shown with sits in its live copy.
  */
 const Shown = ({
     controls,
     build: { markup, commit },
     wide = false,
     notes = {},
+    shownWith = {},
 }: {
     readonly controls: readonly Control[];
     readonly build: Build;
     readonly wide?: boolean;
     readonly notes?: Readonly<Record<string, ReactNode>>;
+    readonly shownWith?: Readonly<Record<string, ReactNode>>;
 }) =>
     controls.map((control) => (
         <section key={control.name}>
@@ -776,6 +810,8 @@ const Shown = ({
                         key={state.name}
                         state={state}
                         pictured={control.pictured ?? state.pictured ?? false}
+                        alone={control.alone ?? false}
+                        shownWith={shownWith[control.name]}
                         markup={markupFor(markup, control, state)}
                         id={`${idOf(control.name)}-${idOf(state.name)}`}
                         laidOut={control.laidOut ?? false}
@@ -783,16 +819,9 @@ const Shown = ({
                 ))}
             </ul>
             <Tests group={groupOf(control.name)} commit={commit} />
+            <BackToContents />
         </section>
     ));
-
-/**
- * The toast's own section, written by hand rather than from the states, under one name for its
- * heading, its id, its tests and its place in the list of sections. The toast draws nothing until
- * it is shown, so a preview of it would be an empty box, and a page holds one, so it is shown once,
- * live, by a button the site's script attaches.
- */
-const TOAST = 'Toast';
 
 /**
  * A note under the heading of each control on the controls page with a state pictured because it
@@ -839,9 +868,42 @@ const picturedNotes = () => {
 
 const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.path ?? BASE;
 
+/** The toast's control, by the name its heading, its id, its tests and its note go by. */
+const TOAST = 'Toast';
+
 /**
- * Each state of the buttons, fields, checkbox fields, steppers, callouts, waits, progress and
- * dialogs, and the toast.
+ * Each note on the controls page: the ones that lead from a picture to its working copy, and the
+ * toast's, which says what it is and where it is shown in an app's frame.
+ */
+const controlNotes = () => ({
+    ...picturedNotes(),
+    [TOAST]: (
+        <p>
+            A toast says what just happened, at the foot of the screen, and can offer one action,
+            such as Undo. The button here shows one. A toast with Undo stays until it is dismissed,
+            and the one Undo shows leaves after five seconds. The toast in an app&rsquo;s frame is
+            under <a href={`${APP_PIECES}#app-frame`}>App pieces</a>, in both themes.
+        </p>
+    ),
+});
+
+/**
+ * The button that shows the toast, in its live copy, hidden until the site's script attaches it,
+ * since with no script it would do nothing.
+ */
+const TOAST_SHOW = {
+    [TOAST]: (
+        <button type="button" className="dk-button site-toast-show" hidden>
+            Save round 3
+        </button>
+    ),
+};
+
+/**
+ * Each state of the controls, in the order a reader works with them: the buttons, fields, checkbox
+ * fields, steppers and dialogs a page asks with, then the callouts, the toast, the waits and
+ * progress it answers with, then the theme switch and the copy button, then pills, tabs and
+ * eyebrows.
  */
 export const Controls = ({ build }: { readonly build: Build }) => (
     <Page
@@ -864,26 +926,9 @@ export const Controls = ({ build }: { readonly build: Build }) => (
                 Dark next to Theme, at the top of the page.
             </p>
         }
-        sections={listed([...CONTROLS.map(({ name }) => name), TOAST])}
+        sections={listed(CONTROLS.map(({ name }) => name))}
     >
-        <Shown controls={CONTROLS} build={build} notes={picturedNotes()} />
-        <section className="site-toast">
-            <h2 id={idOf(TOAST)}>{TOAST}</h2>
-            <p>
-                A toast says what just happened, at the foot of the screen, and can offer one
-                action, such as Undo. The button here shows one. A toast with Undo stays until it is
-                dismissed, and the one Undo shows leaves after five seconds. The toast in an
-                app&rsquo;s frame is under <a href={`${APP_PIECES}#app-frame`}>App pieces</a>, in
-                both themes.
-            </p>
-            <p>
-                <button type="button" className="dk-button site-toast-show" hidden>
-                    Save round 3
-                </button>
-            </p>
-            <Toast />
-            <Tests group={TOAST} commit={build.commit} />
-        </section>
+        <Shown controls={CONTROLS} build={build} notes={controlNotes()} shownWith={TOAST_SHOW} />
     </Page>
 );
 
@@ -1135,6 +1180,7 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
                 strip and the site&rsquo;s own links, straight to the page&rsquo;s main content.
             </p>
             <Tests group={SKIP_LINK} commit={build.commit} />
+            <BackToContents />
         </section>
         <Shown controls={CHROME} build={build} wide />
     </Page>
@@ -1193,17 +1239,6 @@ const TOKEN_SECTIONS = [
 /** A section heading on the tokens page, named as the list of sections names it. */
 const TokenHeading = ({ id }: { readonly id: (typeof TOKEN_SECTIONS)[number]['id'] }) => (
     <h2 id={id}>{TOKEN_SECTIONS.find((section) => section.id === id)?.name}</h2>
-);
-
-/**
- * The end of a tokens section, a link back to the list of sections, so a reader on a phone or
- * zoomed in who jumped to a group has a way back without scrolling the whole page. The list takes
- * focus when the link is followed, so the keyboard goes on from there.
- */
-const BackToContents = () => (
-    <p className="site-back">
-        <a href="#contents">Back to contents</a>
-    </p>
 );
 
 /** A heading of a group of sizes, type and motion, named as the list of sections names it. */

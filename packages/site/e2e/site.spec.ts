@@ -2032,7 +2032,7 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         page,
     }) => {
         await page.goto('/design-kit/controls/');
-        const toast = page.locator('.site-toast .dk-toast');
+        const toast = page.locator('main > section:has(> h2#toast) .dk-toast');
         await expect(toast).not.toHaveAttribute('data-shown');
         await page.getByRole('button', { name: 'Save round 3' }).click();
         await expect(toast).toHaveAttribute('data-shown');
@@ -3265,6 +3265,9 @@ test.describe('the code of each state', () => {
                         ?.textContent.replaceAll(' hidden=""', '');
                     if (!(copy instanceof HTMLElement) || !code || shown === undefined) return [];
                     copy.querySelector('.site-copy-label')?.remove();
+                    // What the page shows a state with, such as the button that shows the toast,
+                    // is the page's own rather than the state's.
+                    copy.querySelector(':scope > .site-shown-with')?.remove();
                     for (const hidden of copy.querySelectorAll('[hidden]'))
                         hidden.removeAttribute('hidden');
                     steppersAsWritten(copy);
@@ -3813,60 +3816,6 @@ test.describe('the state cards', () => {
         }
     });
 
-    test('ends each tokens section with a link back to the list where the list is out of sight, as tall as its links, reached by the keyboard', async ({
-        page,
-    }) => {
-        for (const width of [1280, 1024, 820, 390]) {
-            await page.setViewportSize({ width, height: 900 });
-            await page.goto('/design-kit/tokens/');
-            const at = String(width);
-            const list = page.getByRole('main').getByRole('navigation', { name: 'On this page' });
-            await expect(list, at).toHaveAttribute('id', 'contents');
-            const sections = page.locator('main > section');
-            const count = await sections.count();
-            expect(count, at).toBeGreaterThan(0);
-            for (let index = 0; index < count; index += 1) {
-                const section = sections.nth(index);
-                const name = `${at} ${(await section.locator('h2').textContent()) ?? ''}`;
-                const last = section.locator(':scope > :last-child');
-                const back = last.getByRole('link', { includeHidden: true });
-                await expect(back, name).toHaveCount(1);
-                await expect(back, name).toHaveText('Back to contents');
-                await expect(back, name).toHaveAttribute('href', '#contents');
-                // After the section's tests.
-                expect(
-                    await last.evaluate((block) =>
-                        block.previousElementSibling?.matches('.site-held')
-                    ),
-                    name
-                ).toBe(true);
-                if (width >= 1024) {
-                    // The list stays in sight beside the content, so there is nothing to go back to.
-                    await expect(back, name).toBeHidden();
-                    continue;
-                }
-                await expect(back, name).toBeVisible();
-                // As tall as a link in the list, which is a thumb's size on a phone.
-                const [own, listed] = await Promise.all(
-                    [back, list.getByRole('link').first()].map((each) => each.boundingBox())
-                );
-                expect(Math.round(own?.height ?? 0), name).toBe(Math.round(listed?.height ?? -1));
-                expect(own?.height ?? 0, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
-                // Reached from the tests just before it, it leads to the list and moves focus there,
-                // so the list's first link is the next stop.
-                await section.locator('.site-held > summary').focus();
-                await page.keyboard.press('Tab');
-                await expect(back, name).toBeFocused();
-                await page.keyboard.press('Enter');
-                await expect(page, name).toHaveURL(/#contents$/);
-                await expect(list, name).toBeFocused();
-                await expect(list.locator('.site-toc-name'), name).toBeInViewport();
-                await page.keyboard.press('Tab');
-                await expect(list.getByRole('link').first(), name).toBeFocused();
-            }
-        }
-    });
-
     test('starts the content column at the same place on every page with a list', async ({
         page,
     }) => {
@@ -4007,48 +3956,52 @@ test.describe('the state cards', () => {
                 for (const width of [390, 768, 1280]) {
                     await page.setViewportSize({ width, height: 900 });
                     await page.goto(path);
+                    // A state drawn alone has no other copy to stand beside.
                     const out = await page.evaluate(() =>
-                        [...document.querySelectorAll('.site-state')].map((state) => {
-                            const live = state.querySelector('.site-copy:not(.site-other)');
-                            const other = state.querySelector('.site-other');
-                            const room = state.querySelector('.site-state-copies');
-                            const [a, b] = [live, other].map((copy) =>
-                                copy?.getBoundingClientRect()
-                            );
-                            const name = state.querySelector('.site-state-name')?.textContent ?? '';
-                            if (!a || !b || !room || !live)
-                                return { name, side: false, live: false, fits: 0, free: false };
-                            // The width a copy's own content would have beside the other, from
-                            // the room's padding and gap and the copy's padding and edges.
-                            const space = getComputedStyle(room);
-                            const copy = getComputedStyle(live);
-                            const inner =
-                                room.clientWidth -
-                                parseFloat(space.paddingLeft) -
-                                parseFloat(space.paddingRight) -
-                                parseFloat(space.columnGap);
-                            const edges =
-                                parseFloat(copy.paddingLeft) +
-                                parseFloat(copy.paddingRight) +
-                                parseFloat(copy.borderLeftWidth) +
-                                parseFloat(copy.borderRightWidth);
-                            const rem = parseFloat(
-                                getComputedStyle(document.documentElement).fontSize
-                            );
-                            return {
-                                name,
-                                side: a.top === b.top,
-                                live: a.left < b.left || a.bottom <= b.top,
-                                fits: (inner / 2 - edges) / rem,
-                                // A card that is neither wide nor a picture of an app's frame
-                                // is set by the 18rem a phone draws a copy at alone.
-                                free:
-                                    state.closest('.site-states-wide') === null &&
-                                    state.querySelector(
-                                        '.site-copy > :is(.dk-app, .dk-tabbar-page, .dk-tabbar)'
-                                    ) === null,
-                            };
-                        })
+                        [...document.querySelectorAll('.site-state:not(.site-state-alone)')].map(
+                            (state) => {
+                                const live = state.querySelector('.site-copy:not(.site-other)');
+                                const other = state.querySelector('.site-other');
+                                const room = state.querySelector('.site-state-copies');
+                                const [a, b] = [live, other].map((copy) =>
+                                    copy?.getBoundingClientRect()
+                                );
+                                const name =
+                                    state.querySelector('.site-state-name')?.textContent ?? '';
+                                if (!a || !b || !room || !live)
+                                    return { name, side: false, live: false, fits: 0, free: false };
+                                // The width a copy's own content would have beside the other, from
+                                // the room's padding and gap and the copy's padding and edges.
+                                const space = getComputedStyle(room);
+                                const copy = getComputedStyle(live);
+                                const inner =
+                                    room.clientWidth -
+                                    parseFloat(space.paddingLeft) -
+                                    parseFloat(space.paddingRight) -
+                                    parseFloat(space.columnGap);
+                                const edges =
+                                    parseFloat(copy.paddingLeft) +
+                                    parseFloat(copy.paddingRight) +
+                                    parseFloat(copy.borderLeftWidth) +
+                                    parseFloat(copy.borderRightWidth);
+                                const rem = parseFloat(
+                                    getComputedStyle(document.documentElement).fontSize
+                                );
+                                return {
+                                    name,
+                                    side: a.top === b.top,
+                                    live: a.left < b.left || a.bottom <= b.top,
+                                    fits: (inner / 2 - edges) / rem,
+                                    // A card that is neither wide nor a picture of an app's frame
+                                    // is set by the 18rem a phone draws a copy at alone.
+                                    free:
+                                        state.closest('.site-states-wide') === null &&
+                                        state.querySelector(
+                                            '.site-copy > :is(.dk-app, .dk-tabbar-page, .dk-tabbar)'
+                                        ) === null,
+                                };
+                            }
+                        )
                     );
                     const at = `${path} at ${String(width)} in ${scheme}`;
                     // Side by side wherever each copy keeps the 18rem a phone draws it at, and
@@ -4270,12 +4223,15 @@ test.describe('the state cards', () => {
                     const room = state.querySelector('.site-state-copies');
                     const other = state.querySelector('.site-other');
                     const copy = state.querySelector('.site-copy:not(.site-other)');
-                    if (!room || !other || !copy) return ['a state without both copies'];
+                    // A state drawn alone has its live copy only, which takes the card's width.
+                    const alone = state.classList.contains('site-state-alone');
+                    if (!room || !copy || (!other && !alone))
+                        return ['a state without both copies'];
                     const inner =
                         room.clientWidth -
                         parseFloat(getComputedStyle(room).paddingLeft) -
                         parseFloat(getComputedStyle(room).paddingRight);
-                    const shown = other.getClientRects().length > 0;
+                    const shown = other !== null && other.getClientRects().length > 0;
                     const full = Math.abs(copy.getBoundingClientRect().width - inner) <= 1;
                     return shown || !full
                         ? [state.querySelector('.site-state-name')?.textContent ?? '']
@@ -4336,6 +4292,7 @@ test.describe('how each state is shown', () => {
                 const shown = await page.evaluate(() =>
                     [...document.querySelectorAll('.site-state')].map((state) => ({
                         pictured: state.classList.contains('site-state-pictured'),
+                        alone: state.classList.contains('site-state-alone'),
                         labels: [...state.querySelectorAll<HTMLElement>('.site-copy-label')]
                             .map((label) => label.innerText.replaceAll(/\s+/g, ' ').trim())
                             .join('|'),
@@ -4343,8 +4300,9 @@ test.describe('how each state is shown', () => {
                 );
                 const at = `${path} in ${scheme}`;
                 expect(
-                    shown.filter(({ pictured: picture, labels }) =>
-                        picture ? labels !== pictured : labels !== live
+                    // A state drawn alone has its live copy only.
+                    shown.filter(({ pictured: picture, alone, labels }) =>
+                        picture ? labels !== pictured : labels !== (alone ? `${theme} Live` : live)
                     ),
                     at
                 ).toEqual([]);
@@ -4394,7 +4352,10 @@ test.describe('how each state is shown', () => {
                 await page.goto('/design-kit/controls/');
                 const out = await page.evaluate(
                     ({ scheme, phone }) =>
-                        [...document.querySelectorAll('.site-state')].flatMap((state) => {
+                        // A state drawn alone has no other copy to stand beside.
+                        [
+                            ...document.querySelectorAll('.site-state:not(.site-state-alone)'),
+                        ].flatMap((state) => {
                             const live = state.querySelector('.site-copy:not(.site-other)');
                             const other = state.querySelector('.site-other');
                             if (!live || !other) return ['a state without both copies'];
@@ -4545,8 +4506,7 @@ test.describe('how each state is shown', () => {
         await page.emulateMedia({ colorScheme: 'light' });
         await page.goto('/design-kit/controls/');
         /**
-         * What the keyboard reaches in the main content outside the live copies and the toast's
-         * own section.
+         * What the keyboard reaches in the main content outside the live copies.
          */
         const reached = () =>
             page.evaluate(() =>
@@ -4559,8 +4519,7 @@ test.describe('how each state is shown', () => {
                         (element) =>
                             element.tabIndex >= 0 &&
                             element.closest('[inert]') === null &&
-                            element.closest('.site-copy') === null &&
-                            element.closest('.site-toast') === null
+                            element.closest('.site-copy') === null
                     )
                     .map(
                         (element) =>
@@ -4936,5 +4895,254 @@ test.describe('the pieces together', () => {
                         at
                     ).toEqual([]);
                 }
+    });
+});
+
+test.describe('the links back to the contents', () => {
+    /** The pages of states and the tokens page, each of which lists its sections. */
+    const LISTED = [
+        '/design-kit/tokens/',
+        '/design-kit/controls/',
+        '/design-kit/app-pieces/',
+        '/design-kit/layouts/',
+        '/design-kit/page-chrome/',
+        '/design-kit/explainer-pieces/',
+    ];
+
+    /**
+     * Where the heading after a section starts in the page, or the main content ends after the
+     * last, whatever the page has scrolled to.
+     */
+    const nextAfter = (section: Locator) =>
+        section.evaluate((block) => {
+            const next = block.nextElementSibling?.querySelector(':scope > h2');
+            const edge = next
+                ? next.getBoundingClientRect().top
+                : (block.parentElement?.getBoundingClientRect().bottom ?? 0);
+            return Math.round(edge + window.scrollY);
+        });
+
+    /**
+     * The link that ends a section, after its tests, which leads to the list of contents and is
+     * out of sight, taking no room, until it has focus on a wide screen.
+     */
+    const backOf = async (section: Locator, name: string, wide: boolean) => {
+        const last = section.locator(':scope > :last-child');
+        await expect(last, name).toHaveClass(/\bsite-back\b/);
+        const back = last.getByRole('link', { includeHidden: true });
+        await expect(back, name).toHaveCount(1);
+        await expect(back, name).toHaveText('Back to contents');
+        await expect(back, name).toHaveAttribute('href', '#contents');
+        expect(
+            await last.evaluate((block) => block.previousElementSibling?.matches('.site-held')),
+            name
+        ).toBe(true);
+        if (wide) {
+            const hidden = await back.boundingBox();
+            expect(Math.max(hidden?.width ?? 0, hidden?.height ?? 0), name).toBeLessThanOrEqual(1);
+            // Between sections it takes no room, and the last keeps room for it in the content.
+            if (!(await section.evaluate((block) => block.matches(':last-of-type'))))
+                expect((await last.boundingBox())?.height, name).toBe(0);
+        }
+        return back;
+    };
+
+    /**
+     * Reaches the link from the tests before it, as the keyboard does, and checks it is shown whole
+     * at a target's size: on a wide screen over the room before the next section, so nothing moves,
+     * and narrower as tall as a link in the list.
+     */
+    const reachBack = async (section: Locator, back: Locator, name: string, width: number) => {
+        const before = await nextAfter(section);
+        await section.locator('.site-held > summary').focus();
+        await section.page().keyboard.press('Tab');
+        await expect(back, name).toBeFocused();
+        await expect(back, name).toBeInViewport({ ratio: 1 });
+        const own = await back.boundingBox();
+        if (!own) throw new Error(`${name}: no link back`);
+        expect(own.width, name).toBeGreaterThan(24);
+        expect(own.height, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
+        const after = await nextAfter(section);
+        expect(after, name).toBe(before);
+        if (width >= 1024) {
+            // Its ring clear of the tests above it and of what comes after it.
+            const [scrolled, ring, tests] = await back.evaluate((link) => {
+                const { outlineWidth, outlineOffset } = getComputedStyle(link);
+                return [
+                    window.scrollY,
+                    parseFloat(outlineWidth) + parseFloat(outlineOffset),
+                    link
+                        .closest('section')
+                        ?.querySelector(':scope > .site-held')
+                        ?.getBoundingClientRect().bottom ?? Infinity,
+                ];
+            });
+            expect(own.y - ring, name).toBeGreaterThanOrEqual(tests - 0.5);
+            expect(own.y + own.height + ring + scrolled, name).toBeLessThanOrEqual(after + 0.5);
+            return;
+        }
+        const listed = await section
+            .page()
+            .getByRole('navigation', { name: 'On this page' })
+            .getByRole('link')
+            .first()
+            .boundingBox();
+        expect(Math.round(own.height), name).toBe(Math.round(listed?.height ?? -1));
+    };
+
+    test('ends each section with a link back to the contents after its tests, which the keyboard reaches at every width', async ({
+        page,
+    }) => {
+        for (const path of LISTED) {
+            for (const width of [1280, 1024, 820, 390]) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(path);
+                const at = `${path} at ${String(width)}`;
+                const list = page
+                    .getByRole('main')
+                    .getByRole('navigation', { name: 'On this page' });
+                await expect(list, at).toHaveAttribute('id', 'contents');
+                const sections = await page.locator('main > section').all();
+                expect(sections.length, at).toBeGreaterThan(0);
+                for (const section of sections) {
+                    const name = `${at} ${(await section.locator(':scope > h2').textContent()) ?? ''}`;
+                    const back = await backOf(section, name, width >= 1024);
+                    await reachBack(section, back, name, width);
+                    // It leads to the list and moves focus there, so the list's first link is the
+                    // next stop.
+                    await page.keyboard.press('Enter');
+                    await expect(page, name).toHaveURL(/#contents$/);
+                    await expect(list, name).toBeFocused();
+                    await expect(list.locator('.site-toc-name'), name).toBeInViewport();
+                    await page.keyboard.press('Tab');
+                    await expect(list.getByRole('link').first(), name).toBeFocused();
+                }
+            }
+        }
+    });
+
+    test("runs the list of contents in two columns on a phone, each link a thumb's size", async ({
+        page,
+    }) => {
+        for (const path of LISTED) {
+            for (const width of [390, 768, 820]) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(path);
+                const at = `${path} at ${String(width)}`;
+                const list = page
+                    .getByRole('main')
+                    .getByRole('navigation', { name: 'On this page' });
+                const boxes = await list
+                    .locator('.site-toc-words > ul > li > a')
+                    .evaluateAll((links) =>
+                        links.map((link) => {
+                            const { left, right, width, height } = link.getBoundingClientRect();
+                            return { left: Math.round(left), right, width, height };
+                        })
+                    );
+                const edge = await list.evaluate((nav) => nav.getBoundingClientRect().right);
+                const columns = new Set(boxes.map(({ left }) => left)).size;
+                // Two columns below 48rem, and one where the list has room beside nothing else.
+                expect(columns, at).toBe(width <= 768 ? 2 : 1);
+                // Each link keeps a thumb's size on a phone, and stays inside the list.
+                const least = width <= 768 ? 44 : 24;
+                const all = await list.getByRole('link').evaluateAll((links) =>
+                    links.map((link) => {
+                        const { right, width, height } = link.getBoundingClientRect();
+                        return { right, width, height };
+                    })
+                );
+                expect(
+                    all.filter(({ width, height }) => width < least || height < least),
+                    at
+                ).toEqual([]);
+                expect(
+                    all.filter(({ right }) => right > edge + 0.5),
+                    at
+                ).toEqual([]);
+                expect(await sideways(page), at).toBe(0);
+            }
+        }
+    });
+});
+
+test.describe('the controls page, in the order a reader works', () => {
+    const ORDER = [
+        'Buttons',
+        'Fields',
+        'Checkbox field',
+        'Stepper',
+        'Dialog',
+        'Callouts',
+        'Toast',
+        'Loading and progress',
+        'Theme switch',
+        'Copy button',
+        'Pills',
+        'Tabs',
+        'Eyebrows',
+    ];
+
+    test('runs its sections by task, with its list of contents in the same order', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/controls/');
+        expect(await page.locator('main > section > h2').allTextContents()).toEqual(ORDER);
+        expect(
+            await page
+                .getByRole('navigation', { name: 'On this page' })
+                .locator('.site-toc-words > ul > li > a')
+                .allTextContents()
+        ).toEqual(ORDER);
+    });
+
+    test('draws the toast as one state card, its note above it and its button in its live copy', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/controls/');
+        const section = page.locator('main > section:has(> h2#toast)');
+        await expect(section.locator(':scope > h2 + p')).toContainText(
+            'A toast says what just happened'
+        );
+        const card = section.locator('.site-state');
+        await expect(card).toHaveCount(1);
+        const name = (await card.locator('h3.site-state-name').textContent()) ?? '';
+        expect(name.length).toBeGreaterThan(0);
+        await expect(card.locator('.site-state-attribute code').first()).toHaveText(
+            'class="dk-toast"'
+        );
+        // One copy, live in the visitor's theme, since a toast draws nothing until it is shown.
+        const copies = card.locator('.site-copy');
+        await expect(copies).toHaveCount(1);
+        const live = card.getByRole('group', { name, exact: true });
+        await expect(live).toBeVisible();
+        await expect(live.getByRole('button', { name: 'Save round 3' })).toBeVisible();
+        await expect(live.locator('.dk-toast')).toHaveCount(1);
+        // Nothing of the toast's is left outside its card.
+        await expect(section.locator(':scope > p button, :scope > .dk-toast')).toHaveCount(0);
+        // Its code, as every card's.
+        await card.locator('details.site-code > summary').click();
+        await expect(card.getByRole('region', { name: `Markup, ${name}` })).toContainText(
+            'dk-toast'
+        );
+        await expect(card.getByRole('tab', { name: 'React' })).toBeVisible();
+        // The one copy takes the card's width at every width.
+        for (const width of [390, 768, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            const [copy, room] = await Promise.all([
+                copies.evaluate((each) => each.getBoundingClientRect().width),
+                card.locator('.site-state-copies').evaluate((each) => {
+                    const style = getComputedStyle(each);
+                    return (
+                        each.clientWidth -
+                        parseFloat(style.paddingLeft) -
+                        parseFloat(style.paddingRight)
+                    );
+                }),
+            ]);
+            expect(Math.abs(copy - room), String(width)).toBeLessThanOrEqual(1);
+        }
+        // The toast is the one card on the page with a single copy.
+        await expect(page.locator('.site-state:not(:has(.site-other))')).toHaveCount(1);
     });
 });

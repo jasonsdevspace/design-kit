@@ -304,11 +304,11 @@ for (const dialog of document.querySelectorAll<HTMLDialogElement>(
 }
 
 /*
- * The toast's section: a button that shows a toast with Undo, and Undo shows one with no action,
+ * The toast's live copy: a button that shows a toast with Undo, and Undo shows one with no action,
  * so the one toast shows both kinds, the one that waits and the one that leaves on its own.
  */
-const toast = document.querySelector<HTMLElement>('main .site-toast .dk-toast');
 const toastShow = document.querySelector<HTMLButtonElement>('main .site-toast-show');
+const toast = toastShow?.closest('.site-copy')?.querySelector<HTMLElement>('.dk-toast');
 if (toast && toastShow) {
     const show = attachToast(toast);
     toastShow.hidden = false;
