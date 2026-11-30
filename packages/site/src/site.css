@@ -515,8 +515,8 @@ body > .dk-strip {
 
 /*
  * Each state in one card: its name and the code that draws it across the top, its copy in the
- * visitor's theme beside its copy in the other on a wide screen and above it on a phone, and its
- * code across the foot.
+ * visitor's theme beside its copy in the other where the card has room for both and above it where
+ * it does not, and its code across the foot. The card is the width its copies are measured against.
  */
 .site-states {
     display: grid;
@@ -526,6 +526,7 @@ body > .dk-strip {
 }
 
 .site-state {
+    container: site-state / inline-size;
     min-width: 0;
     border: 1px solid var(--dk-line);
     border-radius: var(--dk-radius-large);
@@ -542,17 +543,39 @@ body > .dk-strip {
     border-bottom: 1px solid var(--dk-line);
 }
 
+/* A card's name is lighter than its section's heading, so the sections stand apart. */
 .site-state-name {
     margin: 0;
     font-size: var(--dk-text-body);
+    font-weight: var(--dk-weight-medium);
 }
 
-/* The attribute in a small frame, and a long one wraps under the name. */
+/*
+ * The attribute in a small frame, and the kit's other classes the state uses in a second, and a
+ * long one wraps under the name. A line breaks only between words, which stay inline, so find in
+ * page matches a run of them. The widest word is under 13em of the card's text, so on a card
+ * narrower than 16em, which only a large text size on a narrow phone makes, a word may break
+ * inside rather than run past the card.
+ */
 .site-state-attribute {
     min-width: 0;
     margin: 0;
     font-size: var(--dk-text-small);
     overflow-wrap: anywhere;
+}
+
+.site-word {
+    white-space: nowrap;
+}
+
+@container site-state (width < 16em) {
+    .site-word {
+        white-space: normal;
+    }
+}
+
+.site-state-with {
+    color: var(--dk-muted);
 }
 
 .site-state-attribute code {
@@ -570,8 +593,52 @@ body > .dk-strip {
 .site-state-copies {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     gap: var(--dk-space-3);
     padding: var(--dk-space-4-held);
+}
+
+/*
+ * The copies stand side by side where the card holds two copies of the 18rem a phone draws one at,
+ * each with its padding and its 1px edges, the 0.75rem gap between them and the card's padding on
+ * both sides. A query cannot read a custom property, so each padding is written as the value
+ * --dk-space-4-held holds, min(1rem, 16px). Side by side, light is drawn on the left and dark on
+ * the right whichever is live, so the two never trade places as the theme changes. The live copy
+ * stays first in the page, for the keyboard and a screen reader, and wherever the copies stack,
+ * where it is the one a thumb reaches first.
+ */
+@container site-state (width >= calc(36.75rem + 6 * min(1rem, 16px) + 4px)) {
+    .site-state-copies {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    :root[data-theme='dark'] .site-states:not(.site-states-wide) .site-other {
+        order: -1;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) .site-states:not(.site-states-wide) .site-other {
+            order: -1;
+        }
+    }
+}
+
+/*
+ * A picture of an app's screen or its tab bar keeps the 20rem of the kit's narrowest phone, so its
+ * copies stack until the card holds two of that width, the live copy first, by a rule that outweighs
+ * the one that draws light first.
+ */
+@container site-state (width < calc(40.75rem + 6 * min(1rem, 16px) + 4px)) {
+    .site-state:has(.site-copy > :is(.dk-app, .dk-tabbar-page, .dk-tabbar)) .site-state-copies {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    :root
+        .site-states
+        .site-state:has(.site-copy > :is(.dk-app, .dk-tabbar-page, .dk-tabbar))
+        .site-other {
+        order: 0;
+    }
 }
 
 /*
@@ -681,6 +748,20 @@ body > .dk-strip {
 .site-copy[inert] {
     border-style: dashed;
     border-color: var(--dk-control);
+}
+
+/*
+ * Forced colors draw the other theme's copy in the system's colors, as they draw the live one, so
+ * it shows no other theme and is left out, and the live copy takes the card's width.
+ */
+@media (forced-colors: active) {
+    .site-other {
+        display: none;
+    }
+
+    .site-state-copies {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* What a tap on a preview is told, under the state's two copies. */
@@ -1140,11 +1221,15 @@ section:has(> .site-roles) {
     margin: var(--dk-space-3) auto 0;
 }
 
+/* A sheet rises from the bottom of a screen, so its preview stands on its copy's floor. */
+.site-other:has(> .dk-dialog-sheet) {
+    padding-bottom: 0;
+}
+
 /*
  * The site's one breakpoint, the kit's: at 48rem wide or less, a phone, every target grows to a
- * thumb's size, each state's copies stack and a color card sets its swatches beside its words.
- * Wider, the copies share the column, the strip's links and the theme switch share one row, and a
- * scale's names take one width.
+ * thumb's size and a color card sets its swatches beside its words. Wider, the strip's links and
+ * the theme switch share one row, and a scale's names take one width.
  */
 @media (max-width: 48rem) {
     .site-toc a,
@@ -1224,25 +1309,6 @@ section:has(> .site-roles) {
 
     .site-type {
         gap: var(--dk-space-3);
-    }
-
-    .site-state-copies {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    /*
-     * Light is drawn first, on the left or above, and dark after it whichever is live, so the two
-     * never trade places as the theme changes. The live copy stays first in the page, for the
-     * keyboard and a screen reader, and on a phone, where it is the one a thumb reaches first.
-     */
-    :root[data-theme='dark'] .site-other {
-        order: -1;
-    }
-}
-
-@media (min-width: 48.0625rem) and (prefers-color-scheme: dark) {
-    :root:not([data-theme]) .site-other {
-        order: -1;
     }
 }
 
