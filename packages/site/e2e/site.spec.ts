@@ -1116,11 +1116,15 @@ test.describe('the tokens page', () => {
         expect(rows.filter((count) => count !== columns)).toEqual([]);
     });
 
-    test("ends the Scale section with its tests' disclosure", async ({ page }) => {
+    test("ends the Scale section with its tests' disclosure, then the link back to the contents", async ({
+        page,
+    }) => {
         await page.goto('/design-kit/tokens/');
-        await expect(page.locator('section:has(> #scale) > :last-child')).toHaveClass(
-            /\bsite-held\b/
-        );
+        const last = page.locator('section:has(> #scale) > :last-child');
+        await expect(last).toHaveClass(/\bsite-back\b/);
+        expect(
+            await last.evaluate((block) => block.previousElementSibling?.matches('.site-held'))
+        ).toBe(true);
     });
 
     test('lists every pairing at or above what it needs, the tightest first', async ({ page }) => {
@@ -3480,6 +3484,60 @@ test.describe('the state cards', () => {
                 () => document.activeElement?.closest('nav')?.getAttribute('aria-labelledby') ?? ''
             );
             expect(focused, path).toBe('site-toc-name');
+        }
+    });
+
+    test('ends each tokens section with a link back to the list where the list is out of sight, as tall as its links, reached by the keyboard', async ({
+        page,
+    }) => {
+        for (const width of [1280, 1024, 820, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/design-kit/tokens/');
+            const at = String(width);
+            const list = page.getByRole('main').getByRole('navigation', { name: 'On this page' });
+            await expect(list, at).toHaveAttribute('id', 'contents');
+            const sections = page.locator('main > section');
+            const count = await sections.count();
+            expect(count, at).toBeGreaterThan(0);
+            for (let index = 0; index < count; index += 1) {
+                const section = sections.nth(index);
+                const name = `${at} ${(await section.locator('h2').textContent()) ?? ''}`;
+                const last = section.locator(':scope > :last-child');
+                const back = last.getByRole('link', { includeHidden: true });
+                await expect(back, name).toHaveCount(1);
+                await expect(back, name).toHaveText('Back to contents');
+                await expect(back, name).toHaveAttribute('href', '#contents');
+                // After the section's tests.
+                expect(
+                    await last.evaluate((block) =>
+                        block.previousElementSibling?.matches('.site-held')
+                    ),
+                    name
+                ).toBe(true);
+                if (width >= 1024) {
+                    // The list stays in sight beside the content, so there is nothing to go back to.
+                    await expect(back, name).toBeHidden();
+                    continue;
+                }
+                await expect(back, name).toBeVisible();
+                // As tall as a link in the list, which is a thumb's size on a phone.
+                const [own, listed] = await Promise.all(
+                    [back, list.getByRole('link').first()].map((each) => each.boundingBox())
+                );
+                expect(Math.round(own?.height ?? 0), name).toBe(Math.round(listed?.height ?? -1));
+                expect(own?.height ?? 0, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
+                // Reached from the tests just before it, it leads to the list and moves focus there,
+                // so the list's first link is the next stop.
+                await section.locator('.site-held > summary').focus();
+                await page.keyboard.press('Tab');
+                await expect(back, name).toBeFocused();
+                await page.keyboard.press('Enter');
+                await expect(page, name).toHaveURL(/#contents$/);
+                await expect(list, name).toBeFocused();
+                await expect(list.locator('.site-toc-name'), name).toBeInViewport();
+                await page.keyboard.press('Tab');
+                await expect(list.getByRole('link').first(), name).toBeFocused();
+            }
         }
     });
 

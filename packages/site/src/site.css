@@ -496,6 +496,24 @@ body > .dk-strip {
 }
 
 /*
+ * The link back to the list of sections at the end of a section, as tall as a link in the list, so
+ * a thumb reaches it as easily. A screen wide enough to hold the list beside the content keeps it
+ * in sight, so the link is only shown below that width.
+ */
+.site-back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--dk-strip);
+    padding-block: var(--dk-space-2);
+}
+
+@media (min-width: 64rem) {
+    .site-listed .site-back {
+        display: none;
+    }
+}
+
+/*
  * Each state in one card: its name and the code that draws it across the top, its copy in the
  * visitor's theme beside its copy in the other on a wide screen and above it on a phone, and its
  * code across the foot.
@@ -1145,7 +1163,8 @@ section:has(> .site-roles) {
  * theme switch share one row, and a scale's names take one width.
  */
 @media (max-width: 48rem) {
-    .site-toc a {
+    .site-toc a,
+    .site-back a {
         min-height: var(--dk-target);
     }
 

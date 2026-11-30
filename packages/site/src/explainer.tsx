@@ -149,8 +149,8 @@ export const HowItWorks = ({
                 A palette checked in the light theme alone can leave text too faint to read in the
                 dark theme. Here each pairing the palette is meant for, text on every background it
                 sits on and the edge of every control, is measured in both themes. Every change and
-                every release has to pass that test.{' '}
-                <a href={`${BASE}tokens/#contrast`}>The contrast of every pairing</a>.
+                every release has to pass that test, whose figures are under{' '}
+                <a href={`${BASE}tokens/#contrast`}>Contrast on the tokens page</a>.
             </p>
 
             <h3>Docs that drift from the code</h3>
