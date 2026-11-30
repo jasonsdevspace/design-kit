@@ -1062,12 +1062,12 @@ export const CONTROLS: readonly Control[] = [
                     <nav aria-label="Pages" id={id('pages')}>
                         <ul className="dk-pills" role="list">
                             <li>
-                                <a className="dk-pill" href="#pages" aria-current="page">
+                                <a className="dk-pill" href={`#${id('pages')}`} aria-current="page">
                                     Home
                                 </a>
                             </li>
                             <li>
-                                <a className="dk-pill" href="#pages">
+                                <a className="dk-pill" href={`#${id('pages')}`}>
                                     Tokens
                                 </a>
                             </li>
@@ -1103,12 +1103,16 @@ export const CONTROLS: readonly Control[] = [
                     <nav aria-label="Categories" id={id('categories')}>
                         <ul className="dk-tabs" role="list">
                             <li>
-                                <a className="dk-tab" href="#categories" aria-current="page">
+                                <a
+                                    className="dk-tab"
+                                    href={`#${id('categories')}`}
+                                    aria-current="page"
+                                >
                                     All
                                 </a>
                             </li>
                             <li>
-                                <a className="dk-tab" href="#categories">
+                                <a className="dk-tab" href={`#${id('categories')}`}>
                                     Books
                                 </a>
                             </li>

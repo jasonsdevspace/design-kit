@@ -849,7 +849,8 @@ const Shown = ({
 
 /**
  * A note under the heading of each control on the controls page with a state pictured, leading to
- * where it is shown working, or to the site's own navigation where the picture is navigation.
+ * where it is shown working, or to live navigation drawn the same way where the picture is
+ * navigation.
  */
 const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     Buttons: (
@@ -881,8 +882,8 @@ const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     ),
     Tabs: (
         <p>
-            The links in a row are a picture here. The site&rsquo;s own navigation, at the top of
-            this page, is the live one.
+            The links in a row are a picture here. <a href={TOGETHER}>The pieces together</a> has a
+            live row of them at its top.
         </p>
     ),
 };
@@ -908,13 +909,10 @@ const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.
 const TOAST = 'Toast';
 
 /**
- * Each note on the controls page: the ones that lead from a picture to its working copy, the ones
- * that say the errors under fields and checkbox fields are drawn by this page and lead to the form
- * the kit clears one in, and the toast's, which says what it is and where it is shown in an app's
- * frame.
+ * A note under the heading of each control on the controls page whose errors are drawn by this
+ * page, saying so and leading to the form the kit clears one in.
  */
-const controlNotes = () => ({
-    ...picturedNotes(),
+const ERROR_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     Fields: (
         <p>
             The errors here are drawn by this page, so they stay as you fix them. The{' '}
@@ -929,6 +927,31 @@ const controlNotes = () => ({
             clearing one.
         </p>
     ),
+};
+
+/**
+ * The notes, or a build that fails where a note names no control on the page, or a control a
+ * pictured note or the toast's note already names, rather than a note that is never shown or one
+ * that hides another.
+ */
+const errorNotes = () => {
+    const names = CONTROLS.map(({ name }) => name);
+    const keys = Object.keys(ERROR_NOTE_WORDS);
+    const stray = keys.filter((name) => !names.includes(name));
+    if (stray.length > 0) throw new Error(`an error note names no control: ${stray.join(', ')}`);
+    const taken = keys.filter((name) => Object.hasOwn(PICTURED_NOTE_WORDS, name) || name === TOAST);
+    if (taken.length > 0) throw new Error(`a control has two notes: ${taken.join(', ')}`);
+    return ERROR_NOTE_WORDS;
+};
+
+/**
+ * Each note on the controls page: the ones that lead from a picture to its working copy, the ones
+ * that say the errors under a control are drawn by this page, and the toast's, which says what it
+ * is and where it is shown in an app's frame.
+ */
+const controlNotes = () => ({
+    ...picturedNotes(),
+    ...errorNotes(),
     [TOAST]: (
         <p>
             A toast says what just happened, at the foot of the screen, and can offer one action,
@@ -974,8 +997,9 @@ export const Controls = ({ build }: { readonly build: Build }) => (
                 Each state is shown twice: live in your theme, marked Live, and as a preview in the
                 other. The busy button, the failure with Try again and the part of the page that is
                 loading are pictures in both themes, since a live copy would act as the page loads.
-                Under each name is the code behind it. To see the other theme live, choose Light or
-                Dark next to Theme, at the top of the page.
+                The links among pages and the links in a row are pictures too, since the page has
+                navigation of its own. Under each name is the code behind it. To see the other theme
+                live, choose Light or Dark next to Theme, at the top of the page.
             </p>
         }
         sections={listed(CONTROLS.map(({ name }) => name))}

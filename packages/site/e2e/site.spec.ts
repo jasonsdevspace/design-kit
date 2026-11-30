@@ -1869,7 +1869,7 @@ test.describe('the controls page', () => {
         await expect(closed).toHaveAttribute('aria-pressed', 'false');
     });
 
-    test("holds no navigation in its main but pictures, each saying the site's own is the live one", async ({
+    test('holds no navigation in its main but pictures, each leading to a live one', async ({
         page,
     }) => {
         await page.goto('/design-kit/controls/');
@@ -1883,16 +1883,45 @@ test.describe('the controls page', () => {
                 all.filter((each) => each.closest('[inert]') === null).map((each) => each.id)
             );
         expect(live).toEqual(['contents']);
-        for (const name of ['Pills', 'Tabs']) {
-            await expect(
-                page
-                    .locator('section')
-                    .filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) })
-                    .getByText(
-                        'The site\u2019s own navigation, at the top of this page, is the live one.'
-                    )
-            ).toBeVisible();
-        }
+        const note = (name: string) =>
+            page
+                .locator('section')
+                .filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) })
+                .locator('h2 + p');
+        // The site's own navigation is a row of pills, so the pills' note leads to it.
+        await expect(note('Pills')).toContainText(
+            'The site\u2019s own navigation, at the top of this page, is the live one.'
+        );
+        await expect(
+            page.getByRole('banner').getByRole('navigation').locator('.dk-pill')
+        ).not.toHaveCount(0);
+        // The tabs' note leads to a page whose row of tabs is live navigation.
+        await note('Tabs').getByRole('link').click();
+        const tabs = await page
+            .getByRole('main')
+            .getByRole('navigation')
+            .evaluateAll(
+                (all) =>
+                    all.filter(
+                        (each) => each.closest('[inert]') === null && each.querySelector('a.dk-tab')
+                    ).length
+            );
+        expect(tabs).toBe(1);
+    });
+
+    test('leads each link in a copy to an id in that same copy', async ({ page }) => {
+        await page.goto('/design-kit/controls/');
+        const strays = await page.locator('.site-copy a[href^="#"]').evaluateAll((all) =>
+            all
+                .filter((link) => {
+                    const copy = link.closest('.site-copy');
+                    const id = decodeURIComponent(link.getAttribute('href')?.slice(1) ?? '');
+                    const target = document.getElementById(id);
+                    return target === null || !copy?.contains(target);
+                })
+                .map((link) => link.getAttribute('href'))
+        );
+        expect(strays).toEqual([]);
     });
 
     test('says under the fields and the checkbox fields that their errors are drawn by the page, and leads to the form the kit clears one in', async ({
