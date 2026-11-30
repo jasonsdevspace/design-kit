@@ -27,7 +27,7 @@ ${CARDS.map(
 </div>
 <div class="dk-button-grid dk-button-grid-tall" role="group" aria-label="Score">
 <button type="button" class="dk-button">1</button><button type="button" class="dk-button">2</button>
-<button type="button" class="dk-button"><span aria-hidden="true">⌫</span><span class="dk-visually-hidden">Delete</span></button>
+<button type="button" class="dk-button dk-button-icon"><svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 4h13v16H8l-6-8z" /><path d="m11 9 6 6m0-6-6 6" /></svg><span class="dk-visually-hidden">Delete</span></button>
 </div></main>`;
 
 const open = async (
@@ -109,6 +109,18 @@ test('names the group, says whether each toggle is on, and names each plain key 
         await expect(key).not.toHaveAttribute('aria-pressed');
     }
     await expect(keys.nth(2)).toHaveAccessibleName('Delete');
+    // A key whose face is a mark draws it as the kit's icon, at the size an icon button gives it,
+    // in a cell as large as its neighbors'.
+    const mark = keys.nth(2).locator(':scope > svg.dk-icon[aria-hidden="true"]');
+    await expect(mark).toHaveCount(1);
+    const [deletes, beside] = await Promise.all([box(keys.nth(2)), box(keys.nth(1))]);
+    expect(deletes.width).toBeCloseTo(beside.width, 0);
+    expect(deletes.height).toBeCloseTo(beside.height, 0);
+    const drawn = await keys.nth(2).evaluate((key) => ({
+        icon: key.querySelector('svg')?.getBoundingClientRect().height ?? 0,
+        text: parseFloat(getComputedStyle(key).fontSize),
+    }));
+    expect(drawn.icon).toBeGreaterThan(drawn.text);
 });
 
 test('tells a toggle that is on by how light it is and its weight, in forced colors too', async ({

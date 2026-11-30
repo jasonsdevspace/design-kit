@@ -150,6 +150,42 @@ test(
     }
 );
 
+test(
+    'stands a tall row of a title alone at the larger target, and one with a detail and a button at least as tall, its button in the middle',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        // The game rows above stand past the larger target on their two lines alone, so these rows
+        // are what the tall rule holds up: one of a title alone, and one with a detail and a
+        // button at its end, as a list of players is.
+        for (const width of [390, 1280]) {
+            await writePage(page, {
+                width,
+                title: 'Players',
+                body:
+                    '<main><h1>Players</h1><ul class="dk-rows dk-rows-tall" role="list" aria-label="Players">' +
+                    '<li><a class="dk-row" href="#ana"><span class="dk-row-text"><span class="dk-row-title">Ana</span></span>' +
+                    '<span class="dk-row-sign" aria-hidden="true">›</span></a></li>' +
+                    '<li><div class="dk-row"><span class="dk-row-text"><span class="dk-row-title">Ben</span>' +
+                    '<span class="dk-row-detail">Played 9 games</span></span>' +
+                    '<button type="button" class="dk-button dk-button-text">Remove<span class="dk-visually-hidden"> Ben</span></button></div></li>' +
+                    '</ul></main>',
+            });
+            const rows = page.getByRole('list', { name: 'Players' }).locator('.dk-row');
+            const alone = await box(rows.nth(0), 'the row of a title alone');
+            expect(alone.height, `${String(width)}, a title alone`).toBeCloseTo(56, 0);
+            const both = await box(rows.nth(1), 'the row with a detail and a button');
+            expect(both.height, `${String(width)}, a detail and a button`).toBeGreaterThanOrEqual(
+                56
+            );
+            const button = await box(rows.nth(1).getByRole('button'), 'the button');
+            expect(
+                Math.abs(button.y + button.height / 2 - (both.y + both.height / 2)),
+                `${String(width)}, the button in the middle`
+            ).toBeLessThanOrEqual(1);
+        }
+    }
+);
+
 test('makes a link row one stop named by its words, title first, with its ring around the whole row', async ({
     page,
     browserName,

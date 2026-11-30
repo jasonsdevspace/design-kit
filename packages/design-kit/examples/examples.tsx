@@ -870,8 +870,11 @@ export const buttonGrid: ReactElement = (
         <div className="dk-button-grid dk-button-grid-tall" role="group" aria-label="Score">
             <Button>1</Button>
             <Button>2</Button>
-            <Button>
-                <span aria-hidden="true">⌫</span>
+            <Button icon>
+                <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                    <path d="M8 4h13v16H8l-6-8z" />
+                    <path d="m11 9 6 6m0-6-6 6" />
+                </svg>
                 <span className="dk-visually-hidden">Delete</span>
             </Button>
         </div>

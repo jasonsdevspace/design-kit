@@ -2502,12 +2502,12 @@ test.describe('the app pieces page', () => {
         await page.goto('/design-kit/app-pieces/');
         const live = page.locator('.site-copy:not([inert])');
         await expect(live.locator('.dk-app, .dk-tabbar')).toHaveCount(0);
-        await expect(page.locator('.site-copy[inert] .dk-app')).toHaveCount(8);
-        // The raised panel links into an app, so it is a picture, alone and in a screen above tiles.
+        await expect(page.locator('.site-copy[inert] .dk-app')).toHaveCount(6);
+        // The raised panel links into an app, so it is a picture, shown in its own section and in
+        // no screen, where it would repeat that section and the tiles'.
         await expect(live.locator('.dk-panel-raised')).toHaveCount(0);
-        await expect(
-            page.locator('.site-copy[inert] .dk-app-body > .dk-panel-raised + .dk-rows-tiles')
-        ).toHaveCount(2);
+        await expect(page.locator('.site-copy[inert] > .dk-panel-raised')).toHaveCount(2);
+        await expect(page.locator('.dk-app .dk-panel-raised')).toHaveCount(0);
         await expect(live.getByRole('group', { name: 'Cards in hand' })).toBeVisible();
         await expect(live.locator('.dk-rows')).toHaveCount(5);
         await expect(live.locator('.dk-rows-tiles > li > a.dk-row')).toHaveCount(3);
@@ -2641,7 +2641,11 @@ test.describe('the app pieces page', () => {
                 const drawn = await picture.evaluate((frame) => {
                     const box = frame.getBoundingClientRect();
                     const last = frame.lastElementChild?.getBoundingClientRect();
-                    const edge = parseFloat(getComputedStyle(frame).borderBottomWidth);
+                    // A picture on a phone runs to its copy's sides and foot, drawing an edge at its
+                    // top alone, so each edge is read for itself.
+                    const style = getComputedStyle(frame);
+                    const edge = parseFloat(style.borderBottomWidth);
+                    const edges = parseFloat(style.borderTopWidth) + edge;
                     // The room the kit keeps under the body's last line for a toast floating over
                     // it, as that line's margin, so the toast never covers the line.
                     const words = frame.querySelector(
@@ -2652,7 +2656,7 @@ test.describe('the app pieces page', () => {
                         app: frame.matches('.dk-app'),
                         toastRoom:
                             floats && words ? parseFloat(getComputedStyle(words).marginBottom) : 0,
-                        spare: box.height - frame.scrollHeight - 2 * edge,
+                        spare: box.height - frame.scrollHeight - edges,
                         foot: last ? box.bottom - edge - last.bottom : 0,
                         tall: box.height < window.innerHeight,
                     };
@@ -2696,6 +2700,119 @@ test.describe('the app pieces page', () => {
                 await starts('/design-kit/controls/')
             );
         }
+    });
+
+    test("draws a screen at a phone's width from a 360 wide phone, its toast's buttons on its message's row", async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/app-pieces/');
+        const screens = page.locator('.site-copy[inert] > .dk-app');
+        const toasts = page.locator('.site-copy[inert] .dk-toast[data-shown]');
+        /** Each screen's width, and whether each toast's buttons share its message's row. */
+        const drawn = async () => ({
+            widths: await screens.evaluateAll((all) =>
+                all.map((screen) => screen.getBoundingClientRect().width)
+            ),
+            rows: await toasts.evaluateAll((all) =>
+                all.map((toast) => {
+                    const message = toast.querySelector('.dk-toast-message');
+                    const buttons = toast.querySelector('.dk-toast-buttons');
+                    if (!message || !buttons) return false;
+                    return (
+                        buttons.getBoundingClientRect().top < message.getBoundingClientRect().bottom
+                    );
+                })
+            ),
+        });
+        // The kit's narrowest phone is 20rem wide, so a screen drawn narrower lays out as none
+        // does. From 360 wide, a picture of one is at least that wide, its toast on one row.
+        for (const width of [390, 360]) {
+            await page.setViewportSize({ width, height: 900 });
+            const { widths, rows } = await drawn();
+            expect(widths.length, String(width)).toBeGreaterThan(0);
+            for (const wide of widths) expect(wide, String(width)).toBeGreaterThanOrEqual(320);
+            expect(rows.length, String(width)).toBeGreaterThan(0);
+            expect(rows, String(width)).not.toContain(false);
+        }
+        // At 320 wide, the page's inset and the card's edges leave a picture of a screen under the
+        // narrowest phone's width, so its toast's buttons wrap under the message. This records
+        // what happens there rather than passing it: only a picture that ran to the screen's
+        // edges would draw the app at 20rem on a 20rem phone.
+        await page.setViewportSize({ width: 320, height: 900 });
+        const { widths, rows } = await drawn();
+        expect(widths.length).toBeGreaterThan(0);
+        for (const wide of widths) expect(wide).toBeLessThan(320);
+        expect(rows.length).toBeGreaterThan(0);
+        expect(rows).not.toContain(true);
+    });
+
+    test('stands tall rows at the large target and plain rows of titles at the target', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/app-pieces/');
+        const live = page.locator('.site-copy:not([inert])');
+        await expect(live.locator('.dk-rows-tall .dk-row-detail')).toHaveCount(0);
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            const drawn = await live
+                .locator('.dk-rows:not(.dk-rows-tiles) .dk-row:not(:has(.dk-row-detail))')
+                .evaluateAll((rows) =>
+                    rows.map((row) => {
+                        const tall = row.closest('.dk-rows-tall') !== null;
+                        // Measured outside the row, so nothing the row lays out sizes the probe.
+                        const probe = document.body.appendChild(document.createElement('div'));
+                        probe.style.height = tall ? 'var(--dk-target-large)' : 'var(--dk-target)';
+                        const target = probe.getBoundingClientRect().height;
+                        probe.remove();
+                        return { tall, height: row.getBoundingClientRect().height, target };
+                    })
+                );
+            expect(drawn.filter(({ tall }) => tall).length, String(width)).toBeGreaterThan(0);
+            expect(drawn.filter(({ tall }) => !tall).length, String(width)).toBeGreaterThan(0);
+            for (const { tall, height, target } of drawn) {
+                expect(
+                    Math.abs(height - target),
+                    `${String(width)}, tall ${String(tall)}`
+                ).toBeLessThanOrEqual(0.5);
+            }
+        }
+    });
+
+    test("draws the Delete key's mark as the kit's icon, at its neighbors' size", async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/app-pieces/');
+        const pad = page.locator('.site-copy:not([inert])').getByRole('group', { name: 'Score' });
+        const key = pad.getByRole('button', { name: 'Delete', exact: true });
+        await expect(key).toHaveCount(1);
+        // A face that is an icon alone, drawn at the size the kit gives one, not the key's text's.
+        await expect(key).toHaveClass(/(^|\s)dk-button-icon(\s|$)/);
+        await expect(key.locator(':scope > svg.dk-icon[aria-hidden="true"]')).toHaveCount(1);
+        await expect(key.locator(':scope > .dk-visually-hidden')).toHaveText('Delete');
+        // No glyph of a font stands for the mark, drawn at whatever size and weight the font has.
+        expect(
+            await key.evaluate((button) =>
+                [...button.childNodes]
+                    .filter(
+                        (node) =>
+                            !(node instanceof SVGElement) &&
+                            !(node instanceof HTMLElement && node.matches('.dk-visually-hidden'))
+                    )
+                    .map((node) => node.textContent?.trim())
+                    .join('')
+            )
+        ).toBe('');
+        const [drawn, beside] = await Promise.all([
+            key.boundingBox(),
+            pad.getByRole('button', { name: '3', exact: true }).boundingBox(),
+        ]);
+        expect(drawn?.width).toBeCloseTo(beside?.width ?? 0, 0);
+        expect(drawn?.height).toBeCloseTo(beside?.height ?? 0, 0);
+        const { icon, digits } = await key.evaluate((button) => ({
+            icon: button.querySelector('svg')?.getBoundingClientRect().height ?? 0,
+            digits: parseFloat(getComputedStyle(button).fontSize),
+        }));
+        expect(icon).toBeGreaterThan(digits);
     });
 
     test('flips a toggle in the grid, and leaves a plain key with no state', async ({ page }) => {
