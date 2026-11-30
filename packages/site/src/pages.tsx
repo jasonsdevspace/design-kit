@@ -207,6 +207,9 @@ const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
     </header>
 );
 
+/** What the strip says where the theme switch would sit, for a visitor without script. */
+const STRIP_NOSCRIPT = 'With scripts on, a Theme switch sits here.';
+
 /**
  * The kit's theme switch, in a template the site's script puts in the room the strip keeps for it.
  * A template is drawn by no browser and read by no screen reader, so with no script the page holds
@@ -295,7 +298,7 @@ const Page = ({
 }) => (
     <>
         <SkipLink />
-        <PortfolioStrip about={ABOUT} source={SOURCE} toolsWaiting />
+        <PortfolioStrip about={ABOUT} source={SOURCE} toolsWaiting toolsNoscript={STRIP_NOSCRIPT} />
         <ThemeSwitchToCome />
         <CopyToCome />
         <SiteNav current={current} />
@@ -322,7 +325,13 @@ const Page = ({
 const Explainer = ({ build }: { readonly build: Build }) => (
     <>
         <SkipLink />
-        <PortfolioStrip about={ABOUT} source={SOURCE} current="about" toolsWaiting />
+        <PortfolioStrip
+            about={ABOUT}
+            source={SOURCE}
+            current="about"
+            toolsWaiting
+            toolsNoscript={STRIP_NOSCRIPT}
+        />
         <ThemeSwitchToCome />
         <CopyToCome />
         <header className="dk-explainer-header">
@@ -1121,16 +1130,21 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
             title="Tokens and theme"
             lead={
                 <>
-                    Tokens are the named colors and sizes everything in the design kit is drawn
-                    from. This page shows each color in both themes, the contrast of each pairing it
-                    is meant for, its type, sizes and waits, and how a page picks its theme.
+                    Tokens are the named colors, sizes and waits that every piece of the design kit
+                    is drawn from. Every piece reads the same names, so your own styles can use them
+                    and match the kit, and a page that sets a color role changes it in every piece
+                    at once. This page shows each color in both themes, how well each pairing reads,
+                    the type and spacing scales, the other sizes and waits, and how a page picks its
+                    theme.
                 </>
             }
             intro={
                 <p>
-                    The colors and the contrast table show both themes whatever theme you are in.
                     Every name starts with <code>--dk-</code>, so the kit&rsquo;s names never clash
-                    with a demo&rsquo;s own.
+                    with a page&rsquo;s own. Use one in your own CSS as you would any custom
+                    property, such as <code>padding: var(--dk-space-4)</code>, and your page keeps
+                    step with the kit&rsquo;s pieces. The colors and the contrast table show both
+                    themes whatever theme you are in.
                 </p>
             }
             sections={TOKEN_SECTIONS}
@@ -1139,10 +1153,12 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <TokenHeading id="color" />
                 <p>
                     Each color has a role, such as text or the page itself, and a light and a dark
-                    value. Each card shows its light value on the left and its dark value on the
-                    right, whatever theme the page is in. In CSS both values sit in one{' '}
-                    <code>light-dark()</code>, and a demo with its own palette sets them again on
-                    its root, both themes at once, as{' '}
+                    value. Choose a color by its role rather than its look, so text is{' '}
+                    <code>--dk-fg</code> and a card is <code>--dk-surface</code>, and it stays right
+                    in both themes. Each role shows its light value on the left and its dark value
+                    on the right, whatever theme the page is in. In CSS both values sit in one{' '}
+                    <code>light-dark()</code>. A page with a palette of its own sets the roles again
+                    on its root, both themes at once, as{' '}
                     <a href={OWN_PALETTE}>A page&rsquo;s own palette</a> does.
                 </p>
                 <Colors declared={declared} />
@@ -1154,11 +1170,11 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     Contrast is how far apart two colors are in brightness, written as a ratio. The
                     web&rsquo;s accessibility guidelines, WCAG, ask for 4.5 to 1 between text and
                     its background, and 3 to 1 for the edge of a control. Every pairing here meets
-                    that in both themes. The figures are measured from the tokens of the version
-                    this page uses and rounded down, and the kit&rsquo;s own test checks each one
-                    before a version is released. The pairings with the least to spare come first.
-                    Each bar runs to 21 to 1, the most two colors can have, with a mark at what the
-                    pairing needs.
+                    that in both themes, so use the colors in the pairings listed here. The pairings
+                    with the least to spare come first. Each bar runs to 21 to 1, the most two
+                    colors can have, with a mark at what the pairing needs. The figures are measured
+                    from the tokens of the version this page uses and rounded down, and the
+                    kit&rsquo;s own test checks each one before a version is released.
                 </p>
                 <Contrast declared={declared} />
                 <Tests group="Contrast" commit={build.commit} />
@@ -1166,13 +1182,22 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
             <section>
                 <TokenHeading id="scale" />
                 <p>
-                    Sizes that should grow when a reader makes their text bigger are in rem. Code
-                    inside a sentence is in em, so it matches the words around it. Borders, the
-                    focus ring and shadows are in px, since they should stay the same size.
+                    The scale is every size and wait the kit uses besides its colors. Sizes that
+                    should grow when a reader makes their text bigger are in rem, which follows the
+                    reader&rsquo;s text size. Code inside a sentence is in em, so it matches the
+                    words around it. Borders, the focus ring and shadows are in px, since they
+                    should stay the same size.
                 </p>
                 <Tests group="Scale" commit={build.commit} />
                 <h3 id="spacing">Spacing</h3>
-                <p>Each step of the spacing scale is drawn to size.</p>
+                <p>
+                    Each step of the spacing scale is drawn to size. Steps 1 to 3 space the parts
+                    inside a piece, such as a label and its field, or the buttons in a row. Steps 4
+                    to 6 pad pieces and set them apart, such as the inside of a card or the room
+                    above a page&rsquo;s title. Steps 6 to 8 set a page&rsquo;s own sections apart,
+                    step 6 on an explainer and step 7 on a content page, a band or a group of
+                    sections.
+                </p>
                 <Spaces declared={declared} />
                 <ScaleHeading id="type" />
                 <p>
@@ -1189,23 +1214,27 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <Scale declared={declared} group="radius" />
                 <ScaleHeading id="motion" />
                 <p>
-                    The durations time the kit&rsquo;s motion, which reduced motion turns off.{' '}
-                    <code>--dk-wait</code> is a delay rather than a motion: how long a wait goes
-                    unremarked before a busy button is drawn off or a loading line shows. So reduced
-                    motion keeps it, and so do forced colors.
+                    The durations set how long the kit&rsquo;s motion takes, such as a hover or a
+                    sheet arriving, and a reader who turns on reduced motion gets none.{' '}
+                    <code>--dk-wait</code> is a delay rather than a motion. It is how long the kit
+                    holds off before it shows that something is busy, such as a busy button turning
+                    gray or a loading line appearing, so a fast answer shows nothing. Reduced motion
+                    and forced colors both keep it.
                 </p>
                 <Scale declared={declared} group="motion" />
                 <ScaleHeading id="sizes" />
                 <p>
-                    The heights of a field and a target, the widths of the column and the measure,
-                    and the insets that keep a page clear of a phone&rsquo;s edges.
+                    Among them are the height of a field, the least size of anything a thumb
+                    presses, the width of the page&rsquo;s column and of a line of reading, and the
+                    insets that keep a page clear of a phone&rsquo;s edges.
                 </p>
                 <Scale declared={declared} group="sizes" />
                 <ScaleHeading id="layers" />
                 <p>
-                    The shadows that lift a piece, the layers that stack the bars, the toast and the
-                    skip link, and the grounds a container sets for what it holds. The cascade
-                    layers a page puts its own rules in, and the properties it sets, are on{' '}
+                    The shadows that lift a piece off the page, the order the bars, the toast and
+                    the skip link stack in over everything else, and the grounds, the background a
+                    container such as a panel or a dialog sets for what it holds. The cascade layers
+                    a page puts its own rules in, and the properties it sets, are on{' '}
                     <a href={OWN_PALETTE}>A page&rsquo;s own palette</a>.
                 </p>
                 <Scale declared={declared} group="layers" />
@@ -1218,8 +1247,10 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     when you choose System or have saved nothing. A choice made in another tab
                     reaches this one too. Every demo on jasonsdevspace.com, this site included,
                     reads the same saved choice, so a theme picked here holds on the portfolio and
-                    the other way around. With scripts on, the Theme switch at the top of the page
-                    saves your choice.
+                    the other way around. With scripts on, you change it by choosing Light, Dark or
+                    System next to Theme, at the top of the page, and your choice is saved. With
+                    scripts off, the page follows your system&rsquo;s setting, and a choice saved
+                    earlier is not used.
                 </p>
                 <Tests group="How the theme is chosen" commit={build.commit} />
             </section>
