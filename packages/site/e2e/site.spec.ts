@@ -3134,6 +3134,29 @@ test.describe('the code of each state', () => {
         }
     });
 
+    test('prints a pictured page in its main, while the layouts page holds only its own', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/layouts/');
+        await expect(page.locator('main')).toHaveCount(1);
+        await expect(page.locator('[id="main-content"]')).toHaveCount(1);
+        const pictured = LAYOUTS.flatMap((control) =>
+            control.states.filter((state) => (control.pictured ?? state.pictured) === true)
+        );
+        expect(pictured.length).toBeGreaterThan(0);
+        for (const { name } of pictured) {
+            const state = page.locator('.site-state', {
+                has: page.locator('.site-state-name', { hasText: name }),
+            });
+            await expect(state.locator('.site-copy > div'), name).toHaveCount(2);
+            const markup = await state
+                .getByRole('region', { name: `Markup, ${name}`, includeHidden: true })
+                .textContent();
+            expect(markup, name).toMatch(/^<main id="main-content" tabindex="-1"[ >]/);
+            expect(markup?.trimEnd(), name).toMatch(/<\/main>$/);
+        }
+    });
+
     test("shows each state's markup as the copy beside it draws it", async ({ page }) => {
         for (const path of [
             '/design-kit/controls/',
@@ -3251,8 +3274,15 @@ test.describe('the code of each state', () => {
                     const drawn = copy.innerHTML
                         .replaceAll('-yours"', '"')
                         .replaceAll(`src="${base}`, 'src="');
+                    // A page's main is drawn as a div with the main's class, so this page keeps
+                    // its one main, where the code prints the main a page writes.
+                    const written = shown.startsWith('<main id="main-content" tabindex="-1"')
+                        ? shown
+                              .replace(/^<main id="main-content" tabindex="-1"/, '<div')
+                              .replace(/<\/main>(\s*)$/, '</div>$1')
+                        : shown;
                     const laidOut = code.dataset['layout'] === 'laid-out';
-                    return read(shown, laidOut) === read(drawn, laidOut)
+                    return read(written, laidOut) === read(drawn, laidOut)
                         ? []
                         : [state.querySelector('.site-state-name')?.textContent ?? ''];
                 });

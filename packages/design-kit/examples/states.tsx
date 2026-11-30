@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { HTMLAttributes, ReactElement } from 'react';
 
 import type * as React from '../src/react.js';
 
@@ -58,6 +58,11 @@ export interface State {
     /** The React a page writes for the state, where a component draws it. */
     readonly react?: string;
     /**
+     * The rule a page writes for a class the state draws that no sheet of the kit holds, shown with
+     * its markup, so the code a reader copies draws what the page shows.
+     */
+    readonly css?: string;
+    /**
      * The state is a picture in both themes, where its control's other states are live, since a
      * live copy would act as the page loads, such as an alert read out or a part of the page busy
      * for good, or would need a script the page does not attach to say what it shows.
@@ -75,6 +80,18 @@ export interface State {
         asset?: (name: string) => string
     ) => ReactElement;
 }
+
+/**
+ * A state as a page that shows it draws it: a page's main drawn as a div with the main's own
+ * attributes but its id and its place in the focus order, so
+ * the page it is shown on keeps the one main and the one target for its skip link it has. The code
+ * a reader copies keeps the main.
+ */
+export const asShown = (drawn: ReactElement): ReactElement => {
+    if (drawn.type !== 'main') return drawn;
+    const { id: _id, tabIndex: _tabIndex, ...rest } = drawn.props as HTMLAttributes<HTMLElement>;
+    return <div {...rest} />;
+};
 
 /** A control and its states, in the order a page shows them. */
 export interface Control {
