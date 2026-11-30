@@ -1,5 +1,5 @@
 import * as kit from 'design-kit-release/react';
-import { type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from 'react';
 
 import { type Group, HELD } from '../../design-kit/examples/held.js';
 import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
@@ -615,8 +615,63 @@ const ThemeName = ({ of }: { readonly of: 'page' | 'other' }) => (
     </>
 );
 
+/**
+ * Code in a state's chip, each of its words in a box of its own, so a line breaks between words
+ * and never shows a part of a class as if it were one.
+ */
+const Words = ({ of }: { readonly of: string }) =>
+    of.split(' ').map((word, index) => (
+        <Fragment key={index}>
+            {index === 0 ? null : ' '}
+            <span className="site-word">{word}</span>
+        </Fragment>
+    ));
+
+/**
+ * The kit's classes a state's markup uses past the ones its attribute names, in the order they
+ * first appear, so its chip names every class a reader may look for by find in page.
+ */
+const kitClassesIn = (markup: string, attribute: string) => {
+    const named = new Set(attribute.split(/[\s"=]+/));
+    const used = [...markup.matchAll(/\bclass="([^"]*)"/g)].flatMap(([, value = '']) =>
+        value.split(/\s+/)
+    );
+    return [...new Set(used)].filter((name) => name.startsWith('dk-') && !named.has(name));
+};
+
 /** A file the site serves, such as a picture a state draws, by its address under the site's base. */
 const served = (name: string) => `${BASE}${name}`;
+
+/**
+ * The code behind a state, in a chip beside its name, and the kit's other classes it uses after
+ * it, so a class a state teaches is in the page's text whatever its copies and code hide.
+ */
+const StateChip = ({
+    attribute,
+    markup,
+}: {
+    readonly attribute: string;
+    readonly markup: string;
+}) => {
+    const others = kitClassesIn(markup, attribute);
+    return (
+        <p className="site-state-attribute">
+            <span className="dk-visually-hidden">The code behind it: </span>
+            <code>
+                <Words of={attribute} />
+            </code>
+            {others.length === 0 ? null : (
+                <>
+                    {' '}
+                    <span className="site-state-with">with</span>{' '}
+                    <code>
+                        <Words of={others.join(' ')} />
+                    </code>
+                </>
+            )}
+        </p>
+    );
+};
 
 /**
  * One state of a control, in one card: its name as a heading and the code that draws it at the top,
@@ -649,10 +704,7 @@ const StateShown = ({
             <h3 className="site-state-name" id={`${id}-name`}>
                 {state.name}
             </h3>
-            <p className="site-state-attribute">
-                <span className="dk-visually-hidden">The code behind it: </span>
-                <code>{state.attribute}</code>
-            </p>
+            <StateChip attribute={state.attribute} markup={markup} />
         </div>
         <div className="site-state-copies">
             {pictured ? (
