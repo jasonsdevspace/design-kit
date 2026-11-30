@@ -3237,6 +3237,11 @@ test.describe('the state cards', () => {
             ]);
             expect(named, at).toEqual(headings);
             for (const [name, href] of named) {
+                // Each link names a heading of the Scale section and no other.
+                await expect(
+                    page.locator(`section:has(> #scale) h3${href ?? ''}`),
+                    `${at} ${String(name)}`
+                ).toHaveCount(1);
                 await page.goto('/design-kit/tokens/');
                 await groups.getByText(name ?? '', { exact: true }).click();
                 await expect(page, `${at} ${String(name)}`).toHaveURL(new RegExp(`${href ?? ''}$`));
@@ -3304,22 +3309,59 @@ test.describe('the state cards', () => {
         }
     });
 
+    test('keeps the side list in sight on a wide but short window, each link reached by the keyboard', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 450 });
+        await page.goto('/design-kit/tokens/');
+        await page.evaluate(() => {
+            window.scrollTo(0, document.documentElement.scrollHeight / 2);
+        });
+        const words = page.locator('.site-toc-words');
+        const bottom = () =>
+            words.evaluate((element) => Math.round(element.getBoundingClientRect().bottom));
+        expect(await bottom()).toBeLessThanOrEqual(450);
+        const scrolled = await page.evaluate(() => window.scrollY);
+        const last = page.locator('.site-toc-words > ul > li:last-child > a');
+        await last.focus();
+        await expect(last).toBeInViewport({ ratio: 1 });
+        // Its focus ring in view too, clear of the list's scrolling edge.
+        const clear = await last.evaluate((link) => {
+            const { outlineWidth, outlineOffset } = getComputedStyle(link);
+            const ring = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+            const edge = link.closest('.site-toc-words')?.getBoundingClientRect().bottom ?? 0;
+            return edge - link.getBoundingClientRect().bottom - ring;
+        });
+        expect(clear).toBeGreaterThanOrEqual(0);
+        expect(await bottom()).toBeLessThanOrEqual(450);
+        // The list scrolls to the link, and the page stays where it was.
+        expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+    });
+
     test('keeps the side list inside the content however short the window', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 300 });
         for (const path of LISTED) {
             await page.goto(path);
+            // The page at its end, and the list, which scrolls on so short a window, at its own.
             await page.evaluate(() => {
                 window.scrollTo(0, document.documentElement.scrollHeight);
+                const words = document.querySelector('.site-toc-words');
+                words?.scrollTo(0, words.scrollHeight);
             });
-            const [last, main] = await page.evaluate(() => [
+            const [last, words, main] = await page.evaluate(() => [
                 Math.round(
                     document
                         .querySelector('.site-toc-words > ul > li:last-child')
                         ?.getBoundingClientRect().bottom ?? Infinity
                 ),
+                Math.round(
+                    document.querySelector('.site-toc-words')?.getBoundingClientRect().bottom ??
+                        Infinity
+                ),
                 Math.round(document.querySelector('main')?.getBoundingClientRect().bottom ?? 0),
             ]);
             expect(last, path).toBeLessThanOrEqual(main);
+            expect(words, path).toBeLessThanOrEqual(main);
         }
     });
 
