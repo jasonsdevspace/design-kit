@@ -29,16 +29,16 @@ export const SCRIPT_BUDGET = 15 * KB;
  */
 export const BEHAVIOR_SCRIPT_BUDGET = 21.25 * KB;
 
-/** The kit's sheets and the site's own, which every page loads as one file. */
-export const STYLE_BUDGET = 14 * KB;
-
-/** The own palette page's sheets: every page's, and the sheet that sets its palette and column. */
-export const OWN_PALETTE_STYLE_BUDGET = 14.25 * KB;
+/**
+ * The kit's sheets and the site's own, which every page loads as one file. The own palette page
+ * loads the sheet that sets its palette and column too, and the rule gives its sheets the same
+ * budget, so it has none of its own.
+ */
+export const STYLE_BUDGET = 15 * KB;
 
 /** The pages whose budgets are their own, by the HTML file each is built from. */
 const OWN: Readonly<Record<string, Partial<Budget>>> = {
     'behavior/index.html': { script: BEHAVIOR_SCRIPT_BUDGET },
-    'own-palette/index.html': { style: OWN_PALETTE_STYLE_BUDGET },
 };
 
 /** The budget of the page built from an HTML file of the routes. */

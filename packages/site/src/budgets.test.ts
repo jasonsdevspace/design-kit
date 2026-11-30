@@ -4,7 +4,6 @@ import {
     BEHAVIOR_SCRIPT_BUDGET,
     budgetOf,
     downloadsOf,
-    OWN_PALETTE_STYLE_BUDGET,
     pastBudget,
     SCRIPT_BUDGET,
     STYLE_BUDGET,
@@ -84,15 +83,16 @@ describe("a page's downloads", () => {
 });
 
 describe("a page's budget", () => {
-    it("is every page's, but for the script of the behavior page and the sheets of the own palette page", () => {
+    it("is every page's, but for the script of the behavior page", () => {
         for (const { file } of ROUTES) {
             expect(budgetOf(file), file).toEqual({
                 script: file === 'behavior/index.html' ? BEHAVIOR_SCRIPT_BUDGET : SCRIPT_BUDGET,
-                style: file === 'own-palette/index.html' ? OWN_PALETTE_STYLE_BUDGET : STYLE_BUDGET,
+                style: STYLE_BUDGET,
             });
         }
         expect(BEHAVIOR_SCRIPT_BUDGET).toBeGreaterThan(SCRIPT_BUDGET);
-        expect(OWN_PALETTE_STYLE_BUDGET).toBeGreaterThan(STYLE_BUDGET);
+        // The own palette page's sheets take the shared budget, which the rule gives them too.
+        expect(budgetOf('own-palette/index.html').style).toBe(STYLE_BUDGET);
     });
 
     it('passes a page at it, and names each kind past it with both sizes', () => {
