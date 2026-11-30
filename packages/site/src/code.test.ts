@@ -8,7 +8,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { elementOf } from '../../design-kit/examples/elements.js';
-import { APP, CHROME, LAYOUTS } from '../../design-kit/examples/pieces.js';
+import { APP, CHROME, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { BEHAVIORS, REACT } from './behavior.js';
 import { OWN_PIECES } from './own-palette.js';
@@ -19,7 +19,7 @@ import { OWN_PIECES } from './own-palette.js';
  * to its sources, so a change in the sources before a release fails one of the two.
  */
 
-const shown = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, OWN_PIECES]
+const shown = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, SKIP_LINK, OWN_PIECES]
     .flatMap((control) => control.states)
     .filter((state) => state.react !== undefined);
 

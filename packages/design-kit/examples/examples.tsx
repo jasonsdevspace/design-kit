@@ -8,12 +8,10 @@ import {
     ChoiceField,
     CopyButton,
     CopyStatus,
-    DemoFooter,
     InputField,
     PortfolioStrip,
     Progress,
     SelectField,
-    SkipLink,
     StatusLine,
     StepperField,
     TextareaField,
@@ -29,22 +27,15 @@ export { SOURCE } from './pieces.js';
  * The markup each piece of the kit draws, in one place, so the reference prints what the components
  * draw and the browser tests import it rather than keep copies. A piece is drawn by its component
  * where the block shows all of what the component draws, and written as a page without React
- * writes it otherwise. An explainer's steps, panel, table and code block come from `pieces.tsx`,
- * which the site draws them from too. The reference prints each example in EXAMPLES as HTML, and a
+ * writes it otherwise. The skip link, the footer, a site's header, and an explainer's steps, panel,
+ * table and code block come from `pieces.tsx`, which the site draws them from too. The reference prints each example in EXAMPLES as HTML, and a
  * test fails when one of its blocks no longer matches. The reference prints none of the states of
  * each control, which the browser tests draw from `controlStates` and the site from `states.tsx`.
  * The package ships none of this.
  */
 
 /** The skip link, and the main content it leads to. */
-export const skipLink: ReactElement = (
-    <>
-        <SkipLink />
-        <main id="main-content" tabIndex={-1}>
-            ...
-        </main>
-    </>
-);
+export const skipLink: ReactElement = pieces.skipLink.draw(kit, pieces.asWritten);
 
 /** The strip, with a demo's switch in its section after the links. */
 export const strip: ReactElement = (
@@ -63,46 +54,11 @@ export const stripWaiting: ReactElement = (
     </section>
 );
 
-/** The footer. */
-export const footer: ReactElement = (
-    <DemoFooter
-        name="Example"
-        about="./about/"
-        source={pieces.SOURCE}
-        aside="Built at commit abc1234."
-    />
-);
+/** The footer, with a line of the demo's own. */
+export const footer: ReactElement = pieces.footerAside.draw(kit, pieces.asWritten);
 
 /** A site's header: its brand with its mark and name, and its pages as pills in a nav named Site. */
-export const siteHeader: ReactElement = (
-    <header className="dk-site-header">
-        <a className="dk-site-brand" href="/">
-            <svg className="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
-                <rect width="32" height="32" rx="8" fill="currentColor" />
-            </svg>
-            Scorekeeper
-        </a>
-        <nav aria-label="Site">
-            <ul className="dk-pills" role="list">
-                <li>
-                    <a className="dk-pill" href="/" aria-current="page">
-                        Home
-                    </a>
-                </li>
-                <li>
-                    <a className="dk-pill" href="/about/">
-                        About
-                    </a>
-                </li>
-                <li>
-                    <a className="dk-pill" href="/app/">
-                        Open the app
-                    </a>
-                </li>
-            </ul>
-        </nav>
-    </header>
-);
+export const siteHeader: ReactElement = pieces.siteHeader.draw(kit, pieces.asWritten);
 
 /** A save that is running, its button busy and saying so in its own words. */
 export const busyButton: ReactElement = (

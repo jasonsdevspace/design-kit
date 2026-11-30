@@ -214,8 +214,9 @@ for (const code of codes) {
  * The states of the switch and the copy button. The live copy of each is attached as a page
  * attaches it, so the switch on the page shows the page's choice and saves a new one, and the copy
  * button copies the block beside it. The copy in the other theme is inert, so it is not attached,
- * and since the kit keeps a switch hidden until a script attaches it, the picture is shown by hand
- * with its own theme chosen, so it never shows a choice its colors are not in.
+ * and since the kit keeps a switch hidden until a script attaches it, a picture is shown by hand
+ * with its own theme chosen, so it never shows a choice its colors are not in. A switch pictured in
+ * a strip is a picture in the visitor's theme too, so it shows the page's own theme.
  */
 for (const group of document.querySelectorAll<HTMLElement>(
     'main .site-copy:not([inert]) .dk-theme-switch'
@@ -229,10 +230,10 @@ const pictured = document.querySelectorAll<HTMLElement>('main .site-copy[inert] 
  */
 const pictureSwitches = () => {
     const shown = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const other = shown === 'dark' ? 'light' : 'dark';
     for (const group of pictured) {
         group.hidden = false;
-        // Only the copy in the other theme is pictured, since the live copy is attached.
-        const choice = shown === 'dark' ? 'light' : 'dark';
+        const choice = group.closest('.site-other') ? other : shown;
         const radio = group.querySelector<HTMLInputElement>(`input[value="${choice}"]`);
         if (radio) radio.checked = true;
     }

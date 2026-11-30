@@ -21,6 +21,7 @@ type Components = Pick<
     | 'PortfolioStrip'
     | 'Progress'
     | 'SelectField'
+    | 'SkipLink'
     | 'StepperField'
     | 'TextareaField'
     | 'ThemeSwitch'
@@ -69,6 +70,11 @@ export interface State {
      * the page a second navigation beside its own.
      */
     readonly pictured?: true;
+    /**
+     * The state is pictured at the width of a phone, where its control runs the width of a page,
+     * so a picture shows how it lays out on a phone as well as on a wide screen.
+     */
+    readonly phone?: true;
     /**
      * Draws the state. `id` turns a name into an id of this copy's own, so a page that draws a
      * state twice, once in each theme, never holds one id twice. `asset` turns a file's name, such

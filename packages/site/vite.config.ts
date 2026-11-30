@@ -12,7 +12,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 import { laidOut } from '../design-kit/examples/format.js';
 import { colorOf, declaredIn } from '../design-kit/examples/palette.js';
-import { APP, CHROME, EXPLAINER, LAYOUTS } from '../design-kit/examples/pieces.js';
+import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../design-kit/examples/pieces.js';
 import { CONTROLS } from '../design-kit/examples/states.js';
 import { behaviorKey, BEHAVIORS } from './src/behavior.js';
 import { OWN_PIECES } from './src/own-palette.js';
@@ -84,15 +84,22 @@ const markupOf = async (): Promise<Build['markup']> => {
         }
     };
     const entries = await Promise.all([
-        ...[...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, ...EXPLAINER, OWN_PIECES].flatMap(
-            (control) =>
-                control.states.map((state) =>
-                    layOut(
-                        codeKey(control, state),
-                        () => renderToStaticMarkup(state.draw(components, (name) => name)),
-                        control.laidOut === true
-                    )
+        ...[
+            ...CONTROLS,
+            ...APP,
+            ...LAYOUTS,
+            ...CHROME,
+            SKIP_LINK,
+            ...EXPLAINER,
+            OWN_PIECES,
+        ].flatMap((control) =>
+            control.states.map((state) =>
+                layOut(
+                    codeKey(control, state),
+                    () => renderToStaticMarkup(state.draw(components, (name) => name)),
+                    control.laidOut === true
                 )
+            )
         ),
         // Each behavior as a page writes it, each element on a line of its own.
         ...BEHAVIORS.map((behavior) =>

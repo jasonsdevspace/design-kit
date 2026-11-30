@@ -23,6 +23,17 @@ body > .dk-strip {
 }
 
 /*
+ * The picture of the room a strip keeps for switches on their way, which a demo without the width
+ * draws with none, keeps the page's own width, outlined in a control's edge color, so the picture
+ * shows the room the page's own strip leaves blank.
+ */
+.site-state-pictured .dk-strip-tools:has(> .dk-strip-room) {
+    --dk-strip-tools: 21em;
+
+    outline: 1px dashed var(--dk-control);
+}
+
+/*
  * The site's icon in the kit's mark slot: its tiles in the text on the accent, its corners as round
  * for its size as the icon's.
  */
@@ -685,9 +696,15 @@ body > .dk-strip {
 /*
  * Chrome that runs the width of a page is shown at the column's full width, one copy above the
  * other, so it lays out as it does around a page, and a state drawn alone has its one copy there.
+ * A state pictured on a phone holds what it draws to the 20rem of the kit's narrowest phone, inside
+ * a copy as wide as the others.
  */
 .site-states-wide .site-state-copies {
     grid-template-columns: minmax(0, 1fr);
+}
+
+.site-state-phone .site-copy > :not(.site-copy-label) {
+    max-inline-size: 20rem;
 }
 
 /*
@@ -697,13 +714,36 @@ body > .dk-strip {
 .site-copy {
     min-width: 0;
     --site-copy-pad: var(--dk-space-4-held);
+    --site-copy-inline: var(--site-copy-pad);
     --site-copy-radius: var(--dk-radius);
 
-    padding: var(--site-copy-pad);
+    padding: var(--site-copy-pad) var(--site-copy-inline);
     border: 1px solid var(--dk-line);
     border-radius: var(--site-copy-radius);
     background: var(--dk-bg);
     color: var(--dk-fg);
+}
+
+/*
+ * On a phone a picture of chrome or of a page runs to the card's sides, with no padding, edges or
+ * corners at them, so the inset it draws is its own alone, as around a page, rather than counted
+ * again inside the card's padding and the copy's. Its label keeps the copy's inset.
+ */
+@media (max-width: 48rem) {
+    .site-states-wide > .site-state-pictured .site-state-copies {
+        padding-inline: 0;
+    }
+
+    .site-states-wide > .site-state-pictured .site-copy {
+        --site-copy-inline: 0px;
+        --site-copy-radius: 0px;
+
+        border-inline: 0;
+    }
+
+    .site-states-wide > .site-state-pictured .site-copy-label {
+        padding-inline: var(--site-copy-pad);
+    }
 }
 
 /*
@@ -1424,7 +1464,7 @@ section:has(> .site-roles) {
  * width of the screen, so a band on a ground of its own shows where it starts and ends.
  */
 .site-copy > div:has(> .dk-band) {
-    margin-inline: calc(-1 * var(--site-copy-pad));
+    margin-inline: calc(-1 * var(--site-copy-inline));
     margin-block-end: calc(-1 * var(--site-copy-pad));
     border-end-start-radius: calc(var(--site-copy-radius) - 1px);
     border-end-end-radius: calc(var(--site-copy-radius) - 1px);
@@ -1436,7 +1476,7 @@ section:has(> .site-roles) {
  * inset, as a band's do, rather than at that inset inside the frame's padding as well.
  */
 .site-copy > .dk-page {
-    margin-inline: calc(-1 * var(--site-copy-pad));
+    margin-inline: calc(-1 * var(--site-copy-inline));
 }
 
 .site-ground-leaf {

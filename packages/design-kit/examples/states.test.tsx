@@ -8,17 +8,17 @@ import { describe, expect, it } from 'vitest';
 import * as kit from '../src/react.js';
 import { elementOf } from './elements.js';
 import { bands, contentPage } from './examples.js';
-import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS } from './pieces.js';
+import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from './pieces.js';
 import { CONTROLS } from './states.js';
 
 /*
- * The states a page shows, of the controls, an app's pieces, the layouts, the page chrome and an
- * explainer's pieces, drawn from the kit's sources: each one draws the attribute the page prints
- * under it, and the modules take their components rather than importing them, so a page can draw
- * the states from the version of the kit it pins.
+ * The states a page shows, of the controls, an app's pieces, the layouts, the page chrome, the skip
+ * link's code and an explainer's pieces, drawn from the kit's sources: each one draws the attribute
+ * the page prints under it, and the modules take their components rather than importing them, so a
+ * page can draw the states from the version of the kit it pins.
  */
 
-const states = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, ...EXPLAINER].flatMap(
+const states = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, SKIP_LINK, ...EXPLAINER].flatMap(
     (control) => control.states
 );
 

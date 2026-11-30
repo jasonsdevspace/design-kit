@@ -3,7 +3,14 @@ import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from
 
 import { type Group, HELD } from '../../design-kit/examples/held.js';
 import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
-import { APP, CHROME, EXPLAINER, LAYOUTS } from '../../design-kit/examples/pieces.js';
+import {
+    APP,
+    CHROME,
+    EXPLAINER,
+    LAYOUTS,
+    SKIP_LINK,
+    skipLink,
+} from '../../design-kit/examples/pieces.js';
 import { asShown, type Control, CONTROLS, type State } from '../../design-kit/examples/states.js';
 import { type Behavior, behaviorKey, BEHAVIORS } from './behavior.js';
 import { HowItWorks } from './explainer.js';
@@ -729,6 +736,7 @@ const StateShown = ({
             'site-state',
             pictured ? 'site-state-pictured' : null,
             alone ? 'site-state-alone' : null,
+            state.phone === true ? 'site-state-phone' : null,
         ]
             .filter(Boolean)
             .join(' ')}
@@ -768,20 +776,39 @@ const StateShown = ({
                 </div>
             )}
         </div>
-        <details className="site-code" data-layout={laidOut ? 'laid-out' : 'as-written'}>
-            <summary>
-                <span aria-hidden="true">The code</span>
-                <span className="dk-visually-hidden">{`The code, ${state.name}`}</span>
-            </summary>
-            <CodeBlock id={`${id}-markup`} title="Markup" of={state.name} code={markup} />
-            {state.css === undefined ? null : (
-                <CodeBlock id={`${id}-css`} title="CSS" of={state.name} code={state.css} />
-            )}
-            {state.react === undefined ? null : (
-                <CodeBlock id={`${id}-react`} title="React" of={state.name} code={state.react} />
-            )}
-        </details>
+        <StateCode state={state} markup={markup} id={id} laidOut={laidOut} />
     </li>
+);
+
+/**
+ * A state's code, closed until a reader opens it: its markup, the rule a page writes for it where
+ * no sheet of the kit holds one, and the React a page writes for it where a component draws it,
+ * which the site's script shows as tabs.
+ */
+const StateCode = ({
+    state,
+    markup,
+    id,
+    laidOut,
+}: {
+    readonly state: State;
+    readonly markup: string;
+    readonly id: string;
+    readonly laidOut: boolean;
+}) => (
+    <details className="site-code" data-layout={laidOut ? 'laid-out' : 'as-written'}>
+        <summary>
+            <span aria-hidden="true">The code</span>
+            <span className="dk-visually-hidden">{`The code, ${state.name}`}</span>
+        </summary>
+        <CodeBlock id={`${id}-markup`} title="Markup" of={state.name} code={markup} />
+        {state.css === undefined ? null : (
+            <CodeBlock id={`${id}-css`} title="CSS" of={state.name} code={state.css} />
+        )}
+        {state.react === undefined ? null : (
+            <CodeBlock id={`${id}-react`} title="React" of={state.name} code={state.react} />
+        )}
+    </details>
 );
 
 /**
@@ -1219,12 +1246,9 @@ export const Layouts = ({ build }: { readonly build: Build }) => (
 );
 
 /**
- * The page chrome's own section, written by hand rather than from the states, under one name for
- * its heading, its id, its tests and its place in the list of sections.
+ * The skip link with its code, and each state of the strip, a site's header and the footer, as
+ * pictures.
  */
-const SKIP_LINK = 'Skip link';
-
-/** The skip link, and each state of the strip and the footer, as pictures. */
 export const Chrome = ({ build }: { readonly build: Build }) => (
     <Page
         build={build}
@@ -1246,16 +1270,28 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
                 next to Theme, at the top of the page.
             </p>
         }
-        sections={listed([SKIP_LINK, ...CHROME.map(({ name }) => name)])}
+        sections={listed([SKIP_LINK, ...CHROME].map(({ name }) => name))}
     >
         <section>
-            <h2 id={idOf(SKIP_LINK)}>{SKIP_LINK}</h2>
+            <h2 id={idOf(SKIP_LINK.name)}>{SKIP_LINK.name}</h2>
             <p>
                 The skip link is the first thing the keyboard reaches, out of sight until then.
-                Reload this page and press Tab to see it. Pressing Enter on it takes you past the
-                strip and the site&rsquo;s own links, straight to the page&rsquo;s main content.
+                Reload this page and press Tab, or Option Tab in Safari, to see it. Pressing Enter
+                on it takes you past the strip and the site&rsquo;s own links, straight to the
+                page&rsquo;s main content.
             </p>
-            <Tests group={SKIP_LINK} commit={build.commit} />
+            <p>
+                It leads to the element whose id it names, <code>main-content</code> unless{' '}
+                <code>target</code> names a different id, and that element takes{' '}
+                <code>tabindex="-1"</code> so it can take focus.
+            </p>
+            <StateCode
+                state={skipLink}
+                markup={markupFor(build.markup, SKIP_LINK, skipLink)}
+                id={`${idOf(SKIP_LINK.name)}-${idOf(skipLink.name)}`}
+                laidOut
+            />
+            <Tests group={groupOf(SKIP_LINK.name)} commit={build.commit} />
             <BackToContents />
         </section>
         <Shown controls={CHROME} build={build} wide />
