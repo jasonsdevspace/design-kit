@@ -355,6 +355,53 @@ for (const path of PAGES) {
     });
 }
 
+/**
+ * Opens every disclosure on the page and waits for each to say so, since the page's script builds
+ * what it builds inside one as it first opens. Fails on a page with none, so the audit after it
+ * never passes on a page it opened nothing on.
+ */
+const openEvery = async (page: Page) => {
+    const opened = await page.evaluate(() =>
+        Promise.all(
+            [...document.querySelectorAll('details:not([open])')].map(
+                (details) =>
+                    new Promise<void>((resolve) => {
+                        details.addEventListener('toggle', () => resolve(), { once: true });
+                        (details as HTMLDetailsElement).open = true;
+                    })
+            )
+        ).then((all) => all.length)
+    );
+    expect(opened, 'the disclosures opened').toBeGreaterThan(0);
+    await expect(page.locator('details:not([open])')).toHaveCount(0);
+};
+
+test.describe('each page of states, with every disclosure open', () => {
+    for (const { path } of ROUTES.filter(({ nav }) => nav !== null)) {
+        test(`${path} has no audit findings in either theme, on a phone and a wide screen`, async ({
+            page,
+        }) => {
+            for (const colorScheme of ['light', 'dark'] as const) {
+                await page.emulateMedia({ colorScheme });
+                for (const width of [390, 1280]) {
+                    await page.setViewportSize({ width, height: 900 });
+                    await page.goto(path);
+                    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+                    await openEvery(page);
+                    const results = await new AxeBuilder({ page }).analyze();
+                    expect(
+                        results.violations.map(({ id, nodes }) => ({
+                            id,
+                            at: nodes.map(({ target }) => target.join(' ')),
+                        })),
+                        `${colorScheme} at ${String(width)}`
+                    ).toEqual([]);
+                }
+            }
+        });
+    }
+});
+
 test("the behavior page reads the one copy of the kit's shared state that every page's script holds", async ({
     page,
 }) => {
