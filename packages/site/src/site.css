@@ -1271,12 +1271,20 @@ section:has(> .site-roles) {
 }
 
 /*
- * On a phone, three frames would draw a screen narrower than any phone the kit supports, so a
- * picture of one runs to its copy's sides, the copy's edge drawing the screen's there, and draws
- * the app at about the width a phone gives it. A screen that ends its copy runs to its foot too,
- * where nothing follows it.
+ * On a phone, the frames around a picture of a screen would draw it narrower than any phone the kit
+ * supports, so its card drops the padding beside its copies, and the picture runs to its copy's
+ * sides, the copy's edge drawing the screen's there. From 360 wide, the app draws at least at the
+ * 20rem of the kit's narrowest phone. On a 320 wide phone the page's inset and the card's edges
+ * still leave it under that. A screen that ends its copy runs to its foot too, where nothing
+ * follows it.
  */
 @media (max-width: 48rem) {
+    .site-states:not(.site-states-wide)
+        > .site-state:has(> .site-state-copies > .site-copy > :is(.dk-app, .dk-tabbar-page))
+        .site-state-copies {
+        padding-inline: 0;
+    }
+
     .site-copy > :is(.dk-app, .dk-tabbar-page) {
         margin-inline: calc(-1 * var(--site-copy-pad));
         border-inline: 0;

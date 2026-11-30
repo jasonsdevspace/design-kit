@@ -2498,28 +2498,48 @@ test.describe('the app pieces page', () => {
         }
     });
 
-    test("draws a screen at a phone's width on a phone, its toast's buttons on its message's row", async ({
+    test("draws a screen at a phone's width from a 360 wide phone, its toast's buttons on its message's row", async ({
         page,
     }) => {
-        await page.setViewportSize({ width: 390, height: 900 });
         await page.goto('/design-kit/app-pieces/');
         const screens = page.locator('.site-copy[inert] > .dk-app');
-        expect(await screens.count()).toBeGreaterThan(0);
-        // The kit's narrowest phone is 20rem wide, so a screen drawn narrower lays out as none does.
-        for (const width of await screens.evaluateAll((all) =>
-            all.map((screen) => screen.getBoundingClientRect().width)
-        )) {
-            expect(width).toBeGreaterThanOrEqual(320);
-        }
         const toasts = page.locator('.site-copy[inert] .dk-toast[data-shown]');
-        expect(await toasts.count()).toBeGreaterThan(0);
-        for (const toast of await toasts.all()) {
-            const [message, buttons] = await Promise.all([
-                toast.locator('.dk-toast-message').boundingBox(),
-                toast.locator('.dk-toast-buttons').boundingBox(),
-            ]);
-            expect(buttons?.y ?? Infinity).toBeLessThan((message?.y ?? 0) + (message?.height ?? 0));
+        /** Each screen's width, and whether each toast's buttons share its message's row. */
+        const drawn = async () => ({
+            widths: await screens.evaluateAll((all) =>
+                all.map((screen) => screen.getBoundingClientRect().width)
+            ),
+            rows: await toasts.evaluateAll((all) =>
+                all.map((toast) => {
+                    const message = toast.querySelector('.dk-toast-message');
+                    const buttons = toast.querySelector('.dk-toast-buttons');
+                    if (!message || !buttons) return false;
+                    return (
+                        buttons.getBoundingClientRect().top < message.getBoundingClientRect().bottom
+                    );
+                })
+            ),
+        });
+        // The kit's narrowest phone is 20rem wide, so a screen drawn narrower lays out as none
+        // does. From 360 wide, a picture of one is at least that wide, its toast on one row.
+        for (const width of [390, 360]) {
+            await page.setViewportSize({ width, height: 900 });
+            const { widths, rows } = await drawn();
+            expect(widths.length, String(width)).toBeGreaterThan(0);
+            for (const wide of widths) expect(wide, String(width)).toBeGreaterThanOrEqual(320);
+            expect(rows.length, String(width)).toBeGreaterThan(0);
+            expect(rows, String(width)).not.toContain(false);
         }
+        // At 320 wide, the page's inset and the card's edges leave a picture of a screen under the
+        // narrowest phone's width, so its toast's buttons wrap under the message. This records
+        // what happens there rather than passing it: only a picture that ran to the screen's
+        // edges would draw the app at 20rem on a 20rem phone.
+        await page.setViewportSize({ width: 320, height: 900 });
+        const { widths, rows } = await drawn();
+        expect(widths.length).toBeGreaterThan(0);
+        for (const wide of widths) expect(wide).toBeLessThan(320);
+        expect(rows.length).toBeGreaterThan(0);
+        expect(rows).not.toContain(true);
     });
 
     test('stands tall rows at the large target and plain rows of titles at the target', async ({
