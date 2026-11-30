@@ -4991,10 +4991,10 @@ test.describe('the links back to the contents', () => {
     };
 
     for (const path of LISTED) {
-        test(`ends each section of ${path} with a link back to the contents after its tests, which the keyboard reaches at every width`, async ({
-            page,
-        }) => {
-            for (const width of [1280, 1024, 820, 390]) {
+        for (const width of [1280, 1024, 820, 390]) {
+            test(`ends each section of ${path} at ${String(width)} with a link back to the contents after its tests, which the keyboard reaches`, async ({
+                page,
+            }) => {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(path);
                 const at = `${path} at ${String(width)}`;
@@ -5017,8 +5017,8 @@ test.describe('the links back to the contents', () => {
                     await page.keyboard.press('Tab');
                     await expect(list.getByRole('link').first(), name).toBeFocused();
                 }
-            }
-        });
+            });
+        }
     }
 
     test("runs the list of contents in two columns on a phone, each link a thumb's size", async ({
