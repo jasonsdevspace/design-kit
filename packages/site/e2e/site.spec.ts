@@ -1253,7 +1253,7 @@ test.describe('the tokens page', () => {
         ).toHaveText('Sizes, type and motion');
         await expect(
             page.locator('section:has(> #scale) > .site-held > summary .dk-visually-hidden')
-        ).toHaveText('What the tests check, Sizes, type and motion');
+        ).toHaveText('What the tests check for Sizes, type and motion');
         await expect(page.locator('h3#layers')).toHaveText('Shadows, stacking and grounds');
         await expect(
             page.getByRole('table', { name: 'Every shadow, stack and ground', exact: true })
@@ -1313,7 +1313,10 @@ test.describe('the tokens page', () => {
         page,
     }) => {
         await page.goto('/design-kit/tokens/');
-        const WORKED = /\b(?:var|env|calc|min|max)\(/;
+        // A size set directly is written in plain lengths, times and keywords alone, one per
+        // theme or setting, with no function, no other token and no part of the screen.
+        const PLAIN = /^(?:-?[\d.]+(?:rem|em|px|ms|s)?|auto|or)$/;
+        const plain = (value: string) => value.split(' ').every((word) => PLAIN.test(word));
         const rowsOf = (table: Locator) =>
             table.locator('tbody tr').evaluateAll((rows) =>
                 rows.map((row) => ({
@@ -1325,12 +1328,15 @@ test.describe('the tokens page', () => {
             page.getByRole('table', { name: 'Every other size', exact: true })
         );
         expect(set.length).toBeGreaterThan(5);
-        expect(set.filter(({ value }) => WORKED.test(value))).toEqual([]);
+        expect(set.filter(({ value }) => !plain(value))).toEqual([]);
+        expect(set.map(({ name }) => name)).toEqual(
+            expect.arrayContaining(['--dk-field-height', '--dk-target', '--dk-measure'])
+        );
         const disclosure = page.locator('section:has(> #scale) details.site-worked');
         await expect(disclosure).toHaveCount(1);
         await expect(disclosure).not.toHaveAttribute('open');
         await expect(disclosure.locator(':scope > summary')).toHaveText(
-            'Sizes worked out from other tokens'
+            'Sizes worked out from other tokens or the screen'
         );
         // Right under the table of sizes set directly.
         expect(
@@ -1349,7 +1355,10 @@ test.describe('the tokens page', () => {
             })
         );
         expect(worked.length).toBeGreaterThan(5);
-        expect(worked.filter(({ value }) => !WORKED.test(value))).toEqual([]);
+        expect(worked.filter(({ value }) => plain(value))).toEqual([]);
+        expect(worked.map(({ name }) => name)).toEqual(
+            expect.arrayContaining(['--dk-space-4-held', '--dk-safe-top', '--dk-band-right'])
+        );
         // Every token the version's tokens sheet declares is on the page, and once.
         const sheet = readFileSync(
             createRequire(import.meta.url).resolve('design-kit-release/tokens.css'),
@@ -2413,7 +2422,7 @@ test.describe('what the tests check', () => {
         await page.goto('/design-kit/controls/');
         const panel = page.locator('section:has(> h2#buttons) > details.site-held');
         await expect(panel.locator('> summary')).toHaveAccessibleName(
-            'What the tests check, Buttons'
+            'What the tests check for Buttons'
         );
         await expect(page.locator('details.site-held[open]')).toHaveCount(0);
         await expect(panel.locator('li').first()).toBeHidden();

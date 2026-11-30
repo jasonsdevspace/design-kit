@@ -99,7 +99,7 @@ const Tests = ({ group, commit }: { readonly group: Group; readonly commit: stri
     <details className="site-held">
         <summary>
             <span aria-hidden="true">What the tests check</span>
-            <span className="dk-visually-hidden">{`What the tests check, ${group}`}</span>
+            <span className="dk-visually-hidden">{`What the tests check for ${group}`}</span>
         </summary>
         <p>
             These are the design kit&rsquo;s own tests for this part, by the file each is in. They
@@ -1214,10 +1214,11 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
             <section>
                 <TokenHeading id="scale" />
                 <p>
-                    This section holds every token besides the colors. Sizes that should grow with
-                    the reader&rsquo;s text size are in rem. Code inside a sentence is in em, so it
-                    matches the words around it. Borders, the focus ring and shadows are in px,
-                    since they stay the same size.
+                    This section holds every size, type step and wait, then the shadows, the stack
+                    order, the scrim and the grounds. Sizes that should grow with the reader&rsquo;s
+                    text size are in rem. Code inside a sentence is in em, so it matches the words
+                    around it. Borders, the focus ring and shadows are in px, since they stay the
+                    same size.
                 </p>
                 <ScaleHeading id="spacing" />
                 <p>
@@ -1257,10 +1258,10 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     worked out from other tokens or from the screen, such as the insets that keep a
                     page clear of a phone&rsquo;s edges, are folded under the table.
                 </p>
-                <Scale declared={declared} group="sizes" worked={false} />
+                <Scale declared={declared} group="sizes" show="set" />
                 <details className="site-worked">
-                    <summary>Sizes worked out from other tokens</summary>
-                    <Scale declared={declared} group="sizes" worked />
+                    <summary>Sizes worked out from other tokens or the screen</summary>
+                    <Scale declared={declared} group="sizes" show="worked" />
                 </details>
                 <ScaleHeading id="layers" />
                 <p>
