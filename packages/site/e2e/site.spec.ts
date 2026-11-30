@@ -1546,11 +1546,17 @@ test.describe('the page chrome page', () => {
         await page.goto('/design-kit/page-chrome/');
         // Each picture of a strip at the width of the page's own, so it lays out as that one does
         // in any font.
-        const widths = await page
+        const off = await page
             .locator('.dk-strip')
-            .evaluateAll((all) => all.map((strip) => strip.getBoundingClientRect().width));
-        expect(widths.length).toBeGreaterThan(2);
-        expect(new Set(widths)).toEqual(new Set([390]));
+            .evaluateAll((all) =>
+                all.map((strip) =>
+                    Math.round(
+                        strip.getBoundingClientRect().width - document.documentElement.clientWidth
+                    )
+                )
+            );
+        expect(off.length).toBeGreaterThan(2);
+        expect(off.filter((by) => by !== 0)).toEqual([]);
         const rows = await page
             .locator('.dk-strip-links')
             .evaluateAll((all) =>
@@ -1630,6 +1636,34 @@ test.describe('the page chrome page', () => {
                 'value',
                 scheme === 'light' ? 'dark' : 'light'
             );
+        }
+    });
+
+    test("names each pictured switch's choice on its button, as the switch on a narrow screen shows it", async ({
+        page,
+    }) => {
+        // The button shows below 20rem, so on a phone at twice the text size, and names the choice
+        // at any size.
+        await page.emulateMedia({ colorScheme: 'dark' });
+        for (const scale of [1, 2]) {
+            await page.setViewportSize({ width: 320, height: 900 });
+            await textSize(page, scale);
+            await page.goto('/design-kit/page-chrome/');
+            const card = stateCard(page, "The strip with a demo's switches");
+            const at = `at text ${String(scale)}`;
+            await expect(
+                card.locator('.site-copy:not(.site-other) .dk-theme-switch-button'),
+                at
+            ).toHaveText('Dark');
+            await expect(
+                card.locator('.site-copy.site-other .dk-theme-switch-button'),
+                at
+            ).toHaveText('Light');
+            if (scale === 2)
+                await expect(
+                    card.locator('.site-copy .dk-theme-switch-button').first(),
+                    at
+                ).toBeVisible();
         }
     });
 
@@ -3660,6 +3694,16 @@ test.describe('the code of each state', () => {
                     }
                 };
                 /**
+                 * The pictured switches of a copy as the markup draws them. A pictured switch's
+                 * button names the choice the site's script shows it with, where the markup draws
+                 * the button before any choice, naming System.
+                 */
+                const switchesAsWritten = (copy: HTMLElement) => {
+                    if (!copy.hasAttribute('inert')) return;
+                    for (const button of copy.querySelectorAll('.dk-theme-switch-button'))
+                        button.textContent = 'System';
+                };
+                /**
                  * The panels of a copy as the markup draws them, without the tabindex the site's
                  * script gives a button with a panel, the panel it names and that panel's corner
                  * Close as it attaches them, so Safari focuses a press and focus can go back. Only
@@ -3698,6 +3742,7 @@ test.describe('the code of each state', () => {
                         hidden.removeAttribute('hidden');
                     steppersAsWritten(copy);
                     panelsAsWritten(copy, shown);
+                    switchesAsWritten(copy);
                     // A file the site serves is drawn at its address under the site's base,
                     // where the code names the file alone, as a page that copies it would. An id
                     // is the copy's own where it ends in the copy's word, and where a component

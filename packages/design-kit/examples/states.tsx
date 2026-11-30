@@ -56,7 +56,10 @@ export type Kit = {
 export interface State {
     readonly name: string;
     readonly attribute: string;
-    /** The React a page writes for the state, where a component draws it. */
+    /**
+     * The React a page writes for the state, where a component draws it: the element, or a module
+     * whose exported component returns it where the page attaches something once it is drawn.
+     */
     readonly react?: string;
     /**
      * The rule a page writes for a class the state draws that no sheet of the kit holds, shown with

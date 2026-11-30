@@ -225,8 +225,8 @@ for (const group of document.querySelectorAll<HTMLElement>(
 }
 const pictured = document.querySelectorAll<HTMLElement>('main .site-copy[inert] .dk-theme-switch');
 /**
- * Shows each pictured switch with its copy's theme chosen, again on every change of the page's
- * theme, so a picture never shows a choice its colors are not in.
+ * Shows each pictured switch with its copy's theme chosen, its button naming it, again on every
+ * change of the page's theme, so a picture never shows a choice its colors are not in.
  */
 const pictureSwitches = () => {
     const shown = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
@@ -235,7 +235,12 @@ const pictureSwitches = () => {
         group.hidden = false;
         const choice = group.closest('.site-other') ? other : shown;
         const radio = group.querySelector<HTMLInputElement>(`input[value="${choice}"]`);
-        if (radio) radio.checked = true;
+        if (!radio) continue;
+        radio.checked = true;
+        // The button names the choice, as the kit draws it where the choices fold under it.
+        const button = group.querySelector('.dk-theme-switch-button');
+        const word = radio.closest('label')?.textContent.trim();
+        if (button && word) button.textContent = word;
     }
 };
 if (pictured.length > 0) {

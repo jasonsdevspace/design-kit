@@ -26,10 +26,11 @@ export { SOURCE } from './pieces.js';
  * The markup each piece of the kit draws, in one place, so the reference prints what the components
  * draw and the browser tests import it rather than keep copies. A piece is drawn by its component
  * where the block shows all of what the component draws, and written as a page without React
- * writes it otherwise. The skip link, the footer, a site's header, and an explainer's steps, panel,
- * table and code block come from `pieces.tsx`, which the site draws them from too. The reference prints each example in EXAMPLES as HTML, and a
- * test fails when one of its blocks no longer matches. The reference prints none of the states of
- * each control, which the browser tests draw from `controlStates` and the site from `states.tsx`.
+ * writes it otherwise. The skip link, the strip, the footer, a site's header, and an explainer's
+ * steps, panel, table and code block come from `pieces.tsx`, which the site draws them from too.
+ * The reference prints each example in EXAMPLES as HTML, and a test fails when one of its blocks no
+ * longer matches. The reference prints none of the states of each control, which the browser tests
+ * draw from `controlStates` and the site from `states.tsx`.
  * The package ships none of this.
  */
 

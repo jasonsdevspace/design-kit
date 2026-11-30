@@ -15,6 +15,12 @@ import type { Control, Kit, State } from './states.js';
 export const SOURCE = 'https://github.com/jasonsdevspace/example';
 const ABOUT = './about/';
 
+/**
+ * The package a page imports the kit from, as the React shown names it. It is text the page shows,
+ * written so no reader of this module's own imports takes it for one.
+ */
+const PACKAGE = ['@jasonsdevspace', 'design-kit'].join('/');
+
 /** Each id a piece names, as written, for a page that draws one copy of it. */
 export const asWritten = (name: string): string => name;
 
@@ -106,12 +112,25 @@ export const footerAside: State = {
 export const stripSwitches: State = {
     name: "The strip with a demo's switches",
     attribute: 'aria-label="Settings"',
-    react: `<PortfolioStrip
-    about="./about/"
-    source="https://github.com/jasonsdevspace/example"
-    tools={<ThemeSwitch id="theme" name="theme" />}
-    toolsLabel="Settings"
-/>`,
+    // The switch draws nothing until it is attached, so the React attaches it once it is drawn,
+    // which the picture leaves undone, since the site's script shows a picture by hand.
+    react: `import { useEffect, useRef } from 'react';
+
+import { attachThemeSwitch } from '${PACKAGE}/controls';
+import { PortfolioStrip, ThemeSwitch } from '${PACKAGE}/react';
+
+export const Strip = () => {
+    const theme = useRef<HTMLDivElement>(null);
+    useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
+    return (
+        <PortfolioStrip
+            about="./about/"
+            source="https://github.com/jasonsdevspace/example"
+            tools={<ThemeSwitch id="theme" name="theme" ref={theme} />}
+            toolsLabel="Settings"
+        />
+    );
+};`,
     draw: ({ PortfolioStrip, ThemeSwitch }, id) => (
         <PortfolioStrip
             about={ABOUT}
