@@ -257,6 +257,13 @@ export const Contrast = ({
     ));
 };
 
+/**
+ * A value on one tidy line, as a sheet written across lines would not print it, its runs of space
+ * made one and none left just inside its parentheses.
+ */
+const tidy = (value: string) =>
+    value.replace(/\s+/g, ' ').replace(/\(\s/g, '(').replace(/\s\)/g, ')');
+
 /** A spacing step, its name the scale's and its number the step. */
 const SPACE = /^--dk-space-\d+$/;
 
@@ -290,7 +297,7 @@ export const Spaces = ({ declared }: { readonly declared: Declared }) => (
                         <span className={`site-space-drawn ${drawnAs(name)}`} />
                     </span>
                     <code>{name}</code>
-                    <span className="site-space-value">{value}</span>
+                    <span className="site-space-value">{tidy(value)}</span>
                 </li>
             ))}
     </ul>
@@ -347,7 +354,7 @@ export const TypeScale = ({ declared }: { readonly declared: Declared }) => (
                         {sampleOf(name)}
                     </span>
                     <code>{name}</code>
-                    <span className="site-type-value">{value}</span>
+                    <span className="site-type-value">{tidy(value)}</span>
                 </li>
             ))}
     </ul>
@@ -376,12 +383,13 @@ export const SCALE_GROUPS = [
         id: 'sizes',
         name: 'Sizes',
         title: 'Every other size',
+        worked: 'Every size worked out from other tokens or the screen',
         holds: /^--dk-(ring|indicator|field|target|strip|measure|column|app|dialog|space-\d+-held|safe|band|card|icon|flow)(-|$)/,
     },
     {
         id: 'layers',
-        name: 'Shadows, layers and grounds',
-        title: 'Every shadow, layer and ground',
+        name: 'Shadows, stacking and grounds',
+        title: 'Every shadow, stack and ground',
         holds: /^--dk-(shadow-|scrim$|stack-|ground(-|$))/,
     },
 ] as const;
@@ -398,21 +406,28 @@ const groupOfToken = (name: string): ScaleGroup => {
     return found.id;
 };
 
+/** A value worked out from other tokens or from the screen, rather than set directly. */
+const WORKED = /\b(?:var|env|calc|min|max)\(/;
+
 /**
  * Every token of a group the color roles, the spacing scale and the type scale leave out, by name,
- * with its value as written.
+ * with its value on one tidy line. Given whether to show the values worked out from other tokens
+ * or the screen, it shows only those, under the group's own title for them, or only the rest.
  */
 export const Scale = ({
     declared,
     group,
+    worked,
 }: {
     readonly declared: Declared;
     readonly group: ScaleGroup;
+    readonly worked?: boolean;
 }) => {
-    const { title } = SCALE_GROUPS.find(({ id }) => id === group) ?? SCALE_GROUPS[0];
+    const found = SCALE_GROUPS.find(({ id }) => id === group) ?? SCALE_GROUPS[0];
+    const title = worked === true && 'worked' in found ? found.worked : found.title;
     return (
         <Table
-            id={`${group}-title`}
+            id={worked === true ? `${group}-worked-title` : `${group}-title`}
             title={title}
             className="site-scale-table"
             columns={[{ name: 'Token' }, { name: 'Value' }]}
@@ -423,7 +438,8 @@ export const Scale = ({
                         !TWO_COLORS.test(value) &&
                         !SPACE.test(name) &&
                         !TEXT.test(name) &&
-                        groupOfToken(name) === group
+                        groupOfToken(name) === group &&
+                        (worked === undefined || WORKED.test(value) === worked)
                 )
                 .map(([name, value]) => (
                     <tr key={name}>
@@ -431,7 +447,7 @@ export const Scale = ({
                             <code>{name}</code>
                         </th>
                         <td>
-                            <code>{value}</code>
+                            <code>{tidy(value)}</code>
                         </td>
                     </tr>
                 ))}

@@ -1013,25 +1013,39 @@ test.describe('the tokens page', () => {
             for (const width of [390, 768, 1280]) {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto('/design-kit/tokens/');
-                const steps = await page.locator('.site-spaces > li').evaluateAll((all) =>
-                    all.map((step) => {
-                        const bar = step.querySelector('.site-space-drawn');
-                        const name = step.querySelector('code');
-                        if (!bar || !name) return null;
-                        const box = bar.getBoundingClientRect();
-                        const words = name.getBoundingClientRect();
-                        const style = getComputedStyle(bar);
-                        return {
-                            top: step.getBoundingClientRect().top,
-                            bottom: step.getBoundingClientRect().bottom,
-                            left: box.left,
-                            height: box.height,
-                            // Beside the name, on its line, rather than above or under it.
-                            beside: box.right <= words.left && box.bottom > words.top,
-                            under: Math.abs(words.left - box.left) < 0.5 && words.top >= box.bottom,
-                            square: style.borderRadius === '0px',
-                        };
-                    })
+                // Wider than a phone at this text size, each step sets its name, then its value, then
+                // its bar, and on a phone its bar, then its name and value.
+                const wide = width > 768 * scale;
+                const steps = await page.locator('.site-spaces > li').evaluateAll(
+                    (all, after) =>
+                        all.map((step) => {
+                            const bar = step.querySelector('.site-space-drawn');
+                            const name = step.querySelector('code');
+                            const value = step.querySelector('.site-space-value');
+                            if (!bar || !name || !value) return null;
+                            const box = bar.getBoundingClientRect();
+                            const words = name.getBoundingClientRect();
+                            const figure = value.getBoundingClientRect();
+                            const style = getComputedStyle(bar);
+                            return {
+                                top: step.getBoundingClientRect().top,
+                                bottom: step.getBoundingClientRect().bottom,
+                                left: box.left,
+                                height: box.height,
+                                // Beside the name, on its line, rather than above or under it.
+                                beside:
+                                    (after
+                                        ? box.left >= figure.right && words.right <= figure.left
+                                        : box.right <= words.left) &&
+                                    box.bottom > words.top &&
+                                    box.top < words.bottom,
+                                under:
+                                    Math.abs(words.left - box.left) < 0.5 &&
+                                    words.top >= box.bottom,
+                                square: style.borderRadius === '0px',
+                            };
+                        }),
+                    wide
                 );
                 const at = `${String(width)} at text ${String(scale)}`;
                 // At twice the text size on a phone the longest bar and a name are wider than the
@@ -1227,6 +1241,150 @@ test.describe('the tokens page', () => {
         expect(new Set(starts).size).toBe(1);
     });
 
+    test('names the section of sizes, type and motion for what it holds, in its heading, its list entry and its tests', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/tokens/');
+        await expect(page.locator('h2#scale')).toHaveText('Sizes, type and motion');
+        await expect(
+            page
+                .getByRole('navigation', { name: 'On this page' })
+                .locator('.site-toc-words > ul > li > a[href="#scale"]')
+        ).toHaveText('Sizes, type and motion');
+        await expect(
+            page.locator('section:has(> #scale) > .site-held > summary .dk-visually-hidden')
+        ).toHaveText('What the tests check, Sizes, type and motion');
+        await expect(page.locator('h3#layers')).toHaveText('Shadows, stacking and grounds');
+        await expect(
+            page.getByRole('table', { name: 'Every shadow, stack and ground', exact: true })
+        ).toHaveCount(1);
+    });
+
+    test('starts the value of each spacing step, type step and table row at one place on a wide screen, its drawing after it', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/tokens/');
+        // Every disclosure of the section open, so the rows inside one are laid out too.
+        await page
+            .locator('section:has(> #scale) details')
+            .evaluateAll((all) => all.forEach((each) => each.toggleAttribute('open', true)));
+        const placed = await page.locator('section:has(> #scale)').evaluate((section) => {
+            const left = (element: Element | null) =>
+                element === null ? -1 : Math.round(element.getBoundingClientRect().left);
+            const right = (element: Element | null) =>
+                element === null ? -1 : Math.round(element.getBoundingClientRect().right);
+            const steps = [...section.querySelectorAll('.site-spaces > li, .site-type > li')].map(
+                (step) => {
+                    const name = step.querySelector(':scope > code');
+                    const value = step.querySelector('.site-space-value, .site-type-value');
+                    const drawn = step.querySelector('.site-space-room, .site-type-room');
+                    return {
+                        name: name?.textContent ?? '',
+                        nameAt: left(name),
+                        valueAt: left(value),
+                        // The drawing starts after the value, on its line.
+                        after: right(value) <= left(drawn),
+                    };
+                }
+            );
+            const rows = [...section.querySelectorAll('.site-scale-table tbody tr')].map((row) => {
+                const name = row.querySelector('th code');
+                return {
+                    name: name?.textContent ?? '',
+                    nameAt: left(name),
+                    valueAt: left(row.querySelector('td code')),
+                    after: true,
+                };
+            });
+            return [...steps, ...rows];
+        });
+        expect(placed.length).toBeGreaterThan(20);
+        const [first] = placed;
+        expect(
+            placed.filter(
+                ({ nameAt, valueAt, after }) =>
+                    nameAt !== first?.nameAt || valueAt !== first.valueAt || !after
+            )
+        ).toEqual([]);
+    });
+
+    test('shows the sizes set directly in their table and those worked out in a closed disclosure under it, with every token in the sheet on the page once', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/tokens/');
+        const WORKED = /\b(?:var|env|calc|min|max)\(/;
+        const rowsOf = (table: Locator) =>
+            table.locator('tbody tr').evaluateAll((rows) =>
+                rows.map((row) => ({
+                    name: row.querySelector('th code')?.textContent ?? '',
+                    value: row.querySelector('td code')?.textContent ?? '',
+                }))
+            );
+        const set = await rowsOf(
+            page.getByRole('table', { name: 'Every other size', exact: true })
+        );
+        expect(set.length).toBeGreaterThan(5);
+        expect(set.filter(({ value }) => WORKED.test(value))).toEqual([]);
+        const disclosure = page.locator('section:has(> #scale) details.site-worked');
+        await expect(disclosure).toHaveCount(1);
+        await expect(disclosure).not.toHaveAttribute('open');
+        await expect(disclosure.locator(':scope > summary')).toHaveText(
+            'Sizes worked out from other tokens'
+        );
+        // Right under the table of sizes set directly.
+        expect(
+            await disclosure.evaluate(
+                (details) =>
+                    details.previousElementSibling
+                        ?.querySelector(':scope > table')
+                        ?.getAttribute('aria-labelledby') ?? ''
+            )
+        ).toBe('sizes-title');
+        const worked = await rowsOf(
+            disclosure.getByRole('table', {
+                name: 'Every size worked out from other tokens or the screen',
+                exact: true,
+                includeHidden: true,
+            })
+        );
+        expect(worked.length).toBeGreaterThan(5);
+        expect(worked.filter(({ value }) => !WORKED.test(value))).toEqual([]);
+        // Every token the version's tokens sheet declares is on the page, and once.
+        const sheet = readFileSync(
+            createRequire(import.meta.url).resolve('design-kit-release/tokens.css'),
+            'utf8'
+        );
+        const inSheet = [...RELEASED.keys()].filter((name) => sheet.includes(`${name}:`)).sort();
+        const shown = (
+            await page
+                .locator(
+                    [
+                        '.site-role-name',
+                        '.site-spaces > li > code',
+                        '.site-type > li > code',
+                        '.site-scale-table th[scope="row"] code',
+                    ].join(', ')
+                )
+                .allTextContents()
+        ).sort();
+        expect(inSheet.length).toBeGreaterThan(50);
+        expect(shown).toEqual(inSheet);
+    });
+
+    test('prints each value of the scale on one tidy line, with no run of spaces and none just inside its parentheses', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/tokens/');
+        const values = await page
+            .locator(
+                'section:has(> #scale) :is(.site-space-value, .site-type-value, .site-scale-table td code)'
+            )
+            .allTextContents();
+        expect(values.length).toBeGreaterThan(20);
+        expect(values.filter((value) => /\s{2}|\n|\(\s|\s\)/.test(value))).toEqual([]);
+    });
+
     test('sets each color card with its swatches beside its words on a phone, and in full rows wide', async ({
         page,
     }) => {
@@ -1259,7 +1417,7 @@ test.describe('the tokens page', () => {
         expect(rows.filter((count) => count !== columns)).toEqual([]);
     });
 
-    test("ends the Scale section with its tests' disclosure, then the link back to the contents", async ({
+    test("ends the section of sizes, type and motion with its tests' disclosure, then the link back to the contents", async ({
         page,
     }) => {
         await page.goto('/design-kit/tokens/');
@@ -3554,7 +3712,7 @@ test.describe('the state cards', () => {
         expect(targets).toEqual(['#color', '#contrast', '#scale', '#theme']);
     });
 
-    test('names each group of the scale under Scale in the tokens list, each leading to its heading', async ({
+    test('names each group of sizes, type and motion under its entry in the tokens list, each leading to its heading', async ({
         page,
     }) => {
         for (const width of [1280, 390]) {
@@ -3564,7 +3722,9 @@ test.describe('the state cards', () => {
             const scale = page
                 .getByRole('navigation', { name: 'On this page' })
                 .getByRole('listitem')
-                .filter({ has: page.getByRole('link', { name: 'Scale', exact: true }) });
+                .filter({
+                    has: page.getByRole('link', { name: 'Sizes, type and motion', exact: true }),
+                });
             const groups = scale.getByRole('list').getByRole('link');
             const named = await groups.evaluateAll((links) =>
                 links.map((link) => [link.textContent, link.getAttribute('href')])
@@ -3583,11 +3743,11 @@ test.describe('the state cards', () => {
                 'Radius',
                 'Motion and waits',
                 'Sizes',
-                'Shadows, layers and grounds',
+                'Shadows, stacking and grounds',
             ]);
             expect(named, at).toEqual(headings);
             for (const [name, href] of named) {
-                // Each link names a heading of the Scale section and no other.
+                // Each link names a heading of the section of sizes, type and motion and no other.
                 await expect(
                     page.locator(`section:has(> #scale) h3${href ?? ''}`),
                     `${at} ${String(name)}`

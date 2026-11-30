@@ -1109,8 +1109,9 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
 );
 
 /**
- * The groups of the tokens page's scale, the spacing scale first, by the id each heading carries
- * and its name, which the list of sections names under the scale and the headings read.
+ * The groups of the tokens page's sizes, type and motion, the spacing scale first, by the id each
+ * heading carries and its name, which the list of sections names under that section and the
+ * headings read.
  */
 const SCALE_HEADINGS = [
     { id: 'spacing', name: 'Spacing' },
@@ -1125,7 +1126,7 @@ const SCALE_HEADINGS = [
 const TOKEN_SECTIONS = [
     { id: 'color', name: 'Color' },
     { id: 'contrast', name: 'Contrast' },
-    { id: 'scale', name: 'Scale', groups: SCALE_HEADINGS },
+    { id: 'scale', name: 'Sizes, type and motion', groups: SCALE_HEADINGS },
     { id: 'theme', name: 'How the theme is chosen' },
 ] as const satisfies readonly Listed[];
 
@@ -1145,12 +1146,15 @@ const BackToContents = () => (
     </p>
 );
 
-/** A heading of a group of the scale, named as the list of sections names it. */
+/** A heading of a group of sizes, type and motion, named as the list of sections names it. */
 const ScaleHeading = ({ id }: { readonly id: (typeof SCALE_HEADINGS)[number]['id'] }) => (
     <h3 id={id}>{SCALE_HEADINGS.find((group) => group.id === id)?.name}</h3>
 );
 
-/** The color roles in both themes, the contrast of every pairing, the scale, and the theme. */
+/**
+ * The color roles in both themes, the contrast of every pairing, the sizes, type and motion, and
+ * the theme.
+ */
 export const Tokens = ({ build }: { readonly build: Build }) => {
     const declared = declaredIn(build.sheets);
     return (
@@ -1210,7 +1214,7 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
             <section>
                 <TokenHeading id="scale" />
                 <p>
-                    The scale is every size and wait besides the colors. Sizes that should grow with
+                    This section holds every token besides the colors. Sizes that should grow with
                     the reader&rsquo;s text size are in rem. Code inside a sentence is in em, so it
                     matches the words around it. Borders, the focus ring and shadows are in px,
                     since they stay the same size.
@@ -1249,10 +1253,15 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <ScaleHeading id="sizes" />
                 <p>
                     They include the height of a field, the least size of anything a thumb presses,
-                    the width of the page&rsquo;s column and of a line of reading, and the insets
-                    that keep a page clear of a phone&rsquo;s edges.
+                    and the width of the page&rsquo;s column and of a line of reading. The sizes
+                    worked out from other tokens or from the screen, such as the insets that keep a
+                    page clear of a phone&rsquo;s edges, are folded under the table.
                 </p>
-                <Scale declared={declared} group="sizes" />
+                <Scale declared={declared} group="sizes" worked={false} />
+                <details className="site-worked">
+                    <summary>Sizes worked out from other tokens</summary>
+                    <Scale declared={declared} group="sizes" worked />
+                </details>
                 <ScaleHeading id="layers" />
                 <p>
                     Shadows lift a piece off the page. The stack order sets what sits over what, the
@@ -1262,7 +1271,7 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     <a href={OWN_PALETTE}>A page&rsquo;s own palette</a>.
                 </p>
                 <Scale declared={declared} group="layers" />
-                <Tests group="Scale" commit={build.commit} />
+                <Tests group="Sizes, type and motion" commit={build.commit} />
                 <BackToContents />
             </section>
             <section>
