@@ -97,17 +97,23 @@ describe('the states a page shows', () => {
             'Bands and a hero': bands,
             'Groups of sections': bands,
         };
-        const pictured = LAYOUTS.filter((control) => control.pictured === true);
-        expect(pictured.map(({ name }) => name).sort()).toEqual(Object.keys(pages).sort());
-        for (const control of pictured) {
+        const pictured = LAYOUTS.flatMap((control) =>
+            control.states
+                .filter((state) => (control.pictured ?? state.pictured) === true)
+                .map((state) => ({ control, state }))
+        );
+        expect([...new Set(pictured.map(({ control }) => control.name))].sort()).toEqual(
+            Object.keys(pages).sort()
+        );
+        for (const { control, state } of pictured) {
             const reference = pages[control.name];
             if (reference === undefined) throw new Error(`no reference page for ${control.name}`);
             expect(opening(reference), control.name).toMatch(
                 /^<main id="main-content" tabindex="-1"/
             );
-            for (const state of control.states) {
-                expect(opening(state.draw(kit, asWritten)), state.name).toBe(opening(reference));
-            }
+            expect(opening(state.draw(kit, (name) => name, asWritten)), state.name).toBe(
+                opening(reference)
+            );
         }
     });
 

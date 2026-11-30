@@ -102,8 +102,14 @@ const kitSheets = ['tokens.css', 'base.css', 'components.css']
     .join('\n');
 const siteSheet = readFileSync(new URL('site.css', import.meta.url), 'utf8');
 
-/** Whether a sheet writes a rule for a class. */
-const styles = (sheet: string, name: string) => new RegExp(`\\.${name}(?![\\w-])`).test(sheet);
+/**
+ * Whether a sheet writes a rule for a class, its comments left out, so a class a comment only names
+ * is not counted, and the name matched as written, not as a pattern.
+ */
+const styles = (sheet: string, name: string) =>
+    new RegExp(`\\.${name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(
+        sheet.replaceAll(/\/\*[\s\S]*?\*\//g, '')
+    );
 
 describe('the classes each layout shows', () => {
     it('are the kit’s or written in the rule shown with the state, never the site’s own', () => {
@@ -112,7 +118,7 @@ describe('the classes each layout shows', () => {
         for (const state of states) {
             const markup = renderToStaticMarkup(state.draw(kit, (name) => name));
             const names = [...markup.matchAll(/ class="([^"]*)"/g)].flatMap(
-                (match) => match[1]?.split(/\s+/) ?? []
+                (match) => match[1]?.split(/\s+/).filter((name) => name !== '') ?? []
             );
             const missing = names.filter(
                 (name) => !styles(kitSheets, name) && !styles(state.css ?? '', name)

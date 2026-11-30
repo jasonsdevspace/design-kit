@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { HTMLAttributes, ReactElement } from 'react';
 
 import type * as React from '../src/react.js';
 
@@ -82,17 +82,15 @@ export interface State {
 }
 
 /**
- * A state as a page that shows it draws it: a page's main drawn as a div with the main's class, so
+ * A state as a page that shows it draws it: a page's main drawn as a div with the main's own
+ * attributes but its id and its place in the focus order, so
  * the page it is shown on keeps the one main and the one target for its skip link it has. The code
  * a reader copies keeps the main.
  */
 export const asShown = (drawn: ReactElement): ReactElement => {
     if (drawn.type !== 'main') return drawn;
-    const { className, children } = drawn.props as {
-        readonly className?: string;
-        readonly children?: ReactNode;
-    };
-    return <div className={className}>{children}</div>;
+    const { id: _id, tabIndex: _tabIndex, ...rest } = drawn.props as HTMLAttributes<HTMLElement>;
+    return <div {...rest} />;
 };
 
 /** A control and its states, in the order a page shows them. */

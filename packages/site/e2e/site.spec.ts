@@ -2973,8 +2973,8 @@ test.describe('the code of each state', () => {
         await page.goto('/design-kit/layouts/');
         await expect(page.locator('main')).toHaveCount(1);
         await expect(page.locator('[id="main-content"]')).toHaveCount(1);
-        const pictured = LAYOUTS.filter((control) => control.pictured === true).flatMap(
-            ({ states }) => states
+        const pictured = LAYOUTS.flatMap((control) =>
+            control.states.filter((state) => (control.pictured ?? state.pictured) === true)
         );
         expect(pictured.length).toBeGreaterThan(0);
         for (const { name } of pictured) {
