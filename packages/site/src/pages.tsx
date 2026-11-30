@@ -260,7 +260,7 @@ const listed = (names: readonly string[]): readonly Listed[] =>
  * reader among them, need the overview of a long page most.
  */
 const OnThisPage = ({ sections }: { readonly sections: readonly Listed[] }) => (
-    <nav className="site-toc" id="contents" aria-labelledby="site-toc-name">
+    <nav className="site-toc" id="contents" tabIndex={-1} aria-labelledby="site-toc-name">
         <div className="site-toc-words">
             <p className="dk-eyebrow site-toc-name" id="site-toc-name">
                 On this page
@@ -1136,7 +1136,8 @@ const TokenHeading = ({ id }: { readonly id: (typeof TOKEN_SECTIONS)[number]['id
 
 /**
  * The end of a tokens section, a link back to the list of sections, so a reader on a phone or
- * zoomed in who jumped to a group has a way back without scrolling the whole page.
+ * zoomed in who jumped to a group has a way back without scrolling the whole page. The list takes
+ * focus when the link is followed, so the keyboard goes on from there.
  */
 const BackToContents = () => (
     <p className="site-back">
@@ -1169,7 +1170,7 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     page&rsquo;s own names. Use one as you would any custom property, such as{' '}
                     <code>padding: var(--dk-space-4)</code>. The properties the kit leaves for a
                     page to set, such as <code>--dk-focus</code>, and the layer a page puts its own
-                    rules in are on the page the Color section links to, A page&rsquo;s own palette.
+                    rules in are on A page&rsquo;s own palette.
                 </p>
             }
             sections={TOKEN_SECTIONS}
@@ -1254,7 +1255,9 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <p>
                     Shadows lift a piece off the page. The stack order sets what sits over what, the
                     bars under the toast and the skip link over everything. A ground is the
-                    background a container such as a panel or a dialog sets for what it holds.
+                    background a container such as a panel or a dialog sets for what it holds. The
+                    layer a page puts its own rules in, and the properties it sets, are on{' '}
+                    <a href={OWN_PALETTE}>A page&rsquo;s own palette</a>.
                 </p>
                 <Scale declared={declared} group="layers" />
                 <Tests group="Scale" commit={build.commit} />
