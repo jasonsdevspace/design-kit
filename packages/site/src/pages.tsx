@@ -1192,9 +1192,10 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     meets that in both themes, so pair colors as they are paired here. In each
                     theme&rsquo;s grid the drawn color runs across the top and the ground it sits on
                     down the side, in one order for both themes with the least to spare first, and a
-                    dash marks a pairing the kit never makes. Both grids show whatever theme you are
-                    in. The figures come from this version&rsquo;s tokens and are rounded down, and
-                    the kit&rsquo;s tests check each one before a release.
+                    dash marks a pairing the kit never makes. The page shows both themes&rsquo;
+                    grids whatever theme you are in. The figures come from this version&rsquo;s
+                    tokens and are rounded down, and the kit&rsquo;s tests check each one before a
+                    release.
                 </p>
                 <Contrast declared={declared} />
                 <Tests group="Contrast" commit={build.commit} />
@@ -1560,7 +1561,9 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                 </ul>
                 <p>
                     A page that sets its own palette answers for its own contrast. These are the
-                    pairings the kit is meant for, measured in this page&rsquo;s palette.
+                    pairings the kit is meant for, measured in this page&rsquo;s palette. In each
+                    theme&rsquo;s grid the drawn color runs across the top and the ground it sits on
+                    down the side, and a dash marks a pairing the kit never makes.
                 </p>
                 <Contrast
                     declared={declared}

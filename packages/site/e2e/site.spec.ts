@@ -17,6 +17,7 @@ import {
 import { CHROME, LAYOUTS } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { ABOUT, BASE, ROUTES, SOURCE } from '../src/routes.js';
+import { rolesIn } from '../src/tokens.js';
 
 /**
  * A copy of the kit's `footRoom` in `e2e/spacing.ts`, since the site reaches the kit only through
@@ -780,9 +781,9 @@ const expectGrid = async (
             })),
         };
     });
-    const pairs = PAIRS.filter(
-        ([front, back]) => declared.has(`--dk-${front}`) && declared.has(`--dk-${back}`)
-    );
+    // The pairings the page measures, picked by the page's own rule for a color role.
+    const roles = new Set(rolesIn(declared).map(({ role }) => role));
+    const pairs = PAIRS.filter(([front, back]) => roles.has(front) && roles.has(back));
     const figureOf = (front: string, back: string, each: Theme) =>
         Math.floor(contrast(colorOf(declared, front, each), colorOf(declared, back, each)) * 100) /
         100;
@@ -833,10 +834,10 @@ const expectGrid = async (
             if (!('figure' in cell) || cell.figure !== shown.toFixed(2)) {
                 return [`${where}: ${JSON.stringify(cell)}, not ${shown.toFixed(2)}`];
             }
-            const needs = Number(read.needs.cells[index]);
-            return needs === pair[2] && shown >= needs
+            const needs = read.needs.cells[index] ?? '';
+            return needs === pair[2].toFixed(2) && shown >= pair[2]
                 ? []
-                : [`${where}: ${cell.figure} against ${read.needs.cells[index] ?? ''}`];
+                : [`${where}: ${cell.figure} against ${needs}`];
         });
     });
     expect(wrong, at).toEqual([]);
@@ -1112,6 +1113,19 @@ test.describe('the tokens page', () => {
                 before.filter(({ solid, firstShown }) => !solid || !firstShown),
                 theme
             ).toEqual([]);
+            // The frame keeps room at its start for the widest pinned cell, so what it scrolls
+            // into view stops clear of the pinned column.
+            const room = await table.evaluate((element) => {
+                const frame = element.parentElement;
+                if (!frame) throw new Error('no frame');
+                const widest = Math.max(
+                    ...[...element.querySelectorAll('tr > th:first-child')].map(
+                        (cell) => cell.getBoundingClientRect().width
+                    )
+                );
+                return Number.parseFloat(getComputedStyle(frame).scrollPaddingInlineStart) - widest;
+            });
+            expect(room, theme).toBeGreaterThanOrEqual(0);
             // The frame holds more than it shows, so it scrolls, and scrolled to its far end the
             // last figures show while each row's ground still starts at the frame's edge.
             const scrolled = await table.evaluate((element) => {

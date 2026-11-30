@@ -22,7 +22,7 @@ const TWO_COLORS = /^light-dark\(\s*#[\da-f]{6}\s*,\s*#[\da-f]{6}\s*\)$/i;
  * The color roles the sheet itself declares, so the page shows the version it pins even when the
  * kit's sources have since gained or lost a role, each with what it draws where the palette says.
  */
-const rolesIn = (declared: Declared) =>
+export const rolesIn = (declared: Declared) =>
     [...declared]
         .filter(([, value]) => TWO_COLORS.test(value))
         .map(([name]) => {
@@ -225,7 +225,7 @@ export const Contrast = ({
                 <th scope="row">Needs</th>
                 {fronts.map((front) => (
                     <td key={front} className="dk-table-number">
-                        {needs.get(front)}
+                        {needs.get(front)?.toFixed(2)}
                     </td>
                 ))}
             </tr>
