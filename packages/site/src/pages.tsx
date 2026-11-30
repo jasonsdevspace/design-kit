@@ -4,7 +4,7 @@ import { type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { type Group, HELD } from '../../design-kit/examples/held.js';
 import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
 import { APP, CHROME, EXPLAINER, LAYOUTS } from '../../design-kit/examples/pieces.js';
-import { type Control, CONTROLS, type State } from '../../design-kit/examples/states.js';
+import { asShown, type Control, CONTROLS, type State } from '../../design-kit/examples/states.js';
 import { type Behavior, behaviorKey, BEHAVIORS } from './behavior.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
@@ -628,8 +628,10 @@ const served = (name: string) => `${BASE}${name}`;
  * copies are labeled as pictures. Each copy is labeled by its theme's name: the live one marked
  * Live, the other a preview, which the site's script explains when it is tapped, and a picture a
  * picture. Every inert copy is a dk-picture, so a frame, a page that ends in a tab bar or a toast
- * in one is not the page's own. The code is closed until a reader opens it: its markup, and the
- * React a page writes for it where a component draws it, which the site's script shows as tabs.
+ * in one is not the page's own, and a page's main in one is drawn as a div, so this page keeps its
+ * one main. The code is closed until a reader opens it: its markup, with the main, the rule a page
+ * writes for it where no sheet of the kit holds one, and the React a page writes for it where a
+ * component draws it, which the site's script shows as tabs.
  */
 const StateShown = ({
     state,
@@ -660,14 +662,14 @@ const StateShown = ({
                     <p className="site-copy-label">
                         <ThemeName of="page" />, a picture
                     </p>
-                    {state.draw(kit, (name) => `${name}-yours`, served)}
+                    {asShown(state.draw(kit, (name) => `${name}-yours`, served))}
                 </div>
             ) : (
                 <div className="site-copy" role="group" aria-labelledby={`${id}-name`}>
                     <p className="site-copy-label" aria-hidden="true">
                         <ThemeName of="page" /> <span className="site-live">Live</span>
                     </p>
-                    {state.draw(kit, (name) => name, served)}
+                    {asShown(state.draw(kit, (name) => name, served))}
                 </div>
             )}
             <div className="site-copy site-other dk-picture" inert>
@@ -675,7 +677,7 @@ const StateShown = ({
                     <ThemeName of="other" />
                     {pictured ? ', a picture' : ', preview only'}
                 </p>
-                {state.draw(kit, (name) => `${name}-other`, served)}
+                {asShown(state.draw(kit, (name) => `${name}-other`, served))}
             </div>
         </div>
         <details className="site-code" data-layout={laidOut ? 'laid-out' : 'as-written'}>
@@ -684,6 +686,9 @@ const StateShown = ({
                 <span className="dk-visually-hidden">{`The code, ${state.name}`}</span>
             </summary>
             <CodeBlock id={`${id}-markup`} title="Markup" of={state.name} code={markup} />
+            {state.css === undefined ? null : (
+                <CodeBlock id={`${id}-css`} title="CSS" of={state.name} code={state.css} />
+            )}
             {state.react === undefined ? null : (
                 <CodeBlock id={`${id}-react`} title="React" of={state.name} code={state.react} />
             )}

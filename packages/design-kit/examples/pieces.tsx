@@ -724,9 +724,20 @@ export const APP: readonly Control[] = [
 ];
 
 /**
+ * The rule a page writes for a band on a ground of its own: the card's ground, painted, with the
+ * page's as the one a piece in it steps to, as a panel's are.
+ */
+const BAND_APART = `.band-apart {
+    --dk-ground: var(--dk-surface);
+    --dk-ground-step: var(--dk-bg);
+    background: var(--dk-ground);
+}`;
+
+/**
  * A page's layouts: a content page, a landing page in bands with a hero and a group of sections,
- * as pictures, since a live copy would give the page a second h1, and the stacks, the split row,
- * the note and the numeral that work inside any of them, live.
+ * as pictures, since a live copy would give the page a second main and a second h1, and the
+ * stacks, the split row, the note and the numeral that work inside any of them, live. Each picture
+ * is written in the main a page writes it in, which a page that shows it draws as a div.
  */
 export const LAYOUTS: readonly Control[] = [
     {
@@ -736,9 +747,8 @@ export const LAYOUTS: readonly Control[] = [
             {
                 name: 'A title, its lead, its one action and its sections',
                 attribute: 'class="dk-page"',
-                // A div rather than main, since the page it is shown on has its own main content.
-                draw: () => (
-                    <div className="dk-page">
+                draw: (_kit, id) => (
+                    <main id={id('main-content')} tabIndex={-1} className="dk-page">
                         <h1>Scorekeeper</h1>
                         <p className="dk-lead">
                             Keep score for any card game on one phone passed around the table.
@@ -760,7 +770,7 @@ export const LAYOUTS: readonly Control[] = [
                                 <li>Wizard</li>
                             </ul>
                         </section>
-                    </div>
+                    </main>
                 ),
             },
         ],
@@ -772,11 +782,12 @@ export const LAYOUTS: readonly Control[] = [
             {
                 name: 'A hero band over a band on a ground of its own',
                 attribute: 'class="dk-band-hero"',
-                // A div rather than main, since the page it is shown on has its own main content
-                // and its own h1. The picture only sets a mood beside words that say what the page
-                // is, so it says nothing.
-                draw: (_kit, _id, asset = asWritten) => (
-                    <div>
+                // A band set apart takes a rule of the page's own, shown with the markup, since no
+                // class of the kit sets a band's ground. The picture only sets a mood beside words
+                // that say what the page is, so it says nothing.
+                css: BAND_APART,
+                draw: (_kit, id, asset = asWritten) => (
+                    <main id={id('main-content')} tabIndex={-1}>
                         <section className="dk-band">
                             <div className="dk-band-hero">
                                 <div className="dk-stack">
@@ -789,11 +800,11 @@ export const LAYOUTS: readonly Control[] = [
                                 <img src={asset('hero.svg')} width="880" height="1008" alt="" />
                             </div>
                         </section>
-                        <section className="dk-band site-ground-band">
+                        <section className="dk-band band-apart">
                             <h2>Pass it round</h2>
                             <p>One phone keeps the whole table&rsquo;s score.</p>
                         </section>
-                    </div>
+                    </main>
                 ),
             },
         ],
@@ -805,8 +816,8 @@ export const LAYOUTS: readonly Control[] = [
             {
                 name: 'Two ways to do one thing, side by side',
                 attribute: 'class="dk-sections"',
-                draw: () => (
-                    <div>
+                draw: (_kit, id) => (
+                    <main id={id('main-content')} tabIndex={-1}>
                         <section className="dk-band">
                             <h2>Install it</h2>
                             <div className="dk-sections">
@@ -820,7 +831,7 @@ export const LAYOUTS: readonly Control[] = [
                                 </section>
                             </div>
                         </section>
-                    </div>
+                    </main>
                 ),
             },
         ],

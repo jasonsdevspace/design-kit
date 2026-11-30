@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -90,5 +91,41 @@ describe('the React each behavior shows', () => {
         });
         expect(modules.size).toBeGreaterThan(0);
         expect(errors).toEqual([]);
+    });
+});
+
+/** The pinned version's sheets, as a page that loads the kit loads them. */
+const kitSheets = ['tokens.css', 'base.css', 'components.css']
+    .map((sheet) =>
+        readFileSync(createRequire(import.meta.url).resolve(`design-kit-release/${sheet}`), 'utf8')
+    )
+    .join('\n');
+const siteSheet = readFileSync(new URL('site.css', import.meta.url), 'utf8');
+
+/** Whether a sheet writes a rule for a class. */
+const styles = (sheet: string, name: string) => new RegExp(`\\.${name}(?![\\w-])`).test(sheet);
+
+describe('the classes each layout shows', () => {
+    it('are the kit’s or written in the rule shown with the state, never the site’s own', () => {
+        const states = LAYOUTS.flatMap((control) => control.states);
+        expect(states.length).toBeGreaterThan(0);
+        for (const state of states) {
+            const markup = renderToStaticMarkup(state.draw(kit, (name) => name));
+            const names = [...markup.matchAll(/ class="([^"]*)"/g)].flatMap(
+                (match) => match[1]?.split(/\s+/) ?? []
+            );
+            const missing = names.filter(
+                (name) => !styles(kitSheets, name) && !styles(state.css ?? '', name)
+            );
+            expect(missing, state.name).toEqual([]);
+        }
+    });
+
+    it('draw the rule each shows as the site’s picture of it draws it', () => {
+        const shown = LAYOUTS.flatMap((control) => control.states).filter(
+            (state) => state.css !== undefined
+        );
+        expect(shown.length).toBeGreaterThan(0);
+        for (const state of shown) expect(siteSheet, state.name).toContain(state.css);
     });
 });

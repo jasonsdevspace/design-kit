@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 
 import { format, resolveConfig } from 'prettier';
+import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import * as kit from '../src/react.js';
 import { elementOf } from './elements.js';
+import { bands, contentPage } from './examples.js';
 import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS } from './pieces.js';
 import { CONTROLS } from './states.js';
 
@@ -76,6 +78,36 @@ describe('the states a page shows', () => {
                 ids.filter((id, index) => ids.indexOf(id) !== index),
                 state.name
             ).toEqual([]);
+        }
+    });
+
+    it('write a pictured page in the main the reference writes it in', () => {
+        // The opening tag of each pictured layout's code is the reference's own, so a page copied
+        // from either holds its main content in one main the skip link lands on. The hint React
+        // writes ahead of a picture is left out, as a page that shows the code leaves it out.
+        const opening = (element: ReactElement) =>
+            /^<[^>]*>/.exec(
+                renderToStaticMarkup(element).replace(
+                    /^(<link rel="preload" as="image"[^>]*\/>)+/,
+                    ''
+                )
+            )?.[0];
+        const pages: Readonly<Record<string, ReactElement>> = {
+            'Content page': contentPage,
+            'Bands and a hero': bands,
+            'Groups of sections': bands,
+        };
+        const pictured = LAYOUTS.filter((control) => control.pictured === true);
+        expect(pictured.map(({ name }) => name).sort()).toEqual(Object.keys(pages).sort());
+        for (const control of pictured) {
+            const reference = pages[control.name];
+            if (reference === undefined) throw new Error(`no reference page for ${control.name}`);
+            expect(opening(reference), control.name).toMatch(
+                /^<main id="main-content" tabindex="-1"/
+            );
+            for (const state of control.states) {
+                expect(opening(state.draw(kit, asWritten)), state.name).toBe(opening(reference));
+            }
         }
     });
 
