@@ -725,11 +725,18 @@ body > .dk-strip {
 }
 
 /*
- * On a phone a picture of chrome or of a page runs to the card's sides, with no padding, edges or
- * corners at them, so the inset it draws is its own alone, as around a page, rather than counted
- * again inside the card's padding and the copy's. Its label keeps the copy's inset.
+ * On a phone a card picturing chrome or a page runs to the screen's sides, past the page's own
+ * inset, and its picture runs to the card's, with no padding, edges or corners at them, so the
+ * picture is as wide as the screen and the inset it draws is its own alone, as around a page.
+ * Its label keeps the copy's inset.
  */
 @media (max-width: 48rem) {
+    .site-states-wide > .site-state-pictured {
+        margin-inline: calc(-1 * var(--dk-band-left)) calc(-1 * var(--dk-band-right));
+        border-inline: 0;
+        border-radius: 0;
+    }
+
     .site-states-wide > .site-state-pictured .site-state-copies {
         padding-inline: 0;
     }

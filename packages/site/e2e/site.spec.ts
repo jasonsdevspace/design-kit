@@ -1539,11 +1539,18 @@ test.describe('the page chrome page', () => {
         expect(fits.filter((extra) => extra !== 0)).toEqual([]);
     });
 
-    test("fits a strip picture's links on one row on a phone, as the page's own strip does", async ({
+    test("draws a strip picture as wide as the page's own strip on a phone, its links on one row as the page's own are", async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('/design-kit/page-chrome/');
+        // Each picture of a strip at the width of the page's own, so it lays out as that one does
+        // in any font.
+        const widths = await page
+            .locator('.dk-strip')
+            .evaluateAll((all) => all.map((strip) => strip.getBoundingClientRect().width));
+        expect(widths.length).toBeGreaterThan(2);
+        expect(new Set(widths)).toEqual(new Set([390]));
         const rows = await page
             .locator('.dk-strip-links')
             .evaluateAll((all) =>
