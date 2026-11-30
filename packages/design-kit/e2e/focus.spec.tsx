@@ -1571,6 +1571,34 @@ test('leaves focus where it is for a press in a frame inside a shadow root holdi
     await expect(page.locator('#scores')).not.toBeFocused();
 });
 
+test("focuses a view's heading for a press with no pause in a frame inside a shadow root holding a piece, first entered by that press", async ({
+    page,
+}) => {
+    await openWithFrames(page);
+    await page.evaluate(async () => {
+        // A path held in a value, so the page's own module is imported, not one the test resolves.
+        const kit = '/controls.js';
+        const { attachBusy } = (await import(kit)) as {
+            attachBusy: (button: HTMLElement) => unknown;
+        };
+        const found = document
+            .querySelector('#host')
+            ?.shadowRoot?.querySelector('iframe')
+            ?.contentDocument?.querySelector<HTMLElement>('#go');
+        if (!found) throw new Error('no #go in the frame inside the shadow root');
+        attachBusy(found);
+    });
+    const go = page.frameLocator('#host iframe').locator('#go');
+    const { x, y, width, height } = await box(go, 'the button in the frame');
+    await page.mouse.move(x + width / 2, y + height / 2);
+    // Down and up with no tick of the clock between, so the click comes before any read of focus
+    // put off a task, as Firefox puts one off, and only a frame heard before the press hears it.
+    await page.mouse.down();
+    await page.mouse.up();
+    await arrive(page);
+    await expect(page.locator('#scores')).toBeFocused();
+});
+
 test('leaves focus where it is for a press with no pause in a frame inside a shadow root holding no piece, after a click there and on the page', async ({
     page,
 }) => {
