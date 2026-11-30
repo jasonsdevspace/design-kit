@@ -344,19 +344,36 @@ const playerRows = (className: string, { Button }: Kit) => (
 
 /** The site's pages a list of tiles leads to, each on a ground the page sets by a class. */
 const GROUNDED = [
-    { ...PAGES[0], ground: 'site-ground-peach' },
-    { ...PAGES[1], ground: 'site-ground-sky' },
+    { ...PAGES[0], ground: 'ground-peach' },
+    { ...PAGES[1], ground: 'ground-sky' },
     {
         title: 'Page chrome',
         detail: 'The strip, the footer and the skip link',
         href: '../page-chrome/',
-        ground: 'site-ground-leaf',
+        ground: 'ground-leaf',
     },
 ] as const;
 
 /**
+ * The rules a page writes for its tiles' grounds, each a light and a dark color the tile's words
+ * and sign keep their contrast on.
+ */
+const TILE_GROUNDS = `.ground-peach {
+    --dk-tile-ground: light-dark(rgb(255 236 214), rgb(74 46 20));
+}
+
+.ground-sky {
+    --dk-tile-ground: light-dark(rgb(220 240 255), rgb(20 46 74));
+}
+
+.ground-leaf {
+    --dk-tile-ground: light-dark(rgb(232 245 222), rgb(30 56 20));
+}`;
+
+/**
  * A list of rows that each lead to a page, as plain rows or, given `dk-rows-tiles`, as tiles, a
- * page's own ground class on each row that has one.
+ * page's own ground class on each row that has one, and each page's detail under its title unless
+ * `details` is false.
  */
 const pageRows = (
     className: string,
@@ -365,7 +382,8 @@ const pageRows = (
         readonly detail: string;
         readonly href: string;
         readonly ground?: string;
-    }[]
+    }[],
+    details = true
 ) => (
     <ul className={className} role="list">
         {pages.map(({ title, detail, href, ground }) => (
@@ -373,8 +391,12 @@ const pageRows = (
                 <a className={ground === undefined ? 'dk-row' : `dk-row ${ground}`} href={href}>
                     <span className="dk-row-text">
                         <span className="dk-row-title">{title}</span>
-                        <span className="dk-visually-hidden">, </span>
-                        <span className="dk-row-detail">{detail}</span>
+                        {details ? (
+                            <>
+                                <span className="dk-visually-hidden">, </span>
+                                <span className="dk-row-detail">{detail}</span>
+                            </>
+                        ) : null}
                     </span>
                     <span className="dk-row-sign" aria-hidden="true">
                         ›
@@ -478,21 +500,6 @@ export const APP: readonly Control[] = [
                         ),
                     }),
             },
-            {
-                name: 'A screen with a raised panel above a list of tiles',
-                attribute: 'class="dk-rows dk-rows-tiles"',
-                draw: (kit, id) =>
-                    screen(kit, id, {
-                        body: 'play',
-                        toast: <kit.Toast />,
-                        content: (
-                            <>
-                                {panelRaised.draw(kit, id)}
-                                {pageRows('dk-rows dk-rows-tiles', GROUNDED)}
-                            </>
-                        ),
-                    }),
-            },
         ],
     },
     {
@@ -553,8 +560,11 @@ export const APP: readonly Control[] = [
     <Button>1</Button>
     <Button>2</Button>
     <Button>3</Button>
-    <Button>
-        <span aria-hidden="true">⌫</span>
+    <Button icon>
+        <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M8 4h13v16H8l-6-8z" />
+            <path d="m11 9 6 6m0-6-6 6" />
+        </svg>
         <span className="dk-visually-hidden">Delete</span>
     </Button>
     <Button>0</Button>
@@ -565,8 +575,16 @@ export const APP: readonly Control[] = [
                         <Button>1</Button>
                         <Button>2</Button>
                         <Button>3</Button>
-                        <Button>
-                            <span aria-hidden="true">⌫</span>
+                        <Button icon>
+                            <svg
+                                className="dk-icon"
+                                aria-hidden="true"
+                                focusable="false"
+                                viewBox="0 0 24 24"
+                            >
+                                <path d="M8 4h13v16H8l-6-8z" />
+                                <path d="m11 9 6 6m0-6-6 6" />
+                            </svg>
                             <span className="dk-visually-hidden">Delete</span>
                         </Button>
                         <Button>0</Button>
@@ -641,7 +659,10 @@ export const APP: readonly Control[] = [
             {
                 name: "Tall rows, pressed at arm's length",
                 attribute: 'class="dk-rows dk-rows-tall"',
-                draw: (kit) => playerRows('dk-rows dk-rows-tall', kit),
+                // Titles alone, each row one link pressed whole, so each stands at the larger target
+                // where a plain one stands at the target, as neither a second line nor a button at
+                // its end would let it.
+                draw: () => pageRows('dk-rows dk-rows-tall', PAGES, false),
             },
             {
                 name: 'A list with nothing in it yet',
@@ -666,6 +687,9 @@ export const APP: readonly Control[] = [
             {
                 name: 'Tiles, each on a ground the page sets',
                 attribute: 'class="dk-rows dk-rows-tiles"',
+                // No class of the kit sets a tile's ground, so the page's own rules are shown with
+                // the markup.
+                css: TILE_GROUNDS,
                 draw: () => pageRows('dk-rows dk-rows-tiles', GROUNDED),
             },
         ],

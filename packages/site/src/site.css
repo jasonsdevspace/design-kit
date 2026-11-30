@@ -1271,6 +1271,21 @@ section:has(> .site-roles) {
 }
 
 /*
+ * On a phone, three frames would draw a screen narrower than any phone the kit supports, so a
+ * picture of one runs to its copy's sides and foot, the copy's edge drawing the screen's there, and
+ * draws the app at about the width a phone gives it.
+ */
+@media (max-width: 48rem) {
+    .site-copy > :is(.dk-app, .dk-tabbar-page) {
+        margin-inline: calc(-1 * var(--site-copy-pad));
+        margin-block-end: calc(-1 * var(--site-copy-pad));
+        border-inline: 0;
+        border-block-end: 0;
+        border-radius: 0 0 calc(var(--site-copy-radius) - 1px) calc(var(--site-copy-radius) - 1px);
+    }
+}
+
+/*
  * A dialog's preview is drawn open in its place under its button, since the inert copy cannot be
  * opened, rather than over the page as a dialog that is not modal would be. It holds what the kit
  * places in it, so a dialog drawn with a Close in its corner keeps it in the copy.
@@ -1399,14 +1414,18 @@ section:has(> .site-roles) {
 
 /*
  * The grounds the app pieces page sets on its tiles, by a class rather than a style attribute,
- * which the site's policy refuses.
+ * which the site's policy refuses, by the rules their state shows a reader.
  */
-.site-ground-peach {
+.ground-peach {
     --dk-tile-ground: light-dark(rgb(255 236 214), rgb(74 46 20));
 }
 
-.site-ground-sky {
+.ground-sky {
     --dk-tile-ground: light-dark(rgb(220 240 255), rgb(20 46 74));
+}
+
+.ground-leaf {
+    --dk-tile-ground: light-dark(rgb(232 245 222), rgb(30 56 20));
 }
 
 /*
@@ -1437,10 +1456,6 @@ section:has(> .site-roles) {
  */
 .site-copy > .dk-page {
     margin-inline: calc(-1 * var(--site-copy-pad));
-}
-
-.site-ground-leaf {
-    --dk-tile-ground: light-dark(rgb(232 245 222), rgb(30 56 20));
 }
 
 /*

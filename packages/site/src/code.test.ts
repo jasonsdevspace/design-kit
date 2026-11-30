@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -8,7 +8,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { elementOf } from '../../design-kit/examples/elements.js';
-import { APP, CHROME, LAYOUTS } from '../../design-kit/examples/pieces.js';
+import { APP, CHROME, EXPLAINER, LAYOUTS } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { BEHAVIORS, REACT } from './behavior.js';
 import { OWN_PIECES } from './own-palette.js';
@@ -102,35 +102,63 @@ const kitSheets = ['tokens.css', 'base.css', 'components.css']
     .join('\n');
 const siteSheet = readFileSync(new URL('site.css', import.meta.url), 'utf8');
 
+/** The pinned version's modules, which write the classes of the parts a component draws. */
+const kitModules = new URL(
+    'dist/',
+    pathToFileURL(createRequire(import.meta.url).resolve('design-kit-release/package.json'))
+);
+const kitScripts = readdirSync(kitModules)
+    .filter((file) => file.endsWith('.js'))
+    .map((file) => readFileSync(new URL(file, kitModules), 'utf8'))
+    .join('\n');
+
+/** A name as written, not as a pattern. */
+const literal = (name: string) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * Whether a sheet writes a rule for a class, its comments left out, so a class a comment only names
  * is not counted, and the name matched as written, not as a pattern.
  */
 const styles = (sheet: string, name: string) =>
-    new RegExp(`\\.${name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(
-        sheet.replaceAll(/\/\*[\s\S]*?\*\//g, '')
-    );
+    new RegExp(`\\.${literal(name)}(?![\\w-])`).test(sheet.replaceAll(/\/\*[\s\S]*?\*\//g, ''));
 
-describe('the classes each layout shows', () => {
+/**
+ * Whether the kit's modules write or find a class, as a stepper writes the classes of the buttons
+ * and the words it draws, which no sheet styles by that name.
+ */
+const writes = (name: string) =>
+    new RegExp(`(?<![\\w-])${literal(name)}(?![\\w-])`).test(kitScripts);
+
+/** Every state a page of states shows, on every such page. */
+const pagesOfStates = [
+    ...CONTROLS,
+    ...APP,
+    ...LAYOUTS,
+    ...CHROME,
+    ...EXPLAINER,
+    OWN_PIECES,
+].flatMap((control) => control.states);
+
+describe('the classes each state shows', () => {
     it('are the kit’s or written in the rule shown with the state, never the site’s own', () => {
-        const states = LAYOUTS.flatMap((control) => control.states);
-        expect(states.length).toBeGreaterThan(0);
-        for (const state of states) {
+        expect(pagesOfStates.length).toBeGreaterThan(0);
+        // Each state's strays, gathered before the one check, so a failure names every state.
+        const strays = pagesOfStates.flatMap((state) => {
             const markup = renderToStaticMarkup(state.draw(kit, (name) => name));
             const names = [...markup.matchAll(/ class="([^"]*)"/g)].flatMap(
                 (match) => match[1]?.split(/\s+/).filter((name) => name !== '') ?? []
             );
             const missing = names.filter(
-                (name) => !styles(kitSheets, name) && !styles(state.css ?? '', name)
+                (name) =>
+                    !styles(kitSheets, name) && !writes(name) && !styles(state.css ?? '', name)
             );
-            expect(missing, state.name).toEqual([]);
-        }
+            return missing.length === 0 ? [] : [`${state.name}: ${missing.join(' ')}`];
+        });
+        expect(strays).toEqual([]);
     });
 
     it('draw the rule each shows as the site’s picture of it draws it', () => {
-        const shown = LAYOUTS.flatMap((control) => control.states).filter(
-            (state) => state.css !== undefined
-        );
+        const shown = pagesOfStates.filter((state) => state.css !== undefined);
         expect(shown.length).toBeGreaterThan(0);
         for (const state of shown) expect(siteSheet, state.name).toContain(state.css);
     });
