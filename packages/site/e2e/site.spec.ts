@@ -1116,11 +1116,15 @@ test.describe('the tokens page', () => {
         expect(rows.filter((count) => count !== columns)).toEqual([]);
     });
 
-    test("ends the Scale section with its tests' disclosure", async ({ page }) => {
+    test("ends the Scale section with its tests' disclosure, then the link back to the contents", async ({
+        page,
+    }) => {
         await page.goto('/design-kit/tokens/');
-        await expect(page.locator('section:has(> #scale) > :last-child')).toHaveClass(
-            /\bsite-held\b/
-        );
+        const last = page.locator('section:has(> #scale) > :last-child');
+        await expect(last).toHaveClass(/\bsite-back\b/);
+        expect(
+            await last.evaluate((block) => block.previousElementSibling?.matches('.site-held'))
+        ).toBe(true);
     });
 
     test('lists every pairing at or above what it needs, the tightest first', async ({ page }) => {
@@ -3480,6 +3484,52 @@ test.describe('the state cards', () => {
                 () => document.activeElement?.closest('nav')?.getAttribute('aria-labelledby') ?? ''
             );
             expect(focused, path).toBe('site-toc-name');
+        }
+    });
+
+    test('ends each tokens section with a link back to the list, at a thumb size on a phone, reached by the keyboard', async ({
+        page,
+    }) => {
+        for (const width of [1280, 820, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/design-kit/tokens/');
+            const at = String(width);
+            const list = page.getByRole('main').getByRole('navigation', { name: 'On this page' });
+            await expect(list, at).toHaveAttribute('id', 'contents');
+            const sections = page.locator('main > section');
+            const count = await sections.count();
+            expect(count, at).toBeGreaterThan(0);
+            for (let index = 0; index < count; index += 1) {
+                const section = sections.nth(index);
+                const name = (await section.locator('h2').textContent()) ?? '';
+                const last = section.locator(':scope > :last-child');
+                const back = last.getByRole('link');
+                await expect(back, `${at} ${name}`).toHaveCount(1);
+                await expect(back, `${at} ${name}`).toHaveText('Back to contents');
+                await expect(back, `${at} ${name}`).toHaveAttribute('href', '#contents');
+                // After the section's tests.
+                expect(
+                    await last.evaluate((block) =>
+                        block.previousElementSibling?.matches('.site-held')
+                    ),
+                    `${at} ${name}`
+                ).toBe(true);
+                await expect(back, `${at} ${name}`).toBeVisible();
+                const box = await back.boundingBox();
+                expect(box?.height ?? 0, `${at} ${name}`).toBeGreaterThanOrEqual(
+                    width <= 768 ? 44 : 24
+                );
+                // Reached from the tests just before it, it leads to the list, whose first link is
+                // the next stop.
+                await section.locator('.site-held > summary').focus();
+                await page.keyboard.press('Tab');
+                await expect(back, `${at} ${name}`).toBeFocused();
+                await page.keyboard.press('Enter');
+                await expect(page, `${at} ${name}`).toHaveURL(/#contents$/);
+                await expect(list.locator('.site-toc-name'), `${at} ${name}`).toBeInViewport();
+                await page.keyboard.press('Tab');
+                await expect(list.getByRole('link').first(), `${at} ${name}`).toBeFocused();
+            }
         }
     });
 
