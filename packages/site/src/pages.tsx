@@ -207,6 +207,9 @@ const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
     </header>
 );
 
+/** What the strip says where the theme switch would sit, for a visitor without script. */
+const STRIP_NOSCRIPT = 'With scripts on, a Theme switch sits here.';
+
 /**
  * The kit's theme switch, in a template the site's script puts in the room the strip keeps for it.
  * A template is drawn by no browser and read by no screen reader, so with no script the page holds
@@ -295,12 +298,7 @@ const Page = ({
 }) => (
     <>
         <SkipLink />
-        <PortfolioStrip
-            about={ABOUT}
-            source={SOURCE}
-            toolsWaiting
-            toolsNoscript="With scripts on, a Theme switch sits here."
-        />
+        <PortfolioStrip about={ABOUT} source={SOURCE} toolsWaiting toolsNoscript={STRIP_NOSCRIPT} />
         <ThemeSwitchToCome />
         <CopyToCome />
         <SiteNav current={current} />
@@ -332,7 +330,7 @@ const Explainer = ({ build }: { readonly build: Build }) => (
             source={SOURCE}
             current="about"
             toolsWaiting
-            toolsNoscript="With scripts on, a Theme switch sits here."
+            toolsNoscript={STRIP_NOSCRIPT}
         />
         <ThemeSwitchToCome />
         <CopyToCome />
@@ -1196,8 +1194,9 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     Each step of the spacing scale is drawn to size. Steps 1 to 3 space the parts
                     inside a piece, such as a label and its field, or the buttons in a row. Steps 4
                     to 6 pad pieces and set them apart, such as the inside of a card or the room
-                    above a page&rsquo;s title. Steps 7 and 8 set a page&rsquo;s sections apart, as
-                    the kit&rsquo;s content page, bands and groups of sections do with step 7.
+                    above a page&rsquo;s title. Steps 6 to 8 set a page&rsquo;s own sections apart,
+                    step 6 on an explainer and step 7 on a content page, a band or a group of
+                    sections.
                 </p>
                 <Spaces declared={declared} />
                 <ScaleHeading id="type" />
