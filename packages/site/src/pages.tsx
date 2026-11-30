@@ -1207,7 +1207,6 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     words around it. Borders, the focus ring and shadows are in px, since they
                     should stay the same size.
                 </p>
-                <Tests group="Scale" commit={build.commit} />
                 <ScaleHeading id="spacing" />
                 <p>
                     Each step of the spacing scale is drawn to size. Steps 1 to 3 space the parts
@@ -1257,6 +1256,7 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     <a href={OWN_PALETTE}>A page&rsquo;s own palette</a>.
                 </p>
                 <Scale declared={declared} group="layers" />
+                <Tests group="Scale" commit={build.commit} />
             </section>
             <section>
                 <TokenHeading id="theme" />

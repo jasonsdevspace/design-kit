@@ -35,16 +35,24 @@ interface Column {
     readonly figures?: boolean;
 }
 
-/** A table the kit draws, titled, in a frame that scrolls inside itself on a narrow screen. */
+/**
+ * A table the kit draws, titled, in a frame that scrolls inside itself on a narrow screen, with a
+ * class of the site's where the page sizes it, and its first column pinned where each row's names
+ * should stay in view as the rest scrolls under them.
+ */
 export const Table = ({
     id,
     title,
     columns,
+    className,
+    pinned = false,
     children,
 }: {
     readonly id: string;
     readonly title: string;
     readonly columns: readonly Column[];
+    readonly className?: string;
+    readonly pinned?: boolean;
     readonly children: ReactNode;
 }) => (
     <>
@@ -52,7 +60,12 @@ export const Table = ({
             {title}
         </p>
         <div className="dk-table-scroll" role="region" aria-labelledby={id} tabIndex={0}>
-            <table className="dk-table" aria-labelledby={id}>
+            <table
+                className={['dk-table', pinned && 'dk-table-pinned', className]
+                    .filter(Boolean)
+                    .join(' ')}
+                aria-labelledby={id}
+            >
                 <thead>
                     <tr>
                         {columns.map(({ name, figures = false }) => (
@@ -166,9 +179,10 @@ export const Contrast = ({
     <Table
         id="contrast-title"
         title={title}
+        className="site-contrast-table"
+        pinned
         columns={[
-            { name: 'Color' },
-            { name: 'On' },
+            { name: 'Pairing' },
             { name: 'Needs', figures: true },
             ...THEMES.map((theme) => ({ name: THEME_NAMES[theme], figures: true })),
         ]}
@@ -176,11 +190,10 @@ export const Contrast = ({
         {measuredIn(declared).map(({ front, back, needs, ratios }) => (
             <tr key={`${front}-${back}`}>
                 <th scope="row">
-                    <code>--dk-{front}</code>
-                </th>
-                <td>
+                    <code>--dk-{front}</code>&nbsp;on
+                    <br />
                     <code>--dk-{back}</code>
-                </td>
+                </th>
                 <td className="dk-table-number">{needs} to 1</td>
                 {ratios.map((ratio, index) => (
                     <td key={THEMES[index]} className="dk-table-number">
@@ -199,7 +212,7 @@ const SPACE = /^--dk-space-\d+$/;
 /**
  * The steps the site's sheet has a class to draw, one for each, since a size can only reach an
  * element through a class under the page's policy. A step the pinned sheet adds fails the build
- * here, rather than drawing as an empty square, until the sheet draws it too.
+ * here, rather than drawing as an empty bar, until the sheet draws it too.
  */
 const DRAWN = new Set(['1', '2', '3', '4', '5', '6', '7', '8']);
 
@@ -211,10 +224,10 @@ const drawnAs = (name: string) => {
 };
 
 /**
- * The spacing scale, each step drawn to size as a square the step wide beside its name and its
- * value. Each square takes its size from its own token by a class, as the page's policy allows,
- * so it is drawn from the pinned sheet. The squares say what the values say, so a screen reader
- * passes them by.
+ * The spacing scale, each step drawn to size as a bar the step long beside its name and its value,
+ * one step to a line. Each bar takes its length from its own token by a class, as the page's policy
+ * allows, so it is drawn from the pinned sheet. The bars say what the values say, so a screen
+ * reader passes them by.
  */
 export const Spaces = ({ declared }: { readonly declared: Declared }) => (
     <ul className="site-spaces" role="list">
@@ -347,7 +360,12 @@ export const Scale = ({
 }) => {
     const { title } = SCALE_GROUPS.find(({ id }) => id === group) ?? SCALE_GROUPS[0];
     return (
-        <Table id={`${group}-title`} title={title} columns={[{ name: 'Token' }, { name: 'Value' }]}>
+        <Table
+            id={`${group}-title`}
+            title={title}
+            className="site-scale-table"
+            columns={[{ name: 'Token' }, { name: 'Value' }]}
+        >
             {[...declared]
                 .filter(
                     ([name, value]) =>

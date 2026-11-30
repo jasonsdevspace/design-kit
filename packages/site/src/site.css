@@ -18,12 +18,6 @@ body > .dk-strip {
     --dk-strip-tools: 21em;
 }
 
-/* A table of the site's holds to a width the eye can follow along a row, and scrolls past it. */
-.dk-page > section > .dk-table-title,
-.dk-page > section > .dk-table-scroll {
-    max-width: 48rem;
-}
-
 /*
  * The site's icon in the kit's mark slot: its tiles in the text on the accent, its corners as round
  * for its size as the icon's.
@@ -685,14 +679,26 @@ body > .dk-strip {
 /*
  * Each color role as a card: its light and dark swatches side by side across the top, then its
  * name, what it draws and its two values, light under the light swatch and dark under the dark.
+ * The cards take as many columns as fit, and four where four fit, which the roles fill in whole
+ * rows on a wide screen. The section that holds them is the width they are measured against.
  */
+section:has(> .site-roles) {
+    container-type: inline-size;
+}
+
 .site-roles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
     gap: var(--dk-space-4);
     margin-bottom: var(--dk-space-5);
     padding: 0;
     list-style: none;
+}
+
+@container (min-width: 55rem) {
+    .site-roles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 .site-roles > li {
@@ -751,7 +757,10 @@ body > .dk-strip {
     overflow-wrap: anywhere;
 }
 
-/* A bar a set width beside its figure, on the figure's line. */
+/*
+ * A bar a set width beside its figure, on the figure's line, or under it on a phone, so a figure
+ * and its bar take a narrow column.
+ */
 .site-bar {
     display: inline-block;
     width: 6rem;
@@ -775,6 +784,14 @@ body > .dk-strip {
     stroke: var(--dk-fg);
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
+}
+
+/*
+ * The contrast table pins each pairing's names, the two colors one over the other, so the frame
+ * keeps the column's width clear of what the keyboard reaches.
+ */
+.dk-table-scroll:has(> .site-contrast-table) {
+    --dk-table-pinned-size: 9rem;
 }
 
 /*
@@ -834,33 +851,34 @@ body > .dk-strip {
     font-size: var(--dk-text-display);
 }
 
-/* Each step of the spacing scale, a square the step wide over its name and value. */
+/*
+ * Each step of the spacing scale, a bar the step long on a line of its own beside its name and
+ * value, every bar starting at one place, with square ends.
+ */
 .site-spaces {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dk-space-4) var(--dk-space-5);
+    display: grid;
+    gap: var(--dk-space-2);
     margin-bottom: var(--dk-space-5);
     padding: 0;
     list-style: none;
 }
 
 .site-spaces > li {
-    display: grid;
-    justify-items: center;
-    gap: var(--dk-space-1);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dk-space-1) var(--dk-space-3);
     font-size: var(--dk-text-small);
 }
 
 .site-space-room {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    height: var(--dk-space-8);
+    flex: none;
+    width: var(--dk-space-8);
 }
 
 .site-space-drawn {
     display: block;
-    border-radius: var(--dk-radius-small);
+    height: var(--dk-space-3);
     background: var(--dk-accent);
 }
 
@@ -870,42 +888,34 @@ body > .dk-strip {
 
 .site-space-1 {
     width: var(--dk-space-1);
-    height: var(--dk-space-1);
 }
 
 .site-space-2 {
     width: var(--dk-space-2);
-    height: var(--dk-space-2);
 }
 
 .site-space-3 {
     width: var(--dk-space-3);
-    height: var(--dk-space-3);
 }
 
 .site-space-4 {
     width: var(--dk-space-4);
-    height: var(--dk-space-4);
 }
 
 .site-space-5 {
     width: var(--dk-space-5);
-    height: var(--dk-space-5);
 }
 
 .site-space-6 {
     width: var(--dk-space-6);
-    height: var(--dk-space-6);
 }
 
 .site-space-7 {
     width: var(--dk-space-7);
-    height: var(--dk-space-7);
 }
 
 .site-space-8 {
     width: var(--dk-space-8);
-    height: var(--dk-space-8);
 }
 
 /*
@@ -944,7 +954,12 @@ body > .dk-strip {
     color-scheme: dark;
 }
 
+/*
+ * A swatch keeps its own color in forced colors, as a picture does, since the color is what it
+ * shows.
+ */
 .site-swatch {
+    forced-color-adjust: none;
     display: inline-block;
     width: 1.25rem;
     height: 1.25rem;
@@ -1125,8 +1140,9 @@ body > .dk-strip {
 
 /*
  * The site's one breakpoint, the kit's: at 48rem wide or less, a phone, every target grows to a
- * thumb's size and each state's copies stack. Wider, the copies share the column, and the strip's
- * links and the theme switch share one row.
+ * thumb's size, each state's copies stack, a contrast bar sits under its figure and a color card
+ * sets its swatches beside its words. Wider, the copies share the column, the strip's links and the
+ * theme switch share one row, and a scale's names take one width.
  */
 @media (max-width: 48rem) {
     .site-toc a {
@@ -1137,9 +1153,46 @@ body > .dk-strip {
     .site-held > summary {
         padding-block: var(--dk-space-3);
     }
+
+    .site-bar {
+        display: block;
+        width: 100%;
+        margin: var(--dk-space-1) 0 0;
+    }
+
+    /*
+     * A color card sets its swatches down its start, beside its name, what it draws and its
+     * values, which keep the card's step from its edges at the top and foot, where the swatches
+     * run to them.
+     */
+    .site-roles > li {
+        grid-template-columns: 5rem minmax(0, 1fr);
+        padding-bottom: 0;
+    }
+
+    .site-role-name {
+        padding-top: var(--dk-space-3);
+    }
+
+    .site-role-values {
+        padding-bottom: var(--dk-space-3);
+    }
+
+    .site-role-swatches {
+        grid-row: 1 / span 3;
+        height: auto;
+        margin: 0;
+        border-bottom: 0;
+        border-inline-end: 1px solid var(--dk-line);
+    }
 }
 
 @media (min-width: 48.0625rem) {
+    /* A scale's token names take one width in every table, so each value starts at one place. */
+    .site-scale-table th[scope='row'] {
+        width: 13rem;
+    }
+
     .site-state-copies {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
