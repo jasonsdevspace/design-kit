@@ -1186,14 +1186,15 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
             <section>
                 <TokenHeading id="contrast" />
                 <p>
-                    Contrast is how far apart two colors are in brightness, written as a ratio. The
-                    web&rsquo;s accessibility guidelines, WCAG, ask for 4.5 to 1 between text and
-                    its background, and 3 to 1 for the edge of a control. Every pairing here meets
-                    that in both themes, so use the colors in the pairings listed here. The pairings
-                    with the least to spare come first. Each bar runs to 21 to 1, the most two
-                    colors can have, with a mark at what the pairing needs. The figures are measured
-                    from the tokens of the version this page uses and rounded down, and the
-                    kit&rsquo;s own test checks each one before a version is released.
+                    Contrast is how far apart two colors are in brightness, written as a ratio.
+                    WCAG, the web&rsquo;s accessibility guidelines, asks for 4.5 to 1 between text
+                    and its background and 3 to 1 for the edge of a control. Every pairing here
+                    meets that in both themes, so pair colors as they are paired here. In each
+                    theme&rsquo;s grid the drawn color runs across the top and the ground it sits on
+                    down the side, in one order for both themes with the least to spare first, and a
+                    dash marks a pairing the kit never makes. The figures come from this
+                    version&rsquo;s tokens and are rounded down, and the kit&rsquo;s tests check
+                    each one before a release.
                 </p>
                 <Contrast declared={declared} />
                 <Tests group="Contrast" commit={build.commit} />
@@ -1563,7 +1564,9 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                 </p>
                 <Contrast
                     declared={declared}
-                    title="The contrast of every pairing in this page’s palette, the tightest first"
+                    title={(theme) =>
+                        `Contrast of this page’s palette in the ${theme} theme, each ratio to 1, the least to spare first`
+                    }
                 />
             </section>
             <section>
