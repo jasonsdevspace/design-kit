@@ -4677,11 +4677,18 @@ test.describe('how each state is shown', () => {
             const pictures = page.locator('.site-state-pictured .site-copy');
             expect(await pictures.count(), path).toBeGreaterThan(0);
             // Each copy of each picture, in the page's theme and the other, the first of its
-            // buttons and links that is shown.
+            // buttons and links drawn larger than the pixel an element out of sight keeps.
             let tapped = 0;
             for (const copy of await pictures.all()) {
-                const target = copy.locator('a[href], button').filter({ visible: true }).first();
-                if ((await target.count()) === 0) continue;
+                const pressables = copy.locator('a[href], button');
+                const shown = await pressables.evaluateAll((all) =>
+                    all.findIndex((element) => {
+                        const box = element.getBoundingClientRect();
+                        return box.width > 1 && box.height > 1;
+                    })
+                );
+                if (shown === -1) continue;
+                const target = pressables.nth(shown);
                 await target.scrollIntoViewIfNeeded();
                 const box = await target.boundingBox();
                 if (!box) throw new Error(`${path}: a button with no box`);
@@ -4689,7 +4696,9 @@ test.describe('how each state is shown', () => {
                 await expect(note, path).toHaveCount(1);
                 await expect(note, path).toHaveText(said);
                 await expect(page.locator(STATUS), path).toHaveText(said);
-                // A tap on the picture's label, which is no button, closes it and brings none.
+                // A tap on the picture's label, which is no button, closes it and brings none. A
+                // picture can be taller than the screen, so the label is brought into view first.
+                await copy.locator('.site-copy-label').scrollIntoViewIfNeeded();
                 const label = await copy.locator('.site-copy-label').boundingBox();
                 if (!label) throw new Error(`${path}: a picture with no label`);
                 await page.mouse.click(label.x + 2, label.y + label.height / 2);
@@ -4698,6 +4707,61 @@ test.describe('how each state is shown', () => {
             }
             expect(tapped, path).toBeGreaterThan(0);
         }
+    });
+
+    test('brings no note for a tap where a link out of sight sits in a picture', async ({
+        page,
+    }) => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.goto('/design-kit/page-chrome/');
+        // A skip link at the top of a pictured strip, as a demo's page draws one, out of sight
+        // in its pixel until the keyboard reaches it, which it never does in a picture.
+        const copy = page.locator('.site-state-pictured .site-copy').first();
+        await copy.evaluate((picture) => {
+            const skip = document.createElement('a');
+            skip.className = 'dk-skip';
+            skip.href = '#main-content';
+            skip.textContent = 'Skip to content';
+            picture.querySelector('.dk-strip')?.prepend(skip);
+        });
+        const skip = copy.locator('.dk-skip');
+        await expect(skip).toHaveCount(1);
+        await copy.scrollIntoViewIfNeeded();
+        const box = await skip.boundingBox();
+        if (!box) throw new Error('no skip link');
+        expect(box.width).toBeLessThanOrEqual(1);
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect(page.locator('.site-preview-note')).toHaveCount(0);
+    });
+
+    test("answers a tap on a button in the landing page's picture with the note", async ({
+        page,
+    }) => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.goto('/design-kit/');
+        const said = 'This is only a picture, so its buttons and links do nothing.';
+        const note = page.locator('.site-preview-note');
+        const button = page.locator('.site-hero-panels button').first();
+        await button.scrollIntoViewIfNeeded();
+        const box = await button.boundingBox();
+        if (!box) throw new Error('no button in the picture');
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect(note).toHaveCount(1);
+        await expect(note).toHaveText(said);
+        await expect(page.locator(STATUS)).toHaveText(said);
+        // The note follows the picture, before the words under it, a step under it as they are.
+        await expect(page.locator('.site-hero-panels + .site-preview-note')).toHaveCount(1);
+        const gap = await note.evaluate((element) => {
+            const picture = element.previousElementSibling;
+            if (!picture) return NaN;
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            return (
+                (element.getBoundingClientRect().top - picture.getBoundingClientRect().bottom) / rem
+            );
+        });
+        expect(gap).toBeCloseTo(0.75, 2);
+        await page.keyboard.press('Escape');
+        await expect(note).toHaveCount(0);
     });
 
     test("adds nothing to the keyboard's path for the previews until a tap brings the note", async ({

@@ -112,6 +112,11 @@ body > .dk-strip {
     font-size: var(--dk-text-small);
 }
 
+/* The note a tap on a button in the picture brings stands a step under it, as the caption does. */
+.site-hero-demo .site-preview-note {
+    margin-top: var(--dk-space-3);
+}
+
 .site-hero-panels {
     display: grid;
     overflow: hidden;

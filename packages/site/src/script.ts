@@ -15,11 +15,12 @@ import {
  * each block of code, attaches the kit's steppers, dialogs, panels, toast and arrow keys where a
  * page shows them, and adds what the kit does not ship: tabs drawn where a state's code has two
  * blocks, the live copies of the states a reader can change, and the note a tap on a preview or
- * on a picture's button brings, said on the kit's status line. The theme script the kit puts inline has already drawn the
- * theme before this runs, so the switch shows the choice, and saves and draws a new one. It saves
- * under the portfolio's key and with the portfolio's values, so a choice made here holds on every
- * page of jasonsdevspace.com, and the other way around. The behavior page's examples are attached
- * by `behavior-script.ts`, which that page alone loads, so no other page downloads their code.
+ * on a picture's button brings, said on the kit's status line. The theme script the kit puts
+ * inline has already drawn the theme before this runs, so the switch shows the choice, and saves
+ * and draws a new one. It saves under the portfolio's key and with the portfolio's values, so a
+ * choice made here holds on every page of jasonsdevspace.com, and the other way around. The
+ * behavior page's examples are attached by `behavior-script.ts`, which that page alone loads, so no
+ * other page downloads their code.
  */
 
 /**
@@ -340,13 +341,19 @@ const previews = [
         'main .site-state:not(.site-state-pictured) .site-other'
     ),
 ];
-/** The buttons and links the pictures draw, which look as though a tap would do something. */
-const pressables = [
+/**
+ * The buttons and links the pictures draw, on a page of states and on the landing page, which look
+ * as though a tap would do something, read at each tap so one drawn into a picture later counts.
+ */
+const pressables = () => [
     ...document.querySelectorAll<HTMLElement>(
-        'main .site-state-pictured .site-copy :is(a[href], button)'
+        [
+            'main .site-state-pictured .site-copy :is(a[href], button)',
+            '.site-hero-panels :is(a[href], button)',
+        ].join(', ')
     ),
 ];
-if (previews.length > 0 || pressables.length > 0) {
+if (previews.length > 0 || pressables().length > 0) {
     /** The system's theme, light where the browser cannot say, as the theme script reads it. */
     const systemTheme = () => {
         try {
@@ -369,7 +376,10 @@ if (previews.length > 0 || pressables.length > 0) {
             live.focus();
         }
     };
-    /** The note for a button or a link in a picture, after both of the state's copies. */
+    /**
+     * The note for a button or a link in a picture, after both of the state's copies, or after the
+     * landing page's picture, before the words under it.
+     */
     const pictureNote = (pressable: HTMLElement) => {
         closeNote();
         live = undefined;
@@ -377,7 +387,9 @@ if (previews.length > 0 || pressables.length > 0) {
         note = document.createElement('p');
         note.className = 'site-preview-note';
         note.append(only);
-        pressable.closest('.site-state-copies')?.append(note);
+        const copies = pressable.closest('.site-state-copies');
+        if (copies) copies.append(note);
+        else pressable.closest('.site-hero-panels')?.after(note);
         say(only);
     };
     const noteFor = (preview: HTMLElement) => {
@@ -409,15 +421,19 @@ if (previews.length > 0 || pressables.length > 0) {
     });
     /**
      * The preview, or the button or link in a picture, whose box a pointer is in, on it or on an
-     * element that holds it. A link that wraps is in a box for each of its lines.
+     * element that holds it. A link that wraps is in a box for each of its lines. A box of a pixel
+     * or less is one out of sight, as a skip link is until the keyboard reaches it, so a tap on its
+     * spot is a tap on the words around it.
      */
     const tappedAt = (event: MouseEvent) => {
         const target = event.target;
         if (!(target instanceof Node)) return undefined;
-        return [...previews, ...pressables].find((element) => {
+        return [...previews, ...pressables()].find((element) => {
             if (!(element.contains(target) || target.contains(element))) return false;
             return [...element.getClientRects()].some(
                 (box) =>
+                    box.width > 1 &&
+                    box.height > 1 &&
                     event.clientX >= box.left &&
                     event.clientX <= box.right &&
                     event.clientY >= box.top &&

@@ -457,8 +457,8 @@ export const bands: ReactElement = (
 );
 
 /**
- * A label drawn as a note a pair's step over its value, and a round's heading a heading's step over the list of
- * scores it heads, the list drawn as a stack with its role kept.
+ * A label drawn as a note a pair's step over its value, and a round's heading a heading's step over
+ * the list of scores it heads, the list drawn as a stack with its role kept.
  */
 export const stacks: ReactElement = (
     <>
