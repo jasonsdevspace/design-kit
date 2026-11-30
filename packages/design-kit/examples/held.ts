@@ -39,6 +39,7 @@ export const HELD = {
     Eyebrows: ['e2e/pieces.spec.ts'],
     'Skip link': ['src/react.test.tsx', 'e2e/chrome.spec.tsx', 'e2e/explainer.spec.tsx'],
     Strip: ['src/react.test.tsx', 'e2e/chrome.spec.tsx', 'e2e/explainer.spec.tsx'],
+    'Site header': ['e2e/chrome.spec.tsx', 'e2e/pieces.spec.ts', 'e2e/links.spec.ts'],
     Footer: ['src/react.test.tsx', 'e2e/chrome.spec.tsx', 'e2e/explainer.spec.tsx'],
     'Content page': ['e2e/layouts.spec.ts', 'e2e/bands.spec.ts'],
     'Bands and a hero': ['e2e/bands.spec.ts', 'e2e/hero.spec.ts'],

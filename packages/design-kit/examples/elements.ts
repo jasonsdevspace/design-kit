@@ -15,11 +15,17 @@ interface Values {
  * components it is given and the DOM's own elements, without running it as code, so the text a
  * page shows is held to draw what the state's own `draw` draws rather than trusted to. It reads
  * what the states write: string, number, boolean and element attributes, lists and objects of
- * those, text and elements as children, and fragments. The kit's tests build it with the sources'
+ * those, text and elements as children, and fragments, and where the React is a module, the element
+ * its exported component returns, a ref left out. The kit's tests build it with the sources'
  * components, and the site's with the version it pins.
  */
 export const elementOf = (react: string, kit: object): React.ReactElement => {
-    const file = ts.createSourceFile('state.tsx', `(${react});`, ts.ScriptTarget.Latest, true);
+    const file = ts.createSourceFile(
+        'state.tsx',
+        `(${isModule(react) ? returnedBy(react) : react});`,
+        ts.ScriptTarget.Latest,
+        true
+    );
     const valueOf = (node: ts.Node): Value => {
         if (ts.isParenthesizedExpression(node)) return valueOf(node.expression);
         if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
@@ -81,6 +87,8 @@ export const elementOf = (react: string, kit: object): React.ReactElement => {
         const props: Record<string, Value> = {};
         for (const attribute of opening.attributes.properties) {
             if (!ts.isJsxAttribute(attribute)) throw new Error('a spread cannot be read');
+            // A ref hands the page the element drawn and draws nothing itself.
+            if (attribute.name.getText() === 'ref') continue;
             const { initializer } = attribute;
             props[attribute.name.getText()] =
                 initializer === undefined
@@ -97,4 +105,32 @@ export const elementOf = (react: string, kit: object): React.ReactElement => {
         throw new Error('the React shown is not one element');
     }
     return valueOf(statement.expression) as React.ReactElement;
+};
+
+/**
+ * Whether the React a page writes for a state is a module, which it is where the page attaches
+ * something once it is drawn, rather than one element.
+ */
+export const isModule = (react: string): boolean => react.startsWith('import ');
+
+/**
+ * The element a module's exported component returns, as written, or an error where the module
+ * exports no component that returns one.
+ */
+const returnedBy = (module: string): string => {
+    const file = ts.createSourceFile('state.tsx', module, ts.ScriptTarget.Latest, true);
+    for (const statement of file.statements) {
+        if (!ts.isVariableStatement(statement)) continue;
+        const exported = ts
+            .getModifiers(statement)
+            ?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+        if (exported !== true) continue;
+        for (const { initializer } of statement.declarationList.declarations) {
+            if (!initializer || !ts.isArrowFunction(initializer) || !ts.isBlock(initializer.body))
+                continue;
+            const returned = initializer.body.statements.find(ts.isReturnStatement)?.expression;
+            if (returned) return returned.getText();
+        }
+    }
+    throw new Error('the React shown exports no component that returns an element');
 };

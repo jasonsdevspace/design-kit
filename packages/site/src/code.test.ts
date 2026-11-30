@@ -7,11 +7,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { elementOf } from '../../design-kit/examples/elements.js';
-import { APP, CHROME, EXPLAINER, LAYOUTS } from '../../design-kit/examples/pieces.js';
+import { elementOf, isModule } from '../../design-kit/examples/elements.js';
+import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { BEHAVIORS, REACT } from './behavior.js';
 import { OWN_PIECES } from './own-palette.js';
+
+/** The package a page imports the kit from, as the React shown names it. */
+const PACKAGE = REACT.replace(/\/react$/, '');
 
 /*
  * The React the site shows beside each state, held to the version of the kit the site pins, since
@@ -19,7 +22,7 @@ import { OWN_PIECES } from './own-palette.js';
  * to its sources, so a change in the sources before a release fails one of the two.
  */
 
-const shown = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, OWN_PIECES]
+const shown = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, SKIP_LINK, OWN_PIECES]
     .flatMap((control) => control.states)
     .filter((state) => state.react !== undefined);
 
@@ -34,15 +37,18 @@ describe('the React each state shows', () => {
     });
 });
 
-/** Each behavior's React, as a module of its own beside this file, so it finds the site's React. */
+/**
+ * Each behavior's React, and each state's that is a module, as a module of its own beside this
+ * file, so it finds the site's React.
+ */
 const modules = new Map(
-    BEHAVIORS.map((behavior, index) => [
-        fileURLToPath(new URL(`behavior-${String(index)}.shown.tsx`, import.meta.url)),
-        behavior,
+    [...BEHAVIORS, ...shown.filter((state) => isModule(state.react ?? ''))].map((shows, index) => [
+        fileURLToPath(new URL(`shown-${String(index)}.shown.tsx`, import.meta.url)),
+        { name: shows.name, react: shows.react ?? '' },
     ])
 );
 
-describe('the React each behavior shows', () => {
+describe('the React each behavior and each state of a module shows', () => {
     it('type-checks against the pinned version, its imports from the package included', () => {
         const options: ts.CompilerOptions = {
             strict: true,
@@ -55,8 +61,20 @@ describe('the React each behavior shows', () => {
             target: ts.ScriptTarget.ES2022,
             lib: ['lib.es2023.d.ts', 'lib.dom.d.ts'],
             types: [],
-            // The entry a page imports, as the React names it, is the version the site pins.
+            // The entries a page imports, as the React names them, are the version the site pins.
             paths: {
+                [`${PACKAGE}/controls`]: [
+                    fileURLToPath(
+                        new URL(
+                            'dist/controls.d.ts',
+                            pathToFileURL(
+                                createRequire(import.meta.url).resolve(
+                                    'design-kit-release/package.json'
+                                )
+                            )
+                        )
+                    ),
+                ],
                 [REACT]: [
                     fileURLToPath(
                         new URL(
@@ -159,6 +177,7 @@ const pagesOfStates = [
     ...APP,
     ...LAYOUTS,
     ...CHROME,
+    SKIP_LINK,
     ...EXPLAINER,
     OWN_PIECES,
 ].flatMap((control) => control.states);

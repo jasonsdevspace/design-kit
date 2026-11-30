@@ -6,16 +6,140 @@ import type { Control, Kit, State } from './states.js';
  * The page chrome, an app's pieces, the layouts and an explainer's pieces, named, with the attribute
  * that draws each, for a page that shows them one by one, as `states.tsx` holds the controls. The
  * chrome is drawn by the components passed in, and the pieces no component draws are written as a
- * page writes them by hand. The reference's blocks for the steps, the panel, the table and the code
- * block are drawn from here too, so the two never differ.
+ * page writes them by hand. The reference's blocks for the skip link, the footer, a site's header,
+ * the steps, the panel, the table and the code block are drawn from here too, so the two never
+ * differ.
  */
 
 /** A demo's repository and its explainer, as the examples name them. */
 export const SOURCE = 'https://github.com/jasonsdevspace/example';
 const ABOUT = './about/';
 
+/**
+ * The package a page imports the kit from, as the React shown names it. It is text the page shows,
+ * written so no reader of this module's own imports takes it for one.
+ */
+const PACKAGE = ['@jasonsdevspace', 'design-kit'].join('/');
+
 /** Each id a piece names, as written, for a page that draws one copy of it. */
 export const asWritten = (name: string): string => name;
+
+/**
+ * The skip link and the main content it leads to, the code a page writes for them, which no copy
+ * draws, since a skip link shows only when the keyboard reaches it.
+ */
+export const skipLink: State = {
+    name: 'The skip link and the main content it leads to',
+    attribute: 'tabindex="-1"',
+    react: `<>
+    <SkipLink />
+    <main id="main-content" tabIndex={-1}>
+        ...
+    </main>
+</>`,
+    draw: ({ SkipLink }, id) => (
+        <>
+            <SkipLink target={id('main-content')} />
+            <main id={id('main-content')} tabIndex={-1}>
+                ...
+            </main>
+        </>
+    ),
+};
+
+/** The skip link's code, under the name its section has. */
+export const SKIP_LINK: Control = { name: 'Skip link', laidOut: true, states: [skipLink] };
+
+/**
+ * A site's header: its brand with its mark and name, and its pages as pills in a nav named Site,
+ * the current one marked.
+ */
+export const siteHeader: State = {
+    name: "A site's header on a wide screen, its current page marked",
+    attribute: 'class="dk-site-header"',
+    draw: () => (
+        <header className="dk-site-header">
+            <a className="dk-site-brand" href="/">
+                <svg
+                    className="dk-site-mark"
+                    aria-hidden="true"
+                    focusable="false"
+                    viewBox="0 0 32 32"
+                >
+                    <rect width="32" height="32" rx="8" fill="currentColor" />
+                </svg>
+                Scorekeeper
+            </a>
+            <nav aria-label="Site">
+                <ul className="dk-pills" role="list">
+                    <li>
+                        <a className="dk-pill" href="/" aria-current="page">
+                            Home
+                        </a>
+                    </li>
+                    <li>
+                        <a className="dk-pill" href="/about/">
+                            About
+                        </a>
+                    </li>
+                    <li>
+                        <a className="dk-pill" href="/app/">
+                            Open the app
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </header>
+    ),
+};
+
+/** The footer with a line of the demo's own after its text. */
+export const footerAside: State = {
+    name: "The footer with a line of the demo's own",
+    attribute: 'class="dk-footer-aside"',
+    react: `<DemoFooter
+    name="Example"
+    about="./about/"
+    source="https://github.com/jasonsdevspace/example"
+    aside="Built at commit abc1234."
+/>`,
+    draw: ({ DemoFooter }) => (
+        <DemoFooter name="Example" about={ABOUT} source={SOURCE} aside="Built at commit abc1234." />
+    ),
+};
+
+/** The strip with a demo's switches, the kit's theme switch, in a section named Settings. */
+export const stripSwitches: State = {
+    name: "The strip with a demo's switches",
+    attribute: 'aria-label="Settings"',
+    // The switch draws nothing until it is attached, so the React attaches it once it is drawn,
+    // which the picture leaves undone, since the site's script shows a picture by hand.
+    react: `import { useEffect, useRef } from 'react';
+
+import { attachThemeSwitch } from '${PACKAGE}/controls';
+import { PortfolioStrip, ThemeSwitch } from '${PACKAGE}/react';
+
+export const Strip = () => {
+    const theme = useRef<HTMLDivElement>(null);
+    useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
+    return (
+        <PortfolioStrip
+            about="./about/"
+            source="https://github.com/jasonsdevspace/example"
+            tools={<ThemeSwitch id="theme" name="theme" ref={theme} />}
+            toolsLabel="Settings"
+        />
+    );
+};`,
+    draw: ({ PortfolioStrip, ThemeSwitch }, id) => (
+        <PortfolioStrip
+            about={ABOUT}
+            source={SOURCE}
+            tools={<ThemeSwitch id={id('theme')} name={id('theme')} />}
+            toolsLabel="Settings"
+        />
+    ),
+};
 
 export const CHROME: readonly Control[] = [
     {
@@ -29,24 +153,7 @@ export const CHROME: readonly Control[] = [
                 react: `<PortfolioStrip about="./about/" source="https://github.com/jasonsdevspace/example" />`,
                 draw: ({ PortfolioStrip }) => <PortfolioStrip about={ABOUT} source={SOURCE} />,
             },
-            {
-                name: "The strip with a demo's switches",
-                attribute: 'aria-label="Tour"',
-                react: `<PortfolioStrip
-    about="./about/"
-    source="https://github.com/jasonsdevspace/example"
-    tools={<Button>Tour</Button>}
-    toolsLabel="Tour"
-/>`,
-                draw: ({ Button, PortfolioStrip }) => (
-                    <PortfolioStrip
-                        about={ABOUT}
-                        source={SOURCE}
-                        tools={<Button>Tour</Button>}
-                        toolsLabel="Tour"
-                    />
-                ),
-            },
+            stripSwitches,
             {
                 name: 'The strip keeping room for switches that load later',
                 attribute: 'class="dk-strip-room"',
@@ -70,6 +177,19 @@ export const CHROME: readonly Control[] = [
         ],
     },
     {
+        name: 'Site header',
+        laidOut: true,
+        pictured: true,
+        states: [
+            siteHeader,
+            {
+                ...siteHeader,
+                name: "A site's header on a phone, its pages under its name",
+                phone: true,
+            },
+        ],
+    },
+    {
         name: 'Footer',
         pictured: true,
         states: [
@@ -81,6 +201,7 @@ export const CHROME: readonly Control[] = [
                     <DemoFooter name="Example" about={ABOUT} source={SOURCE} />
                 ),
             },
+            footerAside,
             {
                 name: "The footer on a demo's explainer",
                 attribute: 'aria-current="page"',

@@ -261,8 +261,46 @@ section after the links, named for them, and a demo with none leaves the section
         <a href="./about/">How it works</a>
         <a href="https://github.com/jasonsdevspace/example">Source on GitHub</a>
     </nav>
-    <section class="dk-strip-tools" aria-label="Tour">
-        <button type="button" class="dk-button">Tour</button>
+    <section class="dk-strip-tools" aria-label="Settings">
+        <div class="dk-theme-switch" hidden="">
+            <span class="dk-theme-switch-name" id="theme-name">Theme</span>
+            <button
+                type="button"
+                class="dk-theme-switch-button"
+                id="theme-button"
+                aria-labelledby="theme-name theme-button"
+                aria-expanded="false"
+                aria-controls="theme-choices"
+            >
+                System
+            </button>
+            <div
+                class="dk-theme-switch-choices"
+                id="theme-choices"
+                role="radiogroup"
+                aria-labelledby="theme-name"
+                aria-describedby="theme-note"
+            >
+                <label class="dk-theme-switch-choice">
+                    <input type="radio" name="theme" value="system" />
+                    <span>System</span>
+                </label>
+                <label class="dk-theme-switch-choice">
+                    <input type="radio" name="theme" value="light" />
+                    <span>Light</span>
+                </label>
+                <label class="dk-theme-switch-choice">
+                    <input type="radio" name="theme" value="dark" />
+                    <span>Dark</span>
+                </label>
+            </div>
+            <span class="dk-visually-hidden" id="theme-note">
+                Your choice is saved for every page of this site.
+            </span>
+        </div>
+        <noscript>
+            <p class="dk-theme-switch-noscript">With scripts on, a Theme switch sits here.</p>
+        </noscript>
     </section>
 </div>
 ```
@@ -346,28 +384,40 @@ content up with the strip by padding its sides with them. Each takes its percent
 of the box that holds the element it pads, so a band that fills the page reads the page's width, and
 reads `--dk-column` from the root.
 
-A page with React draws the same markup from the components.
+A page with React draws the same markup from the components, and attaches the theme switch once it
+is drawn.
 
 ```tsx
-import { Button, DemoFooter, PortfolioStrip, SkipLink } from '@jasonsdevspace/design-kit/react';
+import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
+import {
+    DemoFooter,
+    PortfolioStrip,
+    SkipLink,
+    ThemeSwitch,
+} from '@jasonsdevspace/design-kit/react';
+import { useEffect, useRef } from 'react';
 
 const source = 'https://github.com/jasonsdevspace/example';
 
-export const Page = () => (
-    <>
-        <SkipLink />
-        <PortfolioStrip
-            about="./about/"
-            source={source}
-            tools={<Button>Tour</Button>}
-            toolsLabel="Tour"
-        />
-        <main id="main-content" tabIndex={-1}>
-            <h1>Example</h1>
-        </main>
-        <DemoFooter name="Example" about="./about/" source={source} />
-    </>
-);
+export const Page = () => {
+    const theme = useRef<HTMLDivElement>(null);
+    useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
+    return (
+        <>
+            <SkipLink />
+            <PortfolioStrip
+                about="./about/"
+                source={source}
+                tools={<ThemeSwitch ref={theme} />}
+                toolsLabel="Settings"
+            />
+            <main id="main-content" tabIndex={-1}>
+                <h1>Example</h1>
+            </main>
+            <DemoFooter name="Example" about="./about/" source={source} />
+        </>
+    );
+};
 ```
 
 **`SkipLink` props**
