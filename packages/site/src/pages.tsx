@@ -235,10 +235,14 @@ const CopyToCome = () => (
     </template>
 );
 
-/** A section a page lists, by its heading and the id its heading carries. */
+/**
+ * A section a page lists, by its heading and the id its heading carries, and any groups within it
+ * the list names under it.
+ */
 interface Listed {
     readonly name: string;
     readonly id: string;
+    readonly groups?: readonly Listed[];
 }
 
 /** Sections whose ids come from their names, as the pages of states give them. */
@@ -258,15 +262,21 @@ const OnThisPage = ({ sections }: { readonly sections: readonly Listed[] }) => (
             <p className="dk-eyebrow site-toc-name" id="site-toc-name">
                 On this page
             </p>
-            <ul role="list">
-                {sections.map(({ name, id }) => (
-                    <li key={id}>
-                        <a href={`#${id}`}>{name}</a>
-                    </li>
-                ))}
-            </ul>
+            <ListedLinks sections={sections} />
         </div>
     </nav>
+);
+
+/** Sections as a list of links to their headings, each with a list of its own groups within it. */
+const ListedLinks = ({ sections }: { readonly sections: readonly Listed[] }) => (
+    <ul role="list">
+        {sections.map(({ name, id, groups }) => (
+            <li key={id}>
+                <a href={`#${id}`}>{name}</a>
+                {groups === undefined ? null : <ListedLinks sections={groups} />}
+            </li>
+        ))}
+    </ul>
 );
 
 /**
@@ -1090,6 +1100,15 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
 );
 
 /**
+ * The groups of the tokens page's scale, the spacing scale first, by the id each heading carries
+ * and its name, which the list of sections names under the scale and the headings read.
+ */
+const SCALE_HEADINGS = [
+    { id: 'spacing', name: 'Spacing' },
+    ...SCALE_GROUPS,
+] as const satisfies readonly Listed[];
+
+/**
  * The tokens page's sections, by the id each heading carries and its name, which the list of
  * sections and the headings both read, so the two cannot drift. The ids are the ones the explainer
  * links to.
@@ -1097,7 +1116,7 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
 const TOKEN_SECTIONS = [
     { id: 'color', name: 'Color' },
     { id: 'contrast', name: 'Contrast' },
-    { id: 'scale', name: 'Scale' },
+    { id: 'scale', name: 'Scale', groups: SCALE_HEADINGS },
     { id: 'theme', name: 'How the theme is chosen' },
 ] as const satisfies readonly Listed[];
 
@@ -1106,9 +1125,9 @@ const TokenHeading = ({ id }: { readonly id: (typeof TOKEN_SECTIONS)[number]['id
     <h2 id={id}>{TOKEN_SECTIONS.find((section) => section.id === id)?.name}</h2>
 );
 
-/** A heading of a group of the scale, named as the group is. */
-const ScaleHeading = ({ id }: { readonly id: (typeof SCALE_GROUPS)[number]['id'] }) => (
-    <h3 id={id}>{SCALE_GROUPS.find((group) => group.id === id)?.name}</h3>
+/** A heading of a group of the scale, named as the list of sections names it. */
+const ScaleHeading = ({ id }: { readonly id: (typeof SCALE_HEADINGS)[number]['id'] }) => (
+    <h3 id={id}>{SCALE_HEADINGS.find((group) => group.id === id)?.name}</h3>
 );
 
 /** The color roles in both themes, the contrast of every pairing, the scale, and the theme. */
@@ -1171,7 +1190,7 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     focus ring and shadows are in px, since they should stay the same size.
                 </p>
                 <Tests group="Scale" commit={build.commit} />
-                <h3 id="spacing">Spacing</h3>
+                <ScaleHeading id="spacing" />
                 <p>Each step of the spacing scale is drawn to size.</p>
                 <Spaces declared={declared} />
                 <ScaleHeading id="type" />

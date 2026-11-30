@@ -466,6 +466,11 @@ body > .dk-strip {
     list-style: none;
 }
 
+/* A section's own groups, set in under it by as far as its words are set in. */
+.site-toc ul ul {
+    padding-inline-start: var(--dk-space-3);
+}
+
 .site-toc a {
     display: flex;
     align-items: center;

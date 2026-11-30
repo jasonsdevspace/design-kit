@@ -3162,7 +3162,7 @@ test.describe('the state cards', () => {
                     'SECTION'
                 );
                 const targets = await list
-                    .getByRole('link')
+                    .locator('.site-toc-words > ul > li > a')
                     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
                 const sections = await page
                     .locator('main > section > h2')
@@ -3199,9 +3199,50 @@ test.describe('the state cards', () => {
         await page.goto('/design-kit/tokens/');
         const targets = await page
             .getByRole('navigation', { name: 'On this page' })
-            .getByRole('link')
+            .locator('.site-toc-words > ul > li > a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
         expect(targets).toEqual(['#color', '#contrast', '#scale', '#theme']);
+    });
+
+    test('names each group of the scale under Scale in the tokens list, each leading to its heading', async ({
+        page,
+    }) => {
+        for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/design-kit/tokens/');
+            const at = String(width);
+            const scale = page
+                .getByRole('navigation', { name: 'On this page' })
+                .getByRole('listitem')
+                .filter({ has: page.getByRole('link', { name: 'Scale', exact: true }) });
+            const groups = scale.getByRole('list').getByRole('link');
+            const named = await groups.evaluateAll((links) =>
+                links.map((link) => [link.textContent, link.getAttribute('href')])
+            );
+            const headings = await page
+                .locator('#scale ~ h3')
+                .evaluateAll((all) =>
+                    all.map((heading) => [heading.textContent, `#${heading.id}`])
+                );
+            expect(
+                headings.map(([name]) => name),
+                at
+            ).toEqual([
+                'Spacing',
+                'Type',
+                'Radius',
+                'Motion and waits',
+                'Sizes',
+                'Shadows, layers and grounds',
+            ]);
+            expect(named, at).toEqual(headings);
+            for (const [name, href] of named) {
+                await page.goto('/design-kit/tokens/');
+                await groups.getByText(name ?? '', { exact: true }).click();
+                await expect(page, `${at} ${String(name)}`).toHaveURL(new RegExp(`${href ?? ''}$`));
+                await expect(page.locator(href ?? ''), `${at} ${String(name)}`).toBeInViewport();
+            }
+        }
     });
 
     test('makes the section list the next stop after the skip link', async ({ page }) => {
@@ -3272,8 +3313,9 @@ test.describe('the state cards', () => {
             });
             const [last, main] = await page.evaluate(() => [
                 Math.round(
-                    document.querySelector('.site-toc li:last-child')?.getBoundingClientRect()
-                        .bottom ?? Infinity
+                    document
+                        .querySelector('.site-toc-words > ul > li:last-child')
+                        ?.getBoundingClientRect().bottom ?? Infinity
                 ),
                 Math.round(document.querySelector('main')?.getBoundingClientRect().bottom ?? 0),
             ]);
