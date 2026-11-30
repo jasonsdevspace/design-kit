@@ -92,7 +92,7 @@ describe("a page's budget", () => {
             });
         }
         expect(BEHAVIOR_SCRIPT_BUDGET).toBeGreaterThan(SCRIPT_BUDGET);
-        expect(OWN_PALETTE_STYLE_BUDGET).toBeGreaterThan(STYLE_BUDGET);
+        expect(budgetOf('own-palette/index.html').style).toBe(OWN_PALETTE_STYLE_BUDGET);
     });
 
     it('passes a page at it, and names each kind past it with both sizes', () => {

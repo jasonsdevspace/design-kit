@@ -104,6 +104,12 @@ export interface Control {
      */
     readonly pictured?: true;
     /**
+     * Its one state is drawn once, live in the visitor's theme, with no copy in the other theme,
+     * since it draws nothing until a script shows it, so a preview would be an empty box, and a
+     * page holds one of it.
+     */
+    readonly alone?: true;
+    /**
      * Its states' markup has no words beside a tag where a space would be read, so its layout may
      * put each element on a line of its own, as a page written by hand does. Without it, markup
      * breaks a line only where a space already is, so a state added later is laid out tightly
@@ -691,122 +697,6 @@ export const CONTROLS: readonly Control[] = [
         ],
     },
     {
-        name: 'Callouts',
-        laidOut: true,
-        states: [
-            {
-                name: 'Something to know',
-                attribute: 'class="dk-callout"',
-                react: `<Callout title="The catalog was updated">
-    <p>New products are in the results.</p>
-</Callout>`,
-                draw: ({ Callout }) => (
-                    <Callout title="The catalog was updated">
-                        <p>New products are in the results.</p>
-                    </Callout>
-                ),
-            },
-            {
-                name: 'Something that went right',
-                attribute: 'class="dk-callout dk-callout-success"',
-                react: `<Callout tone="success" title="The rule was saved">
-    <p>It applies to the next search.</p>
-</Callout>`,
-                draw: ({ Callout }) => (
-                    <Callout tone="success" title="The rule was saved">
-                        <p>It applies to the next search.</p>
-                    </Callout>
-                ),
-            },
-            {
-                name: 'Something that went wrong',
-                attribute: 'class="dk-callout dk-callout-danger"',
-                react: `<Callout
-    tone="danger"
-    title="The products could not be loaded"
-    actions={<Button>Try again</Button>}
->
-    <p>Check the file, then load it again.</p>
-</Callout>`,
-                draw: ({ Button, Callout }) => (
-                    <Callout
-                        tone="danger"
-                        title="The products could not be loaded"
-                        actions={<Button>Try again</Button>}
-                    >
-                        <p>Check the file, then load it again.</p>
-                    </Callout>
-                ),
-            },
-            {
-                name: 'A failure read out as it comes, with Try again',
-                attribute: 'role="alert"',
-                pictured: true,
-                react: `<Callout
-    tone="danger"
-    live="alert"
-    title="The products could not be loaded"
-    actions={<Button>Try again</Button>}
->
-    <p>Check your connection.</p>
-</Callout>`,
-                draw: ({ Button, Callout }) => (
-                    <Callout
-                        tone="danger"
-                        live="alert"
-                        title="The products could not be loaded"
-                        actions={<Button>Try again</Button>}
-                    >
-                        <p>Check your connection.</p>
-                    </Callout>
-                ),
-            },
-            {
-                name: 'Something that could go wrong',
-                attribute: 'class="dk-callout dk-callout-warning"',
-                react: `<Callout tone="warning" title="Three products are running low">
-    <p>Each has fewer than five left.</p>
-</Callout>`,
-                draw: ({ Callout }) => (
-                    <Callout tone="warning" title="Three products are running low">
-                        <p>Each has fewer than five left.</p>
-                    </Callout>
-                ),
-            },
-        ],
-    },
-    {
-        name: 'Loading and progress',
-        laidOut: true,
-        states: [
-            {
-                name: 'A part of the page that is loading',
-                attribute: 'class="dk-loading"',
-                pictured: true,
-                draw: (_kit, id) => (
-                    <article aria-labelledby={id('product')} aria-busy="true">
-                        <h4 id={id('product')}>Product</h4>
-                        <p className="dk-loading">Loading the product.</p>
-                    </article>
-                ),
-            },
-            {
-                name: 'Progress through a known amount',
-                attribute: 'class="dk-progress"',
-                react: `<Progress id="import" label="Importing products" value={12} max={40} words="12 of 40" />`,
-                draw: ({ Progress }, id) => (
-                    <Progress
-                        id={id('import')}
-                        label="Importing products"
-                        value={12}
-                        max={40}
-                        words="12 of 40"
-                    />
-                ),
-            },
-        ],
-    },
-    {
         name: 'Dialog',
         laidOut: true,
         states: [
@@ -940,6 +830,135 @@ export const CONTROLS: readonly Control[] = [
                             </form>
                         </dialog>
                     </>
+                ),
+            },
+        ],
+    },
+    {
+        name: 'Callouts',
+        laidOut: true,
+        states: [
+            {
+                name: 'Something to know',
+                attribute: 'class="dk-callout"',
+                react: `<Callout title="The catalog was updated">
+    <p>New products are in the results.</p>
+</Callout>`,
+                draw: ({ Callout }) => (
+                    <Callout title="The catalog was updated">
+                        <p>New products are in the results.</p>
+                    </Callout>
+                ),
+            },
+            {
+                name: 'Something that went right',
+                attribute: 'class="dk-callout dk-callout-success"',
+                react: `<Callout tone="success" title="The rule was saved">
+    <p>It applies to the next search.</p>
+</Callout>`,
+                draw: ({ Callout }) => (
+                    <Callout tone="success" title="The rule was saved">
+                        <p>It applies to the next search.</p>
+                    </Callout>
+                ),
+            },
+            {
+                name: 'Something that went wrong',
+                attribute: 'class="dk-callout dk-callout-danger"',
+                react: `<Callout
+    tone="danger"
+    title="The products could not be loaded"
+    actions={<Button>Try again</Button>}
+>
+    <p>Check the file, then load it again.</p>
+</Callout>`,
+                draw: ({ Button, Callout }) => (
+                    <Callout
+                        tone="danger"
+                        title="The products could not be loaded"
+                        actions={<Button>Try again</Button>}
+                    >
+                        <p>Check the file, then load it again.</p>
+                    </Callout>
+                ),
+            },
+            {
+                name: 'A failure read out as it comes, with Try again',
+                attribute: 'role="alert"',
+                pictured: true,
+                react: `<Callout
+    tone="danger"
+    live="alert"
+    title="The products could not be loaded"
+    actions={<Button>Try again</Button>}
+>
+    <p>Check your connection.</p>
+</Callout>`,
+                draw: ({ Button, Callout }) => (
+                    <Callout
+                        tone="danger"
+                        live="alert"
+                        title="The products could not be loaded"
+                        actions={<Button>Try again</Button>}
+                    >
+                        <p>Check your connection.</p>
+                    </Callout>
+                ),
+            },
+            {
+                name: 'Something that could go wrong',
+                attribute: 'class="dk-callout dk-callout-warning"',
+                react: `<Callout tone="warning" title="Three products are running low">
+    <p>Each has fewer than five left.</p>
+</Callout>`,
+                draw: ({ Callout }) => (
+                    <Callout tone="warning" title="Three products are running low">
+                        <p>Each has fewer than five left.</p>
+                    </Callout>
+                ),
+            },
+        ],
+    },
+    {
+        name: 'Toast',
+        alone: true,
+        laidOut: true,
+        states: [
+            {
+                name: 'A message that says what just happened, with Undo',
+                attribute: 'class="dk-toast"',
+                react: `<Toast />`,
+                draw: ({ Toast }) => <Toast />,
+            },
+        ],
+    },
+    {
+        name: 'Loading and progress',
+        laidOut: true,
+        states: [
+            {
+                name: 'A part of the page that is loading',
+                attribute: 'class="dk-loading"',
+                pictured: true,
+                draw: (_kit, id) => (
+                    <article aria-labelledby={id('product')} aria-busy="true">
+                        <h4 id={id('product')}>Product</h4>
+                        <p className="dk-loading">Loading the product.</p>
+                    </article>
+                ),
+            },
+            {
+                name: 'Progress through a known amount',
+                attribute: 'class="dk-progress"',
+                react: `<Progress id="import" label="Importing products" value={12} max={40} words="12 of 40" />`,
+                draw: ({ Progress }, id) => (
+                    <Progress
+                        id={id('import')}
+                        label="Importing products"
+                        value={12}
+                        max={40}
+                        words="12 of 40"
+                    />
                 ),
             },
         ],

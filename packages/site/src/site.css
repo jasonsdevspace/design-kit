@@ -497,8 +497,7 @@ body > .dk-strip {
 
 /*
  * The link back to the list of sections at the end of a section, as tall as a link in the list, so
- * a thumb reaches it as easily. A screen wide enough to hold the list beside the content keeps it
- * in sight, so the link is only shown below that width.
+ * a thumb reaches it as easily.
  */
 .site-back a {
     display: inline-flex;
@@ -507,9 +506,37 @@ body > .dk-strip {
     padding-block: var(--dk-space-2);
 }
 
+/*
+ * A screen wide enough to hold the list beside the content keeps it in sight, so there the link
+ * waits out of sight as a skip link does, taking no room, and the keyboard still reaches it, since
+ * a keyboard far down a long page is many stops from the list. Its line keeps the flow's step and
+ * no height, so its margins fold into the room before the next section, and once the link has
+ * focus it shows over that room, up by the step to just under the tests with its ring clear of
+ * them, so nothing below it moves. The last section keeps that room at its end, so the link stays
+ * inside the content rather than over the footer.
+ */
 @media (min-width: 64rem) {
-    .site-listed .site-back {
-        display: none;
+    .site-back {
+        position: relative;
+        height: 0;
+    }
+
+    section:last-of-type > .site-back {
+        height: calc(var(--dk-strip) + var(--dk-space-2) - var(--dk-flow-step));
+    }
+
+    .site-back a {
+        position: absolute;
+        top: calc(var(--dk-space-1) - var(--dk-flow-step));
+    }
+
+    .site-back a:not(:focus) {
+        width: 1px;
+        height: 1px;
+        min-height: 0;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 }
 
@@ -598,6 +625,11 @@ body > .dk-strip {
     padding: var(--dk-space-4-held);
 }
 
+/* A state drawn alone waits hidden until the site's script can show it. */
+.site-state-copies[hidden] {
+    display: none;
+}
+
 /*
  * The copies stand side by side where the card holds two copies of the 18rem a phone draws one at,
  * each with its padding and its 1px edges, the 0.75rem gap between them and the card's padding on
@@ -643,7 +675,7 @@ body > .dk-strip {
 
 /*
  * Chrome that runs the width of a page is shown at the column's full width, one copy above the
- * other, so it lays out as it does around a page.
+ * other, so it lays out as it does around a page, and a state drawn alone has its one copy there.
  */
 .site-states-wide .site-state-copies {
     grid-template-columns: minmax(0, 1fr);
@@ -1235,6 +1267,20 @@ section:has(> .site-roles) {
     .site-toc a,
     .site-back a {
         min-height: var(--dk-target);
+    }
+
+    /*
+     * The list of sections runs in two columns, read down the first and then the second, so a
+     * list of links a thumb's height each ends sooner before the first section. A column keeps
+     * room for a long word at any text size, so where two would not hold one the list stays in
+     * one column, and an entry stays in one column with the groups under it.
+     */
+    .site-toc-words > ul {
+        columns: 8em 2;
+    }
+
+    .site-toc-words > ul > li {
+        break-inside: avoid;
     }
 
     .site-code > summary,
