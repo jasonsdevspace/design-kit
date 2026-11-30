@@ -101,17 +101,19 @@ their comments: `tokens.css` within 7 KB, at 7,069 bytes, `base.css` within 3.25
   frame scaled by zoom are tests of their own. Browser tests in every engine find a marked choice's
   box beside the first line of words that wrap and a choice that does not mark its words drawn as
   before, the consent box's link outside its label and reached by the keyboard just before it, and
-  the frames the controls hear and let go as a piece is attached and taken down. Firefox runs the
-  tests of a coarse pointer it skipped. The site's keyboard test, in a file of its own, walks each
-  page by Tab in both themes with the browser's own focus order. The site's tests run on every pull
-  request, no longer pin its wording, and its panels on what the tests check link the spec files. In
-  the repository's tooling, zizmor audits the workflows in place of the workflow test, size-limit
-  holds the budgets in place of the budget tests, each engine's Playwright project lists the specs
-  it runs and leaves out tests tagged `@no-webkit` or `@no-firefox`, lychee checks the Markdown's
-  links and anchors, `tar` and `diff` check the packed kit, ESLint rules hold which modules read
-  focus, the CI jobs share one setup action, Playwright's `github` reporter marks a failed browser
-  test, and the jobs that release, pack the package or build the site to deploy set up Node without
-  npm's cache.
+  the frames the controls hear and let go as a piece is attached and taken down. A test's read of a
+  control the keyboard reaches under a toast waits for WebKit's scroll to it, which comes in a task
+  after focus moves, and a focus test pins down a first press in a held frame inside an open shadow
+  root in Firefox. Firefox runs the tests of a coarse pointer it skipped. The site's keyboard test,
+  in a file of its own, walks each page by Tab in both themes with the browser's own focus order.
+  The site's tests run on every pull request, no longer pin its wording, and its panels on what the
+  tests check link the spec files. In the repository's tooling, zizmor audits the workflows in place
+  of the workflow test, size-limit holds the budgets in place of the budget tests, each engine's
+  Playwright project lists the specs it runs and leaves out tests tagged `@no-webkit` or
+  `@no-firefox`, lychee checks the Markdown's links and anchors, `tar` and `diff` check the packed
+  kit, ESLint rules hold which modules read focus, the CI jobs share one setup action, Playwright's
+  `github` reporter marks a failed browser test, and the jobs that release, pack the package or
+  build the site to deploy set up Node without npm's cache.
 
 ## 0.9.5
 
