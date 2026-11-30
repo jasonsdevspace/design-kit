@@ -297,6 +297,18 @@ describe('the tokens', () => {
         expect(short).toEqual([]);
     });
 
+    it('gives each drawn color one ratio to meet on every ground it sits on', () => {
+        // The site's contrast grids print what each drawn color needs once, over its column.
+        const needs = new Map<string, Set<number>>();
+        for (const [front, , ratio] of PAIRS) {
+            needs.set(front, new Set([...(needs.get(front) ?? []), ratio]));
+        }
+        const mixed = [...needs]
+            .filter(([, ratios]) => ratios.size > 1)
+            .map(([front, ratios]) => `${front} needs ${[...ratios].join(' and ')}`);
+        expect(mixed).toEqual([]);
+    });
+
     for (const theme of THEMES) {
         it(`holds every pairing to its ratio in the ${theme} theme`, () => {
             const short = PAIRS.flatMap(([front, back, ratio]) => {

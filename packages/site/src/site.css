@@ -776,40 +776,28 @@ section:has(> .site-roles) {
 }
 
 /*
- * A bar a set width beside its figure, on the figure's line, or under it on a phone, so a figure
- * and its bar take a narrow column.
+ * The contrast grids name each role in full, breaking only after its prefix, so a drawn color's
+ * header and a pinned ground take two narrow lines and a grid fits a wide column whole. The frame
+ * keeps the pinned grounds' width clear of what the keyboard reaches.
  */
-.site-bar {
-    display: inline-block;
-    width: 6rem;
-    height: 0.75rem;
-    margin-inline-start: var(--dk-space-2);
-    vertical-align: middle;
+.site-contrast-table code {
+    white-space: normal;
 }
 
-.site-bar-track {
-    fill: var(--dk-bg);
-    stroke: var(--dk-control);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-}
-
-.site-bar-fill {
-    fill: var(--dk-accent);
-}
-
-.site-bar-needs {
-    stroke: var(--dk-fg);
-    stroke-width: 2;
-    vector-effect: non-scaling-stroke;
+.site-contrast-table code > span {
+    white-space: nowrap;
 }
 
 /*
- * The contrast table pins each pairing's names, the two colors one over the other, so the frame
- * keeps the column's width clear of what the keyboard reaches.
+ * A cell holds the words a screen reader hears for a dash, so the frame clips them with the cell
+ * as it scrolls, rather than the page reaching out to where they would sit.
  */
+.site-contrast-table td {
+    position: relative;
+}
+
 .dk-table-scroll:has(> .site-contrast-table) {
-    --dk-table-pinned-size: 9rem;
+    --dk-table-pinned-size: 5.5rem;
 }
 
 /*
@@ -936,23 +924,10 @@ section:has(> .site-roles) {
     width: var(--dk-space-8);
 }
 
-/*
- * In forced colors the bar keeps its edge and its fill in the system's text color, and the mark
- * takes the system's highlight, so it still stands apart from the fill it crosses.
- */
+/* In forced colors a rule's mark and each spacing step's bar take the system's text color. */
 @media (forced-colors: active) {
-    .site-bar-track {
-        fill: Canvas;
-        stroke: CanvasText;
-    }
-
-    .site-bar-fill,
     .site-rule-mark {
         fill: CanvasText;
-    }
-
-    .site-bar-needs {
-        stroke: Highlight;
     }
 
     .site-space-drawn {
@@ -1158,9 +1133,9 @@ section:has(> .site-roles) {
 
 /*
  * The site's one breakpoint, the kit's: at 48rem wide or less, a phone, every target grows to a
- * thumb's size, each state's copies stack, a contrast bar sits under its figure and a color card
- * sets its swatches beside its words. Wider, the copies share the column, the strip's links and the
- * theme switch share one row, and a scale's names take one width.
+ * thumb's size, each state's copies stack and a color card sets its swatches beside its words.
+ * Wider, the copies share the column, the strip's links and the theme switch share one row, and a
+ * scale's names take one width.
  */
 @media (max-width: 48rem) {
     .site-toc a,
@@ -1171,12 +1146,6 @@ section:has(> .site-roles) {
     .site-code > summary,
     .site-held > summary {
         padding-block: var(--dk-space-3);
-    }
-
-    .site-bar {
-        display: block;
-        width: 100%;
-        margin: var(--dk-space-1) 0 0;
     }
 
     /*

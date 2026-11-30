@@ -6,10 +6,18 @@ import { expect, type Locator, type Page, type Response, test } from '@playwrigh
 
 import { hear } from '../../design-kit/e2e/hear.js';
 import { HELD } from '../../design-kit/examples/held.js';
-import { colorOf, contrast, declaredIn } from '../../design-kit/examples/palette.js';
+import {
+    colorOf,
+    contrast,
+    declaredIn,
+    PAIRS,
+    type Theme,
+    THEMES,
+} from '../../design-kit/examples/palette.js';
 import { CHROME, LAYOUTS } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { ABOUT, BASE, ROUTES, SOURCE } from '../src/routes.js';
+import { rolesIn } from '../src/tokens.js';
 
 /**
  * A copy of the kit's `footRoom` in `e2e/spacing.ts`, since the site reaches the kit only through
@@ -711,6 +719,142 @@ test.describe('the built sheet', () => {
     });
 });
 
+/** The sheets of the version the site pins, joined as the site's build joins them. */
+const RELEASED_SHEETS = ['tokens.css', 'base.css', 'components.css']
+    .map((name) =>
+        readFileSync(createRequire(import.meta.url).resolve(`design-kit-release/${name}`), 'utf8')
+    )
+    .join('\n');
+
+/** The tokens of the version the site pins, as the tokens page reads them. */
+const RELEASED = declaredIn(RELEASED_SHEETS);
+
+/** The tokens the own palette page draws with, its own sheet's over the version's. */
+const OWN_DECLARED = new Map([
+    ...RELEASED,
+    ...declaredIn(readFileSync(new URL('../src/own-palette.css', import.meta.url), 'utf8')),
+]);
+
+/**
+ * Checks a contrast grid against the tokens given, as a reader meets it: a native table with its
+ * corner naming the grounds, each drawn color a column and each ground a row by its full name,
+ * which may break after its prefix, what each color needs in the first row, and in each cell the
+ * figure for that pairing rounded down, at or above what its color needs, or a dash a screen reader
+ * hears as no pairing. The colors and the grounds run from the least to spare to the most.
+ */
+const expectGrid = async (
+    page: Page,
+    name: string,
+    declared: ReadonlyMap<string, string>,
+    theme: Theme
+) => {
+    const read = await page.getByRole('table', { name, exact: true }).evaluate((table) => {
+        const text = (cell: Element | null | undefined) => cell?.textContent.trim() ?? '';
+        const header = (cell: Element | null | undefined) => ({
+            name: text(cell),
+            scope: cell?.getAttribute('scope') ?? '',
+            breaks: cell?.querySelector(':scope > code > wbr') !== null,
+        });
+        const [corner, ...columns] = [...table.querySelectorAll('thead th')];
+        const [needs, ...rows] = [...table.querySelectorAll('tbody tr')];
+        return {
+            role: table.getAttribute('role'),
+            corner: { name: text(corner), scope: corner?.getAttribute('scope') ?? '' },
+            columns: columns.map(header),
+            needs: {
+                name: text(needs?.querySelector('th')),
+                scope: needs?.querySelector('th')?.getAttribute('scope') ?? '',
+                cells: [...(needs?.querySelectorAll('td') ?? [])].map(text),
+            },
+            rows: rows.map((row) => ({
+                ...header(row.querySelector('th')),
+                cells: [...row.querySelectorAll('td')].map((cell) => {
+                    const dash = cell.querySelector('[aria-hidden="true"]');
+                    return dash === null
+                        ? { figure: text(cell) }
+                        : {
+                              dash: text(dash),
+                              said: text(cell.querySelector('.dk-visually-hidden')),
+                              rest: [...cell.childNodes].length,
+                          };
+                }),
+            })),
+        };
+    });
+    // The pairings the page measures, picked by the page's own rule for a color role.
+    const roles = new Set(rolesIn(declared).map(({ role }) => role));
+    const pairs = PAIRS.filter(([front, back]) => roles.has(front) && roles.has(back));
+    const figureOf = (front: string, back: string, each: Theme) =>
+        Math.floor(contrast(colorOf(declared, front, each), colorOf(declared, back, each)) * 100) /
+        100;
+    const margin = (front: string, back: string, needs: number) =>
+        Math.min(...THEMES.map((each) => figureOf(front, back, each))) / needs;
+    const fronts = new Set(pairs.map(([front]) => front));
+    const backs = new Set(pairs.map(([, back]) => back));
+    const at = name;
+    expect(read.role, at).toBeNull();
+    expect(read.corner, at).toEqual({ name: 'Ground', scope: 'col' });
+    expect(
+        read.columns.map((column) => column.name),
+        at
+    ).toEqual(expect.arrayContaining([...fronts].map((front) => `--dk-${front}`)));
+    expect(read.columns.length, at).toBe(fronts.size);
+    expect(
+        read.columns.filter(({ scope, breaks }) => scope !== 'col' || !breaks),
+        at
+    ).toEqual([]);
+    expect({ name: read.needs.name, scope: read.needs.scope }, at).toEqual({
+        name: 'Needs',
+        scope: 'row',
+    });
+    expect(read.rows.length, at).toBe(backs.size);
+    expect(
+        read.rows.filter(
+            ({ name: ground, scope, breaks }) =>
+                scope !== 'row' || !breaks || !backs.has(ground.replace(/^--dk-/, ''))
+        ),
+        at
+    ).toEqual([]);
+    const columns = read.columns.map((column) => column.name.replace(/^--dk-/, ''));
+    const wrong = read.rows.flatMap((row) => {
+        const back = row.name.replace(/^--dk-/, '');
+        return row.cells.flatMap((cell, index) => {
+            const front = columns[index] ?? '';
+            const pair = pairs.find(([one, other]) => one === front && other === back);
+            const where = `--dk-${front} on ${row.name}`;
+            if (!pair) {
+                return 'figure' in cell ||
+                    cell.dash !== '–' ||
+                    cell.said !== 'Not a pairing' ||
+                    cell.rest !== 2
+                    ? [`${where}: ${JSON.stringify(cell)}, not a dash`]
+                    : [];
+            }
+            const shown = figureOf(front, back, theme);
+            if (!('figure' in cell) || cell.figure !== shown.toFixed(2)) {
+                return [`${where}: ${JSON.stringify(cell)}, not ${shown.toFixed(2)}`];
+            }
+            const needs = read.needs.cells[index] ?? '';
+            return needs === pair[2].toFixed(2) && shown >= pair[2]
+                ? []
+                : [`${where}: ${cell.figure} against ${needs}`];
+        });
+    });
+    expect(wrong, at).toEqual([]);
+    // Every pairing is in the grid once, so none is left out.
+    expect(
+        read.rows.flatMap((row) => row.cells).filter((cell) => 'figure' in cell).length,
+        at
+    ).toBe(pairs.length);
+    // Each color's tightest pairing, and each ground's, in the order the grid gives them.
+    const tightest = (of: (pair: (typeof pairs)[number]) => boolean) =>
+        Math.min(...pairs.filter(of).map(([front, back, needs]) => margin(front, back, needs)));
+    const across = columns.map((front) => tightest(([one]) => one === front));
+    const down = read.rows.map((row) => tightest(([, back]) => `--dk-${back}` === row.name));
+    expect(across, at).toEqual([...across].sort((a, b) => a - b));
+    expect(down, at).toEqual([...down].sort((a, b) => a - b));
+};
+
 test.describe('the tokens page', () => {
     test('draws each color role as a card, its light and dark swatches in the values it prints, in forced colors too', async ({
         page,
@@ -818,73 +962,6 @@ test.describe('the tokens page', () => {
         }
     });
 
-    test('draws a bar beside each figure, to scale, with a mark at what the pairing needs', async ({
-        page,
-    }) => {
-        await page.goto('/design-kit/tokens/');
-        const rows = await page
-            .getByRole('table', { name: 'The contrast of every pairing, the tightest first' })
-            .locator('tbody tr')
-            .evaluateAll((trs) =>
-                trs.map((tr) => {
-                    const [needsCell, ...figures] = [...tr.querySelectorAll('td.dk-table-number')];
-                    const needs = Number.parseFloat(needsCell?.textContent ?? '');
-                    return figures.map((cell) => {
-                        const ratio = Number.parseFloat(cell.textContent);
-                        const bar = cell.querySelector('svg.site-bar');
-                        const fill = Number(
-                            bar?.querySelector('.site-bar-fill')?.getAttribute('width')
-                        );
-                        const mark = Number(
-                            bar?.querySelector('.site-bar-needs')?.getAttribute('x1')
-                        );
-                        return {
-                            hidden: bar?.getAttribute('aria-hidden') === 'true',
-                            fill: Math.abs(fill - (ratio / 21) * 100) < 0.5,
-                            mark: Math.abs(mark - (needs / 21) * 100) < 0.5,
-                        };
-                    });
-                })
-            );
-        expect(rows.length).toBeGreaterThan(0);
-        expect(rows.flat().filter(({ hidden, fill, mark }) => !hidden || !fill || !mark)).toEqual(
-            []
-        );
-        expect(rows.every((figures) => figures.length === 2)).toBe(true);
-    });
-
-    test('draws the track and the mark where the need falls clearly against the page', async ({
-        page,
-    }) => {
-        for (const colorScheme of ['light', 'dark'] as const) {
-            await page.emulateMedia({ colorScheme });
-            await page.goto('/design-kit/tokens/');
-            const drawn = await page
-                .locator('svg.site-bar')
-                .first()
-                .evaluate((bar) => {
-                    const mark = bar.querySelector('.site-bar-needs');
-                    const track = bar.querySelector('.site-bar-track');
-                    const fill = bar.querySelector('.site-bar-fill');
-                    if (!mark || !track || !fill) return null;
-                    const markBox = mark.getBoundingClientRect();
-                    const fillBox = fill.getBoundingClientRect();
-                    const edge = getComputedStyle(track);
-                    return {
-                        // The mark runs past the fill above and below, so it shows on the page.
-                        reaches:
-                            markBox.top < fillBox.top - 1 && markBox.bottom > fillBox.bottom + 1,
-                        wide: Number.parseFloat(getComputedStyle(mark).strokeWidth) >= 2,
-                        edged:
-                            edge.stroke !== 'none' &&
-                            Number.parseFloat(edge.strokeWidth) >= 1 &&
-                            edge.vectorEffect === 'non-scaling-stroke',
-                    };
-                });
-            expect(drawn, colorScheme).toEqual({ reaches: true, wide: true, edged: true });
-        }
-    });
-
     test('draws each step of the spacing scale to size beside its name and value', async ({
         page,
     }) => {
@@ -983,78 +1060,144 @@ test.describe('the tokens page', () => {
         }
     });
 
-    test("pins each pairing's names on a phone, with Needs and Light beside them and each bar under its figure", async ({
+    test("gives each theme a grid of every pairing's figure, each at or above what its color needs", async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/tokens/');
+        for (const theme of THEMES) {
+            await expectGrid(
+                page,
+                `Contrast in the ${theme} theme, each ratio to 1, the least to spare first`,
+                RELEASED,
+                theme
+            );
+        }
+    });
+
+    test('pins the grounds on a phone while the figures scroll past them, on a solid ground', async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
         await page.goto('/design-kit/tokens/');
-        const table = page.getByRole('table', {
-            name: 'The contrast of every pairing, the tightest first',
-        });
-        await expect(table).toHaveClass(/\bdk-table-pinned\b/);
-        const frame = page.locator('.dk-table-scroll:has(> .site-contrast-table)');
-        const read = () =>
-            table.evaluate((element) => {
-                const frame = element.parentElement?.getBoundingClientRect();
-                if (!frame) throw new Error('no frame');
-                /** The box of a cell's figure, its first line of text, or of nothing. */
-                const figure = (cell: Element | null) => {
-                    const range = document.createRange();
-                    if (cell?.firstChild) range.selectNode(cell.firstChild);
-                    return range.getBoundingClientRect();
-                };
-                return [...element.querySelectorAll('tbody tr')].map((row) => {
-                    const head = row.querySelector('th[scope="row"]');
-                    const needs = row.querySelector('td:nth-of-type(1)');
-                    const light = row.querySelector('td:nth-of-type(2)');
-                    const bar = light?.querySelector('svg.site-bar')?.getBoundingClientRect();
-                    return {
-                        cells: needs !== null && light !== null,
-                        names: head?.querySelectorAll('code').length ?? 0,
-                        headLeft: Math.round(head?.getBoundingClientRect().left ?? -1),
-                        frameLeft: Math.round(frame.left),
-                        shown:
-                            Math.max(figure(needs).right, figure(light).right) <= frame.right + 0.5,
-                        under: bar !== undefined && bar.top >= figure(light).bottom - 0.5,
-                    };
-                });
+        for (const theme of THEMES) {
+            const table = page.getByRole('table', {
+                name: `Contrast in the ${theme} theme, each ratio to 1, the least to spare first`,
+                exact: true,
             });
-        const rows = await read();
-        expect(rows.length).toBeGreaterThan(0);
-        expect(
-            rows.filter(
-                ({ cells, names, shown, under }) => !cells || names !== 2 || !shown || !under
-            )
-        ).toEqual([]);
-        // The frame holds more than it shows, so it scrolls, and scrolled to its far end, each
-        // row's names still start at the frame's edge.
-        const scrolled = await frame.evaluate((element) => {
-            const overflows = element.scrollWidth > element.clientWidth;
-            element.scrollLeft = element.scrollWidth;
-            return { overflows, moved: element.scrollLeft > 0 };
-        });
-        expect(scrolled).toEqual({ overflows: true, moved: true });
-        expect((await read()).filter(({ headLeft, frameLeft }) => headLeft !== frameLeft)).toEqual(
-            []
-        );
+            await expect(table, theme).toHaveClass(/\bdk-table-pinned\b/);
+            const read = () =>
+                table.evaluate((element) => {
+                    const frame = element.parentElement?.getBoundingClientRect();
+                    if (!frame) throw new Error('no frame');
+                    return [...element.querySelectorAll('tbody tr')].map((row) => {
+                        const head = row.querySelector('th[scope="row"]');
+                        const cells = [...row.querySelectorAll('td')].map((cell) =>
+                            cell.getBoundingClientRect()
+                        );
+                        // A translucent ground would be written with its alpha, as rgba().
+                        const solid = /^rgb\(/.test(
+                            getComputedStyle(head ?? element).backgroundColor
+                        );
+                        return {
+                            headLeft: Math.round(head?.getBoundingClientRect().left ?? -1),
+                            frameLeft: Math.round(frame.left),
+                            solid,
+                            firstShown: (cells[0]?.right ?? Infinity) <= frame.right + 0.5,
+                            lastShown: (cells.at(-1)?.right ?? Infinity) <= frame.right + 0.5,
+                        };
+                    });
+                });
+            const before = await read();
+            expect(before.length, theme).toBeGreaterThan(1);
+            expect(
+                before.filter(({ solid, firstShown }) => !solid || !firstShown),
+                theme
+            ).toEqual([]);
+            // The frame keeps room at its start for the widest pinned cell, so what it scrolls
+            // into view stops clear of the pinned column.
+            const room = await table.evaluate((element) => {
+                const frame = element.parentElement;
+                if (!frame) throw new Error('no frame');
+                const widest = Math.max(
+                    ...[...element.querySelectorAll('tr > th:first-child')].map(
+                        (cell) => cell.getBoundingClientRect().width
+                    )
+                );
+                return Number.parseFloat(getComputedStyle(frame).scrollPaddingInlineStart) - widest;
+            });
+            expect(room, theme).toBeGreaterThanOrEqual(0);
+            // The frame holds more than it shows, so it scrolls, and scrolled to its far end the
+            // last figures show while each row's ground still starts at the frame's edge.
+            const scrolled = await table.evaluate((element) => {
+                const frame = element.parentElement;
+                if (!frame) throw new Error('no frame');
+                const overflows = frame.scrollWidth > frame.clientWidth;
+                frame.scrollLeft = frame.scrollWidth;
+                return { overflows, moved: frame.scrollLeft > 0 };
+            });
+            expect(scrolled, theme).toEqual({ overflows: true, moved: true });
+            expect(
+                (await read()).filter(
+                    ({ headLeft, frameLeft, lastShown }) => headLeft !== frameLeft || !lastShown
+                ),
+                theme
+            ).toEqual([]);
+        }
     });
 
-    test('keeps each contrast bar beside its figure on a wide screen', async ({ page }) => {
+    test('fits each contrast grid to the column at 1280, with no scroll', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('/design-kit/tokens/');
-        const beside = await page
-            .locator('.site-contrast-table td.dk-table-number:has(svg.site-bar)')
-            .evaluateAll((cells) =>
-                cells.map((cell) => {
-                    const range = document.createRange();
-                    if (cell.firstChild) range.selectNode(cell.firstChild);
-                    const figure = range.getBoundingClientRect();
-                    const bar = cell.querySelector('svg.site-bar')?.getBoundingClientRect();
-                    return bar !== undefined && bar.left >= figure.right && bar.top < figure.bottom;
-                })
-            );
-        expect(beside.length).toBeGreaterThan(0);
-        expect(beside.every(Boolean)).toBe(true);
+        const frames = await page
+            .locator('.dk-table-scroll:has(> .site-contrast-table)')
+            .evaluateAll((all) => all.map((frame) => frame.scrollWidth - frame.clientWidth));
+        expect(frames).toEqual([0, 0]);
+    });
+
+    test("keeps each contrast grid's focus ring in view and clear of its pinned grounds at 320, in forced colors too", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        for (const forcedColors of ['none', 'active'] as const) {
+            await page.emulateMedia({ forcedColors });
+            await page.goto('/design-kit/tokens/');
+            const frames = page.locator('.dk-table-scroll:has(> .site-contrast-table)');
+            await expect(frames).toHaveCount(2);
+            for (const frame of await frames.all()) {
+                await frame.focus();
+                const ring = await frame.evaluate((element) => {
+                    const style = getComputedStyle(element);
+                    const width = Number.parseFloat(style.outlineWidth);
+                    const offset = Number.parseFloat(style.outlineOffset);
+                    const box = element.getBoundingClientRect();
+                    const outer = {
+                        left: box.left - offset - width,
+                        right: box.right + offset + width,
+                    };
+                    // A point on the ring at each side, which nothing of the frame's may cover.
+                    const middle = box.top + box.height / 2;
+                    const covered = [outer.left + width / 2, outer.right - width / 2].some((x) => {
+                        const hit = document.elementFromPoint(x, middle);
+                        return hit !== null && element.contains(hit);
+                    });
+                    return {
+                        visible:
+                            element.matches(':focus-visible') &&
+                            style.outlineStyle !== 'none' &&
+                            width > 0,
+                        outside: offset >= 0,
+                        inView: outer.left >= 0 && outer.right <= window.innerWidth,
+                        covered,
+                    };
+                });
+                expect(ring, forcedColors).toEqual({
+                    visible: true,
+                    outside: true,
+                    inView: true,
+                    covered: false,
+                });
+            }
+        }
     });
 
     test("ends its tables at the column's edge on a wide screen, the scale's values starting at one place", async ({
@@ -1125,24 +1268,6 @@ test.describe('the tokens page', () => {
         expect(
             await last.evaluate((block) => block.previousElementSibling?.matches('.site-held'))
         ).toBe(true);
-    });
-
-    test('lists every pairing at or above what it needs, the tightest first', async ({ page }) => {
-        await page.goto('/design-kit/tokens/');
-        const rows = await page
-            .getByRole('table', { name: 'The contrast of every pairing, the tightest first' })
-            .locator('tbody tr')
-            .evaluateAll((trs) =>
-                trs.map((tr) =>
-                    [...tr.querySelectorAll('td.dk-table-number')].map((cell) =>
-                        Number.parseFloat(cell.textContent)
-                    )
-                )
-            );
-        expect(rows.length).toBeGreaterThan(0);
-        const margins = rows.map(([needs = 0, ...ratios]) => Math.min(...ratios) / needs);
-        expect(margins.every((margin) => margin >= 1)).toBe(true);
-        expect(margins).toEqual([...margins].sort((a, b) => a - b));
     });
 });
 
@@ -1414,6 +1539,20 @@ test.describe('the behavior page with no script', () => {
 });
 
 test.describe('the own palette page', () => {
+    test("gives each theme a grid of every pairing's figure in the page's own palette", async ({
+        page,
+    }) => {
+        await page.goto(OWN_PALETTE);
+        for (const theme of THEMES) {
+            await expectGrid(
+                page,
+                `Contrast of this page’s palette in the ${theme} theme, each ratio to 1, the least to spare first`,
+                OWN_DECLARED,
+                theme
+            );
+        }
+    });
+
     test("draws the kit in the page's own accent and column, and the other pages in the kit's", async ({
         page,
     }) => {
@@ -2505,19 +2644,7 @@ test.describe("the site's header", () => {
  * The page's ground in each theme, from the tokens of the version the site pins, read from its
  * three sheets as the site's build reads them.
  */
-const GROUNDS = (() => {
-    const declared = declaredIn(
-        ['tokens.css', 'base.css', 'components.css']
-            .map((name) =>
-                readFileSync(
-                    createRequire(import.meta.url).resolve(`design-kit-release/${name}`),
-                    'utf8'
-                )
-            )
-            .join('\n')
-    );
-    return { light: colorOf(declared, 'bg', 'light'), dark: colorOf(declared, 'bg', 'dark') };
-})();
+const GROUNDS = { light: colorOf(RELEASED, 'bg', 'light'), dark: colorOf(RELEASED, 'bg', 'dark') };
 
 test.describe("the browser's bar", () => {
     test("names the page's ground for each scheme from the tokens, before the script, which points both at the theme drawn", async ({

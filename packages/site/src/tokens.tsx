@@ -6,6 +6,7 @@ import {
     declaredIn,
     PAIRS,
     ROLES,
+    type Theme,
     THEMES,
 } from '../../design-kit/examples/palette.js';
 
@@ -21,7 +22,7 @@ const TWO_COLORS = /^light-dark\(\s*#[\da-f]{6}\s*,\s*#[\da-f]{6}\s*\)$/i;
  * The color roles the sheet itself declares, so the page shows the version it pins even when the
  * kit's sources have since gained or lost a role, each with what it draws where the palette says.
  */
-const rolesIn = (declared: Declared) =>
+export const rolesIn = (declared: Declared) =>
     [...declared]
         .filter(([, value]) => TWO_COLORS.test(value))
         .map(([name]) => {
@@ -29,9 +30,13 @@ const rolesIn = (declared: Declared) =>
             return { role, draws: ROLES.find(([each]) => each === role)?.[1] ?? '' };
         });
 
-/** A column of a table, and whether it holds figures, which sit to the right. */
+/**
+ * A column of a table, what its header shows where that is more than its name, and whether it holds
+ * figures, which sit to the right.
+ */
 interface Column {
     readonly name: string;
+    readonly label?: ReactNode;
     readonly figures?: boolean;
 }
 
@@ -68,13 +73,13 @@ export const Table = ({
             >
                 <thead>
                     <tr>
-                        {columns.map(({ name, figures = false }) => (
+                        {columns.map(({ name, label = name, figures = false }) => (
                             <th
                                 key={name}
                                 scope="col"
                                 className={figures ? 'dk-table-number' : undefined}
                             >
-                                {name}
+                                {label}
                             </th>
                         ))}
                     </tr>
@@ -120,91 +125,137 @@ export const Colors = ({ declared }: { readonly declared: Declared }) => (
 /** A ratio to the two places the page shows, rounded down, so a pairing is never shown passing. */
 const shown = (ratio: number) => Math.floor(ratio * 100) / 100;
 
+/** The least a pairing has to spare in either theme, as a share of what it needs. */
+const spareOf = (declared: Declared, front: string, back: string, needs: number) =>
+    Math.min(
+        ...THEMES.map((theme) =>
+            shown(contrast(colorOf(declared, front, theme), colorOf(declared, back, theme)))
+        )
+    ) / needs;
+
 /**
- * Each pairing whose colors the sheet declares, its ratio in each theme as the page shows it, and
- * the lower of the two against what the pairing needs, which is how tight it runs. The order
- * follows the figures shown, so it reads as sorted.
+ * Each pairing whose colors the sheet declares, the drawn colors and the grounds it pairs them on,
+ * each in the order of its tightest pairing in either theme, the least to spare first, so both
+ * themes' grids keep one order, and what each drawn color needs, which is one ratio for every
+ * ground it sits on.
  */
-const measuredIn = (declared: Declared) => {
+const gridOf = (declared: Declared) => {
     const roles = new Set(rolesIn(declared).map(({ role }) => role));
-    return PAIRS.filter(([front, back]) => roles.has(front) && roles.has(back))
-        .map(([front, back, needs]) => {
-            const ratios = THEMES.map((theme) =>
-                shown(contrast(colorOf(declared, front, theme), colorOf(declared, back, theme)))
-            );
-            return { front, back, needs, ratios, margin: Math.min(...ratios) / needs };
+    const pairs = PAIRS.filter(([front, back]) => roles.has(front) && roles.has(back)).map(
+        ([front, back, needs]) => ({
+            front,
+            back,
+            needs,
+            spare: spareOf(declared, front, back, needs),
         })
-        .sort((a, b) => a.margin - b.margin);
+    );
+    /** Each name the pairings give, in the order of its tightest pairing. */
+    const tightestFirst = (name: (pair: (typeof pairs)[number]) => string) =>
+        [...new Set(pairs.map(name))]
+            .map((each) => ({
+                each,
+                spare: Math.min(
+                    ...pairs.filter((pair) => name(pair) === each).map(({ spare }) => spare)
+                ),
+            }))
+            .sort((a, b) => a.spare - b.spare)
+            .map(({ each }) => each);
+    const fronts = tightestFirst(({ front }) => front);
+    const needs = new Map(
+        fronts.map((front) => {
+            const all = new Set(pairs.filter((pair) => pair.front === front).map((p) => p.needs));
+            if (all.size !== 1) throw new Error(`--dk-${front} needs more than one ratio`);
+            return [front, [...all][0] ?? 0];
+        })
+    );
+    return {
+        fronts,
+        backs: tightestFirst(({ back }) => back),
+        needs,
+        has: (front: string, back: string) =>
+            pairs.some((pair) => pair.front === front && pair.back === back),
+    };
 };
 
-/** The highest contrast two colors can have, white on black, which a bar's full length stands for. */
-const MOST = 21;
-
-/** A length along a bar, as a share of its whole, to a hundredth. */
-const along = (ratio: number) => Math.round((ratio / MOST) * 10000) / 100;
-
 /**
- * A ratio as a bar, its whole length the most two colors can have, edged so its length shows, with
- * a mark centered where the pairing's need falls that runs past the bar above and below, so it is
- * seen against the page and not only against the fill. How far past its need a pairing runs shows
- * at a glance. It is drawn by the attributes of its own shapes, which the page's policy allows
- * where it refuses a style written on an element, its lines kept to a pixel width however the bar
- * is stretched, and a screen reader hears the figure beside it instead.
+ * A role's full name, which breaks only after its prefix, so a header can take two lines and stay
+ * narrow.
  */
-const Bar = ({ ratio, needs }: { readonly ratio: number; readonly needs: number }) => (
-    <svg
-        className="site-bar"
-        viewBox="0 0 100 12"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        focusable="false"
-    >
-        <rect className="site-bar-track" x="0" y="4" width="100" height="4" />
-        <rect className="site-bar-fill" x="0" y="4" width={along(ratio)} height="4" />
-        <line className="site-bar-needs" x1={along(needs)} x2={along(needs)} y1="0" y2="12" />
-    </svg>
+const Role = ({ role }: { readonly role: string }) => (
+    <code>
+        <span>--dk-</span>
+        <wbr />
+        <span>{role}</span>
+    </code>
 );
 
 /**
- * Every pairing the palette is meant for, the tightest against what it needs first, under the title
- * given, for a page that measures a palette of its own.
+ * The contrast of every pairing the palette is meant for, as a grid for each theme, the drawn
+ * colors across the top and the grounds down the side, each in the order of its tightest pairing,
+ * what each color needs in the first row, and in each cell that pairing's ratio to 1, rounded
+ * down. A ground and a color the kit never pairs meet in a dash, which a screen reader reads as
+ * words that say so. Each grid is titled for its theme by the title given, for a page that measures
+ * a palette of its own, and the grounds stay pinned as the figures scroll on a phone.
  */
 export const Contrast = ({
     declared,
-    title = 'The contrast of every pairing, the tightest first',
+    title = (theme) => `Contrast in the ${theme} theme, each ratio to 1, the least to spare first`,
 }: {
     readonly declared: Declared;
-    readonly title?: string;
-}) => (
-    <Table
-        id="contrast-title"
-        title={title}
-        className="site-contrast-table"
-        pinned
-        columns={[
-            { name: 'Pairing' },
-            { name: 'Needs', figures: true },
-            ...THEMES.map((theme) => ({ name: THEME_NAMES[theme], figures: true })),
-        ]}
-    >
-        {measuredIn(declared).map(({ front, back, needs, ratios }) => (
-            <tr key={`${front}-${back}`}>
-                <th scope="row">
-                    <code>--dk-{front}</code>&nbsp;on
-                    <br />
-                    <code>--dk-{back}</code>
-                </th>
-                <td className="dk-table-number">{needs} to 1</td>
-                {ratios.map((ratio, index) => (
-                    <td key={THEMES[index]} className="dk-table-number">
-                        {ratio.toFixed(2)} to 1
-                        <Bar ratio={ratio} needs={needs} />
+    readonly title?: (theme: Theme) => string;
+}) => {
+    const { fronts, backs, needs, has } = gridOf(declared);
+    return THEMES.map((theme) => (
+        <Table
+            key={theme}
+            id={`contrast-${theme}-title`}
+            title={title(theme)}
+            className="site-contrast-table"
+            pinned
+            columns={[
+                { name: 'Ground' },
+                ...fronts.map((front) => ({
+                    name: `--dk-${front}`,
+                    label: <Role role={front} />,
+                    figures: true,
+                })),
+            ]}
+        >
+            <tr>
+                <th scope="row">Needs</th>
+                {fronts.map((front) => (
+                    <td key={front} className="dk-table-number">
+                        {needs.get(front)?.toFixed(2)}
                     </td>
                 ))}
             </tr>
-        ))}
-    </Table>
-);
+            {backs.map((back) => (
+                <tr key={back}>
+                    <th scope="row">
+                        <Role role={back} />
+                    </th>
+                    {fronts.map((front) => (
+                        <td key={front} className="dk-table-number">
+                            {has(front, back) ? (
+                                shown(
+                                    contrast(
+                                        colorOf(declared, front, theme),
+                                        colorOf(declared, back, theme)
+                                    )
+                                ).toFixed(2)
+                            ) : (
+                                <>
+                                    <span aria-hidden="true">–</span>
+                                    <span className="dk-visually-hidden">Not a pairing</span>
+                                </>
+                            )}
+                        </td>
+                    ))}
+                </tr>
+            ))}
+        </Table>
+    ));
+};
 
 /** A spacing step, its name the scale's and its number the step. */
 const SPACE = /^--dk-space-\d+$/;
