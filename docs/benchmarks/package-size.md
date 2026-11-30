@@ -6,9 +6,9 @@ What a demo installs when it adds the kit, measured from the tarball `npm pack` 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-11-29 | `46e7b963` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-11-29 | `6738eb9f` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.6`, 183.5 KB packed. The sheets a page loads come to 13.1 KB gzipped together without their comments. Since the record of version 0.9.6 on 2026-11-29 at `6738eb9f`, it packs 183.5 KB where it packed 183.5 KB, and the sheets together came to 13.1 KB.
+`@jasonsdevspace/design-kit@0.9.6`, 183.5 KB packed. The sheets a page loads come to 13.1 KB gzipped together without their comments. Since the record of version 0.9.5 on 2026-11-28 at `b0612f9`, it packs 183.5 KB where it packed 182.4 KB, and the sheets together came to 12.9 KB.
 
 The sheets a page loads:
 
