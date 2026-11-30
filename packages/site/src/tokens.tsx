@@ -257,6 +257,13 @@ export const Contrast = ({
     ));
 };
 
+/**
+ * A value on one tidy line, as a sheet written across lines would not print it, its runs of space
+ * made one and none left just inside its parentheses.
+ */
+const tidy = (value: string) =>
+    value.replace(/\s+/g, ' ').replace(/\(\s/g, '(').replace(/\s\)/g, ')');
+
 /** A spacing step, its name the scale's and its number the step. */
 const SPACE = /^--dk-space-\d+$/;
 
@@ -290,7 +297,7 @@ export const Spaces = ({ declared }: { readonly declared: Declared }) => (
                         <span className={`site-space-drawn ${drawnAs(name)}`} />
                     </span>
                     <code>{name}</code>
-                    <span className="site-space-value">{value}</span>
+                    <span className="site-space-value">{tidy(value)}</span>
                 </li>
             ))}
     </ul>
@@ -347,7 +354,7 @@ export const TypeScale = ({ declared }: { readonly declared: Declared }) => (
                         {sampleOf(name)}
                     </span>
                     <code>{name}</code>
-                    <span className="site-type-value">{value}</span>
+                    <span className="site-type-value">{tidy(value)}</span>
                 </li>
             ))}
     </ul>
@@ -376,17 +383,21 @@ export const SCALE_GROUPS = [
         id: 'sizes',
         name: 'Sizes',
         title: 'Every other size',
+        worked: 'Every size worked out from other tokens or the screen',
         holds: /^--dk-(ring|indicator|field|target|strip|measure|column|app|dialog|space-\d+-held|safe|band|card|icon|flow)(-|$)/,
     },
     {
         id: 'layers',
-        name: 'Shadows, layers and grounds',
-        title: 'Every shadow, layer and ground',
+        name: 'Shadows, stacking and grounds',
+        title: 'Every shadow, stack and ground',
         holds: /^--dk-(shadow-|scrim$|stack-|ground(-|$))/,
     },
 ] as const;
 
 export type ScaleGroup = (typeof SCALE_GROUPS)[number]['id'];
+
+/** A group that splits its sizes worked out from the rest, with a title of their own. */
+type WorkedGroup = Extract<(typeof SCALE_GROUPS)[number], { worked: string }>['id'];
 
 /**
  * The group a token is shown in, or a build that fails for one no group holds, rather than a token
@@ -399,20 +410,42 @@ const groupOfToken = (name: string): ScaleGroup => {
 };
 
 /**
- * Every token of a group the color roles, the spacing scale and the type scale leave out, by name,
- * with its value as written.
+ * A value worked out from other tokens or from the screen, rather than set directly: one that calls
+ * a function of CSS's, such as a token by var(), or that is sized by the viewport.
  */
-export const Scale = ({
-    declared,
-    group,
-}: {
-    readonly declared: Declared;
-    readonly group: ScaleGroup;
-}) => {
-    const { title } = SCALE_GROUPS.find(({ id }) => id === group) ?? SCALE_GROUPS[0];
+const WORKED = /\b(?:var|env|calc|min|max|minmax|clamp|round)\(|\d[dsl]?v[wh]\b/;
+
+/** Whether a value is worked out from other tokens or from the screen. */
+export const workedOut = (value: string) => WORKED.test(value);
+
+/** The title of a group's sizes worked out, or a build that fails for a group with none. */
+const workedTitleOf = (group: WorkedGroup) => {
+    const found = SCALE_GROUPS.find(({ id }) => id === group);
+    if (found === undefined || !('worked' in found)) {
+        throw new Error(`the ${group} group has no title for its sizes worked out`);
+    }
+    return found.worked;
+};
+
+/**
+ * Every token of a group the color roles, the spacing scale and the type scale leave out, by name,
+ * with its value on one tidy line. A group with a title for its sizes worked out from other tokens
+ * or the screen can show only the rest, set directly, or only those, under that title.
+ */
+export const Scale = (
+    props: { readonly declared: Declared } & (
+        | { readonly group: ScaleGroup; readonly show?: 'all' }
+        | { readonly group: WorkedGroup; readonly show: 'set' | 'worked' }
+    )
+) => {
+    const { declared, group, show = 'all' } = props;
+    const title =
+        props.show === 'worked'
+            ? workedTitleOf(props.group)
+            : (SCALE_GROUPS.find(({ id }) => id === group) ?? SCALE_GROUPS[0]).title;
     return (
         <Table
-            id={`${group}-title`}
+            id={show === 'worked' ? `${group}-worked-title` : `${group}-title`}
             title={title}
             className="site-scale-table"
             columns={[{ name: 'Token' }, { name: 'Value' }]}
@@ -423,7 +456,8 @@ export const Scale = ({
                         !TWO_COLORS.test(value) &&
                         !SPACE.test(name) &&
                         !TEXT.test(name) &&
-                        groupOfToken(name) === group
+                        groupOfToken(name) === group &&
+                        (show === 'all' || workedOut(value) === (show === 'worked'))
                 )
                 .map(([name, value]) => (
                     <tr key={name}>
@@ -431,7 +465,7 @@ export const Scale = ({
                             <code>{name}</code>
                         </th>
                         <td>
-                            <code>{value}</code>
+                            <code>{tidy(value)}</code>
                         </td>
                     </tr>
                 ))}

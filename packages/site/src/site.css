@@ -1162,9 +1162,18 @@ section:has(> .site-roles) {
     font-size: var(--dk-text-small);
 }
 
-.site-held > summary {
+.site-held > summary,
+.site-worked > summary {
     padding-block: var(--dk-space-1);
     color: var(--dk-muted);
+}
+
+/*
+ * The sizes worked out from other tokens, closed under the sizes set directly, their summary in the
+ * small text the tests' summary takes and their table in the page's own.
+ */
+.site-worked > summary {
+    font-size: var(--dk-text-small);
 }
 
 .site-held > p,
@@ -1229,7 +1238,8 @@ section:has(> .site-roles) {
     }
 
     .site-code > summary,
-    .site-held > summary {
+    .site-held > summary,
+    .site-worked > summary {
         padding-block: var(--dk-space-3);
     }
 
@@ -1265,6 +1275,41 @@ section:has(> .site-roles) {
     .site-scale-table th[scope='row'] {
         width: 13rem;
     }
+
+    /*
+     * Each spacing and type step sets its name, its value and its drawing in the columns the
+     * tables set their names and values in, so every value of the section starts at one place.
+     */
+    .site-spaces > li,
+    .site-type > li {
+        display: grid;
+        grid-template-columns: 13rem 5rem minmax(0, 1fr);
+        grid-template-areas: 'name value drawn';
+        align-items: baseline;
+    }
+
+    .site-spaces > li {
+        align-items: center;
+    }
+
+    .site-spaces > li > code,
+    .site-type > li > code {
+        grid-area: name;
+    }
+
+    .site-space-value,
+    .site-type-value {
+        grid-area: value;
+    }
+
+    .site-space-room,
+    .site-type-room {
+        grid-area: drawn;
+    }
+
+    .site-type {
+        gap: var(--dk-space-3);
+    }
 }
 
 /*
@@ -1292,9 +1337,9 @@ section:has(> .site-roles) {
 
 /*
  * A band a landing page sets apart, on the card's ground, with the ground a piece in it steps to,
- * as a panel's are.
+ * as a panel's are, by the rule its state shows a reader.
  */
-.site-ground-band {
+.band-apart {
     --dk-ground: var(--dk-surface);
     --dk-ground-step: var(--dk-bg);
     background: var(--dk-ground);

@@ -52,7 +52,7 @@ export const HELD = {
     'Code blocks': ['e2e/explainer.spec.tsx'],
     Color: ['src/tokens.test.ts', 'e2e/sheets.spec.ts'],
     Contrast: ['src/tokens.test.ts'],
-    Scale: ['src/tokens.test.ts'],
+    'Sizes, type and motion': ['src/tokens.test.ts'],
     'How the theme is chosen': ['src/theme.test.ts', 'src/vite.test.ts', 'e2e/theme.spec.ts'],
 } satisfies Readonly<Record<string, readonly string[]>>;
 

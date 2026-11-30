@@ -4,7 +4,7 @@ import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from
 import { type Group, HELD } from '../../design-kit/examples/held.js';
 import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
 import { APP, CHROME, EXPLAINER, LAYOUTS } from '../../design-kit/examples/pieces.js';
-import { type Control, CONTROLS, type State } from '../../design-kit/examples/states.js';
+import { asShown, type Control, CONTROLS, type State } from '../../design-kit/examples/states.js';
 import { type Behavior, behaviorKey, BEHAVIORS } from './behavior.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
@@ -99,7 +99,7 @@ const Tests = ({ group, commit }: { readonly group: Group; readonly commit: stri
     <details className="site-held">
         <summary>
             <span aria-hidden="true">What the tests check</span>
-            <span className="dk-visually-hidden">{`What the tests check, ${group}`}</span>
+            <span className="dk-visually-hidden">{`What the tests check for ${group}`}</span>
         </summary>
         <p>
             These are the design kit&rsquo;s own tests for this part, by the file each is in. They
@@ -686,8 +686,10 @@ const StateChip = ({
  * copies are labeled as pictures. Each copy is labeled by its theme's name: the live one marked
  * Live, the other a preview, which the site's script explains when it is tapped, and a picture a
  * picture. Every inert copy is a dk-picture, so a frame, a page that ends in a tab bar or a toast
- * in one is not the page's own. The code is closed until a reader opens it: its markup, and the
- * React a page writes for it where a component draws it, which the site's script shows as tabs.
+ * in one is not the page's own, and a page's main in one is drawn as a div, so this page keeps its
+ * one main. The code is closed until a reader opens it: its markup, with the main, the rule a page
+ * writes for it where no sheet of the kit holds one, and the React a page writes for it where a
+ * component draws it, which the site's script shows as tabs.
  */
 const StateShown = ({
     state,
@@ -715,14 +717,14 @@ const StateShown = ({
                     <p className="site-copy-label">
                         <ThemeName of="page" />, a picture
                     </p>
-                    {state.draw(kit, (name) => `${name}-yours`, served)}
+                    {asShown(state.draw(kit, (name) => `${name}-yours`, served))}
                 </div>
             ) : (
                 <div className="site-copy" role="group" aria-labelledby={`${id}-name`}>
                     <p className="site-copy-label" aria-hidden="true">
                         <ThemeName of="page" /> <span className="site-live">Live</span>
                     </p>
-                    {state.draw(kit, (name) => name, served)}
+                    {asShown(state.draw(kit, (name) => name, served))}
                 </div>
             )}
             <div className="site-copy site-other dk-picture" inert>
@@ -730,7 +732,7 @@ const StateShown = ({
                     <ThemeName of="other" />
                     {pictured ? ', a picture' : ', preview only'}
                 </p>
-                {state.draw(kit, (name) => `${name}-other`, served)}
+                {asShown(state.draw(kit, (name) => `${name}-other`, served))}
             </div>
         </div>
         <details className="site-code" data-layout={laidOut ? 'laid-out' : 'as-written'}>
@@ -739,6 +741,9 @@ const StateShown = ({
                 <span className="dk-visually-hidden">{`The code, ${state.name}`}</span>
             </summary>
             <CodeBlock id={`${id}-markup`} title="Markup" of={state.name} code={markup} />
+            {state.css === undefined ? null : (
+                <CodeBlock id={`${id}-css`} title="CSS" of={state.name} code={state.css} />
+            )}
             {state.react === undefined ? null : (
                 <CodeBlock id={`${id}-react`} title="React" of={state.name} code={state.react} />
             )}
@@ -1164,8 +1169,9 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
 );
 
 /**
- * The groups of the tokens page's scale, the spacing scale first, by the id each heading carries
- * and its name, which the list of sections names under the scale and the headings read.
+ * The groups of the tokens page's sizes, type and motion, the spacing scale first, by the id each
+ * heading carries and its name, which the list of sections names under that section and the
+ * headings read.
  */
 const SCALE_HEADINGS = [
     { id: 'spacing', name: 'Spacing' },
@@ -1180,7 +1186,7 @@ const SCALE_HEADINGS = [
 const TOKEN_SECTIONS = [
     { id: 'color', name: 'Color' },
     { id: 'contrast', name: 'Contrast' },
-    { id: 'scale', name: 'Scale', groups: SCALE_HEADINGS },
+    { id: 'scale', name: 'Sizes, type and motion', groups: SCALE_HEADINGS },
     { id: 'theme', name: 'How the theme is chosen' },
 ] as const satisfies readonly Listed[];
 
@@ -1200,12 +1206,15 @@ const BackToContents = () => (
     </p>
 );
 
-/** A heading of a group of the scale, named as the list of sections names it. */
+/** A heading of a group of sizes, type and motion, named as the list of sections names it. */
 const ScaleHeading = ({ id }: { readonly id: (typeof SCALE_HEADINGS)[number]['id'] }) => (
     <h3 id={id}>{SCALE_HEADINGS.find((group) => group.id === id)?.name}</h3>
 );
 
-/** The color roles in both themes, the contrast of every pairing, the scale, and the theme. */
+/**
+ * The color roles in both themes, the contrast of every pairing, the sizes, type and motion, and
+ * the theme.
+ */
 export const Tokens = ({ build }: { readonly build: Build }) => {
     const declared = declaredIn(build.sheets);
     return (
@@ -1265,10 +1274,11 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
             <section>
                 <TokenHeading id="scale" />
                 <p>
-                    The scale is every size and wait besides the colors. Sizes that should grow with
-                    the reader&rsquo;s text size are in rem. Code inside a sentence is in em, so it
-                    matches the words around it. Borders, the focus ring and shadows are in px,
-                    since they stay the same size.
+                    This section holds every size, type step and wait, then the shadows, the stack
+                    order, the scrim and the grounds. Sizes that should grow with the reader&rsquo;s
+                    text size are in rem. Code inside a sentence is in em, so it matches the words
+                    around it. Borders, the focus ring and shadows are in px, since they stay the
+                    same size.
                 </p>
                 <ScaleHeading id="spacing" />
                 <p>
@@ -1304,10 +1314,15 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <ScaleHeading id="sizes" />
                 <p>
                     They include the height of a field, the least size of anything a thumb presses,
-                    the width of the page&rsquo;s column and of a line of reading, and the insets
-                    that keep a page clear of a phone&rsquo;s edges.
+                    and the width of the page&rsquo;s column and of a line of reading. The sizes
+                    worked out from other tokens or from the screen, such as the insets that keep a
+                    page clear of a phone&rsquo;s edges, are folded under the table.
                 </p>
-                <Scale declared={declared} group="sizes" />
+                <Scale declared={declared} group="sizes" show="set" />
+                <details className="site-worked">
+                    <summary>Sizes worked out from other tokens or the screen</summary>
+                    <Scale declared={declared} group="sizes" show="worked" />
+                </details>
                 <ScaleHeading id="layers" />
                 <p>
                     Shadows lift a piece off the page. The stack order sets what sits over what, the
@@ -1317,7 +1332,7 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                     <a href={OWN_PALETTE}>A page&rsquo;s own palette</a>.
                 </p>
                 <Scale declared={declared} group="layers" />
-                <Tests group="Scale" commit={build.commit} />
+                <Tests group="Sizes, type and motion" commit={build.commit} />
                 <BackToContents />
             </section>
             <section>
