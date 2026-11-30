@@ -14,7 +14,7 @@ import {
     type Theme,
     THEMES,
 } from '../../design-kit/examples/palette.js';
-import { CHROME, LAYOUTS } from '../../design-kit/examples/pieces.js';
+import { CHROME, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { ABOUT, BASE, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
@@ -1509,23 +1509,227 @@ test.describe('the page chrome page', () => {
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('/design-kit/page-chrome/');
-        // Each pictured section as wide as what it holds, as a demo that names no width draws it.
-        const fits = await page.locator('.site-copy .dk-strip-tools').evaluateAll((sections) =>
-            sections.map((section) => {
-                const gap = parseFloat(getComputedStyle(section).columnGap) || 0;
-                // Only what the browser lays out, since the room carries a line for a visitor without
-                // script that a browser with script keeps out of the flow.
-                const children = [...section.children]
-                    .filter((child) => child.getClientRects().length > 0)
-                    .map((child) => child.getBoundingClientRect().width);
-                const content =
-                    children.reduce((sum, width) => sum + width, 0) +
-                    gap * Math.max(0, children.length - 1);
-                return Math.round(section.getBoundingClientRect().width - content);
-            })
-        );
+        // Each pictured section as wide as what it holds, as a demo that names no width draws it,
+        // but the room, which the next test holds to the width the page's own strip keeps.
+        const fits = await page
+            .locator('.site-copy .dk-strip-tools:not(:has(> .dk-strip-room))')
+            .evaluateAll((sections) =>
+                sections.map((section) => {
+                    const gap = parseFloat(getComputedStyle(section).columnGap) || 0;
+                    // Only what the browser lays out, since a switch carries a line for a visitor
+                    // without script that a browser with script keeps out of the flow, each by its
+                    // margin box, since a switch gives back the room it keeps for its ring.
+                    const children = [...section.children]
+                        .filter((child) => child.getClientRects().length > 0)
+                        .map((child) => {
+                            const style = getComputedStyle(child);
+                            return (
+                                child.getBoundingClientRect().width +
+                                parseFloat(style.marginLeft) +
+                                parseFloat(style.marginRight)
+                            );
+                        });
+                    const content =
+                        children.reduce((sum, width) => sum + width, 0) +
+                        gap * Math.max(0, children.length - 1);
+                    return Math.round(section.getBoundingClientRect().width - content);
+                })
+            );
         expect(fits.length).toBeGreaterThan(0);
         expect(fits.filter((extra) => extra !== 0)).toEqual([]);
+    });
+
+    test("draws a strip picture as wide as the page's own strip on a phone, its links on one row as the page's own are", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/design-kit/page-chrome/');
+        // Each picture of a strip at the width of the page's own, so it lays out as that one does
+        // in any font.
+        const off = await page
+            .locator('.dk-strip')
+            .evaluateAll((all) =>
+                all.map((strip) =>
+                    Math.round(
+                        strip.getBoundingClientRect().width - document.documentElement.clientWidth
+                    )
+                )
+            );
+        expect(off.length).toBeGreaterThan(2);
+        expect(off.filter((by) => by !== 0)).toEqual([]);
+        const rows = await page
+            .locator('.dk-strip-links')
+            .evaluateAll((all) =>
+                all.map(
+                    (links) =>
+                        new Set([...links.querySelectorAll('a')].map((link) => link.offsetTop)).size
+                )
+            );
+        // The page's own strip and each picture of one, in both themes.
+        expect(rows.length).toBeGreaterThan(2);
+        expect(rows.filter((count) => count !== 1)).toEqual([]);
+    });
+
+    /** A state's card on the page chrome page, by the state's name. */
+    const stateCard = (page: Page, name: string) =>
+        page.locator('.site-state').filter({
+            has: page.getByRole('heading', { level: 3, name, exact: true }),
+        });
+
+    test("pictures the strip keeping room with its room outlined, as wide as the page's own strip keeps it, and leaves the page's own strip as it was", async ({
+        browser,
+    }) => {
+        // The page's own strip before its switch comes, so it still holds its room.
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        await context.route('**/assets/script-*.js', (route) => route.abort());
+        const page = await context.newPage();
+        await page.goto('/design-kit/page-chrome/');
+        const card = stateCard(page, 'The strip keeping room for switches that load later');
+        const pictured = await card.locator('.site-copy .dk-strip-tools').evaluateAll((sections) =>
+            sections.map((section) => {
+                const style = getComputedStyle(section);
+                // The control edge's color as the copy's own theme resolves it.
+                const probe = document.createElement('span');
+                probe.style.color = 'var(--dk-control)';
+                section.append(probe);
+                const control = getComputedStyle(probe).color;
+                probe.remove();
+                return {
+                    width: Math.round(
+                        section.getBoundingClientRect().width / parseFloat(style.fontSize)
+                    ),
+                    outline: style.outlineStyle,
+                    edge: style.outlineColor === control,
+                };
+            })
+        );
+        expect(pictured).toEqual([
+            { width: 21, outline: 'dashed', edge: true },
+            { width: 21, outline: 'dashed', edge: true },
+        ]);
+        const own = await page
+            .locator('body > .dk-strip .dk-strip-tools:has(> .dk-strip-room)')
+            .evaluate((section) => getComputedStyle(section).outlineStyle);
+        expect(own).toBe('none');
+        await context.close();
+    });
+
+    test("pictures the strip's switches as the kit's theme switch in a section named Settings, each copy choosing its own theme", async ({
+        page,
+    }) => {
+        for (const scheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme: scheme });
+            await page.goto('/design-kit/page-chrome/');
+            const card = stateCard(page, "The strip with a demo's switches");
+            const sections = card.locator('.site-copy .dk-strip-tools');
+            await expect(sections).toHaveCount(2);
+            await expect(card.locator('.site-copy .dk-button')).toHaveCount(0);
+            for (const section of await sections.all()) {
+                await expect(section).toHaveAttribute('aria-label', 'Settings');
+                await expect(section.locator('.dk-theme-switch')).toBeVisible();
+            }
+            await expect(card.locator('.site-copy:not(.site-other) input:checked')).toHaveAttribute(
+                'value',
+                scheme
+            );
+            await expect(card.locator('.site-copy.site-other input:checked')).toHaveAttribute(
+                'value',
+                scheme === 'light' ? 'dark' : 'light'
+            );
+        }
+    });
+
+    test("names each pictured switch's choice on its button, as the switch on a narrow screen shows it", async ({
+        page,
+    }) => {
+        // The button shows below 20rem, so on a phone at twice the text size, and names the choice
+        // at any size.
+        await page.emulateMedia({ colorScheme: 'dark' });
+        for (const scale of [1, 2]) {
+            await page.setViewportSize({ width: 320, height: 900 });
+            await textSize(page, scale);
+            await page.goto('/design-kit/page-chrome/');
+            const card = stateCard(page, "The strip with a demo's switches");
+            const at = `at text ${String(scale)}`;
+            await expect(
+                card.locator('.site-copy:not(.site-other) .dk-theme-switch-button'),
+                at
+            ).toHaveText('Dark');
+            await expect(
+                card.locator('.site-copy.site-other .dk-theme-switch-button'),
+                at
+            ).toHaveText('Light');
+            if (scale === 2)
+                await expect(
+                    card.locator('.site-copy .dk-theme-switch-button').first(),
+                    at
+                ).toBeVisible();
+        }
+    });
+
+    test("pictures a site's header between the strip and the footer, its current page marked, on a wide screen and on a phone", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/page-chrome/');
+        const headings = await page.getByRole('main').locator('h2').allTextContents();
+        expect(headings.slice(headings.indexOf('Strip'), headings.indexOf('Footer') + 1)).toEqual([
+            'Strip',
+            'Site header',
+            'Footer',
+        ]);
+        const section = page.locator('section').filter({
+            has: page.getByRole('heading', { level: 2, name: 'Site header', exact: true }),
+        });
+        await expect(section.locator('.site-state')).toHaveCount(2);
+        // Each copy a picture, its current page marked, and its pages on the brand's row on a
+        // wide screen and on a row of their own under it on a phone.
+        const rows = await section.locator('.site-state').evaluateAll((states) =>
+            states.map((state) =>
+                [...state.querySelectorAll('.site-copy')].map((copy) => {
+                    const brand = copy.querySelector('.dk-site-brand')?.getBoundingClientRect();
+                    const first = copy.querySelector('.dk-pill')?.getBoundingClientRect();
+                    return {
+                        pictured: copy.matches('.dk-picture[inert]'),
+                        current: copy.querySelectorAll('.dk-pill[aria-current="page"]').length,
+                        shared:
+                            brand !== undefined && first !== undefined && first.top < brand.bottom,
+                    };
+                })
+            )
+        );
+        const copy = (shared: boolean) => ({ pictured: true, current: 1, shared });
+        expect(rows).toEqual([
+            [copy(true), copy(true)],
+            [copy(false), copy(false)],
+        ]);
+    });
+
+    test("pictures the footer with a line of the demo's own beside its text", async ({ page }) => {
+        await page.goto('/design-kit/page-chrome/');
+        await expect(
+            page.locator('.site-state-pictured .site-copy .dk-footer > p.dk-footer-aside')
+        ).toHaveText(['Built at commit abc1234.', 'Built at commit abc1234.']);
+    });
+
+    test('shows the skip link with its target, in markup and in React, and says what the target takes', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/page-chrome/');
+        const section = page.locator('section').filter({
+            has: page.getByRole('heading', { level: 2, name: 'Skip link', exact: true }),
+        });
+        // Safari reaches a link by Tab only with Option held, unless its reader changed that.
+        await expect(section).toContainText('press Tab, or Option Tab in Safari, to see it');
+        const blocks = section.locator('.site-code pre');
+        await expect(blocks).toHaveCount(2);
+        await expect(blocks.first()).toContainText('<a class="dk-skip" href="#main-content">');
+        await expect(blocks.first()).toContainText('<main id="main-content" tabindex="-1">');
+        await expect(blocks.last()).toContainText('<SkipLink />');
+        await expect(blocks.last()).toContainText('<main id="main-content" tabIndex={-1}>');
+        const words = section.locator('p').filter({ hasText: 'tabindex="-1"' });
+        await expect(words).toHaveCount(1);
+        await expect(words.locator('code', { hasText: /^target$/ })).toHaveCount(1);
     });
 
     test("draws the kit's chrome live around the page, and each state only as a picture", async ({
@@ -2894,7 +3098,9 @@ test.describe("the site's header", () => {
     }) => {
         for (const { path, nav } of HEADED) {
             await page.goto(path);
+            // The page's own header, not the pictures of one on the page chrome page.
             const tabs = page
+                .getByRole('banner')
                 .getByRole('navigation', { name: 'Site', exact: true })
                 .getByRole('list')
                 .getByRole('link');
@@ -2920,7 +3126,7 @@ test.describe("the site's header", () => {
             ).toEqual([]);
             // The landing page, which no pill names, is marked current on the brand that leads
             // to it, so the header always says where the visitor is.
-            const brand = page.locator('.dk-site-header .dk-site-brand');
+            const brand = page.getByRole('banner').locator('.dk-site-brand');
             if (path === BASE) await expect(brand, path).toHaveAttribute('aria-current', 'page');
             else await expect(brand, path).not.toHaveAttribute('aria-current');
         }
@@ -3488,6 +3694,16 @@ test.describe('the code of each state', () => {
                     }
                 };
                 /**
+                 * The pictured switches of a copy as the markup draws them. A pictured switch's
+                 * button names the choice the site's script shows it with, where the markup draws
+                 * the button before any choice, naming System.
+                 */
+                const switchesAsWritten = (copy: HTMLElement) => {
+                    if (!copy.hasAttribute('inert')) return;
+                    for (const button of copy.querySelectorAll('.dk-theme-switch-button'))
+                        button.textContent = 'System';
+                };
+                /**
                  * The panels of a copy as the markup draws them, without the tabindex the site's
                  * script gives a button with a panel, the panel it names and that panel's corner
                  * Close as it attaches them, so Safari focuses a press and focus can go back. Only
@@ -3526,10 +3742,13 @@ test.describe('the code of each state', () => {
                         hidden.removeAttribute('hidden');
                     steppersAsWritten(copy);
                     panelsAsWritten(copy, shown);
+                    switchesAsWritten(copy);
                     // A file the site serves is drawn at its address under the site's base,
-                    // where the code names the file alone, as a page that copies it would.
+                    // where the code names the file alone, as a page that copies it would. An id
+                    // is the copy's own where it ends in the copy's word, and where a component
+                    // builds its parts' ids on from it.
                     const drawn = copy.innerHTML
-                        .replaceAll('-yours"', '"')
+                        .replaceAll(/-yours(?=[-"\s])/g, '')
                         .replaceAll(`src="${base}`, 'src="');
                     // A page's main is drawn as a div with the main's class, so this page keeps
                     // its one main, where the code prints the main a page writes.
@@ -3584,7 +3803,7 @@ test.describe('the code of each state', () => {
         for (const [path, controls] of [
             ['/design-kit/controls/', CONTROLS],
             ['/design-kit/layouts/', LAYOUTS],
-            ['/design-kit/page-chrome/', CHROME],
+            ['/design-kit/page-chrome/', [...CHROME, SKIP_LINK]],
         ] as const) {
             await page.goto(path);
             const drawn = controls

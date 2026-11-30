@@ -21,6 +21,7 @@ type Components = Pick<
     | 'PortfolioStrip'
     | 'Progress'
     | 'SelectField'
+    | 'SkipLink'
     | 'StepperField'
     | 'TextareaField'
     | 'ThemeSwitch'
@@ -55,7 +56,10 @@ export type Kit = {
 export interface State {
     readonly name: string;
     readonly attribute: string;
-    /** The React a page writes for the state, where a component draws it. */
+    /**
+     * The React a page writes for the state, where a component draws it: the element, or a module
+     * whose exported component returns it where the page attaches something once it is drawn.
+     */
     readonly react?: string;
     /**
      * The rule a page writes for a class the state draws that no sheet of the kit holds, shown with
@@ -69,6 +73,11 @@ export interface State {
      * the page a second navigation beside its own.
      */
     readonly pictured?: true;
+    /**
+     * The state is pictured at the width of a phone, where its control runs the width of a page,
+     * so a picture shows how it lays out on a phone as well as on a wide screen.
+     */
+    readonly phone?: true;
     /**
      * Draws the state. `id` turns a name into an id of this copy's own, so a page that draws a
      * state twice, once in each theme, never holds one id twice. `asset` turns a file's name, such

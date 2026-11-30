@@ -214,8 +214,9 @@ for (const code of codes) {
  * The states of the switch and the copy button. The live copy of each is attached as a page
  * attaches it, so the switch on the page shows the page's choice and saves a new one, and the copy
  * button copies the block beside it. The copy in the other theme is inert, so it is not attached,
- * and since the kit keeps a switch hidden until a script attaches it, the picture is shown by hand
- * with its own theme chosen, so it never shows a choice its colors are not in.
+ * and since the kit keeps a switch hidden until a script attaches it, a picture is shown by hand
+ * with its own theme chosen, so it never shows a choice its colors are not in. A switch pictured in
+ * a strip is a picture in the visitor's theme too, so it shows the page's own theme.
  */
 for (const group of document.querySelectorAll<HTMLElement>(
     'main .site-copy:not([inert]) .dk-theme-switch'
@@ -224,17 +225,22 @@ for (const group of document.querySelectorAll<HTMLElement>(
 }
 const pictured = document.querySelectorAll<HTMLElement>('main .site-copy[inert] .dk-theme-switch');
 /**
- * Shows each pictured switch with its copy's theme chosen, again on every change of the page's
- * theme, so a picture never shows a choice its colors are not in.
+ * Shows each pictured switch with its copy's theme chosen, its button naming it, again on every
+ * change of the page's theme, so a picture never shows a choice its colors are not in.
  */
 const pictureSwitches = () => {
     const shown = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const other = shown === 'dark' ? 'light' : 'dark';
     for (const group of pictured) {
         group.hidden = false;
-        // Only the copy in the other theme is pictured, since the live copy is attached.
-        const choice = shown === 'dark' ? 'light' : 'dark';
+        const choice = group.closest('.site-other') ? other : shown;
         const radio = group.querySelector<HTMLInputElement>(`input[value="${choice}"]`);
-        if (radio) radio.checked = true;
+        if (!radio) continue;
+        radio.checked = true;
+        // The button names the choice, as the kit draws it where the choices fold under it.
+        const button = group.querySelector('.dk-theme-switch-button');
+        const word = radio.closest('label')?.textContent.trim();
+        if (button && word) button.textContent = word;
     }
 };
 if (pictured.length > 0) {

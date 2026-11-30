@@ -1,24 +1,26 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import { format, resolveConfig } from 'prettier';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import * as kit from '../src/react.js';
-import { elementOf } from './elements.js';
+import { elementOf, isModule } from './elements.js';
 import { bands, contentPage } from './examples.js';
-import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS } from './pieces.js';
+import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from './pieces.js';
 import { CONTROLS } from './states.js';
 
 /*
- * The states a page shows, of the controls, an app's pieces, the layouts, the page chrome and an
- * explainer's pieces, drawn from the kit's sources: each one draws the attribute the page prints
- * under it, and the modules take their components rather than importing them, so a page can draw
- * the states from the version of the kit it pins.
+ * The states a page shows, of the controls, an app's pieces, the layouts, the page chrome, the skip
+ * link's code and an explainer's pieces, drawn from the kit's sources: each one draws the attribute
+ * the page prints under it, and the modules take their components rather than importing them, so a
+ * page can draw the states from the version of the kit it pins.
  */
 
-const states = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, ...EXPLAINER].flatMap(
+const states = [...CONTROLS, ...APP, ...LAYOUTS, ...CHROME, SKIP_LINK, ...EXPLAINER].flatMap(
     (control) => control.states
 );
 
@@ -57,9 +59,79 @@ describe('the states a page shows', () => {
     it('show their React laid out as the repository lays out code', async () => {
         const config = (await resolveConfig(import.meta.filename)) ?? {};
         for (const state of states.filter((each) => each.react !== undefined)) {
-            const laid = await format(`${state.react ?? ''};`, { ...config, parser: 'typescript' });
+            const react = state.react ?? '';
+            // A module ends its own statements, where one element is laid out as a statement.
+            if (isModule(react)) {
+                const laid = await format(react, { ...config, parser: 'typescript' });
+                expect(react, state.name).toBe(laid.trimEnd());
+                continue;
+            }
+            const laid = await format(`${react};`, { ...config, parser: 'typescript' });
             expect(state.react, state.name).toBe(laid.trimEnd().replace(/;$/, ''));
         }
+    });
+
+    it('attach the theme switch the React of the page chrome draws', () => {
+        // The switch draws nothing until it is attached, so a strip copied without the attach
+        // shows an empty section.
+        const drawing = CHROME.flatMap((control) => control.states).filter((state) =>
+            state.react?.includes('<ThemeSwitch')
+        );
+        expect(drawing.length).toBeGreaterThan(0);
+        for (const state of drawing) {
+            expect(isModule(state.react ?? ''), state.name).toBe(true);
+            expect(state.react, state.name).toMatch(/useEffect\(\(\) =>[^;]*attachThemeSwitch\(/);
+        }
+    });
+
+    it('show modules of React that type-check against the sources', () => {
+        const shown = new Map(
+            states
+                .filter((state) => isModule(state.react ?? ''))
+                .map((state, index) => [
+                    fileURLToPath(new URL(`state-${String(index)}.shown.tsx`, import.meta.url)),
+                    state,
+                ])
+        );
+        expect(shown.size).toBeGreaterThan(0);
+        const source = (name: string) => fileURLToPath(new URL(`../src/${name}`, import.meta.url));
+        const options: ts.CompilerOptions = {
+            strict: true,
+            noEmit: true,
+            noUncheckedIndexedAccess: true,
+            skipLibCheck: true,
+            jsx: ts.JsxEmit.ReactJSX,
+            module: ts.ModuleKind.ESNext,
+            moduleResolution: ts.ModuleResolutionKind.Bundler,
+            allowImportingTsExtensions: true,
+            target: ts.ScriptTarget.ES2022,
+            lib: ['lib.es2023.d.ts', 'lib.dom.d.ts'],
+            types: [],
+            // The entries a page imports, as the React names them, are the sources.
+            paths: {
+                '@jasonsdevspace/design-kit/react': [source('react.tsx')],
+                '@jasonsdevspace/design-kit/controls': [source('controls.ts')],
+            },
+        };
+        const host = ts.createCompilerHost(options);
+        const read = host.readFile.bind(host);
+        const exists = host.fileExists.bind(host);
+        const sourceOf = host.getSourceFile.bind(host);
+        host.readFile = (file) => shown.get(file)?.react ?? read(file);
+        host.fileExists = (file) => shown.has(file) || exists(file);
+        host.getSourceFile = (file, language) => {
+            const state = shown.get(file);
+            return state === undefined
+                ? sourceOf(file, language)
+                : ts.createSourceFile(file, state.react ?? '', language, true, ts.ScriptKind.TSX);
+        };
+        const program = ts.createProgram([...shown.keys()], options, host);
+        const errors = ts.getPreEmitDiagnostics(program).map((diagnostic) => {
+            const state = diagnostic.file && shown.get(diagnostic.file.fileName);
+            const words = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+            return `${state?.name ?? diagnostic.file?.fileName ?? ''}: ${words}`;
+        });
+        expect(errors).toEqual([]);
     });
 
     it('drawn alone are one live state each', () => {
@@ -134,14 +206,23 @@ describe('the states a page shows', () => {
 
     it('import nothing of the kit but its types', () => {
         for (const module of ['states.tsx', 'pieces.tsx']) {
-            const source = readFileSync(new URL(module, import.meta.url), 'utf8');
-            // Every import, however it is wrapped: React's types, and the kit's by any path or
-            // name.
-            const imports = [...source.matchAll(/^import\s+([\s\S]*?)\s+from\s+'([^']+)';/gm)];
-            const fromKit = imports.filter(([, , from]) => from !== 'react');
+            const source = ts.createSourceFile(
+                module,
+                readFileSync(new URL(module, import.meta.url), 'utf8'),
+                ts.ScriptTarget.Latest,
+                true
+            );
+            // Every import, however it is wrapped, as the parser reads it, so the imports a module
+            // of React shown as text writes are not counted: React's types, and the kit's by any
+            // path or name.
+            const fromKit = source.statements
+                .filter(ts.isImportDeclaration)
+                .filter((statement) => statement.moduleSpecifier.getText() !== "'react'");
             expect(fromKit.length, module).toBeGreaterThan(0);
             expect(
-                fromKit.filter(([, what]) => !what?.startsWith('type ')),
+                fromKit
+                    .filter((statement) => statement.importClause?.isTypeOnly !== true)
+                    .map((statement) => statement.getText()),
                 module
             ).toEqual([]);
         }
