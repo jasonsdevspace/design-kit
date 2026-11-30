@@ -254,14 +254,26 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('main .site-co
 
 /*
  * The live copies of the toggles, each of which flips what it says it is, so what it says stays
- * true after it is pressed. The previews in the other theme stay as they are drawn.
+ * true after it is pressed. A toggle in a row of tabs is one choice of the row's, so pressing it
+ * turns it on and the others off, and pressing the one that is on leaves it on. The previews in
+ * the other theme stay as they are drawn.
  */
 for (const toggle of document.querySelectorAll<HTMLButtonElement>(
     'main .site-copy:not([inert]) button[aria-pressed]'
 )) {
     toggle.addEventListener('click', () => {
         if (toggle.getAttribute('aria-disabled') === 'true') return;
-        toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'));
+        const row = toggle.closest('.dk-tabs');
+        if (row === null) {
+            toggle.setAttribute(
+                'aria-pressed',
+                String(toggle.getAttribute('aria-pressed') !== 'true')
+            );
+            return;
+        }
+        for (const each of row.querySelectorAll('.dk-tab[aria-pressed]')) {
+            each.setAttribute('aria-pressed', String(each === toggle));
+        }
     });
 }
 
