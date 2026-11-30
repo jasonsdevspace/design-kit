@@ -804,7 +804,10 @@ const Shown = ({
         <section key={control.name}>
             <h2 id={idOf(control.name)}>{control.name}</h2>
             {notes[control.name]}
-            <ul className={wide ? 'site-states site-states-wide' : 'site-states'} role="list">
+            <ul
+                className={wide || control.alone ? 'site-states site-states-wide' : 'site-states'}
+                role="list"
+            >
                 {control.states.map((state) => (
                     <StateShown
                         key={state.name}

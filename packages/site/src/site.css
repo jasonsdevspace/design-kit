@@ -516,23 +516,22 @@ body > .dk-strip {
  * inside the content rather than over the footer.
  */
 @media (min-width: 64rem) {
-    .site-listed .site-back {
+    .site-back {
         position: relative;
         height: 0;
     }
 
-    .site-listed > section:last-of-type > .site-back {
+    section:last-of-type > .site-back {
         height: calc(var(--dk-strip) + var(--dk-space-2) - var(--dk-flow-step));
     }
 
-    .site-listed .site-back a {
+    .site-back a {
         position: absolute;
         top: calc(var(--dk-space-1) - var(--dk-flow-step));
         left: 0;
-        white-space: nowrap;
     }
 
-    .site-listed .site-back a:not(:focus) {
+    .site-back a:not(:focus) {
         width: 1px;
         height: 1px;
         min-height: 0;
@@ -672,7 +671,7 @@ body > .dk-strip {
 
 /*
  * Chrome that runs the width of a page is shown at the column's full width, one copy above the
- * other, so it lays out as it does around a page.
+ * other, so it lays out as it does around a page, and a state drawn alone has its one copy there.
  */
 .site-states-wide .site-state-copies {
     grid-template-columns: minmax(0, 1fr);
@@ -1256,14 +1255,6 @@ section:has(> .site-roles) {
 }
 
 /*
- * A state drawn alone has its live copy only, which takes the card's width, as a copy does where
- * the two stack.
- */
-.site-state-alone .site-state-copies {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-/*
  * The site's one breakpoint, the kit's: at 48rem wide or less, a phone, every target grows to a
  * thumb's size and a color card sets its swatches beside its words. Wider, the strip's links and
  * the theme switch share one row, and a scale's names take one width.
@@ -1282,7 +1273,6 @@ section:has(> .site-roles) {
      */
     .site-toc-words > ul {
         columns: 8em 2;
-        column-gap: var(--dk-space-3);
     }
 
     .site-toc a {

@@ -4990,10 +4990,10 @@ test.describe('the links back to the contents', () => {
         expect(Math.round(own.height), name).toBe(Math.round(listed?.height ?? -1));
     };
 
-    test('ends each section with a link back to the contents after its tests, which the keyboard reaches at every width', async ({
-        page,
-    }) => {
-        for (const path of LISTED) {
+    for (const path of LISTED) {
+        test(`ends each section of ${path} with a link back to the contents after its tests, which the keyboard reaches at every width`, async ({
+            page,
+        }) => {
             for (const width of [1280, 1024, 820, 390]) {
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(path);
@@ -5018,8 +5018,8 @@ test.describe('the links back to the contents', () => {
                     await expect(list.getByRole('link').first(), name).toBeFocused();
                 }
             }
-        }
-    });
+        });
+    }
 
     test("runs the list of contents in two columns on a phone, each link a thumb's size", async ({
         page,
