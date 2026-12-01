@@ -48,14 +48,19 @@ export const skipLink: State = {
 };
 
 /** The skip link's code, under the name its section has. */
-export const SKIP_LINK: Control = { name: 'Skip link', laidOut: true, states: [skipLink] };
+export const SKIP_LINK: Control = {
+    name: 'Skip link',
+    lead: 'The skip link lets someone on a keyboard pass the strip and the site’s own links and go straight to the page’s main content. Put it first on every page, so it is the first thing the keyboard reaches.',
+    laidOut: true,
+    states: [skipLink],
+};
 
 /**
  * A site's header: its brand with its mark and name, and its pages as pills in a nav named Site,
  * the current one marked.
  */
 export const siteHeader: State = {
-    name: "A site's header on a wide screen, its current page marked",
+    name: 'A site’s header on a wide screen, its current page marked',
     attribute: 'class="dk-site-header"',
     draw: () => (
         <header className="dk-site-header">
@@ -95,7 +100,7 @@ export const siteHeader: State = {
 
 /** The footer with a line of the demo's own after its text. */
 export const footerAside: State = {
-    name: "The footer with a line of the demo's own",
+    name: 'The footer with a line of the demo’s own',
     attribute: 'class="dk-footer-aside"',
     react: `<DemoFooter
     name="Example"
@@ -110,7 +115,7 @@ export const footerAside: State = {
 
 /** The strip with a demo's switches, the kit's theme switch, in a section named Settings. */
 export const stripSwitches: State = {
-    name: "The strip with a demo's switches",
+    name: 'The strip with a demo’s switches',
     attribute: 'aria-label="Settings"',
     // The switch draws nothing until it is attached, so the React attaches it once it is drawn,
     // which the picture leaves undone, since the site's script shows a picture by hand.
@@ -144,11 +149,12 @@ export const Strip = () => {
 export const CHROME: readonly Control[] = [
     {
         name: 'Strip',
+        lead: 'The strip runs across the top of every page of a demo, with the author’s name and links to how the demo works and to its source. A demo with switches of its own, such as a theme switch, puts them after the links.',
         laidOut: true,
         pictured: true,
         states: [
             {
-                name: "The strip on a demo's page",
+                name: 'The strip on a demo’s page',
                 attribute: 'class="dk-strip"',
                 react: `<PortfolioStrip about="./about/" source="https://github.com/jasonsdevspace/example" />`,
                 draw: ({ PortfolioStrip }) => <PortfolioStrip about={ABOUT} source={SOURCE} />,
@@ -163,7 +169,7 @@ export const CHROME: readonly Control[] = [
                 ),
             },
             {
-                name: "The strip on a demo's explainer",
+                name: 'The strip on a demo’s How it works page',
                 attribute: 'aria-current="page"',
                 react: `<PortfolioStrip
     about="./about/"
@@ -178,23 +184,25 @@ export const CHROME: readonly Control[] = [
     },
     {
         name: 'Site header',
+        lead: 'The site header sits under the strip on a site’s own pages, such as a landing page and an about page, with a link home and the site’s pages as a row of links. It is markup alone, with no React component, since each site links its pages through its own router.',
         laidOut: true,
         pictured: true,
         states: [
             siteHeader,
             {
                 ...siteHeader,
-                name: "A site's header on a phone, its pages under its name",
+                name: 'A site’s header on a phone, its pages under its name',
                 phone: true,
             },
         ],
     },
     {
         name: 'Footer',
+        lead: 'The footer ends every page of a demo with a few short sentences: whose project it is, how it works, and where its source and license are. Anything the demo adds comes after them, as sentences of its own.',
         pictured: true,
         states: [
             {
-                name: "The footer on a demo's page",
+                name: 'The footer on a demo’s page',
                 attribute: 'class="dk-footer"',
                 react: `<DemoFooter name="Example" about="./about/" source="https://github.com/jasonsdevspace/example" />`,
                 draw: ({ DemoFooter }) => (
@@ -203,7 +211,7 @@ export const CHROME: readonly Control[] = [
             },
             footerAside,
             {
-                name: "The footer on a demo's explainer",
+                name: 'The footer on a demo’s How it works page',
                 attribute: 'aria-current="page"',
                 react: `<DemoFooter
     name="Example"
@@ -242,7 +250,7 @@ export const steps: State = {
 
 /** A panel set apart from the prose, with its title. */
 export const panel: State = {
-    name: 'A panel',
+    name: 'A panel with a title',
     attribute: 'class="dk-panel"',
     draw: () => (
         <div className="dk-panel">
@@ -322,10 +330,11 @@ export const code: State = {
 export const EXPLAINER: readonly Control[] = [
     {
         name: 'The layout',
+        lead: 'The layout is a whole How it works page: a link back to the demo, the title, a short lead, one button that opens the demo, then numbered sections. Keep each section heading’s id when you reword it, since other pages link to it.',
         pictured: true,
         states: [
             {
-                name: "An explainer's opening and its first section",
+                name: 'The opening of a How it works page and its first section',
                 attribute: 'class="dk-explainer"',
                 // A div rather than main, and a picture, since the page it is shown on has its own
                 // main content and its own h1.
@@ -366,10 +375,30 @@ export const EXPLAINER: readonly Control[] = [
             },
         ],
     },
-    { name: 'Steps', laidOut: true, states: [steps] },
-    { name: 'Panels', laidOut: true, states: [panel] },
-    { name: 'Tables', laidOut: true, states: [table] },
-    { name: 'Code blocks', laidOut: true, states: [code] },
+    {
+        name: 'Steps',
+        lead: 'Steps show what happens in order, each a short title with a note under it, joined by arrows. Use them for a flow a reader follows one stage at a time.',
+        laidOut: true,
+        states: [steps],
+    },
+    {
+        name: 'Panels',
+        lead: 'A panel sets part of a section apart under a title of its own, such as how a set of numbers was taken. It has no tone or alert of its own, so a warning belongs in a callout instead.',
+        laidOut: true,
+        states: [panel],
+    },
+    {
+        name: 'Tables',
+        lead: 'A table sets out figures under a title, in a frame that scrolls sideways on a narrow screen while the page stays put. Use one for numbers a reader compares, with each column of numbers lined up on the right.',
+        laidOut: true,
+        states: [table],
+    },
+    {
+        name: 'Code blocks',
+        lead: 'A code block shows code under a title that says what it is for. It keeps its lines as written and scrolls sideways inside its frame rather than wrapping.',
+        laidOut: true,
+        states: [code],
+    },
 ];
 
 /** The places an app's tab bar leads to, each with its mark. */
@@ -579,11 +608,14 @@ const SCORES = [
 /**
  * An app's frame and tab bar, as pictures, since a live copy would give the page a second main
  * content, a second h1 and a navigation that says the visitor is somewhere they are not, each
- * saying in words what a screen reader finds in it, and the pieces an app's screen holds, live.
+ * saying in words what a screen reader finds in it, and the pieces an app's screen holds, live, in
+ * the order a screen reads from its top down: the raised panel over the tiles and rows of a home
+ * screen, then the table and the grid of a screen deeper in.
  */
 export const APP: readonly Control[] = [
     {
         name: 'App frame',
+        lead: 'A frame fills the screen with a bar at the top that says where you are, a body that scrolls and a dock at the bottom for the screen’s main button. Use it as the page’s whole content, with only a skip link before it.',
         pictured: true,
         laidOut: true,
         states: [
@@ -596,7 +628,7 @@ export const APP: readonly Control[] = [
             {
                 name: 'A screen with a toast above its dock',
                 attribute: 'data-shown',
-                says: 'A screen reader finds everything the screen with a bar, a body and a dock holds. As the toast comes, it hears “Round 3 saved. Undo is available.” once, between the main content and “Actions”. Then come an “Undo” button, which F8 reaches from anywhere on the screen, and a “Close” button.',
+                says: 'A screen reader finds everything the screen with a bar, a body and a dock holds. When the toast appears, the screen reader hears “Round 3 saved. Undo is available.” once, between the main content and “Actions”. Then come an “Undo” button, which F8 reaches from anywhere on the screen, and a “Close” button.',
                 // Drawn as the kit draws a shown toast, since a picture is never attached: marked
                 // shown by data-shown, the attribute the kit draws a shown toast from, its buttons
                 // in the tab order and its action reached by F8, as the kit's toast has them.
@@ -634,7 +666,7 @@ export const APP: readonly Control[] = [
                     }),
             },
             {
-                name: 'A screen with a compact action beside its main one',
+                name: 'A screen with a smaller button beside its main one',
                 attribute: 'class="dk-app-dock-inline"',
                 says: 'A screen reader finds everything the screen with a bar, a body and a dock holds, with “Undo” before “Save the round” in the section named “Actions”.',
                 draw: (kit, id) =>
@@ -655,17 +687,18 @@ export const APP: readonly Control[] = [
     },
     {
         name: 'Tab bar',
+        lead: 'A tab bar holds an app’s main places at the bottom of the screen, under the thumb, two to five links with the current one marked. Use it as the frame’s last part, or at the end of a page that scrolls.',
         pictured: true,
         laidOut: true,
         states: [
             {
-                name: 'Places at the bottom of a screen, one the current place',
+                name: 'Links at the bottom of a screen, the current one marked',
                 attribute: 'class="dk-tabbar"',
                 says: 'A screen reader finds a navigation named “Sections” with links to Play, Games and Stats. Play is marked as the current page.',
                 draw: () => tabBar('dk-tabbar'),
             },
             {
-                name: 'A page that scrolls whole and ends in a tab bar',
+                name: 'A scrolling page that ends in a tab bar',
                 attribute: 'class="dk-tabbar-page"',
                 says: 'A screen reader finds the main content, with the heading “Games” and the line “Every game played, the newest first.” Then comes a navigation named “Sections” with Games marked as the current page.',
                 draw: (_kit, id) => (
@@ -681,7 +714,142 @@ export const APP: readonly Control[] = [
         ],
     },
     {
+        name: 'Raised panel',
+        lead: 'A raised panel sits a step above the cards on a page, for the one thing to pick up again above a list, such as a game in play above the games to start. It belongs on a page or in an app’s body.',
+        laidOut: true,
+        states: [panelRaisedLive],
+    },
+    {
+        name: 'Tiles',
+        lead: 'Tiles are rows for a few places to go, such as the games to start, each on a background color the page chooses.',
+        laidOut: true,
+        states: [
+            {
+                name: 'Tiles, each on a background color the page chooses',
+                attribute: 'class="dk-rows dk-rows-tiles"',
+                // No class of the kit sets a tile's ground, so the page's own rules are shown with
+                // the markup.
+                css: TILE_GROUNDS,
+                draw: () => pageRows('dk-rows dk-rows-tiles', GROUNDED),
+            },
+        ],
+    },
+    {
+        name: 'Rows',
+        lead: 'Rows list things such as players or games played, each with a title, a line of detail and room at its end for a number, a tag or a button. A list with nothing in it yet says what is missing and offers the next step as a button.',
+        laidOut: true,
+        states: [
+            {
+                name: 'Rows that each lead to a page',
+                attribute: 'class="dk-row-sign"',
+                draw: () => pageRows('dk-rows', PAGES),
+            },
+            {
+                name: 'Rows that each hold a button',
+                attribute: 'class="dk-rows"',
+                draw: (kit) => playerRows('dk-rows', kit),
+            },
+            {
+                name: 'Rows ending in a number',
+                attribute: 'class="dk-row-figure"',
+                draw: () => (
+                    <ul className="dk-rows" role="list">
+                        {SCORES.map(({ player, scores }) => (
+                            <li key={player}>
+                                <div className="dk-row">
+                                    <span className="dk-row-text">
+                                        <span className="dk-row-title">{player}</span>
+                                    </span>
+                                    <span className="dk-visually-hidden">, </span>
+                                    <span className="dk-row-figure">
+                                        {scores.reduce((sum, score) => sum + score, 0)}
+                                        <span className="dk-visually-hidden"> points</span>
+                                    </span>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                ),
+            },
+            {
+                name: 'Tall rows, pressed at arm’s length',
+                attribute: 'class="dk-rows dk-rows-tall"',
+                // Titles alone, each row one link pressed whole, so each stands at the larger target
+                // where a plain one stands at the target, as neither a second line nor a button at
+                // its end would let it.
+                draw: () => pageRows('dk-rows dk-rows-tall', PAGES, false),
+            },
+            {
+                name: 'A list with nothing in it yet',
+                attribute: 'class="dk-empty"',
+                react: `<div className="dk-empty">
+    <p>No players yet.</p>
+    <Button>Add a player</Button>
+</div>`,
+                draw: ({ Button }) => (
+                    <div className="dk-empty">
+                        <p>No players yet.</p>
+                        <Button>Add a player</Button>
+                    </div>
+                ),
+            },
+        ],
+    },
+    {
+        name: 'Pinned table',
+        lead: 'A pinned table keeps its first column in view while the rest scrolls sideways, so a reader deep in a wide table, such as every player’s score in every round, still sees whose row it is.',
+        laidOut: true,
+        states: [
+            {
+                name: 'A table whose first column stays in view',
+                attribute: 'class="dk-table dk-table-pinned"',
+                draw: (_kit, id) => (
+                    <>
+                        <p className="dk-table-title" id={id('scores-title')}>
+                            Scores by round
+                        </p>
+                        <div
+                            className="dk-table-scroll"
+                            role="region"
+                            aria-labelledby={id('scores-title')}
+                            tabIndex={0}
+                        >
+                            <table
+                                className="dk-table dk-table-pinned"
+                                aria-labelledby={id('scores-title')}
+                            >
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Player</th>
+                                        {ROUNDS.map((round) => (
+                                            <th key={round} scope="col" className="dk-table-number">
+                                                Round {round}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {SCORES.map(({ player, scores }) => (
+                                        <tr key={player}>
+                                            <th scope="row">{player}</th>
+                                            {scores.map((score, index) => (
+                                                <td key={ROUNDS[index]} className="dk-table-number">
+                                                    {score}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
+                ),
+            },
+        ],
+    },
+    {
         name: 'Button grid',
+        lead: 'A button grid sets buttons out in even rows, as a set to pick from, such as the cards in a hand, or as keys that act when pressed, such as a number pad. Its tall form is for keys pressed at arm’s length.',
         laidOut: true,
         states: [
             {
@@ -794,7 +962,7 @@ export const APP: readonly Control[] = [
                 ),
             },
             {
-                name: "Tall keys, pressed at arm's length",
+                name: 'Tall keys, pressed at arm’s length',
                 attribute: 'class="dk-button-grid dk-button-grid-tall"',
                 react: `<div className="dk-stack">
     <div className="dk-stack dk-stack-pair">
@@ -839,136 +1007,6 @@ export const APP: readonly Control[] = [
             },
         ],
     },
-    {
-        name: 'Raised panel',
-        laidOut: true,
-        states: [panelRaisedLive],
-    },
-    {
-        name: 'Rows',
-        laidOut: true,
-        states: [
-            {
-                name: 'Rows that each lead to a page',
-                attribute: 'class="dk-row-sign"',
-                draw: () => pageRows('dk-rows', PAGES),
-            },
-            {
-                name: 'Rows that each hold a button',
-                attribute: 'class="dk-rows"',
-                draw: (kit) => playerRows('dk-rows', kit),
-            },
-            {
-                name: 'Rows ending in a figure',
-                attribute: 'class="dk-row-figure"',
-                draw: () => (
-                    <ul className="dk-rows" role="list">
-                        {SCORES.map(({ player, scores }) => (
-                            <li key={player}>
-                                <div className="dk-row">
-                                    <span className="dk-row-text">
-                                        <span className="dk-row-title">{player}</span>
-                                    </span>
-                                    <span className="dk-visually-hidden">, </span>
-                                    <span className="dk-row-figure">
-                                        {scores.reduce((sum, score) => sum + score, 0)}
-                                        <span className="dk-visually-hidden"> points</span>
-                                    </span>
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                ),
-            },
-            {
-                name: "Tall rows, pressed at arm's length",
-                attribute: 'class="dk-rows dk-rows-tall"',
-                // Titles alone, each row one link pressed whole, so each stands at the larger target
-                // where a plain one stands at the target, as neither a second line nor a button at
-                // its end would let it.
-                draw: () => pageRows('dk-rows dk-rows-tall', PAGES, false),
-            },
-            {
-                name: 'A list with nothing in it yet',
-                attribute: 'class="dk-empty"',
-                react: `<div className="dk-empty">
-    <p>No players yet.</p>
-    <Button>Add a player</Button>
-</div>`,
-                draw: ({ Button }) => (
-                    <div className="dk-empty">
-                        <p>No players yet.</p>
-                        <Button>Add a player</Button>
-                    </div>
-                ),
-            },
-        ],
-    },
-    {
-        name: 'Tiles',
-        laidOut: true,
-        states: [
-            {
-                name: 'Tiles, each on a ground the page sets',
-                attribute: 'class="dk-rows dk-rows-tiles"',
-                // No class of the kit sets a tile's ground, so the page's own rules are shown with
-                // the markup.
-                css: TILE_GROUNDS,
-                draw: () => pageRows('dk-rows dk-rows-tiles', GROUNDED),
-            },
-        ],
-    },
-    {
-        name: 'Pinned table',
-        laidOut: true,
-        states: [
-            {
-                name: 'A table whose first column stays in view',
-                attribute: 'class="dk-table dk-table-pinned"',
-                draw: (_kit, id) => (
-                    <>
-                        <p className="dk-table-title" id={id('scores-title')}>
-                            Scores by round
-                        </p>
-                        <div
-                            className="dk-table-scroll"
-                            role="region"
-                            aria-labelledby={id('scores-title')}
-                            tabIndex={0}
-                        >
-                            <table
-                                className="dk-table dk-table-pinned"
-                                aria-labelledby={id('scores-title')}
-                            >
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Player</th>
-                                        {ROUNDS.map((round) => (
-                                            <th key={round} scope="col" className="dk-table-number">
-                                                Round {round}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {SCORES.map(({ player, scores }) => (
-                                        <tr key={player}>
-                                            <th scope="row">{player}</th>
-                                            {scores.map((score, index) => (
-                                                <td key={ROUNDS[index]} className="dk-table-number">
-                                                    {score}
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </>
-                ),
-            },
-        ],
-    },
 ];
 
 /**
@@ -990,10 +1028,11 @@ const BAND_APART = `.band-apart {
 export const LAYOUTS: readonly Control[] = [
     {
         name: 'Content page',
+        lead: 'A content page is for a page that is mostly words, such as an about page. It spaces a title, a lead, one main action and the sections under them, and keeps the text to a width that reads well.',
         pictured: true,
         states: [
             {
-                name: 'A title, its lead, its one action and its sections',
+                name: 'A title, a lead, a main action and sections',
                 attribute: 'class="dk-page"',
                 draw: (_kit, id) => (
                     <main id={id('main-content')} tabIndex={-1} className="dk-page">
@@ -1025,10 +1064,11 @@ export const LAYOUTS: readonly Control[] = [
     },
     {
         name: 'Bands and a hero',
+        lead: 'Bands are stripes the full width of the screen, that make up a landing page, each on a background the page chooses. A hero opens the page, its words beside a picture on a wide screen and above it on a phone.',
         pictured: true,
         states: [
             {
-                name: 'A hero band over a band on a ground of its own',
+                name: 'A hero over a band with a background of its own',
                 attribute: 'class="dk-band-hero"',
                 // A band set apart takes a rule of the page's own, shown with the markup, since no
                 // class of the kit sets a band's ground. The picture only sets a mood beside words
@@ -1054,7 +1094,7 @@ export const LAYOUTS: readonly Control[] = [
                             </div>
                         </section>
                         <section className="dk-band band-apart">
-                            <h2>Pass it round</h2>
+                            <h2>Pass it around</h2>
                             <p>One phone keeps the whole table&rsquo;s score.</p>
                         </section>
                     </main>
@@ -1064,6 +1104,7 @@ export const LAYOUTS: readonly Control[] = [
     },
     {
         name: 'Groups of sections',
+        lead: 'A group sets sections side by side, such as two ways to do one thing, as many to a row as fit and one to a row on a phone. Use it in a band or a content page.',
         pictured: true,
         states: [
             {
@@ -1091,6 +1132,7 @@ export const LAYOUTS: readonly Control[] = [
     },
     {
         name: 'Stacks',
+        lead: 'A stack is a column of small pieces inside a bigger one, such as a label over its value or a heading over its list, set closer for a pair than for a heading. It works the same in a page, a band, a panel, a dialog or an app’s screen.',
         laidOut: true,
         states: [
             {
@@ -1120,10 +1162,11 @@ export const LAYOUTS: readonly Control[] = [
     },
     {
         name: 'Split rows, notes and numerals',
+        lead: 'A split row puts a title at the start of a line and a number or a control at its end, and moves the end under the start where the two do not fit. A note is small, muted text, such as the round beside a name, and a numeral is a large number read from across a room, such as a score.',
         laidOut: true,
         states: [
             {
-                name: "A player's name, round and score",
+                name: 'A player’s name, round and score',
                 attribute: 'class="dk-split"',
                 draw: () => (
                     <div className="dk-stack dk-stack-pair">

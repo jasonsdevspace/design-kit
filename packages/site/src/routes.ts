@@ -42,45 +42,45 @@ export const ROUTES = [
         path: `${BASE}controls/`,
         title: 'Controls · The design kit · Jason Poteet',
         nav: 'Controls',
-        card: 'Buttons, fields, waits, progress and dialogs in every state.',
+        card: 'Buttons, fields, checkboxes, steppers, dialogs, callouts, toasts, loading, progress, the theme switch, copy button, pills, tabs and eyebrows.',
         description:
-            'Each state of the design kit’s buttons, busy buttons, marked and read-only fields, checkbox fields, steppers, callouts with Try again, loading lines, progress and dialogs in both themes, with the code behind it, and its toast.',
+            'The design kit’s buttons, fields, checkbox fields, steppers, dialogs, callouts, toasts, loading lines, progress, the theme switch, the copy button, pills, tabs and eyebrows in every state, with the code behind each.',
     },
     {
         file: 'app-pieces/index.html',
         path: `${BASE}app-pieces/`,
         title: 'App pieces · The design kit · Jason Poteet',
         nav: 'App pieces',
-        card: 'The frame, dock, tab bar, grids, rows and empty lists of an app.',
+        card: 'The frame, tab bar, raised panel, tiles, rows, pinned table and button grid of a page that works like a phone app.',
         description:
-            'The frame, dock with a compact action, tab bar, button grids, rows, empty lists, tiles and pinned table the design kit gives a phone app, in both themes, with the code behind each.',
+            'The design kit’s pieces for a page that works like a phone app: a frame that fills the screen, a tab bar, a raised panel, tiles, rows, a pinned table and button grids, in both themes, with the code behind each.',
     },
     {
         file: 'layouts/index.html',
         path: `${BASE}layouts/`,
         title: 'Layouts · The design kit · Jason Poteet',
         nav: 'Layouts',
-        card: 'Content pages, bands, a hero, stacks and split rows.',
+        card: 'Pages of words, landing pages in bands with a hero, sections side by side, stacks, and split rows with notes and numerals.',
         description:
-            'The content page, bands with a hero, groups of sections, stacks, split rows, notes and numerals the design kit lays a page out with, in both themes, with the code behind each.',
+            'How the design kit lays out a page of words, a landing page in bands with a hero, groups of sections side by side, and the stacks, split rows, notes and numerals inside them, in both themes, with the code behind each.',
     },
     {
         file: 'page-chrome/index.html',
         path: `${BASE}page-chrome/`,
         title: 'Page chrome · The design kit · Jason Poteet',
         nav: 'Chrome',
-        card: 'The skip link, top strip and footer around each demo.',
+        card: 'The skip link, top strip, site header and footer around a demo.',
         description:
-            'The skip link, strip and footer a demo draws around its page from the design kit, with each state of the strip and the footer in both themes and the code behind it.',
+            'The skip link, strip, site header and footer the design kit puts around a demo and its site, with the code behind each and the strip, header and footer in both themes.',
     },
     {
         file: 'explainer-pieces/index.html',
         path: `${BASE}explainer-pieces/`,
         title: 'Explainer pieces · The design kit · Jason Poteet',
         nav: 'Explainer',
-        card: 'The layout and pieces of the page that explains a demo.',
+        card: 'The layout, steps, panels, tables and code blocks of a “How it works” page.',
         description:
-            'The layout, steps, panels, tables and code blocks the design kit gives the page that explains each demo, in both themes.',
+            'The layout, steps, panels, tables and code blocks the design kit gives a demo’s “How it works” page, in both themes, with the code behind each.',
     },
     {
         file: 'together/index.html',

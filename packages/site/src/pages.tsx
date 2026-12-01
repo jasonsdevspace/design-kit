@@ -38,10 +38,11 @@ export interface Build {
 }
 
 /** The key a state's markup is found by: its control's name and its own. */
-export const codeKey = (control: Control, state: State) => `${control.name} / ${state.name}`;
+export const codeKey = (control: Pick<Control, 'name'>, state: State) =>
+    `${control.name} / ${state.name}`;
 
 /** A state's markup, or a build that fails, rather than a page that shows an empty block. */
-const markupFor = (markup: Build['markup'], control: Control, state: State) => {
+const markupFor = (markup: Build['markup'], control: Pick<Control, 'name'>, state: State) => {
     const found = markup[codeKey(control, state)];
     if (found === undefined)
         throw new Error(`no markup was laid out for ${codeKey(control, state)}`);
@@ -109,9 +110,8 @@ const Tests = ({ group, commit }: { readonly group: Group; readonly commit: stri
             <span className="dk-visually-hidden">{`What the tests check for ${group}`}</span>
         </summary>
         <p>
-            These are the design kit&rsquo;s own tests for this part, by the file each is in. They
-            come from the source on GitHub as it was when this page was built, so they can be newer
-            than the version named in the footer. Each file name opens that file as it was then.
+            The kit&rsquo;s own tests for this part, by file. Each file opens on GitHub as it was
+            when this page was built, which can be newer than the version in the footer.
         </p>
         <ul className="site-held-files">
             {HELD[group].map((file) => (
@@ -462,9 +462,15 @@ const PREVIEWS: Readonly<Record<Extract<Route, { card: string }>['file'], ReactN
 const isCarded = (route: Route): route is Extract<Route, { card: string }> => 'card' in route;
 
 /**
+ * A page's own name, the first part of its title, which a landing tile shows in full where the
+ * site's navigation keeps a short label, such as Chrome for Page chrome.
+ */
+const titleOf = (route: Route) => route.title.split(' · ')[0] ?? route.title;
+
+/**
  * A tile for each page with a card, in columns, its drawing across the tile's top and the whole
- * tile its link, named by the page first. The landing page and the pieces together draw the same
- * list, so the two cannot drift apart.
+ * tile its link, named by the page's own name first. The landing page and the pieces together
+ * draw the same list, so the two cannot drift apart.
  */
 const PageTiles = () => (
     <ul className="dk-rows dk-rows-tiles dk-rows-columns site-pages" role="list">
@@ -475,7 +481,7 @@ const PageTiles = () => (
                         {PREVIEWS[route.file]}
                     </span>
                     <span className="dk-row-text">
-                        <span className="dk-row-title">{route.nav}</span>
+                        <span className="dk-row-title">{titleOf(route)}</span>
                         <span className="dk-visually-hidden">, </span>
                         <span className="dk-row-detail">{route.card}</span>
                     </span>
@@ -665,8 +671,10 @@ const kitClassesIn = (markup: string, attribute: string) => {
 const served = (name: string) => `${BASE}${name}`;
 
 /**
- * The code behind a state, in a chip beside its name, and the kit's other classes it uses after
- * it, so a class a state teaches is in the page's text whatever its copies and code hide.
+ * The class or attribute that makes a state, in a chip beside its name, and the kit's other classes
+ * it uses after it, so a class a state teaches is in the page's text whatever its copies and code
+ * hide. A screen reader hears it after words of its own, which never say the code, the name of the
+ * panel at the card's foot.
  */
 const StateChip = ({
     attribute,
@@ -678,7 +686,7 @@ const StateChip = ({
     const others = kitClassesIn(markup, attribute);
     return (
         <p className="site-state-attribute">
-            <span className="dk-visually-hidden">The code behind it: </span>
+            <span className="dk-visually-hidden">Made with: </span>
             <code>
                 <Words of={attribute} />
             </code>
@@ -855,11 +863,27 @@ const isPictured = (control: Control) =>
     control.states.every((state) => picturedIn(control, state));
 
 /**
- * Each control under its own heading, with each of its states, its two copies side by side, or one
- * above the other at the column's full width where `wide` is set, then the tests that check it and
- * the link back to the list of sections. A control's note sits under its heading, and what a
- * control alone is shown with sits in its live copy. Where `explained` is set, each copy is drawn
- * inside the kit's explainer.
+ * A section's lead, the paragraph under its heading on every page of states: what the piece is and
+ * when to use it, and after it any note of the page's own, such as where a pictured state works,
+ * in the same paragraph. A section with no words of its own fails the build rather than reach the
+ * page bare.
+ */
+const Lead = ({ control, note }: { readonly control: Control; readonly note?: ReactNode }) => {
+    if (control.lead.trim() === '') throw new Error(`${control.name} has no lead`);
+    return (
+        <p className="site-lead">
+            {control.lead}
+            {note === undefined ? null : <> {note}</>}
+        </p>
+    );
+};
+
+/**
+ * Each control under its own heading, with its lead, then each of its states, its two copies side
+ * by side, or one above the other at the column's full width where `wide` is set, then the tests
+ * that check it and the link back to the list of sections. A control's note joins its lead, and
+ * what a control alone is shown with sits in its live copy. Where `explained` is set, each copy is
+ * drawn inside the kit's explainer.
  */
 const Shown = ({
     controls,
@@ -880,7 +904,7 @@ const Shown = ({
         <section key={control.name}>
             {checkedAlone(control, shownWith[control.name])}
             <h2 id={idOf(control.name)}>{control.name}</h2>
-            {notes[control.name]}
+            <Lead control={control} note={notes[control.name]} />
             <ul
                 className={wide || control.alone ? 'site-states site-states-wide' : 'site-states'}
                 role="list"
@@ -905,43 +929,42 @@ const Shown = ({
     ));
 
 /**
- * A note under the heading of each control on the controls page with a state pictured, leading to
- * where it is shown working, or to live navigation drawn the same way where the picture is
- * navigation.
+ * A note after the lead of each control on the controls page with a state pictured, leading to the
+ * section where it is shown working and naming the button to press there, or to live navigation
+ * drawn the same way where the picture is navigation.
  */
 const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     Buttons: (
-        <p>
-            The busy button is a picture here.{' '}
-            <a href={`${BEHAVIOR_PAGE}#a-busy-button`}>Behavior</a> shows one working when you press
-            it.
-        </p>
+        <>
+            The busy button is a picture here. To see one work, press Save the round on the Behavior
+            page, under <a href={`${BEHAVIOR_PAGE}#a-busy-button`}>A busy button</a>.
+        </>
     ),
     Callouts: (
-        <p>
-            The failure with Try again is a picture here.{' '}
-            <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Behavior</a> shows one working when
-            you press it.
-        </p>
+        <>
+            The failure with Try again is a picture here. To see one work, press Show the failure on
+            the Behavior page, under{' '}
+            <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Loading, and a failure</a>.
+        </>
     ),
     'Loading and progress': (
-        <p>
-            The part of the page that is loading is a picture here.{' '}
-            <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Behavior</a> shows one working when
-            you press it.
-        </p>
+        <>
+            The part of the page that is loading is a picture here. To see one work, press Load
+            again on the Behavior page, under{' '}
+            <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Loading, and a failure</a>.
+        </>
     ),
     Pills: (
-        <p>
+        <>
             The links among pages are a picture here. The site&rsquo;s own navigation, at the top of
             this page, is the live one.
-        </p>
+        </>
     ),
     Tabs: (
-        <p>
-            The links in a row are a picture here. <a href={TOGETHER}>The pieces together</a> has a
-            live row of them at its top.
-        </p>
+        <>
+            The links in a row are a picture here. The row at the top of{' '}
+            <a href={TOGETHER}>The pieces together</a> is a live one.
+        </>
     ),
 };
 
@@ -966,23 +989,23 @@ const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.
 const TOAST = 'Toast';
 
 /**
- * A note under the heading of each control on the controls page whose errors are drawn by this
+ * A note after the lead of each control on the controls page whose errors are written into this
  * page, saying so and leading to the form the kit clears one in.
  */
 const ERROR_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     Fields: (
-        <p>
-            The errors here are drawn by this page, so they stay as you fix them. The{' '}
-            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>refused form on Behavior</a> shows the kit
-            clearing one.
-        </p>
+        <>
+            The errors here are written into this page, so they stay while you fix them. To see the
+            kit clear one, try{' '}
+            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>the first form on the Behavior page</a>.
+        </>
     ),
     'Checkbox field': (
-        <p>
-            The error here is drawn by this page, so it stays as you check the box. The{' '}
-            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>refused form on Behavior</a> shows the kit
-            clearing one.
-        </p>
+        <>
+            The error here is written into this page, so it stays while you check the box. To see
+            the kit clear one, try{' '}
+            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>the first form on the Behavior page</a>.
+        </>
     ),
 };
 
@@ -1002,20 +1025,22 @@ const errorNotes = () => {
 };
 
 /**
- * Each note on the controls page: the ones that lead from a picture to its working copy, the ones
- * that say the errors under a control are drawn by this page, and the toast's, which says what it
- * is and where it is shown in an app's frame.
+ * Each note on the controls page, after its control's lead: the ones that lead from a picture to
+ * its working copy, the ones that say the errors under a control are written into this page, and the
+ * toast's, which names the button that shows one, says how long each kind stays and the key that
+ * reaches its action, and leads to the toast in an app's frame.
  */
 const controlNotes = () => ({
     ...picturedNotes(),
     ...errorNotes(),
     [TOAST]: (
-        <p>
-            A toast says what just happened, at the foot of the screen, and can offer one action,
-            such as Undo. The button here shows one. A toast with Undo stays until it is dismissed,
-            and the one Undo shows leaves after five seconds. The toast in an app&rsquo;s frame is
-            under <a href={`${APP_PIECES}#app-frame`}>App pieces</a>, in both themes.
-        </p>
+        <>
+            Press Save round 3 to show one. A toast with Undo stays until you press Undo or close
+            it, and F8 moves focus to Undo from anywhere on the page. Undo then shows a toast with
+            no action, which leaves after five seconds, though not while the pointer is over it or
+            focus is in it. The toast inside an app&rsquo;s frame is under{' '}
+            <a href={`${APP_PIECES}#app-frame`}>App frame</a> on App pieces, in both themes.
+        </>
     ),
 });
 
@@ -1032,6 +1057,41 @@ const TOAST_SHOW = {
 };
 
 /**
+ * How to see the other theme live, which every page whose look the theme changes says. Theme
+ * names the switch in both its forms, its row of choices and the one button it collapses to in a
+ * narrow strip, so the words hold at any width and text size.
+ */
+const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the top of the page.';
+
+/** How a page of states shows each state, which it opens with unless it says so in its own words. */
+const SHOWN_TWICE =
+    'Each state is shown twice: live in your theme, marked Live, and as a preview in the other.';
+
+/**
+ * The intro every page of states shares: how each state is shown, how to see the other theme
+ * live, where the class or attribute that makes a state sits, and how to open and copy its code.
+ * A page whose states are shown another way opens with its own words in place of the first
+ * sentence, and a page with more to say, such as which states are pictures and why, says it in a
+ * paragraph of its own after the shared one.
+ */
+const StatesIntro = ({
+    opening = SHOWN_TWICE,
+    own,
+}: {
+    readonly opening?: ReactNode;
+    readonly own?: ReactNode;
+}) => (
+    <>
+        <p>
+            {opening} {THEME_CHOICE} Next to each state&rsquo;s name is the class or attribute that
+            makes it. Open The code at the foot of a state for its markup, with its CSS or React
+            where it has them, and press Copy to copy the one in view.
+        </p>
+        {own === undefined ? null : <p>{own}</p>}
+    </>
+);
+
+/**
  * Each state of the controls, in the order a reader works with them: the buttons, fields, checkbox
  * fields, steppers and dialogs a page asks with, then the callouts, the toast, the waits and
  * progress it answers with, then the theme switch and the copy button, then pills, tabs and
@@ -1044,20 +1104,22 @@ export const Controls = ({ build }: { readonly build: Build }) => (
         title="Controls"
         lead={
             <>
-                The design kit&rsquo;s buttons, busy buttons, marked and read-only fields, checkbox
-                fields, steppers, callouts with Try again and dialogs, in each state they can be in.
-                Its loading line, progress and toast are here too.
+                Controls are what a visitor presses, fills in or reads: buttons, fields, checkbox
+                fields, steppers, dialogs, callouts, toasts, loading lines and progress, the theme
+                switch, the copy button, pills, tabs and eyebrows. Each is here in every state it
+                can be in.
             </>
         }
         intro={
-            <p>
-                Each state is shown twice: live in your theme, marked Live, and as a preview in the
-                other. The busy button, the failure with Try again and the part of the page that is
-                loading are pictures in both themes, since a live copy would act as the page loads.
-                The links among pages and the links in a row are pictures too, since the page has
-                navigation of its own. Under each name is the code behind it. To see the other theme
-                live, choose Light or Dark next to Theme, at the top of the page.
-            </p>
+            <StatesIntro
+                own={
+                    <>
+                        A few states are pictures in both themes instead, since a live copy would
+                        act as the page loads or add a second set of places to go. Each one&rsquo;s
+                        section says where to find a live one.
+                    </>
+                }
+            />
         }
         sections={listed(CONTROLS.map(({ name }) => name))}
     >
@@ -1092,7 +1154,7 @@ const said = (controls: readonly Control[]) => {
 
 /**
  * An app's frame and tab bar as pictures, each saying what a screen reader finds in it, and the
- * pieces a screen holds, live.
+ * pieces a screen holds, live, in the order the screen reads.
  */
 export const App = ({ build }: { readonly build: Build }) => (
     <Page
@@ -1101,19 +1163,23 @@ export const App = ({ build }: { readonly build: Build }) => (
         title="App pieces"
         lead={
             <>
-                The frame, dock, tab bar, grids of buttons, raised panel, rows, empty lists, tiles
-                and pinned table a phone app is drawn from.
+                App pieces build a page that works like a phone app: a frame that fills the screen,
+                a tab bar, a raised panel, tiles, rows, a pinned table and button grids. Use them
+                where a screen has one main job, with its main button and its places to go under the
+                thumb.
             </>
         }
         intro={
-            <p>
-                Each piece is shown twice: live in your theme, marked Live, and as a preview in the
-                other. Under each name is the code behind it. To see the other theme live, choose
-                Light or Dark next to Theme, at the top of the page. The frame, with its dock, and
-                the tab bar are pictures in both themes, since a live copy would give this page a
-                second main heading and a second set of places to go. Under each picture&rsquo;s
-                name, a sentence says what a screen reader finds in it.
-            </p>
+            <StatesIntro
+                own={
+                    <>
+                        The frame and the tab bar are pictures in both themes instead, since a live
+                        copy would give this page a second main heading and a second set of places
+                        to go. Under each picture&rsquo;s name, a sentence says what a screen reader
+                        finds in it.
+                    </>
+                }
+            />
         }
         sections={listed(APP.map(({ name }) => name))}
     >
@@ -1128,7 +1194,11 @@ const ALONE = [
         detail: 'The one thing to pick up again',
         href: `${APP_PIECES}#raised-panel`,
     },
-    { title: 'Tiles', detail: 'Places to go, each on its own ground', href: `${APP_PIECES}#tiles` },
+    {
+        title: 'Tiles',
+        detail: 'Places to go, each in a color of its own',
+        href: `${APP_PIECES}#tiles`,
+    },
     { title: 'Tabs', detail: 'Pages or toggles in a row', href: `${CONTROLS_PAGE}#tabs` },
 ] as const;
 
@@ -1154,8 +1224,7 @@ export const Together = ({ build }: { readonly build: Build }) => (
             <p>
                 Below, a masthead with a row of tabs sits over a raised panel of tiles, with more
                 tiles in columns on the page under it. Every piece is live and leads to a page of
-                this site. To see the other theme live, choose Light or Dark next to Theme, at the
-                top of the page.
+                this site. {THEME_CHOICE}
             </p>
         }
     >
@@ -1276,20 +1345,23 @@ export const Layouts = ({ build }: { readonly build: Build }) => (
         title="Layouts"
         lead={
             <>
-                The content page, bands with a hero, groups of sections, stacks, split rows, notes
-                and numerals a page is laid out with.
+                Layouts set out a page and the parts inside it: a content page for a page of words,
+                bands with a hero for a landing page, groups of sections side by side, and the
+                stacks, split rows, notes and numerals that go inside any of them. Each spaces what
+                it holds, so a page needs no spacing rules of its own.
             </>
         }
         intro={
-            <p>
-                The content page, the bands and the groups of sections are pictures in both themes,
-                since a live copy would give this page a second main heading, and each is the width
-                of its picture where a page would give it the width of the screen. The stacks, split
-                rows, notes and numerals work inside any of them, and are shown twice: live in your
-                theme, marked Live, and as a preview in the other. Under each name is the code
-                behind it. To see the other theme live, choose Light or Dark next to Theme, at the
-                top of the page.
-            </p>
+            <StatesIntro
+                own={
+                    <>
+                        The content page, the bands and the groups of sections are pictures in both
+                        themes instead, since a live copy would give this page a second main
+                        heading. Each picture fits this column, though on a real page a band runs
+                        the full width of the screen.
+                    </>
+                }
+            />
         }
         sections={listed(LAYOUTS.map(({ name }) => name))}
     >
@@ -1305,8 +1377,8 @@ export const Layouts = ({ build }: { readonly build: Build }) => (
 );
 
 /**
- * The skip link with its code, and each state of the strip, a site's header and the footer, as
- * pictures.
+ * The skip link with its lead and its code, and each state of the strip, a site's header and the
+ * footer, as pictures, each with its lead.
  */
 export const Chrome = ({ build }: { readonly build: Build }) => (
     <Page
@@ -1315,33 +1387,40 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
         title="Page chrome"
         lead={
             <>
-                Page chrome is the frame a demo draws around its content: the skip link, the strip
-                across the top that says whose demo it is, and the footer. It puts the same links in
-                the same places on every demo built with the design kit.
+                Page chrome is what sits around a demo&rsquo;s content: a skip link, a strip across
+                the top that says whose demo it is, a header for a site&rsquo;s own pages and a
+                footer. Every demo built with the design kit puts the same links in the same places.
+                The strip and the footer link to Jason Poteet&rsquo;s portfolio and GitHub.
             </>
         }
         intro={
-            <p>
-                The frame around this page is the kit&rsquo;s own. Each state of the strip and the
-                footer is shown as a picture in both themes, since a second working strip would give
-                this page two portfolio menus. The bands a landing page runs in inside the frame are
-                on the Layouts page. To try the real ones in the other theme, choose Light or Dark
-                next to Theme, at the top of the page.
-            </p>
+            <StatesIntro
+                opening={
+                    <>
+                        The skip link, strip, site header and footer around this page are the
+                        kit&rsquo;s own, live in your theme. Each state of the strip, the site
+                        header and the footer is a picture in both themes, since a live copy would
+                        put the same links on this page twice.
+                    </>
+                }
+            />
         }
         sections={listed([SKIP_LINK, ...CHROME].map(({ name }) => name))}
     >
         <section>
             <h2 id={idOf(SKIP_LINK.name)}>{SKIP_LINK.name}</h2>
-            <p>
-                The skip link is the first thing the keyboard reaches, out of sight until then.
-                Reload this page and press Tab, or Option Tab in Safari, to see it. Pressing Enter
-                on it takes you past the strip and the site&rsquo;s own links, straight to the
-                page&rsquo;s main content.
-            </p>
+            <Lead
+                control={SKIP_LINK}
+                note={
+                    <>
+                        It stays out of sight until then, so reload this page and press Tab, or
+                        Option Tab in Safari, to see it.
+                    </>
+                }
+            />
             <p>
                 It leads to the element whose id it names, <code>main-content</code> unless{' '}
-                <code>target</code> names a different id, and that element takes{' '}
+                <code>target</code> names a different id, and that element needs{' '}
                 <code>tabindex="-1"</code> so it can take focus.
             </p>
             <StateCode
@@ -1365,20 +1444,22 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
         title="Explainer pieces"
         lead={
             <>
-                An explainer is the page that says how a demo works, the one the strip&rsquo;s
-                &ldquo;How it works&rdquo; link opens. These are its layout and its pieces: steps,
-                panels, tables and code blocks.
+                Explainer pieces build a demo&rsquo;s &ldquo;How it works&rdquo; page, the one its
+                strip and footer link to: the layout, steps, panels, tables and code blocks. Use
+                them to explain in plain words how a demo works, one numbered section at a time.
             </>
         }
         intro={
-            <p>
-                The steps, panels, tables and code blocks are each drawn inside an explainer, at the
-                sizes and width one gives them. Each piece is shown twice: live in your theme,
-                marked Live, and as a preview in the other. Under each name is the code behind it.
-                To see the other theme live, choose Light or Dark next to Theme, at the top of the
-                page. The layout of a whole explainer is a picture in both themes, since a live copy
-                would give this page a second main heading.
-            </p>
+            <StatesIntro
+                own={
+                    <>
+                        The layout of a How it works page is a picture in both themes instead, since
+                        a live copy would give this page a second main heading. The steps, panels,
+                        tables and code blocks are each shown inside that layout, at the sizes and
+                        width it gives them.
+                    </>
+                }
+            />
         }
         sections={listed(EXPLAINER.map(({ name }) => name))}
     >
@@ -1393,11 +1474,11 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
                     isPictured(control)
                         ? {
                               [control.name]: (
-                                  <p>
-                                      The layout is a picture here.{' '}
-                                      <a href={ABOUT}>How the design kit works</a>, this
-                                      site&rsquo;s own explainer, is a live one.
-                                  </p>
+                                  <>
+                                      It is a picture here, since a live copy would give this page a
+                                      second main heading. This site&rsquo;s own,{' '}
+                                      <a href={ABOUT}>How the design kit works</a>, is a live one.
+                                  </>
                               ),
                           }
                         : {}
@@ -1567,9 +1648,9 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <TokenHeading id="theme" />
                 <p>
                     The kit&rsquo;s theme script runs before anything is drawn, so a page never
-                    flashes the wrong theme. With scripts on, you choose Light, Dark or System next
-                    to Theme, at the top of the page. Your choice is saved, reaches your other tabs
-                    and is shared with the portfolio and every demo on jasonsdevspace.com, this site
+                    flashes the wrong theme. With scripts on, you choose Light, Dark or System from
+                    Theme at the top of the page. Your choice is saved, reaches your other tabs and
+                    is shared with the portfolio and every demo on jasonsdevspace.com, this site
                     included. System, or no saved choice, follows your system&rsquo;s setting. With
                     scripts off, the page follows your system&rsquo;s setting and does not use a
                     saved choice.
@@ -1735,9 +1816,8 @@ export const BehaviorPage = ({ build }: { readonly build: Build }) => (
                 <p>
                     Nothing here acts until you press or type. Each example speaks on a status line
                     of its own, the line out of sight that a screen reader reads without moving
-                    focus, and what it said last is shown under it. Under that is its code. To see
-                    the other theme live, choose Light or Dark next to Theme, at the top of the
-                    page.
+                    focus, and what it said last is shown under it. Under that is its code.{' '}
+                    {THEME_CHOICE}
                 </p>
                 <noscript>
                     <p>With scripts on, each example here works as you press or type.</p>
@@ -1825,8 +1905,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                     The sheet this page adds, shown below, writes no rule over a kit class.
                     Everything it changes, the strip and the footer too, it changes through the
                     properties the kit reads. The colors and the column of this site&rsquo;s other
-                    pages are the kit&rsquo;s own. To see the other theme live, choose Light or Dark
-                    next to Theme, at the top of the page.
+                    pages are the kit&rsquo;s own. {THEME_CHOICE}
                 </p>
             }
             sections={OWN_SECTIONS}

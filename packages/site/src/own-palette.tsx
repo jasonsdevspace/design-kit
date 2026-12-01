@@ -3,7 +3,8 @@ import type { Control } from '../../design-kit/examples/states.js';
 /*
  * The pieces the own palette page draws in its palette, with the markup and React each takes,
  * which are the same as on any other page, since a page's palette changes its sheet and never its
- * markup.
+ * markup. They sit under a heading of the page's own, whose words say what they show, so they take
+ * no lead of their own.
  */
 export const OWN_PIECES = {
     name: 'In this palette',
@@ -54,4 +55,4 @@ export const OWN_PIECES = {
             ),
         },
     ],
-} as const satisfies Control;
+} as const satisfies Omit<Control, 'lead'>;

@@ -112,6 +112,11 @@ export const asShown = (drawn: ReactElement): ReactElement => {
 /** A control and its states, in the order a page shows them. */
 export interface Control {
     readonly name: string;
+    /**
+     * A sentence or two under its heading on the page that shows it, saying what it is and when to
+     * use it, in plain words a reader new to the kit follows.
+     */
+    readonly lead: string;
     readonly states: readonly State[];
     /**
      * Each state is a picture in both themes, which the keyboard and a screen reader pass over,
@@ -150,6 +155,7 @@ const PACKAGE = ['@jasonsdevspace', 'design-kit'].join('/');
 export const CONTROLS: readonly Control[] = [
     {
         name: 'Buttons',
+        lead: 'A button does one thing when pressed, and the accent color fills the one action a view leads with. A toggle keeps one label whether it is on or off, and its look shows which.',
         laidOut: true,
         states: [
             {
@@ -199,7 +205,7 @@ export const CONTROLS: readonly Control[] = [
                 ),
             },
             {
-                name: 'A panel closed by the Close in its corner',
+                name: 'A panel closed by the Close button in its corner',
                 attribute: 'class="dk-close"',
                 react: `<>
     <Button aria-expanded aria-controls="round-tips">
@@ -257,7 +263,7 @@ export const CONTROLS: readonly Control[] = [
                 ),
             },
             {
-                name: 'A busy button, drawn off with its dots once the wait has passed',
+                name: 'A busy button, gray with dots once a short wait has passed',
                 attribute: 'data-busy="Saving the rule."',
                 pictured: true,
                 react: `<Button accent busy="Saving the rule.">
@@ -276,7 +282,7 @@ export const CONTROLS: readonly Control[] = [
                 draw: ({ Button }) => <Button large>Try it with your own products</Button>,
             },
             {
-                name: "A tall button, pressed at arm's length",
+                name: 'A tall button, pressed at arm’s length',
                 attribute: 'class="dk-button dk-button-tall"',
                 react: `<Button tall>Save the round</Button>`,
                 draw: ({ Button }) => <Button tall>Save the round</Button>,
@@ -305,7 +311,7 @@ export const CONTROLS: readonly Control[] = [
                 ),
             },
             {
-                name: 'A button drawn as a link, beside a block',
+                name: 'A button that looks like a link, for an action such as Show the markup',
                 attribute: 'class="dk-button dk-button-text"',
                 react: `<Button text>Show the markup</Button>`,
                 draw: ({ Button }) => <Button text>Show the markup</Button>,
@@ -314,6 +320,7 @@ export const CONTROLS: readonly Control[] = [
     },
     {
         name: 'Fields',
+        lead: 'A field is a label over its control, with a hint and an error between them where it has them. Use one for anything a visitor types or picks from a list.',
         laidOut: true,
         states: [
             {
@@ -570,6 +577,7 @@ export const Values = () => {
     },
     {
         name: 'Checkbox field',
+        lead: 'A checkbox field turns one setting on or off, its words beside the box. A required one is for a visitor’s consent, such as agreeing to terms.',
         laidOut: true,
         states: [
             {
@@ -601,7 +609,7 @@ export const Values = () => {
                 ),
             },
             {
-                name: 'A box that must be checked, refused',
+                name: 'A required box left empty, with its error',
                 attribute: 'aria-invalid="true"',
                 react: `<>
     <p className="dk-field-intro">
@@ -665,6 +673,7 @@ export const Values = () => {
     },
     {
         name: 'Stepper',
+        lead: 'A stepper is a field for a small whole number, such as a bid, that is quicker to step than to type on a phone.',
         laidOut: true,
         states: [
             {
@@ -793,6 +802,7 @@ export const Tricks = () => {
     },
     {
         name: 'Dialog',
+        lead: 'A dialog asks a question over the page, and its sheet form opens from the bottom of a phone. Use one for a question a visitor answers or closes before going on, since the browser keeps focus inside it and closes it on Escape.',
         laidOut: true,
         states: [
             {
@@ -931,6 +941,7 @@ export const Tricks = () => {
     },
     {
         name: 'Callouts',
+        lead: 'A callout is a message set apart from the page: something to know, something that went right, something that went wrong or something that could. A success, warning or danger callout opens with a word only a screen reader hears, so its tone is never told by color alone.',
         laidOut: true,
         states: [
             {
@@ -978,7 +989,7 @@ export const Tricks = () => {
                 ),
             },
             {
-                name: 'A failure read out as it comes, with Try again',
+                name: 'A failure announced as it happens, with Try again',
                 attribute: 'role="alert"',
                 pictured: true,
                 react: `<Callout
@@ -1016,6 +1027,7 @@ export const Tricks = () => {
     },
     {
         name: 'Toast',
+        lead: 'A toast says what just happened, at the foot of the screen, and can offer one action, such as Undo, in place of asking first.',
         alone: true,
         laidOut: true,
         states: [
@@ -1053,6 +1065,7 @@ export const Saved = () => {
     },
     {
         name: 'Loading and progress',
+        lead: 'A part of the page that is waiting shows a line of words once the wait outlasts a short delay, so a fast load shows nothing. Progress shows how far a known amount has come, such as an import.',
         laidOut: true,
         states: [
             {
@@ -1084,6 +1097,7 @@ export const Saved = () => {
     },
     {
         name: 'Theme switch',
+        lead: 'The theme switch lets a visitor choose the light, dark or system theme, and saves the choice for every page of the site.',
         laidOut: true,
         states: [
             {
@@ -1120,6 +1134,7 @@ export const Settings = () => {
     },
     {
         name: 'Copy button',
+        lead: 'A copy button copies the text of a block, such as an install command, and says Copied once it has. Where the browser blocks the clipboard, it selects the text instead.',
         laidOut: true,
         states: [
             {
@@ -1178,6 +1193,7 @@ export const Install = () => {
     },
     {
         name: 'Pills',
+        lead: 'A pill names something, such as TypeScript. A row of them can also link a site’s pages, the current one highlighted.',
         laidOut: true,
         states: [
             {
@@ -1233,6 +1249,7 @@ export const Install = () => {
     },
     {
         name: 'Tabs',
+        lead: 'Tabs switch what one part of a page shows. A row of them can also link pages or act as toggles, the chosen one underlined.',
         laidOut: true,
         states: [
             {
@@ -1300,6 +1317,7 @@ export const Install = () => {
     },
     {
         name: 'Eyebrows',
+        lead: 'An eyebrow is a small label in caps over a heading, such as a list’s name. It is text, not a heading, so it adds nothing to the page’s outline.',
         laidOut: true,
         states: [
             {
