@@ -56,7 +56,8 @@
         padding: 0 calc(var(--dk-space-4) - 1px);
         overflow: visible;
         white-space: normal;
-        line-height: calc(var(--dk-strip) - 2 * var(--dk-space-2) - 2px);
+        /* Never shorter than its words, at a larger font a page sets. */
+        line-height: max(var(--dk-strip) - 2 * var(--dk-space-2) - 2px, 1.2em);
         border: 1px solid transparent;
         clip-path: none;
     }
@@ -90,7 +91,8 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0 var(--dk-space-5);
+        /* A row of switches that wraps stands a step below the links, at any width. */
+        gap: var(--dk-space-2) var(--dk-space-5);
         /* Below what a phone held upright keeps at its top, on a page that reaches under it. */
         padding-top: var(--dk-safe-top);
         border-bottom: 1px solid var(--dk-line);
@@ -300,7 +302,6 @@
             justify-content: flex-start;
             inline-size: auto;
             margin-inline-start: 0;
-            padding-block: 0 var(--dk-space-2);
         }
     }
 
