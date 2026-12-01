@@ -555,9 +555,9 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 </p>
                 <h1>Colors, type and controls for a web page or a small app</h1>
                 <p className="dk-lead">
-                    The design kit is one package, for pages with React or without it. It draws the
-                    portfolio at jasonsdevspace.com, and ShelfLens and Game Table Tally are built on
-                    it, so they read as one body of work and a fix to a button is made once.
+                    The design kit is one package, for pages with React or without it. The
+                    portfolio, ShelfLens and Game Table Tally use it, so they read as one body of
+                    work and a fix to a button is made once.
                 </p>
                 <p className="dk-actions">
                     <a className="dk-button dk-button-accent" href={CONTROLS_PAGE}>
