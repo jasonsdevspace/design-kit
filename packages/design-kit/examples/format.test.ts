@@ -25,6 +25,25 @@ describe('markup laid out', () => {
         for (const line of laid.split('\n')) expect(line.length, line).toBeLessThanOrEqual(100);
     });
 
+    it('lets the break between two elements stand for the spaces between them', async () => {
+        expect(
+            await laidOut(
+                '<li><strong class="dk-steps-title">It waits.</strong> <span class="dk-steps-note">Behind any order for the same product.</span></li>',
+                true
+            )
+        ).toBe(
+            '<li>\n    <strong class="dk-steps-title">It waits.</strong>\n    <span class="dk-steps-note">Behind any order for the same product.</span>\n</li>'
+        );
+        expect(
+            await laidOut(
+                '<li><strong class="dk-steps-title">It waits.</strong>  <span class="dk-steps-note">Behind any order for the same product.</span></li>',
+                true
+            )
+        ).toBe(
+            '<li>\n    <strong class="dk-steps-title">It waits.</strong>\n    <span class="dk-steps-note">Behind any order for the same product.</span>\n</li>'
+        );
+    });
+
     it('still starts a link that stands alone on a line of its own', async () => {
         expect(await laidOut('<ul><li><a href="#home">Home</a></li></ul>', true)).toBe(
             '<ul>\n    <li><a href="#home">Home</a></li>\n</ul>'

@@ -411,6 +411,10 @@ test('makes a landmark of no section, and of each frame, and keeps the steps a l
     const steps = page.locator('.dk-steps');
     await expect(steps).toHaveAttribute('role', 'list');
     await expect(steps.getByRole('listitem')).toHaveCount(2);
+    // A step's title and note stay apart in its text, so copied text reads them as two sentences.
+    expect(await steps.getByRole('listitem').first().textContent()).toBe(
+        'The order names a product. It says how many it wants.'
+    );
     // The arrow between steps is read by no one, and drawn in the muted text.
     const arrow = page.locator('.dk-steps-arrow');
     await expect(arrow).toHaveAttribute('aria-hidden', 'true');

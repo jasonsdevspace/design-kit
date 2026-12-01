@@ -83,5 +83,8 @@ export const laidOut = async (markup: string, free: boolean): Promise<string> =>
         parser: 'html',
         htmlWhitespaceSensitivity: free ? 'ignore' : 'css',
     });
-    return restore(formatted, links).replaceAll(KEPT, ' ').trimEnd();
+    // A line that holds nothing but kept spaces is dropped, since the break that ends the line
+    // before it is read as a space.
+    const unlined = formatted.replaceAll(new RegExp(String.raw`\n *${KEPT}+(?=\n)`, 'g'), '');
+    return restore(unlined, links).replaceAll(KEPT, ' ').trimEnd();
 };

@@ -696,6 +696,13 @@ const StateChip = ({
 };
 
 /**
+ * A copy's drawing, inside the kit's explainer where `by` is set, or as it is. The explainer is the
+ * page's frame rather than the state's, so its code leaves it out.
+ */
+const Explained = ({ by, children }: { readonly by: boolean; readonly children: ReactElement }) =>
+    by ? <div className="site-explained dk-explainer">{children}</div> : children;
+
+/**
  * One state of a control, in one card: its name as a heading and the code that draws it at the top,
  * then its copies, and its code at the foot. The state is drawn live in the visitor's theme and
  * again in the other theme beside it. The other copy is inert, so the keyboard and a screen reader
@@ -712,12 +719,14 @@ const StateChip = ({
  * script attaches it, and with no script the card holds its name and its code. The code is closed
  * until a reader opens it: its markup, with the main, the rule a page writes for it where no sheet
  * of the kit holds one, and the React a page writes for it where a component draws it, which the
- * site's script shows as tabs.
+ * site's script shows as tabs. A piece that only an explainer holds is drawn inside one in each
+ * copy, so it takes the sizes and the measure an explainer gives it.
  */
 const StateShown = ({
     state,
     pictured,
     alone = false,
+    explained = false,
     shownWith,
     markup,
     id,
@@ -726,6 +735,7 @@ const StateShown = ({
     readonly state: State;
     readonly pictured: boolean;
     readonly alone?: boolean;
+    readonly explained?: boolean;
     readonly shownWith?: ReactNode;
     readonly markup: string;
     readonly id: string;
@@ -753,7 +763,9 @@ const StateShown = ({
                     <p className="site-copy-label">
                         <ThemeName of="page" />, a picture
                     </p>
-                    {asShown(state.draw(kit, (name) => `${name}-yours`, served))}
+                    <Explained by={explained}>
+                        {asShown(state.draw(kit, (name) => `${name}-yours`, served))}
+                    </Explained>
                 </div>
             ) : (
                 <div className="site-copy" role="group" aria-labelledby={`${id}-name`}>
@@ -763,7 +775,9 @@ const StateShown = ({
                     {shownWith === undefined ? null : (
                         <div className="site-shown-with">{shownWith}</div>
                     )}
-                    {asShown(state.draw(kit, (name) => name, served))}
+                    <Explained by={explained}>
+                        {asShown(state.draw(kit, (name) => name, served))}
+                    </Explained>
                 </div>
             )}
             {alone ? null : (
@@ -772,7 +786,9 @@ const StateShown = ({
                         <ThemeName of="other" />
                         {pictured ? ', a picture' : ', preview only'}
                     </p>
-                    {asShown(state.draw(kit, (name) => `${name}-other`, served))}
+                    <Explained by={explained}>
+                        {asShown(state.draw(kit, (name) => `${name}-other`, served))}
+                    </Explained>
                 </div>
             )}
         </div>
@@ -828,22 +844,32 @@ const checkedAlone = (control: Control, shownWith: ReactNode) => {
     return null;
 };
 
+/** Whether a state of a control is drawn as a picture, by its control's word or its own. */
+const picturedIn = (control: Control, state: State) => control.pictured ?? state.pictured ?? false;
+
+/** Whether every state of a control is drawn as a picture. */
+const isPictured = (control: Control) =>
+    control.states.every((state) => picturedIn(control, state));
+
 /**
  * Each control under its own heading, with each of its states, its two copies side by side, or one
  * above the other at the column's full width where `wide` is set, then the tests that check it and
  * the link back to the list of sections. A control's note sits under its heading, and what a
- * control alone is shown with sits in its live copy.
+ * control alone is shown with sits in its live copy. Where `explained` is set, each copy is drawn
+ * inside the kit's explainer.
  */
 const Shown = ({
     controls,
     build: { markup, commit },
     wide = false,
+    explained = false,
     notes = {},
     shownWith = {},
 }: {
     readonly controls: readonly Control[];
     readonly build: Build;
     readonly wide?: boolean;
+    readonly explained?: boolean;
     readonly notes?: Readonly<Record<string, ReactNode>>;
     readonly shownWith?: Readonly<Record<string, ReactNode>>;
 }) =>
@@ -860,8 +886,9 @@ const Shown = ({
                     <StateShown
                         key={state.name}
                         state={state}
-                        pictured={control.pictured ?? state.pictured ?? false}
+                        pictured={picturedIn(control, state)}
                         alone={control.alone ?? false}
+                        explained={explained}
                         shownWith={shownWith[control.name]}
                         markup={markupFor(markup, control, state)}
                         id={`${idOf(control.name)}-${idOf(state.name)}`}
@@ -1313,16 +1340,38 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
         }
         intro={
             <p>
-                Each piece is shown twice: live in your theme, marked Live, and as a preview in the
-                other. Under each name is the code behind it. To see the other theme live, choose
-                Light or Dark next to Theme, at the top of the page. The layout of a whole explainer
-                is a picture in both themes, since a live copy would give this page a second main
-                heading.
+                The steps, panels, tables and code blocks are each drawn inside an explainer, at the
+                sizes and width one gives them. Each piece is shown twice: live in your theme,
+                marked Live, and as a preview in the other. Under each name is the code behind it.
+                To see the other theme live, choose Light or Dark next to Theme, at the top of the
+                page. The layout of a whole explainer is a picture in both themes, since a live copy
+                would give this page a second main heading.
             </p>
         }
         sections={listed(EXPLAINER.map(({ name }) => name))}
     >
-        <Shown controls={EXPLAINER} build={build} />
+        {EXPLAINER.map((control) => (
+            <Shown
+                key={control.name}
+                controls={[control]}
+                build={build}
+                wide={isPictured(control)}
+                explained={!isPictured(control)}
+                notes={
+                    isPictured(control)
+                        ? {
+                              [control.name]: (
+                                  <p>
+                                      The layout is a picture here.{' '}
+                                      <a href={ABOUT}>How the design kit works</a>, this
+                                      site&rsquo;s own explainer, is a live one.
+                                  </p>
+                              ),
+                          }
+                        : {}
+                }
+            />
+        ))}
     </Page>
 );
 

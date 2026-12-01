@@ -226,14 +226,14 @@ export const steps: State = {
     draw: () => (
         <ol className="dk-steps" role="list">
             <li>
-                <strong className="dk-steps-title">The order names a product.</strong>
+                <strong className="dk-steps-title">The order names a product.</strong>{' '}
                 <span className="dk-steps-note">It says how many it wants.</span>
             </li>
             <li>
                 <span className="dk-steps-arrow" aria-hidden="true">
                     ↓
                 </span>
-                <strong className="dk-steps-title">It waits its turn.</strong>
+                <strong className="dk-steps-title">It waits its turn.</strong>{' '}
                 <span className="dk-steps-note">Behind any order for the same product.</span>
             </li>
         </ol>
@@ -353,6 +353,11 @@ export const EXPLAINER: readonly Control[] = [
                                 <p>
                                     An order names a product and how many it wants, then waits its
                                     turn behind any other order for the same product.
+                                </p>
+                                <h3>What usually goes wrong</h3>
+                                <p>
+                                    Two orders for the last unit arrive at once, and only the first
+                                    to hold it goes through.
                                 </p>
                             </section>
                         </div>
