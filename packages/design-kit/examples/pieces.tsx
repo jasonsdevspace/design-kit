@@ -1021,16 +1021,6 @@ export const APP: readonly Control[] = [
 ];
 
 /**
- * The rule a page writes for a band on a ground of its own: the card's ground, painted, with the
- * page's as the one a piece in it steps to, as a panel's are.
- */
-const BAND_APART = `.band-apart {
-    --dk-ground: var(--dk-surface);
-    --dk-ground-step: var(--dk-bg);
-    background: var(--dk-ground);
-}`;
-
-/**
  * A page's layouts: a content page, a landing page in bands with a hero and a group of sections,
  * as pictures, since a live copy would give the page a second main and a second h1, and the
  * stacks, the split row, the note and the numeral that work inside any of them, live. Each picture
@@ -1081,10 +1071,8 @@ export const LAYOUTS: readonly Control[] = [
             {
                 name: 'A hero over a band with a background of its own',
                 attribute: 'class="dk-band-hero"',
-                // A band set apart takes a rule of the page's own, shown with the markup, since no
-                // class of the kit sets a band's ground. The picture only sets a mood beside words
-                // that say what the page is, so it says nothing.
-                css: BAND_APART,
+                // The picture only sets a mood beside words that say what the page is, so it says
+                // nothing.
                 draw: (_kit, id, asset = asWritten) => (
                     <main id={id('main-content')} tabIndex={-1}>
                         <section className="dk-band">
@@ -1104,7 +1092,7 @@ export const LAYOUTS: readonly Control[] = [
                                 <img src={asset('hero.svg')} width="880" height="1008" alt="" />
                             </div>
                         </section>
-                        <section className="dk-band band-apart">
+                        <section className="dk-band dk-band-apart">
                             <h2>Pass it around</h2>
                             <p>One phone keeps the whole table&rsquo;s score.</p>
                         </section>
