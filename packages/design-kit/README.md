@@ -4,11 +4,11 @@
 [![Checks and deploy](https://github.com/jasonsdevspace/design-kit/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/jasonsdevspace/design-kit/actions/workflows/deploy.yml)
 [![MIT license](https://img.shields.io/npm/l/@jasonsdevspace/design-kit)](https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE)
 
-A design system for a web page or a small app, with React or without it. It gives you colors, type,
-light and dark themes, and ready-made pieces such as buttons, fields, dialogs and page layouts, and
-every piece is built to work by keyboard and screen reader. Three stylesheets draw the pieces, and
-plain JavaScript functions or React hooks make them work. The demos on
-[jasonsdevspace.com](https://jasonsdevspace.com) are built from it.
+Colors, type and controls for a web page or a small app, with React or without it. The kit gives
+you light and dark themes and ready-made pieces such as buttons, fields, dialogs and page layouts,
+each built to work by keyboard and screen reader. Three stylesheets draw the pieces, and plain
+JavaScript functions or React components make them work. The portfolio at
+[jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Game Table Tally are built with it.
 
 <img src="https://jasonsdevspace.com/design-kit/light-and-dark.png" alt="The kit's controls in the light theme on the left and the dark theme on the right: four buttons, one of them pressed and one off, an email field showing an error, a sort select, and a success callout and an error callout" width="720">
 
@@ -17,14 +17,19 @@ plain JavaScript functions or React hooks make them work. The demos on
 [Changelog](https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/CHANGELOG.md) ·
 [Source](https://github.com/jasonsdevspace/design-kit)
 
-**Contents:** [What is in it](#what-is-in-it) · [Setup](#setup) ·
-[A first example](#a-first-example) · [What it exports](#what-it-exports) ·
-[Foundations](#foundations) · [Theme and policy](#the-theme-and-a-strict-policy) ·
+Install it with `npm install --save-exact @jasonsdevspace/design-kit`, and [Setup](#setup) says
+why the version is pinned and what to load.
+
+**Contents:** [What it is built for](#what-it-is-built-for) · [What is in it](#what-is-in-it) ·
+[Setup](#setup) · [A first example](#a-first-example) · [What it exports](#what-it-exports) ·
+[Foundations](#foundations) · [The theme and a strict policy](#the-theme-and-a-strict-policy) ·
 [Going further](#going-further) · [Browser support](#browser-support) ·
 [Versions](#versions-and-license)
 
-- **Keyboard and screen reader behavior built in.** After a change, focus moves to where a visitor
-  needs it next, and announcements take turns on one status line, so one does not cut off another.
+## What it is built for
+
+- **Focus and announcements handled.** After a change, focus moves to where a visitor needs it
+  next, and announcements take turns on one status line, so one does not cut off another.
 - **Measured contrast.** Every color pairing the palette is meant for passes WCAG AA in both themes,
   and a test keeps it that way.
 - **Works under a strict security policy.** The components add no inline styles, and a strict
@@ -33,28 +38,34 @@ plain JavaScript functions or React hooks make them work. The demos on
 - **Tested where layouts break.** Browser tests draw the pieces in both themes, 320 pixels wide, at
   twice the text size, under wider text spacing and in forced colors.
 
-More on [what it is built for](https://jasonsdevspace.com/design-kit/#built-for).
+[Built for strict security, contrast and screen readers](https://jasonsdevspace.com/design-kit/#built-for)
+on the site says more about each.
 
 ## What is in it
 
+- **Tokens.** Colors, contrast, type, sizes, waits and the theme, on
+  [Tokens and theme](https://jasonsdevspace.com/design-kit/tokens/).
 - **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, callouts, a
   toast, a loading line and progress, a theme switch, a copy button, pills, tabs and eyebrows, on
-  [the controls page](https://jasonsdevspace.com/design-kit/controls/).
-- **An app's pieces.** A frame with its bar, body and dock, a tab bar, a raised panel, tiles, rows
-  with an empty state, a pinned table and grids of buttons, on [the app pieces
-  page](https://jasonsdevspace.com/design-kit/app-pieces/).
-- **Layouts.** A content page, bands and a hero, groups of sections, stacks, and split rows with
-  notes and numerals, on [the layouts page](https://jasonsdevspace.com/design-kit/layouts/).
-- **Page chrome.** A skip link, the portfolio strip, a site header and a footer, on [the page chrome
-  page](https://jasonsdevspace.com/design-kit/page-chrome/).
-- **Explainer pages.** A "How it works" page's layout, steps, panels, tables and code blocks, on
-  [the explainer pieces page](https://jasonsdevspace.com/design-kit/explainer-pieces/).
-- **Waits and behavior.** A refused form, a busy button, the arrow keys through a grid, focus moved
-  after a change, and a loading line and a failure with Try again, each working with what it says on
-  the status line, on [the behavior page](https://jasonsdevspace.com/design-kit/behavior/), and the
-  rules behind them under [Status, focus, waits and
-  progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress)
+  [Controls](https://jasonsdevspace.com/design-kit/controls/).
+- **App pieces.** For a page that works like a phone app, a frame that fills the screen with its
+  bar, body and dock, a tab bar, a raised panel, tiles, rows with an empty state, a pinned table
+  and grids of buttons, on [App pieces](https://jasonsdevspace.com/design-kit/app-pieces/).
+- **Layouts.** A page of words, a landing page in bands with a hero and a band set apart on a ground
+  of its own, sections side by side, stacks, and split rows with notes and numerals, on
+  [Layouts](https://jasonsdevspace.com/design-kit/layouts/).
+- **Page chrome.** A skip link, the portfolio strip, a site header and the demo footer, on
+  [Page chrome](https://jasonsdevspace.com/design-kit/page-chrome/).
+- **Explainer pieces.** The layout, steps, panels, tables and code blocks of a "How it works" page,
+  on [Explainer pieces](https://jasonsdevspace.com/design-kit/explainer-pieces/).
+- **Behavior.** A refused form, a busy button, the arrow keys through a grid, focus moved after a
+  change, and a load that can fail and offer Try again, each saying what happened on one status
+  line, on [Behavior](https://jasonsdevspace.com/design-kit/behavior/). The rules behind them are
+  under
+  [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress)
   in the reference.
+- **The pieces together.** Tabs, a raised panel and tiles stacked as an app's home page stacks
+  them, on [The pieces together](https://jasonsdevspace.com/design-kit/together/).
 
 The portfolio strip and the demo footer link to the author's portfolio and are meant for its demos.
 Everything else works on any page, and your own styles win over the kit's without extra
@@ -66,8 +77,8 @@ specificity.
 npm install --save-exact @jasonsdevspace/design-kit
 ```
 
-Before 1.0.0 a patch can carry Upgrading notes, so the install pins one exact version and a site
-moves to a new one once those notes are read.
+Before 1.0.0 a patch can carry Upgrading notes in the changelog, so the install pins one exact
+version and a site moves to a new one once those notes are read.
 
 Load the sheets in this order, tokens first, through a bundler that resolves package exports, such
 as Vite.
@@ -192,15 +203,15 @@ page](https://jasonsdevspace.com/design-kit/controls/).
 | `base.css`             | Type, colors, the focus ring and the reduced-motion rule                                         |
 | `components.css`       | The classes every piece is drawn with                                                            |
 | `tokens.resolver.json` | The tokens in the Design Tokens Community Group format, for a tool that reads it                 |
-| `theme`                | The theme script and the names of the themes                                                     |
+| `theme`                | The theme script, the storage key it reads and the names of the themes                           |
 | `controls`             | Plain JavaScript functions that make the pieces work and move focus                              |
 | `react`                | The components, a props type for each, and the hooks                                             |
 | `vite`                 | The plugin that writes the theme script into the head, the script's hash, and the browser floors |
 
 Import each entry by the package name and the entry's own, such as
 `@jasonsdevspace/design-kit/controls`. [What the package
-exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#what-the-package-exports) in the reference names every function, hook, component and
-type each entry holds.
+exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#what-the-package-exports)
+in the reference names every function, hook, component and type each entry holds.
 
 ## Foundations
 
@@ -208,19 +219,19 @@ type each entry holds.
   its light and dark value in one `light-dark()`. Every pairing the palette is meant for passes WCAG
   AA.
 - **Type.** The system's sans and mono, from a 0.85rem caption to a 1.75rem display heading, a
-  3.5rem numeral, and weights of 400, 500 and 600.
+  2.25rem hero title on a wide screen, a 3.5rem numeral, and weights of 400, 500 and 600.
 - **Space.** Eight steps from 0.25rem to 4rem.
 - **Radius.** Small, the default, large and a pill.
 - **Motion.** 150ms for a change of state and 250ms for a surface arriving, both cut under reduced
   motion, and a 400ms delay, `--dk-wait`, before a wait shows.
 
-[The tokens page](https://jasonsdevspace.com/design-kit/tokens/) shows every value in both themes.
+[Tokens and theme](https://jasonsdevspace.com/design-kit/tokens/) shows every value in both themes.
 
 ## The theme and a strict policy
 
 The theme script sets `data-theme` on the root from the theme saved in `localStorage` under `theme`,
-or follows the system where nothing is saved. Storage belongs to an origin, so only a page on the
-portfolio's origin reads the visitor's choice, and any other site follows the system. If your
+or follows the system where nothing is saved. Storage belongs to an origin, so your site keeps its
+own saved choice, and a choice made on jasonsdevspace.com does not carry over to it. If your
 Content Security Policy allows inline script only by its hash, add `themeScriptHash` to
 `script-src`. The hash matches only while nothing after the plugin rewrites the script, as an HTML
 minifier would.
@@ -238,20 +249,29 @@ one taken from the page's address or a visitor's input, since that could send a 
 
 ## Going further
 
-- [A page's own palette](https://jasonsdevspace.com/design-kit/own-palette/) shows a page with its
-  own palette, column and layers. [Layers and
+- [A page's own palette](https://jasonsdevspace.com/design-kit/own-palette/) shows a page in its
+  own colors, column and layers. [Layers and
   palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#layers-and-palettes)
   and [Properties a page
   sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#properties-a-page-sets)
   give the rules and what each property must hold.
-- [The theme contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#the-theme-contract), for what the theme script sets for each saved value.
-- [React components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#react-components), for each component's props.
+- [The theme
+  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#the-theme-contract),
+  for what the theme script sets for each saved value.
+- [React
+  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#react-components),
+  for each component's props.
 - [A refused form](https://jasonsdevspace.com/design-kit/behavior/#a-refused-form) works on the
   site, and [its
   reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#a-refused-form)
   gives the words for each failure.
-- [App frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#app-frame), [Page chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#page-chrome) and [Explainer
-  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#explainer-pages), for each piece's markup and rules.
+- [App
+  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#app-frame),
+  [Page
+  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#page-chrome)
+  and [Explainer
+  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.7/packages/design-kit/REFERENCE.md#explainer-pages),
+  for each piece's markup and rules.
 
 ## Browser support
 
