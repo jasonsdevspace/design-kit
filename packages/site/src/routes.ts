@@ -1,11 +1,12 @@
 /**
  * The site's pages, each the HTML file Vite builds it from, relative to the site, the path a
  * visitor asks for under the base GitHub Pages serves the site from, the page's title, the name the
- * site's navigation gives it, or none for a page the navigation leaves out, the short line its card
- * on the landing page gives it, for a page that has one, and the description a search result shows
- * for it. The navigation leaves out the landing page, which the brand leads to, the explainer,
- * which the strip and the footer lead to as a demo's do, and the behavior and own palette pages,
- * which the landing page and the pages beside them lead to. The build, the browser tests and the
+ * site's navigation gives it, or none for a page the navigation leaves out, the short line its tile
+ * on the landing page gives it, or its row in the list under the tiles, for a page that has one, and
+ * the description a search result shows for it. The navigation leaves out the landing page, which
+ * the brand leads to, the explainer, which the strip and the footer lead to as a demo's do, and the
+ * pages that show the pieces at work, which the landing page's rows and the pages beside them lead
+ * to. The build, the browser tests and the
  * Lighthouse audit all read this one list.
  */
 export const BASE = '/design-kit/';
@@ -83,26 +84,29 @@ export const ROUTES = [
             'The layout, steps, panels, tables and code blocks the design kit gives a demo’s “How it works” page, in both themes, with the code behind each.',
     },
     {
-        file: 'together/index.html',
-        path: `${BASE}together/`,
-        title: 'The pieces together · The design kit · Jason Poteet',
-        nav: null,
-        description:
-            'The design kit’s tabs, raised panel, tiles, icons and dialog stacked as an app’s home page stacks them, each set apart from what it sits on, in both themes.',
-    },
-    {
         file: 'behavior/index.html',
         path: `${BASE}behavior/`,
         title: 'Behavior · The design kit · Jason Poteet',
         nav: null,
+        row: 'A refused form, a busy button, a grid of keys, focus and a load, each working.',
         description:
             'The design kit’s refused form, busy button, arrow keys through a grid, focus moved after a change and a part of the page that loads, each working, with what it says on its status line and the code behind it.',
+    },
+    {
+        file: 'together/index.html',
+        path: `${BASE}together/`,
+        title: 'The pieces together · The design kit · Jason Poteet',
+        nav: null,
+        row: 'Tabs, a raised panel and tiles stacked as an app’s home page stacks them.',
+        description:
+            'The design kit’s tabs, raised panel, tiles, icons and dialog stacked as an app’s home page stacks them, each set apart from what it sits on, in both themes.',
     },
     {
         file: 'own-palette/index.html',
         path: `${BASE}own-palette/`,
         title: 'A page’s own palette · The design kit · Jason Poteet',
         nav: null,
+        row: 'A page in its own colors and column, with the contrast of each pairing.',
         description:
             'A page drawn by the design kit in its own colors and its own column, its rules in a layer after the kit’s, with the contrast of each pairing in its palette and the properties a page sets.',
     },

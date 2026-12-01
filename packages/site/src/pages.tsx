@@ -443,8 +443,10 @@ const PREVIEWS: Readonly<Record<Extract<Route, { card: string }>['file'], ReactN
     ),
     'page-chrome/index.html': (
         <span className="site-preview-page">
-            <span className="site-preview-strip" />
-            <span className="site-preview-foot" />
+            <span className="site-preview-bar">
+                <span className="site-preview-mark" />
+            </span>
+            <span className="site-preview-bar" />
         </span>
     ),
     'explainer-pieces/index.html': (
@@ -495,6 +497,36 @@ const PageTiles = () => (
 );
 
 /**
+ * Whether a page has a row in the list under the landing page's tiles: every page that shows the
+ * pieces at work rather than each piece alone, with a short line and no drawing, so it ranks below
+ * the tiles.
+ */
+const isRowed = (route: Route): route is Extract<Route, { row: string }> => 'row' in route;
+
+/**
+ * A row for each page that shows the pieces at work, under the tiles, the whole row its link named
+ * by the page's own name first, drawn as the rows of the raised panel on the pieces together are.
+ */
+const PageRows = () => (
+    <ul className="dk-rows dk-rows-tiles site-page-rows" role="list">
+        {ROUTES.filter(isRowed).map((route) => (
+            <li key={route.file}>
+                <a className="dk-row" href={route.path}>
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">{titleOf(route)}</span>
+                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-row-detail">{route.row}</span>
+                    </span>
+                    <span className="dk-row-sign" aria-hidden="true">
+                        ›
+                    </span>
+                </a>
+            </li>
+        ))}
+    </ul>
+);
+
+/**
  * A small mark for each thing the kit is built to, drawn in the accent beside its heading, and in
  * the system's text color in forced colors.
  */
@@ -509,6 +541,9 @@ const CONTROLS_PAGE = ROUTES.find(({ file }) => file === 'controls/index.html')?
 
 /** The page that shows the kit's behavior working. */
 const BEHAVIOR_PAGE = ROUTES.find(({ file }) => file === 'behavior/index.html')?.path ?? BASE;
+
+/** The page of the kit's color roles, sizes and theme. */
+const TOKENS_PAGE = ROUTES.find(({ file }) => file === 'tokens/index.html')?.path ?? BASE;
 
 /** The page drawn in a palette and a column of its own. */
 const OWN_PALETTE = ROUTES.find(({ file }) => file === 'own-palette/index.html')?.path ?? BASE;
@@ -575,7 +610,11 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 </div>
                 <figcaption>
                     A picture of the design kit&rsquo;s buttons, a field and a callout, in the light
-                    and dark themes. Try them live under <a href={CONTROLS_PAGE}>Controls</a>.
+                    and dark themes. Try them live under{' '}
+                    <a className="site-hero-link" href={CONTROLS_PAGE}>
+                        Controls
+                    </a>
+                    .
                 </figcaption>
             </figure>
             <Install version={build.version} />
@@ -583,13 +622,11 @@ export const Landing = ({ build }: { readonly build: Build }) => (
         <section>
             <h2 id="in-the-kit">What is in the design kit</h2>
             <p>
-                Each page shows every piece in the light and dark themes.{' '}
-                <a href={TOGETHER}>The pieces together</a> shows them stacked as an app&rsquo;s home
-                page stacks them, <a href={BEHAVIOR_PAGE}>Behavior</a> shows what they do as you use
-                them, and <a href={OWN_PALETTE}>A page&rsquo;s own palette</a> shows a page that
-                brings its own colors.
+                Each of the first six pages shows every piece in the light and dark themes, and the
+                last three show the pieces at work.
             </p>
             <PageTiles />
+            <PageRows />
         </section>
         <section>
             <h2 id="built-for">Built for strict security, contrast and screen readers</h2>
@@ -1174,6 +1211,24 @@ const said = (controls: readonly Control[]) => {
     return controls;
 };
 
+/** The note after the button grid's lead, leading to the grid working on the behavior page. */
+const APP_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
+    'Button grid': (
+        <>
+            To see a grid work by the arrow keys, tab to the cards on the Behavior page, under{' '}
+            <a href={`${BEHAVIOR_PAGE}#arrow-keys-through-a-grid`}>Arrow keys through a grid</a>.
+        </>
+    ),
+};
+
+/** The notes, or a build that fails where a note names no piece on the page. */
+const appNotes = () => {
+    const names = APP.map(({ name }) => name);
+    const stray = Object.keys(APP_NOTE_WORDS).filter((name) => !names.includes(name));
+    if (stray.length > 0) throw new Error(`a note names no app piece: ${stray.join(', ')}`);
+    return APP_NOTE_WORDS;
+};
+
 /**
  * An app's frame and tab bar as pictures, each saying what a screen reader finds in it, and the
  * pieces a screen holds, live, in the order the screen reads.
@@ -1205,7 +1260,7 @@ export const App = ({ build }: { readonly build: Build }) => (
         }
         sections={listed(APP.map(({ name }) => name))}
     >
-        <Shown controls={said(APP)} build={build} />
+        <Shown controls={said(APP)} build={build} notes={appNotes()} />
     </Page>
 );
 
@@ -1772,7 +1827,46 @@ const BEHAVIOR_WORDS: Readonly<
 };
 
 /**
- * One behavior under its own heading: what to try, the example working, what its status line said
+ * Where each behavior's pieces are shown alone, in every state, on the controls page or the app
+ * pieces page, as those pages lead here to see them working.
+ */
+const BEHAVIOR_ALONE: Readonly<Record<BehaviorName, ReactNode>> = {
+    'A refused form': (
+        <>
+            The fields in each of their states, an error among them, are under{' '}
+            <a href={`${CONTROLS_PAGE}#fields`}>Fields</a> on Controls.
+        </>
+    ),
+    'A busy button': (
+        <>
+            The buttons in each of their states, busy among them, are under{' '}
+            <a href={`${CONTROLS_PAGE}#buttons`}>Buttons</a> on Controls.
+        </>
+    ),
+    'Arrow keys through a grid': (
+        <>
+            The grid in each of its states is under{' '}
+            <a href={`${APP_PIECES}#button-grid`}>Button grid</a> on App pieces.
+        </>
+    ),
+    'Focus moved after a change': (
+        <>
+            Rows with a button at their end, as the players stand in, are under{' '}
+            <a href={`${APP_PIECES}#rows`}>Rows</a> on App pieces.
+        </>
+    ),
+    'Loading, and a failure': (
+        <>
+            The loading line and the failure&rsquo;s callout in each of their states are under{' '}
+            <a href={`${CONTROLS_PAGE}#loading-and-progress`}>Loading and progress</a> and{' '}
+            <a href={`${CONTROLS_PAGE}#callouts`}>Callouts</a> on Controls.
+        </>
+    ),
+};
+
+/**
+ * One behavior under its own heading: what to try, where its pieces are shown alone, the example
+ * working, what its status line said
  * last, out in the open, and its code, its markup and its React, closed until a reader opens it.
  */
 const BehaviorShown = ({
@@ -1788,6 +1882,7 @@ const BehaviorShown = ({
         <section>
             <h2 id={id}>{behavior.name}</h2>
             {about}
+            <p>{BEHAVIOR_ALONE[behavior.name]}</p>
             <div className="site-behavior">
                 <div className="site-behavior-live dk-stack">
                     {behavior.draw(true)}
@@ -1919,7 +2014,9 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             lead={
                 <>
                     This page brings its own colors and a narrower column, and puts its rules in a
-                    layer after the design kit&rsquo;s, as a demo with a look of its own does.
+                    layer after the design kit&rsquo;s, as a demo with a look of its own does. The
+                    colors and sizes it starts from are on{' '}
+                    <a href={TOKENS_PAGE}>Tokens and theme</a>.
                 </>
             }
             intro={
@@ -1941,6 +2038,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                 <div className="site-code site-sheet">
                     <CodeBlock id="own-palette-sheet" title="CSS" code={build.ownPalette.trim()} />
                 </div>
+                <BackToContents />
             </section>
             <section>
                 <OwnHeading id="its-palette" />
@@ -1974,6 +2072,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                         `Contrast of this page’s palette in the ${theme} theme, each ratio to 1, the least to spare first`
                     }
                 />
+                <BackToContents />
             </section>
             <section>
                 <OwnHeading id="its-column" />
@@ -1984,6 +2083,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                     screen everything here stands in further from the sides than on the other pages.
                     A phone is narrower than either column, so it shows no change.
                 </p>
+                <BackToContents />
             </section>
             <section>
                 <OwnHeading id="its-layers" />
@@ -1994,6 +2094,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                     its selector weighs. A rule outside any layer wins over both, as the
                     site&rsquo;s own sheet does.
                 </p>
+                <BackToContents />
             </section>
             <section>
                 <OwnHeading id="properties" />
@@ -2018,6 +2119,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                         </tr>
                     ))}
                 </Table>
+                <BackToContents />
             </section>
         </Page>
     );

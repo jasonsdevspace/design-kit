@@ -657,6 +657,178 @@ test.describe('the landing page', () => {
         for (const { starts } of lines) expect(starts).toBe(1);
     });
 
+    test('lists the pages beside the pieces under the tiles, each a row with a short line and no drawing', async ({
+        page,
+    }) => {
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto(BASE);
+            const at = String(width);
+            const section = page.locator('section:has(> #in-the-kit)');
+            const rows = section.locator('.site-pages ~ ul.dk-rows > li');
+            await expect(rows, at).toHaveCount(3);
+            for (const [index, file] of [
+                'behavior/index.html',
+                'together/index.html',
+                'own-palette/index.html',
+            ].entries()) {
+                const route = ROUTES.find((each) => each.file === file);
+                if (route === undefined || !('row' in route)) throw new Error(`no row for ${file}`);
+                const name = route.title.split(' · ')[0] ?? '';
+                const row = rows.nth(index);
+                const link = row.getByRole('link');
+                await expect(link, at).toHaveCount(1);
+                await expect(link, at).toHaveAttribute('href', route.path);
+                await expect(link, at).toHaveClass(/\bdk-row\b/);
+                await expect(link, at).toHaveAccessibleName(new RegExp(`^${escaped(name)}\\s*,`));
+                await expect(row.locator('.dk-row-title'), at).toHaveText(name);
+                await expect(row.locator('.dk-row-detail'), at).toHaveText(route.row);
+                expect(route.row.trim(), file).not.toBe('');
+                await expect(row.locator('.dk-row-picture'), at).toHaveCount(0);
+            }
+            // The rows stand under the tiles, below the six pages of pieces.
+            const [tiles, list] = await Promise.all(
+                [section.locator('.site-pages'), section.locator('.site-pages ~ ul.dk-rows')].map(
+                    (each) => each.boundingBox()
+                )
+            );
+            expect(tiles && list && list.y >= tiles.y + tiles.height, at).toBe(true);
+        }
+    });
+
+    test('reaches every page of the kit from its tiles or the rows under them', async ({
+        page,
+    }) => {
+        await page.goto(BASE);
+        const section = page.locator('section:has(> #in-the-kit)');
+        const reached = await section
+            .locator(':is(.site-pages, .site-pages ~ ul.dk-rows) > li > a')
+            .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+        // The landing page is where a reader stands, and the explainer is the hero's own action,
+        // as it is every demo's in the strip and the footer.
+        const pages = ROUTES.filter(({ path }) => path !== BASE && path !== ABOUT).map(
+            ({ path }) => path
+        );
+        expect(reached).toEqual(pages);
+    });
+
+    test('makes the whole picture beside the heading one link to the controls, its controls still inert', async ({
+        page,
+    }) => {
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto(BASE);
+            const at = String(width);
+            const demo = page.getByRole('figure', { name: /in the light and dark themes/ });
+            const link = demo.getByRole('link');
+            await expect(link, at).toHaveCount(1);
+            await expect(link, at).toHaveAttribute('href', `${BASE}controls/`);
+            await expect(demo.locator('.site-hero-panels'), at).toHaveAttribute('inert', '');
+            // A tap anywhere on the picture, on a drawn button too, lands on the link.
+            await demo.scrollIntoViewIfNeeded();
+            const panels = await demo.locator('.site-hero-panels').boundingBox();
+            const button = await demo.locator('.site-hero-panels button').first().boundingBox();
+            if (!panels || !button) throw new Error(`${at}: no picture`);
+            for (const [x, y] of [
+                [panels.x + panels.width / 2, panels.y + panels.height / 2],
+                [panels.x + 4, panels.y + 4],
+                [button.x + button.width / 2, button.y + button.height / 2],
+            ] as const) {
+                expect(
+                    await page.evaluate(
+                        ([px, py]) =>
+                            document.elementFromPoint(px, py)?.closest('a')?.getAttribute('href') ??
+                            null,
+                        [x, y] as const
+                    ),
+                    `${at} at ${String(x)}, ${String(y)}`
+                ).toBe(`${BASE}controls/`);
+            }
+        }
+        // The keyboard reaches the link after the hero's own actions and before the install
+        // command, and its ring goes around the whole picture.
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(BASE);
+        const demo = page.getByRole('figure', { name: /in the light and dark themes/ });
+        await page
+            .getByRole('main')
+            .getByRole('link', { name: 'How the design kit works' })
+            .focus();
+        await page.keyboard.press('Tab');
+        await expect(demo.getByRole('link')).toBeFocused();
+        const ring = await demo.getByRole('link').evaluate((link) => {
+            const after = getComputedStyle(link, '::after');
+            const figure = link.closest('figure')?.getBoundingClientRect();
+            return {
+                style: after.outlineStyle,
+                width: parseFloat(after.outlineWidth),
+                position: after.position,
+                around:
+                    figure !== undefined &&
+                    parseFloat(after.width) >= figure.width - 1 &&
+                    parseFloat(after.height) >= figure.height - 1,
+            };
+        });
+        expect(ring).toEqual({
+            style: 'solid',
+            width: expect.any(Number),
+            position: 'absolute',
+            around: true,
+        });
+        expect(ring.width).toBeGreaterThan(0);
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('region', { name: 'The install command' })).toBeFocused();
+        // A tap on a drawn button opens the controls.
+        const button = await demo.locator('.site-hero-panels button').first().boundingBox();
+        if (!button) throw new Error('no button in the picture');
+        await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+        await expect(page).toHaveURL(`${BASE}controls/`);
+    });
+
+    test("draws the Page chrome tile's preview as a page framed by a bar at its top and at its foot, the accent in the top bar", async ({
+        page,
+    }) => {
+        await page.goto(BASE);
+        const preview = landingTiles(page)
+            .filter({ has: page.locator(`a[href="${BASE}page-chrome/"]`) })
+            .locator('.site-page-preview');
+        const drawn = await preview.evaluate((picture) => {
+            const probe = document.createElement('span');
+            probe.style.background = 'var(--dk-accent)';
+            picture.append(probe);
+            const accent = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            const frame = picture.firstElementChild;
+            const top = frame?.firstElementChild;
+            const foot = frame?.lastElementChild;
+            if (!frame || !top || !foot || top === foot) return undefined;
+            const [box, upper, lower] = [frame, top, foot].map((each) =>
+                each.getBoundingClientRect()
+            );
+            if (!box || !upper || !lower) return undefined;
+            return {
+                bars: frame.childElementCount,
+                topAtTop: upper.top - box.top <= 3,
+                footAtFoot: box.bottom - lower.bottom <= 3,
+                across: upper.width >= box.width - 6 && lower.width >= box.width - 6,
+                blank: lower.top - upper.bottom,
+                accented: [...top.querySelectorAll('*')].some(
+                    (inside) => getComputedStyle(inside).backgroundColor === accent
+                ),
+            };
+        });
+        expect(drawn).toEqual({
+            bars: 2,
+            topAtTop: true,
+            footAtFoot: true,
+            across: true,
+            blank: expect.any(Number),
+            accented: true,
+        });
+        // The middle is a blank page between the bars.
+        expect(drawn?.blank ?? 0).toBeGreaterThan(16);
+    });
+
     test("puts the build line in the footer's own line, beside the footer's text and under it on a phone", async ({
         page,
     }) => {
@@ -1870,6 +2042,43 @@ const saidUnder = (page: Page, heading: string) =>
         .locator('.site-said-words');
 
 test.describe('the behavior page', () => {
+    test('leads from each section to the piece it shows working, alone on its own page', async ({
+        page,
+    }) => {
+        await page.goto(BEHAVIOR);
+        const expected: Readonly<Record<string, readonly string[]>> = {
+            'A refused form': [`${BASE}controls/#fields`],
+            'A busy button': [`${BASE}controls/#buttons`],
+            'Arrow keys through a grid': [`${BASE}app-pieces/#button-grid`],
+            'Focus moved after a change': [`${BASE}app-pieces/#rows`],
+            'Loading, and a failure': [
+                `${BASE}controls/#loading-and-progress`,
+                `${BASE}controls/#callouts`,
+            ],
+        };
+        const sections = page.locator('main section:has(> h2)');
+        await expect(sections).toHaveCount(Object.keys(expected).length);
+        for (const [name, hrefs] of Object.entries(expected)) {
+            const section = sections.filter({
+                has: page.getByRole('heading', { level: 2, name, exact: true }),
+            });
+            // In the words before the example, so a reader meets them before trying it.
+            const links = await section
+                .locator(':scope > p:not(.site-said) a[href]')
+                .evaluateAll((all) =>
+                    all
+                        .filter(
+                            (link) =>
+                                link.compareDocumentPosition(
+                                    link.closest('section')?.querySelector('.site-behavior') ?? link
+                                ) & Node.DOCUMENT_POSITION_FOLLOWING
+                        )
+                        .map((link) => link.getAttribute('href'))
+                );
+            expect(links, name).toEqual(hrefs);
+        }
+    });
+
     test('says nothing, holds nothing busy and reads no alert as it loads', async ({ page }) => {
         await page.goto(BEHAVIOR);
         // Past the wait any busy button or loading line would show after.
@@ -2115,6 +2324,36 @@ test.describe('the own palette page', () => {
         await expect(root).toHaveCSS('--dk-column', '72rem');
         await expect(accent).toHaveCSS('background-color', 'rgb(31, 79, 216)');
         expect(own).toBeGreaterThan(await start());
+    });
+
+    test('leads to the tokens from its opening, and ends each section with a link back to the contents', async ({
+        page,
+    }) => {
+        await page.goto(OWN_PALETTE);
+        const opening = page.locator('main > h1 ~ :is(.dk-lead, p):not(section *)');
+        await expect(
+            opening.getByRole('link', { name: 'Tokens and theme', exact: true })
+        ).toHaveAttribute('href', `${BASE}tokens/`);
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto(OWN_PALETTE);
+            const sections = page.locator('main > section');
+            expect(await sections.count()).toBeGreaterThan(0);
+            for (const section of await sections.all()) {
+                const name = `${(await section.locator(':scope > h2').textContent()) ?? ''} at ${String(width)}`;
+                const last = section.locator(':scope > :last-child');
+                await expect(last, name).toHaveClass(/\bsite-back\b/);
+                const back = last.getByRole('link', { includeHidden: true });
+                await expect(back, name).toHaveText('Back to contents');
+                await expect(back, name).toHaveAttribute('href', '#contents');
+                if (width < 1024) {
+                    await expect(back, name).toBeVisible();
+                    expect((await back.boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(
+                        44
+                    );
+                }
+            }
+        }
     });
 
     test('shows the sheet it loads, and lists every property a page sets', async ({ page }) => {
@@ -2631,6 +2870,16 @@ test.describe('the app pieces page', () => {
             expect((await words.innerText()).trim(), name).toMatch(/^\S.*\.$/);
             expect(await words.evaluate((element) => element.closest('[inert]')), name).toBeNull();
         }
+    });
+
+    test('leads from the button grid to its working copy on the behavior page, in its lead', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/app-pieces/');
+        const lead = page.locator('section:has(> h2#button-grid) > .site-lead');
+        await expect(lead.locator(`a[href="${BEHAVIOR}#arrow-keys-through-a-grid"]`)).toHaveCount(
+            1
+        );
     });
 
     test('leads from the raised panel to a page of the site', async ({ page }) => {
@@ -5493,36 +5742,6 @@ test.describe('how each state is shown', () => {
         await expect(page.locator('.site-preview-note')).toHaveCount(0);
     });
 
-    test("answers a tap on a button in the landing page's picture with the note", async ({
-        page,
-    }) => {
-        await page.emulateMedia({ colorScheme: 'light' });
-        await page.goto('/design-kit/');
-        const said = 'This is only a picture, so its buttons and links do nothing.';
-        const note = page.locator('.site-preview-note');
-        const button = page.locator('.site-hero-panels button').first();
-        await button.scrollIntoViewIfNeeded();
-        const box = await button.boundingBox();
-        if (!box) throw new Error('no button in the picture');
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-        await expect(note).toHaveCount(1);
-        await expect(note).toHaveText(said);
-        await expect(page.locator(STATUS)).toHaveText(said);
-        // The note follows the picture, before the words under it, a step under it as they are.
-        await expect(page.locator('.site-hero-panels + .site-preview-note')).toHaveCount(1);
-        const gap = await note.evaluate((element) => {
-            const picture = element.previousElementSibling;
-            if (!picture) return NaN;
-            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-            return (
-                (element.getBoundingClientRect().top - picture.getBoundingClientRect().bottom) / rem
-            );
-        });
-        expect(gap).toBeCloseTo(0.75, 2);
-        await page.keyboard.press('Escape');
-        await expect(note).toHaveCount(0);
-    });
-
     test("adds nothing to the keyboard's path for the previews until a tap brings the note", async ({
         page,
     }) => {
@@ -5751,6 +5970,24 @@ test.describe(() => {
 });
 
 test.describe('the pieces together', () => {
+    test('says its tabs and tiles lead to pages of the site before they show', async ({ page }) => {
+        await page.goto(TOGETHER);
+        const said = await page.locator('main > h1 ~ :is(.dk-lead, p)').evaluateAll((all) =>
+            all
+                .filter(
+                    (words) =>
+                        words.compareDocumentPosition(
+                            document.querySelector('.site-masthead') ?? words
+                        ) & Node.DOCUMENT_POSITION_FOLLOWING
+                )
+                .map((words) => words.textContent)
+                .join(' ')
+        );
+        expect(said).toMatch(/\btabs\b/);
+        expect(said).toMatch(/\btiles\b/);
+        expect(said).toMatch(/(leads to|opens) a page of this site/);
+    });
+
     test('holds a masthead with tabs on its rule, a raised panel of tiles, tiles in columns with drawings, an icon and a quiet Close, all live', async ({
         page,
     }) => {
