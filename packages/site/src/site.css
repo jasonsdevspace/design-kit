@@ -499,7 +499,8 @@ body > .dk-strip {
     padding-inline-start: var(--dk-space-3);
 }
 
-.site-toc a {
+.site-toc a,
+.site-state-links a {
     display: flex;
     align-items: center;
     min-height: var(--dk-strip);
@@ -510,9 +511,27 @@ body > .dk-strip {
     text-decoration: none;
 }
 
-.site-toc a:hover {
+.site-toc a:hover,
+.site-state-links a:hover {
     background: var(--dk-surface);
     color: var(--dk-fg);
+}
+
+/*
+ * The links to each state of a section, under its lead, set off and drawn as the list of sections
+ * is on a narrow screen. They run in columns wide enough for a state's longer name, read down each,
+ * so a phone keeps one and a wide screen ends the list sooner.
+ */
+.site-state-links {
+    padding-inline-start: var(--dk-space-3);
+    border-inline-start: 2px solid var(--dk-line);
+    font-size: var(--dk-text-small);
+    list-style: none;
+    columns: 20em;
+}
+
+.site-state-links > li {
+    break-inside: avoid;
 }
 
 /*
@@ -572,9 +591,11 @@ body > .dk-strip {
     list-style: none;
 }
 
+/* A link to a state stops a step short of its card, so the card's top edge shows. */
 .site-state {
     container: site-state / inline-size;
     min-width: 0;
+    scroll-margin-top: var(--dk-space-4);
     border: 1px solid var(--dk-line);
     border-radius: var(--dk-radius-large);
     background: var(--dk-bg);
@@ -1379,6 +1400,7 @@ section:has(> .site-roles) {
  */
 @media (max-width: 48rem) {
     .site-toc a,
+    .site-state-links a,
     .site-back a {
         min-height: var(--dk-target);
     }

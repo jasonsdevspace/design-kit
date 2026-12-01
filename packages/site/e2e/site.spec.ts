@@ -801,6 +801,82 @@ test.describe('the words each page opens with', () => {
     });
 });
 
+test.describe('the links to each state of a section', () => {
+    const STATES = ROUTES.filter(({ nav, file }) => nav !== null && file !== 'tokens/index.html');
+    for (const { path } of STATES) {
+        test(`${path} lists each state of a section after its lead, and none for a section of one`, async ({
+            page,
+        }) => {
+            await page.goto(path);
+            const sections = await page
+                .locator('main section:has(> .site-states)')
+                .evaluateAll((all) =>
+                    all.map((section) => {
+                        const heading = section.querySelector(':scope > h2')?.textContent ?? '';
+                        const states = [
+                            ...section.querySelectorAll(':scope > .site-states h3.site-state-name'),
+                        ]
+                            .filter((name) => name.closest('[inert]') === null)
+                            .map((name) => ({
+                                name: name.textContent,
+                                href: `#${name.closest('.site-state')?.id ?? ''}`,
+                            }));
+                        const listed = [
+                            ...section.querySelectorAll(
+                                ':scope > .site-lead + ul.site-state-links > li > a'
+                            ),
+                        ].map((link) => ({
+                            name: link.textContent,
+                            href: link.getAttribute('href'),
+                        }));
+                        return {
+                            heading,
+                            states: states.length > 1 ? states : [],
+                            listed,
+                            lists: section.querySelectorAll('.site-state-links').length,
+                            label:
+                                section
+                                    .querySelector('.site-state-links')
+                                    ?.getAttribute('aria-label') ?? null,
+                        };
+                    })
+                );
+            expect(sections.length, path).toBeGreaterThan(0);
+            for (const { heading, states, listed, lists, label } of sections) {
+                expect(listed, `${path} ${heading}`).toEqual(states);
+                expect(lists, `${path} ${heading}`).toBe(states.length > 1 ? 1 : 0);
+                expect(label, `${path} ${heading}`).toBe(
+                    states.length > 1 ? `States of ${heading}` : null
+                );
+            }
+        });
+    }
+
+    for (const width of [390, 1280]) {
+        test(`brings each Buttons state's card to the top when the keyboard follows its link, at ${width} wide`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto(`${BASE}controls/`);
+            const links = page.locator('#buttons ~ .site-state-links a');
+            for (const link of await links.all()) {
+                const target = (await link.getAttribute('href')) ?? '';
+                await link.focus();
+                await page.keyboard.press('Enter');
+                await expect(page).toHaveURL(new RegExp(`${target}$`));
+                // The card's top edge shows, a step below the window's top, wherever its name sits.
+                const { top, step } = await page.locator(target).evaluate((card) => ({
+                    top: card.getBoundingClientRect().top,
+                    step: parseFloat(getComputedStyle(card).scrollMarginTop),
+                }));
+                expect(step, target).toBeGreaterThan(0);
+                expect(top, target).toBeGreaterThanOrEqual(0);
+                expect(top, target).toBeLessThanOrEqual(step + 1);
+            }
+        });
+    }
+});
+
 test.describe('the built sheet', () => {
     test('keeps each light-dark() as written, so a copy in the other scheme draws its own colors', async ({
         page,

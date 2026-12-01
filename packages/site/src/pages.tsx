@@ -752,6 +752,7 @@ const StateShown = ({
     readonly laidOut: boolean;
 }) => (
     <li
+        id={id}
         className={[
             'site-state',
             pictured ? 'site-state-pictured' : null,
@@ -878,12 +879,32 @@ const Lead = ({ control, note }: { readonly control: Control; readonly note?: Re
     );
 };
 
+/** A state's card's id, which its heading's id and its code blocks' ids start with. */
+const stateIdOf = (control: Control, state: State) => `${idOf(control.name)}-${idOf(state.name)}`;
+
 /**
- * Each control under its own heading, with its lead, then each of its states, its two copies side
- * by side, or one above the other at the column's full width where `wide` is set, then the tests
- * that check it and the link back to the list of sections. A control's note joins its lead, and
- * what a control alone is shown with sits in its live copy. Where `explained` is set, each copy is
- * drawn inside the kit's explainer.
+ * Links to each state of a section on the pages of states, after its lead, so a state far down a
+ * long section is one link from its start. Each leads to its state's card, and the list is named
+ * for its section, since two sections can name a state alike. A section of one state has none,
+ * since its state follows the lead, and the own palette page's few states follow their paragraph.
+ */
+const StateLinks = ({ control }: { readonly control: Control }) =>
+    control.states.length < 2 ? null : (
+        <ul className="site-state-links" role="list" aria-label={`States of ${control.name}`}>
+            {control.states.map((state) => (
+                <li key={state.name}>
+                    <a href={`#${stateIdOf(control, state)}`}>{state.name}</a>
+                </li>
+            ))}
+        </ul>
+    );
+
+/**
+ * Each control under its own heading, with its lead and links to each of its states, then each of
+ * its states, its two copies side by side, or one above the other at the column's full width where
+ * `wide` is set, then the tests that check it and the link back to the list of sections. A
+ * control's note joins its lead, and what a control alone is shown with sits in its live copy.
+ * Where `explained` is set, each copy is drawn inside the kit's explainer.
  */
 const Shown = ({
     controls,
@@ -905,6 +926,7 @@ const Shown = ({
             {checkedAlone(control, shownWith[control.name])}
             <h2 id={idOf(control.name)}>{control.name}</h2>
             <Lead control={control} note={notes[control.name]} />
+            <StateLinks control={control} />
             <ul
                 className={wide || control.alone ? 'site-states site-states-wide' : 'site-states'}
                 role="list"
@@ -918,7 +940,7 @@ const Shown = ({
                         explained={explained}
                         shownWith={shownWith[control.name]}
                         markup={markupFor(markup, control, state)}
-                        id={`${idOf(control.name)}-${idOf(state.name)}`}
+                        id={stateIdOf(control, state)}
                         laidOut={control.laidOut ?? false}
                     />
                 ))}
