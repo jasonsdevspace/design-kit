@@ -7,6 +7,180 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.7
+
+A section's subheading on a content page or a band reads as an explainer's, a band can stand on a
+ground of its own, and a hero's title grows on a wide screen. Words hidden in a table's cell or a
+code block no longer widen the page, a figure column's header wraps, and a code block that scrolls
+shows the table frame's edge shade. The strip keeps its switches beside its links on a tablet, the
+focused skip link sits within the strip's first row, and `dk-app-body` on a page that ends in a tab
+bar scrolls with the page. The reference says how to name a row of toggles that is one choice, which
+bands a page names as landmarks and where a panel's title is a heading, the examples give each piece
+a lead and name their states in plain words, and the site's pages of states set each state's copies
+by the card's width and lead back to their contents from every section. No page has to change
+anything, though a picture a test takes of a piece this release redraws changes, such as a
+subheading in a content page or a band, a hero's title from 48rem, the strip from 40rem to 48rem
+wide or the focused skip link. One public token is added, `--dk-text-hero`, and none is renamed. The
+theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets 0.9.6 set
+but for `components.css`, whose limit rises from 38.25 KB to 38.5 KB, since this release's rules
+take the sheet past the old one. Every function of the controls is within 18.25 KB, at 17,422 bytes,
+the module imported bare within 1.25 KB, at 1,077, `attachTable` alone within 2.25 KB, at 2,090, and
+`attachForm` alone within 8 KB, at 7,312. `tokens.css` is within 7 KB, at 7,102 bytes, `base.css`
+within 3.25 KB, at 3,203, and `components.css` within 38.5 KB, at 39,245. The theme script stays
+within 1 KB of its own, at 757.
+
+- **Tokens.** `--dk-text-hero`, 2.25rem, sizes a hero's title from 48rem, larger than the display
+  size. A band set apart takes the card's ground as its own and the page's as the one a piece in it
+  steps to, as a panel does.
+- **Sheets.** An `h3` in a section of a `dk-page` or a `dk-band` takes the body size, with
+  `--dk-space-5` above it and `--dk-space-1` over its text, matching the explainer's.
+  `dk-band-apart` paints a band on the card's ground, and a piece in it steps back to the page's, as
+  in a panel. A `dk-band-hero` sets its `h1` at `--dk-text-hero` from 48rem and keeps the display
+  size below it. `dk-visually-hidden` sits at the inline start of what holds it, so words hidden
+  late in a wide table or a long line of code are no longer placed past the page's edge. The table
+  frame keeps no position of its own, so a page's piece placed absolutely in a cell still hangs over
+  the page. Only a figure cell of `.dk-table-number` keeps to one line, not a column's header,
+  whether the header sits in the table's head or in a row of `th scope="col"`, so a table of a word
+  and two figures under headers of two words fits a 320px phone. A `dk-code` block that scrolls
+  further shows the table frame's shade at each edge it scrolls toward, either way it reads, over
+  its own ground, which it now sets as a background color. In either frame the end's shade is gone a
+  pixel before the scroll ends, so a frame that reads right to left and stops short of its last
+  fraction of a pixel shows no faint shade there, and halfway along in a frame that scrolls a pixel
+  at most, so its start shows none. `dk-app-body` as the content of a page that ends in a tab bar is
+  no scroll container of its own, so the page scrolls whole and sticky content in it sticks to the
+  screen. The strip moves its switches to a row of their own under 40rem rather than at 48rem or
+  less, and still wherever its links leave them no room, so a tablet keeps the strip one row tall. A
+  row of switches that wraps stands a step below the links at every width, by the strip's row gap,
+  where a phone kept that step under them. The focused skip link stands in the strip's first row,
+  its ring clear of the rule, and wraps within the strip's inset where its row is too narrow, so it
+  stays within the screen at 320 wide and twice the text size. Its lines are never closer than its
+  words at a larger font a page sets on it.
+- **Docs.** The reference gives a content page's subheading its size and steps, shows
+  `dk-band-apart` in the bands example and lists the hero's size among the tokens. Its table section
+  says a figure column's header wraps, hidden words never widen the page and a page's absolute piece
+  in a cell is not cut by the frame, its code block section says a block that scrolls shows the
+  frame's shade and keeps hidden words from widening the page, and it says where the strip's
+  switches move to a row of their own and where the focused skip link shows. A row of toggles in
+  `.dk-tabs` that is one choice is named with `role="group"` and an `aria-label`, the page releasing
+  the other toggles as one is pressed, with tabs for a choice that changes a panel and radios for a
+  value a form sends. Decision record 30 names a band a visitor would jump to by its heading and
+  leaves the hero and a section inside a group of sections unnamed, and the reference's bands and
+  the site's group of sections follow it. A panel that starts a part of the page titles it with a
+  heading one level under its section's, an `h3` in an explainer's section, and a raised panel with
+  a heading at the screen's next level, an `h2` under its `h1`. A page that ends in a tab bar writes
+  its content in a `main` with `dk-app-body`, padded as a frame's body is. Each control, app piece,
+  layout, piece of page chrome and explainer piece the examples hold carries a lead of a sentence or
+  two, which the site's pages of states show under its heading. The examples name their states in
+  plain words, the busy button, the text button, the required checkbox, the failure with Try again,
+  the tab bar, the tiles, the hero band, the content page and the panel among them, name the strip,
+  the footer and the layout of a How it works page by that page rather than the kit's word
+  explainer, and curl the apostrophes in state names as the leads do. The app pieces run in the
+  order a screen reads: the frame, the tab bar, the raised panel, the tiles, the rows, the pinned
+  table and the button grid. The bands example's hero holds the content page's one action, the
+  accent button, after its lead, the band picture's heading reads Pass it around, and the stacks
+  example's label is a `dk-note` over its value. The steps example writes a space between each
+  step's title and its note, so the text a reader copies from the React output reads them as two
+  sentences, as the markup does, and laid out markup drops a line that holds nothing but the spaces
+  kept between two elements. The explainer's layout example adds a third level heading and its text
+  to its first section. The strip example holds the theme switch in a section named Settings in
+  place of a Tour button in a section named Tour, and its React attaches the switch. The skip link,
+  the strip, the footer and the site header are drawn from one source in the reference and on the
+  site, so the two never differ, and the pad of keys draws its Delete key as the kit's icon in an
+  icon button, its hidden name kept, in both. The README's What is in it lists the controls, the app
+  pieces, the layouts, the page chrome and the explainer pieces by the page of the site that shows
+  them, the toast, the stepper and the dialog among the controls. The package README's links, and
+  the reference's link to the accessibility statement, point at the `design-kit-v0.9.7` tag. On the
+  site, each section of a page of states, the tokens page among them, ends with a Back to contents
+  link after its tests, which moves focus to the list of contents so the keyboard goes on from its
+  first link. On a screen wide enough to hold the list beside the content, the link waits out of
+  sight as a skip link does and shows when the keyboard reaches it, over the room before the next
+  section, so nothing moves, and on a narrower screen it shows as tall as a link in the list, a
+  thumb's size on a phone. Up to 48rem wide each list of contents runs in two columns where two hold
+  its words. Each state's card sets its two copies side by side where each keeps the 18rem a phone
+  draws it at, measuring its own width through a container query, and a card picturing an app's
+  screen or its tab bar stacks its copies until each keeps the 20rem of the kit's narrowest phone.
+  Stacked, the live copy comes first, and in forced colors the copy in the other theme is left out.
+  A copy ends under what it holds, so a live dialog's copy ends under its button and the sheet's
+  preview stands on its frame's floor. The chip beside a state's name breaks a line only between
+  words and names every other kit class the state uses, so find in page reaches each one. A tap on a
+  button or a link in a picture, on a page of states or the landing page, brings a note that it is
+  only a picture, as a tap on a preview does. The tokens page opens with what tokens are and that a
+  page's own styles can use them, shows one in use as `padding: var(--dk-space-4)`, and its leads
+  say what each group is for in plain words, shorter, with no fact lost. It draws each spacing step
+  as a bar the step long on a line of its own, with square ends, and shows contrast as a grid for
+  each theme in place of its bars, the drawn colors across the top and the grounds down the side,
+  pinned as the figures scroll on a phone, each cell holding a pairing's figure rounded down or a
+  dash a screen reader hears as no pairing. The own palette page draws its contrast the same way.
+  The Scale section is now Sizes, type and motion and keeps its id, each of its groups has an entry
+  under it in the list of contents, and its sizes worked out from other tokens or the screen sit in
+  a closed disclosure under the sizes set directly. Beside the content on a short window, the list
+  of contents scrolls within the window, so every link stays in reach. With scripts off, the theme
+  section says the page follows the system's setting, and the strip on every site page says a Theme
+  switch sits there with scripts on. The controls page runs Buttons, Fields, Checkbox field, Stepper
+  and Dialog, then Callouts, Toast and Loading and progress, then Theme switch and Copy button, then
+  Pills, Tabs and Eyebrows. Pressing a toggle in its row of tabs turns it on and the others off. Its
+  links among pages under Pills and its links in a row under Tabs are pictures, so its main holds no
+  navigation but its list of contents, and notes under Fields and Checkbox field lead to the refused
+  form on the behavior page, where the kit clears an error. The toast is one state card, its live
+  copy holding the button that shows it. The React the page shows for the theme switch, the copy
+  button, each stepper and the toast attaches the piece with `attachThemeSwitch`, `attachCopyButton`
+  beside a `StatusLine`, `attachStepper` and `attachToast`, so a page that copies it draws what the
+  live copy draws. The app pieces page draws its screens at least at the 20rem of the kit's
+  narrowest phone from 360 wide, its toast's buttons on its message's row, its tall rows hold titles
+  alone at the larger target, and its tiles carry `ground-peach`, `ground-sky` and `ground-leaf`
+  with the rules that draw them shown beside their markup. A state can carry `says`, a sentence of
+  what a screen reader finds in it, shown under each picture's name, and on the page Remove and Add
+  a player act, each change said on the status line, the pad of keys writes into labeled outputs,
+  and the raised panel leads to The pieces together. The layouts page prints each pictured page in
+  the `main` a page writes it in, sets a band apart with a `band-apart` rule shown beside its
+  markup, starts the content page's words at the page's inset with its list in discs, and names each
+  stack with its step. The page chrome page pictures a site's header between the strip and the
+  footer, on a wide screen and at the 20rem of a phone, the strip's theme switch in a section named
+  Settings in each picture's own theme, and the skip link's markup and React with the main content
+  it leads to, and says to press Tab, or Option Tab in Safari. On a phone a card picturing chrome or
+  a page runs to the screen's sides, so a strip picture's links fit one row at 390 as the live
+  strip's do.
+- **Tests.** Browser tests read a subheading's size, weight and steps on a content page and a band
+  in both themes, find a band set apart painted on the card's ground with its words in contrast in
+  both themes, and read a hero's title at the display size below 48rem and at its own from 48rem.
+  Browser tests in Chromium, Firefox and WebKit find no sideways scroll on a 320px page with hidden
+  words in a wide table's last cell or late in a code block's line, either way it reads, no scroll
+  down in a frame from a piece placed absolutely in a cell, fit a table of a word and two figures
+  under two-word headers in a 288px frame with its headers in its head or its body, shade a code
+  block's edges as it scrolls, either way it reads, over a ground that differs from the page's, and
+  shade a code block that scrolls by a single pixel only once it scrolls, reading the drawn shade
+  from a screenshot taken at CSS pixels. Browser tests keep the strip's switches beside the links on
+  a tablet and below them under 40rem, below them wherever they do not fit at any width and text
+  size, and a wrapped row of them spaced the same at every width. They keep the focused skip link
+  within the strip's first row with its ring clear of the rule and its contrast held in both themes,
+  within the screen and above the page's heading at 320 wide and twice the text size, long words
+  included, and its lines apart at a larger font. They find the reference's bands and the site's
+  naming only the band a visitor would jump to, a page that ends in a tab bar padded by the kit's
+  class with sticky content in it sticking to the screen and nothing scrolling inside it, and the
+  steps example's first step read as its title, a space and its note. Unit tests find every row of
+  toggles in the reference and on the site named as a group, hold every piece the examples hold to a
+  lead of a sentence or two, each sentence opening with a capital and ending with a stop, and lay
+  out two elements with one space or two between them on two lines with no line of spaces between.
+  The reference's own test writes a raised panel's title as an `h2` and a panel's as an `h3`. The
+  kit's rows test stands a tall row of a title alone at the larger target, and one with a detail and
+  a button at least as tall with its button in the middle, and the kit's grid test draws the Delete
+  key as an icon larger than its neighbors' text, the key as large as they are. The kit's tests and
+  the site's hold every React block shown to attach each piece it draws that the kit keeps hidden
+  until attached, read from the kit's sources, and hold a state's React that is a module to
+  type-check, against the sources and against the pinned version. The token tests check that each
+  drawn color needs one ratio on every ground it sits on. The site's browser tests check what its
+  pages now draw at a phone's width, a tablet's and a wide screen's, and its audit of each page of
+  states with axe runs again with every disclosure open, each tab list in them giving one tab the
+  tab stop, and names each finding with the elements it was found on. The site's audit holds each
+  page's sheets to 15 KB, up from 14 KB, and the own palette page's to 15.25 KB, up from 14.25 KB,
+  by the budget's rule of the larger measure over the pinned kit and the kit on main with a
+  twentieth more, rounded up to a quarter of a kilobyte. In the repository's tooling,
+  `npm run node-check` calls the `check-node` command from `@jasonsdevspace/repo-check` 0.7.0 in
+  place of a copy kept here, which holds `engines.node`, `@types/node`, the workflows, the setup
+  action the CI jobs share, any Dockerfile and the root README to the Node major in `.nvmrc`, and
+  `npm run installs` holds only each package root's `.npmrc` and the oldest npm that reads its
+  settings.
+
 ## 0.9.6
 
 A choice whose words wrap keeps its box beside their first line, a line written just before a field,
