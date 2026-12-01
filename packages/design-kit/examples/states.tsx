@@ -80,6 +80,11 @@ export interface State {
      */
     readonly phone?: true;
     /**
+     * What a screen reader finds in the state, in a sentence a page shows beside a picture of it,
+     * since the keyboard and a screen reader pass over a picture and would find nothing there.
+     */
+    readonly says?: string;
+    /**
      * Draws the state. `id` turns a name into an id of this copy's own, so a page that draws a
      * state twice, once in each theme, never holds one id twice. `asset` turns a file's name, such
      * as a picture's, into the address the page serves it from, and leaves it as written unless a

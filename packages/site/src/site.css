@@ -590,6 +590,16 @@ body > .dk-strip {
     border-bottom: 1px solid var(--dk-line);
 }
 
+/*
+ * What a picture holds, in words, under the card's head and over its copies, its start on the line
+ * of the card's name and its end at the measure.
+ */
+.site-state-says {
+    max-width: var(--dk-measure);
+    margin: 0;
+    padding: var(--dk-space-3) var(--dk-space-4) 0;
+}
+
 /* A card's name is lighter than its section's heading, so the sections stand apart. */
 .site-state-name {
     margin: 0;

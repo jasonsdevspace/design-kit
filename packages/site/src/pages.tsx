@@ -713,7 +713,9 @@ const Explained = ({ by, children }: { readonly by: boolean; readonly children: 
  * Live, the other a preview, which the site's script explains when it is tapped, and a picture a
  * picture. Every inert copy is a dk-picture, so a frame, a page that ends in a tab bar or a toast
  * in one is not the page's own, and a page's main in one is drawn as a div, so this page keeps its
- * one main. A state drawn alone has its live copy only, which holds what the page shows the state
+ * one main. A picture's words, where it has them, sit under its name, outside both copies, so a
+ * screen reader that passes over the picture hears what it holds. A state drawn alone has its live
+ * copy only, which holds what the page shows the state
  * with, such as a button that shows it, before the state itself, apart from the state's own
  * markup. It draws nothing until a script shows it, so its copy waits hidden until the site's
  * script attaches it, and with no script the card holds its name and its code. The code is closed
@@ -757,6 +759,7 @@ const StateShown = ({
             </h3>
             <StateChip attribute={state.attribute} markup={markup} />
         </div>
+        {state.says === undefined ? null : <p className="site-state-says">{state.says}</p>}
         <div className="site-state-copies" hidden={alone}>
             {pictured ? (
                 <div className="site-copy dk-picture" inert>
@@ -1062,7 +1065,35 @@ export const Controls = ({ build }: { readonly build: Build }) => (
     </Page>
 );
 
-/** An app's frame and tab bar as pictures, and the pieces a screen holds, live. */
+/**
+ * The controls, or a build that fails where a pictured state says nothing of what a screen reader
+ * finds in it, or a live state says something of its own, rather than a picture a screen reader
+ * passes over in silence or words that repeat what the live copy reads.
+ */
+const said = (controls: readonly Control[]) => {
+    const states = controls.flatMap((control) =>
+        control.states.map((state) => ({
+            state,
+            pictured: (control.pictured ?? state.pictured) === true,
+        }))
+    );
+    const silent = states.filter(({ state, pictured }) => pictured && !state.says?.trim());
+    if (silent.length > 0)
+        throw new Error(
+            `no words say what ${silent.map(({ state }) => state.name).join(', ')} holds`
+        );
+    const stray = states.filter(({ state, pictured }) => !pictured && state.says !== undefined);
+    if (stray.length > 0)
+        throw new Error(
+            `a live state has words of its own: ${stray.map(({ state }) => state.name).join(', ')}`
+        );
+    return controls;
+};
+
+/**
+ * An app's frame and tab bar as pictures, each saying what a screen reader finds in it, and the
+ * pieces a screen holds, live.
+ */
 export const App = ({ build }: { readonly build: Build }) => (
     <Page
         build={build}
@@ -1080,12 +1111,13 @@ export const App = ({ build }: { readonly build: Build }) => (
                 other. Under each name is the code behind it. To see the other theme live, choose
                 Light or Dark next to Theme, at the top of the page. The frame, with its dock, and
                 the tab bar are pictures in both themes, since a live copy would give this page a
-                second main heading and a second set of places to go.
+                second main heading and a second set of places to go. Under each picture&rsquo;s
+                name, a sentence says what a screen reader finds in it.
             </p>
         }
         sections={listed(APP.map(({ name }) => name))}
     >
-        <Shown controls={APP} build={build} />
+        <Shown controls={said(APP)} build={build} />
     </Page>
 );
 
