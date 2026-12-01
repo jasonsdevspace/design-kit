@@ -7,10 +7,11 @@ import { ringByKeyboard, settle, style, tabKey, writePage } from './page.js';
 /*
  * The consent box as the reference prints it: the terms the visitor agrees to are linked from a
  * sentence just before the field, outside its label, where a link would take the tap meant for the
- * box. The box is described by its error alone, which holds no link and says where the terms are,
- * since a refused submit moves focus to the box past the sentence. A tap on the label's words
- * toggles the box, the link is the stop by the keyboard just before the box, as the sentence is
- * read just before it, and the sentence stands nearer the box than the field above it.
+ * box. The box is described by its error alone, which holds no link and names what to agree to
+ * without pointing at where it sits, since a refused submit moves focus to the box past the
+ * sentence. A tap on the label's words toggles the box, the link is the stop by the keyboard just
+ * before the box, as the sentence is read just before it, and the sentence stands nearer the box
+ * than the field above it.
  */
 
 test.use({ hasTouch: true });
@@ -43,14 +44,14 @@ test('links the terms from a sentence before the field, outside its label', asyn
     await expect(page.locator('#terms-label').getByRole('link')).toHaveCount(0);
 });
 
-test('describes the box by its error alone, which holds no link and says where the terms are', async ({
+test('describes the box by its error alone, which holds no link and names what to agree to', async ({
     page,
 }) => {
     await open(page);
     const box = boxOf(page);
     await expect(box).toHaveAttribute('aria-describedby', 'terms-error');
     await expect(page.locator('#terms-error').getByRole('link')).toHaveCount(0);
-    await expect(box).toHaveAccessibleDescription('Error: Select if you agree to the terms above.');
+    await expect(box).toHaveAccessibleDescription('Error: Select if you agree to the terms.');
 });
 
 test("toggles the box from a tap on the label's words", async ({ page }) => {

@@ -138,7 +138,7 @@ export const valueField: ReactElement = (
         id="dealer"
         label="Dealer"
         hint="Chosen for this round"
-        defaultValue="Ann deals, and Ben keeps the score"
+        defaultValue="Ana deals, and Ben keeps the score"
     />
 );
 
@@ -208,7 +208,7 @@ export const checkboxField: ReactElement = (
             name="terms"
             label="I agree to the terms"
             required
-            error="Select if you agree to the terms above."
+            error="Select if you agree to the terms."
         />
     </>
 );
@@ -414,12 +414,12 @@ export const stacks: ReactElement = (
     <>
         <div className="dk-stack dk-stack-pair">
             <p className="dk-note">Next to play</p>
-            <p>Ann</p>
+            <p>Ana</p>
         </div>
         <div className="dk-stack dk-stack-heading">
             <h2>Round 3</h2>
             <ul className="dk-stack" role="list">
-                <li>Ann, 42 points</li>
+                <li>Ana, 42 points</li>
                 <li>Ben, 37 points</li>
             </ul>
         </div>

@@ -26,7 +26,7 @@ export const ROUTES = [
         title: 'The design kit · Jason Poteet',
         nav: null,
         description:
-            'The design kit: one set of colors, type, buttons, fields and page layouts for the demos on jasonsdevspace.com, shown in the light and dark themes.',
+            'Colors, type, buttons, fields and page layouts for a web page or a small app, with React or without it, in light and dark themes. Used by the portfolio, ShelfLens and Game Table Tally.',
     },
     {
         file: 'tokens/index.html',

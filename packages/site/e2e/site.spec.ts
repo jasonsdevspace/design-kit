@@ -1981,9 +1981,9 @@ test.describe('the behavior page', () => {
     }) => {
         await page.goto(BEHAVIOR);
         const said = saidUnder(page, 'Focus moved after a change');
-        await page.locator('#remove-ann').click();
+        await page.locator('#remove-ana').click();
         await expect(page.locator('#remove-ben')).toBeFocused();
-        await expect(said).toHaveText('“Ann was removed.”');
+        await expect(said).toHaveText('“Ana was removed.”');
         await page.locator('#remove-dee').click();
         await expect(page.locator('#remove-cy')).toBeFocused();
         await page.locator('#remove-cy').click();
@@ -1993,7 +1993,7 @@ test.describe('the behavior page', () => {
         await expect(said).toHaveText('“Ben was removed.”');
         await expect(page.locator('#players')).toBeHidden();
         await expect(page.locator('#players-none')).toHaveText(
-            'No players. Put the players back brings them back.'
+            'No players left. Press Put the players back to bring them back.'
         );
         await page.getByRole('button', { name: 'Put the players back' }).click();
         await expect(page.locator('#players > li')).toHaveCount(4);
@@ -2331,12 +2331,10 @@ test.describe('the controls page, with its checkbox fields', () => {
         await expect(terms).toHaveAttribute('aria-invalid', 'true');
         await expect(terms).toHaveAttribute('required', '');
         await expect(terms).toHaveAttribute('aria-required', 'true');
-        await expect(terms).toHaveAccessibleDescription(
-            'Error: Select if you agree to the terms above.'
-        );
+        await expect(terms).toHaveAccessibleDescription('Error: Select if you agree to the terms.');
         // The terms are linked from a line before the field, in neither the label nor the hint.
         await expect(
-            refused.getByRole('link', { name: "Read the kit's license", exact: true })
+            refused.getByRole('link', { name: 'Read the kit’s license', exact: true })
         ).toHaveAttribute('href', `${SOURCE}/blob/main/LICENSE`);
         await expect(refused.locator('.dk-field').getByRole('link')).toHaveCount(0);
         const read = live(page, 'A setting to read but not change');
@@ -2570,7 +2568,7 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         const id = await error.getAttribute('id');
         expect(id).toBeTruthy();
         await expect(field).toHaveAttribute('aria-describedby', new RegExp(`(^|\\s)${id}(\\s|$)`));
-        await expect(field).toHaveAccessibleDescription(/Enter a number from 0 to 10/);
+        await expect(field).toHaveAccessibleDescription(/Enter a whole number from 0 to 10\./);
         await expect(field).toHaveAttribute('aria-invalid', 'true');
         // Past two frames and the moment the kit waits before it puts words on a line, any words
         // said as the page loaded would have been put there.
