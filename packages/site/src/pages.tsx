@@ -1130,10 +1130,8 @@ export const Controls = ({ build }: { readonly build: Build }) => (
         title="Controls"
         lead={
             <>
-                Controls are what a visitor presses, fills in or reads: buttons, fields, checkbox
-                fields, steppers, dialogs, callouts, toasts, loading lines and progress, the theme
-                switch, the copy button, pills, tabs and eyebrows. Each is here in every state it
-                can be in.
+                Controls are what a visitor presses, fills in or reads. Each is here in every state
+                it can be in.
             </>
         }
         intro={
