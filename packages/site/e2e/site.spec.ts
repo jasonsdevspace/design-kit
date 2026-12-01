@@ -14,7 +14,7 @@ import {
     type Theme,
     THEMES,
 } from '../../design-kit/examples/palette.js';
-import { CHROME, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
+import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { ABOUT, BASE, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
@@ -750,7 +750,11 @@ test.describe('the words each page opens with', () => {
                     .map((paragraph) => paragraph.textContent)
                     .join(' ')
             );
-            expect(opening, path).toMatch(/\bTheme\b/);
+            // Theme names the switch in both its forms, the row of choices and the one button it
+            // collapses to below 20rem, so the words hold at any width and text size.
+            expect(opening.replaceAll(/\s+/g, ' '), path).toContain(
+                'To see the other theme live, choose it from Theme at the top of the page.'
+            );
         }
     });
 
@@ -2216,7 +2220,7 @@ test.describe('the controls page, with its checkbox fields', () => {
         });
         await expect(hinted).toBeChecked();
         await expect(hinted).toHaveAccessibleDescription('They show again once restocked');
-        const refused = live(page, 'A box that must be checked, refused');
+        const refused = live(page, 'A required box left empty, with its error');
         const terms = refused.getByRole('checkbox', {
             name: 'I agree to the terms',
             exact: true,
@@ -2251,7 +2255,7 @@ test.describe('the controls page, with its checkbox fields', () => {
             for (const name of [
                 'A setting turned on or off',
                 'A setting with a hint',
-                'A box that must be checked, refused',
+                'A required box left empty, with its error',
             ]) {
                 const drawn = await live(page, name).evaluate((copy) => {
                     const field = copy.querySelector('.dk-field');
@@ -2306,7 +2310,7 @@ test.describe('the controls page, with its checkbox fields', () => {
                     Math.abs(drawn.label.right - drawn.words.right - drawn.padding),
                     at
                 ).toBeLessThanOrEqual(1);
-                if (drawn.error !== null || name.endsWith('refused')) {
+                if (drawn.error !== null || name.endsWith('with its error')) {
                     expect(drawn.error, at).not.toBeNull();
                     expect(drawn.error?.bottom ?? Infinity, at).toBeLessThanOrEqual(
                         drawn.label.top + 0.5
@@ -6053,9 +6057,13 @@ test.describe('the controls page, in the order a reader works', () => {
     }) => {
         await page.goto('/design-kit/controls/');
         const section = page.locator('main > section:has(> h2#toast)');
-        await expect(section.locator(':scope > h2 + p')).toContainText(
-            'A toast says what just happened'
-        );
+        const note = section.locator(':scope > h2 + p');
+        await expect(note).toContainText('A toast says what just happened');
+        // It names the button that shows one, how long each toast stays and the key to its action.
+        await expect(note).toContainText('Press Save round 3 to show one.');
+        await expect(note).toContainText('stays until you press Undo or close it');
+        await expect(note).toContainText('F8');
+        await expect(note).toContainText('leaves after five seconds');
         const card = section.locator('.site-state');
         await expect(card).toHaveCount(1);
         const name = (await card.locator('h3.site-state-name').textContent()) ?? '';
@@ -6114,5 +6122,87 @@ test.describe('the controls page with no script', () => {
         await expect(card.locator('details.site-code > summary')).toBeVisible();
         await expect(card.locator('.site-state-copies')).toBeHidden();
         await expect(card.getByRole('button', { name: 'Save round 3' })).toBeHidden();
+    });
+});
+
+test.describe('the pages of states, each opened and each section led the same way', () => {
+    /** Each page of states, by its address, and the sections it shows, in its order. */
+    const PAGES = [
+        { path: '/design-kit/controls/', sections: CONTROLS },
+        { path: '/design-kit/app-pieces/', sections: APP },
+        { path: '/design-kit/layouts/', sections: LAYOUTS },
+        { path: '/design-kit/page-chrome/', sections: [SKIP_LINK, ...CHROME] },
+        { path: '/design-kit/explainer-pieces/', sections: EXPLAINER },
+    ];
+
+    test('opens every section with its lead, right under its heading', async ({ page }) => {
+        for (const { path, sections } of PAGES) {
+            await page.goto(path);
+            // Every section on the page is one its list names, so one added outside the list,
+            // and so with no lead of its own, fails too.
+            expect(await page.locator('main > section > h2').allTextContents(), path).toEqual(
+                sections.map(({ name }) => name)
+            );
+            for (const { name, lead } of sections) {
+                const opening = page
+                    .locator('main > section')
+                    .filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) })
+                    .locator(':scope > h2 + p.site-lead');
+                await expect(opening, `${path}: ${name}`).toHaveCount(1);
+                expect(await opening.textContent(), `${path}: ${name}`).toMatch(
+                    new RegExp(`^${escaped(lead)}(\\s|$)`)
+                );
+            }
+        }
+    });
+
+    test('says in one shared intro how to read a state, see it in the other theme and copy it', async ({
+        page,
+    }) => {
+        for (const { path } of PAGES) {
+            await page.goto(path);
+            const intro = (await page.locator('main > h1 ~ p:not(.dk-lead)').allTextContents())
+                .join(' ')
+                .replaceAll(/\s+/g, ' ');
+            expect(intro, path).toContain(
+                'To see the other theme live, choose it from Theme at the top of the page.'
+            );
+            expect(intro, path).toContain(
+                'Next to each state\u2019s name is the class or attribute that makes it.'
+            );
+            expect(intro, path).toContain('and press Copy to copy the one in view.');
+            // A screen reader hears the class or attribute by a word of its own, never as the
+            // code, which is the name of the panel at the card's foot.
+            const said = await page
+                .locator('.site-state-attribute > .dk-visually-hidden')
+                .allTextContents();
+            expect(said.length, path).toBeGreaterThan(0);
+            expect([...new Set(said)], path).toEqual(['Made with: ']);
+        }
+    });
+});
+
+test.describe('the app pieces page, in the order its screen reads', () => {
+    const ORDER = [
+        'App frame',
+        'Tab bar',
+        'Raised panel',
+        'Tiles',
+        'Rows',
+        'Pinned table',
+        'Button grid',
+    ];
+
+    test('runs its sections as a screen reads, with its list of contents in the same order', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/app-pieces/');
+        expect(await page.locator('main > section > h2').allTextContents()).toEqual(ORDER);
+        expect(
+            await page
+                .getByRole('navigation', { name: 'On this page' })
+                .locator('.site-toc-words > ul > li > a')
+                .allTextContents()
+        ).toEqual(ORDER);
     });
 });

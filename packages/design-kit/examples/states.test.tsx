@@ -239,3 +239,17 @@ describe('the states a page shows', () => {
         }
     });
 });
+
+describe('the sections a page shows', () => {
+    it('each say what the piece is and when to use it, in a sentence or two', () => {
+        const sections = [...CONTROLS, ...APP, ...LAYOUTS, SKIP_LINK, ...CHROME, ...EXPLAINER];
+        for (const { name, lead } of sections) {
+            // A sentence ends at a stop followed by a space or the end, so a class or a number
+            // such as 0.5rem never ends one.
+            const sentences = lead.trim().split(/(?<=[.!?])\s+/);
+            expect(lead.trim(), name).toMatch(/^[A-Z].*[.!?]$/s);
+            expect(sentences.length, name).toBeGreaterThanOrEqual(1);
+            expect(sentences.length, name).toBeLessThanOrEqual(2);
+        }
+    });
+});
