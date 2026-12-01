@@ -13,6 +13,7 @@ import {
 } from '../../design-kit/examples/pieces.js';
 import { asShown, type Control, CONTROLS, type State } from '../../design-kit/examples/states.js';
 import { type Behavior, behaviorKey, BEHAVIORS } from './behavior.js';
+import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
@@ -48,13 +49,6 @@ const markupFor = (markup: Build['markup'], control: Pick<Control, 'name'>, stat
         throw new Error(`no markup was laid out for ${codeKey(control, state)}`);
     return found;
 };
-
-/** A name as an id, its words joined by hyphens. */
-const idOf = (name: string) =>
-    name
-        .toLowerCase()
-        .replaceAll(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
 
 /**
  * A block of code, titled, as the kit draws one: a frame that scrolls inside itself, named by its
@@ -655,35 +649,25 @@ const Words = ({ of }: { readonly of: string }) =>
             </Fragment>
         ));
 
-/**
- * The kit's classes a state's markup uses past the ones its attribute names, in the order they
- * first appear, so its chip names every class a reader may look for by find in page.
- */
-const kitClassesIn = (markup: string, attribute: string) => {
-    const named = new Set(attribute.split(/[\s"=]+/));
-    const used = [...markup.matchAll(/(?<=\s)class="([^"]*)"/g)].flatMap(([, value = '']) =>
-        value.split(/\s+/)
-    );
-    return [...new Set(used)].filter((name) => name.startsWith('dk-') && !named.has(name));
-};
-
 /** A file the site serves, such as a picture a state draws, by its address under the site's base. */
 const served = (name: string) => `${BASE}${name}`;
 
 /**
- * The class or attribute that makes a state, in a chip beside its name, and the kit's other classes
- * it uses after it, so a class a state teaches is in the page's text whatever its copies and code
- * hide. A screen reader hears it after words of its own, which never say the code, the name of the
- * panel at the card's foot.
+ * The class or attribute that makes a state, in a chip under its name, and the other classes of its
+ * section's pieces it uses after it, so a class a state teaches is in the page's text whatever its
+ * copies and code hide. A screen reader hears it after words of its own, which never say the code,
+ * the name of the panel at the card's foot.
  */
 const StateChip = ({
     attribute,
     markup,
+    pieces,
 }: {
     readonly attribute: string;
     readonly markup: string;
+    readonly pieces: ReadonlySet<string>;
 }) => {
-    const others = kitClassesIn(markup, attribute);
+    const others = kitClassesIn(markup, attribute, pieces);
     return (
         <p className="site-state-attribute">
             <span className="dk-visually-hidden">Made with: </span>
@@ -741,6 +725,7 @@ const StateShown = ({
     markup,
     id,
     laidOut,
+    pieces,
 }: {
     readonly state: State;
     readonly pictured: boolean;
@@ -750,6 +735,8 @@ const StateShown = ({
     readonly markup: string;
     readonly id: string;
     readonly laidOut: boolean;
+    /** The pieces its section shows, whose classes its chip lists. */
+    readonly pieces: ReadonlySet<string>;
 }) => (
     <li
         id={id}
@@ -766,7 +753,7 @@ const StateShown = ({
             <h3 className="site-state-name" id={`${id}-name`}>
                 {state.name}
             </h3>
-            <StateChip attribute={state.attribute} markup={markup} />
+            <StateChip attribute={state.attribute} markup={markup} pieces={pieces} />
         </div>
         {state.says === undefined ? null : <p className="site-state-says">{state.says}</p>}
         <div className="site-state-copies" hidden={alone}>
@@ -942,6 +929,7 @@ const Shown = ({
                         markup={markupFor(markup, control, state)}
                         id={stateIdOf(control, state)}
                         laidOut={control.laidOut ?? false}
+                        pieces={piecesOf(control)}
                     />
                 ))}
             </ul>
@@ -1959,6 +1947,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                             markup={markupFor(build.markup, OWN_PIECES, state)}
                             id={`own-${idOf(state.name)}`}
                             laidOut
+                            pieces={piecesOf(OWN_PIECES)}
                         />
                     ))}
                 </ul>

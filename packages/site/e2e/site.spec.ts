@@ -16,6 +16,7 @@ import {
 } from '../../design-kit/examples/palette.js';
 import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
+import { listedIn, SECTIONS } from '../src/classes.js';
 import { ABOUT, BASE, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
 
@@ -5050,17 +5051,166 @@ test.describe('the state cards', () => {
         }
     });
 
-    test("breaks a state's code only between its words, and names every kit class it uses", async ({
+    test("sets each chip under its state's name, at its start, on a phone and a wide screen", async ({
+        page,
+    }) => {
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const path of [...STATED, OWN_PALETTE]) {
+                await page.goto(path);
+                const beside = await page.evaluate(() =>
+                    [...document.querySelectorAll('.site-state-head')].flatMap((head) => {
+                        const name = head.querySelector('.site-state-name');
+                        const chip = head.querySelector('.site-state-attribute');
+                        if (!name || !chip) return ['a head with no name or no chip'];
+                        const [above, below] = [name, chip].map((each) =>
+                            each.getBoundingClientRect()
+                        );
+                        return above &&
+                            below &&
+                            below.top >= above.bottom &&
+                            below.left === above.left
+                            ? []
+                            : [name.textContent];
+                    })
+                );
+                expect(beside, `${path} at ${String(width)}`).toEqual([]);
+            }
+        }
+    });
+
+    test('draws the other classes a state is made with as plain text, at 4.5 to 1 on its card in both themes', async ({
+        page,
+    }) => {
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            for (const path of [...STATED, OWN_PALETTE]) {
+                await page.goto(path);
+                const lists = await page.evaluate(() => {
+                    // A color as the browser draws it, read back from a canvas, as hex and alpha.
+                    const context = document.createElement('canvas').getContext('2d', {
+                        willReadFrequently: true,
+                    });
+                    if (!context) throw new Error('expected a canvas to read colors on');
+                    const drawn = (color: string) => {
+                        context.clearRect(0, 0, 1, 1);
+                        context.fillStyle = color;
+                        context.fillRect(0, 0, 1, 1);
+                        const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
+                        const hex = `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+                        return { hex, alpha: a, opaque: a === 255 };
+                    };
+                    return [...document.querySelectorAll('.site-state-with + code')].map((list) => {
+                        const style = getComputedStyle(list);
+                        // The muted color where the list is, read on a probe in its own card.
+                        const card = list.closest('.site-state') ?? document.body;
+                        const probe = card.appendChild(document.createElement('span'));
+                        probe.style.color = 'var(--dk-muted)';
+                        const muted = drawn(getComputedStyle(probe).color).hex;
+                        probe.remove();
+                        // The first opaque ground at or above the list.
+                        let ground = '';
+                        for (
+                            let at: Element | null = list;
+                            at && ground === '';
+                            at = at.parentElement
+                        ) {
+                            const back = drawn(getComputedStyle(at).backgroundColor);
+                            if (back.opaque) ground = back.hex;
+                        }
+                        return {
+                            words: list.textContent,
+                            framed:
+                                parseFloat(style.borderTopWidth) > 0 ||
+                                parseFloat(style.paddingLeft) > 0 ||
+                                drawn(style.backgroundColor).alpha > 0,
+                            color: drawn(style.color).hex,
+                            muted,
+                            ground,
+                        };
+                    });
+                });
+                expect(lists.length, path).toBeGreaterThan(0);
+                for (const { words, framed, color, muted, ground } of lists) {
+                    const where = `${colorScheme}, ${path}, ${words}`;
+                    expect(framed, where).toBe(false);
+                    expect(color, where).toBe(muted);
+                    expect(ground, where).not.toBe('');
+                    expect(contrast(color, ground), where).toBeGreaterThanOrEqual(4.5);
+                }
+            }
+        }
+    });
+
+    test("lists only an App frame card's own classes, and nowhere the class that hides words", async ({
+        page,
+    }) => {
+        const frame = SECTIONS.get('app-frame');
+        expect(frame).toBeDefined();
+        await page.goto('/design-kit/app-pieces/');
+        const lists = await page
+            .locator('main > section:has(> h2#app-frame) .site-state-with + code')
+            .allTextContents();
+        expect(lists.length).toBeGreaterThan(0);
+        for (const list of lists) {
+            for (const name of list.split(/\s+/))
+                expect(frame && listedIn(frame, name), `${name} in ${list}`).toBe(true);
+        }
+        for (const path of [...STATED, OWN_PALETTE]) {
+            await page.goto(path);
+            const all = await page.locator('.site-state-with + code').allTextContents();
+            expect(all.join(' ').split(/\s+/), path).not.toContain('dk-visually-hidden');
+        }
+    });
+
+    test("keeps a wrapped chip's edges and padding on each line, and its lines apart, at 390 wide", async ({
+        page,
+        browserName,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 900 });
+        // A chip long enough to wrap on a phone, at the usual text size and, where the browser
+        // lets a test set it, at twice that.
+        const chip = page
+            .locator('.site-state-attribute > code:first-of-type')
+            .filter({ hasText: /^class="dk-button-grid dk-button-grid-tall"$/ });
+        for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
+            await page.goto('/design-kit/app-pieces/');
+            if (scale !== 1) await textSize(page, scale);
+            await expect(chip).toHaveCount(1);
+            const drawn = await chip.evaluate((code) => {
+                const style = getComputedStyle(code);
+                const lines = [...code.getClientRects()];
+                return {
+                    lines: lines.length,
+                    cloned:
+                        style.boxDecorationBreak === 'clone' ||
+                        style.getPropertyValue('-webkit-box-decoration-break') === 'clone',
+                    // The room between each line's frame and the frame of the line under it.
+                    apart: Math.min(
+                        ...lines.slice(1).map((line, at) => line.top - (lines[at]?.bottom ?? 0))
+                    ),
+                };
+            });
+            const where = `at ${String(scale)} times the text size`;
+            expect(drawn.lines, where).toBeGreaterThan(1);
+            expect(drawn.cloned, where).toBe(true);
+            expect(drawn.apart, where).toBeGreaterThan(0);
+        }
+    });
+
+    test("breaks a state's code only between its words, and names every class of its section's pieces it uses", async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
-        for (const path of STATED) {
+        for (const path of [...STATED, OWN_PALETTE]) {
             await page.goto(path);
-            const wrong = await page.evaluate(() =>
-                [...document.querySelectorAll('.site-state')].flatMap((state) => {
+            const states = await page.evaluate(() =>
+                [...document.querySelectorAll('.site-state')].map((state) => {
                     const name = state.querySelector('.site-state-name')?.textContent ?? '';
+                    const section =
+                        state.closest('section')?.querySelector(':scope > h2')?.id ?? '';
                     const chip = state.querySelector('.site-state-attribute');
-                    if (!chip) return [`${name}: no chip`];
+                    if (!chip) return { name, section, wrong: [`${name}: no chip`], drawn: [] };
                     const text = chip.querySelector('code')?.textContent ?? '';
                     // Each word the chip shows on one line, found by its place in the text.
                     const nodes: Text[] = [];
@@ -5092,24 +5242,33 @@ test.describe('the state cards', () => {
                         );
                         return lines.size > 1 ? [`${name}: ${word[0]} breaks`] : [];
                     });
-                    // Every kit class the state's copies draw, named in the chip, past the explainer
-                    // the page draws a piece inside, which is the page's own frame.
+                    // Every kit class the state's copies draw that the chip does not name, past the
+                    // explainer the page draws a piece inside, which is the page's own frame.
                     const named = new Set(all.split(/[\s"=]+/));
-                    const classes = new Set(
+                    const drawn = new Set(
                         [...state.querySelectorAll('.site-copy *:not(.site-explained)')].flatMap(
                             (element) =>
                                 [...element.classList].filter((each) => each.startsWith('dk-'))
                         )
                     );
-                    const missing = [...classes].filter((each) => !named.has(each));
-                    return [
-                        ...broken,
-                        ...(missing.length > 0 || text === ''
-                            ? [`${name}: ${missing.join(' ')} not named`]
-                            : []),
-                    ];
+                    return {
+                        name,
+                        section,
+                        wrong: [...broken, ...(text === '' ? [`${name}: an empty chip`] : [])],
+                        drawn: [...drawn].filter((each) => !named.has(each)),
+                    };
                 })
             );
+            // Each of those its section's pieces own, or no section's, is one the chip leaves out.
+            const wrong = states.flatMap(({ name, section, wrong, drawn }) => {
+                const pieces = SECTIONS.get(section);
+                if (pieces === undefined) return [`${name}: no section with the id ${section}`];
+                const missing = drawn.filter((each) => listedIn(pieces, each));
+                return [
+                    ...wrong,
+                    ...(missing.length > 0 ? [`${name}: ${missing.join(' ')} not named`] : []),
+                ];
+            });
             expect(wrong, path).toEqual([]);
         }
     });
