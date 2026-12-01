@@ -394,14 +394,15 @@ const openEvery = async (page: Page) => {
         .toEqual([]);
 };
 
+// Each theme and width is a test of its own, so each audit of a long page has its own time.
 test.describe('each page of states, with every disclosure open', () => {
     for (const { path } of ROUTES.filter(({ nav }) => nav !== null)) {
-        test(`${path} has no audit findings in either theme, on a phone and a wide screen`, async ({
-            page,
-        }) => {
-            for (const colorScheme of ['light', 'dark'] as const) {
-                await page.emulateMedia({ colorScheme });
-                for (const width of [390, 1280]) {
+        for (const colorScheme of ['light', 'dark'] as const) {
+            for (const width of [390, 1280]) {
+                test(`${path} has no audit findings in the ${colorScheme} theme at ${String(width)} wide`, async ({
+                    page,
+                }) => {
+                    await page.emulateMedia({ colorScheme });
                     await page.setViewportSize({ width, height: 900 });
                     await page.goto(path);
                     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
@@ -411,12 +412,11 @@ test.describe('each page of states, with every disclosure open', () => {
                         results.violations.map(({ id, nodes }) => ({
                             id,
                             at: nodes.map(({ target }) => target.join(' ')),
-                        })),
-                        `${colorScheme} at ${String(width)}`
+                        }))
                     ).toEqual([]);
-                }
+                });
             }
-        });
+        }
     }
 });
 
