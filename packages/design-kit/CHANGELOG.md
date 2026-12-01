@@ -27,7 +27,7 @@ whose limit rises from 38.25 KB to 38.5 KB, since this release's rules take the 
 one. Every function of the controls is within 18.25 KB, at 17,422 bytes, the module imported bare
 within 1.25 KB, at 1,077, `attachTable` alone within 2.25 KB, at 2,090, and `attachForm` alone
 within 8 KB, at 7,312. `tokens.css` is within 7 KB, at 7,102 bytes, `base.css` within 3.25 KB, at
-3,203, and `components.css` within 38.5 KB, at 39,245. The theme script stays within 1 KB of its
+3,203, and `components.css` within 38.5 KB, at 39,240. The theme script stays within 1 KB of its
 own, at 757.
 
 - **Tokens.** `--dk-text-hero`, 2.25rem, sizes a hero's title from 48rem, larger than the display
@@ -140,7 +140,12 @@ own, at 757.
   Settings in each picture's own theme, and the skip link's markup and React with the main content
   it leads to, and says to press Tab, or Option Tab in Safari. On a phone a card picturing chrome or
   a page runs to the screen's sides, so a strip picture's links fit one row at 390 as the live
-  strip's do.
+  strip's do, and says the skip link's target takes `tabindex="-1"`. A card's title is lighter than
+  its section's heading, and a wide card keeps one copy to a row. The tokens page's group of
+  shadows, stack order and grounds is Shadows, stacking and grounds, and each tests disclosure names
+  its section for a screen reader. The app pieces page no longer pictures a screen with a raised
+  panel above tiles, and its pictured toast's Undo carries `aria-keyshortcuts="F8"`, as the kit's
+  toast gives a shown action.
 - **Tests.** Browser tests read a subheading's size, weight and steps on a content page and a band
   in both themes, find a band set apart painted on the card's ground with its words in contrast in
   both themes, and read a hero's title at the display size below 48rem and at its own from 48rem.

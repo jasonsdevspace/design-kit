@@ -15,8 +15,9 @@ controls shipped in parts a page's bundler can split. Its budgets were set again
 budgets of three entries of the controls, every budget of the controls measured, from the package as
 npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for every budget of the
 controls measured minified, as a site's production build sends them, and in 0.9.6 for every budget
-held by size-limit and set with a fixed margin, and by record 19 in 0.9.6, under which the module's
-listeners for presses sit on a frame's document only while a piece is attached in it
+held by size-limit and set with a fixed margin, by record 19 in 0.9.6, under which the module's
+listeners for presses sit on a frame's document only while a piece is attached in it, and in 0.9.7
+for the limit of `components.css`
 
 ## Context
 
@@ -348,6 +349,10 @@ bytes to 17,422, the module imported bare from 1,778 to 1,077, `attachTable` alo
 same measure, lower: the module imported bare to 1.25 KB, `attachTable` alone to 2.25 KB and
 `attachForm` alone to 8 KB. Every function's stays at 18.25 KB, since the size and a tenth more
 would pass it.
+
+In 0.9.7 the table frame and code block, the reference's panel and tab bar fixes, the content
+page's subheading, a band set apart, the hero's title and the strip together took `components.css`
+from 38,903 bytes to 39,240, past 38.25 KB. Its limit rose one step, to 38.5 KB, with 184 to spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
