@@ -396,9 +396,9 @@ const openEvery = async (page: Page) => {
 
 // Each theme and width is a test of its own, so each audit of a long page has its own time.
 test.describe('each page of states, with every disclosure open', () => {
-    for (const { path } of ROUTES.filter(({ nav }) => nav !== null))
-        for (const colorScheme of ['light', 'dark'] as const)
-            for (const width of [390, 1280])
+    for (const { path } of ROUTES.filter(({ nav }) => nav !== null)) {
+        for (const colorScheme of ['light', 'dark'] as const) {
+            for (const width of [390, 1280]) {
                 test(`${path} has no audit findings in the ${colorScheme} theme at ${String(width)} wide`, async ({
                     page,
                 }) => {
@@ -415,6 +415,9 @@ test.describe('each page of states, with every disclosure open', () => {
                         }))
                     ).toEqual([]);
                 });
+            }
+        }
+    }
 });
 
 test("the behavior page reads the one copy of the kit's shared state that every page's script holds", async ({
