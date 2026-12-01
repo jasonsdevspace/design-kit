@@ -878,12 +878,30 @@ const Lead = ({ control, note }: { readonly control: Control; readonly note?: Re
     );
 };
 
+/** The id a state's card is drawn under, its heading's id without the ending. */
+const stateIdOf = (control: Control, state: State) => `${idOf(control.name)}-${idOf(state.name)}`;
+
 /**
- * Each control under its own heading, with its lead, then each of its states, its two copies side
- * by side, or one above the other at the column's full width where `wide` is set, then the tests
- * that check it and the link back to the list of sections. A control's note joins its lead, and
- * what a control alone is shown with sits in its live copy. Where `explained` is set, each copy is
- * drawn inside the kit's explainer.
+ * Links to each state of a section, after its lead, so a state far down a long section is one link
+ * from its start. A section of one state has none, since its state follows the lead.
+ */
+const StateLinks = ({ control }: { readonly control: Control }) =>
+    control.states.length < 2 ? null : (
+        <ul className="site-state-links" role="list">
+            {control.states.map((state) => (
+                <li key={state.name}>
+                    <a href={`#${stateIdOf(control, state)}-name`}>{state.name}</a>
+                </li>
+            ))}
+        </ul>
+    );
+
+/**
+ * Each control under its own heading, with its lead and links to each of its states, then each of
+ * its states, its two copies side by side, or one above the other at the column's full width where
+ * `wide` is set, then the tests that check it and the link back to the list of sections. A
+ * control's note joins its lead, and what a control alone is shown with sits in its live copy.
+ * Where `explained` is set, each copy is drawn inside the kit's explainer.
  */
 const Shown = ({
     controls,
@@ -905,6 +923,7 @@ const Shown = ({
             {checkedAlone(control, shownWith[control.name])}
             <h2 id={idOf(control.name)}>{control.name}</h2>
             <Lead control={control} note={notes[control.name]} />
+            <StateLinks control={control} />
             <ul
                 className={wide || control.alone ? 'site-states site-states-wide' : 'site-states'}
                 role="list"
@@ -918,7 +937,7 @@ const Shown = ({
                         explained={explained}
                         shownWith={shownWith[control.name]}
                         markup={markupFor(markup, control, state)}
-                        id={`${idOf(control.name)}-${idOf(state.name)}`}
+                        id={stateIdOf(control, state)}
                         laidOut={control.laidOut ?? false}
                     />
                 ))}

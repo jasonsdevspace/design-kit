@@ -801,6 +801,70 @@ test.describe('the words each page opens with', () => {
     });
 });
 
+test.describe('the links to each state of a section', () => {
+    const STATES = ROUTES.filter(({ nav, file }) => nav !== null && file !== 'tokens/index.html');
+    for (const { path } of STATES) {
+        test(`${path} lists each state of a section after its lead, and none for a section of one`, async ({
+            page,
+        }) => {
+            await page.goto(path);
+            const sections = await page
+                .locator('main section:has(> .site-states)')
+                .evaluateAll((all) =>
+                    all.map((section) => {
+                        const heading = section.querySelector(':scope > h2')?.textContent ?? '';
+                        const states = [
+                            ...section.querySelectorAll(':scope > .site-states h3.site-state-name'),
+                        ]
+                            .filter((name) => name.closest('[inert]') === null)
+                            .map((name) => ({ name: name.textContent, href: `#${name.id}` }));
+                        const listed = [
+                            ...section.querySelectorAll(
+                                ':scope > .site-lead + ul.site-state-links > li > a'
+                            ),
+                        ].map((link) => ({
+                            name: link.textContent,
+                            href: link.getAttribute('href'),
+                        }));
+                        return {
+                            heading,
+                            states: states.length > 1 ? states : [],
+                            listed,
+                            lists: section.querySelectorAll('.site-state-links').length,
+                        };
+                    })
+                );
+            expect(sections.length, path).toBeGreaterThan(0);
+            for (const { heading, states, listed, lists } of sections) {
+                expect(listed, `${path} ${heading}`).toEqual(states);
+                expect(lists, `${path} ${heading}`).toBe(states.length > 1 ? 1 : 0);
+            }
+        });
+    }
+
+    for (const width of [390, 1280]) {
+        test(`brings a state's heading into view when the keyboard follows its link, at ${width} wide`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto(`${BASE}controls/`);
+            const link = page.locator('#buttons ~ .site-state-links a').last();
+            const target = (await link.getAttribute('href')) ?? '';
+            await link.focus();
+            await page.keyboard.press('Enter');
+            await expect(page).toHaveURL(new RegExp(`${target}$`));
+            await expect(page.locator(target)).toBeInViewport();
+            expect(
+                await page
+                    .locator(target)
+                    .evaluate(
+                        (name) => name.closest('.site-state')?.getBoundingClientRect().top ?? -1
+                    )
+            ).toBeGreaterThanOrEqual(0);
+        });
+    }
+});
+
 test.describe('the built sheet', () => {
     test('keeps each light-dark() as written, so a copy in the other scheme draws its own colors', async ({
         page,
