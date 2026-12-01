@@ -1804,12 +1804,14 @@
      * The frame is a named region with a tabindex of 0, so a keyboard can reach it and scroll it.
      * Its rows are ruled, its headers step back in the muted text, and its outer cells keep no
      * padding, so its text lines up with the prose around it. Figures sit to the right, never
-     * wrapping, while the text in a row wraps and keeps each cell's first line level. The frame
-     * keeps a target's room at its end edge, so a link the keyboard reaches with no more than that
-     * showing is scrolled into view, which Chromium does for nothing that is partly in view, and
-     * `attachTable` brings the rest the whole way.
+     * wrapping, while the text in a row, their heads too, wraps and keeps each cell's first line
+     * level. The frame keeps a target's room at its end edge, so a link the keyboard reaches with
+     * no more than that showing is scrolled into view, which Chromium does for nothing that is
+     * partly in view, and `attachTable` brings the rest the whole way. It is positioned, so hidden
+     * words in it stay in its scroll.
      */
     :where(.dk-table-scroll) {
+        position: relative;
         max-width: 100%;
         overflow-x: auto;
         scroll-padding-inline-end: var(--dk-target);
@@ -1817,17 +1819,19 @@
 
     /*
      * A frame that scrolls further shows a shade at the edge it scrolls toward, since a phone hides
-     * its scroll bar and a cut that falls between two columns says nothing of the rest. Each shade
-     * grows from nothing as the frame's own scroll leaves that end, so it shows only where there is
-     * more, on any ground, and a frame that fits, which has no scroll to follow, shows none. The
-     * shade is drawn behind the cells and reaches only the last few pixels of a cell the edge cuts,
-     * and under a pinned column the start's shade is hidden, where the column's own rule marks the
-     * edge. Only a browser that ties an animation to a scroll draws it, and only on screen, so a
-     * browser that cannot, forced colors in the system's own colors, and paper show none.
+     * its scroll bar and a cut that falls between two columns says nothing of the rest. A code
+     * block shows one too. Each shade grows from nothing as the frame's own scroll leaves that
+     * end, so it shows only where there is more, on any ground, and a frame that fits, which has
+     * no scroll to follow, shows none. The end's goes a pixel early, since a frame read right to
+     * left can stop short of its end. The shade is drawn behind the cells and reaches only the
+     * last few pixels of a cell the edge cuts, and under a pinned column the start's shade is
+     * hidden, where the column's own rule marks the edge. Only a browser that ties an animation to
+     * a scroll draws it, and only on screen, so a browser that cannot, forced colors in the
+     * system's own colors, and paper show none.
      */
     @supports (animation-timeline: scroll()) {
         @media screen and (not (forced-colors: active)) {
-            :where(.dk-table-scroll) {
+            :where(.dk-table-scroll, .dk-code) {
                 background:
                     linear-gradient(
                             to right,
@@ -1843,10 +1847,11 @@
                         right / 0 100% no-repeat;
                 animation: dk-table-shade linear both;
                 animation-timeline: scroll(self inline);
+                animation-range-end: calc(100% - 1px);
             }
 
             /* A frame that reads right to left starts at its right, so its shades trade places. */
-            :where(.dk-table-scroll:dir(rtl)) {
+            :where(:is(.dk-table-scroll, .dk-code):dir(rtl)) {
                 animation-name: dk-table-shade-rtl;
             }
 
@@ -1938,6 +1943,9 @@
 
     :where(.dk-table .dk-table-number) {
         text-align: end;
+    }
+
+    :where(.dk-table .dk-table-number:not(thead *)) {
         white-space: nowrap;
     }
 
@@ -2002,7 +2010,7 @@
         padding: var(--dk-space-3) var(--dk-space-4);
         border: 1px solid transparent;
         border-radius: var(--dk-radius);
-        background: var(--dk-ground-step, var(--dk-surface));
+        background-color: var(--dk-ground-step, var(--dk-surface));
         font-size: var(--dk-text-code);
         line-height: var(--dk-leading-body);
     }

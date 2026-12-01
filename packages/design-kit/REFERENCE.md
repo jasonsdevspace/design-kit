@@ -3117,10 +3117,12 @@ three digits, with headers as long as "Average", fits a 320px phone at the usual
 content page and in an app's frame. The step follows the screen's width, not the frame's, so a table
 in a narrow panel on a wide screen keeps the wider one, and paper takes the closer step. Figures sit
 to the right and on screen never wrap, while text in a cell wraps and keeps its first line level
-with the rest of its row. On screen code in a cell stays on one line, hyphens and spaces alike, so a
+with the rest of its row. A figure column's header wraps as text does, so a table of a word and two
+figures under headers of two words fits a 320px phone. On screen code in a cell stays on one line, hyphens and spaces alike, so a
 token's name never breaks after `--dk-`, and a long expression scrolls the frame as a wide table
 does. On paper the table shows whole and its figures and code wrap. The frame's scroll padding keeps
-a target's room at its end edge, which a browser counts as out of view.
+a target's room at its end edge, which a browser counts as out of view. The frame is positioned, so
+words in a cell hidden with `dk-visually-hidden` stay inside its scroll and never widen the page.
 
 A frame that scrolls further shows a shade at each edge it scrolls toward, since a phone hides its
 scroll bar, and none at an end that is in view, so a frame whose table fits shows none. Each shade
@@ -3214,7 +3216,8 @@ copy button's section shows.
 
 A block sits on the card ground, or on the page's own ground inside a panel, so it reads as set into
 what holds it. Its edge is transparent, and shows in forced colors and on paper, where the ground is
-dropped.
+dropped. A block that scrolls further shows the table frame's shade at each edge it scrolls toward,
+over its own ground, either way it reads, where the browser can draw it.
 
 </details>
 

@@ -323,19 +323,15 @@ test('moves the frame once a step, where the browser would leave it, under a nar
 /** The pinned column scrolling with the rest, so the start's shade is in sight. */
 const UNPINNED = '.dk-table-pinned :is(th, td):first-child { position: static; }';
 
-/**
- * How far the frame's color at one edge, 2px in from the side given, strays from its color at its
- * middle on the same line, in the padding above the first row's text, where only the ground behind
- * the cells shows, read from what the browser drew.
- */
-const shadeAt = async (page: Page, side: 'left' | 'right'): Promise<number> => {
-    const drawn = await box(frame(page), 'the frame');
-    const row = await box(page.locator('tbody tr').first(), 'the first row');
-    const shot = await page.screenshot({
-        clip: { x: drawn.x, y: row.y + 2, width: drawn.width, height: 1 },
-    });
-    const [edge, middle] = await page.evaluate(
-        async ([png, left]) => {
+/** The colors the browser drew at the points given along one line of pixels across the page. */
+const drawnAt = async (
+    page: Page,
+    line: { readonly x: number; readonly y: number; readonly width: number },
+    at: readonly number[]
+): Promise<number[][]> => {
+    const shot = await page.screenshot({ clip: { ...line, height: 1 } });
+    return page.evaluate(
+        async ([png, points]) => {
             const image = new Image();
             image.src = `data:image/png;base64,${png}`;
             await image.decode();
@@ -344,17 +340,47 @@ const shadeAt = async (page: Page, side: 'left' | 'right'): Promise<number> => {
             canvas.height = 1;
             const drawing = canvas.getContext('2d');
             drawing?.drawImage(image, 0, 0);
-            const at = (x: number) =>
-                [...(drawing?.getImageData(x, 0, 1, 1).data ?? [])].slice(0, 3);
-            return [at(left ? 2 : image.width - 3), at(Math.round(image.width / 2))];
+            return points.map((x) =>
+                [...(drawing?.getImageData(x < 0 ? image.width + x : x, 0, 1, 1).data ?? [])].slice(
+                    0,
+                    3
+                )
+            );
         },
-        [shot.toString('base64'), side === 'left'] as const
+        [shot.toString('base64'), at] as const
     );
-    return Math.max(...edge.map((value, index) => Math.abs(value - (middle[index] ?? 0))));
 };
 
-const scrollTo = (page: Page, where: 'start' | 'middle' | 'end'): Promise<void> =>
-    frame(page).evaluate((element, to) => {
+/** How far one color strays from another, in the channel that strays most. */
+const strays = (one: readonly number[], other: readonly number[]): number =>
+    Math.max(...one.map((value, index) => Math.abs(value - (other[index] ?? 0))));
+
+/**
+ * How far the frame's color at one edge, 2px in from the side given, strays from its color at its
+ * middle on the same line, in the padding above the first row's text, or a code block's first
+ * line, where only the ground behind the text shows, read from what the browser drew.
+ */
+const shadeAt = async (
+    page: Page,
+    side: 'left' | 'right',
+    scroller: Locator = frame(page)
+): Promise<number> => {
+    const drawn = await box(scroller, 'the frame');
+    const rows = scroller.locator('tbody tr');
+    const y = (await rows.count()) ? (await box(rows.first(), 'the first row')).y + 2 : drawn.y + 3;
+    const [edge = [], middle = []] = await drawnAt(page, { x: drawn.x, y, width: drawn.width }, [
+        side === 'left' ? 2 : -3,
+        Math.round(drawn.width / 2),
+    ]);
+    return strays(edge, middle);
+};
+
+const scrollTo = (
+    page: Page,
+    where: 'start' | 'middle' | 'end',
+    scroller: Locator = frame(page)
+): Promise<void> =>
+    scroller.evaluate((element, to) => {
         const room = element.scrollWidth - element.clientWidth;
         const along = to === 'start' ? 0 : to === 'end' ? room : room / 2;
         element.scrollLeft = getComputedStyle(element).direction === 'rtl' ? -along : along;
@@ -385,7 +411,10 @@ const expectShades = async (
     page: Page,
     want: { readonly start?: Shade; readonly end?: Shade },
     what = 'the edges',
-    dir: 'ltr' | 'rtl' = 'ltr'
+    {
+        dir = 'ltr',
+        scroller = frame(page),
+    }: { readonly dir?: 'ltr' | 'rtl'; readonly scroller?: Locator } = {}
 ): Promise<void> => {
     const [start, end] =
         dir === 'ltr' ? (['left', 'right'] as const) : (['right', 'left'] as const);
@@ -400,8 +429,8 @@ const expectShades = async (
     await expect
         .poll(
             async () => ({
-                ...(want.start && { start: shadeOf(await shadeAt(page, start)) }),
-                ...(want.end && { end: shadeOf(await shadeAt(page, end)) }),
+                ...(want.start && { start: shadeOf(await shadeAt(page, start, scroller)) }),
+                ...(want.end && { end: shadeOf(await shadeAt(page, end, scroller)) }),
             }),
             { message: what }
         )
@@ -417,11 +446,13 @@ test('shades the edges a frame scrolls toward, and neither end once it is in vie
             // Where the browser cannot tie an animation to a scroll, no edge is shaded at all.
             const more: Shade = (await drawsShade(page)) ? 'shaded' : 'none';
             const where = `${theme} ${dir}`;
-            await expectShades(page, { start: 'none', end: more }, `${where} at the start`, dir);
+            await expectShades(page, { start: 'none', end: more }, `${where} at the start`, {
+                dir,
+            });
             await scrollTo(page, 'middle');
-            await expectShades(page, { start: more, end: more }, `${where} in the middle`, dir);
+            await expectShades(page, { start: more, end: more }, `${where} in the middle`, { dir });
             await scrollTo(page, 'end');
-            await expectShades(page, { start: more, end: 'none' }, `${where} at the end`, dir);
+            await expectShades(page, { start: more, end: 'none' }, `${where} at the end`, { dir });
         }
     }
 });
@@ -504,3 +535,95 @@ for (const [where, body] of [
             widths.client
         );
     });
+
+test('keeps hidden words in a cell inside the frame, so the page never scrolls sideways', async ({
+    page,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await open(page, { attach: false, dir });
+        await page
+            .locator('tbody td')
+            .last()
+            .evaluate((cell) => {
+                cell.insertAdjacentHTML(
+                    'beforeend',
+                    '<span class="dk-visually-hidden">Hidden words</span>'
+                );
+            });
+        const widths = await page.evaluate(() => ({
+            scroll: document.documentElement.scrollWidth,
+            client: document.documentElement.clientWidth,
+        }));
+        expect(widths.scroll, `the page, ${dir}`).toBeLessThanOrEqual(widths.client);
+    }
+});
+
+/** A table of a word and two figure columns, each under a head of two words. */
+const TOTALS = `<p class="dk-table-title" id="totals">Totals</p>
+<div class="dk-table-scroll" role="region" aria-labelledby="totals" tabindex="0">
+<table class="dk-table" aria-labelledby="totals">
+<thead><tr><th scope="col">Player</th><th scope="col" class="dk-table-number">Rounds played</th><th scope="col" class="dk-table-number">Highest score</th></tr></thead>
+<tbody>
+<tr><th scope="row">Annabelle</th><td class="dk-table-number">12</td><td class="dk-table-number">229</td></tr>
+<tr><th scope="row">Bartholomew</th><td class="dk-table-number">9</td><td class="dk-table-number">1,204</td></tr>
+</tbody></table></div>`;
+
+test('wraps the heads of figure columns, so a word and two figures fit 288px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await servePage(page, {
+        title: 'Totals',
+        body: `<main><h1>Totals</h1>${TOTALS}</main>`,
+        css: 'main { width: 288px; }',
+    });
+    const region = page.getByRole('region', { name: 'Totals' });
+    const widths = await region.evaluate((element) => ({
+        scroll: element.scrollWidth,
+        client: element.clientWidth,
+    }));
+    expect(widths.client, 'the frame').toBe(288);
+    expect(widths.scroll, 'the table is no wider than its frame').toBeLessThanOrEqual(
+        widths.client
+    );
+});
+
+/** A code block whose one line runs past a phone's width. */
+const CODE = `<p class="dk-code-title" id="install">Install</p>
+<pre class="dk-code" role="region" aria-labelledby="install" tabindex="0" translate="no"><code>npm install @jasonsdevspace/design-kit --save-exact --workspace packages/site</code></pre>`;
+
+test('shades the edges a code block scrolls toward, either way it reads, on its own ground', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await servePage(page, {
+            title: 'Install',
+            body: `<main class="dk-page"><h1>Install</h1>${CODE}</main>`,
+            dir,
+        });
+        const block = page.getByRole('region', { name: 'Install' });
+        // Where the browser cannot tie an animation to a scroll, no edge is shaded at all.
+        const more: Shade = (await drawsShade(page)) ? 'shaded' : 'none';
+        await expectShades(page, { start: 'none', end: more }, `${dir} at the start`, {
+            dir,
+            scroller: block,
+        });
+        await scrollTo(page, 'middle', block);
+        await expectShades(page, { start: more, end: more }, `${dir} in the middle`, {
+            dir,
+            scroller: block,
+        });
+        await scrollTo(page, 'end', block);
+        await expectShades(page, { start: more, end: 'none' }, `${dir} at the end`, {
+            dir,
+            scroller: block,
+        });
+        // The block's middle against the page's ground in the gutter beside it.
+        const drawn = await box(block, 'the code block');
+        const [ground = [], middle = []] = await drawnAt(
+            page,
+            { x: 0, y: drawn.y + 3, width: 320 },
+            [1, Math.round(drawn.x + drawn.width / 2)]
+        );
+        expect(strays(ground, middle), `the block's own ground, ${dir}`).toBeGreaterThan(NONE);
+    }
+});
