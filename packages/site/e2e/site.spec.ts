@@ -2596,8 +2596,10 @@ test.describe('the app pieces page', () => {
         await pad.getByRole('button', { name: 'Add', exact: true }).click();
         await expect(total).toHaveText('15');
         // Delete takes the last figure, down to none.
+        await pad.getByRole('button', { name: '3' }).click();
         await pad.getByRole('button', { name: 'Delete' }).click();
         await expect(toAdd).toHaveText('0');
+        await expect(total).toHaveText('15');
         const tall = page.getByRole('group', { name: "Tall keys, pressed at arm's length" });
         const points = tall.getByRole('status', { name: 'Total' });
         await expect(points).toHaveText('0');
@@ -2606,6 +2608,28 @@ test.describe('the app pieces page', () => {
         await expect(points).toHaveText('15');
         // The previews stay as they are drawn.
         await expect(page.locator('.site-other output')).toHaveText(['0', '0', '0']);
+    });
+
+    test('clears the points to add once Add adds them, so neither Add again nor Delete counts them twice', async ({
+        page,
+    }) => {
+        const pad = page.getByRole('group', { name: 'A pad of keys' });
+        const toAdd = pad.getByRole('status', { name: 'Points to add' });
+        const total = pad.getByRole('status', { name: 'Total' });
+        /** Presses each key in turn. */
+        const press = async (...keys: readonly string[]) => {
+            for (const key of keys)
+                await pad.getByRole('button', { name: key, exact: true }).click();
+        };
+        await page.goto('/design-kit/app-pieces/');
+        await press('1', '2', 'Add');
+        await expect(toAdd).toHaveText('0');
+        await press('Add');
+        await expect(total).toHaveText('12');
+        await page.goto('/design-kit/app-pieces/');
+        await press('1', '2', 'Add', 'Delete', '3', 'Add');
+        await expect(total).toHaveText('15');
+        await expect(toAdd).toHaveText('0');
     });
 
     test("gives the pictured toast's Undo what the kit's own toast gives a shown action", async ({

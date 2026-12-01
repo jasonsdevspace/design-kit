@@ -585,13 +585,13 @@ export const APP: readonly Control[] = [
             {
                 name: 'A screen with a bar, a body and a dock',
                 attribute: 'class="dk-app"',
-                says: 'A screen reader finds the heading Round 3 and a Scores button, then the main content, which says Ana leads by twelve points with two rounds to play, then a section named Actions holding Save the round, then a navigation named Sections whose Play link is the current page.',
+                says: 'A screen reader finds the heading “Round 3” and a “Scores” button. The main content says “Ana leads by twelve points, with two rounds to play.” Then comes a section named “Actions” that holds “Save the round”, and a navigation named “Sections” with Play marked as the current page.',
                 draw: (kit, id) => screen(kit, id, { body: 'round-3', toast: <kit.Toast /> }),
             },
             {
                 name: 'A screen with a toast above its dock',
                 attribute: 'data-shown',
-                says: 'A screen reader finds what the first screen holds, and between the main content and the Actions it hears “Round 3 saved. Undo is available.” once, as the toast comes, then finds an Undo button, which F8 reaches from anywhere on the screen, and a Close button.',
+                says: 'A screen reader finds everything the screen with a bar, a body and a dock holds. As the toast comes, it hears “Round 3 saved. Undo is available.” once, between the main content and “Actions”. Then come an “Undo” button, which F8 reaches from anywhere on the screen, and a “Close” button.',
                 // Drawn as the kit draws a shown toast, since a picture is never attached: marked
                 // shown by data-shown, the attribute the kit draws a shown toast from, its buttons
                 // in the tab order and its action reached by F8, as the kit's toast has them.
@@ -631,7 +631,7 @@ export const APP: readonly Control[] = [
             {
                 name: 'A screen with a compact action beside its main one',
                 attribute: 'class="dk-app-dock-inline"',
-                says: 'A screen reader finds what the first screen holds, with Undo before Save the round in the section named Actions.',
+                says: 'A screen reader finds everything the screen with a bar, a body and a dock holds, with “Undo” before “Save the round” in the section named “Actions”.',
                 draw: (kit, id) =>
                     screen(kit, id, {
                         body: 'round-3-undo',
@@ -656,13 +656,13 @@ export const APP: readonly Control[] = [
             {
                 name: 'Places at the bottom of a screen, one the current place',
                 attribute: 'class="dk-tabbar"',
-                says: 'A screen reader finds a navigation named Sections with links to Play, Games and Stats, Play marked as the current page.',
+                says: 'A screen reader finds a navigation named “Sections” with links to Play, Games and Stats. Play is marked as the current page.',
                 draw: () => tabBar('dk-tabbar'),
             },
             {
                 name: 'A page that scrolls whole and ends in a tab bar',
                 attribute: 'class="dk-tabbar-page"',
-                says: 'A screen reader finds the main content, the heading Games over Every game played, the newest first, then a navigation named Sections whose Games link is the current page.',
+                says: 'A screen reader finds the main content, with the heading “Games” and the line “Every game played, the newest first.” Then comes a navigation named “Sections” with Games marked as the current page.',
                 draw: (_kit, id) => (
                     <div className="dk-tabbar-page">
                         <main id={id('games')}>

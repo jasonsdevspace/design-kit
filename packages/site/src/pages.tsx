@@ -1084,8 +1084,8 @@ export const App = ({ build }: { readonly build: Build }) => (
                 other. Under each name is the code behind it. To see the other theme live, choose
                 Light or Dark next to Theme, at the top of the page. The frame, with its dock, and
                 the tab bar are pictures in both themes, since a live copy would give this page a
-                second main heading and a second set of places to go. Under the name of each
-                picture, a sentence says what a screen reader finds in it.
+                second main heading and a second set of places to go. Under each picture&rsquo;s
+                name, a sentence says what a screen reader finds in it.
             </p>
         }
         sections={listed(APP.map(({ name }) => name))}

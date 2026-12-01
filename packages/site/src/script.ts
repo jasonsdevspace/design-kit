@@ -335,12 +335,12 @@ if (players && nobody) {
 /*
  * The live copies of the pads of keys, which write into the outputs over them. A figure goes on the
  * end of the points to add, up to three, Delete takes the last one off, and Add adds them to the
- * total, so the next figure starts a new number. A key of points adds its points to the total.
+ * total and clears them, so they are never counted twice. A key of points adds its points to the
+ * total.
  */
 for (const total of document.querySelectorAll<HTMLOutputElement>(`${LIVE} output[name="total"]`)) {
     const copy = total.closest('.site-copy');
     const entry = copy?.querySelector<HTMLOutputElement>('output[name="entry"]');
-    let fresh = true;
     copy?.querySelector('.dk-button-grid')?.addEventListener('click', (event) => {
         const key =
             event.target instanceof Element
@@ -350,15 +350,13 @@ for (const total of document.querySelectorAll<HTMLOutputElement>(`${LIVE} output
         if (points) total.value = String(Number(total.value) + Number(points));
         if (!entry) return;
         if (/^\d$/.test(key)) {
-            if (fresh || entry.value === '0') entry.value = key;
+            if (entry.value === '0') entry.value = key;
             else if (entry.value.length < 3) entry.value += key;
-            fresh = false;
         } else if (key === 'Delete') {
             entry.value = entry.value.slice(0, -1) || '0';
-            fresh = false;
         } else if (key === 'Add') {
             total.value = String(Number(total.value) + Number(entry.value));
-            fresh = true;
+            entry.value = '0';
         }
     });
 }
