@@ -11,24 +11,29 @@ import config from '../playwright.config.js';
  * A spec path typed wrong or left behind by a rename in an engine's testMatch would drop that spec
  * out of WebKit or Firefox with no error, and a tag misspelled would leave its test in the engine.
  */
-const E2E = new URL('../packages/design-kit/e2e/', import.meta.url);
-const SPECS = readdirSync(E2E).filter((file) => /\.spec\.tsx?$/.test(file));
+const E2E = [
+    new URL('../packages/design-kit/e2e/', import.meta.url),
+    new URL('../packages/site/e2e/', import.meta.url),
+];
+const SPECS = E2E.flatMap((folder) =>
+    readdirSync(folder)
+        .filter((file) => /\.spec\.tsx?$/.test(file))
+        .map((file) => new URL(file, folder))
+);
 
 describe('the engine projects', () => {
     for (const project of (config.projects ?? []).filter(({ name }) => name !== 'chromium'))
         it(`match one spec with each path ${String(project.name)} lists`, () => {
             for (const pattern of [project.testMatch ?? []].flat()) {
                 const matched = SPECS.filter((file) =>
-                    matchesGlob(fileURLToPath(new URL(file, E2E)), `**/${String(pattern)}`)
+                    matchesGlob(fileURLToPath(file), `**/${String(pattern)}`)
                 );
                 expect(matched, String(pattern)).toHaveLength(1);
             }
         });
 
     it('leave a test out only by an engine they run', () => {
-        const tags = SPECS.flatMap(
-            (file) => readFileSync(new URL(file, E2E), 'utf8').match(/@no-[\w-]+/g) ?? []
-        );
+        const tags = SPECS.flatMap((file) => readFileSync(file, 'utf8').match(/@no-[\w-]+/g) ?? []);
         expect(tags.filter((tag) => tag !== '@no-webkit' && tag !== '@no-firefox')).toEqual([]);
     });
 });

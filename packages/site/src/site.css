@@ -88,7 +88,11 @@ body > .dk-strip {
     text-decoration: underline;
 }
 
-/* The install row takes the column, and the command is set small so it fits a wide screen whole. */
+/*
+ * The install row takes the column. The command, in npm's short forms and set small, fits its
+ * block whole from 64rem wide up, where the row shares the screen with the demo, and on a narrower
+ * screen it scrolls inside its block.
+ */
 .site-install {
     font-size: var(--dk-text-small);
 }

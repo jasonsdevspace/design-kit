@@ -562,7 +562,7 @@ const Install = ({ version }: { readonly version: string }) => (
                 tabIndex={0}
                 translate="no"
             >
-                <code>{`npm install --save-exact @jasonsdevspace/design-kit@${version}`}</code>
+                <code>{`npm i -E @jasonsdevspace/design-kit@${version}`}</code>
             </pre>
             <div className="dk-code-head">
                 <span className="dk-visually-hidden site-code-name" id="install">
