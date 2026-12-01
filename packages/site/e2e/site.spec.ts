@@ -2956,6 +2956,27 @@ test.describe('the explainer pieces page', () => {
         }
     });
 
+    test("sets each piece at the explainer's inset from its card's edge, and no further", async ({
+        page,
+    }) => {
+        for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/design-kit/explainer-pieces/');
+            const insets = await page
+                .locator('.site-copy > .site-explained')
+                .evaluateAll((frames) =>
+                    frames.map((frame) => {
+                        const copy = frame.parentElement as HTMLElement;
+                        const edge = copy.getBoundingClientRect().left + copy.clientLeft;
+                        const piece = frame.firstElementChild?.getBoundingClientRect().left ?? 0;
+                        return piece - edge - parseFloat(getComputedStyle(frame).paddingLeft);
+                    })
+                );
+            expect(insets.length, String(width)).toBe(8);
+            for (const inset of insets) expect(inset, String(width)).toBeCloseTo(0, 1);
+        }
+    });
+
     test("pictures the layout across a full-width card, down to a section's third heading", async ({
         page,
     }) => {

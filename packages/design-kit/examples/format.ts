@@ -83,7 +83,8 @@ export const laidOut = async (markup: string, free: boolean): Promise<string> =>
         parser: 'html',
         htmlWhitespaceSensitivity: free ? 'ignore' : 'css',
     });
-    // A kept space alone on its line, between two elements, is read from the break around it.
-    const unlined = formatted.replaceAll(new RegExp(String.raw`\n *${KEPT}(?=\n)`, 'g'), '');
+    // A line that holds nothing but kept spaces is dropped, since the break that ends the line
+    // before it is read as a space.
+    const unlined = formatted.replaceAll(new RegExp(String.raw`\n *${KEPT}+(?=\n)`, 'g'), '');
     return restore(unlined, links).replaceAll(KEPT, ' ').trimEnd();
 };

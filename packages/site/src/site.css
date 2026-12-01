@@ -1513,9 +1513,10 @@ section:has(> .site-roles) {
 
 /*
  * A content page pictured runs to the frame's sides too, so its words start at the page's own
- * inset, as a band's do, rather than at that inset inside the frame's padding as well.
+ * inset, as a band's do, rather than at that inset inside the frame's padding as well. So does
+ * the explainer a piece is drawn inside, so the piece starts at the explainer's inset alone.
  */
-.site-copy > .dk-page {
+.site-copy > :is(.dk-page, .site-explained) {
     margin-inline: calc(-1 * var(--site-copy-inline));
 }
 

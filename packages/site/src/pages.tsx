@@ -844,6 +844,13 @@ const checkedAlone = (control: Control, shownWith: ReactNode) => {
     return null;
 };
 
+/** Whether a state of a control is drawn as a picture, by its control's word or its own. */
+const picturedIn = (control: Control, state: State) => control.pictured ?? state.pictured ?? false;
+
+/** Whether every state of a control is drawn as a picture. */
+const isPictured = (control: Control) =>
+    control.states.every((state) => picturedIn(control, state));
+
 /**
  * Each control under its own heading, with each of its states, its two copies side by side, or one
  * above the other at the column's full width where `wide` is set, then the tests that check it and
@@ -879,7 +886,7 @@ const Shown = ({
                     <StateShown
                         key={state.name}
                         state={state}
-                        pictured={control.pictured ?? state.pictured ?? false}
+                        pictured={picturedIn(control, state)}
                         alone={control.alone ?? false}
                         explained={explained}
                         shownWith={shownWith[control.name]}
@@ -1333,11 +1340,12 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
         }
         intro={
             <p>
-                Each piece is drawn inside an explainer, at the sizes and width one gives it, and
-                shown twice: live in your theme, marked Live, and as a preview in the other. Under
-                each name is the code behind it. To see the other theme live, choose Light or Dark
-                next to Theme, at the top of the page. The layout of a whole explainer is a picture
-                in both themes, since a live copy would give this page a second main heading.
+                The steps, panels, tables and code blocks are each drawn inside an explainer, at the
+                sizes and width one gives them. Each piece is shown twice: live in your theme,
+                marked Live, and as a preview in the other. Under each name is the code behind it.
+                To see the other theme live, choose Light or Dark next to Theme, at the top of the
+                page. The layout of a whole explainer is a picture in both themes, since a live copy
+                would give this page a second main heading.
             </p>
         }
         sections={listed(EXPLAINER.map(({ name }) => name))}
@@ -1347,10 +1355,10 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
                 key={control.name}
                 controls={[control]}
                 build={build}
-                wide={control.pictured === true}
-                explained={control.pictured !== true}
+                wide={isPictured(control)}
+                explained={!isPictured(control)}
                 notes={
-                    control.pictured === true
+                    isPictured(control)
                         ? {
                               [control.name]: (
                                   <p>
