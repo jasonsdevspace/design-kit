@@ -267,10 +267,10 @@ const listed = (names: readonly string[]): readonly Listed[] =>
 
 /**
  * The sections of a page as a plain list of links, inside the main content right after the page's
- * opening, so the skip link lands just before it and the keyboard reaches it next. A narrow screen
- * shows it there as a short list of contents, and a wide one beside the content, held in sight as
- * the page scrolls. It is shown at every width, since a phone's reader and one zoomed in, a screen
- * reader among them, need the overview of a long page most.
+ * lead, so the skip link lands just before it and the keyboard reaches it next. A narrow screen
+ * shows it there as a short list of contents, before the rest of the opening, and a wide one beside
+ * the content, held in sight as the page scrolls. It is shown at every width, since a phone's
+ * reader and one zoomed in, a screen reader among them, need the overview of a long page most.
  */
 const OnThisPage = ({ sections }: { readonly sections: readonly Listed[] }) => (
     <nav className="site-toc" id="contents" tabIndex={-1} aria-labelledby="site-toc-name">
@@ -298,9 +298,10 @@ const ListedLinks = ({ sections }: { readonly sections: readonly Listed[] }) => 
 /**
  * A page of the site: the kit's own skip link, strip and footer around the site's header and the
  * page's content, and in the footer's own line the version of the kit it is drawn from and the
- * commit it was built at. A page with a title opens with it, its lead and any paragraphs of
- * introduction after the lead, and a page with sections lists them after that whole opening, so
- * every such page opens the same way and its column starts in the same place.
+ * commit it was built at. A page with a title opens with it and its lead, a page with sections
+ * lists them right after the lead, so the map of a long page is in a phone's first screen, and any
+ * introduction follows, so every such page opens the same way and its column starts in the same
+ * place.
  */
 const Page = ({
     build,
@@ -332,8 +333,8 @@ const Page = ({
         >
             {title === undefined ? null : <h1>{title}</h1>}
             {lead === undefined ? null : <p className="dk-lead">{lead}</p>}
-            {intro}
             {sections === undefined ? null : <OnThisPage sections={sections} />}
+            {intro}
             {children}
         </main>
         <SiteFooter build={build} />
@@ -1074,31 +1075,34 @@ const TOAST_SHOW = {
 const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the top of the page.';
 
 /** How a page of states shows each state, which it opens with unless it says so in its own words. */
-const SHOWN_TWICE =
-    'Each state is shown twice: live in your theme, marked Live, and as a preview in the other.';
+const SHOWN_LIVE_AND_PREVIEW =
+    'Each state is shown live in your theme, marked Live, and as a preview in the other theme.';
 
 /**
- * The intro every page of states shares: how each state is shown, how to see the other theme
- * live, where the class or attribute that makes a state sits, and how to open and copy its code.
- * A page whose states are shown another way opens with its own words in place of the first
- * sentence, and a page with more to say, such as which states are pictures and why, says it in a
- * paragraph of its own after the shared one.
+ * How to read a page of states, which every one of them shares, closed after its lead and its list
+ * of contents as the tests that check a section are closed under it, since a returning reader needs
+ * it once and the pieces are what a reader comes for: how each state is shown, how to see the
+ * other theme live, where the class or attribute that makes a state sits, and how to open and copy
+ * its code. A page whose states are shown another way opens with its own words in place of the
+ * first sentence, and a page with more to say, such as which states are pictures and why, says it
+ * in a paragraph of its own after the shared one.
  */
 const StatesIntro = ({
-    opening = SHOWN_TWICE,
+    opening = SHOWN_LIVE_AND_PREVIEW,
     own,
 }: {
     readonly opening?: ReactNode;
     readonly own?: ReactNode;
 }) => (
-    <>
+    <details className="site-reading">
+        <summary>How to read this page</summary>
         <p>
-            {opening} {THEME_CHOICE} Next to each state&rsquo;s name is the class or attribute that
-            makes it. Open The code at the foot of a state for its markup, with its CSS or React
-            where it has them, and press Copy to copy the one in view.
+            {opening} {THEME_CHOICE} Each state&rsquo;s name is followed by the class or attribute
+            that makes it. The code at the foot of each state holds its markup, with its CSS or
+            React where it has them, and Copy copies the one in view.
         </p>
         {own === undefined ? null : <p>{own}</p>}
-    </>
+    </details>
 );
 
 /**
@@ -1114,10 +1118,8 @@ export const Controls = ({ build }: { readonly build: Build }) => (
         title="Controls"
         lead={
             <>
-                Controls are what a visitor presses, fills in or reads: buttons, fields, checkbox
-                fields, steppers, dialogs, callouts, toasts, loading lines and progress, the theme
-                switch, the copy button, pills, tabs and eyebrows. Each is here in every state it
-                can be in.
+                Controls are what a visitor presses, fills in or reads. Each is here in every state
+                it can be in.
             </>
         }
         intro={

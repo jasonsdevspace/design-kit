@@ -752,21 +752,28 @@ test.describe('the words each page opens with', () => {
         ).map(({ path }) => path),
     ];
 
-    test('says how to see the other theme, after the lead, on each page that needs it', async ({
+    test('says how to see the other theme, in the reading disclosure on each page of states and after the lead on each other page that needs it', async ({
         page,
     }) => {
         // Every page but the tokens page, whose colors show both themes whatever the page's theme.
         for (const path of OPENED.filter((each) => each !== '/design-kit/tokens/')) {
             await page.goto(path);
-            const opening = await page.locator('main > p:not(.dk-lead)').evaluateAll((paragraphs) =>
-                paragraphs
-                    // A note for a visitor without script may follow the intro, as on the behavior page.
-                    .filter((paragraph) =>
-                        paragraph.nextElementSibling?.matches('nav, p, section, noscript')
-                    )
-                    .map((paragraph) => paragraph.textContent)
-                    .join(' ')
-            );
+            // On a page of states the instruction is one of how to read it, in its disclosure, and
+            // on each other page it is in the paragraphs that follow the lead.
+            const opening = await page
+                .locator('main > p:not(.dk-lead), main > details.site-reading > p')
+                .evaluateAll((paragraphs) =>
+                    paragraphs
+                        // A note for a visitor without script may follow the intro, as on the
+                        // behavior page.
+                        .filter(
+                            (paragraph) =>
+                                paragraph.parentElement?.matches('details') === true ||
+                                paragraph.nextElementSibling?.matches('nav, p, section, noscript')
+                        )
+                        .map((paragraph) => paragraph.textContent)
+                        .join(' ')
+                );
             // Theme names the switch in both its forms, the row of choices and the one button it
             // collapses to below 20rem, so the words hold at any width and text size.
             expect(opening.replaceAll(/\s+/g, ' '), path).toContain(
@@ -4740,7 +4747,7 @@ test.describe('the state cards', () => {
     /** The pages that list their sections, the tokens page among them. */
     const LISTED = ['/design-kit/tokens/', ...STATED];
 
-    test('lists the sections of each page inside its content, beside it wide and under its opening narrow', async ({
+    test('lists the sections of each page inside its content, beside it wide and under its lead narrow', async ({
         page,
     }) => {
         for (const path of LISTED) {
@@ -4762,10 +4769,26 @@ test.describe('the state cards', () => {
                         width <= 768 ? 44 : 24
                     );
                 expect(short, at).toBe(0);
-                // The whole opening comes before the list, and the sections after it.
-                expect(await list.evaluate((nav) => nav.nextElementSibling?.tagName), at).toBe(
-                    'SECTION'
-                );
+                // The list comes right after the lead, then the rest of the opening, the paragraphs
+                // or the disclosure of how to read the page, then a section, the first of them.
+                expect(
+                    await list.evaluate((nav) => {
+                        const after: string[] = [];
+                        let block = nav.nextElementSibling;
+                        while (block !== null && block.tagName !== 'SECTION') {
+                            after.push(block.tagName);
+                            block = block.nextElementSibling;
+                        }
+                        return {
+                            before: nav.previousElementSibling?.matches('.dk-lead'),
+                            opening: after.every((tag) =>
+                                ['P', 'DETAILS', 'NOSCRIPT'].includes(tag)
+                            ),
+                            stops: block?.tagName,
+                        };
+                    }),
+                    at
+                ).toEqual({ before: true, opening: true, stops: 'SECTION' });
                 const targets = await list
                     .locator('.site-toc-words > ul > li > a')
                     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
@@ -4787,7 +4810,7 @@ test.describe('the state cards', () => {
                     const words = await list.locator('.site-toc-words').boundingBox();
                     expect(Math.abs((words?.y ?? 0) - heading.y), at).toBeLessThanOrEqual(1);
                 } else {
-                    // Under the opening, before the first section.
+                    // Under the lead, before the rest of the opening and the first section.
                     expect(nav.y, at).toBeGreaterThanOrEqual(lead.y + lead.height);
                 }
             }
@@ -6554,21 +6577,54 @@ test.describe('the pages of states, each opened and each section led the same wa
         }
     });
 
-    test('says in one shared intro how to read a state, see it in the other theme and copy it', async ({
+    /** The closed disclosure each page of states keeps how to read it in. */
+    const reading = (page: Page) => page.locator('body > main > details.site-reading');
+
+    test('folds how to read a state, see it in the other theme and copy it into one closed disclosure after the lead and the contents', async ({
         page,
     }) => {
         for (const { path } of PAGES) {
             await page.goto(path);
-            const intro = (await page.locator('main > h1 ~ p:not(.dk-lead)').allTextContents())
+            const disclosure = reading(page);
+            await expect(disclosure, path).toHaveCount(1);
+            await expect(disclosure, path).not.toHaveAttribute('open');
+            // The lead, then the list of contents, then the disclosure, then the first section,
+            // with no paragraph of the opening left outside it, the site's status line aside.
+            expect(
+                await disclosure.evaluate((details) => [
+                    details.previousElementSibling?.matches('nav.site-toc'),
+                    details.previousElementSibling?.previousElementSibling?.matches('.dk-lead'),
+                    details.nextElementSibling?.tagName,
+                ]),
+                path
+            ).toEqual([true, true, 'SECTION']);
+            await expect(
+                page.locator('body > main > p:not(.dk-lead, [role="status"])'),
+                path
+            ).toHaveCount(0);
+            const summary = disclosure.locator(':scope > summary');
+            await expect(summary, path).toHaveText('How to read this page');
+            await summary.click();
+            await expect(disclosure, path).toHaveAttribute('open');
+            const words = (await disclosure.locator(':scope > p').allTextContents())
                 .join(' ')
                 .replaceAll(/\s+/g, ' ');
-            expect(intro, path).toContain(
+            // What is live and what is a preview, in the page's own words where its states are
+            // all pictures.
+            expect(words, path).toContain(
+                path === '/design-kit/page-chrome/'
+                    ? 'are the kit\u2019s own, live in your theme.'
+                    : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
+            );
+            expect(words, path).toContain(
                 'To see the other theme live, choose it from Theme at the top of the page.'
             );
-            expect(intro, path).toContain(
-                'Next to each state\u2019s name is the class or attribute that makes it.'
+            expect(words, path).toContain(
+                'Each state\u2019s name is followed by the class or attribute that makes it.'
             );
-            expect(intro, path).toContain('and press Copy to copy the one in view.');
+            expect(words, path).toContain(
+                'The code at the foot of each state holds its markup, with its CSS or React where it has them, and Copy copies the one in view.'
+            );
             // A screen reader hears the class or attribute by a word of its own, never as the
             // code, which is the name of the panel at the card's foot.
             const said = await page
@@ -6576,6 +6632,86 @@ test.describe('the pages of states, each opened and each section led the same wa
                 .allTextContents();
             expect(said.length, path).toBeGreaterThan(0);
             expect([...new Set(said)], path).toEqual(['Made with: ']);
+        }
+    });
+
+    test('reaches the disclosure by the keyboard after the list of contents, named by its summary', async ({
+        page,
+    }) => {
+        for (const { path } of PAGES) {
+            await page.goto(path);
+            const links = await page
+                .getByRole('main')
+                .getByRole('navigation', { name: 'On this page' })
+                .getByRole('link')
+                .count();
+            await page.keyboard.press('Tab');
+            await expect(page.getByRole('link', { name: 'Skip to content' }), path).toBeFocused();
+            await page.keyboard.press('Enter');
+            for (let press = 0; press <= links; press += 1) await page.keyboard.press('Tab');
+            const summary = reading(page).locator(':scope > summary');
+            await expect(summary, path).toBeFocused();
+            expect(await summary.evaluate((element) => element.textContent.trim()), path).toBe(
+                'How to read this page'
+            );
+            await page.keyboard.press('Enter');
+            await expect(reading(page), path).toHaveAttribute('open');
+        }
+    });
+
+    test('starts the list of contents within the first screen of a phone', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        for (const { path } of PAGES) {
+            await page.goto(path);
+            const list = page.getByRole('main').getByRole('navigation', { name: 'On this page' });
+            // Its name and its first row of links whole above the foot of the screen.
+            const foot = await list.getByRole('link').first().boundingBox();
+            if (!foot) throw new Error(`${path}: no list of contents`);
+            expect(Math.round(foot.y + foot.height), path).toBeLessThanOrEqual(844);
+        }
+    });
+
+    test("shows the first section's heading and state links in the first screen of a laptop, and the first card on the pages whose sections open short", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        /**
+         * The pages whose first card starts in a laptop's first screen, its name and its class
+         * whole in it and what the card shows under them starting in it.
+         */
+        const CARDED = [
+            '/design-kit/app-pieces/',
+            '/design-kit/layouts/',
+            '/design-kit/explainer-pieces/',
+        ];
+        for (const { path } of PAGES) {
+            await page.goto(path);
+            const first = page.locator('main > section').first();
+            const card = first.locator('.site-state').first();
+            /** Each block that shows, by the edge that must be above the screen's foot. */
+            const shown: (readonly [Locator, 'top' | 'bottom'])[] = [
+                [first.locator(':scope > h2'), 'bottom'],
+                ...((await first.locator('.site-state').count()) > 1
+                    ? [[first.locator(':scope > .site-state-links'), 'bottom'] as const]
+                    : []),
+                ...(CARDED.includes(path)
+                    ? ([
+                          [card.locator(':scope > .site-state-head'), 'bottom'],
+                          [card.locator(':scope > .site-state-head + *'), 'top'],
+                      ] as const)
+                    : []),
+            ];
+            for (const [each, edge] of shown) {
+                await expect(each, path).toHaveCount(1);
+                const at = await each.evaluate(
+                    (element, side) => ({
+                        named: [element.tagName.toLowerCase(), ...element.classList].join('.'),
+                        edge: element.getBoundingClientRect()[side],
+                    }),
+                    edge
+                );
+                expect(Math.round(at.edge), `${path}: ${at.named} ${edge}`).toBeLessThan(800);
+            }
         }
     });
 });
