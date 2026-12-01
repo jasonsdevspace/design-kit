@@ -5098,7 +5098,7 @@ test.describe('the state cards', () => {
                         context.fillRect(0, 0, 1, 1);
                         const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
                         const hex = `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
-                        return { hex, opaque: a === 255 };
+                        return { hex, alpha: a, opaque: a === 255 };
                     };
                     return [...document.querySelectorAll('.site-state-with + code')].map((list) => {
                         const style = getComputedStyle(list);
@@ -5123,7 +5123,7 @@ test.describe('the state cards', () => {
                             framed:
                                 parseFloat(style.borderTopWidth) > 0 ||
                                 parseFloat(style.paddingLeft) > 0 ||
-                                drawn(style.backgroundColor).hex !== '#000000',
+                                drawn(style.backgroundColor).alpha > 0,
                             color: drawn(style.color).hex,
                             muted,
                             ground,
@@ -5202,7 +5202,7 @@ test.describe('the state cards', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
-        for (const path of STATED) {
+        for (const path of [...STATED, OWN_PALETTE]) {
             await page.goto(path);
             const states = await page.evaluate(() =>
                 [...document.querySelectorAll('.site-state')].map((state) => {

@@ -25,6 +25,26 @@ describe('the classes a section owns', () => {
         expect(listedIn(owns('button-grid'), 'dk-button-grid-tall')).toBe(true);
         expect(listedIn(owns('button-grid'), 'dk-button')).toBe(false);
         expect(listedIn(owns('buttons'), 'dk-button-quiet')).toBe(true);
+        for (const section of ['buttons', 'copy-button', 'its-palette']) {
+            expect(listedIn(owns(section), 'dk-button-grid'), section).toBe(false);
+            expect(listedIn(owns(section), 'dk-button-grid-tall'), section).toBe(false);
+        }
+    });
+
+    it('go to the section that names a class, not to one that names only the start of it', () => {
+        expect(listedIn(owns('fields'), 'dk-choice-field')).toBe(true);
+        expect(listedIn(owns('checkbox-field'), 'dk-choice-field')).toBe(false);
+        expect(listedIn(owns('stepper'), 'dk-field-label')).toBe(true);
+    });
+
+    it("are shared with the sections of a class's start where the section that names it names that start too", () => {
+        expect(listedIn(owns('stepper'), 'dk-field-error')).toBe(true);
+        expect(listedIn(owns('fields'), 'dk-field-error')).toBe(true);
+        expect(listedIn(owns('callouts'), 'dk-field-error')).toBe(false);
+    });
+
+    it("include the own palette page's pieces", () => {
+        expect(listedIn(owns('its-palette'), 'dk-button-accent')).toBe(true);
     });
 
     it('keep a word that ends in s whole, so tabs and a tab bar stay apart', () => {
