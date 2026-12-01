@@ -329,7 +329,7 @@ const drawnAt = async (
     line: { readonly x: number; readonly y: number; readonly width: number },
     at: readonly number[]
 ): Promise<number[][]> => {
-    const shot = await page.screenshot({ clip: { ...line, height: 1 } });
+    const shot = await page.screenshot({ clip: { ...line, height: 1 }, scale: 'css' });
     return page.evaluate(
         async ([png, points]) => {
             const image = new Image();
@@ -535,8 +535,56 @@ for (const [where, body] of [
             widths.client
         );
     });
+/**
+ * A table of a word and two figure columns, each under a head of two words, its heads in a head
+ * of the table's own or in the first row of its body.
+ */
+const totals = (headed: boolean): string => {
+    const heads =
+        '<tr><th scope="col">Player</th><th scope="col" class="dk-table-number">Rounds played</th><th scope="col" class="dk-table-number">Highest score</th></tr>';
+    const rows = `<tr><th scope="row">Annabelle</th><td class="dk-table-number">12</td><td class="dk-table-number">229</td></tr>
+<tr><th scope="row">Bartholomew</th><td class="dk-table-number">9</td><td class="dk-table-number">1,204</td></tr>`;
+    return `<p class="dk-table-title" id="totals">Totals</p>
+<div class="dk-table-scroll" role="region" aria-labelledby="totals" tabindex="0">
+<table class="dk-table" aria-labelledby="totals">
+${headed ? `<thead>${heads}</thead><tbody>` : `<tbody>${heads}`}${rows}</tbody></table></div>`;
+};
 
-test('keeps hidden words in a cell inside the frame, so the page never scrolls sideways', async ({
+test('wraps the heads of figure columns, so a word and two figures fit 288px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const headed of [true, false]) {
+        const where = headed ? 'heads in the head' : 'heads in the body';
+        await servePage(page, {
+            title: 'Totals',
+            body: `<main><h1>Totals</h1>${totals(headed)}</main>`,
+            css: 'main { width: 288px; }',
+        });
+        const region = page.getByRole('region', { name: 'Totals' });
+        const widths = await region.evaluate((element) => ({
+            scroll: element.scrollWidth,
+            client: element.clientWidth,
+        }));
+        expect(widths.client, `the frame, ${where}`).toBe(288);
+        expect(widths.scroll, `the table is no wider than its frame, ${where}`).toBeLessThanOrEqual(
+            widths.client
+        );
+    }
+});
+
+/** A code block whose one line runs past a phone's width. */
+const CODE = `<p class="dk-code-title" id="install">Install</p>
+<pre class="dk-code" role="region" aria-labelledby="install" tabindex="0" translate="no"><code>npm install @jasonsdevspace/design-kit --save-exact --workspace packages/site</code></pre>`;
+
+/** How wide the page scrolls, against how wide it shows. */
+const pageWidths = (page: Page): Promise<{ scroll: number; client: number }> =>
+    page.evaluate(() => ({
+        scroll: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
+    }));
+
+const HIDDEN = '<span class="dk-visually-hidden">Hidden words</span>';
+
+test('keeps hidden words inside a frame or a code block, so the page never scrolls sideways', async ({
     page,
 }) => {
     for (const dir of ['ltr', 'rtl'] as const) {
@@ -544,51 +592,68 @@ test('keeps hidden words in a cell inside the frame, so the page never scrolls s
         await page
             .locator('tbody td')
             .last()
-            .evaluate((cell) => {
-                cell.insertAdjacentHTML(
-                    'beforeend',
-                    '<span class="dk-visually-hidden">Hidden words</span>'
-                );
-            });
-        const widths = await page.evaluate(() => ({
-            scroll: document.documentElement.scrollWidth,
-            client: document.documentElement.clientWidth,
-        }));
-        expect(widths.scroll, `the page, ${dir}`).toBeLessThanOrEqual(widths.client);
+            .evaluate((cell, words) => {
+                cell.insertAdjacentHTML('beforeend', words);
+            }, HIDDEN);
+        const table = await pageWidths(page);
+        expect(table.scroll, `the page with a table, ${dir}`).toBeLessThanOrEqual(table.client);
+        await page.setViewportSize({ width: 320, height: 700 });
+        await servePage(page, {
+            title: 'Install',
+            body: `<main class="dk-page"><h1>Install</h1>${CODE.replace('</code>', `${HIDDEN}</code>`)}</main>`,
+            dir,
+        });
+        const code = await pageWidths(page);
+        expect(code.scroll, `the page with a code block, ${dir}`).toBeLessThanOrEqual(code.client);
     }
 });
 
-/** A table of a word and two figure columns, each under a head of two words. */
-const TOTALS = `<p class="dk-table-title" id="totals">Totals</p>
-<div class="dk-table-scroll" role="region" aria-labelledby="totals" tabindex="0">
-<table class="dk-table" aria-labelledby="totals">
-<thead><tr><th scope="col">Player</th><th scope="col" class="dk-table-number">Rounds played</th><th scope="col" class="dk-table-number">Highest score</th></tr></thead>
-<tbody>
-<tr><th scope="row">Annabelle</th><td class="dk-table-number">12</td><td class="dk-table-number">229</td></tr>
-<tr><th scope="row">Bartholomew</th><td class="dk-table-number">9</td><td class="dk-table-number">1,204</td></tr>
-</tbody></table></div>`;
-
-test('wraps the heads of figure columns, so a word and two figures fit 288px', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 700 });
-    await servePage(page, {
-        title: 'Totals',
-        body: `<main><h1>Totals</h1>${TOTALS}</main>`,
-        css: 'main { width: 288px; }',
+test("leaves a page's own piece placed absolutely in a cell hanging over the page, not the frame", async ({
+    page,
+}) => {
+    await open(page, {
+        attach: false,
+        css: '.menu { position: absolute; width: 4rem; height: 20rem; }',
     });
-    const region = page.getByRole('region', { name: 'Totals' });
-    const widths = await region.evaluate((element) => ({
-        scroll: element.scrollWidth,
-        client: element.clientWidth,
+    await page
+        .locator('tbody td')
+        .first()
+        .evaluate((cell) => {
+            cell.insertAdjacentHTML('beforeend', '<div class="menu"></div>');
+        });
+    const heights = await frame(page).evaluate((element) => ({
+        scroll: element.scrollHeight,
+        client: element.clientHeight,
     }));
-    expect(widths.client, 'the frame').toBe(288);
-    expect(widths.scroll, 'the table is no wider than its frame').toBeLessThanOrEqual(
-        widths.client
-    );
+    expect(heights.scroll, 'the frame scrolls no further down').toBeLessThanOrEqual(heights.client);
 });
 
-/** A code block whose one line runs past a phone's width. */
-const CODE = `<p class="dk-code-title" id="install">Install</p>
-<pre class="dk-code" role="region" aria-labelledby="install" tabindex="0" translate="no"><code>npm install @jasonsdevspace/design-kit --save-exact --workspace packages/site</code></pre>`;
+test('shades a code block that runs a pixel past its frame only once it scrolls', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await servePage(page, {
+        title: 'Install',
+        body: `<main class="dk-page"><h1>Install</h1>${CODE}</main>`,
+        css: '.dk-code code { display: inline-block; overflow: hidden; vertical-align: top; }',
+    });
+    const block = page.getByRole('region', { name: 'Install' });
+    // The line narrowed until the block scrolls by a single pixel.
+    const over = await block.evaluate((element) => {
+        const line = element.querySelector('code');
+        if (!line) return 0;
+        for (let step = 0; step < 4; step += 1) {
+            const by = element.scrollWidth - element.clientWidth;
+            line.style.width = `${String(line.getBoundingClientRect().width - (by - 1))}px`;
+        }
+        return element.scrollWidth - element.clientWidth;
+    });
+    expect(over, 'the block scrolls by a pixel').toBe(1);
+    const more: Shade = (await drawsShade(page)) ? 'shaded' : 'none';
+    await expectShades(page, { start: 'none', end: more }, 'at the start', { scroller: block });
+    await scrollTo(page, 'end', block);
+    await expectShades(page, { start: more, end: 'none' }, 'at the end', { scroller: block });
+});
 
 test('shades the edges a code block scrolls toward, either way it reads, on its own ground', async ({
     page,
