@@ -320,6 +320,7 @@ const TEXT_DRAWN = new Set([
     'title',
     'heading',
     'display',
+    'hero',
     'numeral',
     'code',
 ]);
