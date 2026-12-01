@@ -693,9 +693,10 @@ const served = (name: string) => `${BASE}${name}`;
 
 /**
  * The class or attribute that makes a state, in a chip under its name, and the other classes of its
- * section's pieces it uses after it, so a class a state teaches is in the page's text whatever its
- * copies and code hide. A screen reader hears it after words of its own, which never say the code,
- * the name of the panel at the card's foot.
+ * section's pieces it uses on a line under the chip, so a class a state teaches is in the page's
+ * text whatever its copies and code hide. A screen reader hears the chip after hidden words of its
+ * own, which never say the code, the name of the panel at the card's foot, and hears the other
+ * classes next, in the same paragraph.
  */
 const StateChip = ({
     attribute,
@@ -716,10 +717,12 @@ const StateChip = ({
             {others.length === 0 ? null : (
                 <>
                     {' '}
-                    <span className="site-state-with">with</span>{' '}
-                    <code>
-                        <Words of={others.join(' ')} />
-                    </code>
+                    <span className="site-state-others">
+                        <span className="site-state-with">with</span>{' '}
+                        <code>
+                            <Words of={others.join(' ')} />
+                        </code>
+                    </span>
                 </>
             )}
         </p>
