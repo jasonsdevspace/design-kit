@@ -401,7 +401,11 @@ jobs:
                       echo "packing made ${#tarballs[@]} tarballs, not one"
                       exit 1
                   fi
-                  if ! tar -tzf "${tarballs[0]}" | grep -q '^package/dist/'; then
+                  # The listing is read whole before it is searched. A search that stopped at its
+                  # first match cut tar's output short, so tar logged a write error, and with
+                  # pipefail on that error would read as a tarball with no dist.
+                  tar -tzf "${tarballs[0]}" > "$RUNNER_TEMP/packed-files.txt"
+                  if ! grep -q '^package/dist/' "$RUNNER_TEMP/packed-files.txt"; then
                       echo "the packed tarball holds no dist"
                       exit 1
                   fi
