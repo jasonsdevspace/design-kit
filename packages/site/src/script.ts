@@ -476,11 +476,13 @@ if (previews.length > 0 || pressables().length > 0) {
     const pictureNote = (pressable: HTMLElement) => {
         closeNote();
         live = undefined;
+        const copies = pressable.closest('.site-state-copies');
+        if (copies === null) return;
         const only = 'This is only a picture, so its buttons and links do nothing.';
         note = document.createElement('p');
         note.className = 'site-preview-note';
         note.append(only);
-        pressable.closest('.site-state-copies')?.append(note);
+        copies.append(note);
         say(only);
     };
     const noteFor = (preview: HTMLElement) => {

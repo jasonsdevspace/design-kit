@@ -472,7 +472,8 @@ const titleOf = (route: Route) => route.title.split(' · ')[0] ?? route.title;
 /**
  * A tile for each page with a card, in columns, its drawing across the tile's top and the whole
  * tile its link, named by the page's own name first. The landing page and the pieces together
- * draw the same list, so the two cannot drift apart.
+ * draw the same tiles, so the two cannot drift apart, and the landing page adds the rows of the
+ * pages that show the pieces at work under them.
  */
 const PageTiles = () => (
     <ul className="dk-rows dk-rows-tiles dk-rows-columns site-pages" role="list">
@@ -622,8 +623,8 @@ export const Landing = ({ build }: { readonly build: Build }) => (
         <section>
             <h2 id="in-the-kit">What is in the design kit</h2>
             <p>
-                Each of the first six pages shows every piece in the light and dark themes, and the
-                last three show the pieces at work.
+                The tiles lead to the tokens and the pieces in the light and dark themes, and the
+                rows under them to the pieces at work.
             </p>
             <PageTiles />
             <PageRows />
@@ -1866,8 +1867,8 @@ const BEHAVIOR_ALONE: Readonly<Record<BehaviorName, ReactNode>> = {
 
 /**
  * One behavior under its own heading: what to try, where its pieces are shown alone, the example
- * working, what its status line said
- * last, out in the open, and its code, its markup and its React, closed until a reader opens it.
+ * working, what its status line said last, out in the open, and its code, its markup and its
+ * React, closed until a reader opens it.
  */
 const BehaviorShown = ({
     behavior,

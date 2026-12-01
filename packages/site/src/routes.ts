@@ -6,8 +6,7 @@
  * the description a search result shows for it. The navigation leaves out the landing page, which
  * the brand leads to, the explainer, which the strip and the footer lead to as a demo's do, and the
  * pages that show the pieces at work, which the landing page's rows and the pages beside them lead
- * to. The build, the browser tests and the
- * Lighthouse audit all read this one list.
+ * to. The build, the browser tests and the Lighthouse audit all read this one list.
  */
 export const BASE = '/design-kit/';
 
