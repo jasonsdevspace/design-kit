@@ -1590,7 +1590,7 @@ test.describe('the tokens page', () => {
                         expect(lines, where).toBe(1);
                         expect(heights, where).toHaveLength(1);
                     } else {
-                        expect(pinned, where).toBe('5.5rem');
+                        expect(pinned, where).toBe('7.5rem');
                         expect(wrap, where).toEqual(['normal']);
                         expect(breaks, where).not.toContain('none');
                     }
@@ -1604,12 +1604,16 @@ test.describe('the tokens page', () => {
         // refuse, so the policy is set aside for this test alone, as a reader's extension is.
         test.use({ bypassCSP: true });
 
-        test("keeps room at each contrast grid's start for its widest pinned ground past a phone, under the spacing a reader may set too", async ({
+        test("keeps room at each contrast grid's start for its widest pinned ground on a phone and past it, under the spacing a reader may set too", async ({
             page,
         }) => {
             const cases = ['/design-kit/tokens/', OWN_PALETTE].flatMap((path) =>
                 [false, true].flatMap((spaced) =>
-                    [769, 1024, 1279, 1280].map((width) => ({ path, spaced, width }))
+                    [320, 390, 768, 769, 1024, 1279, 1280].map((width) => ({
+                        path,
+                        spaced,
+                        width,
+                    }))
                 )
             );
             for (const { path, spaced, width } of cases) {
