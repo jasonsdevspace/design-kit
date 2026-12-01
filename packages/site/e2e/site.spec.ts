@@ -1440,76 +1440,80 @@ test.describe('the tokens page', () => {
         }
     });
 
-    test('pins the grounds on a phone while the figures scroll past them, on a solid ground', async ({
-        page,
-    }) => {
-        await page.setViewportSize({ width: 390, height: 900 });
-        await page.goto('/design-kit/tokens/');
-        for (const theme of THEMES) {
-            const table = page.getByRole('table', {
-                name: `Contrast in the ${theme} theme, each ratio to 1, the least to spare first`,
-                exact: true,
-            });
-            await expect(table, theme).toHaveClass(/\bdk-table-pinned\b/);
-            const read = () =>
-                table.evaluate((element) => {
-                    const frame = element.parentElement?.getBoundingClientRect();
-                    if (!frame) throw new Error('no frame');
-                    return [...element.querySelectorAll('tbody tr')].map((row) => {
-                        const head = row.querySelector('th[scope="row"]');
-                        const cells = [...row.querySelectorAll('td')].map((cell) =>
-                            cell.getBoundingClientRect()
-                        );
-                        // A translucent ground would be written with its alpha, as rgba().
-                        const solid = /^rgb\(/.test(
-                            getComputedStyle(head ?? element).backgroundColor
-                        );
-                        return {
-                            headLeft: Math.round(head?.getBoundingClientRect().left ?? -1),
-                            frameLeft: Math.round(frame.left),
-                            solid,
-                            firstShown: (cells[0]?.right ?? Infinity) <= frame.right + 0.5,
-                            lastShown: (cells.at(-1)?.right ?? Infinity) <= frame.right + 0.5,
-                        };
-                    });
+    test(
+        'pins the grounds on a phone while the figures scroll past them, on a solid ground',
+        { tag: '@webkit' },
+        async ({ page }) => {
+            await page.setViewportSize({ width: 390, height: 900 });
+            await page.goto('/design-kit/tokens/');
+            for (const theme of THEMES) {
+                const table = page.getByRole('table', {
+                    name: `Contrast in the ${theme} theme, each ratio to 1, the least to spare first`,
+                    exact: true,
                 });
-            const before = await read();
-            expect(before.length, theme).toBeGreaterThan(1);
-            expect(
-                before.filter(({ solid, firstShown }) => !solid || !firstShown),
-                theme
-            ).toEqual([]);
-            // The frame keeps room at its start for the widest pinned cell, so what it scrolls
-            // into view stops clear of the pinned column.
-            const room = await table.evaluate((element) => {
-                const frame = element.parentElement;
-                if (!frame) throw new Error('no frame');
-                const widest = Math.max(
-                    ...[...element.querySelectorAll('tr > th:first-child')].map(
-                        (cell) => cell.getBoundingClientRect().width
-                    )
-                );
-                return Number.parseFloat(getComputedStyle(frame).scrollPaddingInlineStart) - widest;
-            });
-            expect(room, theme).toBeGreaterThanOrEqual(0);
-            // The frame holds more than it shows, so it scrolls, and scrolled to its far end the
-            // last figures show while each row's ground still starts at the frame's edge.
-            const scrolled = await table.evaluate((element) => {
-                const frame = element.parentElement;
-                if (!frame) throw new Error('no frame');
-                const overflows = frame.scrollWidth > frame.clientWidth;
-                frame.scrollLeft = frame.scrollWidth;
-                return { overflows, moved: frame.scrollLeft > 0 };
-            });
-            expect(scrolled, theme).toEqual({ overflows: true, moved: true });
-            expect(
-                (await read()).filter(
-                    ({ headLeft, frameLeft, lastShown }) => headLeft !== frameLeft || !lastShown
-                ),
-                theme
-            ).toEqual([]);
+                await expect(table, theme).toHaveClass(/\bdk-table-pinned\b/);
+                const read = () =>
+                    table.evaluate((element) => {
+                        const frame = element.parentElement?.getBoundingClientRect();
+                        if (!frame) throw new Error('no frame');
+                        return [...element.querySelectorAll('tbody tr')].map((row) => {
+                            const head = row.querySelector('th[scope="row"]');
+                            const cells = [...row.querySelectorAll('td')].map((cell) =>
+                                cell.getBoundingClientRect()
+                            );
+                            // A translucent ground would be written with its alpha, as rgba().
+                            const solid = /^rgb\(/.test(
+                                getComputedStyle(head ?? element).backgroundColor
+                            );
+                            return {
+                                headLeft: Math.round(head?.getBoundingClientRect().left ?? -1),
+                                frameLeft: Math.round(frame.left),
+                                solid,
+                                firstShown: (cells[0]?.right ?? Infinity) <= frame.right + 0.5,
+                                lastShown: (cells.at(-1)?.right ?? Infinity) <= frame.right + 0.5,
+                            };
+                        });
+                    });
+                const before = await read();
+                expect(before.length, theme).toBeGreaterThan(1);
+                expect(
+                    before.filter(({ solid, firstShown }) => !solid || !firstShown),
+                    theme
+                ).toEqual([]);
+                // The frame keeps room at its start for the widest pinned cell, so what it scrolls
+                // into view stops clear of the pinned column.
+                const room = await table.evaluate((element) => {
+                    const frame = element.parentElement;
+                    if (!frame) throw new Error('no frame');
+                    const widest = Math.max(
+                        ...[...element.querySelectorAll('tr > th:first-child')].map(
+                            (cell) => cell.getBoundingClientRect().width
+                        )
+                    );
+                    return (
+                        Number.parseFloat(getComputedStyle(frame).scrollPaddingInlineStart) - widest
+                    );
+                });
+                expect(room, theme).toBeGreaterThanOrEqual(0);
+                // The frame holds more than it shows, so it scrolls, and scrolled to its far end the
+                // last figures show while each row's ground still starts at the frame's edge.
+                const scrolled = await table.evaluate((element) => {
+                    const frame = element.parentElement;
+                    if (!frame) throw new Error('no frame');
+                    const overflows = frame.scrollWidth > frame.clientWidth;
+                    frame.scrollLeft = frame.scrollWidth;
+                    return { overflows, moved: frame.scrollLeft > 0 };
+                });
+                expect(scrolled, theme).toEqual({ overflows: true, moved: true });
+                expect(
+                    (await read()).filter(
+                        ({ headLeft, frameLeft, lastShown }) => headLeft !== frameLeft || !lastShown
+                    ),
+                    theme
+                ).toEqual([]);
+            }
         }
-    });
+    );
 
     test('fits each contrast grid to the column at 1280, with no scroll', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
@@ -1520,7 +1524,7 @@ test.describe('the tokens page', () => {
         expect(frames).toEqual([0, 0]);
     });
 
-    test("holds each contrast grid's row heads to one line past a phone, its rows even, and a phone's and paper's as they were", async ({
+    test("holds each contrast grid's row heads to one line past a phone, its rows even, and lets a phone's and paper's wrap", async ({
         page,
     }) => {
         for (const path of ['/design-kit/tokens/', OWN_PALETTE]) {
@@ -1591,7 +1595,7 @@ test.describe('the tokens page', () => {
                         expect(lines, where).toBe(1);
                         expect(heights, where).toHaveLength(1);
                     } else {
-                        expect(pinned, where).toBe('5.5rem');
+                        expect(pinned, where).toBe('7.5rem');
                         expect(wrap, where).toEqual(['normal']);
                         expect(breaks, where).not.toContain('none');
                     }
@@ -1605,47 +1609,53 @@ test.describe('the tokens page', () => {
         // refuse, so the policy is set aside for this test alone, as a reader's extension is.
         test.use({ bypassCSP: true });
 
-        test("keeps room at each contrast grid's start for its widest pinned ground past a phone, under the spacing a reader may set too", async ({
-            page,
-        }) => {
-            const cases = ['/design-kit/tokens/', OWN_PALETTE].flatMap((path) =>
-                [false, true].flatMap((spaced) =>
-                    [769, 1024, 1279, 1280].map((width) => ({ path, spaced, width }))
-                )
-            );
-            for (const { path, spaced, width } of cases) {
-                await page.setViewportSize({ width, height: 900 });
-                await page.goto(path);
-                if (spaced)
-                    await page.addStyleTag({
-                        content:
-                            '* { line-height: 1.5 !important; letter-spacing: 0.12em !important;' +
-                            ' word-spacing: 0.16em !important; }',
-                    });
-                await page.evaluate(() => document.fonts.ready);
-                const rooms = await page
-                    .locator('.dk-table-scroll:has(> .site-contrast-table)')
-                    .evaluateAll((all) =>
-                        all.map(
-                            (frame) =>
-                                Number.parseFloat(
-                                    getComputedStyle(frame).scrollPaddingInlineStart
-                                ) -
-                                Math.max(
-                                    ...[...frame.querySelectorAll('tr > th:first-child')].map(
-                                        (cell) => cell.getBoundingClientRect().width
+        test(
+            "keeps room at each contrast grid's start for its widest pinned ground on a phone and past it, under the spacing a reader may set too",
+            { tag: '@webkit' },
+            async ({ page }) => {
+                const cases = ['/design-kit/tokens/', OWN_PALETTE].flatMap((path) =>
+                    [false, true].flatMap((spaced) =>
+                        [320, 390, 768, 769, 1024, 1279, 1280].map((width) => ({
+                            path,
+                            spaced,
+                            width,
+                        }))
+                    )
+                );
+                for (const { path, spaced, width } of cases) {
+                    await page.setViewportSize({ width, height: 900 });
+                    await page.goto(path);
+                    if (spaced)
+                        await page.addStyleTag({
+                            content:
+                                '* { line-height: 1.5 !important; letter-spacing: 0.12em !important;' +
+                                ' word-spacing: 0.16em !important; }',
+                        });
+                    await page.evaluate(() => document.fonts.ready);
+                    const rooms = await page
+                        .locator('.dk-table-scroll:has(> .site-contrast-table)')
+                        .evaluateAll((all) =>
+                            all.map(
+                                (frame) =>
+                                    Number.parseFloat(
+                                        getComputedStyle(frame).scrollPaddingInlineStart
+                                    ) -
+                                    Math.max(
+                                        ...[...frame.querySelectorAll('tr > th:first-child')].map(
+                                            (cell) => cell.getBoundingClientRect().width
+                                        )
                                     )
-                                )
-                        )
-                    );
-                expect(rooms, path).toHaveLength(2);
-                for (const room of rooms)
-                    expect(
-                        room,
-                        `${path} at ${String(width)}${spaced ? ', spaced' : ''}`
-                    ).toBeGreaterThanOrEqual(0);
+                            )
+                        );
+                    expect(rooms, path).toHaveLength(2);
+                    for (const room of rooms)
+                        expect(
+                            room,
+                            `${path} at ${String(width)}${spaced ? ', spaced' : ''}`
+                        ).toBeGreaterThanOrEqual(0);
+                }
             }
-        });
+        );
     });
 
     test("keeps each contrast grid's focus ring in view and clear of its pinned grounds at 320, in forced colors too", async ({

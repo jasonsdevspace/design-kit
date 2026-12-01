@@ -9,7 +9,8 @@ import config from '../playwright.config.js';
 
 /*
  * A spec path typed wrong or left behind by a rename in an engine's testMatch would drop that spec
- * out of WebKit or Firefox with no error, and a tag misspelled would leave its test in the engine.
+ * out of WebKit or Firefox with no error, and a tag misspelled would leave its test in the engine,
+ * or out of it where the engine runs a spec's tagged tests only.
  */
 const E2E = [
     new URL('../packages/design-kit/e2e/', import.meta.url),
@@ -32,8 +33,14 @@ describe('the engine projects', () => {
             }
         });
 
-    it('leave a test out only by an engine they run', () => {
-        const tags = SPECS.flatMap((file) => readFileSync(file, 'utf8').match(/@no-[\w-]+/g) ?? []);
-        expect(tags.filter((tag) => tag !== '@no-webkit' && tag !== '@no-firefox')).toEqual([]);
+    it('tag a test only by an engine they run', () => {
+        const tags = SPECS.flatMap((file) =>
+            (readFileSync(file, 'utf8').match(/@no-[\w-]+|'@[\w-]+'/g) ?? []).map((tag) =>
+                tag.replaceAll("'", '')
+            )
+        );
+        expect(
+            tags.filter((tag) => !['@no-webkit', '@no-firefox', '@webkit'].includes(tag))
+        ).toEqual([]);
     });
 });

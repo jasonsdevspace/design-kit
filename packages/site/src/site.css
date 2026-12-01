@@ -1064,7 +1064,8 @@ section:has(> .site-roles) {
  * height, and paper keeps the narrow column. Chrome still breaks a line at a wbr that nowrap holds,
  * so there the wbr is left out. The frame keeps the pinned grounds' width clear of what the
  * keyboard reaches. On one line the widest ground measures 8.3rem, and 9.8rem under the spacing a
- * reader may set, so the frame keeps 11rem.
+ * reader may set, so the frame keeps 11rem. On a phone the widest ground measures 6.4rem in
+ * Chromium, Firefox and WebKit, and 6.6rem under that spacing, so the frame keeps 7.5rem.
  */
 .site-contrast-table code {
     white-space: normal;
@@ -1075,7 +1076,7 @@ section:has(> .site-roles) {
 }
 
 .dk-table-scroll:has(> .site-contrast-table) {
-    --dk-table-pinned-size: 5.5rem;
+    --dk-table-pinned-size: 7.5rem;
 }
 
 @media screen and (min-width: 48.0625rem) {
