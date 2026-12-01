@@ -441,15 +441,12 @@ const previews = [
     ),
 ];
 /**
- * The buttons and links the pictures draw, on a page of states and on the landing page, which look
- * as though a tap would do something, read at each tap so one drawn into a picture later counts.
+ * The buttons and links the pictures on a page of states draw, which look as though a tap would do
+ * something, read at each tap so one drawn into a picture later counts.
  */
 const pressables = () => [
     ...document.querySelectorAll<HTMLElement>(
-        [
-            'main .site-state-pictured .site-copy :is(a[href], button)',
-            '.site-hero-panels :is(a[href], button)',
-        ].join(', ')
+        'main .site-state-pictured .site-copy :is(a[href], button)'
     ),
 ];
 if (previews.length > 0 || pressables().length > 0) {
@@ -475,20 +472,17 @@ if (previews.length > 0 || pressables().length > 0) {
             live.focus();
         }
     };
-    /**
-     * The note for a button or a link in a picture, after both of the state's copies, or after the
-     * landing page's picture, before the words under it.
-     */
+    /** The note for a button or a link in a picture, after both of the state's copies. */
     const pictureNote = (pressable: HTMLElement) => {
         closeNote();
         live = undefined;
+        const copies = pressable.closest('.site-state-copies');
+        if (copies === null) return;
         const only = 'This is only a picture, so its buttons and links do nothing.';
         note = document.createElement('p');
         note.className = 'site-preview-note';
         note.append(only);
-        const copies = pressable.closest('.site-state-copies');
-        if (copies) copies.append(note);
-        else pressable.closest('.site-hero-panels')?.after(note);
+        copies.append(note);
         say(only);
     };
     const noteFor = (preview: HTMLElement) => {
