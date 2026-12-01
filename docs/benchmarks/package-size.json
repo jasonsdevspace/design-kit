@@ -1,14 +1,14 @@
 {
     "recorded": {
-        "date": "2026-11-29",
-        "commit": "6738eb9f",
+        "date": "2026-12-01",
+        "commit": "5e7d29b3",
         "machine": "Apple M2 Max, 12 cores",
         "node": "v24.22.2"
     },
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.6",
-    "size": 187872,
-    "sheets": 13416,
+    "version": "0.9.7",
+    "size": 188303,
+    "sheets": 13554,
     "files": [
         {
             "path": "dist/after-commit.d.ts",
@@ -22,9 +22,9 @@
         },
         {
             "path": "dist/base.css",
-            "size": 9472,
-            "gzip": 3148,
-            "stripped": 1142
+            "size": 9629,
+            "gzip": 3209,
+            "stripped": 1153
         },
         {
             "path": "dist/busy-hook.d.ts",
@@ -88,9 +88,9 @@
         },
         {
             "path": "dist/components.css",
-            "size": 171702,
-            "gzip": 39289,
-            "stripped": 10896
+            "size": 172906,
+            "gzip": 39628,
+            "stripped": 11017
         },
         {
             "path": "dist/controls.d.ts",
@@ -434,14 +434,14 @@
         },
         {
             "path": "dist/tokens.css",
-            "size": 25910,
-            "gzip": 7083,
-            "stripped": 1971
+            "size": 26030,
+            "gzip": 7120,
+            "stripped": 1983
         },
         {
             "path": "dist/tokens.resolver.json",
-            "size": 31879,
-            "gzip": 2003
+            "size": 32158,
+            "gzip": 2012
         },
         {
             "path": "dist/vite.d.ts",
@@ -475,15 +475,15 @@
         },
         {
             "path": "README.md",
-            "size": 15248,
-            "gzip": 5070
+            "size": 14987,
+            "gzip": 5104
         }
     ],
     "since": {
-        "date": "2026-11-28",
-        "commit": "b0612f9",
-        "version": "0.9.5",
-        "size": 186794,
-        "sheets": 13253
+        "date": "2026-11-29",
+        "commit": "6738eb9f",
+        "version": "0.9.6",
+        "size": 187872,
+        "sheets": 13416
     }
 }
