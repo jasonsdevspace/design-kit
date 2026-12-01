@@ -1499,7 +1499,7 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
                         ? {
                               [control.name]: (
                                   <>
-                                      This site&rsquo;s own,{' '}
+                                      This site&rsquo;s own How it works page,{' '}
                                       <a href={ABOUT}>How the design kit works</a>, is a live one.
                                   </>
                               ),

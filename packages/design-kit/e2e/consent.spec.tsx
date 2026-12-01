@@ -9,9 +9,9 @@ import { ringByKeyboard, settle, style, tabKey, writePage } from './page.js';
  * sentence just before the field, outside its label, where a link would take the tap meant for the
  * box. The box is described by its error alone, which holds no link and names what to agree to
  * without pointing at where it sits, since a refused submit moves focus to the box past the
- * sentence. A tap on the label's words
- * toggles the box, the link is the stop by the keyboard just before the box, as the sentence is
- * read just before it, and the sentence stands nearer the box than the field above it.
+ * sentence. A tap on the label's words toggles the box, the link is the stop by the keyboard just
+ * before the box, as the sentence is read just before it, and the sentence stands nearer the box
+ * than the field above it.
  */
 
 test.use({ hasTouch: true });

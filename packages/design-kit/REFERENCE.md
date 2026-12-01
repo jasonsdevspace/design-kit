@@ -954,7 +954,7 @@ taller by its handle.
 <ValueField
     label="Dealer"
     hint="Chosen for this round"
-    defaultValue="Ann deals, and Ben keeps the score"
+    defaultValue="Ana deals, and Ben keeps the score"
 />
 ```
 

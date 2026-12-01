@@ -1695,7 +1695,7 @@
     }
 
     /*
-     * A figure read from across a room, such as a score: the numeral size, in the mono face with
+     * A figure read from across a table, such as a score: the numeral size, in the mono face with
      * tabular figures, so a number that changes keeps its width, at the strong weight and on a line
      * no taller than the figure. It never breaks, since a score split over two lines reads as two
      * numbers, so on a phone at a large text size it stops at a width five figures fit in.
