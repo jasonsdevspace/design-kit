@@ -7,7 +7,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { elementOf, isModule } from '../../design-kit/examples/elements.js';
+import {
+    elementOf,
+    hiddenUntilAttached,
+    isModule,
+    unattached,
+} from '../../design-kit/examples/elements.js';
 import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { BEHAVIORS, REACT } from './behavior.js';
@@ -33,6 +38,16 @@ describe('the React each state shows', () => {
             expect(renderToStaticMarkup(elementOf(state.react ?? '', kit)), state.name).toBe(
                 renderToStaticMarkup(state.draw(kit, (name) => name))
             );
+        }
+    });
+
+    it('attaches each piece it draws that the kit keeps hidden until it is attached', () => {
+        // The pieces are read from the kit's sources, so a piece that starts waiting for its
+        // attach function before a release is held here as soon as it does.
+        const pieces = hiddenUntilAttached();
+        expect(pieces.size).toBeGreaterThan(0);
+        for (const state of shown) {
+            expect(unattached(state.react ?? '', pieces), state.name).toEqual([]);
         }
     });
 });

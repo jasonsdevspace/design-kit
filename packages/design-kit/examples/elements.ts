@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+
 import * as React from 'react';
 import ts from 'typescript';
 
@@ -133,4 +135,109 @@ const returnedBy = (module: string): string => {
         }
     }
     throw new Error('the React shown exports no component that returns an element');
+};
+
+/**
+ * Each component of the kit that draws its piece hidden until a function attaches it, by name, with
+ * the name of that function, read from the kit's sources: a component whose markup writes `hidden`
+ * and whose description says what is hidden until which attach function shows it.
+ */
+export const hiddenUntilAttached = (): ReadonlyMap<string, string> => {
+    const described = (node: ts.Node) =>
+        ts
+            .getJSDocCommentsAndTags(node)
+            .filter(ts.isJSDoc)
+            .map((doc) => ts.getTextOfJSDocComment(doc.comment) ?? '');
+    const folder = new URL('../src/', import.meta.url);
+    const pieces = new Map<string, string>();
+    for (const name of readdirSync(folder).filter(
+        (file) => file.endsWith('.tsx') && !/\.test(ing)?\.tsx$/.test(file)
+    )) {
+        const file = ts.createSourceFile(
+            name,
+            readFileSync(new URL(name, folder), 'utf8'),
+            ts.ScriptTarget.Latest,
+            true
+        );
+        // A component is described where it is declared or where its props are, as `NameProps`.
+        const props = new Map(
+            file.statements
+                .filter(ts.isTypeAliasDeclaration)
+                .map((alias) => [alias.name.text, described(alias)])
+        );
+        for (const statement of file.statements.filter(ts.isVariableStatement)) {
+            for (const declaration of statement.declarationList.declarations) {
+                const component = declaration.name.getText();
+                const said = [...described(declaration), ...(props.get(`${component}Props`) ?? [])]
+                    .join(' ')
+                    .replaceAll(/\s+/g, ' ');
+                const attach = /\bhidden\b[^.]*?\buntil `(attach\w+)`/.exec(said)?.[1];
+                if (attach !== undefined && writesHidden(declaration)) {
+                    pieces.set(component, attach);
+                }
+            }
+        }
+    }
+    return pieces;
+};
+
+/** Whether a component's markup writes `hidden` with no value on one of its elements. */
+const writesHidden = (node: ts.Node): boolean =>
+    (ts.isJsxAttribute(node) &&
+        node.name.getText() === 'hidden' &&
+        node.initializer === undefined) ||
+    (ts.forEachChild(node, (child) => writesHidden(child) || undefined) ?? false);
+
+/**
+ * The pieces the React a page writes for a state draws without attaching them, each named with the
+ * function it waits for, given the pieces that wait and their functions. A piece is attached where
+ * the React is a module that hands the piece's ref, as it is drawn, to that function in an effect,
+ * so a page that copies the React draws what the live copy draws.
+ */
+export const unattached = (react: string, pieces: ReadonlyMap<string, string>): string[] => {
+    const file = ts.createSourceFile(
+        'state.tsx',
+        isModule(react) ? react : `(${react});`,
+        ts.ScriptTarget.Latest,
+        true
+    );
+    const drawn: { piece: string; attach: string; ref: string | undefined }[] = [];
+    const attached: { attach: string; first: string }[] = [];
+    const visit = (node: ts.Node, inEffect: boolean) => {
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+            const attach = pieces.get(node.tagName.getText());
+            if (attach !== undefined) {
+                const ref = node.attributes.properties
+                    .filter(ts.isJsxAttribute)
+                    .find((attribute) => attribute.name.getText() === 'ref')?.initializer;
+                drawn.push({
+                    piece: node.tagName.getText(),
+                    attach,
+                    ref:
+                        ref && ts.isJsxExpression(ref) && ref.expression
+                            ? ref.expression.getText()
+                            : undefined,
+                });
+            }
+        }
+        if (ts.isCallExpression(node) && inEffect) {
+            const [first] = node.arguments;
+            if (first !== undefined) {
+                attached.push({ attach: node.expression.getText(), first: first.getText() });
+            }
+        }
+        const effect = ts.isCallExpression(node) && node.expression.getText() === 'useEffect';
+        ts.forEachChild(node, (child) => {
+            visit(child, inEffect || effect);
+        });
+    };
+    visit(file, false);
+    return drawn
+        .filter(
+            ({ attach, ref }) =>
+                !isModule(react) ||
+                ref === undefined ||
+                !attached.some((call) => call.attach === attach && call.first === `${ref}.current`)
+        )
+        .map(({ piece, attach }) => `${piece} without ${attach}`);
 };

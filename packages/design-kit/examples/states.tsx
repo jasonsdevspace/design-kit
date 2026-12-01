@@ -22,6 +22,7 @@ type Components = Pick<
     | 'Progress'
     | 'SelectField'
     | 'SkipLink'
+    | 'StatusLine'
     | 'StepperField'
     | 'TextareaField'
     | 'ThemeSwitch'
@@ -134,6 +135,12 @@ export interface Control {
  * kit is offered under.
  */
 const TERMS = 'https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE';
+
+/**
+ * The package a page imports the kit from, as the React shown names it. It is text the page shows,
+ * written so no reader of this module's own imports takes it for one.
+ */
+const PACKAGE = ['@jasonsdevspace', 'design-kit'].join('/');
 
 export const CONTROLS: readonly Control[] = [
     {
@@ -372,15 +379,41 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'Values to read but not change',
                 attribute: 'readonly',
-                react: `<>
-    <ValueField id="round" label="Round" defaultValue="Round 3 of 10" />
-    <InputField id="score" label="Score" defaultValue="42" readOnly />
-    <SelectField id="game" name="game" label="Game" defaultValue="wizard" readOnly>
-        <option value="flip-7">Flip 7</option>
-        <option value="wizard">Wizard</option>
-    </SelectField>
-    <StepperField id="cards" label="Cards each" min={1} max={10} defaultValue={3} readOnly />
-</>`,
+                // The stepper keeps its buttons hidden until it is attached, so the React attaches
+                // it once it is drawn, as it does each stepper below.
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachStepper } from '${PACKAGE}/controls';
+import {
+    InputField,
+    SelectField,
+    StepperField,
+    ValueField,
+} from '${PACKAGE}/react';
+
+export const Values = () => {
+    const cards = useRef<HTMLInputElement>(null);
+    useEffect(() => (cards.current ? attachStepper(cards.current) : undefined), []);
+    return (
+        <>
+            <ValueField id="round" label="Round" defaultValue="Round 3 of 10" />
+            <InputField id="score" label="Score" defaultValue="42" readOnly />
+            <SelectField id="game" name="game" label="Game" defaultValue="wizard" readOnly>
+                <option value="flip-7">Flip 7</option>
+                <option value="wizard">Wizard</option>
+            </SelectField>
+            <StepperField
+                id="cards"
+                label="Cards each"
+                min={1}
+                max={10}
+                defaultValue={3}
+                readOnly
+                ref={cards}
+            />
+        </>
+    );
+};`,
                 draw: ({ InputField, SelectField, StepperField, ValueField }, id) => (
                     <>
                         <ValueField id={id('round')} label="Round" defaultValue="Round 3 of 10" />
@@ -632,7 +665,20 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'A number stepped up or down',
                 attribute: 'class="dk-stepper"',
-                react: `<StepperField id="guests" label="Guests" min={1} max={8} defaultValue={2} />`,
+                // The buttons are hidden until the stepper is attached, so the React attaches it
+                // once it is drawn.
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachStepper } from '${PACKAGE}/controls';
+import { StepperField } from '${PACKAGE}/react';
+
+export const Guests = () => {
+    const guests = useRef<HTMLInputElement>(null);
+    useEffect(() => (guests.current ? attachStepper(guests.current) : undefined), []);
+    return (
+        <StepperField id="guests" label="Guests" min={1} max={8} defaultValue={2} ref={guests} />
+    );
+};`,
                 draw: ({ StepperField }, id) => (
                     <StepperField
                         id={id('guests')}
@@ -646,15 +692,27 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'A stepper with its label beside it',
                 attribute: 'class="dk-field dk-stepper-inline"',
-                react: `<StepperField
-    id="players"
-    label="Players"
-    subject="the number of players"
-    min={2}
-    max={8}
-    defaultValue={4}
-    inline
-/>`,
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachStepper } from '${PACKAGE}/controls';
+import { StepperField } from '${PACKAGE}/react';
+
+export const Players = () => {
+    const players = useRef<HTMLInputElement>(null);
+    useEffect(() => (players.current ? attachStepper(players.current) : undefined), []);
+    return (
+        <StepperField
+            id="players"
+            label="Players"
+            subject="the number of players"
+            min={2}
+            max={8}
+            defaultValue={4}
+            inline
+            ref={players}
+        />
+    );
+};`,
                 draw: ({ StepperField }, id) => (
                     <StepperField
                         id={id('players')}
@@ -670,7 +728,16 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'A tall stepper, for a count read across a table',
                 attribute: 'class="dk-stepper dk-stepper-tall"',
-                react: `<StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} tall />`,
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachStepper } from '${PACKAGE}/controls';
+import { StepperField } from '${PACKAGE}/react';
+
+export const Bid = () => {
+    const bid = useRef<HTMLInputElement>(null);
+    useEffect(() => (bid.current ? attachStepper(bid.current) : undefined), []);
+    return <StepperField id="bid" label="Bid" min={0} max={10} defaultValue={3} tall ref={bid} />;
+};`,
                 draw: ({ StepperField }, id) => (
                     <StepperField
                         id={id('bid')}
@@ -685,14 +752,27 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'A stepper given a number past its limit',
                 attribute: 'class="dk-field-error dk-stepper-range"',
-                react: `<StepperField
-    id="tricks"
-    label="Tricks taken"
-    min={0}
-    max={10}
-    defaultValue={11}
-    rangeError="Enter a number from 0 to 10"
-/>`,
+                // The error for a number past the limit shows as the stepper is attached.
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachStepper } from '${PACKAGE}/controls';
+import { StepperField } from '${PACKAGE}/react';
+
+export const Tricks = () => {
+    const tricks = useRef<HTMLInputElement>(null);
+    useEffect(() => (tricks.current ? attachStepper(tricks.current) : undefined), []);
+    return (
+        <StepperField
+            id="tricks"
+            label="Tricks taken"
+            min={0}
+            max={10}
+            defaultValue={11}
+            rangeError="Enter a number from 0 to 10"
+            ref={tricks}
+        />
+    );
+};`,
                 draw: ({ StepperField }, id) => (
                     <StepperField
                         id={id('tricks')}
@@ -980,11 +1060,25 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'The choice of theme, saved for every page',
                 attribute: 'class="dk-theme-switch"',
-                react: `<ThemeSwitch
-    id="theme"
-    name="theme"
-    note="Your choice is saved for every page on jasonsdevspace.com."
-/>`,
+                // The switch draws nothing until it is attached, so the React attaches it once it
+                // is drawn, as the strip's does.
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachThemeSwitch } from '${PACKAGE}/controls';
+import { ThemeSwitch } from '${PACKAGE}/react';
+
+export const Settings = () => {
+    const theme = useRef<HTMLDivElement>(null);
+    useEffect(() => (theme.current ? attachThemeSwitch(theme.current) : undefined), []);
+    return (
+        <ThemeSwitch
+            id="theme"
+            name="theme"
+            note="Your choice is saved for every page on jasonsdevspace.com."
+            ref={theme}
+        />
+    );
+};`,
                 draw: ({ ThemeSwitch }, id) => (
                     <ThemeSwitch
                         id={id('theme')}
@@ -1002,19 +1096,40 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'A button that copies a block',
                 attribute: 'class="dk-button dk-copy"',
-                react: `<>
-    <pre
-        className="dk-code"
-        id="install"
-        role="region"
-        aria-label="The install command"
-        tabIndex={0}
-    >
-        <code>npm install @jasonsdevspace/design-kit</code>
-    </pre>
-    <CopyButton name="install command" />
-</>`,
-                draw: ({ CopyButton }, id) => (
+                // The button is hidden until it is attached, so the React attaches it once it is
+                // drawn, with the block it copies and the status line that says it copied.
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachCopyButton } from '${PACKAGE}/controls';
+import { CopyButton, StatusLine } from '${PACKAGE}/react';
+
+export const Install = () => {
+    const block = useRef<HTMLPreElement>(null);
+    const button = useRef<HTMLButtonElement>(null);
+    const status = useRef<HTMLParagraphElement>(null);
+    useEffect(() => {
+        const source = block.current;
+        if (!source || !button.current || !status.current) return undefined;
+        return attachCopyButton(button.current, { source: () => source, status: status.current });
+    }, []);
+    return (
+        <>
+            <pre
+                className="dk-code"
+                id="install"
+                role="region"
+                aria-label="The install command"
+                tabIndex={0}
+                ref={block}
+            >
+                <code>npm install @jasonsdevspace/design-kit</code>
+            </pre>
+            <CopyButton name="install command" ref={button} />
+            <StatusLine ref={status} />
+        </>
+    );
+};`,
+                draw: ({ CopyButton, StatusLine }, id) => (
                     <>
                         <pre
                             className="dk-code"
@@ -1026,6 +1141,7 @@ export const CONTROLS: readonly Control[] = [
                             <code>npm install @jasonsdevspace/design-kit</code>
                         </pre>
                         <CopyButton name="install command" />
+                        <StatusLine />
                     </>
                 ),
             },
