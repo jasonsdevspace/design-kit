@@ -343,7 +343,7 @@ test(
         const resting = await tabLook(page.getByRole('tab', { name: 'React' }));
         expect(resting).not.toEqual(chosen);
         expect(await tabLook(page.getByRole('link', { name: 'Books' }))).toEqual(resting);
-        expect(await tabLook(page.getByRole('button', { name: 'Go' }))).toEqual(resting);
+        expect(await tabLook(page.getByRole('button', { name: 'Closed' }))).toEqual(resting);
     }
 );
 
@@ -496,7 +496,7 @@ test(
             [375, 44],
         ] as const) {
             await open(page, { width });
-            const box = await page.getByRole('button', { name: 'Go' }).boundingBox();
+            const box = await page.getByRole('button', { name: 'Closed' }).boundingBox();
             expect(Math.round(box?.height ?? 0), `${String(width)}px`).toBe(size);
             if (width === 375) expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(size);
         }
