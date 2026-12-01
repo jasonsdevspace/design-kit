@@ -5873,6 +5873,86 @@ test.describe('the state cards', () => {
         }
     });
 
+    test("keeps a wrapped list of other classes at the body's line height, under its chip, at 390 wide", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto('/design-kit/explainer-pieces/');
+        const lists = await page.evaluate(() =>
+            [...document.querySelectorAll('.site-state-with + code')].map((list) => {
+                const chip = list.closest('.site-state-attribute');
+                const framed = chip?.querySelector(':scope > code:first-of-type');
+                // The step between two lines of code at the body's leading, set at the list's
+                // size in a probe inside its chip, as the browser lays them out.
+                const probe = (chip ?? document.body).appendChild(document.createElement('span'));
+                probe.style.display = 'block';
+                probe.style.lineHeight = 'var(--dk-leading-body)';
+                const code = probe.appendChild(document.createElement('code'));
+                const [first, second] = [new Text('a'), new Text('a')];
+                code.append(first, document.createElement('br'), second);
+                const top = (node: Text) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    return range.getBoundingClientRect().top;
+                };
+                const leading = top(second) - top(first);
+                probe.remove();
+                const lines = [...list.getClientRects()];
+                const tops = [...new Set(lines.map((line) => line.top))];
+                const chipLines = [...(framed?.getClientRects() ?? [])];
+                return {
+                    words: list.textContent,
+                    leading,
+                    // The step from each line of the list to the next.
+                    step: Math.max(0, ...tops.slice(1).map((top, at) => top - (tops[at] ?? 0))),
+                    wrapped: tops.length > 1,
+                    under:
+                        chip !== null &&
+                        (lines[0]?.top ?? 0) >= (chipLines.at(-1)?.bottom ?? Infinity),
+                };
+            })
+        );
+        expect(lists.filter(({ wrapped }) => wrapped).length).toBeGreaterThan(0);
+        for (const { words, leading, step, wrapped, under } of lists) {
+            expect(leading, words).toBeGreaterThan(0);
+            if (wrapped) expect.soft(step, words).toBeLessThanOrEqual(leading);
+            expect.soft(under, `${words} under its chip`).toBe(true);
+        }
+    });
+
+    test("reads a card's other classes after its name and chip, and lets find in page reach one", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto('/design-kit/explainer-pieces/');
+        const head = page.locator('.site-state-head:has(.site-state-with)').first();
+        const name = (await head.locator('.site-state-name').textContent()) ?? '';
+        const chip =
+            (await head.locator('.site-state-attribute > code').first().textContent()) ?? '';
+        const list = (await head.locator('.site-state-with + code').textContent()) ?? '';
+        // A screen reader hears the name, then the chip after its own words, then the list.
+        const said = (await head.ariaSnapshot()).replaceAll(/\s+/g, ' ');
+        let from = 0;
+        for (const words of [name, 'Made with:', chip, 'with', list]) {
+            const at = said.indexOf(words, from);
+            expect(at, `${words} after ${said.slice(0, from)}`).toBeGreaterThanOrEqual(0);
+            from = at + words.length;
+        }
+        // The browser's own search finds the list's last class inside the card's head.
+        const last = list.trim().split(/\s+/).at(-1) ?? '';
+        const found = await page.evaluate((word) => {
+            const find = (window as unknown as { find: (text: string, cased: boolean) => boolean })
+                .find;
+            const where: string[] = [];
+            while (where.length < 20 && find.call(window, word, true)) {
+                const node = getSelection()?.anchorNode?.parentElement;
+                where.push(node?.closest('.site-state-with + code') ? 'list' : 'elsewhere');
+            }
+            return where;
+        }, last);
+        expect(found, last).toContain('list');
+    });
+
     test("breaks a state's code only between its words, and names every class of its section's pieces it uses", async ({
         page,
     }) => {

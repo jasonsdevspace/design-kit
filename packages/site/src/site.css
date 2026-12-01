@@ -672,14 +672,16 @@ body > .dk-strip {
 }
 
 /*
- * The attribute in a small frame, and the other classes of its section the state uses after it as
- * plain words in the muted color, so the frame holds the one thing the card teaches. A line breaks
- * only between words, which stay inline, so find in page matches a run of them. A frame that wraps
- * draws its edges and padding on each line. Each line is as tall as the frame's padding and edges
- * above and below 1.4em of room for the code's text, which is 0.9em and draws a box of about 1.2
- * times its size in a monospace font, so stacked frames never touch at any text size. The widest
- * word is under 13em of the card's text, so on a card narrower than 16em, which only a large text
- * size on a narrow phone makes, a word may break inside rather than run past the card.
+ * The attribute in a small frame, and the other classes of its section the state uses on a line
+ * under it as plain words in the muted color, so the frame holds the one thing the card teaches. A
+ * line breaks only between words, which stay inline, so find in page matches a run of them. A
+ * frame that wraps draws its edges and padding on each line. Each of the frame's lines is as tall
+ * as the frame's padding and edges above and below 1.4em of room for the code's text, which is
+ * 0.9em and draws a box of about 1.2 times its size in a monospace font, so stacked frames never
+ * touch at any text size. The other classes have no frame, so they wrap at the body's leading and
+ * read as one list. The widest word is under 13em of the card's text, so on a card narrower than
+ * 16em, which only a large text size on a narrow phone makes, a word may break inside rather than
+ * run past the card.
  */
 .site-state-attribute {
     min-width: 0;
@@ -697,6 +699,11 @@ body > .dk-strip {
     .site-word {
         white-space: normal;
     }
+}
+
+.site-state-others {
+    display: block;
+    line-height: var(--dk-leading-body);
 }
 
 .site-state-with,
