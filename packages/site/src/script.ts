@@ -250,13 +250,17 @@ if (pictured.length > 0) {
         attributeFilter: ['data-theme'],
     });
 }
+// A state's copy button says what it did on the status line drawn beside it, as the React shown
+// for the state attaches it, and on the page's own line where its copy draws none.
 for (const button of document.querySelectorAll<HTMLButtonElement>('main .site-copy .dk-copy')) {
     const block = button.parentElement?.querySelector<HTMLElement>('pre.dk-code');
-    if (button.closest('[inert]') || !block || !status) {
+    const line =
+        button.parentElement?.querySelector<HTMLElement>(':scope > [role="status"]') ?? status;
+    if (button.closest('[inert]') || !block || !line) {
         button.hidden = false;
         continue;
     }
-    attachCopyButton(button, { source: () => block, status });
+    attachCopyButton(button, { source: () => block, status: line });
 }
 
 /*

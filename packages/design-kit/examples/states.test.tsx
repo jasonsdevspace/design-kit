@@ -7,8 +7,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
+import * as controls from '../src/controls.js';
 import * as kit from '../src/react.js';
-import { elementOf, isModule } from './elements.js';
+import {
+    elementOf,
+    HIDDEN_UNTIL_ATTACHED,
+    hiddenUntilAttached,
+    isModule,
+    unattached,
+} from './elements.js';
 import { bands, contentPage } from './examples.js';
 import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from './pieces.js';
 import { CONTROLS } from './states.js';
@@ -71,16 +78,20 @@ describe('the states a page shows', () => {
         }
     });
 
-    it('attach the theme switch the React of the page chrome draws', () => {
-        // The switch draws nothing until it is attached, so a strip copied without the attach
-        // shows an empty section.
-        const drawing = CHROME.flatMap((control) => control.states).filter((state) =>
-            state.react?.includes('<ThemeSwitch')
+    it('attach each piece their React draws that the kit keeps hidden until it is attached', () => {
+        // Such a piece draws nothing until it is attached, so React copied without the attach
+        // shows an empty place where the live copy shows the piece.
+        const pieces = hiddenUntilAttached();
+        expect(Object.fromEntries(pieces)).toMatchObject(HIDDEN_UNTIL_ATTACHED);
+        for (const [piece, attach] of pieces) {
+            expect(controls, `${piece}: ${attach}`).toHaveProperty(attach);
+        }
+        const drawing = states.filter((state) =>
+            [...pieces.keys()].some((piece) => state.react?.includes(`<${piece}`))
         );
         expect(drawing.length).toBeGreaterThan(0);
         for (const state of drawing) {
-            expect(isModule(state.react ?? ''), state.name).toBe(true);
-            expect(state.react, state.name).toMatch(/useEffect\(\(\) =>[^;]*attachThemeSwitch\(/);
+            expect(unattached(state.react ?? '', pieces), state.name).toEqual([]);
         }
     });
 

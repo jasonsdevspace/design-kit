@@ -4063,6 +4063,12 @@ test.describe('the state cards', () => {
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
             'npm install @jasonsdevspace/design-kit'
         );
+        // Said on the line drawn beside the button, as the React shown attaches it, and not on
+        // the page's own line, which the code blocks' buttons keep.
+        await expect(
+            state.locator('.site-copy:not([inert]) .dk-copy + [role="status"]')
+        ).toHaveText('Copied.');
+        await expect(page.locator(STATUS)).toHaveText('');
         await expect(state.locator('.site-other .dk-copy')).toBeVisible();
     });
 
