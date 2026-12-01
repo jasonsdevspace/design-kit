@@ -418,11 +418,11 @@ body > .dk-strip {
 }
 
 /*
- * A page's list of sections, after its opening inside the main content. On a narrow screen it is a
- * short list of contents in the page's flow, set off by a line on its left. On a screen wide enough
- * for both, it sits in a gutter on the content's left, so the column starts in the same place on
- * every page with a list. The list's text lines up with the column edge, and the hover ground of
- * each link reaches into the gutter.
+ * A page's list of sections, inside the main content after the page's lead, before the rest of its
+ * opening. On a narrow screen it is a short list of contents in the page's flow, set off by a line
+ * on its left. On a screen wide enough for both, it sits in a gutter on the content's left, so the
+ * column starts in the same place on every page with a list. The list's text lines up with the
+ * column edge, and the hover ground of each link reaches into the gutter.
  */
 .site-toc {
     margin-top: var(--dk-space-5);

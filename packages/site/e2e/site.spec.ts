@@ -751,14 +751,14 @@ test.describe('the words each page opens with', () => {
         ).map(({ path }) => path),
     ];
 
-    test('says how to see the other theme, after the lead, on each page that needs it', async ({
+    test('says how to see the other theme, in the reading disclosure on each page of states and after the lead on each other page that needs it', async ({
         page,
     }) => {
         // Every page but the tokens page, whose colors show both themes whatever the page's theme.
         for (const path of OPENED.filter((each) => each !== '/design-kit/tokens/')) {
             await page.goto(path);
-            // The opening's paragraphs, or on a page of states the ones in its disclosure of how
-            // to read it.
+            // On a page of states the instruction is one of how to read it, in its disclosure, and
+            // on each other page it is in the paragraphs that follow the lead.
             const opening = await page
                 .locator('main > p:not(.dk-lead), main > details.site-reading > p')
                 .evaluateAll((paragraphs) =>
@@ -4609,7 +4609,7 @@ test.describe('the state cards', () => {
     /** The pages that list their sections, the tokens page among them. */
     const LISTED = ['/design-kit/tokens/', ...STATED];
 
-    test('lists the sections of each page inside its content, beside it wide and under its opening narrow', async ({
+    test('lists the sections of each page inside its content, beside it wide and under its lead narrow', async ({
         page,
     }) => {
         for (const path of LISTED) {
@@ -4632,25 +4632,25 @@ test.describe('the state cards', () => {
                     );
                 expect(short, at).toBe(0);
                 // The list comes right after the lead, then the rest of the opening, the paragraphs
-                // or the disclosure of how to read the page, then the sections.
+                // or the disclosure of how to read the page, then a section, the first of them.
                 expect(
                     await list.evaluate((nav) => {
                         const after: string[] = [];
-                        for (
-                            let block = nav.nextElementSibling;
-                            block !== null && block.tagName !== 'SECTION';
-                            block = block.nextElementSibling
-                        )
+                        let block = nav.nextElementSibling;
+                        while (block !== null && block.tagName !== 'SECTION') {
                             after.push(block.tagName);
+                            block = block.nextElementSibling;
+                        }
                         return {
                             before: nav.previousElementSibling?.matches('.dk-lead'),
                             opening: after.every((tag) =>
                                 ['P', 'DETAILS', 'NOSCRIPT'].includes(tag)
                             ),
+                            stops: block?.tagName,
                         };
                     }),
                     at
-                ).toEqual({ before: true, opening: true });
+                ).toEqual({ before: true, opening: true, stops: 'SECTION' });
                 const targets = await list
                     .locator('.site-toc-words > ul > li > a')
                     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
@@ -4672,7 +4672,7 @@ test.describe('the state cards', () => {
                     const words = await list.locator('.site-toc-words').boundingBox();
                     expect(Math.abs((words?.y ?? 0) - heading.y), at).toBeLessThanOrEqual(1);
                 } else {
-                    // Under the opening, before the first section.
+                    // Under the lead, before the rest of the opening and the first section.
                     expect(nav.y, at).toBeGreaterThanOrEqual(lead.y + lead.height);
                 }
             }
@@ -6350,6 +6350,7 @@ test.describe('the pages of states, each opened and each section led the same wa
                 .getByRole('link')
                 .count();
             await page.keyboard.press('Tab');
+            await expect(page.getByRole('link', { name: 'Skip to content' }), path).toBeFocused();
             await page.keyboard.press('Enter');
             for (let press = 0; press <= links; press += 1) await page.keyboard.press('Tab');
             const summary = reading(page).locator(':scope > summary');

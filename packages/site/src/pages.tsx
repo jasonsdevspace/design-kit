@@ -275,8 +275,8 @@ const listed = (names: readonly string[]): readonly Listed[] =>
  * The sections of a page as a plain list of links, inside the main content right after the page's
  * lead, so the skip link lands just before it and the keyboard reaches it next. A narrow screen
  * shows it there as a short list of contents, before the rest of the opening, and a wide one beside
- * the content, held in sight as the page scrolls. It is shown at every width, since a phone's reader and one zoomed in, a screen
- * reader among them, need the overview of a long page most.
+ * the content, held in sight as the page scrolls. It is shown at every width, since a phone's
+ * reader and one zoomed in, a screen reader among them, need the overview of a long page most.
  */
 const OnThisPage = ({ sections }: { readonly sections: readonly Listed[] }) => (
     <nav className="site-toc" id="contents" tabIndex={-1} aria-labelledby="site-toc-name">
@@ -1087,7 +1087,7 @@ const TOAST_SHOW = {
 const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the top of the page.';
 
 /** How a page of states shows each state, which it opens with unless it says so in its own words. */
-const SHOWN_TWICE =
+const SHOWN_LIVE_AND_PREVIEW =
     'Each state is shown live in your theme, marked Live, and as a preview in the other theme.';
 
 /**
@@ -1100,7 +1100,7 @@ const SHOWN_TWICE =
  * in a paragraph of its own after the shared one.
  */
 const StatesIntro = ({
-    opening = SHOWN_TWICE,
+    opening = SHOWN_LIVE_AND_PREVIEW,
     own,
 }: {
     readonly opening?: ReactNode;
