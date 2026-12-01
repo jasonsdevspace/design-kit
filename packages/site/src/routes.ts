@@ -68,7 +68,7 @@ export const ROUTES = [
         file: 'page-chrome/index.html',
         path: `${BASE}page-chrome/`,
         title: 'Page chrome · The design kit · Jason Poteet',
-        nav: 'Page chrome',
+        nav: 'Chrome',
         card: 'The skip link, top strip, site header and footer around a demo.',
         description:
             'The skip link, strip, site header and footer the design kit puts around a demo and its site, the strip, header and footer in both themes, with the code behind each.',
@@ -77,7 +77,7 @@ export const ROUTES = [
         file: 'explainer-pieces/index.html',
         path: `${BASE}explainer-pieces/`,
         title: 'Explainer pieces · The design kit · Jason Poteet',
-        nav: 'Explainer pieces',
+        nav: 'Explainer',
         card: 'The layout, steps, panels, tables and code blocks of a “How it works” page.',
         description:
             'The layout, steps, panels, tables and code blocks the design kit gives a demo’s “How it works” page, in both themes, with the code behind each.',
