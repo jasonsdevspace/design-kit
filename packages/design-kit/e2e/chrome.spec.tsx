@@ -8,6 +8,7 @@ import { Button, DemoFooter, PortfolioStrip, SkipLink, ThemeSwitch } from '../sr
 import {
     box,
     colorOf,
+    contrast,
     forceColors,
     KIT,
     SIDES,
@@ -22,17 +23,19 @@ import { textSize } from './text-size.js';
 /*
  * The page chrome as a browser lays it out, from the markup the components draw and the kit's own
  * sheets: the strip one row over its rule on a wide screen and rows of links on a phone, whatever
- * font the machine running the test has, the demo's switches beside the links or below them, the
- * room of switches on their way holding the strip at the height they give it, the room and the
- * switches at the width a demo names on a wide screen, keeping to the strip's right edge and
- * wrapping alike before and after they come, and the row's width on a phone, the skip link out of
- * sight until the keyboard reaches it and then at the column's inset, one inside a positioned box
- * down the page out of sight and out of the way of a click until it takes focus and then at the top
- * of its box, the footer's rule the width of the page with its text in the column, the link to the
- * current page on an explainer drawn apart from the others by its weight in each theme and in
- * forced colors with the strip laid out as on the demo, and no audit findings in either theme, the
- * room and the explainer's chrome included. The same markup is drawn again from an origin of its
- * own under `style-src 'self'`, where any inline style would be refused.
+ * font the machine running the test has, the demo's switches beside the links wherever they fit and
+ * below them under 40rem or where they do not, the room of switches on their way holding the strip
+ * at the height they give it, the room and the switches at the width a demo names on a wide screen,
+ * keeping to the strip's right edge and wrapping alike before and after they come, and the row's
+ * width on a phone, the skip link out of sight until the keyboard reaches it and then within the
+ * strip's first row at the column's inset with its ring clear of the rule, at 320 wide and twice
+ * the text size too, one inside a positioned box down the page out of sight and out of the way of a
+ * click until it takes focus and then at the top of its box, the footer's rule the width of the
+ * page with its text in the column, the link to the current page on an explainer drawn apart from
+ * the others by its weight in each theme and in forced colors with the strip laid out as on the
+ * demo, and no audit findings in either theme, the room and the explainer's chrome included. The
+ * same markup is drawn again from an origin of its own under `style-src 'self'`, where any inline
+ * style would be refused.
  */
 
 /**
@@ -198,15 +201,69 @@ test("puts the demo's switches beside the links on a wide screen and below them 
     expect(wideTools.x).toBeGreaterThan(wideLinks.x + wideLinks.width);
     expect(await stripLayout(page)).toMatchObject({ height: 41 });
 
-    // Wide enough for the links and the switches on one row, under the phone breakpoint, so only
-    // the phone layout puts the switches on a row of their own.
-    await open(page, { width: 760, tools: 'plain' });
+    // On a tablet the links and the switches fit one row, so the switches stay beside the links.
+    for (const kind of ['plain', 'kit', 'switch'] as const) {
+        await open(page, { width: 768, tools: kind });
+        await page.locator('.dk-theme-switch').evaluateAll((groups: HTMLElement[]) => {
+            for (const group of groups) group.hidden = false;
+        });
+        const section = page.locator('.dk-strip-tools');
+        const [tabletTools, tabletLinks] = [
+            await box(section, `the ${kind} switches`),
+            await box(links, 'the links'),
+        ];
+        expect(tabletTools.y, kind).toBeLessThan(tabletLinks.y + tabletLinks.height);
+        expect(tabletTools.x, kind).toBeGreaterThan(tabletLinks.x + tabletLinks.width);
+    }
+    // Under 40rem, wide enough for both on one row, the switches still take a row of their own.
+    await open(page, { width: 630, tools: 'plain' });
     const [phoneTools, phoneLinks] = [
         await box(tools, 'the switches'),
         await box(links, 'the links'),
     ];
     expect(phoneTools.y).toBeGreaterThanOrEqual(phoneLinks.y + phoneLinks.height);
     expect(Math.round(phoneTools.x)).toBe(16);
+});
+
+test('puts the switches on a row below the links wherever the names do not fit beside them', async ({
+    page,
+}) => {
+    for (const scale of [1, 1.5, 2]) {
+        await textSize(page, scale);
+        for (const width of [320, 412, 700, 768, 1024, 1280]) {
+            await open(page, { width, tools: 'kit' });
+            const where = `${String(width)}px at text ${String(scale)}`;
+            const fit = await page.evaluate(() => {
+                const rect = (selector: string) => {
+                    const found = document.querySelector(selector);
+                    if (!found) throw new Error(`expected ${selector}`);
+                    return found.getBoundingClientRect();
+                };
+                const links = rect('.dk-strip-links');
+                const tools = rect('.dk-strip-tools');
+                const strip = document.querySelector('.dk-strip');
+                if (!strip) throw new Error('expected the strip');
+                const end =
+                    strip.getBoundingClientRect().right -
+                    parseFloat(getComputedStyle(strip).paddingRight);
+                const page = document.documentElement;
+                return {
+                    beside: tools.top < links.bottom && tools.left >= links.right,
+                    below: tools.top >= links.bottom - 0.5,
+                    inside: tools.right <= end + 0.5,
+                    sideways: page.scrollWidth > page.clientWidth,
+                };
+            });
+            // Beside the links or on a row below them, never over them or past the strip's edge.
+            expect(fit.beside || fit.below, where).toBe(true);
+            expect({ inside: fit.inside, sideways: fit.sideways }, where).toEqual({
+                inside: true,
+                sideways: false,
+            });
+            // Under 40rem the switches always take a row of their own.
+            if (width / scale < 40 * 16) expect(fit.below, where).toBe(true);
+        }
+    }
 });
 
 test('tells a visitor without script what the room is for, whole, inside the section', async ({
@@ -262,9 +319,19 @@ test('tells a visitor without script what the room is for, whole, inside the sec
 test('keeps the room of switches on their way, so nothing below the strip moves when they come', async ({
     page,
 }) => {
-    for (const width of [1280, 760, 412, 360]) {
+    for (const width of [1280, 768, 412, 360]) {
         await open(page, { width, tools: 'waiting' });
         const waiting = await box(page.locator('.dk-strip'), 'the waiting strip');
+        // From 40rem the room sits beside the links, so the strip stays one row tall, as tall as
+        // the switches that fill it, a thumb's target on a screen of 48rem or less.
+        if (width >= 640) {
+            const room = await box(page.locator('.dk-strip-tools'), 'the room');
+            const links = await box(page.locator('.dk-strip-links'), 'the links');
+            expect(room.y, `the room at ${String(width)}px`).toBeLessThan(links.y + links.height);
+            expect(Math.round(waiting.height), `the strip at ${String(width)}px`).toBe(
+                width > 768 ? 41 : 45
+            );
+        }
         const main = await box(page.locator('main'), 'the content');
         // The room is no landmark and says nothing, so a screen reader finds the links alone.
         await expect(page.getByRole('region')).toHaveCount(0);
@@ -348,22 +415,58 @@ test("holds the switches' room and the switches to the width a demo names, on a 
 test('wraps a strip too narrow for its links and named switches the same before and after', async ({
     page,
 }) => {
-    // Just over the phone's breakpoint, a named width too wide to sit beside the links.
+    // Over the phone's breakpoint, a named width too wide to sit beside the links.
     const css = ':root { --dk-strip-tools: 28em; }';
-    const at = async (tools: 'waiting' | 'kit') => {
-        await open(page, { width: 790, tools, css });
-        const strip = await box(page.locator('.dk-strip'), `the ${tools} strip`);
-        const section = await box(page.locator('.dk-strip-tools'), `the ${tools} section`);
-        return { height: Math.round(strip.height), right: Math.round(section.x + section.width) };
+    for (const width of [700, 790]) {
+        const at = async (tools: 'waiting' | 'kit') => {
+            await open(page, { width, tools, css });
+            const strip = await box(page.locator('.dk-strip'), `the ${tools} strip`);
+            const section = await box(page.locator('.dk-strip-tools'), `the ${tools} section`);
+            return {
+                height: Math.round(strip.height),
+                right: Math.round(section.x + section.width),
+            };
+        };
+        const waiting = await at('waiting');
+        const arrived = await at('kit');
+        // It does wrap, onto a second row below the links' 2.5rem row.
+        expect(waiting.height).toBeGreaterThan(40);
+        expect(arrived.height).toBe(waiting.height);
+        // Wrapped onto a row of its own, the section keeps to the strip's right edge, at the inset.
+        expect(waiting.right).toBe(width - (await stripLayout(page)).inset);
+        expect(arrived.right).toBe(waiting.right);
+    }
+});
+
+test('spaces a row of switches from the links the same wherever they wrap', async ({ page }) => {
+    // Wrapped by a named width too wide beside the links, over 40rem and on a wide screen, and on
+    // a phone, where the switches always take a row of their own.
+    const spacing = async (width: number, css: string) => {
+        await open(page, { width, tools: 'kit', css });
+        const links = await box(page.locator('.dk-strip-links'), 'the links');
+        // The row the switches stand in, the section's box inside whatever padding it keeps.
+        const tools = await page.locator('.dk-strip-tools').evaluate((section) => {
+            const shown = section.getBoundingClientRect();
+            const style = getComputedStyle(section);
+            return {
+                top: shown.top + parseFloat(style.paddingTop),
+                bottom: shown.bottom - parseFloat(style.paddingBottom),
+            };
+        });
+        const strip = await box(page.locator('.dk-strip'), 'the strip');
+        return {
+            above: Math.round(tools.top - (links.y + links.height)),
+            below: Math.round(strip.y + strip.height - 1 - tools.bottom),
+        };
     };
-    const waiting = await at('waiting');
-    const arrived = await at('kit');
-    // It does wrap, onto a second row below the links' 2.5rem row.
-    expect(waiting.height).toBeGreaterThan(40);
-    expect(arrived.height).toBe(waiting.height);
-    // Wrapped onto a row of its own, the section keeps to the strip's right edge, at the inset.
-    expect(waiting.right).toBe(790 - (await stripLayout(page)).inset);
-    expect(arrived.right).toBe(waiting.right);
+    const phone = await spacing(360, '');
+    expect(phone.above + phone.below).toBe(8);
+    for (const [width, css] of [
+        [700, ':root { --dk-strip-tools: 28em; }'],
+        [1280, ':root { --dk-strip-tools: 60em; }'],
+    ] as const) {
+        expect(await spacing(width, css), `${String(width)}px`).toEqual(phone);
+    }
 });
 
 test('keeps the skip link out of sight until the keyboard reaches it, and lands on the content', async ({
@@ -393,6 +496,148 @@ test('keeps the skip link out of sight until the keyboard reaches it, and lands 
     await expect(page.locator('#main-content')).toBeFocused();
 });
 
+/** Where the focused skip link and its ring sit against the strip's first row and its rule. */
+const skipInRow = async (page: Page) =>
+    page.evaluate(() => {
+        const skip = document.querySelector('.dk-skip');
+        const strip = document.querySelector('.dk-strip');
+        const first = document.querySelector('.dk-strip-links a');
+        if (!skip || !strip || !first) throw new Error('expected the skip link and the strip');
+        const shown = skip.getBoundingClientRect();
+        const style = getComputedStyle(skip);
+        const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        const row = first.getBoundingClientRect();
+        const rule =
+            strip.getBoundingClientRect().bottom -
+            parseFloat(getComputedStyle(strip).borderBottomWidth);
+        const page = document.documentElement;
+        return {
+            ring: ring > 0,
+            inRow: shown.top - ring >= row.top - 0.5 && shown.bottom + ring <= row.bottom + 0.5,
+            clearOfRule: shown.bottom + ring <= rule + 0.5,
+            onScreen: shown.left >= 0 && shown.right <= page.clientWidth + 0.5,
+            sideways: page.scrollWidth > page.clientWidth,
+        };
+    });
+
+for (const theme of ['light', 'dark'] as const)
+    test(`draws the focused skip link within the strip's first row, its ring clear of the rule, in the ${theme} theme`, async ({
+        page,
+    }) => {
+        for (const width of [1280, 768, 360]) {
+            await open(page, { width, theme, tools: 'plain' });
+            await page.keyboard.press('Tab');
+            const skip = page.getByRole('link', { name: 'Skip to content' });
+            await expect(skip).toBeFocused();
+            expect(await skipInRow(page), `${String(width)}px`).toEqual({
+                ring: true,
+                inRow: true,
+                clearOfRule: true,
+                onScreen: true,
+                sideways: false,
+            });
+            // Its words hold their contrast on its fill, and its fill against the strip's ground.
+            const drawn = await style(skip, 'color', 'background-color');
+            const ground = (await style(page.locator('body'), 'background-color'))[
+                'background-color'
+            ];
+            expect(
+                contrast(drawn['color'] ?? '', drawn['background-color'] ?? '')
+            ).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(drawn['background-color'] ?? '', ground ?? '')).toBeGreaterThanOrEqual(
+                3
+            );
+        }
+    });
+
+test("keeps the focused skip link within the strip's first row at twice the text size where it fits", async ({
+    page,
+}) => {
+    await textSize(page, 2);
+    await open(page, { width: 1280, tools: 'plain' });
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+    expect(await skipInRow(page)).toMatchObject({ ring: true, inRow: true, clearOfRule: true });
+});
+
+test('keeps the focused skip link within the screen at 320 wide and twice the text size, wrapping where it must', async ({
+    page,
+}) => {
+    await textSize(page, 2);
+    // The usual words, and words longer than the screen holds on one row in any font.
+    for (const words of ['Skip to content', 'Skip past the filters to the results']) {
+        await writePage(page, {
+            width: 320,
+            height: 800,
+            title: 'Example',
+            body: renderToStaticMarkup(
+                <>
+                    <SkipLink>{words}</SkipLink>
+                    <PortfolioStrip about="./about/" source={SOURCE} />
+                    <main id="main-content" tabIndex={-1}>
+                        <h1>Example</h1>
+                    </main>
+                </>
+            ),
+        });
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('link', { name: words })).toBeFocused();
+        const fit = await skipInRow(page);
+        expect({ onScreen: fit.onScreen, sideways: fit.sideways }, words).toEqual({
+            onScreen: true,
+            sideways: false,
+        });
+        // Its words keep the strip's inset at the screen's far side too.
+        const right = await page
+            .locator('.dk-skip')
+            .evaluate(
+                (link) => document.documentElement.clientWidth - link.getBoundingClientRect().right
+            );
+        expect(right, words).toBeGreaterThanOrEqual(32 - 0.5);
+        // Wrapped, it covers the strip's links at most, its ring above the rule and the heading.
+        expect(fit.clearOfRule, words).toBe(true);
+        const heading = await box(page.getByRole('heading', { name: 'Example' }), 'the heading');
+        const link = await box(page.locator('.dk-skip'), 'the skip link');
+        expect(link.y + link.height, words).toBeLessThan(heading.y);
+    }
+});
+
+test('keeps the lines of a focused skip link apart at a larger font a page sets on it', async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 360,
+        height: 800,
+        css: '.dk-skip { font-size: 2.5rem; }',
+        title: 'Example',
+        body: renderToStaticMarkup(
+            <>
+                <SkipLink>Skip past the filters to the results</SkipLink>
+                <PortfolioStrip about="./about/" source={SOURCE} />
+                <main id="main-content" tabIndex={-1}>
+                    <h1>Example</h1>
+                </main>
+            </>
+        ),
+    });
+    await page.keyboard.press('Tab');
+    const lines = await page.locator('.dk-skip').evaluate((link) => {
+        const range = document.createRange();
+        range.selectNodeContents(link);
+        const rows = [...range.getClientRects()];
+        const shown = link.getBoundingClientRect();
+        const style = getComputedStyle(link);
+        return {
+            wraps: new Set(rows.map((row) => Math.round(row.top))).size > 1,
+            leading: parseFloat(style.lineHeight) >= parseFloat(style.fontSize),
+            inside: rows.every(
+                (row) => row.top >= shown.top - 0.5 && row.bottom <= shown.bottom + 0.5
+            ),
+        };
+    });
+    expect(lines).toEqual({ wraps: true, leading: true, inside: true });
+});
+
 test("draws the focused skip link as a box in forced colors, by an edge in the link's color", async ({
     page,
 }) => {
@@ -419,7 +664,7 @@ test("draws the focused skip link as a box in forced colors, by an edge in the l
     // Outside forced colors the edge is transparent and the box is the size it was.
     await forceColors(page, false);
     expect((await look()).edgeColor).toBe('rgba(0, 0, 0, 0)');
-    // The same size as a link drawn by 0.3.1's rule, padding alone and no edge, in the same page.
+    // The same size as a link drawn with the same room as padding alone and no edge.
     const shown = await box(skip, 'the skip link');
     const before = await page.evaluate(() => {
         const probe = document.createElement('a');
@@ -429,7 +674,8 @@ test("draws the focused skip link as a box in forced colors, by an edge in the l
         // Positioned as the link is, so both are blocks, and hidden rather than moved.
         probe.style.cssText =
             'visibility: hidden; width: auto; height: auto; overflow: visible; clip-path: none;' +
-            ' padding: var(--dk-space-2) var(--dk-space-4); border: 0;';
+            ' padding: 0 var(--dk-space-4); border: 0;' +
+            ' line-height: calc(var(--dk-strip) - 2 * var(--dk-space-2));';
         document.body.append(probe);
         const { width, height } = probe.getBoundingClientRect();
         probe.remove();
@@ -487,7 +733,7 @@ test('keeps a skip link inside a positioned box out of sight and out of the way 
     const shown = await box(skip, 'the focused skip link');
     // In sight once focused, at the top of its box, inset as it is at the top of a page.
     expect(waiting.equals(await page.screenshot({ clip: shown }))).toBe(false);
-    expect(Math.round(shown.y - column.y)).toBe(16);
+    expect(Math.round(shown.y - column.y)).toBe(8);
     await skip.press('Enter');
     await expect(page.locator('#results')).toBeFocused();
 });
