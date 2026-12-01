@@ -930,23 +930,22 @@ const Shown = ({
 const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     Buttons: (
         <>
-            The busy button is a picture here, and{' '}
-            <a href={`${BEHAVIOR_PAGE}#a-busy-button`}>A busy button</a>, on the Behavior page,
-            shows one working when you press Save the round.
+            The busy button is a picture here. To see one work, press Save the round on the Behavior
+            page, under <a href={`${BEHAVIOR_PAGE}#a-busy-button`}>A busy button</a>.
         </>
     ),
     Callouts: (
         <>
-            The failure with Try again is a picture here, and{' '}
-            <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Loading, and a failure</a>, on the
-            Behavior page, shows one working when you press Show the failure.
+            The failure with Try again is a picture here. To see one work, press Show the failure on
+            the Behavior page, under{' '}
+            <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Loading, and a failure</a>.
         </>
     ),
     'Loading and progress': (
         <>
-            The part of the page that is loading is a picture here, and{' '}
-            <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Loading, and a failure</a>, on the
-            Behavior page, shows one working when you press Load again.
+            The part of the page that is loading is a picture here. To see one work, press Load
+            again on the Behavior page, under{' '}
+            <a href={`${BEHAVIOR_PAGE}#loading-and-a-failure`}>Loading, and a failure</a>.
         </>
     ),
     Pills: (
@@ -957,8 +956,8 @@ const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     ),
     Tabs: (
         <>
-            The links in a row are a picture here. <a href={TOGETHER}>The pieces together</a> has a
-            live row of them at its top.
+            The links in a row are a picture here. The row at the top of{' '}
+            <a href={TOGETHER}>The pieces together</a> is a live one.
         </>
     ),
 };
@@ -984,22 +983,22 @@ const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.
 const TOAST = 'Toast';
 
 /**
- * A note after the lead of each control on the controls page whose errors are drawn by this page,
- * saying so and leading to the form the kit clears one in.
+ * A note after the lead of each control on the controls page whose errors are written into this
+ * page, saying so and leading to the form the kit clears one in.
  */
 const ERROR_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
     Fields: (
         <>
-            The errors here are drawn by this page, so they stay as you fix them. The{' '}
-            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>refused form on Behavior</a> shows the kit
-            clearing one.
+            The errors here are written into this page, so they stay while you fix them. To see the
+            kit clear one, try{' '}
+            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>the first form on the Behavior page</a>.
         </>
     ),
     'Checkbox field': (
         <>
-            The error here is drawn by this page, so it stays as you check the box. The{' '}
-            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>refused form on Behavior</a> shows the kit
-            clearing one.
+            The error here is written into this page, so it stays while you check the box. To see
+            the kit clear one, try{' '}
+            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>the first form on the Behavior page</a>.
         </>
     ),
 };
@@ -1021,7 +1020,7 @@ const errorNotes = () => {
 
 /**
  * Each note on the controls page, after its control's lead: the ones that lead from a picture to
- * its working copy, the ones that say the errors under a control are drawn by this page, and the
+ * its working copy, the ones that say the errors under a control are written into this page, and the
  * toast's, which names the button that shows one, says how long each kind stays and the key that
  * reaches its action, and leads to the toast in an app's frame.
  */
@@ -1032,7 +1031,7 @@ const controlNotes = () => ({
         <>
             Press Save round 3 to show one. A toast with Undo stays until you press Undo or close
             it, and F8 moves focus to Undo from anywhere on the page. Undo then shows a toast with
-            no action, which leaves after five seconds, or later while the pointer is over it or
+            no action, which leaves after five seconds, though not while the pointer is over it or
             focus is in it. The toast inside an app&rsquo;s frame is under{' '}
             <a href={`${APP_PIECES}#app-frame`}>App frame</a> on App pieces, in both themes.
         </>
@@ -1102,16 +1101,16 @@ export const Controls = ({ build }: { readonly build: Build }) => (
                 Controls are what a visitor presses, fills in or reads: buttons, fields, checkbox
                 fields, steppers, dialogs, callouts, toasts, loading lines and progress, the theme
                 switch, the copy button, pills, tabs and eyebrows. Each is here in every state it
-                can be in, with its code to copy.
+                can be in.
             </>
         }
         intro={
             <StatesIntro
                 own={
                     <>
-                        A few states are pictures in both themes instead, where a live copy would
-                        act as the page loads or add navigation to a page that has its own, and each
-                        one&rsquo;s section says where a live one is.
+                        A few states are pictures in both themes instead, since a live copy would
+                        act as the page loads or add a second set of places to go. Each one&rsquo;s
+                        section says where to find a live one.
                     </>
                 }
             />
@@ -1352,8 +1351,8 @@ export const Layouts = ({ build }: { readonly build: Build }) => (
                     <>
                         The content page, the bands and the groups of sections are pictures in both
                         themes instead, since a live copy would give this page a second main
-                        heading. Each picture is the width of this column, where a real page gives a
-                        band the width of the screen.
+                        heading. Each picture fits this column, though on a real page a band runs
+                        the full width of the screen.
                     </>
                 }
             />
@@ -1382,11 +1381,10 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
         title="Page chrome"
         lead={
             <>
-                Page chrome is what sits around a demo&rsquo;s content on every page: a skip link, a
-                strip across the top that says whose demo it is, a header for a site&rsquo;s own
-                pages and a footer. Every demo built with the design kit puts the same links in the
-                same places, and the strip and the footer link to Jason Poteet&rsquo;s portfolio and
-                GitHub.
+                Page chrome is what sits around a demo&rsquo;s content: a skip link, a strip across
+                the top that says whose demo it is, a header for a site&rsquo;s own pages and a
+                footer. Every demo built with the design kit puts the same links in the same places.
+                The strip and the footer link to Jason Poteet&rsquo;s portfolio and GitHub.
             </>
         }
         intro={
@@ -1416,7 +1414,7 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
             />
             <p>
                 It leads to the element whose id it names, <code>main-content</code> unless{' '}
-                <code>target</code> names a different id, and that element takes{' '}
+                <code>target</code> names a different id, and that element needs{' '}
                 <code>tabindex="-1"</code> so it can take focus.
             </p>
             <StateCode
@@ -1440,17 +1438,17 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
         title="Explainer pieces"
         lead={
             <>
-                An explainer is a demo&rsquo;s &ldquo;How it works&rdquo; page, the one the link at
-                the top of the demo opens. These are its layout and the pieces its sections hold:
-                steps, panels, tables and code blocks.
+                Explainer pieces build a demo&rsquo;s &ldquo;How it works&rdquo; page, the one its
+                strip and footer link to: the layout, steps, panels, tables and code blocks. Use
+                them to explain in plain words how a demo works, one numbered section at a time.
             </>
         }
         intro={
             <StatesIntro
                 own={
                     <>
-                        The steps, panels, tables and code blocks are each shown inside an
-                        explainer, at the sizes and width it gives them.
+                        The steps, panels, tables and code blocks are each shown inside the layout
+                        of a How it works page, at the sizes and width it gives them.
                     </>
                 }
             />
@@ -1470,9 +1468,8 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
                               [control.name]: (
                                   <>
                                       It is a picture here, since a live copy would give this page a
-                                      second main heading.{' '}
-                                      <a href={ABOUT}>How the design kit works</a>, this
-                                      site&rsquo;s own explainer, is a live one.
+                                      second main heading. This site&rsquo;s own,{' '}
+                                      <a href={ABOUT}>How the design kit works</a>, is a live one.
                                   </>
                               ),
                           }

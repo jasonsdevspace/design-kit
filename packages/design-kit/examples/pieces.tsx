@@ -50,7 +50,7 @@ export const skipLink: State = {
 /** The skip link's code, under the name its section has. */
 export const SKIP_LINK: Control = {
     name: 'Skip link',
-    lead: 'The skip link lets someone on a keyboard pass the strip and the site’s own links and go straight to the page’s main content. Put it first on every page, as the first thing the keyboard reaches.',
+    lead: 'The skip link lets someone on a keyboard pass the strip and the site’s own links and go straight to the page’s main content. Put it first on every page, so it is the first thing the keyboard reaches.',
     laidOut: true,
     states: [skipLink],
 };
@@ -60,7 +60,7 @@ export const SKIP_LINK: Control = {
  * the current one marked.
  */
 export const siteHeader: State = {
-    name: "A site's header on a wide screen, its current page marked",
+    name: 'A site’s header on a wide screen, its current page marked',
     attribute: 'class="dk-site-header"',
     draw: () => (
         <header className="dk-site-header">
@@ -100,7 +100,7 @@ export const siteHeader: State = {
 
 /** The footer with a line of the demo's own after its text. */
 export const footerAside: State = {
-    name: "The footer with a line of the demo's own",
+    name: 'The footer with a line of the demo’s own',
     attribute: 'class="dk-footer-aside"',
     react: `<DemoFooter
     name="Example"
@@ -115,7 +115,7 @@ export const footerAside: State = {
 
 /** The strip with a demo's switches, the kit's theme switch, in a section named Settings. */
 export const stripSwitches: State = {
-    name: "The strip with a demo's switches",
+    name: 'The strip with a demo’s switches',
     attribute: 'aria-label="Settings"',
     // The switch draws nothing until it is attached, so the React attaches it once it is drawn,
     // which the picture leaves undone, since the site's script shows a picture by hand.
@@ -154,7 +154,7 @@ export const CHROME: readonly Control[] = [
         pictured: true,
         states: [
             {
-                name: "The strip on a demo's page",
+                name: 'The strip on a demo’s page',
                 attribute: 'class="dk-strip"',
                 react: `<PortfolioStrip about="./about/" source="https://github.com/jasonsdevspace/example" />`,
                 draw: ({ PortfolioStrip }) => <PortfolioStrip about={ABOUT} source={SOURCE} />,
@@ -169,7 +169,7 @@ export const CHROME: readonly Control[] = [
                 ),
             },
             {
-                name: "The strip on a demo's explainer",
+                name: 'The strip on a demo’s How it works page',
                 attribute: 'aria-current="page"',
                 react: `<PortfolioStrip
     about="./about/"
@@ -184,14 +184,14 @@ export const CHROME: readonly Control[] = [
     },
     {
         name: 'Site header',
-        lead: 'The site header opens a site’s own pages, such as a landing page and an about page, under the strip, with a link home and the site’s pages as a row of links. It is markup alone, with no React component, since each site links its pages through its own router.',
+        lead: 'The site header sits under the strip on a site’s own pages, such as a landing page and an about page, with a link home and the site’s pages as a row of links. It is markup alone, with no React component, since each site links its pages through its own router.',
         laidOut: true,
         pictured: true,
         states: [
             siteHeader,
             {
                 ...siteHeader,
-                name: "A site's header on a phone, its pages under its name",
+                name: 'A site’s header on a phone, its pages under its name',
                 phone: true,
             },
         ],
@@ -202,7 +202,7 @@ export const CHROME: readonly Control[] = [
         pictured: true,
         states: [
             {
-                name: "The footer on a demo's page",
+                name: 'The footer on a demo’s page',
                 attribute: 'class="dk-footer"',
                 react: `<DemoFooter name="Example" about="./about/" source="https://github.com/jasonsdevspace/example" />`,
                 draw: ({ DemoFooter }) => (
@@ -211,7 +211,7 @@ export const CHROME: readonly Control[] = [
             },
             footerAside,
             {
-                name: "The footer on a demo's explainer",
+                name: 'The footer on a demo’s How it works page',
                 attribute: 'aria-current="page"',
                 react: `<DemoFooter
     name="Example"
@@ -334,7 +334,7 @@ export const EXPLAINER: readonly Control[] = [
         pictured: true,
         states: [
             {
-                name: "An explainer's opening and its first section",
+                name: 'The opening of a How it works page and its first section',
                 attribute: 'class="dk-explainer"',
                 // A div rather than main, and a picture, since the page it is shown on has its own
                 // main content and its own h1.
@@ -389,7 +389,7 @@ export const EXPLAINER: readonly Control[] = [
     },
     {
         name: 'Tables',
-        lead: 'A table sets out figures under a title, in a frame that scrolls sideways on a narrow screen while the page stays put. Use one for numbers a reader compares, each column of them lined up on the right.',
+        lead: 'A table sets out figures under a title, in a frame that scrolls sideways on a narrow screen while the page stays put. Use one for numbers a reader compares, with each column of numbers lined up on the right.',
         laidOut: true,
         states: [table],
     },
@@ -628,7 +628,7 @@ export const APP: readonly Control[] = [
             {
                 name: 'A screen with a toast above its dock',
                 attribute: 'data-shown',
-                says: 'A screen reader finds everything the screen with a bar, a body and a dock holds. As the toast comes, it hears “Round 3 saved. Undo is available.” once, between the main content and “Actions”. Then come an “Undo” button, which F8 reaches from anywhere on the screen, and a “Close” button.',
+                says: 'A screen reader finds everything the screen with a bar, a body and a dock holds. When the toast appears, the screen reader hears “Round 3 saved. Undo is available.” once, between the main content and “Actions”. Then come an “Undo” button, which F8 reaches from anywhere on the screen, and a “Close” button.',
                 // Drawn as the kit draws a shown toast, since a picture is never attached: marked
                 // shown by data-shown, the attribute the kit draws a shown toast from, its buttons
                 // in the tab order and its action reached by F8, as the kit's toast has them.
@@ -725,7 +725,7 @@ export const APP: readonly Control[] = [
         laidOut: true,
         states: [
             {
-                name: 'Tiles, each on a background color the page sets',
+                name: 'Tiles, each on a background color the page chooses',
                 attribute: 'class="dk-rows dk-rows-tiles"',
                 // No class of the kit sets a tile's ground, so the page's own rules are shown with
                 // the markup.
@@ -772,7 +772,7 @@ export const APP: readonly Control[] = [
                 ),
             },
             {
-                name: "Tall rows, pressed at arm's length",
+                name: 'Tall rows, pressed at arm’s length',
                 attribute: 'class="dk-rows dk-rows-tall"',
                 // Titles alone, each row one link pressed whole, so each stands at the larger target
                 // where a plain one stands at the target, as neither a second line nor a button at
@@ -962,7 +962,7 @@ export const APP: readonly Control[] = [
                 ),
             },
             {
-                name: "Tall keys, pressed at arm's length",
+                name: 'Tall keys, pressed at arm’s length',
                 attribute: 'class="dk-button-grid dk-button-grid-tall"',
                 react: `<div className="dk-stack">
     <div className="dk-stack dk-stack-pair">
@@ -1064,7 +1064,7 @@ export const LAYOUTS: readonly Control[] = [
     },
     {
         name: 'Bands and a hero',
-        lead: 'Bands are stripes the full width of the screen, each on a background the page chooses, for a landing page. A hero opens it, its words beside a picture on a wide screen and above it on a phone.',
+        lead: 'Bands are stripes the full width of the screen, that make up a landing page, each on a background the page chooses. A hero opens the page, its words beside a picture on a wide screen and above it on a phone.',
         pictured: true,
         states: [
             {
@@ -1166,7 +1166,7 @@ export const LAYOUTS: readonly Control[] = [
         laidOut: true,
         states: [
             {
-                name: "A player's name, round and score",
+                name: 'A player’s name, round and score',
                 attribute: 'class="dk-split"',
                 draw: () => (
                     <div className="dk-stack dk-stack-pair">

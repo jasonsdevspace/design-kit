@@ -1624,7 +1624,7 @@ test.describe('the page chrome page', () => {
         for (const scheme of ['light', 'dark'] as const) {
             await page.emulateMedia({ colorScheme: scheme });
             await page.goto('/design-kit/page-chrome/');
-            const card = stateCard(page, "The strip with a demo's switches");
+            const card = stateCard(page, 'The strip with a demo’s switches');
             const sections = card.locator('.site-copy .dk-strip-tools');
             await expect(sections).toHaveCount(2);
             await expect(card.locator('.site-copy .dk-button')).toHaveCount(0);
@@ -1653,7 +1653,7 @@ test.describe('the page chrome page', () => {
             await page.setViewportSize({ width: 320, height: 900 });
             await textSize(page, scale);
             await page.goto('/design-kit/page-chrome/');
-            const card = stateCard(page, "The strip with a demo's switches");
+            const card = stateCard(page, 'The strip with a demo’s switches');
             const at = `at text ${String(scale)}`;
             await expect(
                 card.locator('.site-copy:not(.site-other) .dk-theme-switch-button'),
@@ -2127,7 +2127,7 @@ test.describe('the controls page', () => {
         expect(strays).toEqual([]);
     });
 
-    test('says under the fields and the checkbox fields that their errors are drawn by the page, and leads to the form the kit clears one in', async ({
+    test('says under the fields and the checkbox fields that their errors are written into the page, and leads to the form the kit clears one in', async ({
         page,
     }) => {
         await page.goto('/design-kit/controls/');
@@ -2136,7 +2136,7 @@ test.describe('the controls page', () => {
                 .locator('section')
                 .filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) })
                 .locator('h2 + p');
-            await expect(note).toContainText('drawn by this page');
+            await expect(note).toContainText('written into this page');
             await expect(note.getByRole('link')).toHaveAttribute(
                 'href',
                 '/design-kit/behavior/#a-refused-form'
@@ -2604,7 +2604,7 @@ test.describe('the app pieces page', () => {
         await pad.getByRole('button', { name: 'Delete' }).click();
         await expect(toAdd).toHaveText('0');
         await expect(total).toHaveText('15');
-        const tall = page.getByRole('group', { name: "Tall keys, pressed at arm's length" });
+        const tall = page.getByRole('group', { name: 'Tall keys, pressed at arm’s length' });
         const points = tall.getByRole('status', { name: 'Total' });
         await expect(points).toHaveText('0');
         await tall.getByRole('button', { name: '+5' }).click();

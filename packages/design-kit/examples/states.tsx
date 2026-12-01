@@ -155,7 +155,7 @@ const PACKAGE = ['@jasonsdevspace', 'design-kit'].join('/');
 export const CONTROLS: readonly Control[] = [
     {
         name: 'Buttons',
-        lead: 'A button does one thing when pressed, and the accent fills the one action a view leads with. A toggle keeps one label whether it is on or off, since the button itself says which it is.',
+        lead: 'A button does one thing when pressed, and the accent color fills the one action a view leads with. A toggle keeps one label whether it is on or off, and its look shows which.',
         laidOut: true,
         states: [
             {
@@ -205,7 +205,7 @@ export const CONTROLS: readonly Control[] = [
                 ),
             },
             {
-                name: 'A panel closed by the Close in its corner',
+                name: 'A panel closed by the Close button in its corner',
                 attribute: 'class="dk-close"',
                 react: `<>
     <Button aria-expanded aria-controls="round-tips">
@@ -282,7 +282,7 @@ export const CONTROLS: readonly Control[] = [
                 draw: ({ Button }) => <Button large>Try it with your own products</Button>,
             },
             {
-                name: "A tall button, pressed at arm's length",
+                name: 'A tall button, pressed at arm’s length',
                 attribute: 'class="dk-button dk-button-tall"',
                 react: `<Button tall>Save the round</Button>`,
                 draw: ({ Button }) => <Button tall>Save the round</Button>,
@@ -802,7 +802,7 @@ export const Tricks = () => {
     },
     {
         name: 'Dialog',
-        lead: 'A dialog asks a question over the page, and its sheet opens from the bottom of a phone. The browser keeps focus inside it and closes it on Escape.',
+        lead: 'A dialog asks a question over the page, and its sheet form opens from the bottom of a phone. Use one for a question a visitor answers or closes before going on, since the browser keeps focus inside it and closes it on Escape.',
         laidOut: true,
         states: [
             {
@@ -1134,7 +1134,7 @@ export const Settings = () => {
     },
     {
         name: 'Copy button',
-        lead: 'A copy button copies the text of a block, such as an install command, and says Copied once it has. Where the browser refuses the clipboard, it selects the text instead.',
+        lead: 'A copy button copies the text of a block, such as an install command, and says Copied once it has. Where the browser blocks the clipboard, it selects the text instead.',
         laidOut: true,
         states: [
             {
@@ -1193,7 +1193,7 @@ export const Install = () => {
     },
     {
         name: 'Pills',
-        lead: 'A pill names something, such as TypeScript, or is one of a row of links among pages, the current one highlighted.',
+        lead: 'A pill names something, such as TypeScript. A row of them can also link a site’s pages, the current one highlighted.',
         laidOut: true,
         states: [
             {
@@ -1249,7 +1249,7 @@ export const Install = () => {
     },
     {
         name: 'Tabs',
-        lead: 'Tabs switch what one part of a page shows, or make a row of links among pages or of toggles, the chosen one underlined.',
+        lead: 'Tabs switch what one part of a page shows. A row of them can also link pages or act as toggles, the chosen one underlined.',
         laidOut: true,
         states: [
             {

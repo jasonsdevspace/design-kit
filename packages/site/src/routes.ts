@@ -44,23 +44,23 @@ export const ROUTES = [
         nav: 'Controls',
         card: 'Buttons, fields, checkboxes, steppers, dialogs, callouts, toasts, loading, progress, the theme switch, copy button, pills, tabs and eyebrows.',
         description:
-            'The design kit’s buttons, fields, checkbox fields, steppers, dialogs, callouts, toast, loading line, progress, theme switch, copy button, pills, tabs and eyebrows in every state, with the code behind each.',
+            'The design kit’s buttons, fields, checkbox fields, steppers, dialogs, callouts, toasts, loading lines, progress, the theme switch, the copy button, pills, tabs and eyebrows in every state, with the code behind each.',
     },
     {
         file: 'app-pieces/index.html',
         path: `${BASE}app-pieces/`,
         title: 'App pieces · The design kit · Jason Poteet',
         nav: 'App pieces',
-        card: 'The frame, tab bar, raised panel, tiles, rows, pinned table and button grid of a page that works like an app.',
+        card: 'The frame, tab bar, raised panel, tiles, rows, pinned table and button grid of a page that works like a phone app.',
         description:
-            'The design kit’s pieces for a page that works like a phone app: a frame with its bar, body and dock, a tab bar, a raised panel, tiles, rows, a pinned table and button grids, in both themes, with the code behind each.',
+            'The design kit’s pieces for a page that works like a phone app: a frame that fills the screen, a tab bar, a raised panel, tiles, rows, a pinned table and button grids, in both themes, with the code behind each.',
     },
     {
         file: 'layouts/index.html',
         path: `${BASE}layouts/`,
         title: 'Layouts · The design kit · Jason Poteet',
         nav: 'Layouts',
-        card: 'Pages of words, bands with a hero, sections side by side, stacks, and split rows with notes and numerals.',
+        card: 'Pages of words, landing pages in bands with a hero, sections side by side, stacks, and split rows with notes and numerals.',
         description:
             'How the design kit lays out a page of words, a landing page in bands with a hero, groups of sections side by side, and the stacks, split rows, notes and numerals inside them, in both themes, with the code behind each.',
     },
@@ -71,7 +71,7 @@ export const ROUTES = [
         nav: 'Chrome',
         card: 'The skip link, top strip, site header and footer around a demo.',
         description:
-            'The skip link, strip, site header and footer the design kit puts around a demo and its site, the strip, header and footer in both themes, with the code behind each.',
+            'The skip link, strip, site header and footer the design kit puts around a demo and its site, with the code behind each and the strip, header and footer in both themes.',
     },
     {
         file: 'explainer-pieces/index.html',
