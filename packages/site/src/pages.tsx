@@ -752,6 +752,7 @@ const StateShown = ({
     readonly laidOut: boolean;
 }) => (
     <li
+        id={id}
         className={[
             'site-state',
             pictured ? 'site-state-pictured' : null,
@@ -878,19 +879,21 @@ const Lead = ({ control, note }: { readonly control: Control; readonly note?: Re
     );
 };
 
-/** The id a state's card is drawn under, its heading's id without the ending. */
+/** A state's card's id, which its heading's id and its code blocks' ids start with. */
 const stateIdOf = (control: Control, state: State) => `${idOf(control.name)}-${idOf(state.name)}`;
 
 /**
- * Links to each state of a section, after its lead, so a state far down a long section is one link
- * from its start. A section of one state has none, since its state follows the lead.
+ * Links to each state of a section on the pages of states, after its lead, so a state far down a
+ * long section is one link from its start. Each leads to its state's card, and the list is named
+ * for its section, since two sections can name a state alike. A section of one state has none,
+ * since its state follows the lead, and the own palette page's few states follow their paragraph.
  */
 const StateLinks = ({ control }: { readonly control: Control }) =>
     control.states.length < 2 ? null : (
-        <ul className="site-state-links" role="list">
+        <ul className="site-state-links" role="list" aria-label={`States of ${control.name}`}>
             {control.states.map((state) => (
                 <li key={state.name}>
-                    <a href={`#${stateIdOf(control, state)}-name`}>{state.name}</a>
+                    <a href={`#${stateIdOf(control, state)}`}>{state.name}</a>
                 </li>
             ))}
         </ul>

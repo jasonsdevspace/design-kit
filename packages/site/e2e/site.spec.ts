@@ -817,7 +817,10 @@ test.describe('the links to each state of a section', () => {
                             ...section.querySelectorAll(':scope > .site-states h3.site-state-name'),
                         ]
                             .filter((name) => name.closest('[inert]') === null)
-                            .map((name) => ({ name: name.textContent, href: `#${name.id}` }));
+                            .map((name) => ({
+                                name: name.textContent,
+                                href: `#${name.closest('.site-state')?.id ?? ''}`,
+                            }));
                         const listed = [
                             ...section.querySelectorAll(
                                 ':scope > .site-lead + ul.site-state-links > li > a'
@@ -831,36 +834,45 @@ test.describe('the links to each state of a section', () => {
                             states: states.length > 1 ? states : [],
                             listed,
                             lists: section.querySelectorAll('.site-state-links').length,
+                            label:
+                                section
+                                    .querySelector('.site-state-links')
+                                    ?.getAttribute('aria-label') ?? null,
                         };
                     })
                 );
             expect(sections.length, path).toBeGreaterThan(0);
-            for (const { heading, states, listed, lists } of sections) {
+            for (const { heading, states, listed, lists, label } of sections) {
                 expect(listed, `${path} ${heading}`).toEqual(states);
                 expect(lists, `${path} ${heading}`).toBe(states.length > 1 ? 1 : 0);
+                expect(label, `${path} ${heading}`).toBe(
+                    states.length > 1 ? `States of ${heading}` : null
+                );
             }
         });
     }
 
     for (const width of [390, 1280]) {
-        test(`brings a state's heading into view when the keyboard follows its link, at ${width} wide`, async ({
+        test(`brings each Buttons state's card to the top when the keyboard follows its link, at ${width} wide`, async ({
             page,
         }) => {
             await page.setViewportSize({ width, height: 900 });
             await page.goto(`${BASE}controls/`);
-            const link = page.locator('#buttons ~ .site-state-links a').last();
-            const target = (await link.getAttribute('href')) ?? '';
-            await link.focus();
-            await page.keyboard.press('Enter');
-            await expect(page).toHaveURL(new RegExp(`${target}$`));
-            await expect(page.locator(target)).toBeInViewport();
-            expect(
-                await page
-                    .locator(target)
-                    .evaluate(
-                        (name) => name.closest('.site-state')?.getBoundingClientRect().top ?? -1
-                    )
-            ).toBeGreaterThanOrEqual(0);
+            const links = page.locator('#buttons ~ .site-state-links a');
+            for (const link of await links.all()) {
+                const target = (await link.getAttribute('href')) ?? '';
+                await link.focus();
+                await page.keyboard.press('Enter');
+                await expect(page).toHaveURL(new RegExp(`${target}$`));
+                // The card's top edge shows, a step below the window's top, wherever its name sits.
+                const { top, step } = await page.locator(target).evaluate((card) => ({
+                    top: card.getBoundingClientRect().top,
+                    step: parseFloat(getComputedStyle(card).scrollMarginTop),
+                }));
+                expect(step, target).toBeGreaterThan(0);
+                expect(top, target).toBeGreaterThanOrEqual(0);
+                expect(top, target).toBeLessThanOrEqual(step + 1);
+            }
         });
     }
 });

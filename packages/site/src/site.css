@@ -591,9 +591,11 @@ body > .dk-strip {
     list-style: none;
 }
 
+/* A link to a state stops a step short of its card, so the card's top edge shows. */
 .site-state {
     container: site-state / inline-size;
     min-width: 0;
+    scroll-margin-top: var(--dk-space-4);
     border: 1px solid var(--dk-line);
     border-radius: var(--dk-radius-large);
     background: var(--dk-bg);
@@ -619,15 +621,11 @@ body > .dk-strip {
     padding: var(--dk-space-3) var(--dk-space-4) 0;
 }
 
-/*
- * A card's name is lighter than its section's heading, so the sections stand apart. A link to a
- * state stops short of its name by the card's head and a step more, so the card's top edge shows.
- */
+/* A card's name is lighter than its section's heading, so the sections stand apart. */
 .site-state-name {
     margin: 0;
     font-size: var(--dk-text-body);
     font-weight: var(--dk-weight-medium);
-    scroll-margin-top: calc(var(--dk-space-3) + var(--dk-space-4));
 }
 
 /*
