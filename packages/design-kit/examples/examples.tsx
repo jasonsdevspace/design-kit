@@ -370,15 +370,16 @@ export const contentPage: ReactElement = (
 
 /**
  * A landing page in bands: a hero with its words and its one action in a stack beside its picture,
- * and a band with a group of sections.
+ * and a band with a group of sections. Only the band a visitor would jump to is named, since the
+ * hero opens the main content and a group's sections are reached by their headings.
  */
 export const bands: ReactElement = (
     <main id="main-content" tabIndex={-1}>
-        <section className="dk-band" aria-labelledby="title">
+        <section className="dk-band">
             <div className="dk-band-hero">
                 <div className="dk-stack">
                     <p className="dk-eyebrow">For game night</p>
-                    <h1 id="title">Scorekeeper</h1>
+                    <h1>Scorekeeper</h1>
                     <p className="dk-lead">Keep score for any card game on one phone.</p>
                     <p>
                         <a className="dk-button dk-button-accent" href="/app/">
@@ -392,11 +393,11 @@ export const bands: ReactElement = (
         <section className="dk-band" aria-labelledby="install">
             <h2 id="install">Install it</h2>
             <div className="dk-sections">
-                <section aria-labelledby="iphone">
+                <section>
                     <h3 id="iphone">On an iPhone</h3>
                     <p>...</p>
                 </section>
-                <section aria-labelledby="android">
+                <section>
                     <h3 id="android">On an Android phone</h3>
                     <p>...</p>
                 </section>
@@ -566,7 +567,7 @@ export const pills: ReactElement = (
 
 /**
  * Tabs: a row the page owns the roles and keys of, a row of links among pages, and a row of
- * toggles, the chosen one of each drawn alike.
+ * toggles that is one choice, named as a group, the chosen one of each drawn alike.
  */
 export const tabs: ReactElement = (
     <>
@@ -613,12 +614,12 @@ export const tabs: ReactElement = (
                 </li>
             </ul>
         </nav>
-        <div className="dk-tabs">
+        <div className="dk-tabs" role="group" aria-label="Show">
             <button type="button" className="dk-tab" aria-pressed="true">
                 Open
             </button>
             <button type="button" className="dk-tab" aria-pressed="false">
-                Go
+                Closed
             </button>
         </div>
     </>

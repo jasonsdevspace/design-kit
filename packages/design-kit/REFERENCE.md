@@ -1621,9 +1621,9 @@ below.
         <li><a class="dk-tab" href="./books/">Books</a></li>
     </ul>
 </nav>
-<div class="dk-tabs">
+<div class="dk-tabs" role="group" aria-label="Show">
     <button type="button" class="dk-tab" aria-pressed="true">Open</button>
-    <button type="button" class="dk-tab" aria-pressed="false">Go</button>
+    <button type="button" class="dk-tab" aria-pressed="false">Closed</button>
 </div>
 ```
 
@@ -1639,6 +1639,14 @@ in the system's selection colors, as the current pill does, and a resting tab ke
 is the strip's height, and a thumb wide and tall on a phone, and its first word sits in from the
 rule's end by its padding, as a pill's does. A row of links keeps `role="list"`, as the pills do,
 and each link fills its item down to the rule.
+
+A row of toggles where pressing one releases the one that was on is one choice, though a screen
+reader hears each toggle as a control of its own and cannot tell that the others let go. The page
+sets `aria-pressed="false"` on every other toggle in the row as it sets one to `"true"`, and names
+the row with `role="group"` and an `aria-label` that says what the choice is of, such as Show, so a
+screen reader hears the row's name before its toggles. Where the choice changes what a part of the
+page shows, write tabs with their panels instead, and where it is a value a form sends, radios, as
+the theme switch draws its choices.
 
 A row with `role="tablist"` takes the tabs pattern's keys from `attachRoving(row, { onMove })` in
 `./controls`, or `useRoving()` in React: one tab in the tab order, the chosen one, and the left and
@@ -2761,11 +2769,11 @@ band with `dk-band` rather than a content page, and a group of sections side by 
 
 ```html
 <main id="main-content" tabindex="-1">
-    <section class="dk-band" aria-labelledby="title">
+    <section class="dk-band">
         <div class="dk-band-hero">
             <div class="dk-stack">
                 <p class="dk-eyebrow">For game night</p>
-                <h1 id="title">Scorekeeper</h1>
+                <h1>Scorekeeper</h1>
                 <p class="dk-lead">Keep score for any card game on one phone.</p>
                 <p><a class="dk-button dk-button-accent" href="/app/">Start a game</a></p>
             </div>
@@ -2775,11 +2783,11 @@ band with `dk-band` rather than a content page, and a group of sections side by 
     <section class="dk-band" aria-labelledby="install">
         <h2 id="install">Install it</h2>
         <div class="dk-sections">
-            <section aria-labelledby="iphone">
+            <section>
                 <h3 id="iphone">On an iPhone</h3>
                 <p>...</p>
             </section>
-            <section aria-labelledby="android">
+            <section>
                 <h3 id="android">On an Android phone</h3>
                 <p>...</p>
             </section>
@@ -2801,6 +2809,14 @@ holds it. `dk-sections` sets its sections as many to a row as fit at `--dk-secti
 its text, and its prose held to the measure. A group stands a section's step from what comes before
 it, or the flow's step under the heading that names it, so a group and a section under it read as
 one page.
+
+A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
+it is a region landmark named as its heading is. The hero takes no name, since it opens the main
+content the skip link lands on, and a section in a group takes none either, so a screen reader's
+list of landmarks keeps to the parts of the page and a reader moves between a group's sections by
+their headings, as between an explainer's. [Decision
+0030](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0030-a-band-is-named-where-a-visitor-would-jump-to-it.md)
+says when a band or a section is named.
 
 #### A hero
 
@@ -2998,7 +3014,7 @@ markers are gone.
 
 ```html
 <div class="dk-panel">
-    <p class="dk-panel-title">How the numbers were taken</p>
+    <h3 class="dk-panel-title">How the numbers were taken</h3>
     <p>
         Each strategy ran three times on the same laptop with the same orders, and the table shows
         the middle run.
@@ -3006,8 +3022,11 @@ markers are gone.
 </div>
 ```
 
-A panel sets a part of a page apart on the card ground. Its title is a paragraph, or a heading one
-level under its section's where a reader would jump to it. A panel differs from a callout in having
+A panel sets a part of a page apart on the card ground. Where it starts a part of the page, as a
+panel in an explainer's section does, its title is a heading one level under its section's, an `h3`
+under the section's `h2`, so a screen reader moving by headings reaches it. Its title stays a
+paragraph only where the panel starts no part of its own, such as a few words set apart under a
+heading that already names them. Either is drawn alike. A panel differs from a callout in having
 no tone, no hidden word and no live role, and in being at the body size rather than the small text.
 It has no role at all. It is not an `aside`, since inside `main` an aside becomes a complementary
 landmark, and a box in the reading flow is not complementary to it. Nor is it a named `section`,
@@ -3033,22 +3052,24 @@ parts. Inside an explainer its title steps down to the body size, as a tile's ti
 
 ```html
 <div class="dk-panel dk-panel-raised">
-    <p class="dk-panel-title">Flip 7, round 4</p>
+    <h2 class="dk-panel-title">Flip 7, round 4</h2>
     <p>Ana is next to score.</p>
     <a class="dk-button dk-button-accent dk-button-tall" href="/game/?id=12">Continue the game</a>
 </div>
 ```
 
 `dk-panel-raised` sets a panel above the cards on a page, for the one thing to pick up again above a
-list, such as a game in play above the games to start. It sits on `--dk-raised`, a step above the
-card ground in both themes, where a plain panel would match a page's cards. In the light theme the
-raised ground is the page's own, so its edge and its shadow draw the panel there. A page with a
-shadow of its own for it sets `--dk-panel-shadow`, or `none` for no shadow, and writes no rule over
-the kit's class. With none set, a raised panel casts the kit's resting shadow,
-`--dk-shadow-resting`, which a page's own replaces. It keeps the panel's edge, its corners and its
-padding, and stays a block with no role. A pinned column or a code block inside it takes grounds of
-its own that stand apart from the raised one. A raised panel belongs on a page or in an app's body,
-since a dialog is drawn on the raised ground already.
+list, such as a game in play above the games to start. Its title is a heading at the screen's next
+level, an `h2` under the screen's `h1`, so a screen reader moving by headings reaches the one thing
+to pick up again. It sits on `--dk-raised`, a step above the card ground in both themes, where a
+plain panel would match a page's cards. In the light theme the raised ground is the page's own, so
+its edge and its shadow draw the panel there. A page with a shadow of its own for it sets
+`--dk-panel-shadow`, or `none` for no shadow, and writes no rule over the kit's class. With none
+set, a raised panel casts the kit's resting shadow, `--dk-shadow-resting`, which a page's own
+replaces. It keeps the panel's edge, its corners and its padding, and stays a block with no role. A
+pinned column or a code block inside it takes grounds of its own that stand apart from the raised
+one. A raised panel belongs on a page or in an app's body, since a dialog is drawn on the raised
+ground already.
 
 ### Tables
 
@@ -3440,14 +3461,18 @@ whole, the bar is the last child of an element with `dk-tabbar-page`, the `body`
 
 ```html
 <body class="dk-tabbar-page">
-    <main>...</main>
+    <main id="main-content" tabindex="-1" class="dk-app-body">...</main>
     <nav class="dk-tabbar" aria-label="Sections">...</nav>
 </body>
 ```
 
-Such a page says `viewport-fit=cover` in its viewport meta, as a frame's does, which is what gives
-the safe area tokens their values. `dk-tabbar-page` makes its element a column, so the page's other
-children are that column's items, each as wide as the column unless it sets a width of its own.
+Its content takes `dk-app-body`, padded as a frame's body is, a step above and below and the frame's
+sides at each side, and spaced by the flow, so its words start where the bar's and a frame's do. On
+such a page the body grows with what it holds and the page scrolls whole, so it takes no tabindex of
+0 as a frame's body does. Such a page says `viewport-fit=cover` in its viewport meta, as a frame's
+does, which is what gives the safe area tokens their values. `dk-tabbar-page` makes its element a
+column, so the page's other children are that column's items, each as wide as the column unless it
+sets a width of its own.
 
 <details>
 <summary>How the bar is drawn</summary>

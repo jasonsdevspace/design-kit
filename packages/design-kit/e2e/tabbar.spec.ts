@@ -1,11 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
+import { APP, asWritten } from '../examples/pieces.js';
+import * as kit from '../src/react.js';
 import {
     backplateUnderWords,
     box,
     colorOf,
     forceColors,
+    lengthOf,
     ringByKeyboard,
     sideways,
     style,
@@ -501,3 +505,42 @@ for (const theme of ['light', 'dark'] as const) {
         }
     );
 }
+
+test("pads the content of the site's page that ends in a tab bar by the kit's class, as a frame's body", async ({
+    page,
+}) => {
+    const state = APP.find((control) => control.name === 'Tab bar')?.states.find(
+        (each) => each.attribute === 'class="dk-tabbar-page"'
+    );
+    if (state === undefined) throw new Error('no page that ends in a tab bar');
+    for (const width of [390, 1280]) {
+        await writePage(page, {
+            width,
+            height: 700,
+            title: 'Games',
+            body: renderToStaticMarkup(state.draw(kit, asWritten)),
+        });
+        const main = page.locator('.dk-tabbar-page > main');
+        const step = await lengthOf(page, 'var(--dk-space-4)');
+        const side = await lengthOf(page, 'var(--dk-app-side)');
+        expect(
+            await style(main, 'padding-top', 'padding-bottom', 'padding-left', 'padding-right')
+        ).toEqual({
+            'padding-top': `${String(step)}px`,
+            'padding-bottom': `${String(step)}px`,
+            'padding-left': `${String(side)}px`,
+            'padding-right': `${String(side)}px`,
+        });
+        // Longer than the screen, the page scrolls whole and the content never on its own.
+        await main.evaluate((element, more) => {
+            element.insertAdjacentHTML('beforeend', more);
+        }, lines(40));
+        expect(await main.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(
+            0
+        );
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(
+            700
+        );
+        expect(await sideways(page)).toBe(0);
+    }
+});

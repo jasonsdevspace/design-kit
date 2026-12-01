@@ -37,21 +37,22 @@ More on [what it is built for](https://jasonsdevspace.com/design-kit/#built-for)
 
 ## What is in it
 
-- **Controls.** Buttons, fields, tabs, pills, callouts, a theme switch and a copy button, on
+- **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, callouts, a
+  toast, a loading line and progress, a theme switch, a copy button, pills, tabs and eyebrows, on
   [the controls page](https://jasonsdevspace.com/design-kit/controls/).
-- **An app's frame.** A tab bar, a dock, a toast, a grid of buttons, a stepper and a dialog, on
-  [the app pieces page](https://jasonsdevspace.com/design-kit/app-pieces/).
-- **Pages.** A site header, a footer and a "How it works" page, on [the page chrome
-  page](https://jasonsdevspace.com/design-kit/page-chrome/) and [the explainer pieces page](https://jasonsdevspace.com/design-kit/explainer-pieces/),
-  and a content page, bands and a hero, on [the layouts page](https://jasonsdevspace.com/design-kit/layouts/).
-- **Lists and layout.** Rows, tiles and panels, under [Rows](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.6/packages/design-kit/REFERENCE.md#rows) and
-  [Panels](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.6/packages/design-kit/REFERENCE.md#panels) in the reference, and for a content page a hero, stacks, split rows and
-  numerals, under [Content pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.6/packages/design-kit/REFERENCE.md#content-pages).
+- **An app's pieces.** A frame with its bar, body and dock, a tab bar, a raised panel, tiles, rows
+  with an empty state, a pinned table and grids of buttons, on [the app pieces
+  page](https://jasonsdevspace.com/design-kit/app-pieces/).
+- **Layouts.** A content page, bands and a hero, groups of sections, stacks, and split rows with
+  notes and numerals, on [the layouts page](https://jasonsdevspace.com/design-kit/layouts/).
+- **Page chrome.** A skip link, the portfolio strip, a site header and a footer, on [the page chrome
+  page](https://jasonsdevspace.com/design-kit/page-chrome/).
+- **Explainer pages.** A "How it works" page's layout, steps, panels, tables and code blocks, on
+  [the explainer pieces page](https://jasonsdevspace.com/design-kit/explainer-pieces/).
 - **Waits and behavior.** A refused form, a busy button, the arrow keys through a grid, focus moved
   after a change, and a loading line and a failure with Try again, each working with what it says on
-  the status line, on [the behavior page](https://jasonsdevspace.com/design-kit/behavior/). Progress
-  is on [the controls page](https://jasonsdevspace.com/design-kit/controls/#loading-and-progress),
-  and the rules behind them under [Status, focus, waits and
+  the status line, on [the behavior page](https://jasonsdevspace.com/design-kit/behavior/), and the
+  rules behind them under [Status, focus, waits and
   progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.6/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress)
   in the reference.
 

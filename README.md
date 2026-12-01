@@ -459,6 +459,10 @@ options rejected, what the choice costs, and the test behind it.
     A keyboard user reaches a toast's action, such as Undo, in one keystroke from anywhere and goes
     back where they were, at the cost of a key the kit names only to a screen reader, and only once
     focus is on the action, by its `aria-keyshortcuts`.
+30. [A band is named where a visitor would jump to it](docs/decisions/0030-a-band-is-named-where-a-visitor-would-jump-to-it.md).
+    A screen reader's list of landmarks on a landing page holds the bands a visitor would jump to,
+    with no region inside another, at the cost of each page deciding which of its bands are
+    destinations, where an explainer's rule of no named section needs no such call.
 
 </details>
 

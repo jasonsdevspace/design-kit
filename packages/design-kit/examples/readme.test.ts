@@ -29,16 +29,19 @@ describe('the reference', () => {
 
     it('closes an empty block at its own fence, and keeps the words after it', async () => {
         const readme =
-            '<!-- example: panel -->\n\n```html\n```\n\nWords after.\n\n```tsx\nx\n```\n';
+            '<!-- example: panelRaised -->\n\n```html\n```\n\nWords after.\n\n```tsx\nx\n```\n';
         const written = await writtenReadme(readme);
-        expect(written).toContain('<p class="dk-panel-title">');
+        // A raised panel names the one thing to pick up again, so its title is a heading at the
+        // screen's next level.
+        expect(written).toContain('<h2 class="dk-panel-title">');
         expect(written).toContain('\n```\n\nWords after.\n\n```tsx\nx\n```\n');
     });
 
     it('reads and keeps the line endings of a checkout that ends lines with a carriage return', async () => {
         const readme = '<!-- example: panel -->\r\n\r\n```html\r\n<p></p>\r\n```\r\n';
         const written = await writtenReadme(readme);
-        expect(written).toContain('<p class="dk-panel-title">');
+        // A panel in an explainer's section starts a part of it, under the section's h2.
+        expect(written).toContain('<h3 class="dk-panel-title">');
         expect(written.replaceAll('\r\n', '')).not.toContain('\n');
     });
 

@@ -248,13 +248,16 @@ export const steps: State = {
     ),
 };
 
-/** A panel set apart from the prose, with its title. */
+/**
+ * A panel set apart from the prose, its title a heading under the explainer section's h2, since it
+ * starts a part of the section.
+ */
 export const panel: State = {
     name: 'A panel with a title',
     attribute: 'class="dk-panel"',
     draw: () => (
         <div className="dk-panel">
-            <p className="dk-panel-title">How the numbers were taken</p>
+            <h3 className="dk-panel-title">How the numbers were taken</h3>
             <p>
                 Each strategy ran three times on the same laptop with the same orders, and the table
                 shows the middle run.
@@ -563,15 +566,16 @@ const pageRows = (
 );
 
 /**
- * A raised panel, the one thing to pick up again, as the reference writes it. Its link leads into
- * an app, so the site shows its own, below, whose link leads to a page of the site.
+ * A raised panel, the one thing to pick up again, as the reference writes it, its title a heading
+ * at the level under the screen's h1. Its link leads into an app, so the site shows its own,
+ * below, whose link leads to a page of the site.
  */
 export const panelRaised: State = {
     name: 'The game to pick up again',
     attribute: 'class="dk-panel dk-panel-raised"',
     draw: () => (
         <div className="dk-panel dk-panel-raised">
-            <p className="dk-panel-title">Flip 7, round 4</p>
+            <h2 className="dk-panel-title">Flip 7, round 4</h2>
             <p>Ana is next to score.</p>
             <a className="dk-button dk-button-accent dk-button-tall" href="/game/?id=12">
                 Continue the game
@@ -582,14 +586,15 @@ export const panelRaised: State = {
 
 /**
  * A raised panel as the site shows it, live, the one place to go next above the rest, its button
- * leading to a page of the site where the reference's leads into an app.
+ * leading to a page of the site where the reference's leads into an app, and its title a heading
+ * under the state's own.
  */
 const panelRaisedLive: State = {
     name: 'The one place to go next',
     attribute: 'class="dk-panel dk-panel-raised"',
     draw: () => (
         <div className="dk-panel dk-panel-raised">
-            <p className="dk-panel-title">The pieces together</p>
+            <h4 className="dk-panel-title">The pieces together</h4>
             <p>A raised panel, tiles and tabs, stacked as an app&rsquo;s home page stacks them.</p>
             <a className="dk-button dk-button-accent dk-button-tall" href="../together/">
                 See the pieces together
@@ -703,7 +708,7 @@ export const APP: readonly Control[] = [
                 says: 'A screen reader finds the main content, with the heading “Games” and the line “Every game played, the newest first.” Then comes a navigation named “Sections” with Games marked as the current page.',
                 draw: (_kit, id) => (
                     <div className="dk-tabbar-page">
-                        <main id={id('games')}>
+                        <main className="dk-app-body" id={id('games')}>
                             <h1>Games</h1>
                             <p>Every game played, the newest first.</p>
                         </main>
@@ -1112,8 +1117,8 @@ export const LAYOUTS: readonly Control[] = [
                 attribute: 'class="dk-sections"',
                 draw: (_kit, id) => (
                     <main id={id('main-content')} tabIndex={-1}>
-                        <section className="dk-band">
-                            <h2>Install it</h2>
+                        <section className="dk-band" aria-labelledby={id('install')}>
+                            <h2 id={id('install')}>Install it</h2>
                             <div className="dk-sections">
                                 <section>
                                     <h3>On an iPhone</h3>

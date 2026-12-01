@@ -156,3 +156,7 @@ costs, and the test behind it.
     toast inside a frame of the page's own origin listening in the frame's document, why focus on
     show, the toast next in the Tab order and F6 were turned down, and why a spoken hint is left to
     a screen reader walk.
+30. [A band is named where a visitor would jump to
+    it](0030-a-band-is-named-where-a-visitor-would-jump-to-it.md): a band that is a destination of
+    its own named by its heading as a region landmark, the hero and a section inside a group of
+    sections left unnamed, and why naming every band and section and naming none were turned down.
