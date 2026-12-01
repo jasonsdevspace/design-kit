@@ -144,6 +144,7 @@ page.
 | `--dk-text-caption`, `--dk-text-small`, `--dk-text-body`                                          | 0.85, 0.9 and 1rem                                                                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-text-lead`, `--dk-text-title`                                                               | 1.1 and 1.25rem                                                                                                                                                                                                                                                                                                                                                                                    |
 | `--dk-text-heading`, `--dk-text-display`                                                          | 1.5 and 1.75rem                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--dk-text-hero`                                                                                  | 2.25rem, a hero's title from 48rem                                                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-text-numeral`                                                                               | 3.5rem, a figure read from across a room                                                                                                                                                                                                                                                                                                                                                           |
 | `--dk-text-code`                                                                                  | 0.9em, a step under the text around it                                                                                                                                                                                                                                                                                                                                                             |
 | `--dk-leading-tight`, `--dk-leading-body`                                                         | 1.2 and 1.5                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -2739,8 +2740,9 @@ title, its lead, its one action and its sections, spaced by the kit with no rule
 `dk-page` spaces what it holds by `--dk-flow-step`, `--dk-space-4`, as an explainer does, with
 `--dk-space-6` above its first child under the header's rule and nothing added by a child out of
 sight, and stands its sections `--dk-space-7` apart, with no rule between them. Its `h1` is at the
-display size, with the lead `--dk-space-2` under it, as an explainer's is, and a section's `h2` at
-the title size, `--dk-space-3` over its text. It starts its text at the strip's inset, by the same
+display size, with the lead `--dk-space-2` under it, as an explainer's is, a section's `h2` at
+the title size, `--dk-space-3` over its text, and a section's `h3` at the body size, `--dk-space-5`
+under what comes before it and `--dk-space-1` over its text, as an explainer's is. It starts its text at the strip's inset, by the same
 band insets, so the page reads as one column from the strip to the footer and keeps clear of a
 phone's sides. Only its prose holds to the measure, its paragraphs, its plain lists and a quote, and
 its [fields](#a-fields-width), so a table, a grid of tiles or a figure takes the column. The spacing
@@ -2772,7 +2774,7 @@ band with `dk-band` rather than a content page, and a group of sections side by 
             <img src="table.jpg" width="880" height="1008" alt="" />
         </div>
     </section>
-    <section class="dk-band" aria-labelledby="install">
+    <section class="dk-band dk-band-apart" aria-labelledby="install">
         <h2 id="install">Install it</h2>
         <div class="dk-sections">
             <section aria-labelledby="iphone">
@@ -2790,7 +2792,8 @@ band with `dk-band` rather than a content page, and a group of sections side by 
 
 A band starts its content at the band insets, as the strip and a content page do, and spaces what it
 holds by the flow, with `--dk-band-room` above and below it, `--dk-space-7` until a page sets it,
-and the ground and the edge are the page's to set. Its `h1` is at the display size, in a stack too,
+and the ground and the edge are the page's to set. `dk-band-apart` sets a band on the card's
+ground, and a piece in it, such as a tile, steps back to the page's, as in a panel. Its `h1` is at the display size, in a stack too,
 and its `h2` at the heading size, and a section it holds spaces as a content page's does. Its own
 prose and a stack's are held to the measure. A grid the band holds is one piece of its flow, so the
 grid's items stand apart by its gap alone, and a column of pieces in a grid's cell, such as a hero's
@@ -2810,7 +2813,8 @@ element inside a band, or on the band or the content page itself, and the hero s
 picture the same in each. On a phone the two stand one over the other, `--dk-space-6` apart, the
 picture no taller than `--dk-band-hero-picture`. From 48rem they stand side by side, centered on
 each other, with the picture that wide, 28rem until a page sets it, and never past 45% of the row,
-so the words keep room for a display heading. An `img`, a `video` or a `picture` fills its cell and
+so the words keep room for its `h1`, which takes `--dk-text-hero` there, larger than the display
+size it keeps on a phone. An `img`, a `video` or a `picture` fills its cell and
 keeps its proportions, cropped rather than stretched, and one in a `figure` keeps its own shape with
 its caption under it. Give a picture the width and height it was made at, so it holds its room while
 it loads. A picture that only sets a mood, beside words that already say what the page is, takes

@@ -112,6 +112,13 @@
                                 "unit": "rem"
                             }
                         },
+                        "text-hero": {
+                            "$type": "dimension",
+                            "$value": {
+                                "value": 2.25,
+                                "unit": "rem"
+                            }
+                        },
                         "text-numeral": {
                             "$type": "dimension",
                             "$value": {

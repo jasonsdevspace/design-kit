@@ -1592,6 +1592,11 @@
         padding-block: var(--dk-band-room, var(--dk-space-7));
     }
 
+    /* A band set apart, on the card's ground. */
+    :where(.dk-band-apart) {
+        background: var(--dk-ground);
+    }
+
     /*
      * A hero: a band's words in a stack beside its picture, the words first so a reader hears what
      * the page is before the picture, inside a band or written on one or on a content page, whose
@@ -1636,6 +1641,10 @@
 
         :where(.dk-band-hero > :is(img, video, picture), .dk-band-hero > picture > img) {
             max-block-size: none;
+        }
+
+        :where(.dk-band-hero h1) {
+            font-size: var(--dk-text-hero);
         }
     }
 
@@ -1728,7 +1737,7 @@
         );
     }
 
-    :where(.dk-explainer > section > h3) {
+    :where(:is(.dk-explainer, .dk-page, .dk-band) > section > h3) {
         font-size: var(--dk-text-body);
     }
 
@@ -4056,7 +4065,7 @@
         margin-block-start: var(--dk-space-3);
     }
 
-    :where(.dk-explainer > section > h3) {
+    :where(:is(.dk-explainer, .dk-page, .dk-band) > section > h3) {
         margin-block-start: var(--dk-space-5);
     }
 
@@ -4180,7 +4189,7 @@
 
     :where(
         .dk-explainer-number + h2,
-        .dk-explainer > section > h3 + *,
+        :is(.dk-explainer, .dk-page, .dk-band) > section > h3 + *,
         .dk-eyebrow + :is(h1, h2, h3, h4, h5, h6)
     ) {
         margin-block-start: var(--dk-space-1);

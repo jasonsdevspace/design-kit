@@ -1,7 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { box, lengthOf, pixels, sideways, style, writePage } from './page.js';
+import {
+    box,
+    colorOf,
+    contrast,
+    groundOf,
+    lengthOf,
+    pixels,
+    sideways,
+    style,
+    writePage,
+} from './page.js';
 import { brokenWords, cutOff } from './spacing.js';
 import { textSize } from './text-size.js';
 
@@ -12,8 +22,9 @@ import { textSize } from './text-size.js';
  * held on an app's page, nothing cut off on a narrow phone at twice the text size, a grid in a band
  * spacing its items by its gap alone, a stack in a grid's cell spacing what it holds by the flow, a
  * group of sections side by side on a wide page and one to a row on a phone, each section with a
- * page section's heading and steps, the group a section's step from what comes before it, and no
- * audit findings.
+ * page section's heading and steps, the group a section's step from what comes before it, a
+ * section's subheading sized and spaced as an explainer's, a band set apart painted on the card's
+ * ground with its words in contrast, and no audit findings.
  */
 
 const BODY = `<main id="main-content">
@@ -216,3 +227,63 @@ test("holds a band's sides at a phone's step on an app's page at twice the text 
     const sides = await style(page.locator('#app-band'), 'padding-left', 'padding-right');
     expect(sides).toEqual({ 'padding-left': '16px', 'padding-right': '16px' });
 });
+
+/** A content page and a band, each with a section that holds a subheading, and a band set apart. */
+const SUBHEADINGS = `<main>
+<div class="dk-page"><h1>Tokens</h1>
+<section aria-labelledby="scale"><h2 id="scale">Scale</h2><p>Every size the kit sets.</p><h3 id="page-sub">Spacing</h3><p id="page-sub-text">Steps for room.</p></section>
+</div>
+<section class="dk-band" aria-labelledby="band-title"><h2 id="band-title">Games</h2>
+<section aria-labelledby="cards-sub"><h2>Cards</h2><p>Played with a deck.</p><h3 id="band-sub">Flip 7</h3><p id="band-sub-text">Flip until you stop.</p></section>
+</section>
+<section class="dk-band dk-band-apart" id="apart" aria-labelledby="apart-title"><h2 id="apart-title">Pass it around</h2><p id="apart-text">One phone keeps the whole table's score. <a href="#more">Read more</a></p><p class="dk-note" id="apart-quiet">Works with no connection.</p></section>
+</main>`;
+
+for (const theme of ['light', 'dark'] as const) {
+    test(`sizes and spaces a section's subheading on a content page and a band as an explainer's in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await writePage(page, { title: 'Subheadings', body: SUBHEADINGS, theme });
+        const body = await lengthOf(page, 'var(--dk-text-body)');
+        for (const id of ['page-sub', 'band-sub']) {
+            const heading = page.locator(`#${id}`);
+            expect(await read(heading, 'font-size'), id).toBe(body);
+            expect((await style(heading, 'font-weight'))['font-weight'], id).toBe('600');
+            expect(await read(heading, 'margin-top'), id).toBe(
+                await lengthOf(page, 'var(--dk-space-5)')
+            );
+            expect(await read(page.locator(`#${id}-text`), 'margin-top'), id).toBe(
+                await lengthOf(page, 'var(--dk-space-1)')
+            );
+        }
+    });
+
+    test(`paints a band set apart on the card's ground, its words in contrast, in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await writePage(page, { title: 'A band apart', body: SUBHEADINGS, theme });
+        const surface = await colorOf(page, 'var(--dk-surface)');
+        expect(surface).not.toBe(await colorOf(page, 'var(--dk-bg)'));
+        const band = page.locator('#apart');
+        expect((await style(band, 'background-color'))['background-color']).toBe(surface);
+        // A piece in it, such as a tile or a code block, steps back to the page's ground.
+        const grounds = await band.evaluate((element) => {
+            const probe = document.createElement('span');
+            element.append(probe);
+            const colors = ['--dk-ground', '--dk-ground-step'].map((name) => {
+                probe.style.color = `var(${name})`;
+                return getComputedStyle(probe).color;
+            });
+            probe.remove();
+            return colors;
+        });
+        expect(grounds).toEqual([surface, await colorOf(page, 'var(--dk-bg)')]);
+        for (const id of ['#apart-title', '#apart-text', '#apart-text a', '#apart-quiet']) {
+            const words = page.locator(id);
+            const color = (await style(words, 'color'))['color'] ?? '';
+            expect(contrast(color, await groundOf(words)), id).toBeGreaterThanOrEqual(4.5);
+        }
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(results.violations.map(({ id }) => id)).toEqual([]);
+    });
+}
