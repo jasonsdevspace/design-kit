@@ -5,12 +5,17 @@ import { BASE } from '../src/routes.js';
 /*
  * The landing page's install command on a wide screen, in a file of its own so each engine's
  * project can list it, since each engine sets the command's monospace words to its own width. From
- * 1024 wide up the block holds the whole command, so no engine draws a bar under it or cuts the
- * version off under its edge.
+ * 1024 wide up the block holds the whole command with room to spare, so no engine draws a bar under
+ * it or shades its last characters under the block's edge. The fit depends on the length of the
+ * version the page pins, so the spare room is two characters, and a longer version, such as a
+ * prerelease's, fails here before it overflows.
  */
 
 /** The narrowest wide screen, where the hero first takes two columns, and a laptop's. */
 const WIDE = [1024, 1280] as const;
+
+/** The characters' width the block keeps spare past the command. */
+const SPARE = 2;
 
 for (const width of WIDE)
     test(`holds the whole install command in its block at ${String(width)} wide`, async ({
@@ -20,9 +25,30 @@ for (const width of WIDE)
         await page.goto(BASE);
         const block = page.getByRole('region', { name: 'The install command' });
         await expect(block).toBeVisible();
-        const room = await block.evaluate((pre) => ({
-            scrollWidth: pre.scrollWidth,
-            clientWidth: pre.clientWidth,
-        }));
-        expect(room.scrollWidth, `the command's width against its block's`).toBe(room.clientWidth);
+        const room = await block.evaluate((pre) => {
+            const code = pre.querySelector('code');
+            if (!code) throw new Error('expected the command in a code element');
+            const style = getComputedStyle(pre);
+            const sides = (...names: string[]) =>
+                names.reduce((sum, name) => sum + parseFloat(style.getPropertyValue(name)), 0);
+            const drawn = code.getBoundingClientRect().width;
+            return {
+                // The pre's content box, its whole width less its edges and padding, to the
+                // fraction of a pixel the engine lays it out at.
+                content:
+                    pre.getBoundingClientRect().width -
+                    sides(
+                        'border-left-width',
+                        'border-right-width',
+                        'padding-left',
+                        'padding-right'
+                    ),
+                drawn,
+                character: drawn / (code.textContent.length || 1),
+            };
+        });
+        expect(
+            room.content - room.drawn,
+            `room past the command, with ${String(SPARE)} characters of ${String(room.character)}`
+        ).toBeGreaterThanOrEqual(SPARE * room.character);
     });

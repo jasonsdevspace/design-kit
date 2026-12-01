@@ -90,8 +90,9 @@ body > .dk-strip {
 
 /*
  * The install row takes the column. The command, in npm's short forms and set small, fits its
- * block whole from 64rem wide up, where the row shares the screen with the demo, and on a narrower
- * screen it scrolls inside its block.
+ * block whole from 64rem wide up, where the row shares the screen with the demo, and in the single
+ * column of a tablet. It scrolls inside its block only where the column is too narrow for it, as on
+ * a phone.
  */
 .site-install {
     font-size: var(--dk-text-small);
