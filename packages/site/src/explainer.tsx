@@ -24,7 +24,7 @@ const Step = ({
                 ↓
             </span>
         )}
-        <strong className="dk-steps-title">{title}</strong>
+        <strong className="dk-steps-title">{title}</strong>{' '}
         <span className="dk-steps-note">{children}</span>
     </li>
 );
@@ -191,6 +191,10 @@ export const HowItWorks = ({
                 The <a href={`${builtAt(commit)}#readme`}>README</a> is the case study, and the{' '}
                 <a href={`${builtAt(commit)}/docs/decisions`}>decision records</a> are beside it,
                 each with the options turned down and the test behind the choice.
+            </p>
+            <p>
+                This page is itself an explainer, in the layout and with the pieces shown on{' '}
+                <a href={`${BASE}explainer-pieces/`}>Explainer pieces</a>.
             </p>
         </section>
 
