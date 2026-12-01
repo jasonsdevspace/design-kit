@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, type Response, test } from '@playwright/test';
+import { parse } from 'yaml';
 
 import { hear } from '../../design-kit/e2e/hear.js';
 import { HELD } from '../../design-kit/examples/held.js';
@@ -5875,70 +5876,102 @@ test.describe('the state cards', () => {
 
     test("keeps a wrapped list of other classes at the body's line height, under its chip, at 390 wide", async ({
         page,
+        browserName,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
-        await page.goto('/design-kit/explainer-pieces/');
-        const lists = await page.evaluate(() =>
-            [...document.querySelectorAll('.site-state-with + code')].map((list) => {
-                const chip = list.closest('.site-state-attribute');
-                const framed = chip?.querySelector(':scope > code:first-of-type');
-                // The step between two lines of code at the body's leading, set at the list's
-                // size in a probe inside its chip, as the browser lays them out.
-                const probe = (chip ?? document.body).appendChild(document.createElement('span'));
-                probe.style.display = 'block';
-                probe.style.lineHeight = 'var(--dk-leading-body)';
-                const code = probe.appendChild(document.createElement('code'));
-                const [first, second] = [new Text('a'), new Text('a')];
-                code.append(first, document.createElement('br'), second);
-                const top = (node: Text) => {
-                    const range = document.createRange();
-                    range.selectNodeContents(node);
-                    return range.getBoundingClientRect().top;
-                };
-                const leading = top(second) - top(first);
-                probe.remove();
-                const lines = [...list.getClientRects()];
-                const tops = [...new Set(lines.map((line) => line.top))];
-                const chipLines = [...(framed?.getClientRects() ?? [])];
-                return {
-                    words: list.textContent,
-                    leading,
-                    // The step from each line of the list to the next.
-                    step: Math.max(0, ...tops.slice(1).map((top, at) => top - (tops[at] ?? 0))),
-                    wrapped: tops.length > 1,
-                    under:
-                        chip !== null &&
-                        (lines[0]?.top ?? 0) >= (chipLines.at(-1)?.bottom ?? Infinity),
-                };
-            })
-        );
-        expect(lists.filter(({ wrapped }) => wrapped).length).toBeGreaterThan(0);
-        for (const { words, leading, step, wrapped, under } of lists) {
-            expect(leading, words).toBeGreaterThan(0);
-            if (wrapped) expect.soft(step, words).toBeLessThanOrEqual(leading);
-            expect.soft(under, `${words} under its chip`).toBe(true);
+        // At the usual text size and, where the browser lets a test set it, at twice that.
+        for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
+            await page.goto('/design-kit/explainer-pieces/');
+            if (scale !== 1) await textSize(page, scale);
+            const lists = await page.evaluate(() =>
+                [...document.querySelectorAll('.site-state-with + code')].map((list) => {
+                    const chip = list.closest('.site-state-attribute');
+                    const framed = chip?.querySelector(':scope > code:first-of-type');
+                    // The step between two lines of code at the body's leading, set at the list's
+                    // size in a probe inside its chip, as the browser lays them out.
+                    const probe = (chip ?? document.body).appendChild(
+                        document.createElement('span')
+                    );
+                    probe.style.display = 'block';
+                    probe.style.lineHeight = 'var(--dk-leading-body)';
+                    const code = probe.appendChild(document.createElement('code'));
+                    const [first, second] = [new Text('a'), new Text('a')];
+                    code.append(first, document.createElement('br'), second);
+                    const top = (node: Text) => {
+                        const range = document.createRange();
+                        range.selectNodeContents(node);
+                        return range.getBoundingClientRect().top;
+                    };
+                    const leading = top(second) - top(first);
+                    probe.remove();
+                    const lines = [...list.getClientRects()];
+                    const tops = [...new Set(lines.map((line) => line.top))];
+                    const chipLines = [...(framed?.getClientRects() ?? [])];
+                    return {
+                        words: list.textContent,
+                        leading,
+                        // The step from each line of the list to the next.
+                        step: Math.max(0, ...tops.slice(1).map((top, at) => top - (tops[at] ?? 0))),
+                        wrapped: tops.length > 1,
+                        under:
+                            chip !== null &&
+                            (lines[0]?.top ?? 0) >= (chipLines.at(-1)?.bottom ?? Infinity),
+                    };
+                })
+            );
+            const where = `at ${String(scale)} times the text size`;
+            expect(lists.filter(({ wrapped }) => wrapped).length, where).toBeGreaterThan(0);
+            for (const { words, leading, step, wrapped, under } of lists) {
+                expect(leading, `${words} ${where}`).toBeGreaterThan(0);
+                // Half a pixel over, for the line boxes the engine rounds as it lays them out.
+                if (wrapped)
+                    expect.soft(step, `${words} ${where}`).toBeLessThanOrEqual(leading + 0.5);
+                expect.soft(under, `${words} under its chip ${where}`).toBe(true);
+            }
         }
     });
 
-    test("reads a card's other classes after its name and chip, and lets find in page reach one", async ({
+    test("reads each card's other classes after its name and chip, in the same paragraph, and lets find in page reach one", async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
-        await page.goto('/design-kit/explainer-pieces/');
-        const head = page.locator('.site-state-head:has(.site-state-with)').first();
-        const name = (await head.locator('.site-state-name').textContent()) ?? '';
-        const chip =
-            (await head.locator('.site-state-attribute > code').first().textContent()) ?? '';
-        const list = (await head.locator('.site-state-with + code').textContent()) ?? '';
-        // A screen reader hears the name, then the chip after its own words, then the list.
-        const said = (await head.ariaSnapshot()).replaceAll(/\s+/g, ' ');
-        let from = 0;
-        for (const words of [name, 'Made with:', chip, 'with', list]) {
-            const at = said.indexOf(words, from);
-            expect(at, `${words} after ${said.slice(0, from)}`).toBeGreaterThanOrEqual(0);
-            from = at + words.length;
+        for (const path of [...STATED, OWN_PALETTE]) {
+            await page.goto(path);
+            const heads = page.locator('.site-state-head:has(.site-state-with)');
+            // Each head's paragraph as its text is written, part by part in order: the hidden
+            // words, the chip, the word before the list, and the list.
+            const written = await heads.evaluateAll((all) =>
+                all.map((head) => ({
+                    name: head.querySelector('.site-state-name')?.textContent.trim() ?? '',
+                    parts: [
+                        ...head.querySelectorAll(
+                            '.site-state-attribute > .dk-visually-hidden, .site-state-attribute code, .site-state-with'
+                        ),
+                    ].map((part) => ({
+                        [part.localName === 'code' ? 'code' : 'text']: part.textContent
+                            .replaceAll(/\s+/g, ' ')
+                            .trim(),
+                    })),
+                }))
+            );
+            expect(written.length, path).toBeGreaterThan(0);
+            // The accessibility tree holds the name, then one paragraph with the chip after its
+            // hidden words and the list after the chip, read from the tree's snapshot unescaped.
+            for (const [at, { name, parts }] of written.entries()) {
+                const head = heads.nth(at);
+                const tree: unknown = parse(await head.ariaSnapshot());
+                await expect(head.getByRole('heading', { level: 3 }), path).toHaveAccessibleName(
+                    name
+                );
+                expect(tree, `${path}, ${name}`).toEqual([
+                    expect.stringMatching(/^heading /),
+                    { paragraph: parts },
+                ]);
+            }
         }
-        // The browser's own search finds the list's last class inside the card's head.
+        // The browser's own search finds a list's last class inside the list.
+        await page.goto('/design-kit/explainer-pieces/');
+        const list = (await page.locator('.site-state-with + code').first().textContent()) ?? '';
         const last = list.trim().split(/\s+/).at(-1) ?? '';
         const found = await page.evaluate((word) => {
             const find = (window as unknown as { find: (text: string, cased: boolean) => boolean })

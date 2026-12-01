@@ -679,7 +679,8 @@ body > .dk-strip {
  * as the frame's padding and edges above and below 1.4em of room for the code's text, which is
  * 0.9em and draws a box of about 1.2 times its size in a monospace font, so stacked frames never
  * touch at any text size. The other classes have no frame, so they wrap at the body's leading and
- * read as one list. The widest word is under 13em of the card's text, so on a card narrower than
+ * read as one list. On a line of their own they are a block in the same paragraph, so find in page
+ * matches a run of words within the chip or within the list, though not across the two. The widest word is under 13em of the card's text, so on a card narrower than
  * 16em, which only a large text size on a narrow phone makes, a word may break inside rather than
  * run past the card.
  */
