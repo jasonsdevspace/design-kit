@@ -22,9 +22,9 @@
 
 @layer dk.components {
     /*
-     * Skip to content, out of sight until it takes focus, and then over the strip at the column's
-     * inset, where the strip's links start. It waits in its own place as the visually hidden
-     * class does, one pixel clipped to nothing, rather than moved above it, so one inside a
+     * Skip to content, out of sight until it takes focus, and then in the strip's first row at the
+     * column's inset, where the strip's links start. It waits in its own place as the visually
+     * hidden class does, one pixel clipped to nothing, rather than moved above it, so one inside a
      * positioned box of the page's own draws nothing, takes no click and covers nothing a screen
      * reader's touch finds wherever the box starts, and shows at the top of that box once a
      * keyboard reaches it. Shown, it takes a transparent edge inside its padding, so forced colors
@@ -36,7 +36,7 @@
         /* Where the strip's content starts, past what a phone keeps at its side. */
         left: var(--dk-band-left);
         /* Below what a phone keeps at its top edge, nothing on a page that does not ask. */
-        top: calc(var(--dk-safe-top) + var(--dk-space-4));
+        top: calc(var(--dk-safe-top) + var(--dk-space-2));
         width: 1px;
         height: 1px;
         padding: 0;
@@ -52,8 +52,9 @@
     :where(.dk-skip):focus-visible {
         width: auto;
         height: auto;
-        padding: calc(var(--dk-space-2) - 1px) calc(var(--dk-space-4) - 1px);
+        padding: 0 calc(var(--dk-space-4) - 1px);
         overflow: visible;
+        line-height: calc(var(--dk-strip) - 2 * var(--dk-space-2) - 2px);
         border: 1px solid transparent;
         clip-path: none;
     }
@@ -265,8 +266,8 @@
 
     /*
      * On a phone the links are smaller and closer, and wrap to rows of their own where they must,
-     * with the switches on a row below them, at its start and its full width whatever width a demo
-     * names.
+     * and under 40rem the switches take a row below them, at its start and its full width whatever
+     * width a demo names.
      */
     @media (width <= 48rem) {
         .dk-strip {
@@ -281,14 +282,6 @@
             flex-basis: 100%;
         }
 
-        .dk-strip-tools {
-            flex-basis: 100%;
-            justify-content: flex-start;
-            inline-size: auto;
-            margin-inline-start: 0;
-            padding-block: 0 var(--dk-space-2);
-        }
-
         /*
          * The room of switches on their way stands as tall as one of the kit's controls at the
          * target, which is taller than the strip's row, so their row keeps the height the switches
@@ -296,6 +289,16 @@
          */
         .dk-strip-room {
             min-height: var(--dk-target);
+        }
+    }
+
+    @media (width < 40rem) {
+        .dk-strip-tools {
+            flex-basis: 100%;
+            justify-content: flex-start;
+            inline-size: auto;
+            margin-inline-start: 0;
+            padding-block: 0 var(--dk-space-2);
         }
     }
 

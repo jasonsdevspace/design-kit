@@ -226,8 +226,8 @@ the markup below, which a page without React writes by hand and the components i
 `@jasonsdevspace/design-kit/react` draw. The components ship no stylesheet, so a page loads
 `components.css` itself.
 
-The skip link is the keyboard's first stop, out of sight until it takes focus, and then at the
-column's inset, where the strip's links start. Following it moves focus to the page's main content,
+The skip link is the keyboard's first stop, out of sight until it takes focus, and then within the
+strip's first row at the column's inset, where the strip's links start, its ring clear of the rule. Following it moves focus to the page's main content,
 which has a tabindex of -1 so it can take focus. Shown, it has a transparent edge, which forced
 colors draw in the link's color, so a page that resets the link's border loses its box there.
 
@@ -319,12 +319,12 @@ and the section takes its name.
 <section class="dk-strip-tools"><span class="dk-strip-room"></span></section>
 ```
 
-The room is the height of one row of the kit's buttons or fields, beside the links on a wide screen
-and on a row of its own on a phone. Switches of another height, or more than fit on one row, still
+The room is the height of one row of the kit's buttons or fields, beside the links where they fit
+and on a row of its own under 40rem. Switches of another height, or more than fit on one row, still
 move what is below them. On a wide screen the room has no width of its own, so a demo whose switches
 would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text size,
 such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches come
-as after. On a phone they take a row of their own and the width is left aside.
+as after. Under 40rem they take a row of their own and the width is left aside.
 
 </details>
 
@@ -356,8 +356,9 @@ on a wide screen, and under the text on a phone or wherever the row has no room.
 
 On a wide screen the strip is one 2.5rem row over a 1px rule, in the small text, with its links
 1.5rem apart and the switches on the right. At 48rem wide or less the text steps down to the caption
-size, the links close to 1rem apart and wrap where they must, and the switches take a row of their
-own below them.
+size and the links close to 1rem apart and wrap where they must. The switches stay beside the links
+wherever both fit, and take a row of their own below them under 40rem or where the links leave them
+no room.
 
 The footer's text holds to the measure, as prose does, while its rule runs the page's width. Every
 link in the strip and the footer keeps its underline, and in the footer's text the underline is what
