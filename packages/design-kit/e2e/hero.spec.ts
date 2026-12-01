@@ -10,10 +10,11 @@ import { doubled } from './text-size.js';
 /*
  * A hero, a band's words beside its picture: the words first and the picture after, one over the
  * other a step apart on a phone, side by side and centered on each other from 48rem, the picture at
- * --dk-band-hero-picture and never past 45% of the row, a display heading at 48rem broken between
- * words only, a picture filling its cell in its own proportions, the same spacing written on a band
- * or a content page as inside one, nothing pushed sideways on a 320px phone at twice the text size
- * or under wider spacing, and no audit findings in either theme or in forced colors.
+ * --dk-band-hero-picture and never past 45% of the row, the title at the display size on a phone
+ * and at the hero's own size from 48rem, a display heading at 48rem broken between words only, a
+ * picture filling its cell in its own proportions, the same spacing written on a band or a content
+ * page as inside one, nothing pushed sideways on a 320px phone at twice the text size or under
+ * wider spacing, and no audit findings in either theme or in forced colors.
  */
 
 /** A picture made at 800 by 600, drawn in a flat color. */
@@ -60,6 +61,21 @@ test('sets the words beside the picture from 48rem, centered, the picture at 28r
         Math.abs(words.y + words.height / 2 - (picture.y + picture.height / 2))
     ).toBeLessThanOrEqual(1);
 });
+
+for (const [width, size] of [
+    [390, '--dk-text-display'],
+    [767, '--dk-text-display'],
+    [768, '--dk-text-hero'],
+    [1280, '--dk-text-hero'],
+] as const)
+    test(`sets the title at ${size} at ${String(width)} wide`, async ({ page }) => {
+        await draw(page, width);
+        const hero = await lengthOf(page, 'var(--dk-text-hero)');
+        expect(hero).toBeGreaterThan(await lengthOf(page, 'var(--dk-text-display)'));
+        expect(
+            Number.parseFloat((await style(page.locator('#title'), 'font-size'))['font-size'] ?? '')
+        ).toBe(await lengthOf(page, `var(${size})`));
+    });
 
 test('holds the picture to 45% of the row, and breaks a display heading between words only, at 48rem', async ({
     page,

@@ -1076,6 +1076,10 @@ section:has(> .site-roles) {
     font-size: var(--dk-text-display);
 }
 
+.site-text-hero {
+    font-size: var(--dk-text-hero);
+}
+
 /*
  * Each step of the spacing scale, a bar the step long on a line of its own beside its name and
  * value, every bar starting at one place, with square ends.

@@ -144,6 +144,7 @@ page.
 | `--dk-text-caption`, `--dk-text-small`, `--dk-text-body`                                          | 0.85, 0.9 and 1rem                                                                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-text-lead`, `--dk-text-title`                                                               | 1.1 and 1.25rem                                                                                                                                                                                                                                                                                                                                                                                    |
 | `--dk-text-heading`, `--dk-text-display`                                                          | 1.5 and 1.75rem                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--dk-text-hero`                                                                                  | 2.25rem, a hero's title from 48rem                                                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-text-numeral`                                                                               | 3.5rem, a figure read from across a room                                                                                                                                                                                                                                                                                                                                                           |
 | `--dk-text-code`                                                                                  | 0.9em, a step under the text around it                                                                                                                                                                                                                                                                                                                                                             |
 | `--dk-leading-tight`, `--dk-leading-body`                                                         | 1.2 and 1.5                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -226,10 +227,11 @@ the markup below, which a page without React writes by hand and the components i
 `@jasonsdevspace/design-kit/react` draw. The components ship no stylesheet, so a page loads
 `components.css` itself.
 
-The skip link is the keyboard's first stop, out of sight until it takes focus, and then at the
-column's inset, where the strip's links start. Following it moves focus to the page's main content,
-which has a tabindex of -1 so it can take focus. Shown, it has a transparent edge, which forced
-colors draw in the link's color, so a page that resets the link's border loses its box there.
+The skip link is the keyboard's first stop, out of sight until it takes focus, and then within the
+strip's first row at the column's inset, where the strip's links start, its ring clear of the rule,
+and wraps where its row is too narrow for its words. Following it moves focus to the page's main
+content, which has a tabindex of -1 so it can take focus. Shown, it has a transparent edge, which
+forced colors draw in the link's color, so a page that resets the link's border loses its box there.
 
 <!-- example: skipLink -->
 
@@ -319,12 +321,12 @@ and the section takes its name.
 <section class="dk-strip-tools"><span class="dk-strip-room"></span></section>
 ```
 
-The room is the height of one row of the kit's buttons or fields, beside the links on a wide screen
-and on a row of its own on a phone. Switches of another height, or more than fit on one row, still
+The room is the height of one row of the kit's buttons or fields, beside the links where they fit
+and on a row of its own under 40rem. Switches of another height, or more than fit on one row, still
 move what is below them. On a wide screen the room has no width of its own, so a demo whose switches
 would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text size,
 such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches come
-as after. On a phone they take a row of their own and the width is left aside.
+as after. Under 40rem they take a row of their own and the width is left aside.
 
 </details>
 
@@ -356,8 +358,9 @@ on a wide screen, and under the text on a phone or wherever the row has no room.
 
 On a wide screen the strip is one 2.5rem row over a 1px rule, in the small text, with its links
 1.5rem apart and the switches on the right. At 48rem wide or less the text steps down to the caption
-size, the links close to 1rem apart and wrap where they must, and the switches take a row of their
-own below them.
+size and the links close to 1rem apart and wrap where they must. The switches stay beside the links
+wherever both fit, and take a row of their own below them under 40rem or where the links leave them
+no room.
 
 The footer's text holds to the measure, as prose does, while its rule runs the page's width. Every
 link in the strip and the footer keeps its underline, and in the footer's text the underline is what
@@ -2747,15 +2750,17 @@ title, its lead, its one action and its sections, spaced by the kit with no rule
 `dk-page` spaces what it holds by `--dk-flow-step`, `--dk-space-4`, as an explainer does, with
 `--dk-space-6` above its first child under the header's rule and nothing added by a child out of
 sight, and stands its sections `--dk-space-7` apart, with no rule between them. Its `h1` is at the
-display size, with the lead `--dk-space-2` under it, as an explainer's is, and a section's `h2` at
-the title size, `--dk-space-3` over its text. It starts its text at the strip's inset, by the same
-band insets, so the page reads as one column from the strip to the footer and keeps clear of a
-phone's sides. Only its prose holds to the measure, its paragraphs, its plain lists and a quote, and
-its [fields](#a-fields-width), so a table, a grid of tiles or a figure takes the column. The spacing
-is set on the page, between what it holds, never on a paragraph's own margin, so a reader's own
-sheet that adds room under a paragraph adds the room it asks for and breaks nothing, and nothing is
-reordered, so focus and reading follow the markup. `dk-lead` is the lead, in the page's text color
-at the lead size and held to the measure, the explainer's lead under a name of its own. [Decision
+display size, with the lead `--dk-space-2` under it, as an explainer's is, a section's `h2` at the
+title size, `--dk-space-3` over its text, and a section's `h3` at the body size, `--dk-space-5`
+under what comes before it and `--dk-space-1` over its text, as an explainer's is. It starts its
+text at the strip's inset, by the same band insets, so the page reads as one column from the strip
+to the footer and keeps clear of a phone's sides. Only its prose holds to the measure, its
+paragraphs, its plain lists and a quote, and its [fields](#a-fields-width), so a table, a grid of
+tiles or a figure takes the column. The spacing is set on the page, between what it holds, never on
+a paragraph's own margin, so a reader's own sheet that adds room under a paragraph adds the room it
+asks for and breaks nothing, and nothing is reordered, so focus and reading follow the markup.
+`dk-lead` is the lead, in the page's text color at the lead size and held to the measure, the
+explainer's lead under a name of its own. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 
@@ -2780,7 +2785,7 @@ band with `dk-band` rather than a content page, and a group of sections side by 
             <img src="table.jpg" width="880" height="1008" alt="" />
         </div>
     </section>
-    <section class="dk-band" aria-labelledby="install">
+    <section class="dk-band dk-band-apart" aria-labelledby="install">
         <h2 id="install">Install it</h2>
         <div class="dk-sections">
             <section>
@@ -2798,17 +2803,18 @@ band with `dk-band` rather than a content page, and a group of sections side by 
 
 A band starts its content at the band insets, as the strip and a content page do, and spaces what it
 holds by the flow, with `--dk-band-room` above and below it, `--dk-space-7` until a page sets it,
-and the ground and the edge are the page's to set. Its `h1` is at the display size, in a stack too,
-and its `h2` at the heading size, and a section it holds spaces as a content page's does. Its own
-prose and a stack's are held to the measure. A grid the band holds is one piece of its flow, so the
-grid's items stand apart by its gap alone, and a column of pieces in a grid's cell, such as a hero's
-words beside its picture, is a `dk-stack`, the flow with no room of its own, at the step of what
-holds it. `dk-sections` sets its sections as many to a row as fit at `--dk-sections-least` or more,
-20rem until a page sets it, one to a row on a phone, `--dk-space-7` apart, each with its heading, an
-`h2` under a page's `h1` or an `h3` under a band's `h2`, at the title size and `--dk-space-3` over
-its text, and its prose held to the measure. A group stands a section's step from what comes before
-it, or the flow's step under the heading that names it, so a group and a section under it read as
-one page.
+and the page sets its ground and its edge unless it takes `dk-band-apart`. Its `h1` is at the
+display size, in a stack too, and its `h2` at the heading size, and a section it holds spaces as a
+content page's does. Its own prose and a stack's are held to the measure. `dk-band-apart` sets the
+band on the card's ground, and a piece in it, such as a tile, steps back to the page's ground, as in
+a panel. A grid the band holds is one piece of its flow, so the grid's items stand apart by its gap
+alone, and a column of pieces in a grid's cell, such as a hero's words beside its picture, is a
+`dk-stack`, the flow with no room of its own, at the step of what holds it. `dk-sections` sets its
+sections as many to a row as fit at `--dk-sections-least` or more, 20rem until a page sets it, one
+to a row on a phone, `--dk-space-7` apart, each with its heading, an `h2` under a page's `h1` or an
+`h3` under a band's `h2`, at the title size and `--dk-space-3` over its text, and its prose held to
+the measure. A group stands a section's step from what comes before it, or the flow's step under the
+heading that names it, so a group and a section under it read as one page.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main
@@ -2826,10 +2832,11 @@ element inside a band, or on the band or the content page itself, and the hero s
 picture the same in each. On a phone the two stand one over the other, `--dk-space-6` apart, the
 picture no taller than `--dk-band-hero-picture`. From 48rem they stand side by side, centered on
 each other, with the picture that wide, 28rem until a page sets it, and never past 45% of the row,
-so the words keep room for a display heading. An `img`, a `video` or a `picture` fills its cell and
-keeps its proportions, cropped rather than stretched, and one in a `figure` keeps its own shape with
-its caption under it. Give a picture the width and height it was made at, so it holds its room while
-it loads. A picture that only sets a mood, beside words that already say what the page is, takes
+so the words keep room for its `h1`, which takes `--dk-text-hero` there, larger than the display
+size it keeps on a phone. An `img`, a `video` or a `picture` fills its cell and keeps its
+proportions, cropped rather than stretched, and one in a `figure` keeps its own shape with its
+caption under it. Give a picture the width and height it was made at, so it holds its room while it
+loads. A picture that only sets a mood, beside words that already say what the page is, takes
 `alt=""`. One that shows what the words do not, such as the app's screen, says so in its `alt` and
 keeps its subject in frame, with an `object-position` of the page's own or `object-fit: contain`,
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
@@ -3138,10 +3145,14 @@ three digits, with headers as long as "Average", fits a 320px phone at the usual
 content page and in an app's frame. The step follows the screen's width, not the frame's, so a table
 in a narrow panel on a wide screen keeps the wider one, and paper takes the closer step. Figures sit
 to the right and on screen never wrap, while text in a cell wraps and keeps its first line level
-with the rest of its row. On screen code in a cell stays on one line, hyphens and spaces alike, so a
-token's name never breaks after `--dk-`, and a long expression scrolls the frame as a wide table
-does. On paper the table shows whole and its figures and code wrap. The frame's scroll padding keeps
-a target's room at its end edge, which a browser counts as out of view.
+with the rest of its row. A figure column's header wraps as text does, so a table of a word and two
+figures under headers of two words fits a 320px phone. On screen code in a cell stays on one line,
+hyphens and spaces alike, so a token's name never breaks after `--dk-`, and a long expression
+scrolls the frame as a wide table does. On paper the table shows whole and its figures and code
+wrap. The frame's scroll padding keeps a target's room at its end edge, which a browser counts as
+out of view. Words in a cell hidden with `dk-visually-hidden` sit at the start of what holds them,
+so they never widen the page. The frame holds no position of its own, so a page's piece placed
+absolutely in a cell, such as a menu, hangs over the page rather than being cut by the frame.
 
 A frame that scrolls further shows a shade at each edge it scrolls toward, since a phone hides its
 scroll bar, and none at an end that is in view, so a frame whose table fits shows none. Each shade
@@ -3235,7 +3246,9 @@ copy button's section shows.
 
 A block sits on the card ground, or on the page's own ground inside a panel, so it reads as set into
 what holds it. Its edge is transparent, and shows in forced colors and on paper, where the ground is
-dropped.
+dropped. A block that scrolls further shows the table frame's shade at each edge it scrolls toward,
+over its own ground, either way it reads, where the browser can draw it. Words hidden in a block
+with `dk-visually-hidden` never widen the page, as in a table's frame.
 
 </details>
 

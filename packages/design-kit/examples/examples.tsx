@@ -390,7 +390,7 @@ export const bands: ReactElement = (
                 <img src="table.jpg" width="880" height="1008" alt="" />
             </div>
         </section>
-        <section className="dk-band" aria-labelledby="install">
+        <section className="dk-band dk-band-apart" aria-labelledby="install">
             <h2 id="install">Install it</h2>
             <div className="dk-sections">
                 <section>

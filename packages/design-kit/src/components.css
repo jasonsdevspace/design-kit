@@ -22,21 +22,21 @@
 
 @layer dk.components {
     /*
-     * Skip to content, out of sight until it takes focus, and then over the strip at the column's
-     * inset, where the strip's links start. It waits in its own place as the visually hidden
-     * class does, one pixel clipped to nothing, rather than moved above it, so one inside a
-     * positioned box of the page's own draws nothing, takes no click and covers nothing a screen
-     * reader's touch finds wherever the box starts, and shows at the top of that box once a
-     * keyboard reaches it. Shown, it takes a transparent edge inside its padding, so forced colors
-     * draw it in the link's color and the link reads as a box there, where its fill and the page
-     * are both Canvas, and outside them its size is as it was.
+     * Skip to content, out of sight until it takes focus, and then in the strip's first row at the
+     * column's inset, where the strip's links start, wrapping where its row is too narrow. It waits
+     * in its own place as the visually hidden class does, one pixel clipped to nothing, rather than
+     * moved above it, so one inside a positioned box of the page's own draws nothing, takes no
+     * click and covers nothing a screen reader's touch finds wherever the box starts, and shows at
+     * the top of that box once a keyboard reaches it. Shown, it takes a transparent edge inside its
+     * padding, so forced colors draw it in the link's color and the link reads as a box there,
+     * where its fill and the page are both Canvas, and outside them its size is as it was.
      */
     .dk-skip {
         position: absolute;
         /* Where the strip's content starts, past what a phone keeps at its side. */
         left: var(--dk-band-left);
         /* Below what a phone keeps at its top edge, nothing on a page that does not ask. */
-        top: calc(var(--dk-safe-top) + var(--dk-space-4));
+        top: calc(var(--dk-safe-top) + var(--dk-space-2));
         width: 1px;
         height: 1px;
         padding: 0;
@@ -52,8 +52,12 @@
     :where(.dk-skip):focus-visible {
         width: auto;
         height: auto;
-        padding: calc(var(--dk-space-2) - 1px) calc(var(--dk-space-4) - 1px);
+        max-width: calc(100% - var(--dk-band-left) - var(--dk-band-right));
+        padding: 0 calc(var(--dk-space-4) - 1px);
         overflow: visible;
+        white-space: normal;
+        /* Never shorter than its words, at a larger font a page sets. */
+        line-height: max(var(--dk-strip) - 2 * var(--dk-space-2) - 2px, 1.2em);
         border: 1px solid transparent;
         clip-path: none;
     }
@@ -87,7 +91,8 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0 var(--dk-space-5);
+        /* A row of switches that wraps stands a step below the links, at any width. */
+        gap: var(--dk-space-2) var(--dk-space-5);
         /* Below what a phone held upright keeps at its top, on a page that reaches under it. */
         padding-top: var(--dk-safe-top);
         border-bottom: 1px solid var(--dk-line);
@@ -265,8 +270,8 @@
 
     /*
      * On a phone the links are smaller and closer, and wrap to rows of their own where they must,
-     * with the switches on a row below them, at its start and its full width whatever width a demo
-     * names.
+     * and under 40rem the switches take a row below them, at its start and its full width whatever
+     * width a demo names.
      */
     @media (width <= 48rem) {
         .dk-strip {
@@ -281,14 +286,6 @@
             flex-basis: 100%;
         }
 
-        .dk-strip-tools {
-            flex-basis: 100%;
-            justify-content: flex-start;
-            inline-size: auto;
-            margin-inline-start: 0;
-            padding-block: 0 var(--dk-space-2);
-        }
-
         /*
          * The room of switches on their way stands as tall as one of the kit's controls at the
          * target, which is taller than the strip's row, so their row keeps the height the switches
@@ -296,6 +293,15 @@
          */
         .dk-strip-room {
             min-height: var(--dk-target);
+        }
+    }
+
+    @media (width < 40rem) {
+        .dk-strip-tools {
+            flex-basis: 100%;
+            justify-content: flex-start;
+            inline-size: auto;
+            margin-inline-start: 0;
         }
     }
 
@@ -1592,6 +1598,11 @@
         padding-block: var(--dk-band-room, var(--dk-space-7));
     }
 
+    /* A band set apart, on the card's ground. */
+    :where(.dk-band-apart) {
+        background: var(--dk-ground);
+    }
+
     /*
      * A hero: a band's words in a stack beside its picture, the words first so a reader hears what
      * the page is before the picture, inside a band or written on one or on a content page, whose
@@ -1636,6 +1647,10 @@
 
         :where(.dk-band-hero > :is(img, video, picture), .dk-band-hero > picture > img) {
             max-block-size: none;
+        }
+
+        :where(.dk-band-hero h1) {
+            font-size: var(--dk-text-hero);
         }
     }
 
@@ -1728,7 +1743,7 @@
         );
     }
 
-    :where(.dk-explainer > section > h3) {
+    :where(:is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > h3) {
         font-size: var(--dk-text-body);
     }
 
@@ -1804,10 +1819,10 @@
      * The frame is a named region with a tabindex of 0, so a keyboard can reach it and scroll it.
      * Its rows are ruled, its headers step back in the muted text, and its outer cells keep no
      * padding, so its text lines up with the prose around it. Figures sit to the right, never
-     * wrapping, while the text in a row wraps and keeps each cell's first line level. The frame
-     * keeps a target's room at its end edge, so a link the keyboard reaches with no more than that
-     * showing is scrolled into view, which Chromium does for nothing that is partly in view, and
-     * `attachTable` brings the rest the whole way.
+     * wrapping, while the text in a row, their heads too, wraps and keeps each cell's first line
+     * level. The frame keeps a target's room at its end edge, so a link the keyboard reaches with
+     * no more than that showing is scrolled into view, which Chromium does for nothing that is
+     * partly in view, and `attachTable` brings the rest the whole way.
      */
     :where(.dk-table-scroll) {
         max-width: 100%;
@@ -1817,17 +1832,19 @@
 
     /*
      * A frame that scrolls further shows a shade at the edge it scrolls toward, since a phone hides
-     * its scroll bar and a cut that falls between two columns says nothing of the rest. Each shade
-     * grows from nothing as the frame's own scroll leaves that end, so it shows only where there is
-     * more, on any ground, and a frame that fits, which has no scroll to follow, shows none. The
-     * shade is drawn behind the cells and reaches only the last few pixels of a cell the edge cuts,
-     * and under a pinned column the start's shade is hidden, where the column's own rule marks the
+     * its scroll bar and a cut that falls between two columns says nothing of the rest. A code
+     * block shows one too. Each shade grows from nothing as the frame's own scroll leaves that
+     * end, so it shows only where there is more, on any ground, and a frame that fits, which has
+     * no scroll to follow, shows none. The end's goes a pixel early, since a frame read right to
+     * left can stop short of its end, or halfway in a frame that scrolls a pixel at most. The shade
+     * is drawn behind the cells and reaches only the last few pixels of a cell the edge cuts, and
+     * under a pinned column the start's shade is hidden, where the column's own rule marks the
      * edge. Only a browser that ties an animation to a scroll draws it, and only on screen, so a
      * browser that cannot, forced colors in the system's own colors, and paper show none.
      */
     @supports (animation-timeline: scroll()) {
         @media screen and (not (forced-colors: active)) {
-            :where(.dk-table-scroll) {
+            :where(.dk-table-scroll, .dk-code) {
                 background:
                     linear-gradient(
                             to right,
@@ -1843,10 +1860,11 @@
                         right / 0 100% no-repeat;
                 animation: dk-table-shade linear both;
                 animation-timeline: scroll(self inline);
+                animation-range-end: max(50%, 100% - 1px);
             }
 
             /* A frame that reads right to left starts at its right, so its shades trade places. */
-            :where(.dk-table-scroll:dir(rtl)) {
+            :where(:is(.dk-table-scroll, .dk-code):dir(rtl)) {
                 animation-name: dk-table-shade-rtl;
             }
 
@@ -1938,6 +1956,9 @@
 
     :where(.dk-table .dk-table-number) {
         text-align: end;
+    }
+
+    :where(.dk-table .dk-table-number:not(thead *, [scope='col'])) {
         white-space: nowrap;
     }
 
@@ -2002,7 +2023,7 @@
         padding: var(--dk-space-3) var(--dk-space-4);
         border: 1px solid transparent;
         border-radius: var(--dk-radius);
-        background: var(--dk-ground-step, var(--dk-surface));
+        background-color: var(--dk-ground-step, var(--dk-surface));
         font-size: var(--dk-text-code);
         line-height: var(--dk-leading-body);
     }
@@ -4061,7 +4082,7 @@
         margin-block-start: var(--dk-space-3);
     }
 
-    :where(.dk-explainer > section > h3) {
+    :where(:is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > h3) {
         margin-block-start: var(--dk-space-5);
     }
 
@@ -4185,7 +4206,7 @@
 
     :where(
         .dk-explainer-number + h2,
-        .dk-explainer > section > h3 + *,
+        :is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > h3 + *,
         .dk-eyebrow + :is(h1, h2, h3, h4, h5, h6)
     ) {
         margin-block-start: var(--dk-space-1);
