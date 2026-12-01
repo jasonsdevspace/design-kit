@@ -13,7 +13,7 @@ import {
 } from '../../design-kit/examples/pieces.js';
 import { asShown, type Control, CONTROLS, type State } from '../../design-kit/examples/states.js';
 import { type Behavior, behaviorKey, BEHAVIORS } from './behavior.js';
-import { kitClassesIn, piecesOf } from './classes.js';
+import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
@@ -49,13 +49,6 @@ const markupFor = (markup: Build['markup'], control: Pick<Control, 'name'>, stat
         throw new Error(`no markup was laid out for ${codeKey(control, state)}`);
     return found;
 };
-
-/** A name as an id, its words joined by hyphens. */
-const idOf = (name: string) =>
-    name
-        .toLowerCase()
-        .replaceAll(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
 
 /**
  * A block of code, titled, as the kit draws one: a frame that scrolls inside itself, named by its

@@ -1,41 +1,61 @@
 import { describe, expect, it } from 'vitest';
 
-import { APP } from '../../design-kit/examples/pieces.js';
-import { kitClassesIn, pieceOf, piecesOf, SECTIONED } from './classes.js';
+import { kitClassesIn, listedIn, SECTIONS } from './classes.js';
 
 /*
- * The classes a state's card lists after the class or attribute that makes it: its own piece's,
- * and none of another piece with a section of its own.
+ * The classes a state's card lists after the class or attribute that makes it: those its section
+ * owns and those no section owns, and none only another section owns.
  */
 
-describe("a kit class's piece", () => {
-    it('is its first word, one piece in the singular and the plural', () => {
-        expect(pieceOf('dk-app-dock')).toBe('app');
-        expect(pieceOf('dk-toast-close')).toBe('toast');
-        expect(pieceOf('dk-rows')).toBe(pieceOf('dk-row-title'));
-        expect(pieceOf('dk-choices-row')).toBe(pieceOf('dk-choice-words'));
+/** The classes a section owns, by its heading's id, or a test that fails for a section not found. */
+const owns = (id: string) => {
+    const pieces = SECTIONS.get(id);
+    if (pieces === undefined) throw new Error(`no section ${id}`);
+    return pieces;
+};
+
+describe('the classes a section owns', () => {
+    it('are each class its states name, and every class that starts with one and a hyphen', () => {
+        expect(listedIn(owns('app-frame'), 'dk-app-dock')).toBe(true);
+        expect(listedIn(owns('toast'), 'dk-toast-close')).toBe(true);
+        expect(listedIn(owns('app-frame'), 'dk-toast-close')).toBe(false);
     });
 
-    it('is shown in a section of its own for each class a state is made with', () => {
-        const frame = APP.find(({ name }) => name === 'App frame');
-        expect(frame && [...piecesOf(frame)]).toEqual(['app']);
-        for (const piece of ['button', 'toast', 'tabbar', 'field', 'stepper', 'row', 'panel'])
-            expect(SECTIONED, piece).toContain(piece);
+    it('go to the grid for its own classes and to Buttons for a button', () => {
+        expect(listedIn(owns('button-grid'), 'dk-button-grid-tall')).toBe(true);
+        expect(listedIn(owns('button-grid'), 'dk-button')).toBe(false);
+        expect(listedIn(owns('buttons'), 'dk-button-quiet')).toBe(true);
+    });
+
+    it('keep a word that ends in s whole, so tabs and a tab bar stay apart', () => {
+        expect(listedIn(owns('tab-bar'), 'dk-tabbar')).toBe(true);
+        expect(listedIn(owns('tab-bar'), 'dk-tab')).toBe(false);
+        expect(listedIn(owns('tabs'), 'dk-tabbar')).toBe(false);
+    });
+
+    it('include a class no section owns, and never the class that hides words', () => {
+        expect(listedIn(owns('fields'), 'dk-input')).toBe(true);
+        expect(listedIn(owns('fields'), 'dk-visually-hidden')).toBe(false);
+    });
+
+    it('are some class for every section on a page of states', () => {
+        expect([...SECTIONS].filter(([, pieces]) => pieces.size === 0).map(([id]) => id)).toEqual(
+            []
+        );
     });
 });
 
 describe("the classes a state's card lists", () => {
-    const frame = new Set(['app']);
     const markup = `<div class="dk-app">
-    <header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header>
+    <header class="dk-app-bar"><h1 class='dk-app-title'>Round 3</h1></header>
     <button class="dk-button dk-button-text" type="button">Players</button>
     <div class="dk-toast"><span class="dk-visually-hidden">Saved</span></div>
     <nav class="dk-app-tabs"><ul class="dk-tabbar"></ul></nav>
     <span class="dk-icon"></span>
 </div>`;
 
-    it('are the classes of its own piece past the ones its attribute names, in order', () => {
-        expect(kitClassesIn(markup, 'class="dk-app"', frame)).toEqual([
+    it('are the classes it may list past the ones its attribute names, in order', () => {
+        expect(kitClassesIn(markup, 'class="dk-app"', owns('app-frame'))).toEqual([
             'dk-app-bar',
             'dk-app-title',
             'dk-app-tabs',
@@ -43,18 +63,9 @@ describe("the classes a state's card lists", () => {
         ]);
     });
 
-    it('leave out the class that hides words, and every piece with a section of its own', () => {
-        const listed = kitClassesIn(markup, 'data-shown', frame);
-        expect(listed).toContain('dk-app');
-        for (const name of ['dk-visually-hidden', 'dk-button', 'dk-toast', 'dk-tabbar'])
-            expect(listed).not.toContain(name);
-    });
-
-    it("keep another piece's classes in that piece's own section", () => {
-        expect(kitClassesIn(markup, 'class="dk-toast"', new Set(['toast', 'button']))).toEqual([
-            'dk-button',
-            'dk-button-text',
-            'dk-icon',
+    it('are found at the start of the markup and in single quotes', () => {
+        expect(kitClassesIn(`class='dk-app-bar' x`, 'data-shown', owns('app-frame'))).toEqual([
+            'dk-app-bar',
         ]);
     });
 });

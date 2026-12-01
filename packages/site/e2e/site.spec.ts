@@ -16,7 +16,7 @@ import {
 } from '../../design-kit/examples/palette.js';
 import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
-import { listedIn, piecesOf } from '../src/classes.js';
+import { listedIn, SECTIONS } from '../src/classes.js';
 import { ABOUT, BASE, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
 
@@ -5087,27 +5087,46 @@ test.describe('the state cards', () => {
             for (const path of [...STATED, OWN_PALETTE]) {
                 await page.goto(path);
                 const lists = await page.evaluate(() => {
-                    const hex = (color: string) =>
-                        `#${(color.match(/[\d.]+/g) ?? [])
-                            .slice(0, 3)
-                            .map((part) => Math.round(Number(part)).toString(16).padStart(2, '0'))
-                            .join('')}`;
-                    const probe = document.body.appendChild(document.createElement('div'));
-                    probe.style.color = 'var(--dk-muted)';
-                    const muted = hex(getComputedStyle(probe).color);
-                    probe.remove();
+                    // A color as the browser draws it, read back from a canvas, as hex and alpha.
+                    const context = document.createElement('canvas').getContext('2d', {
+                        willReadFrequently: true,
+                    });
+                    if (!context) throw new Error('expected a canvas to read colors on');
+                    const drawn = (color: string) => {
+                        context.clearRect(0, 0, 1, 1);
+                        context.fillStyle = color;
+                        context.fillRect(0, 0, 1, 1);
+                        const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
+                        const hex = `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+                        return { hex, opaque: a === 255 };
+                    };
                     return [...document.querySelectorAll('.site-state-with + code')].map((list) => {
                         const style = getComputedStyle(list);
-                        const card = list.closest('.site-state');
+                        // The muted color where the list is, read on a probe in its own card.
+                        const card = list.closest('.site-state') ?? document.body;
+                        const probe = card.appendChild(document.createElement('span'));
+                        probe.style.color = 'var(--dk-muted)';
+                        const muted = drawn(getComputedStyle(probe).color).hex;
+                        probe.remove();
+                        // The first opaque ground at or above the list.
+                        let ground = '';
+                        for (
+                            let at: Element | null = list;
+                            at && ground === '';
+                            at = at.parentElement
+                        ) {
+                            const back = drawn(getComputedStyle(at).backgroundColor);
+                            if (back.opaque) ground = back.hex;
+                        }
                         return {
                             words: list.textContent,
                             framed:
                                 parseFloat(style.borderTopWidth) > 0 ||
                                 parseFloat(style.paddingLeft) > 0 ||
-                                style.backgroundColor !== 'rgba(0, 0, 0, 0)',
-                            color: hex(style.color),
+                                drawn(style.backgroundColor).hex !== '#000000',
+                            color: drawn(style.color).hex,
                             muted,
-                            ground: card ? hex(getComputedStyle(card).backgroundColor) : '',
+                            ground,
                         };
                     });
                 });
@@ -5116,6 +5135,7 @@ test.describe('the state cards', () => {
                     const where = `${colorScheme}, ${path}, ${words}`;
                     expect(framed, where).toBe(false);
                     expect(color, where).toBe(muted);
+                    expect(ground, where).not.toBe('');
                     expect(contrast(color, ground), where).toBeGreaterThanOrEqual(4.5);
                 }
             }
@@ -5125,13 +5145,16 @@ test.describe('the state cards', () => {
     test("lists only an App frame card's own classes, and nowhere the class that hides words", async ({
         page,
     }) => {
+        const frame = SECTIONS.get('app-frame');
+        expect(frame).toBeDefined();
         await page.goto('/design-kit/app-pieces/');
         const lists = await page
             .locator('main > section:has(> h2#app-frame) .site-state-with + code')
             .allTextContents();
         expect(lists.length).toBeGreaterThan(0);
         for (const list of lists) {
-            for (const name of list.split(/\s+/)) expect(name, list).toMatch(/^dk-app(-|$)/);
+            for (const name of list.split(/\s+/))
+                expect(frame && listedIn(frame, name), `${name} in ${list}`).toBe(true);
         }
         for (const path of [...STATED, OWN_PALETTE]) {
             await page.goto(path);
@@ -5142,49 +5165,42 @@ test.describe('the state cards', () => {
 
     test("keeps a wrapped chip's edges and padding on each line, and its lines apart, at 390 wide", async ({
         page,
+        browserName,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
-        let wrapped = 0;
-        for (const path of [...STATED, OWN_PALETTE]) {
-            await page.goto(path);
-            const chips = await page.evaluate(() =>
-                [...document.querySelectorAll('.site-state-attribute > code:first-of-type')].map(
-                    (chip) => {
-                        const style = getComputedStyle(chip);
-                        const lines = [...chip.getClientRects()];
-                        return {
-                            words: chip.textContent,
-                            lines: lines.length,
-                            cloned:
-                                style.boxDecorationBreak === 'clone' ||
-                                style.getPropertyValue('-webkit-box-decoration-break') === 'clone',
-                            // The room between each line's frame and the frame of the line under it.
-                            apart: Math.min(
-                                ...lines
-                                    .slice(1)
-                                    .map((line, at) => line.top - (lines[at]?.bottom ?? 0))
-                            ),
-                        };
-                    }
-                )
-            );
-            for (const { words, lines, cloned, apart } of chips.filter(({ lines }) => lines > 1)) {
-                wrapped += 1;
-                expect(cloned, `${path} ${words}, ${String(lines)} lines`).toBe(true);
-                expect(apart, `${path} ${words}`).toBeGreaterThan(0);
-            }
+        // A chip long enough to wrap on a phone, at the usual text size and, where the browser
+        // lets a test set it, at twice that.
+        const chip = page
+            .locator('.site-state-attribute > code:first-of-type')
+            .filter({ hasText: /^class="dk-button-grid dk-button-grid-tall"$/ });
+        for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
+            await page.goto('/design-kit/app-pieces/');
+            if (scale !== 1) await textSize(page, scale);
+            await expect(chip).toHaveCount(1);
+            const drawn = await chip.evaluate((code) => {
+                const style = getComputedStyle(code);
+                const lines = [...code.getClientRects()];
+                return {
+                    lines: lines.length,
+                    cloned:
+                        style.boxDecorationBreak === 'clone' ||
+                        style.getPropertyValue('-webkit-box-decoration-break') === 'clone',
+                    // The room between each line's frame and the frame of the line under it.
+                    apart: Math.min(
+                        ...lines.slice(1).map((line, at) => line.top - (lines[at]?.bottom ?? 0))
+                    ),
+                };
+            });
+            const where = `at ${String(scale)} times the text size`;
+            expect(drawn.lines, where).toBeGreaterThan(1);
+            expect(drawn.cloned, where).toBe(true);
+            expect(drawn.apart, where).toBeGreaterThan(0);
         }
-        expect(wrapped).toBeGreaterThan(0);
     });
 
     test("breaks a state's code only between its words, and names every class of its section's pieces it uses", async ({
         page,
     }) => {
-        const sections = new Map(
-            [CONTROLS, APP, CHROME, EXPLAINER, LAYOUTS]
-                .flat()
-                .map((control) => [control.name, piecesOf(control)])
-        );
         await page.setViewportSize({ width: 390, height: 900 });
         for (const path of STATED) {
             await page.goto(path);
@@ -5192,7 +5208,7 @@ test.describe('the state cards', () => {
                 [...document.querySelectorAll('.site-state')].map((state) => {
                     const name = state.querySelector('.site-state-name')?.textContent ?? '';
                     const section =
-                        state.closest('section')?.querySelector(':scope > h2')?.textContent ?? '';
+                        state.closest('section')?.querySelector(':scope > h2')?.id ?? '';
                     const chip = state.querySelector('.site-state-attribute');
                     if (!chip) return { name, section, wrong: [`${name}: no chip`], drawn: [] };
                     const text = chip.querySelector('code')?.textContent ?? '';
@@ -5245,8 +5261,8 @@ test.describe('the state cards', () => {
             );
             // Each of those its section's pieces own, or no section's, is one the chip leaves out.
             const wrong = states.flatMap(({ name, section, wrong, drawn }) => {
-                const pieces = sections.get(section);
-                if (pieces === undefined) return [`${name}: no section named ${section}`];
+                const pieces = SECTIONS.get(section);
+                if (pieces === undefined) return [`${name}: no section with the id ${section}`];
                 const missing = drawn.filter((each) => listedIn(pieces, each));
                 return [
                     ...wrong,
