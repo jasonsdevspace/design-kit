@@ -394,11 +394,11 @@ export const bands: ReactElement = (
             <h2 id="install">Install it</h2>
             <div className="dk-sections">
                 <section>
-                    <h3 id="iphone">On an iPhone</h3>
+                    <h3>On an iPhone</h3>
                     <p>...</p>
                 </section>
                 <section>
-                    <h3 id="android">On an Android phone</h3>
+                    <h3>On an Android phone</h3>
                     <p>...</p>
                 </section>
             </div>

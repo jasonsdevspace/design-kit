@@ -248,23 +248,29 @@ export const steps: State = {
     ),
 };
 
+/** A panel set apart from the prose, its title a heading of the level given. */
+const titledPanel = (Title: 'h3' | 'h4') => (
+    <div className="dk-panel">
+        <Title className="dk-panel-title">How the numbers were taken</Title>
+        <p>
+            Each strategy ran three times on the same laptop with the same orders, and the table
+            shows the middle run.
+        </p>
+    </div>
+);
+
 /**
- * A panel set apart from the prose, its title a heading under the explainer section's h2, since it
+ * A panel as the reference writes it, its title an h3 under the explainer section's h2, since it
  * starts a part of the section.
  */
 export const panel: State = {
     name: 'A panel with a title',
     attribute: 'class="dk-panel"',
-    draw: () => (
-        <div className="dk-panel">
-            <h3 className="dk-panel-title">How the numbers were taken</h3>
-            <p>
-                Each strategy ran three times on the same laptop with the same orders, and the table
-                shows the middle run.
-            </p>
-        </div>
-    ),
+    draw: () => titledPanel('h3'),
 };
+
+/** The same panel as the site shows it, its title a heading under the state's own. */
+const panelLive: State = { ...panel, draw: () => titledPanel('h4') };
 
 /** A table of figures, titled, in a frame that scrolls inside itself. */
 export const table: State = {
@@ -388,7 +394,7 @@ export const EXPLAINER: readonly Control[] = [
         name: 'Panels',
         lead: 'A panel sets part of a section apart under a title of its own, such as how a set of numbers was taken. It has no tone or alert of its own, so a warning belongs in a callout instead.',
         laidOut: true,
-        states: [panel],
+        states: [panelLive],
     },
     {
         name: 'Tables',
@@ -708,7 +714,7 @@ export const APP: readonly Control[] = [
                 says: 'A screen reader finds the main content, with the heading “Games” and the line “Every game played, the newest first.” Then comes a navigation named “Sections” with Games marked as the current page.',
                 draw: (_kit, id) => (
                     <div className="dk-tabbar-page">
-                        <main className="dk-app-body" id={id('games')}>
+                        <main className="dk-app-body" id={id('main-content')} tabIndex={-1}>
                             <h1>Games</h1>
                             <p>Every game played, the newest first.</p>
                         </main>

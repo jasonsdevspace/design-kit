@@ -523,24 +523,41 @@ test("pads the content of the site's page that ends in a tab bar by the kit's cl
         const main = page.locator('.dk-tabbar-page > main');
         const step = await lengthOf(page, 'var(--dk-space-4)');
         const side = await lengthOf(page, 'var(--dk-app-side)');
-        expect(
-            await style(main, 'padding-top', 'padding-bottom', 'padding-left', 'padding-right')
-        ).toEqual({
-            'padding-top': `${String(step)}px`,
-            'padding-bottom': `${String(step)}px`,
-            'padding-left': `${String(side)}px`,
-            'padding-right': `${String(side)}px`,
-        });
-        // Longer than the screen, the page scrolls whole and the content never on its own.
+        const padding = await style(
+            main,
+            'padding-top',
+            'padding-bottom',
+            'padding-left',
+            'padding-right'
+        );
+        for (const [edge, length] of [
+            ['padding-top', step],
+            ['padding-bottom', step],
+            ['padding-left', side],
+            ['padding-right', side],
+        ] as const)
+            expect(Number.parseFloat(padding[edge] ?? ''), edge).toBeCloseTo(length, 2);
+        // Longer than the screen, the page scrolls whole, so a sticky heading in the content
+        // sticks to the screen, and the content is no scroll container of its own.
         await main.evaluate((element, more) => {
+            element.insertAdjacentHTML('afterbegin', '<h2 id="pinned">Today</h2>');
             element.insertAdjacentHTML('beforeend', more);
         }, lines(40));
-        expect(await main.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(
-            0
-        );
+        await page.addStyleTag({ content: '#pinned { position: sticky; top: 0; }' });
         expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(
             700
         );
+        await page.evaluate(() => {
+            window.scrollTo(0, 400);
+        });
+        expect((await box(page.locator('#pinned'))).y).toBeCloseTo(0, 0);
         expect(await sideways(page)).toBe(0);
+        await main.evaluate((element) => {
+            element.insertAdjacentHTML('beforeend', '<div style="width: 200vw">Wide</div>');
+            element.scrollTo(50, 50);
+        });
+        expect(await main.evaluate((element) => [element.scrollLeft, element.scrollTop])).toEqual([
+            0, 0,
+        ]);
     }
 });

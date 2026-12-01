@@ -2784,11 +2784,11 @@ band with `dk-band` rather than a content page, and a group of sections side by 
         <h2 id="install">Install it</h2>
         <div class="dk-sections">
             <section>
-                <h3 id="iphone">On an iPhone</h3>
+                <h3>On an iPhone</h3>
                 <p>...</p>
             </section>
             <section>
-                <h3 id="android">On an Android phone</h3>
+                <h3>On an Android phone</h3>
                 <p>...</p>
             </section>
         </div>

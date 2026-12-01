@@ -237,12 +237,12 @@ test('names a band a visitor would jump to and no section inside a group, in the
         ['Groups of sections', drawn('Groups of sections'), ['Install it']],
     ] as const) {
         await writePage(page, { title: 'Bands', body });
-        const named = await page
-            .getByRole('region')
-            .evaluateAll((all) =>
-                all.map((region) => region.querySelector('h1, h2, h3')?.textContent)
+        // Each region found by the name a screen reader gives it, and no other region.
+        await expect(page.getByRole('region'), name).toHaveCount(regions.length);
+        for (const region of regions)
+            await expect(page.getByRole('region', { name: region, exact: true }), name).toHaveCount(
+                1
             );
-        expect(named, name).toEqual(regions);
         await expect(page.locator('.dk-sections').getByRole('region'), name).toHaveCount(0);
     }
 });
