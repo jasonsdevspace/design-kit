@@ -1737,7 +1737,7 @@
         );
     }
 
-    :where(:is(.dk-explainer, .dk-page, .dk-band) > section > h3) {
+    :where(:is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > h3) {
         font-size: var(--dk-text-body);
     }
 
@@ -4065,7 +4065,7 @@
         margin-block-start: var(--dk-space-3);
     }
 
-    :where(:is(.dk-explainer, .dk-page, .dk-band) > section > h3) {
+    :where(:is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > h3) {
         margin-block-start: var(--dk-space-5);
     }
 
@@ -4189,7 +4189,7 @@
 
     :where(
         .dk-explainer-number + h2,
-        :is(.dk-explainer, .dk-page, .dk-band) > section > h3 + *,
+        :is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > h3 + *,
         .dk-eyebrow + :is(h1, h2, h3, h4, h5, h6)
     ) {
         margin-block-start: var(--dk-space-1);

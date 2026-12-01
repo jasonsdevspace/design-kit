@@ -234,8 +234,9 @@ const SUBHEADINGS = `<main>
 <section aria-labelledby="scale"><h2 id="scale">Scale</h2><p>Every size the kit sets.</p><h3 id="page-sub">Spacing</h3><p id="page-sub-text">Steps for room.</p></section>
 </div>
 <section class="dk-band" aria-labelledby="band-title"><h2 id="band-title">Games</h2>
-<section aria-labelledby="cards-sub"><h2>Cards</h2><p>Played with a deck.</p><h3 id="band-sub">Flip 7</h3><p id="band-sub-text">Flip until you stop.</p></section>
+<section aria-labelledby="cards-sub"><h2 id="cards-sub">Cards</h2><p>Played with a deck.</p><h3 id="band-sub">Flip 7</h3><p id="band-sub-text">Flip until you stop.</p></section>
 </section>
+<div class="dk-page"><h1>Install</h1><h2>Ways</h2><section class="dk-band" aria-labelledby="band-own"><h3 id="band-own">On a phone</h3><p id="band-own-text">Add it to the home screen.</p></section></div>
 <section class="dk-band dk-band-apart" id="apart" aria-labelledby="apart-title"><h2 id="apart-title">Pass it around</h2><p id="apart-text">One phone keeps the whole table's score. <a href="#more">Read more</a></p><p class="dk-note" id="apart-quiet">Works with no connection.</p></section>
 </main>`;
 
@@ -256,6 +257,14 @@ for (const theme of ['light', 'dark'] as const) {
                 await lengthOf(page, 'var(--dk-space-1)')
             );
         }
+        // A band's own heading, written in a content page, is no subheading of the page's section.
+        const own = page.locator('#band-own');
+        expect(await read(own, 'font-size')).not.toBe(body);
+        expect(await read(own, 'margin-top')).toBe(0);
+        // Its text stands the band's flow step under it, not a subheading's short step.
+        expect(await read(page.locator('#band-own-text'), 'margin-top')).toBe(
+            await lengthOf(page, 'var(--dk-space-4)')
+        );
     });
 
     test(`paints a band set apart on the card's ground, its words in contrast, in the ${theme} theme`, async ({

@@ -10,10 +10,11 @@ import { doubled } from './text-size.js';
 /*
  * A hero, a band's words beside its picture: the words first and the picture after, one over the
  * other a step apart on a phone, side by side and centered on each other from 48rem, the picture at
- * --dk-band-hero-picture, the title at the display size on a phone and at the hero's own from 48rem and never past 45% of the row, a display heading at 48rem broken between
- * words only, a picture filling its cell in its own proportions, the same spacing written on a band
- * or a content page as inside one, nothing pushed sideways on a 320px phone at twice the text size
- * or under wider spacing, and no audit findings in either theme or in forced colors.
+ * --dk-band-hero-picture and never past 45% of the row, the title at the display size on a phone
+ * and at the hero's own size from 48rem, a display heading at 48rem broken between words only, a
+ * picture filling its cell in its own proportions, the same spacing written on a band or a content
+ * page as inside one, nothing pushed sideways on a 320px phone at twice the text size or under
+ * wider spacing, and no audit findings in either theme or in forced colors.
  */
 
 /** A picture made at 800 by 600, drawn in a flat color. */

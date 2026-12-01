@@ -2740,16 +2740,17 @@ title, its lead, its one action and its sections, spaced by the kit with no rule
 `dk-page` spaces what it holds by `--dk-flow-step`, `--dk-space-4`, as an explainer does, with
 `--dk-space-6` above its first child under the header's rule and nothing added by a child out of
 sight, and stands its sections `--dk-space-7` apart, with no rule between them. Its `h1` is at the
-display size, with the lead `--dk-space-2` under it, as an explainer's is, a section's `h2` at
-the title size, `--dk-space-3` over its text, and a section's `h3` at the body size, `--dk-space-5`
-under what comes before it and `--dk-space-1` over its text, as an explainer's is. It starts its text at the strip's inset, by the same
-band insets, so the page reads as one column from the strip to the footer and keeps clear of a
-phone's sides. Only its prose holds to the measure, its paragraphs, its plain lists and a quote, and
-its [fields](#a-fields-width), so a table, a grid of tiles or a figure takes the column. The spacing
-is set on the page, between what it holds, never on a paragraph's own margin, so a reader's own
-sheet that adds room under a paragraph adds the room it asks for and breaks nothing, and nothing is
-reordered, so focus and reading follow the markup. `dk-lead` is the lead, in the page's text color
-at the lead size and held to the measure, the explainer's lead under a name of its own. [Decision
+display size, with the lead `--dk-space-2` under it, as an explainer's is, a section's `h2` at the
+title size, `--dk-space-3` over its text, and a section's `h3` at the body size, `--dk-space-5`
+under what comes before it and `--dk-space-1` over its text, as an explainer's is. It starts its
+text at the strip's inset, by the same band insets, so the page reads as one column from the strip
+to the footer and keeps clear of a phone's sides. Only its prose holds to the measure, its
+paragraphs, its plain lists and a quote, and its [fields](#a-fields-width), so a table, a grid of
+tiles or a figure takes the column. The spacing is set on the page, between what it holds, never on
+a paragraph's own margin, so a reader's own sheet that adds room under a paragraph adds the room it
+asks for and breaks nothing, and nothing is reordered, so focus and reading follow the markup.
+`dk-lead` is the lead, in the page's text color at the lead size and held to the measure, the
+explainer's lead under a name of its own. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 
@@ -2792,18 +2793,18 @@ band with `dk-band` rather than a content page, and a group of sections side by 
 
 A band starts its content at the band insets, as the strip and a content page do, and spaces what it
 holds by the flow, with `--dk-band-room` above and below it, `--dk-space-7` until a page sets it,
-and the ground and the edge are the page's to set. `dk-band-apart` sets a band on the card's
-ground, and a piece in it, such as a tile, steps back to the page's, as in a panel. Its `h1` is at the display size, in a stack too,
-and its `h2` at the heading size, and a section it holds spaces as a content page's does. Its own
-prose and a stack's are held to the measure. A grid the band holds is one piece of its flow, so the
-grid's items stand apart by its gap alone, and a column of pieces in a grid's cell, such as a hero's
-words beside its picture, is a `dk-stack`, the flow with no room of its own, at the step of what
-holds it. `dk-sections` sets its sections as many to a row as fit at `--dk-sections-least` or more,
-20rem until a page sets it, one to a row on a phone, `--dk-space-7` apart, each with its heading, an
-`h2` under a page's `h1` or an `h3` under a band's `h2`, at the title size and `--dk-space-3` over
-its text, and its prose held to the measure. A group stands a section's step from what comes before
-it, or the flow's step under the heading that names it, so a group and a section under it read as
-one page.
+and the page sets its ground and its edge unless it takes `dk-band-apart`. Its `h1` is at the
+display size, in a stack too, and its `h2` at the heading size, and a section it holds spaces as a
+content page's does. Its own prose and a stack's are held to the measure. `dk-band-apart` sets the
+band on the card's ground, and a piece in it, such as a tile, steps back to the page's ground, as in
+a panel. A grid the band holds is one piece of its flow, so the grid's items stand apart by its gap
+alone, and a column of pieces in a grid's cell, such as a hero's words beside its picture, is a
+`dk-stack`, the flow with no room of its own, at the step of what holds it. `dk-sections` sets its
+sections as many to a row as fit at `--dk-sections-least` or more, 20rem until a page sets it, one
+to a row on a phone, `--dk-space-7` apart, each with its heading, an `h2` under a page's `h1` or an
+`h3` under a band's `h2`, at the title size and `--dk-space-3` over its text, and its prose held to
+the measure. A group stands a section's step from what comes before it, or the flow's step under the
+heading that names it, so a group and a section under it read as one page.
 
 #### A hero
 
@@ -2814,10 +2815,10 @@ picture the same in each. On a phone the two stand one over the other, `--dk-spa
 picture no taller than `--dk-band-hero-picture`. From 48rem they stand side by side, centered on
 each other, with the picture that wide, 28rem until a page sets it, and never past 45% of the row,
 so the words keep room for its `h1`, which takes `--dk-text-hero` there, larger than the display
-size it keeps on a phone. An `img`, a `video` or a `picture` fills its cell and
-keeps its proportions, cropped rather than stretched, and one in a `figure` keeps its own shape with
-its caption under it. Give a picture the width and height it was made at, so it holds its room while
-it loads. A picture that only sets a mood, beside words that already say what the page is, takes
+size it keeps on a phone. An `img`, a `video` or a `picture` fills its cell and keeps its
+proportions, cropped rather than stretched, and one in a `figure` keeps its own shape with its
+caption under it. Give a picture the width and height it was made at, so it holds its room while it
+loads. A picture that only sets a mood, beside words that already say what the page is, takes
 `alt=""`. One that shows what the words do not, such as the app's screen, says so in its `alt` and
 keeps its subject in frame, with an `object-position` of the page's own or `object-fit: contain`,
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
