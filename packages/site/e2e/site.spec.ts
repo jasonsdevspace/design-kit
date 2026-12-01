@@ -2007,7 +2007,7 @@ test.describe('the own palette page', () => {
         const own = await start();
         await page.goto(`${BASE}controls/`);
         await expect(root).toHaveCSS('--dk-column', '72rem');
-        await expect(accent).not.toHaveCSS('background-color', 'rgb(106, 63, 181)');
+        await expect(accent).toHaveCSS('background-color', 'rgb(31, 79, 216)');
         expect(own).toBeGreaterThan(await start());
     });
 
