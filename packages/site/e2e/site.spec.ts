@@ -1339,12 +1339,19 @@ test.describe('the tokens page', () => {
         expect(frames).toEqual([0, 0]);
     });
 
-    test("holds each contrast grid's row heads to one line past a phone, its rows even, and a phone's as they were", async ({
+    test("holds each contrast grid's row heads to one line past a phone, its rows even, and a phone's and paper's as they were", async ({
         page,
     }) => {
         for (const path of ['/design-kit/tokens/', OWN_PALETTE]) {
-            for (const width of [390, 768, 1024, 1280]) {
-                const wide = width > 768;
+            for (const [width, media] of [
+                [390, 'screen'],
+                [768, 'screen'],
+                [1024, 'screen'],
+                [1280, 'screen'],
+                [1280, 'print'],
+            ] as const) {
+                const wide = width > 768 && media === 'screen';
+                await page.emulateMedia({ media });
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(path);
                 const grids = await page
@@ -1361,6 +1368,14 @@ test.describe('the tokens page', () => {
                                         heads.map((code) => getComputedStyle(code).whiteSpace)
                                     ),
                                 ],
+                                breaks: [
+                                    ...new Set(
+                                        heads.map((code) => {
+                                            const wbr = code.querySelector('wbr');
+                                            return wbr ? getComputedStyle(wbr).display : 'none';
+                                        })
+                                    ),
+                                ],
                                 // The lines each row head runs to, by the tops of its words.
                                 lines: Math.max(
                                     ...heads.map((code) => {
@@ -1373,10 +1388,15 @@ test.describe('the tokens page', () => {
                                         ).size;
                                     })
                                 ),
+                                // The height of each row a ground heads, past the row of what
+                                // each color needs, whose head is a word.
                                 heights: [
                                     ...new Set(
-                                        [...frame.querySelectorAll('tbody tr')].map((row) =>
-                                            Math.round(row.getBoundingClientRect().height)
+                                        heads.map((code) =>
+                                            Math.round(
+                                                code.closest('tr')?.getBoundingClientRect()
+                                                    .height ?? 0
+                                            )
                                         )
                                     ),
                                 ],
@@ -1384,18 +1404,67 @@ test.describe('the tokens page', () => {
                         })
                     );
                 expect(grids, path).toHaveLength(2);
-                for (const { pinned, wrap, lines, heights } of grids) {
-                    const where = `${path} at ${String(width)}`;
+                for (const { pinned, wrap, breaks, lines, heights } of grids) {
+                    const where = `${path} at ${String(width)} on ${media}`;
                     if (wide) {
                         expect(lines, where).toBe(1);
                         expect(heights, where).toHaveLength(1);
                     } else {
                         expect(pinned, where).toBe('5.5rem');
                         expect(wrap, where).toEqual(['normal']);
+                        expect(breaks, where).not.toContain('none');
                     }
                 }
             }
         }
+    });
+
+    test.describe(() => {
+        // The spacing a reader may set is a sheet of their own, which the page's policy would
+        // refuse, so the policy is set aside for this test alone, as a reader's extension is.
+        test.use({ bypassCSP: true });
+
+        test("keeps room at each contrast grid's start for its widest pinned ground past a phone, under the spacing a reader may set too", async ({
+            page,
+        }) => {
+            const cases = ['/design-kit/tokens/', OWN_PALETTE].flatMap((path) =>
+                [false, true].flatMap((spaced) =>
+                    [769, 1024, 1279, 1280].map((width) => ({ path, spaced, width }))
+                )
+            );
+            for (const { path, spaced, width } of cases) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(path);
+                if (spaced)
+                    await page.addStyleTag({
+                        content:
+                            '* { line-height: 1.5 !important; letter-spacing: 0.12em !important;' +
+                            ' word-spacing: 0.16em !important; }',
+                    });
+                await page.evaluate(() => document.fonts.ready);
+                const rooms = await page
+                    .locator('.dk-table-scroll:has(> .site-contrast-table)')
+                    .evaluateAll((all) =>
+                        all.map(
+                            (frame) =>
+                                Number.parseFloat(
+                                    getComputedStyle(frame).scrollPaddingInlineStart
+                                ) -
+                                Math.max(
+                                    ...[...frame.querySelectorAll('tr > th:first-child')].map(
+                                        (cell) => cell.getBoundingClientRect().width
+                                    )
+                                )
+                        )
+                    );
+                expect(rooms, path).toHaveLength(2);
+                for (const room of rooms)
+                    expect(
+                        room,
+                        `${path} at ${String(width)}${spaced ? ', spaced' : ''}`
+                    ).toBeGreaterThanOrEqual(0);
+            }
+        });
     });
 
     test("keeps each contrast grid's focus ring in view and clear of its pinned grounds at 320, in forced colors too", async ({
@@ -2183,6 +2252,7 @@ test.describe('the own palette page', () => {
         await page.goto(OWN_PALETTE);
         const block = page.locator('.site-sheet pre');
         await expect(block).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
         expect(await block.evaluate((pre) => pre.scrollWidth - pre.clientWidth)).toBe(0);
     });
 
