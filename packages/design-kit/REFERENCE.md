@@ -145,7 +145,7 @@ page.
 | `--dk-text-lead`, `--dk-text-title`                                                               | 1.1 and 1.25rem                                                                                                                                                                                                                                                                                                                                                                                    |
 | `--dk-text-heading`, `--dk-text-display`                                                          | 1.5 and 1.75rem                                                                                                                                                                                                                                                                                                                                                                                    |
 | `--dk-text-hero`                                                                                  | 2.25rem, a hero's title from 48rem                                                                                                                                                                                                                                                                                                                                                                 |
-| `--dk-text-numeral`                                                                               | 3.5rem, a figure read from across a room                                                                                                                                                                                                                                                                                                                                                           |
+| `--dk-text-numeral`                                                                               | 3.5rem, a figure read from across a table                                                                                                                                                                                                                                                                                                                                                          |
 | `--dk-text-code`                                                                                  | 0.9em, a step under the text around it                                                                                                                                                                                                                                                                                                                                                             |
 | `--dk-leading-tight`, `--dk-leading-body`                                                         | 1.2 and 1.5                                                                                                                                                                                                                                                                                                                                                                                        |
 | `--dk-weight-normal`, `--dk-weight-medium`, `--dk-weight-strong`                                  | 400, 500 and 600                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -934,7 +934,7 @@ save is busy, not read only.
         id="dealer"
         aria-describedby="dealer-hint"
     >
-Ann deals, and Ben keeps the score</textarea>
+Ana deals, and Ben keeps the score</textarea>
 </div>
 ```
 
@@ -1356,7 +1356,7 @@ one, which would name the setting twice, once in its legend and once on its box.
 <div class="dk-field">
     <p class="dk-field-error" id="terms-error">
         <span class="dk-visually-hidden">Error: </span>
-        Select if you agree to the terms above.
+        Select if you agree to the terms.
     </p>
     <label class="dk-choice" for="terms" id="terms-label">
         <input
@@ -1390,13 +1390,15 @@ would be read as part of the box's description, with no sign that it is a link. 
 `p.dk-field-intro`, which takes a plain form's step above it as a field does, or the flow's step in
 a page, a band, a stack, a panel, an app's body or a dialog, and stands the short step above its
 field, so it reads as leading into the box. A paragraph with no class keeps the flow's step. The
-box's error says where the terms are, such as "Select if you agree to the terms above.", since a
-refused submit moves focus to the box, past the line. A box a visitor cannot change uses `disabled`
-on its control, never `aria-disabled`, which would leave it toggling. A checkbox has no read-only
-state, so `CheckboxField` with `readOnly` draws its state in words, "On" or "Off" unless given
-others, as a value a visitor reads, as a read-only select does, with a hidden field carrying the
-box's value while it is checked, so the form sends what the box would. A read-only box is never
-refused, since no one could change it, so it takes no `required` and says nothing of being required.
+box's error names what to agree to, such as "Select if you agree to the terms.", rather than where
+it sits, since a word such as "above" holds only for a reader who sees the page as it is laid out. A
+refused submit moves focus to the box, past the line, and the link is the stop just before it. A box
+a visitor cannot change uses `disabled` on its control, never `aria-disabled`, which would leave it
+toggling. A checkbox has no read-only state, so `CheckboxField` with `readOnly` draws its state in
+words, "On" or "Off" unless given others, as a value a visitor reads, as a read-only select does,
+with a hidden field carrying the box's value while it is checked, so the form sends what the box
+would. A read-only box is never refused, since no one could change it, so it takes no `required` and
+says nothing of being required.
 
 <details>
 <summary>How a checkbox field is drawn</summary>
@@ -2268,7 +2270,7 @@ import { attachStatus } from '@jasonsdevspace/design-kit/controls';
 const line = document.querySelector('.screen-status');
 if (line) {
     const say = attachStatus(line);
-    say('Ann moves to seat 2.');
+    say('Ana moves to seat 2.');
 }
 ```
 
@@ -2345,7 +2347,7 @@ import { StatusProvider, useStatus } from '@jasonsdevspace/design-kit/react';
 
 const Seats = () => {
     const say = useStatus();
-    return <button onClick={() => say('Ann moves to seat 2.')}>Move Ann</button>;
+    return <button onClick={() => say('Ana moves to seat 2.')}>Move Ana</button>;
 };
 
 export const Screen = () => (
@@ -2374,7 +2376,7 @@ be any HTML or SVG element that takes focus, such as a link in an inline chart.
 ```js
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 
-// Ann's row and its Remove button go, so focus goes to the next player's, or the list's heading.
+// Ana's row and its Remove button go, so focus goes to the next player's, or the list's heading.
 moveFocus('remove-ben', { fallbacks: ['players-heading'] });
 ```
 
@@ -2859,12 +2861,12 @@ header's lines, and `dk-stack-heading` at `--dk-space-3`, for a heading over wha
 ```html
 <div class="dk-stack dk-stack-pair">
     <p class="dk-note">Next to play</p>
-    <p>Ann</p>
+    <p>Ana</p>
 </div>
 <div class="dk-stack dk-stack-heading">
     <h2>Round 3</h2>
     <ul class="dk-stack" role="list">
-        <li>Ann, 42 points</li>
+        <li>Ana, 42 points</li>
         <li>Ben, 37 points</li>
     </ul>
 </div>
@@ -2890,7 +2892,7 @@ the page's rhythm rather than a piece's.
 
 A title with a figure or a control at its end, such as a player's name and the round, is a
 `dk-split`. A note that is not a field's hint or error, such as the round under a name or a word
-beside a label's, is a `dk-note`, and a figure read from across a room, such as a score, is a
+beside a label's, is a `dk-note`, and a figure read from across a table, such as a score, is a
 `dk-numeral`:
 
 <!-- example: splitRow -->

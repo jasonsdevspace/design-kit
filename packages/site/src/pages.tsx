@@ -553,11 +553,11 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 <p className="site-eyebrow">
                     <a href={`${NPM}/v/${build.version}`}>Version {build.version} on npm</a>
                 </p>
-                <h1>One set of colors, type and controls for the demos</h1>
+                <h1>Colors, type and controls for a web page or a small app</h1>
                 <p className="dk-lead">
-                    The design kit is one package the demos on jasonsdevspace.com share, so they
-                    read as one body of work and a fix to a button is made once. ShelfLens is built
-                    on it.
+                    The design kit is one package, for pages with React or without it. It draws the
+                    portfolio at jasonsdevspace.com, and ShelfLens and Game Table Tally are built on
+                    it, so they read as one body of work and a fix to a button is made once.
                 </p>
                 <p className="dk-actions">
                     <a className="dk-button dk-button-accent" href={CONTROLS_PAGE}>
@@ -1238,15 +1238,16 @@ export const Together = ({ build }: { readonly build: Build }) => (
         title="The pieces together"
         lead={
             <>
-                The design kit&rsquo;s pieces stacked as an app&rsquo;s home page stacks them, each
-                set apart from the one it sits on by its ground or its edge.
+                This page puts the kit&rsquo;s pieces together the way an app&rsquo;s home page
+                would. Each piece stands apart from what it sits on by its edge or by its ground,
+                the background color it is drawn on.
             </>
         }
         intro={
             <p>
-                Below, a masthead with a row of tabs sits over a raised panel of tiles, with more
-                tiles in columns on the page under it. Every piece is live and leads to a page of
-                this site. {THEME_CHOICE}
+                A row of tabs sits over a raised panel of tiles, with more tiles in columns under
+                it. Every piece is live and opens a page of this site. To see which ground each
+                piece sits on, press The grounds. {THEME_CHOICE}
             </p>
         }
     >
@@ -1412,7 +1413,8 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
                 Page chrome is what sits around a demo&rsquo;s content: a skip link, a strip across
                 the top that says whose demo it is, a header for a site&rsquo;s own pages and a
                 footer. Every demo built with the design kit puts the same links in the same places.
-                The strip and the footer link to Jason Poteet&rsquo;s portfolio and GitHub.
+                The strip and the footer link to Jason Poteet&rsquo;s portfolio and GitHub, so they
+                are meant for his demos. The skip link and the site header work on any site.
             </>
         }
         intro={
@@ -1497,8 +1499,7 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
                         ? {
                               [control.name]: (
                                   <>
-                                      It is a picture here, since a live copy would give this page a
-                                      second main heading. This site&rsquo;s own,{' '}
+                                      This site&rsquo;s own,{' '}
                                       <a href={ABOUT}>How the design kit works</a>, is a live one.
                                   </>
                               ),
@@ -1644,10 +1645,10 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <Scale declared={declared} group="motion" />
                 <ScaleHeading id="sizes" />
                 <p>
-                    They include the height of a field, the least size of anything a thumb presses,
-                    and the width of the page&rsquo;s column and of a line of reading. The sizes
-                    worked out from other tokens or from the screen, such as the insets that keep a
-                    page clear of a phone&rsquo;s edges, are folded under the table.
+                    These include the height of a field, the smallest target a thumb presses, and
+                    the width of the page&rsquo;s column and of a line of reading. The sizes worked
+                    out from other tokens or from the screen, such as the insets that keep a page
+                    clear of a phone&rsquo;s edges, are folded under the table.
                 </p>
                 <Scale declared={declared} group="sizes" show="set" />
                 <details className="site-worked">
@@ -1714,10 +1715,11 @@ const BEHAVIOR_WORDS: Readonly<
     'A busy button': {
         about: (
             <p>
-                Press Save the round. The button is off at once, so a second press does nothing, and
-                keeps its look for <code>--dk-wait</code>, 400 milliseconds, so a fast save never
-                flashes it gray. Once that wait has passed it is drawn off and its words are said on
-                the status line. The save here takes three seconds, then says it is done.
+                Press Save the round. The button stops taking presses at once, so a second press
+                does nothing, but keeps its look for <code>--dk-wait</code>, 400 milliseconds, so a
+                fast save never flashes it gray. Once that wait has passed it turns gray and its
+                words are said on the status line. The save here takes three seconds, then says it
+                is done.
             </p>
         ),
     },
@@ -1726,9 +1728,9 @@ const BEHAVIOR_WORDS: Readonly<
             <p>
                 Tab to the cards, then move among them with the arrow keys, Home and End, since the
                 grid is one stop for the Tab key. Press a card to choose it or put it back. The 10
-                is off, so it keeps its place and a press does nothing. The count of cards chosen
-                waits for the presses to stop before it is said, so a quick run of presses is heard
-                once.
+                is unavailable, so it keeps its place and a press does nothing. The count of cards
+                chosen waits for the presses to stop before it is said, so a quick run of presses is
+                heard once.
             </p>
         ),
     },
@@ -1753,8 +1755,8 @@ const BEHAVIOR_WORDS: Readonly<
                 </p>
                 <p>
                     Press Show the failure, and the same load fails. The alert reads what happened,
-                    and focus stays where it was. Try again goes with the failure, so focus moves to
-                    the product&rsquo;s heading as it loads again.
+                    and focus stays where it was. Try again leaves with the failure, so focus moves
+                    to the product&rsquo;s heading as it loads again.
                 </p>
             </>
         ),
@@ -1862,7 +1864,7 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-focus': 'The focus ring and a control’s edge under a pointer, the accent unless set',
     '--dk-button-shadow': 'A shadow under a button at rest, none unless set',
     '--dk-button-press':
-        'How a held button moves, as a whole translate such as 0 2px, and where a toggle that is on or a button whose panel is open rests',
+        'How far a button moves while held, as a translate such as 0 2px, kept while a toggle is on or a button’s panel is open',
     '--dk-panel-shadow': 'The shadow under a raised panel, the resting shadow unless set',
     '--dk-tile-ground': 'The ground under a tile, the card’s on a page and the page’s in a panel',
     '--dk-tile-shadow': 'A shadow under a tile, none unless set',
@@ -1924,10 +1926,10 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             }
             intro={
                 <p>
-                    The sheet this page adds, shown below, writes no rule over a kit class.
-                    Everything it changes, the strip and the footer too, it changes through the
-                    properties the kit reads. The colors and the column of this site&rsquo;s other
-                    pages are the kit&rsquo;s own. {THEME_CHOICE}
+                    The sheet this page adds, under What this page sets, writes no rule over a kit
+                    class. Everything it changes, the strip and the footer too, it changes through
+                    the properties the kit reads. The colors and the column of this site&rsquo;s
+                    other pages are the kit&rsquo;s own. {THEME_CHOICE}
                 </p>
             }
             sections={OWN_SECTIONS}
@@ -1935,8 +1937,8 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             <section>
                 <OwnHeading id="what-this-page-sets" />
                 <p>
-                    This is all the page adds to the kit beside the site&rsquo;s own sheet, which
-                    every page of this site loads, and it loads after both of them.
+                    This sheet is everything the page adds. It loads after the kit and after the
+                    site&rsquo;s own sheet, which every page of this site loads.
                 </p>
                 <div className="site-code site-sheet">
                     <CodeBlock id="own-palette-sheet" title="CSS" code={build.ownPalette.trim()} />

@@ -1065,7 +1065,7 @@ export const LAYOUTS: readonly Control[] = [
     },
     {
         name: 'Bands and a hero',
-        lead: 'Bands are stripes the full width of the screen, that make up a landing page, each on a background the page chooses. A hero opens the page, its words beside a picture on a wide screen and above it on a phone.',
+        lead: 'Bands are full-width stripes that make up a landing page, each on a background the page chooses. A hero opens the page, its words beside a picture on a wide screen and above it on a phone.',
         pictured: true,
         states: [
             {
@@ -1161,7 +1161,7 @@ export const LAYOUTS: readonly Control[] = [
     },
     {
         name: 'Split rows, notes and numerals',
-        lead: 'A split row puts a title at the start of a line and a number or a control at its end, and moves the end under the start where the two do not fit. A note is small, muted text, such as the round beside a name, and a numeral is a large number read from across a room, such as a score.',
+        lead: 'A split row puts a title at the start of a line and a number or a control at its end, and moves the end under the start where the two do not fit. A note is small, muted text, such as the round beside a name, and a numeral is a large number read from across a table, such as a score.',
         laidOut: true,
         states: [
             {

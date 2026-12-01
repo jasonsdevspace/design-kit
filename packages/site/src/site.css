@@ -536,13 +536,15 @@ body > .dk-strip {
 
 /*
  * The link back to the list of sections at the end of a section, as tall as a link in the list, so
- * a thumb reaches it as easily.
+ * a thumb reaches it as easily. Focus that brings it in from the edge of the screen leaves room for
+ * its ring, which also keeps the whole link in sight where the browser stops a fraction short.
  */
 .site-back a {
     display: inline-flex;
     align-items: center;
     min-height: var(--dk-strip);
     padding-block: var(--dk-space-2);
+    scroll-margin-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
 }
 
 /*
