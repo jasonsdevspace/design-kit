@@ -1648,9 +1648,9 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <TokenHeading id="theme" />
                 <p>
                     The kit&rsquo;s theme script runs before anything is drawn, so a page never
-                    flashes the wrong theme. With scripts on, you choose Light, Dark or System next
-                    to Theme, at the top of the page. Your choice is saved, reaches your other tabs
-                    and is shared with the portfolio and every demo on jasonsdevspace.com, this site
+                    flashes the wrong theme. With scripts on, you choose Light, Dark or System from
+                    Theme at the top of the page. Your choice is saved, reaches your other tabs and
+                    is shared with the portfolio and every demo on jasonsdevspace.com, this site
                     included. System, or no saved choice, follows your system&rsquo;s setting. With
                     scripts off, the page follows your system&rsquo;s setting and does not use a
                     saved choice.

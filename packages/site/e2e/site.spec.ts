@@ -772,6 +772,16 @@ test.describe('the words each page opens with', () => {
                 'To see the other theme live, choose it from Theme at the top of the page.'
             );
         }
+        // The tokens page says where the theme is chosen in its section on the theme, in words that
+        // hold for both forms of the switch too.
+        await page.goto('/design-kit/tokens/');
+        const theme = await page
+            .locator('main > section:has(> h2#theme) > p')
+            .first()
+            .evaluate((paragraph) => paragraph.textContent.replaceAll(/\s+/g, ' '));
+        expect(theme).toContain(
+            'With scripts on, you choose Light, Dark or System from Theme at the top of the page.'
+        );
     });
 
     test('gives each landing card its own line, and keeps each search description whole', async ({
