@@ -6,9 +6,10 @@
 
 Colors, type and controls for a web page or a small app, with React or without it. The kit gives
 you light and dark themes and ready-made pieces such as buttons, fields, dialogs and page layouts,
-each built to work by keyboard and screen reader. Three stylesheets draw the pieces, and plain
-JavaScript functions or React components make them work. The portfolio at
-[jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Game Table Tally are built with it.
+each built to work by keyboard and screen reader. Three stylesheets draw the pieces, plain
+JavaScript functions or React hooks make them work, and React components write their markup. The
+portfolio at [jasonsdevspace.com](https://jasonsdevspace.com), ShelfLens and Game Table Tally are
+built with it.
 
 <img src="https://jasonsdevspace.com/design-kit/light-and-dark.png" alt="The kit's controls in the light theme on the left and the dark theme on the right: four buttons, one of them pressed and one off, an email field showing an error, a sort select, and a success callout and an error callout" width="720">
 
@@ -39,11 +40,11 @@ why the version is pinned and what to load.
   twice the text size, under wider text spacing and in forced colors.
 
 [Built for strict security, contrast and screen readers](https://jasonsdevspace.com/design-kit/#built-for)
-on the site says more about each.
+on the site says more about the security policy and the contrast.
 
 ## What is in it
 
-- **Tokens.** Colors, contrast, type, sizes, waits and the theme, on
+- **Tokens and theme.** Colors, contrast, type, sizes, waits and the theme, on
   [Tokens and theme](https://jasonsdevspace.com/design-kit/tokens/).
 - **Controls.** Buttons, fields, choice fields, a checkbox field, a stepper, a dialog, callouts, a
   toast, a loading line and progress, a theme switch, a copy button, pills, tabs and eyebrows, on
@@ -216,8 +217,7 @@ in the reference names every function, hook, component and type each entry holds
 ## Foundations
 
 - **Color.** Backgrounds, text, an accent, a highlight, and success, warning and danger, each with
-  its light and dark value in one `light-dark()`. Every pairing the palette is meant for passes WCAG
-  AA.
+  its light and dark value in one `light-dark()`.
 - **Type.** The system's sans and mono, from a 0.85rem caption to a 1.75rem display heading, a
   2.25rem hero title on a wide screen, a 3.5rem numeral, and weights of 400, 500 and 600.
 - **Space.** Eight steps from 0.25rem to 4rem.
