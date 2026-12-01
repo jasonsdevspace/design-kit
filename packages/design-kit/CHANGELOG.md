@@ -19,42 +19,42 @@ bands a page names as landmarks and where a panel's title is a heading, the exam
 a lead and name their states in plain words, and the site's pages of states set each state's copies
 by the card's width and lead back to their contents from every section. No page has to change
 anything, though a picture a test takes of a piece this release redraws changes, such as a
-subheading in a content page or a band, a hero's title from 48rem, the strip from 40rem to 48rem
-wide or the focused skip link. One public token is added, `--dk-text-hero`, and none is renamed. The
-theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets 0.9.6 set
-but for `components.css`, whose limit rises from 38.25 KB to 38.5 KB, since this release's rules
-take the sheet past the old one. Every function of the controls is within 18.25 KB, at 17,422 bytes,
-the module imported bare within 1.25 KB, at 1,077, `attachTable` alone within 2.25 KB, at 2,090, and
-`attachForm` alone within 8 KB, at 7,312. `tokens.css` is within 7 KB, at 7,102 bytes, `base.css`
-within 3.25 KB, at 3,203, and `components.css` within 38.5 KB, at 39,245. The theme script stays
-within 1 KB of its own, at 757.
+subheading in a content page or a band, a hero's title from 48rem, the strip at 48rem or less, a
+figure column's header, a code block that scrolls or the focused skip link. One public token is
+added, `--dk-text-hero`, and none is renamed. The theme script is unchanged, so `themeScriptHash` is
+the same. size-limit holds the budgets 0.9.6 set but for `components.css`, whose limit rises from
+38.25 KB to 38.5 KB, since this release's rules take the sheet past the old one. Every function of
+the controls is within 18.25 KB, at 17,422 bytes, the module imported bare within 1.25 KB, at 1,077,
+`attachTable` alone within 2.25 KB, at 2,090, and `attachForm` alone within 8 KB, at 7,312.
+`tokens.css` is within 7 KB, at 7,102 bytes, `base.css` within 3.25 KB, at 3,203, and
+`components.css` within 38.5 KB, at 39,245. The theme script stays within 1 KB of its own, at 757.
 
 - **Tokens.** `--dk-text-hero`, 2.25rem, sizes a hero's title from 48rem, larger than the display
   size. A band set apart takes the card's ground as its own and the page's as the one a piece in it
   steps to, as a panel does.
 - **Sheets.** An `h3` in a section of a `dk-page` or a `dk-band` takes the body size, with
   `--dk-space-5` above it and `--dk-space-1` over its text, matching the explainer's.
-  `dk-band-apart` paints a band on the card's ground, and a piece in it steps back to the page's, as
-  in a panel. A `dk-band-hero` sets its `h1` at `--dk-text-hero` from 48rem and keeps the display
-  size below it. `dk-visually-hidden` sits at the inline start of what holds it, so words hidden
-  late in a wide table or a long line of code are no longer placed past the page's edge. The table
-  frame keeps no position of its own, so a page's piece placed absolutely in a cell still hangs over
-  the page. Only a figure cell of `.dk-table-number` keeps to one line, not a column's header,
-  whether the header sits in the table's head or in a row of `th scope="col"`, so a table of a word
-  and two figures under headers of two words fits a 320px phone. A `dk-code` block that scrolls
-  further shows the table frame's shade at each edge it scrolls toward, either way it reads, over
-  its own ground, which it now sets as a background color. In either frame the end's shade is gone a
+  `dk-band-apart` paints a band on the card's ground. A `dk-band-hero` sets its `h1` at
+  `--dk-text-hero` from 48rem and keeps the display size below it. `dk-visually-hidden` sits at the
+  inline start of what holds it, so words hidden late in a wide table or a long line of code are no
+  longer placed past the page's edge, and the table frame still takes no position, so a page's piece
+  placed absolutely in a cell hangs over the page as before. Only a figure cell of
+  `.dk-table-number` keeps to one line, not a column's header, whether the header sits in the
+  table's head or in a row of `th scope="col"`, so a table of a word and two figures under headers
+  of two words fits a 320px phone. A `dk-code` block that scrolls further shows the table frame's
+  shade at each edge it scrolls toward, either way it reads, over its own ground, which it now sets
+  with `background-color` so the shade's images are kept. In either frame the end's shade is gone a
   pixel before the scroll ends, so a frame that reads right to left and stops short of its last
-  fraction of a pixel shows no faint shade there, and halfway along in a frame that scrolls a pixel
-  at most, so its start shows none. `dk-app-body` as the content of a page that ends in a tab bar is
-  no scroll container of its own, so the page scrolls whole and sticky content in it sticks to the
-  screen. The strip moves its switches to a row of their own under 40rem rather than at 48rem or
-  less, and still wherever its links leave them no room, so a tablet keeps the strip one row tall. A
-  row of switches that wraps stands a step below the links at every width, by the strip's row gap,
-  where a phone kept that step under them. The focused skip link stands in the strip's first row,
-  its ring clear of the rule, and wraps within the strip's inset where its row is too narrow, so it
-  stays within the screen at 320 wide and twice the text size. Its lines are never closer than its
-  words at a larger font a page sets on it.
+  fraction of a pixel shows no faint shade there, and halfway along in a frame that scrolls less
+  than two pixels, so its start shows none. `dk-app-body` as the content of a page that ends in a
+  tab bar is no scroll container of its own, so the page scrolls whole and sticky content in it
+  sticks to the screen. The strip moves its switches to a row of their own under 40rem rather than
+  at 48rem or less, and still wherever its links leave them no room, so a tablet keeps the strip one
+  row tall. A row of switches that wraps stands a step below the links at every width, by the
+  strip's row gap, where a phone kept that step under them. The focused skip link stands in the
+  strip's first row, its ring clear of the rule, and wraps within the strip's inset where its row is
+  too narrow, so it stays within the screen at 320 wide and twice the text size. Its lines are never
+  closer than its words at a larger font a page sets on it.
 - **Docs.** The reference gives a content page's subheading its size and steps, shows
   `dk-band-apart` in the bands example and lists the hero's size among the tokens. Its table section
   says a figure column's header wraps, hidden words never widen the page and a page's absolute piece
@@ -86,15 +86,15 @@ within 1 KB of its own, at 757.
   place of a Tour button in a section named Tour, and its React attaches the switch. The skip link,
   the strip, the footer and the site header are drawn from one source in the reference and on the
   site, so the two never differ, and the pad of keys draws its Delete key as the kit's icon in an
-  icon button, its hidden name kept, in both. The README's What is in it lists the controls, the app
-  pieces, the layouts, the page chrome and the explainer pieces by the page of the site that shows
-  them, the toast, the stepper and the dialog among the controls. The package README's links, and
-  the reference's link to the accessibility statement, point at the `design-kit-v0.9.7` tag. On the
-  site, each section of a page of states, the tokens page among them, ends with a Back to contents
-  link after its tests, which moves focus to the list of contents so the keyboard goes on from its
-  first link. On a screen wide enough to hold the list beside the content, the link waits out of
-  sight as a skip link does and shows when the keyboard reaches it, over the room before the next
-  section, so nothing moves, and on a narrower screen it shows as tall as a link in the list, a
+  icon button, its hidden name kept, in both. The package README's What is in it lists the controls,
+  the app pieces, the layouts, the page chrome and the explainer pieces by the page of the site that
+  shows them, the toast, the stepper and the dialog among the controls. The package README's links,
+  and the reference's link to the accessibility statement, point at the `design-kit-v0.9.7` tag. On
+  the site, each section of a page of states, the tokens page among them, ends with a Back to
+  contents link after its tests, which moves focus to the list of contents so the keyboard goes on
+  from its first link. On a screen wide enough to hold the list beside the content, the link waits
+  out of sight as a skip link does and shows when the keyboard reaches it, over the room before the
+  next section, so nothing moves, and on a narrower screen it shows as tall as a link in the list, a
   thumb's size on a phone. Up to 48rem wide each list of contents runs in two columns where two hold
   its words. Each state's card sets its two copies side by side where each keeps the 18rem a phone
   draws it at, measuring its own width through a container query, and a card picturing an app's
@@ -125,8 +125,8 @@ within 1 KB of its own, at 757.
   copy holding the button that shows it. The React the page shows for the theme switch, the copy
   button, each stepper and the toast attaches the piece with `attachThemeSwitch`, `attachCopyButton`
   beside a `StatusLine`, `attachStepper` and `attachToast`, so a page that copies it draws what the
-  live copy draws. The app pieces page draws its screens at least at the 20rem of the kit's
-  narrowest phone from 360 wide, its toast's buttons on its message's row, its tall rows hold titles
+  live copy draws. From 360 wide the app pieces page draws its screens at least at the 20rem of the
+  kit's narrowest phone, with the toast's buttons on its message's row. Its tall rows hold titles
   alone at the larger target, and its tiles carry `ground-peach`, `ground-sky` and `ground-leaf`
   with the rules that draw them shown beside their markup. A state can carry `says`, a sentence of
   what a screen reader finds in it, shown under each picture's name, and on the page Remove and Add
