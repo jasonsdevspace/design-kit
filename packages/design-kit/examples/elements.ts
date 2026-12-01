@@ -138,9 +138,22 @@ const returnedBy = (module: string): string => {
 };
 
 /**
+ * The pieces the kit keeps hidden until they are attached, as the controls' own description names
+ * them, with the toast, which draws nothing until it is, so a description reworded until the
+ * reading of the sources misses one fails rather than passes with fewer.
+ */
+export const HIDDEN_UNTIL_ATTACHED: Readonly<Record<string, string>> = {
+    CopyButton: 'attachCopyButton',
+    StepperField: 'attachStepper',
+    ThemeSwitch: 'attachThemeSwitch',
+    Toast: 'attachToast',
+};
+
+/**
  * Each component of the kit that draws its piece hidden until a function attaches it, by name, with
  * the name of that function, read from the kit's sources: a component whose markup writes `hidden`
- * and whose description says what is hidden until which attach function shows it.
+ * and whose description says what is hidden, or that it draws nothing, until which attach function
+ * shows it.
  */
 export const hiddenUntilAttached = (): ReadonlyMap<string, string> => {
     const described = (node: ts.Node) =>
@@ -171,7 +184,9 @@ export const hiddenUntilAttached = (): ReadonlyMap<string, string> => {
                 const said = [...described(declaration), ...(props.get(`${component}Props`) ?? [])]
                     .join(' ')
                     .replaceAll(/\s+/g, ' ');
-                const attach = /\bhidden\b[^.]*?\buntil `(attach\w+)`/.exec(said)?.[1];
+                const attach = /\b(?:hidden|draws nothing)\b[^.]*?\buntil `(attach\w+)`/.exec(
+                    said
+                )?.[1];
                 if (attach !== undefined && writesHidden(declaration)) {
                     pieces.set(component, attach);
                 }

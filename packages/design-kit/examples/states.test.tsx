@@ -9,7 +9,13 @@ import { describe, expect, it } from 'vitest';
 
 import * as controls from '../src/controls.js';
 import * as kit from '../src/react.js';
-import { elementOf, hiddenUntilAttached, isModule, unattached } from './elements.js';
+import {
+    elementOf,
+    HIDDEN_UNTIL_ATTACHED,
+    hiddenUntilAttached,
+    isModule,
+    unattached,
+} from './elements.js';
 import { bands, contentPage } from './examples.js';
 import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from './pieces.js';
 import { CONTROLS } from './states.js';
@@ -76,7 +82,7 @@ describe('the states a page shows', () => {
         // Such a piece draws nothing until it is attached, so React copied without the attach
         // shows an empty place where the live copy shows the piece.
         const pieces = hiddenUntilAttached();
-        expect(pieces.size).toBeGreaterThan(0);
+        expect(Object.fromEntries(pieces)).toMatchObject(HIDDEN_UNTIL_ATTACHED);
         for (const [piece, attach] of pieces) {
             expect(controls, `${piece}: ${attach}`).toHaveProperty(attach);
         }

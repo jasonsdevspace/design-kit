@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     elementOf,
+    HIDDEN_UNTIL_ATTACHED,
     hiddenUntilAttached,
     isModule,
     unattached,
@@ -45,7 +46,7 @@ describe('the React each state shows', () => {
         // The pieces are read from the kit's sources, so a piece that starts waiting for its
         // attach function before a release is held here as soon as it does.
         const pieces = hiddenUntilAttached();
-        expect(pieces.size).toBeGreaterThan(0);
+        expect(Object.fromEntries(pieces)).toMatchObject(HIDDEN_UNTIL_ATTACHED);
         for (const state of shown) {
             expect(unattached(state.react ?? '', pieces), state.name).toEqual([]);
         }

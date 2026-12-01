@@ -1017,7 +1017,31 @@ export const Tricks = () => {
             {
                 name: 'A message that says what just happened, with Undo',
                 attribute: 'class="dk-toast"',
-                react: `<Toast />`,
+                // The toast draws nothing until it is attached, so the React attaches it once it is
+                // drawn and shows the message the live copy's button shows, taking it down when it
+                // goes, since attaching it returns what shows a message rather than what takes it
+                // down.
+                react: `import { useEffect, useRef } from 'react';
+
+import { attachToast } from '${PACKAGE}/controls';
+import { Toast } from '${PACKAGE}/react';
+
+export const Saved = () => {
+    const toast = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!toast.current) return undefined;
+        const attached = new AbortController();
+        const show = attachToast(toast.current, { signal: attached.signal });
+        show('Round 3 saved.', {
+            label: 'Undo',
+            onAction: () => show('Round 3 is back as it was.'),
+        });
+        return () => {
+            attached.abort();
+        };
+    }, []);
+    return <Toast ref={toast} />;
+};`,
                 draw: ({ Toast }) => <Toast />,
             },
         ],
