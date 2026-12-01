@@ -530,7 +530,7 @@ const pageRows = (
 
 /**
  * A raised panel, the one thing to pick up again, as the reference writes it. Its link leads into
- * an app, so the site shows it only as a picture.
+ * an app, so the site shows its own, below, whose link leads to a page of the site.
  */
 export const panelRaised: State = {
     name: 'The game to pick up again',
@@ -546,6 +546,24 @@ export const panelRaised: State = {
     ),
 };
 
+/**
+ * A raised panel as the site shows it, live, the one place to go next above the rest, its button
+ * leading to a page of the site where the reference's leads into an app.
+ */
+const panelRaisedLive: State = {
+    name: 'The one place to go next',
+    attribute: 'class="dk-panel dk-panel-raised"',
+    draw: () => (
+        <div className="dk-panel dk-panel-raised">
+            <p className="dk-panel-title">The pieces together</p>
+            <p>A raised panel, tiles and tabs, stacked as an app&rsquo;s home page stacks them.</p>
+            <a className="dk-button dk-button-accent dk-button-tall" href="../together/">
+                See the pieces together
+            </a>
+        </div>
+    ),
+};
+
 /** The rounds a table of scores holds, each player's score in each. */
 const ROUNDS = [1, 2, 3, 4, 5, 6] as const;
 const SCORES = [
@@ -555,8 +573,8 @@ const SCORES = [
 
 /**
  * An app's frame and tab bar, as pictures, since a live copy would give the page a second main
- * content, a second h1 and a navigation that says the visitor is somewhere they are not, and the
- * pieces an app's screen holds, live.
+ * content, a second h1 and a navigation that says the visitor is somewhere they are not, each
+ * saying in words what a screen reader finds in it, and the pieces an app's screen holds, live.
  */
 export const APP: readonly Control[] = [
     {
@@ -567,13 +585,16 @@ export const APP: readonly Control[] = [
             {
                 name: 'A screen with a bar, a body and a dock',
                 attribute: 'class="dk-app"',
+                says: 'A screen reader finds the heading Round 3 and a Scores button, then the main content, which says Ana leads by twelve points with two rounds to play, then a section named Actions holding Save the round, then a navigation named Sections whose Play link is the current page.',
                 draw: (kit, id) => screen(kit, id, { body: 'round-3', toast: <kit.Toast /> }),
             },
             {
                 name: 'A screen with a toast above its dock',
                 attribute: 'data-shown',
-                // Drawn as a shown toast is, since a picture is never attached, and marked shown
-                // by data-shown, the attribute the kit draws a shown toast from.
+                says: 'A screen reader finds what the first screen holds, and between the main content and the Actions it hears “Round 3 saved. Undo is available.” once, as the toast comes, then finds an Undo button, which F8 reaches from anywhere on the screen, and a Close button.',
+                // Drawn as the kit draws a shown toast, since a picture is never attached: marked
+                // shown by data-shown, the attribute the kit draws a shown toast from, its buttons
+                // in the tab order and its action reached by F8, as the kit's toast has them.
                 draw: (kit, id) =>
                     screen(kit, id, {
                         body: 'round-3-saved',
@@ -588,12 +609,15 @@ export const APP: readonly Control[] = [
                                 <div className="dk-toast-buttons">
                                     <button
                                         type="button"
+                                        tabIndex={0}
                                         className="dk-button dk-button-text dk-toast-action"
+                                        aria-keyshortcuts="F8"
                                     >
                                         Undo
                                     </button>
                                     <button
                                         type="button"
+                                        tabIndex={0}
                                         className="dk-button dk-button-text dk-button-quiet dk-toast-close"
                                     >
                                         <span aria-hidden="true">×</span>
@@ -607,6 +631,7 @@ export const APP: readonly Control[] = [
             {
                 name: 'A screen with a compact action beside its main one',
                 attribute: 'class="dk-app-dock-inline"',
+                says: 'A screen reader finds what the first screen holds, with Undo before Save the round in the section named Actions.',
                 draw: (kit, id) =>
                     screen(kit, id, {
                         body: 'round-3-undo',
@@ -631,11 +656,13 @@ export const APP: readonly Control[] = [
             {
                 name: 'Places at the bottom of a screen, one the current place',
                 attribute: 'class="dk-tabbar"',
+                says: 'A screen reader finds a navigation named Sections with links to Play, Games and Stats, Play marked as the current page.',
                 draw: () => tabBar('dk-tabbar'),
             },
             {
                 name: 'A page that scrolls whole and ends in a tab bar',
                 attribute: 'class="dk-tabbar-page"',
+                says: 'A screen reader finds the main content, the heading Games over Every game played, the newest first, then a navigation named Sections whose Games link is the current page.',
                 draw: (_kit, id) => (
                     <div className="dk-tabbar-page">
                         <main id={id('games')}>
@@ -677,59 +704,131 @@ export const APP: readonly Control[] = [
             {
                 name: 'A pad of keys',
                 attribute: 'class="dk-button-grid"',
-                react: `<div className="dk-button-grid" role="group" aria-label="Score">
-    <Button>1</Button>
-    <Button>2</Button>
-    <Button>3</Button>
-    <Button icon>
-        <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-            <path d="M8 4h13v16H8l-6-8z" />
-            <path d="m11 9 6 6m0-6-6 6" />
-        </svg>
-        <span className="dk-visually-hidden">Delete</span>
-    </Button>
-    <Button>0</Button>
-    <Button accent>Add</Button>
+                react: `<div className="dk-stack">
+    <div className="dk-split">
+        <div className="dk-stack dk-stack-pair">
+            <p className="dk-note">
+                <label htmlFor="to-add">Points to add</label>
+            </p>
+            <p className="dk-numeral">
+                <output id="to-add" name="entry">
+                    0
+                </output>
+            </p>
+        </div>
+        <div className="dk-stack dk-stack-pair">
+            <p className="dk-note">
+                <label htmlFor="score-total">Total</label>
+            </p>
+            <p className="dk-numeral">
+                <output id="score-total" name="total">
+                    0
+                </output>
+            </p>
+        </div>
+    </div>
+    <div className="dk-button-grid" role="group" aria-label="Score">
+        <Button>1</Button>
+        <Button>2</Button>
+        <Button>3</Button>
+        <Button icon>
+            <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                <path d="M8 4h13v16H8l-6-8z" />
+                <path d="m11 9 6 6m0-6-6 6" />
+            </svg>
+            <span className="dk-visually-hidden">Delete</span>
+        </Button>
+        <Button>0</Button>
+        <Button accent>Add</Button>
+    </div>
 </div>`,
-                draw: ({ Button }) => (
-                    <div className="dk-button-grid" role="group" aria-label="Score">
-                        <Button>1</Button>
-                        <Button>2</Button>
-                        <Button>3</Button>
-                        <Button icon>
-                            <svg
-                                className="dk-icon"
-                                aria-hidden="true"
-                                focusable="false"
-                                viewBox="0 0 24 24"
-                            >
-                                <path d="M8 4h13v16H8l-6-8z" />
-                                <path d="m11 9 6 6m0-6-6 6" />
-                            </svg>
-                            <span className="dk-visually-hidden">Delete</span>
-                        </Button>
-                        <Button>0</Button>
-                        <Button accent>Add</Button>
+                draw: ({ Button }, id) => (
+                    <div className="dk-stack">
+                        <div className="dk-split">
+                            <div className="dk-stack dk-stack-pair">
+                                <p className="dk-note">
+                                    <label htmlFor={id('to-add')}>Points to add</label>
+                                </p>
+                                <p className="dk-numeral">
+                                    <output id={id('to-add')} name="entry">
+                                        0
+                                    </output>
+                                </p>
+                            </div>
+                            <div className="dk-stack dk-stack-pair">
+                                <p className="dk-note">
+                                    <label htmlFor={id('score-total')}>Total</label>
+                                </p>
+                                <p className="dk-numeral">
+                                    <output id={id('score-total')} name="total">
+                                        0
+                                    </output>
+                                </p>
+                            </div>
+                        </div>
+                        <div className="dk-button-grid" role="group" aria-label="Score">
+                            <Button>1</Button>
+                            <Button>2</Button>
+                            <Button>3</Button>
+                            <Button icon>
+                                <svg
+                                    className="dk-icon"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path d="M8 4h13v16H8l-6-8z" />
+                                    <path d="m11 9 6 6m0-6-6 6" />
+                                </svg>
+                                <span className="dk-visually-hidden">Delete</span>
+                            </Button>
+                            <Button>0</Button>
+                            <Button accent>Add</Button>
+                        </div>
                     </div>
                 ),
             },
             {
                 name: "Tall keys, pressed at arm's length",
                 attribute: 'class="dk-button-grid dk-button-grid-tall"',
-                react: `<div className="dk-button-grid dk-button-grid-tall" role="group" aria-label="Points">
-    <Button>+1</Button>
-    <Button>+5</Button>
-    <Button>+10</Button>
+                react: `<div className="dk-stack">
+    <div className="dk-stack dk-stack-pair">
+        <p className="dk-note">
+            <label htmlFor="points-total">Total</label>
+        </p>
+        <p className="dk-numeral">
+            <output id="points-total" name="total">
+                0
+            </output>
+        </p>
+    </div>
+    <div className="dk-button-grid dk-button-grid-tall" role="group" aria-label="Points">
+        <Button>+1</Button>
+        <Button>+5</Button>
+        <Button>+10</Button>
+    </div>
 </div>`,
-                draw: ({ Button }) => (
-                    <div
-                        className="dk-button-grid dk-button-grid-tall"
-                        role="group"
-                        aria-label="Points"
-                    >
-                        <Button>+1</Button>
-                        <Button>+5</Button>
-                        <Button>+10</Button>
+                draw: ({ Button }, id) => (
+                    <div className="dk-stack">
+                        <div className="dk-stack dk-stack-pair">
+                            <p className="dk-note">
+                                <label htmlFor={id('points-total')}>Total</label>
+                            </p>
+                            <p className="dk-numeral">
+                                <output id={id('points-total')} name="total">
+                                    0
+                                </output>
+                            </p>
+                        </div>
+                        <div
+                            className="dk-button-grid dk-button-grid-tall"
+                            role="group"
+                            aria-label="Points"
+                        >
+                            <Button>+1</Button>
+                            <Button>+5</Button>
+                            <Button>+10</Button>
+                        </div>
                     </div>
                 ),
             },
@@ -737,9 +836,8 @@ export const APP: readonly Control[] = [
     },
     {
         name: 'Raised panel',
-        pictured: true,
         laidOut: true,
-        states: [panelRaised],
+        states: [panelRaisedLive],
     },
     {
         name: 'Rows',

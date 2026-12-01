@@ -2491,17 +2491,17 @@ test.describe('the controls page, with the pieces the script attaches', () => {
 });
 
 test.describe('the app pieces page', () => {
-    test('draws the frame, the tab bar and the raised panel as pictures, and the grids, rows, tiles and table live', async ({
+    test('draws the frame and the tab bar as pictures, and the grids, raised panel, rows, tiles and table live', async ({
         page,
     }) => {
         await page.goto('/design-kit/app-pieces/');
         const live = page.locator('.site-copy:not([inert])');
         await expect(live.locator('.dk-app, .dk-tabbar')).toHaveCount(0);
         await expect(page.locator('.site-copy[inert] .dk-app')).toHaveCount(6);
-        // The raised panel links into an app, so it is a picture, shown in its own section and in
-        // no screen, where it would repeat that section and the tiles'.
-        await expect(live.locator('.dk-panel-raised')).toHaveCount(0);
-        await expect(page.locator('.site-copy[inert] > .dk-panel-raised')).toHaveCount(2);
+        // The raised panel leads to a page of the site, so it is live, shown in its own section
+        // and in no screen, where it would repeat that section and the tiles'.
+        await expect(live.locator('> .dk-panel-raised')).toHaveCount(1);
+        await expect(page.locator('.site-copy[inert] > .dk-panel-raised')).toHaveCount(1);
         await expect(page.locator('.dk-app .dk-panel-raised')).toHaveCount(0);
         await expect(live.getByRole('group', { name: 'Cards in hand' })).toBeVisible();
         await expect(live.locator('.dk-rows')).toHaveCount(5);
@@ -2509,6 +2509,127 @@ test.describe('the app pieces page', () => {
         await expect(live.getByRole('table', { name: 'Scores by round' })).toBeVisible();
         // A toast is shown only in a picture of a screen, so no live one waits on the page.
         await expect(page.locator('.dk-toast:not([inert] *)')).toHaveCount(0);
+    });
+
+    test('says in words, outside its pictures, what a screen reader finds in each pictured state', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/app-pieces/');
+        const pictured = page.locator('.site-state-pictured');
+        expect(await pictured.count()).toBeGreaterThan(0);
+        for (const state of await pictured.all()) {
+            const name = await state.locator('.site-state-name').innerText();
+            const words = state.locator(':scope > .site-state-says');
+            await expect(words, name).toHaveCount(1);
+            await expect(words, name).toBeVisible();
+            expect((await words.innerText()).trim(), name).toMatch(/^\S.*\.$/);
+            expect(await words.evaluate((element) => element.closest('[inert]')), name).toBeNull();
+        }
+    });
+
+    test('leads from the raised panel to a page of the site', async ({ page }) => {
+        await page.goto('/design-kit/app-pieces/');
+        const link = page
+            .getByRole('group', { name: 'The one place to go next' })
+            .locator('.dk-panel-raised a.dk-button');
+        await expect(link).toHaveCount(1);
+        await link.click();
+        await expect(page).toHaveURL(TOGETHER);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('The pieces together');
+    });
+
+    test('takes away a removed row, shows the empty state once both are gone, and brings them back with Add a player', async ({
+        page,
+    }) => {
+        await page.goto('/design-kit/app-pieces/');
+        await page.evaluate(hear, { line: STATUS });
+        /** The last words the status line said. */
+        const said = () =>
+            page.evaluate(() => (window as unknown as { heard: string[] }).heard.at(-1));
+        const rows = page.getByRole('group', { name: 'Rows that each hold a button' });
+        const players = rows.locator('.dk-rows > li');
+        const empty = rows.locator('.dk-empty');
+        await expect(players).toHaveCount(2);
+        await expect(empty).toHaveCount(0);
+        await rows.getByRole('button', { name: 'Remove Ana' }).click();
+        await expect(players).toHaveCount(1);
+        await expect(rows.getByRole('button', { name: 'Remove Ben' })).toBeFocused();
+        await expect.poll(said).toBe('Ana removed.');
+        await rows.getByRole('button', { name: 'Remove Ben' }).press('Enter');
+        await expect(players).toHaveCount(0);
+        await expect(empty).toHaveText('No players yet.Add a player');
+        await expect(rows.getByRole('button', { name: 'Add a player' })).toBeFocused();
+        await expect.poll(said).toBe('Ben removed. No players yet.');
+        await rows.getByRole('button', { name: 'Add a player' }).click();
+        await expect(empty).toHaveCount(0);
+        await expect(players.locator('.dk-row-title')).toHaveText(['Ana', 'Ben']);
+        await expect(rows.getByRole('button', { name: 'Remove Ana' })).toBeFocused();
+        await expect.poll(said).toBe('Ana and Ben added.');
+        // The empty list's own Add a player brings the same players, whose Remove empties it again.
+        const nothing = page.getByRole('group', { name: 'A list with nothing in it yet' });
+        await nothing.getByRole('button', { name: 'Add a player' }).click();
+        await expect(nothing.locator('.dk-row-title')).toHaveText(['Ana', 'Ben']);
+        await expect(nothing.getByRole('button', { name: 'Remove Ana' })).toBeFocused();
+        await nothing.getByRole('button', { name: 'Remove Ana' }).click();
+        await nothing.getByRole('button', { name: 'Remove Ben' }).click();
+        await expect(nothing.locator('.dk-empty')).toHaveText('No players yet.Add a player');
+        // The previews stay as they are drawn.
+        await expect(page.locator('.site-other .dk-rows .dk-row > .dk-button')).toHaveCount(2);
+    });
+
+    test('writes what the keys enter into outputs named by their labels', async ({ page }) => {
+        await page.goto('/design-kit/app-pieces/');
+        const pad = page.getByRole('group', { name: 'A pad of keys' });
+        const toAdd = pad.getByRole('status', { name: 'Points to add' });
+        const total = pad.getByRole('status', { name: 'Total' });
+        await expect(toAdd).toHaveText('0');
+        await expect(total).toHaveText('0');
+        for (const key of ['1', '2', '3']) await pad.getByRole('button', { name: key }).click();
+        await expect(toAdd).toHaveText('123');
+        await pad.getByRole('button', { name: 'Delete' }).click();
+        await expect(toAdd).toHaveText('12');
+        await pad.getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(total).toHaveText('12');
+        // The next key starts a new number, and Add adds it to the total.
+        await pad.getByRole('button', { name: '3' }).click();
+        await expect(toAdd).toHaveText('3');
+        await pad.getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(total).toHaveText('15');
+        // Delete takes the last figure, down to none.
+        await pad.getByRole('button', { name: 'Delete' }).click();
+        await expect(toAdd).toHaveText('0');
+        const tall = page.getByRole('group', { name: "Tall keys, pressed at arm's length" });
+        const points = tall.getByRole('status', { name: 'Total' });
+        await expect(points).toHaveText('0');
+        await tall.getByRole('button', { name: '+5' }).click();
+        await tall.getByRole('button', { name: '+10' }).click();
+        await expect(points).toHaveText('15');
+        // The previews stay as they are drawn.
+        await expect(page.locator('.site-other output')).toHaveText(['0', '0', '0']);
+    });
+
+    test("gives the pictured toast's Undo what the kit's own toast gives a shown action", async ({
+        page,
+    }) => {
+        /** The attributes of a toast's action, by name, as the page draws them. */
+        const attributes = (action: Locator) =>
+            action.evaluate((button) =>
+                Object.fromEntries(
+                    [...button.attributes].map(({ name, value }) => [name, value] as const)
+                )
+            );
+        await page.goto('/design-kit/controls/');
+        await page.getByRole('button', { name: 'Save round 3' }).click();
+        const kits = page.locator('.site-copy:not([inert]) .dk-toast-action');
+        await expect(kits).toBeVisible();
+        const kit = await attributes(kits);
+        expect(kit['aria-keyshortcuts']).toBe('F8');
+        await page.goto('/design-kit/app-pieces/');
+        const pictured = page.locator('.site-copy[inert] .dk-toast[data-shown] .dk-toast-action');
+        expect(await pictured.count()).toBeGreaterThan(0);
+        for (const action of await pictured.all()) {
+            expect(await attributes(action)).toEqual(kit);
+        }
     });
 
     test("draws each tile on a ground of the site's own, its words at 4.5 to 1 and its sign at 3 to 1", async ({

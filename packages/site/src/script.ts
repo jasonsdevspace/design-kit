@@ -284,6 +284,85 @@ for (const toggle of document.querySelectorAll<HTMLButtonElement>(
     });
 }
 
+/** The copies of the states a reader can change, which the previews beside them are not. */
+const LIVE = 'main .site-copy:not([inert])';
+
+/*
+ * The live copies of the rows that each hold a button and of the list with nothing in it yet.
+ * Remove takes its row away, and once every row is gone the list's empty state, the kit's own as
+ * the page draws it, takes the list's place. Add a player brings the players back, in either copy.
+ * Focus goes where the visitor carries on, to the next row's Remove or to Add a player, since the
+ * button pressed is gone, and the status line says what changed.
+ */
+const players = document.querySelector(`${LIVE} .dk-rows:has(.dk-row > .dk-button)`);
+const nobody = document.querySelector(`${LIVE} .dk-empty`);
+if (players && nobody) {
+    const made = { players: players.cloneNode(true), nobody: nobody.cloneNode(true) };
+    /** Puts a fresh copy of what the page drew in place of `gone`, focusing its first button. */
+    const swap = (gone: Element, drawn: Node) => {
+        const shown = drawn.cloneNode(true) as Element;
+        gone.replaceWith(shown);
+        shown.querySelector('button')?.focus();
+        return shown;
+    };
+    for (const copy of [players.closest('.site-copy'), nobody.closest('.site-copy')]) {
+        copy?.addEventListener('click', (event) => {
+            const button = event.target instanceof Element ? event.target.closest('button') : null;
+            const row = button?.closest('.dk-rows > li');
+            const empty = button?.closest('.dk-empty');
+            if (row?.parentElement) {
+                const name = row.querySelector('.dk-row-title')?.textContent ?? '';
+                const next = row.nextElementSibling ?? row.previousElementSibling;
+                if (next) {
+                    row.remove();
+                    next.querySelector('button')?.focus();
+                    say(`${name} removed.`);
+                } else {
+                    swap(row.parentElement, made.nobody);
+                    say(`${name} removed. No players yet.`);
+                }
+            } else if (empty) {
+                const shown = swap(empty, made.players);
+                const names = [...shown.querySelectorAll('.dk-row-title')].map(
+                    (title) => title.textContent
+                );
+                say(`${new Intl.ListFormat('en').format(names)} added.`);
+            }
+        });
+    }
+}
+
+/*
+ * The live copies of the pads of keys, which write into the outputs over them. A figure goes on the
+ * end of the points to add, up to three, Delete takes the last one off, and Add adds them to the
+ * total, so the next figure starts a new number. A key of points adds its points to the total.
+ */
+for (const total of document.querySelectorAll<HTMLOutputElement>(`${LIVE} output[name="total"]`)) {
+    const copy = total.closest('.site-copy');
+    const entry = copy?.querySelector<HTMLOutputElement>('output[name="entry"]');
+    let fresh = true;
+    copy?.querySelector('.dk-button-grid')?.addEventListener('click', (event) => {
+        const key =
+            event.target instanceof Element
+                ? (event.target.closest('button')?.textContent.trim() ?? '')
+                : '';
+        const points = /^\+(\d+)$/.exec(key)?.[1];
+        if (points) total.value = String(Number(total.value) + Number(points));
+        if (!entry) return;
+        if (/^\d$/.test(key)) {
+            if (fresh || entry.value === '0') entry.value = key;
+            else if (entry.value.length < 3) entry.value += key;
+            fresh = false;
+        } else if (key === 'Delete') {
+            entry.value = entry.value.slice(0, -1) || '0';
+            fresh = false;
+        } else if (key === 'Add') {
+            total.value = String(Number(total.value) + Number(entry.value));
+            fresh = true;
+        }
+    });
+}
+
 // Each panel a live button opens is the kit's to open and close, its corner Close among them. A
 // theme switch's button is the kit's switch to open, and a button naming no panel is passed over,
 // since attachPanel refuses it and would stop the rest of this script.
