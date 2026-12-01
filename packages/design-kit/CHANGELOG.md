@@ -21,13 +21,14 @@ by the card's width and lead back to their contents from every section. No page 
 anything, though a picture a test takes of a piece this release redraws changes, such as a
 subheading in a content page or a band, a hero's title from 48rem, the strip at 48rem or less, a
 figure column's header, a code block that scrolls or the focused skip link. One public token is
-added, `--dk-text-hero`, and none is renamed. The theme script is unchanged, so `themeScriptHash` is
-the same. size-limit holds the budgets 0.9.6 set but for `components.css`, whose limit rises from
-38.25 KB to 38.5 KB, since this release's rules take the sheet past the old one. Every function of
-the controls is within 18.25 KB, at 17,422 bytes, the module imported bare within 1.25 KB, at 1,077,
-`attachTable` alone within 2.25 KB, at 2,090, and `attachForm` alone within 8 KB, at 7,312.
-`tokens.css` is within 7 KB, at 7,102 bytes, `base.css` within 3.25 KB, at 3,203, and
-`components.css` within 38.5 KB, at 39,245. The theme script stays within 1 KB of its own, at 757.
+added, `--dk-text-hero`, and none is renamed. The theme script is unchanged, so
+`themeScriptHash` is the same. size-limit holds the budgets 0.9.6 set but for `components.css`,
+whose limit rises from 38.25 KB to 38.5 KB, since this release's rules take the sheet past the old
+one. Every function of the controls is within 18.25 KB, at 17,422 bytes, the module imported bare
+within 1.25 KB, at 1,077, `attachTable` alone within 2.25 KB, at 2,090, and `attachForm` alone
+within 8 KB, at 7,312. `tokens.css` is within 7 KB, at 7,102 bytes, `base.css` within 3.25 KB, at
+3,203, and `components.css` within 38.5 KB, at 39,245. The theme script stays within 1 KB of its
+own, at 757.
 
 - **Tokens.** `--dk-text-hero`, 2.25rem, sizes a hero's title from 48rem, larger than the display
   size. A band set apart takes the card's ground as its own and the page's as the one a piece in it
