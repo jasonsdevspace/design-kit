@@ -1052,7 +1052,7 @@ section:has(> .site-roles) {
  * so there the wbr is left out. The frame keeps the pinned grounds' width clear of what the
  * keyboard reaches. On one line the widest ground measures 8.3rem, and 9.8rem under the spacing a
  * reader may set, so the frame keeps 11rem. On a phone the widest ground measures 6.4rem in
- * Chromium and WebKit, and 6.6rem under that spacing, so the frame keeps 7.5rem.
+ * Chromium, Firefox and WebKit, and 6.6rem under that spacing, so the frame keeps 7.5rem.
  */
 .site-contrast-table code {
     white-space: normal;

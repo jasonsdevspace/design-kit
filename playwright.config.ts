@@ -6,8 +6,9 @@ import { defineConfig, devices } from '@playwright/test';
  * script's tests serve their page from a test origin, from memory, and the kit's other tests write
  * it into the browser. The specs that run in WebKit and Firefox as well are listed in each
  * engine's project, each with its reason, and a test tagged `@no-webkit` or `@no-firefox` is left
- * out of that engine. The site's tests open the built site, which the config builds and serves
- * under the path GitHub Pages gives it.
+ * out of that engine. Of the site's tests, only those tagged `@webkit` run in WebKit as well. The
+ * site's tests open the built site, which the config builds and serves under the path GitHub Pages
+ * gives it.
  */
 /** The preview's port, and the origin the site's policy is written for, so its scripts load. */
 const PORT = 4180;
@@ -144,7 +145,12 @@ export default defineConfig({
                 'design-kit/e2e/frame-scrollbar.spec.ts',
                 // Every place focus can be against every piece that reads it, in each engine.
                 'design-kit/e2e/focus-grid.spec.tsx',
+                // The site's tests tagged `@webkit`, the room a contrast grid keeps for its widest
+                // pinned ground, measured by each engine's widths of the words.
+                'site/e2e/site.spec.ts',
             ],
+            // Every kit spec listed, and of the site's only the tests tagged for this engine.
+            grep: [/ design-kit\/e2e\//, /@webkit\b/],
             grepInvert: /@no-webkit/,
             use: { ...devices['Desktop Safari'] },
         },
