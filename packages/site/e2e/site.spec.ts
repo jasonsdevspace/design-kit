@@ -1339,6 +1339,65 @@ test.describe('the tokens page', () => {
         expect(frames).toEqual([0, 0]);
     });
 
+    test("holds each contrast grid's row heads to one line past a phone, its rows even, and a phone's as they were", async ({
+        page,
+    }) => {
+        for (const path of ['/design-kit/tokens/', OWN_PALETTE]) {
+            for (const width of [390, 768, 1024, 1280]) {
+                const wide = width > 768;
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(path);
+                const grids = await page
+                    .locator('.dk-table-scroll:has(> .site-contrast-table)')
+                    .evaluateAll((all) =>
+                        all.map((frame) => {
+                            const heads = [...frame.querySelectorAll('tbody th[scope="row"] code')];
+                            return {
+                                pinned: getComputedStyle(frame)
+                                    .getPropertyValue('--dk-table-pinned-size')
+                                    .trim(),
+                                wrap: [
+                                    ...new Set(
+                                        heads.map((code) => getComputedStyle(code).whiteSpace)
+                                    ),
+                                ],
+                                // The lines each row head runs to, by the tops of its words.
+                                lines: Math.max(
+                                    ...heads.map((code) => {
+                                        const range = document.createRange();
+                                        range.selectNodeContents(code);
+                                        return new Set(
+                                            [...range.getClientRects()].map((rect) =>
+                                                Math.round(rect.top)
+                                            )
+                                        ).size;
+                                    })
+                                ),
+                                heights: [
+                                    ...new Set(
+                                        [...frame.querySelectorAll('tbody tr')].map((row) =>
+                                            Math.round(row.getBoundingClientRect().height)
+                                        )
+                                    ),
+                                ],
+                            };
+                        })
+                    );
+                expect(grids, path).toHaveLength(2);
+                for (const { pinned, wrap, lines, heights } of grids) {
+                    const where = `${path} at ${String(width)}`;
+                    if (wide) {
+                        expect(lines, where).toBe(1);
+                        expect(heights, where).toHaveLength(1);
+                    } else {
+                        expect(pinned, where).toBe('5.5rem');
+                        expect(wrap, where).toEqual(['normal']);
+                    }
+                }
+            }
+        }
+    });
+
     test("keeps each contrast grid's focus ring in view and clear of its pinned grounds at 320, in forced colors too", async ({
         page,
     }) => {
@@ -2115,6 +2174,16 @@ test.describe('the own palette page', () => {
         await expect(root).toHaveCSS('--dk-column', '72rem');
         await expect(accent).toHaveCSS('background-color', 'rgb(31, 79, 216)');
         expect(own).toBeGreaterThan(await start());
+    });
+
+    test('fits the sheet it loads to its block at 1280, with no sideways scroll', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(OWN_PALETTE);
+        const block = page.locator('.site-sheet pre');
+        await expect(block).toBeVisible();
+        expect(await block.evaluate((pre) => pre.scrollWidth - pre.clientWidth)).toBe(0);
     });
 
     test('shows the sheet it loads, and lists every property a page sets', async ({ page }) => {
