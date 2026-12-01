@@ -1994,26 +1994,21 @@ test.describe('the own palette page', () => {
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.emulateMedia({ colorScheme: 'light' });
-        const drawn = async (path: string) => {
-            await page.goto(path);
-            return page.evaluate(() => ({
-                accent: getComputedStyle(
-                    document.querySelector('main .site-copy:not([inert]) .dk-button-accent') ??
-                        document.body
-                ).backgroundColor,
-                column: getComputedStyle(document.documentElement)
-                    .getPropertyValue('--dk-column')
-                    .trim(),
-                start: document.querySelector('main h1')?.getBoundingClientRect().left ?? 0,
-            }));
-        };
-        const own = await drawn(OWN_PALETTE);
-        expect(own.accent).toBe('rgb(106, 63, 181)');
-        expect(own.column).toBe('64rem');
-        const kits = await drawn(`${BASE}controls/`);
-        expect(kits.accent).not.toBe(own.accent);
-        expect(kits.column).toBe('72rem');
-        expect(own.start).toBeGreaterThan(kits.start);
+        // Each color is waited for rather than read once. A style worked out before the sheets
+        // apply draws a button in the browser's own gray, and the button's transition then runs
+        // from that gray to the accent just after the page loads.
+        const accent = page.locator('main .site-copy:not([inert]) .dk-button-accent').first();
+        const root = page.locator(':root');
+        const start = () =>
+            page.locator('main h1').evaluate((h1) => h1.getBoundingClientRect().left);
+        await page.goto(OWN_PALETTE);
+        await expect(accent).toHaveCSS('background-color', 'rgb(106, 63, 181)');
+        await expect(root).toHaveCSS('--dk-column', '64rem');
+        const own = await start();
+        await page.goto(`${BASE}controls/`);
+        await expect(root).toHaveCSS('--dk-column', '72rem');
+        await expect(accent).not.toHaveCSS('background-color', 'rgb(106, 63, 181)');
+        expect(own).toBeGreaterThan(await start());
     });
 
     test('shows the sheet it loads, and lists every property a page sets', async ({ page }) => {
