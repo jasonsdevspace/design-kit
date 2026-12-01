@@ -6,17 +6,17 @@ What a demo installs when it adds the kit, measured from the tarball `npm pack` 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-11-29 | `6738eb9f` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-01 | `5e7d29b3` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.6`, 183.5 KB packed. The sheets a page loads come to 13.1 KB gzipped together without their comments. Since the record of version 0.9.5 on 2026-11-28 at `b0612f9`, it packs 183.5 KB where it packed 182.4 KB, and the sheets together came to 12.9 KB.
+`@jasonsdevspace/design-kit@0.9.7`, 183.9 KB packed. The sheets a page loads come to 13.2 KB gzipped together without their comments. Since the record of version 0.9.6 on 2026-11-29 at `6738eb9f`, it packs 183.9 KB where it packed 183.5 KB, and the sheets together came to 13.1 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped | Without comments |
 | ------------------- | -------- | ------- | ---------------- |
-| dist/base.css       | 9.3 KB   | 3.1 KB  | 1.1 KB           |
-| dist/components.css | 167.7 KB | 38.4 KB | 10.6 KB          |
-| dist/tokens.css     | 25.3 KB  | 6.9 KB  | 1.9 KB           |
+| dist/base.css       | 9.4 KB   | 3.1 KB  | 1.1 KB           |
+| dist/components.css | 168.9 KB | 38.7 KB | 10.8 KB          |
+| dist/tokens.css     | 25.4 KB  | 7.0 KB  | 1.9 KB           |
 
 The modules a page's build imports:
 
@@ -111,9 +111,9 @@ Every other file the package carries, which a page never loads:
 | dist/theme.d.ts           | 4.8 KB  | 1.7 KB  |
 | dist/toast-view.d.ts      | 0.9 KB  | 0.5 KB  |
 | dist/toast.d.ts           | 5.8 KB  | 2.2 KB  |
-| dist/tokens.resolver.json | 31.1 KB | 2.0 KB  |
+| dist/tokens.resolver.json | 31.4 KB | 2.0 KB  |
 | dist/vite.d.ts            | 2.2 KB  | 1.0 KB  |
 | dist/words.d.ts           | 1.8 KB  | 0.9 KB  |
 | LICENSE                   | 1.0 KB  | 0.6 KB  |
 | package.json              | 2.3 KB  | 0.8 KB  |
-| README.md                 | 14.9 KB | 5.0 KB  |
+| README.md                 | 14.6 KB | 5.0 KB  |

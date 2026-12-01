@@ -1836,9 +1836,9 @@
      * block shows one too. Each shade grows from nothing as the frame's own scroll leaves that
      * end, so it shows only where there is more, on any ground, and a frame that fits, which has
      * no scroll to follow, shows none. The end's goes a pixel early, since a frame read right to
-     * left can stop short of its end, or halfway in a frame that scrolls a pixel at most. The shade
-     * is drawn behind the cells and reaches only the last few pixels of a cell the edge cuts, and
-     * under a pinned column the start's shade is hidden, where the column's own rule marks the
+     * left can stop short of its end, or halfway in a frame that scrolls less than two pixels. The
+     * shade is drawn behind the cells and reaches only the last few pixels of a cell the edge cuts,
+     * and under a pinned column the start's shade is hidden, where the column's own rule marks the
      * edge. Only a browser that ties an animation to a scroll draws it, and only on screen, so a
      * browser that cannot, forced colors in the system's own colors, and paper show none.
      */
