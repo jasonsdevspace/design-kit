@@ -13,6 +13,7 @@ import {
 } from '../../design-kit/examples/pieces.js';
 import { asShown, type Control, CONTROLS, type State } from '../../design-kit/examples/states.js';
 import { type Behavior, behaviorKey, BEHAVIORS } from './behavior.js';
+import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
@@ -48,13 +49,6 @@ const markupFor = (markup: Build['markup'], control: Pick<Control, 'name'>, stat
         throw new Error(`no markup was laid out for ${codeKey(control, state)}`);
     return found;
 };
-
-/** A name as an id, its words joined by hyphens. */
-const idOf = (name: string) =>
-    name
-        .toLowerCase()
-        .replaceAll(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
 
 /**
  * A block of code, titled, as the kit draws one: a frame that scrolls inside itself, named by its
@@ -273,10 +267,10 @@ const listed = (names: readonly string[]): readonly Listed[] =>
 
 /**
  * The sections of a page as a plain list of links, inside the main content right after the page's
- * opening, so the skip link lands just before it and the keyboard reaches it next. A narrow screen
- * shows it there as a short list of contents, and a wide one beside the content, held in sight as
- * the page scrolls. It is shown at every width, since a phone's reader and one zoomed in, a screen
- * reader among them, need the overview of a long page most.
+ * lead, so the skip link lands just before it and the keyboard reaches it next. A narrow screen
+ * shows it there as a short list of contents, before the rest of the opening, and a wide one beside
+ * the content, held in sight as the page scrolls. It is shown at every width, since a phone's
+ * reader and one zoomed in, a screen reader among them, need the overview of a long page most.
  */
 const OnThisPage = ({ sections }: { readonly sections: readonly Listed[] }) => (
     <nav className="site-toc" id="contents" tabIndex={-1} aria-labelledby="site-toc-name">
@@ -304,9 +298,10 @@ const ListedLinks = ({ sections }: { readonly sections: readonly Listed[] }) => 
 /**
  * A page of the site: the kit's own skip link, strip and footer around the site's header and the
  * page's content, and in the footer's own line the version of the kit it is drawn from and the
- * commit it was built at. A page with a title opens with it, its lead and any paragraphs of
- * introduction after the lead, and a page with sections lists them after that whole opening, so
- * every such page opens the same way and its column starts in the same place.
+ * commit it was built at. A page with a title opens with it and its lead, a page with sections
+ * lists them right after the lead, so the map of a long page is in a phone's first screen, and any
+ * introduction follows, so every such page opens the same way and its column starts in the same
+ * place.
  */
 const Page = ({
     build,
@@ -338,8 +333,8 @@ const Page = ({
         >
             {title === undefined ? null : <h1>{title}</h1>}
             {lead === undefined ? null : <p className="dk-lead">{lead}</p>}
-            {intro}
             {sections === undefined ? null : <OnThisPage sections={sections} />}
+            {intro}
             {children}
         </main>
         <SiteFooter build={build} />
@@ -589,11 +584,11 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 <p className="site-eyebrow">
                     <a href={`${NPM}/v/${build.version}`}>Version {build.version} on npm</a>
                 </p>
-                <h1>One set of colors, type and controls for the demos</h1>
+                <h1>Colors, type and controls for a web page or a small app</h1>
                 <p className="dk-lead">
-                    The design kit is one package the demos on jasonsdevspace.com share, so they
-                    read as one body of work and a fix to a button is made once. ShelfLens is built
-                    on it.
+                    The design kit is one package, for pages with React or without it. The
+                    portfolio, ShelfLens and Game Table Tally use it, so they read as one body of
+                    work and a fix to a button is made once.
                 </p>
                 <p className="dk-actions">
                     <a className="dk-button dk-button-accent" href={CONTROLS_PAGE}>
@@ -693,35 +688,25 @@ const Words = ({ of }: { readonly of: string }) =>
             </Fragment>
         ));
 
-/**
- * The kit's classes a state's markup uses past the ones its attribute names, in the order they
- * first appear, so its chip names every class a reader may look for by find in page.
- */
-const kitClassesIn = (markup: string, attribute: string) => {
-    const named = new Set(attribute.split(/[\s"=]+/));
-    const used = [...markup.matchAll(/(?<=\s)class="([^"]*)"/g)].flatMap(([, value = '']) =>
-        value.split(/\s+/)
-    );
-    return [...new Set(used)].filter((name) => name.startsWith('dk-') && !named.has(name));
-};
-
 /** A file the site serves, such as a picture a state draws, by its address under the site's base. */
 const served = (name: string) => `${BASE}${name}`;
 
 /**
- * The class or attribute that makes a state, in a chip beside its name, and the kit's other classes
- * it uses after it, so a class a state teaches is in the page's text whatever its copies and code
- * hide. A screen reader hears it after words of its own, which never say the code, the name of the
- * panel at the card's foot.
+ * The class or attribute that makes a state, in a chip under its name, and the other classes of its
+ * section's pieces it uses after it, so a class a state teaches is in the page's text whatever its
+ * copies and code hide. A screen reader hears it after words of its own, which never say the code,
+ * the name of the panel at the card's foot.
  */
 const StateChip = ({
     attribute,
     markup,
+    pieces,
 }: {
     readonly attribute: string;
     readonly markup: string;
+    readonly pieces: ReadonlySet<string>;
 }) => {
-    const others = kitClassesIn(markup, attribute);
+    const others = kitClassesIn(markup, attribute, pieces);
     return (
         <p className="site-state-attribute">
             <span className="dk-visually-hidden">Made with: </span>
@@ -779,6 +764,7 @@ const StateShown = ({
     markup,
     id,
     laidOut,
+    pieces,
 }: {
     readonly state: State;
     readonly pictured: boolean;
@@ -788,6 +774,8 @@ const StateShown = ({
     readonly markup: string;
     readonly id: string;
     readonly laidOut: boolean;
+    /** The pieces its section shows, whose classes its chip lists. */
+    readonly pieces: ReadonlySet<string>;
 }) => (
     <li
         id={id}
@@ -804,7 +792,7 @@ const StateShown = ({
             <h3 className="site-state-name" id={`${id}-name`}>
                 {state.name}
             </h3>
-            <StateChip attribute={state.attribute} markup={markup} />
+            <StateChip attribute={state.attribute} markup={markup} pieces={pieces} />
         </div>
         {state.says === undefined ? null : <p className="site-state-says">{state.says}</p>}
         <div className="site-state-copies" hidden={alone}>
@@ -980,6 +968,7 @@ const Shown = ({
                         markup={markupFor(markup, control, state)}
                         id={stateIdOf(control, state)}
                         laidOut={control.laidOut ?? false}
+                        pieces={piecesOf(control)}
                     />
                 ))}
             </ul>
@@ -1124,31 +1113,34 @@ const TOAST_SHOW = {
 const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the top of the page.';
 
 /** How a page of states shows each state, which it opens with unless it says so in its own words. */
-const SHOWN_TWICE =
-    'Each state is shown twice: live in your theme, marked Live, and as a preview in the other.';
+const SHOWN_LIVE_AND_PREVIEW =
+    'Each state is shown live in your theme, marked Live, and as a preview in the other theme.';
 
 /**
- * The intro every page of states shares: how each state is shown, how to see the other theme
- * live, where the class or attribute that makes a state sits, and how to open and copy its code.
- * A page whose states are shown another way opens with its own words in place of the first
- * sentence, and a page with more to say, such as which states are pictures and why, says it in a
- * paragraph of its own after the shared one.
+ * How to read a page of states, which every one of them shares, closed after its lead and its list
+ * of contents as the tests that check a section are closed under it, since a returning reader needs
+ * it once and the pieces are what a reader comes for: how each state is shown, how to see the
+ * other theme live, where the class or attribute that makes a state sits, and how to open and copy
+ * its code. A page whose states are shown another way opens with its own words in place of the
+ * first sentence, and a page with more to say, such as which states are pictures and why, says it
+ * in a paragraph of its own after the shared one.
  */
 const StatesIntro = ({
-    opening = SHOWN_TWICE,
+    opening = SHOWN_LIVE_AND_PREVIEW,
     own,
 }: {
     readonly opening?: ReactNode;
     readonly own?: ReactNode;
 }) => (
-    <>
+    <details className="site-reading">
+        <summary>How to read this page</summary>
         <p>
-            {opening} {THEME_CHOICE} Next to each state&rsquo;s name is the class or attribute that
-            makes it. Open The code at the foot of a state for its markup, with its CSS or React
-            where it has them, and press Copy to copy the one in view.
+            {opening} {THEME_CHOICE} Each state&rsquo;s name is followed by the class or attribute
+            that makes it. The code at the foot of each state holds its markup, with its CSS or
+            React where it has them, and Copy copies the one in view.
         </p>
         {own === undefined ? null : <p>{own}</p>}
-    </>
+    </details>
 );
 
 /**
@@ -1164,10 +1156,8 @@ export const Controls = ({ build }: { readonly build: Build }) => (
         title="Controls"
         lead={
             <>
-                Controls are what a visitor presses, fills in or reads: buttons, fields, checkbox
-                fields, steppers, dialogs, callouts, toasts, loading lines and progress, the theme
-                switch, the copy button, pills, tabs and eyebrows. Each is here in every state it
-                can be in.
+                Controls are what a visitor presses, fills in or reads. Each is here in every state
+                it can be in.
             </>
         }
         intro={
@@ -1294,15 +1284,16 @@ export const Together = ({ build }: { readonly build: Build }) => (
         title="The pieces together"
         lead={
             <>
-                The design kit&rsquo;s pieces stacked as an app&rsquo;s home page stacks them, each
-                set apart from the one it sits on by its ground or its edge.
+                This page puts the kit&rsquo;s pieces together the way an app&rsquo;s home page
+                would. Each piece stands apart from what it sits on by its edge or by its ground,
+                the background color it is drawn on.
             </>
         }
         intro={
             <p>
-                Below, a masthead with a row of tabs sits over a raised panel of tiles, with more
-                tiles in columns on the page under it. Every piece is live and leads to a page of
-                this site. {THEME_CHOICE}
+                A row of tabs sits over a raised panel of tiles, with more tiles in columns under
+                it. Every piece is live and opens a page of this site. To see which ground each
+                piece sits on, press The grounds. {THEME_CHOICE}
             </p>
         }
     >
@@ -1468,7 +1459,8 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
                 Page chrome is what sits around a demo&rsquo;s content: a skip link, a strip across
                 the top that says whose demo it is, a header for a site&rsquo;s own pages and a
                 footer. Every demo built with the design kit puts the same links in the same places.
-                The strip and the footer link to Jason Poteet&rsquo;s portfolio and GitHub.
+                The strip and the footer link to Jason Poteet&rsquo;s portfolio and GitHub, so they
+                are meant for his demos. The skip link and the site header work on any site.
             </>
         }
         intro={
@@ -1553,8 +1545,7 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
                         ? {
                               [control.name]: (
                                   <>
-                                      It is a picture here, since a live copy would give this page a
-                                      second main heading. This site&rsquo;s own,{' '}
+                                      This site&rsquo;s own How it works page,{' '}
                                       <a href={ABOUT}>How the design kit works</a>, is a live one.
                                   </>
                               ),
@@ -1700,10 +1691,10 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <Scale declared={declared} group="motion" />
                 <ScaleHeading id="sizes" />
                 <p>
-                    They include the height of a field, the least size of anything a thumb presses,
-                    and the width of the page&rsquo;s column and of a line of reading. The sizes
-                    worked out from other tokens or from the screen, such as the insets that keep a
-                    page clear of a phone&rsquo;s edges, are folded under the table.
+                    These include the height of a field, the smallest target a thumb presses, and
+                    the width of the page&rsquo;s column and of a line of reading. The sizes worked
+                    out from other tokens or from the screen, such as the insets that keep a page
+                    clear of a phone&rsquo;s edges, are folded under the table.
                 </p>
                 <Scale declared={declared} group="sizes" show="set" />
                 <details className="site-worked">
@@ -1770,10 +1761,11 @@ const BEHAVIOR_WORDS: Readonly<
     'A busy button': {
         about: (
             <p>
-                Press Save the round. The button is off at once, so a second press does nothing, and
-                keeps its look for <code>--dk-wait</code>, 400 milliseconds, so a fast save never
-                flashes it gray. Once that wait has passed it is drawn off and its words are said on
-                the status line. The save here takes three seconds, then says it is done.
+                Press Save the round. The button stops taking presses at once, so a second press
+                does nothing, but keeps its look for <code>--dk-wait</code>, 400 milliseconds, so a
+                fast save never flashes it gray. Once that wait has passed it turns gray and its
+                words are said on the status line. The save here takes three seconds, then says it
+                is done.
             </p>
         ),
     },
@@ -1782,9 +1774,9 @@ const BEHAVIOR_WORDS: Readonly<
             <p>
                 Tab to the cards, then move among them with the arrow keys, Home and End, since the
                 grid is one stop for the Tab key. Press a card to choose it or put it back. The 10
-                is off, so it keeps its place and a press does nothing. The count of cards chosen
-                waits for the presses to stop before it is said, so a quick run of presses is heard
-                once.
+                is unavailable, so it keeps its place and a press does nothing. The count of cards
+                chosen waits for the presses to stop before it is said, so a quick run of presses is
+                heard once.
             </p>
         ),
     },
@@ -1809,8 +1801,8 @@ const BEHAVIOR_WORDS: Readonly<
                 </p>
                 <p>
                     Press Show the failure, and the same load fails. The alert reads what happened,
-                    and focus stays where it was. Try again goes with the failure, so focus moves to
-                    the product&rsquo;s heading as it loads again.
+                    and focus stays where it was. Try again leaves with the failure, so focus moves
+                    to the product&rsquo;s heading as it loads again.
                 </p>
             </>
         ),
@@ -1958,7 +1950,7 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-focus': 'The focus ring and a control’s edge under a pointer, the accent unless set',
     '--dk-button-shadow': 'A shadow under a button at rest, none unless set',
     '--dk-button-press':
-        'How a held button moves, as a whole translate such as 0 2px, and where a toggle that is on or a button whose panel is open rests',
+        'How far a button moves while held, as a translate such as 0 2px, kept while a toggle is on or a button’s panel is open',
     '--dk-panel-shadow': 'The shadow under a raised panel, the resting shadow unless set',
     '--dk-tile-ground': 'The ground under a tile, the card’s on a page and the page’s in a panel',
     '--dk-tile-shadow': 'A shadow under a tile, none unless set',
@@ -2022,10 +2014,10 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             }
             intro={
                 <p>
-                    The sheet this page adds, shown below, writes no rule over a kit class.
-                    Everything it changes, the strip and the footer too, it changes through the
-                    properties the kit reads. The colors and the column of this site&rsquo;s other
-                    pages are the kit&rsquo;s own. {THEME_CHOICE}
+                    The sheet this page adds, under What this page sets, writes no rule over a kit
+                    class. Everything it changes, the strip and the footer too, it changes through
+                    the properties the kit reads. The colors and the column of this site&rsquo;s
+                    other pages are the kit&rsquo;s own. {THEME_CHOICE}
                 </p>
             }
             sections={OWN_SECTIONS}
@@ -2033,8 +2025,8 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             <section>
                 <OwnHeading id="what-this-page-sets" />
                 <p>
-                    This is all the page adds to the kit beside the site&rsquo;s own sheet, which
-                    every page of this site loads, and it loads after both of them.
+                    This sheet is everything the page adds. It loads after the kit and after the
+                    site&rsquo;s own sheet, which every page of this site loads.
                 </p>
                 <div className="site-code site-sheet">
                     <CodeBlock id="own-palette-sheet" title="CSS" code={build.ownPalette.trim()} />
@@ -2058,6 +2050,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                             markup={markupFor(build.markup, OWN_PIECES, state)}
                             id={`own-${idOf(state.name)}`}
                             laidOut
+                            pieces={piecesOf(OWN_PIECES)}
                         />
                     ))}
                 </ul>

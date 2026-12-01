@@ -45,10 +45,12 @@ export const HowItWorks = ({
     <>
         <h1>How the design kit works</h1>
         <p className="dk-explainer-lead">
-            The design kit is one package the demos on jasonsdevspace.com share. It holds their
-            colors and type, the theme a visitor chose, the links around each page, the buttons,
-            fields and callouts, and the page that explains each demo. ShelfLens is built on it. A
-            fix to a button is made once, and reaches every demo that installs the version with it.
+            The design kit is one package of colors, type and controls for a web page or a small
+            app, with React or without it. It holds the colors and type, the theme a visitor chose,
+            the links around each page, the buttons, fields and callouts, and the page that explains
+            each demo. It draws the portfolio at jasonsdevspace.com, and ShelfLens and Game Table
+            Tally are built on it. A fix to a button is made once, and reaches every demo that
+            installs the version with it.
         </p>
         <p>
             It is built for two people. The person building a demo wants it to look like the rest
@@ -84,11 +86,10 @@ export const HowItWorks = ({
                     A pressed button looks pressed because of the attribute a screen reader reads as
                     pressed, so what you see and what you hear come from one place.
                 </Step>
-                <Step title="The demo's own styles win.">
+                <Step title="The demo’s own styles win.">
                     Every one of the kit&rsquo;s rules sits in a cascade layer, which the browser
                     ranks below a demo&rsquo;s own styles outside a layer, so those win without
-                    having to outweigh the kit&rsquo;s. The exception is less motion: when a visitor
-                    asks for it, the kit&rsquo;s rule holds over a demo&rsquo;s ordinary styles.
+                    having to outweigh the kit&rsquo;s.
                 </Step>
             </ol>
         </section>

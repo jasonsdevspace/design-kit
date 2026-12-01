@@ -455,11 +455,11 @@ body > .dk-strip {
 }
 
 /*
- * A page's list of sections, after its opening inside the main content. On a narrow screen it is a
- * short list of contents in the page's flow, set off by a line on its left. On a screen wide enough
- * for both, it sits in a gutter on the content's left, so the column starts in the same place on
- * every page with a list. The list's text lines up with the column edge, and the hover ground of
- * each link reaches into the gutter.
+ * A page's list of sections, inside the main content after the page's lead, before the rest of its
+ * opening. On a narrow screen it is a short list of contents in the page's flow, set off by a line
+ * on its left. On a screen wide enough for both, it sits in a gutter on the content's left, so the
+ * column starts in the same place on every page with a list. The list's text lines up with the
+ * column edge, and the hover ground of each link reaches into the gutter.
  */
 .site-toc {
     margin-top: var(--dk-space-5);
@@ -573,13 +573,15 @@ body > .dk-strip {
 
 /*
  * The link back to the list of sections at the end of a section, as tall as a link in the list, so
- * a thumb reaches it as easily.
+ * a thumb reaches it as easily. Focus that brings it in from the edge of the screen leaves room for
+ * its ring, which also keeps the whole link in sight where the browser stops a fraction short.
  */
 .site-back a {
     display: inline-flex;
     align-items: center;
     min-height: var(--dk-strip);
     padding-block: var(--dk-space-2);
+    scroll-margin-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
 }
 
 /*
@@ -638,12 +640,10 @@ body > .dk-strip {
     background: var(--dk-bg);
 }
 
+/* A card's head holds its name, and under it the code that draws it, at every width. */
 .site-state-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--dk-space-2) var(--dk-space-4);
+    display: grid;
+    gap: var(--dk-space-1);
     padding: var(--dk-space-3) var(--dk-space-4);
     border-bottom: 1px solid var(--dk-line);
 }
@@ -666,16 +666,20 @@ body > .dk-strip {
 }
 
 /*
- * The attribute in a small frame, and the kit's other classes the state uses in a second, and a
- * long one wraps under the name. A line breaks only between words, which stay inline, so find in
- * page matches a run of them. The widest word is under 13em of the card's text, so on a card
- * narrower than 16em, which only a large text size on a narrow phone makes, a word may break
- * inside rather than run past the card.
+ * The attribute in a small frame, and the other classes of its section the state uses after it as
+ * plain words in the muted color, so the frame holds the one thing the card teaches. A line breaks
+ * only between words, which stay inline, so find in page matches a run of them. A frame that wraps
+ * draws its edges and padding on each line. Each line is as tall as the frame's padding and edges
+ * above and below 1.4em of room for the code's text, which is 0.9em and draws a box of about 1.2
+ * times its size in a monospace font, so stacked frames never touch at any text size. The widest
+ * word is under 13em of the card's text, so on a card narrower than 16em, which only a large text
+ * size on a narrow phone makes, a word may break inside rather than run past the card.
  */
 .site-state-attribute {
     min-width: 0;
     margin: 0;
     font-size: var(--dk-text-small);
+    line-height: calc(1.4em + 2 * (var(--dk-space-1) + 1px));
     overflow-wrap: anywhere;
 }
 
@@ -689,15 +693,18 @@ body > .dk-strip {
     }
 }
 
-.site-state-with {
+.site-state-with,
+.site-state-with + code {
     color: var(--dk-muted);
 }
 
-.site-state-attribute code {
+.site-state-attribute > code:first-of-type {
     padding: var(--dk-space-1) var(--dk-space-2);
     border: 1px solid var(--dk-line);
     border-radius: var(--dk-radius-small);
     background: var(--dk-surface);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
 }
 
 /*
@@ -1033,8 +1040,12 @@ section:has(> .site-roles) {
 
 /*
  * The contrast grids name each role in full, breaking only after its prefix, so a drawn color's
- * header and a pinned ground take two narrow lines and a grid fits a wide column whole. The frame
- * keeps the pinned grounds' width clear of what the keyboard reaches.
+ * header and a pinned ground take two narrow lines and a grid fits a wide column whole. On a screen
+ * wider than a phone the pinned grounds have room to hold one line each, so every row is the same
+ * height, and paper keeps the narrow column. Chrome still breaks a line at a wbr that nowrap holds,
+ * so there the wbr is left out. The frame keeps the pinned grounds' width clear of what the
+ * keyboard reaches. On one line the widest ground measures 8.3rem, and 9.8rem under the spacing a
+ * reader may set, so the frame keeps 11rem.
  */
 .site-contrast-table code {
     white-space: normal;
@@ -1046,6 +1057,20 @@ section:has(> .site-roles) {
 
 .dk-table-scroll:has(> .site-contrast-table) {
     --dk-table-pinned-size: 5.5rem;
+}
+
+@media screen and (min-width: 48.0625rem) {
+    .site-contrast-table th[scope='row'] code {
+        white-space: nowrap;
+    }
+
+    .site-contrast-table th[scope='row'] wbr {
+        display: none;
+    }
+
+    .dk-table-scroll:has(> .site-contrast-table) {
+        --dk-table-pinned-size: 11rem;
+    }
 }
 
 /*
@@ -1326,14 +1351,17 @@ section:has(> .site-roles) {
 }
 
 /*
- * The files of the tests that hold a group, closed under its section as a state's code is, in the
- * small text, which hold to the measure as prose does.
+ * The files of the tests that hold a group, closed under its section as a state's code is, and how
+ * to read a page of states, closed after its opening, in the small text, which hold to the measure
+ * as prose does.
  */
-.site-held {
+.site-held,
+.site-reading {
     font-size: var(--dk-text-small);
 }
 
 .site-held > summary,
+.site-reading > summary,
 .site-worked > summary {
     padding-block: var(--dk-space-1);
     color: var(--dk-muted);
@@ -1348,6 +1376,7 @@ section:has(> .site-roles) {
 }
 
 .site-held > p,
+.site-reading > p,
 .site-held-files {
     max-width: var(--dk-measure);
 }
@@ -1450,6 +1479,7 @@ section:has(> .site-roles) {
 
     .site-code > summary,
     .site-held > summary,
+    .site-reading > summary,
     .site-worked > summary {
         padding-block: var(--dk-space-3);
     }

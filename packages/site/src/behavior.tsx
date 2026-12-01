@@ -31,7 +31,7 @@ export const REACT = ['@jasonsdevspace/design-kit', 'react'].join('/');
 const Line = () => <kit.StatusLine className="screen-status" />;
 
 /** The players the list of players starts with, each with an id of its own. */
-export const PLAYERS = ['Ann', 'Ben', 'Cy', 'Dee'] as const;
+export const PLAYERS = ['Ana', 'Ben', 'Cy', 'Dee'] as const;
 
 /** The cards the grid holds, those that start chosen, and the one that is off. */
 export const CARDS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
@@ -39,7 +39,7 @@ const CHOSEN: ReadonlySet<number> = new Set([7, 9]);
 const OFF = 10;
 
 /** What the list of players says once its last row has gone. */
-export const NO_PLAYERS = 'No players. Put the players back brings them back.';
+export const NO_PLAYERS = 'No players left. Press Put the players back to bring them back.';
 
 /** The product the part of the page that loads shows once it has loaded. */
 export const PRODUCT = 'Trail shoes, size 9, $84.';
@@ -301,7 +301,7 @@ import {
     useStatus,
 } from '${REACT}';
 
-const PLAYERS = ['Ann', 'Ben', 'Cy', 'Dee'];
+const PLAYERS = ['Ana', 'Ben', 'Cy', 'Dee'];
 
 const Players = () => {
     const say = useStatus();
@@ -323,7 +323,7 @@ const Players = () => {
                 Players
             </h3>
             {players.length === 0 ? (
-                <p>No players. Put the players back brings them back.</p>
+                <p>No players left. Press Put the players back to bring them back.</p>
             ) : (
                 <ul className="dk-rows" role="list">
                     {players.map((player, index) => (

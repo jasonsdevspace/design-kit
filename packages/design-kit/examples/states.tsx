@@ -614,7 +614,7 @@ export const Values = () => {
                 react: `<>
     <p className="dk-field-intro">
         <a href="${TERMS}">
-            Read the kit's license
+            Read the kit’s license
         </a>
         , the terms it is offered under.
     </p>
@@ -623,14 +623,14 @@ export const Values = () => {
         name="terms"
         label="I agree to the terms"
         mark="required"
-        error="Select if you agree to the terms above."
+        error="Select if you agree to the terms."
         required
     />
 </>`,
                 draw: ({ CheckboxField }, id) => (
                     <>
                         <p className="dk-field-intro">
-                            <a href={TERMS}>Read the kit's license</a>, the terms it is offered
+                            <a href={TERMS}>Read the kit’s license</a>, the terms it is offered
                             under.
                         </p>
                         <CheckboxField
@@ -638,7 +638,7 @@ export const Values = () => {
                             name={id('terms')}
                             label="I agree to the terms"
                             mark="required"
-                            error="Select if you agree to the terms above."
+                            error="Select if you agree to the terms."
                             required
                         />
                     </>
@@ -782,7 +782,7 @@ export const Tricks = () => {
             min={0}
             max={10}
             defaultValue={11}
-            rangeError="Enter a number from 0 to 10"
+            rangeError="Enter a whole number from 0 to 10."
             ref={tricks}
         />
     );
@@ -794,7 +794,7 @@ export const Tricks = () => {
                         min={0}
                         max={10}
                         defaultValue={11}
-                        rangeError="Enter a number from 0 to 10"
+                        rangeError="Enter a whole number from 0 to 10."
                     />
                 ),
             },

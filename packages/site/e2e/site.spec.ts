@@ -16,6 +16,7 @@ import {
 } from '../../design-kit/examples/palette.js';
 import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
+import { listedIn, SECTIONS } from '../src/classes.js';
 import { ABOUT, BASE, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
 
@@ -923,21 +924,28 @@ test.describe('the words each page opens with', () => {
         ).map(({ path }) => path),
     ];
 
-    test('says how to see the other theme, after the lead, on each page that needs it', async ({
+    test('says how to see the other theme, in the reading disclosure on each page of states and after the lead on each other page that needs it', async ({
         page,
     }) => {
         // Every page but the tokens page, whose colors show both themes whatever the page's theme.
         for (const path of OPENED.filter((each) => each !== '/design-kit/tokens/')) {
             await page.goto(path);
-            const opening = await page.locator('main > p:not(.dk-lead)').evaluateAll((paragraphs) =>
-                paragraphs
-                    // A note for a visitor without script may follow the intro, as on the behavior page.
-                    .filter((paragraph) =>
-                        paragraph.nextElementSibling?.matches('nav, p, section, noscript')
-                    )
-                    .map((paragraph) => paragraph.textContent)
-                    .join(' ')
-            );
+            // On a page of states the instruction is one of how to read it, in its disclosure, and
+            // on each other page it is in the paragraphs that follow the lead.
+            const opening = await page
+                .locator('main > p:not(.dk-lead), main > details.site-reading > p')
+                .evaluateAll((paragraphs) =>
+                    paragraphs
+                        // A note for a visitor without script may follow the intro, as on the
+                        // behavior page.
+                        .filter(
+                            (paragraph) =>
+                                paragraph.parentElement?.matches('details') === true ||
+                                paragraph.nextElementSibling?.matches('nav, p, section, noscript')
+                        )
+                        .map((paragraph) => paragraph.textContent)
+                        .join(' ')
+                );
             // Theme names the switch in both its forms, the row of choices and the one button it
             // collapses to below 20rem, so the words hold at any width and text size.
             expect(opening.replaceAll(/\s+/g, ' '), path).toContain(
@@ -1509,6 +1517,134 @@ test.describe('the tokens page', () => {
             .locator('.dk-table-scroll:has(> .site-contrast-table)')
             .evaluateAll((all) => all.map((frame) => frame.scrollWidth - frame.clientWidth));
         expect(frames).toEqual([0, 0]);
+    });
+
+    test("holds each contrast grid's row heads to one line past a phone, its rows even, and a phone's and paper's as they were", async ({
+        page,
+    }) => {
+        for (const path of ['/design-kit/tokens/', OWN_PALETTE]) {
+            for (const [width, media] of [
+                [390, 'screen'],
+                [768, 'screen'],
+                [1024, 'screen'],
+                [1280, 'screen'],
+                [1280, 'print'],
+            ] as const) {
+                const wide = width > 768 && media === 'screen';
+                await page.emulateMedia({ media });
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(path);
+                const grids = await page
+                    .locator('.dk-table-scroll:has(> .site-contrast-table)')
+                    .evaluateAll((all) =>
+                        all.map((frame) => {
+                            const heads = [...frame.querySelectorAll('tbody th[scope="row"] code')];
+                            return {
+                                pinned: getComputedStyle(frame)
+                                    .getPropertyValue('--dk-table-pinned-size')
+                                    .trim(),
+                                wrap: [
+                                    ...new Set(
+                                        heads.map((code) => getComputedStyle(code).whiteSpace)
+                                    ),
+                                ],
+                                breaks: [
+                                    ...new Set(
+                                        heads.map((code) => {
+                                            const wbr = code.querySelector('wbr');
+                                            return wbr ? getComputedStyle(wbr).display : 'none';
+                                        })
+                                    ),
+                                ],
+                                // The lines each row head runs to, by the tops of its words.
+                                lines: Math.max(
+                                    ...heads.map((code) => {
+                                        const range = document.createRange();
+                                        range.selectNodeContents(code);
+                                        return new Set(
+                                            [...range.getClientRects()].map((rect) =>
+                                                Math.round(rect.top)
+                                            )
+                                        ).size;
+                                    })
+                                ),
+                                // The height of each row a ground heads, past the row of what
+                                // each color needs, whose head is a word.
+                                heights: [
+                                    ...new Set(
+                                        heads.map((code) =>
+                                            Math.round(
+                                                code.closest('tr')?.getBoundingClientRect()
+                                                    .height ?? 0
+                                            )
+                                        )
+                                    ),
+                                ],
+                            };
+                        })
+                    );
+                expect(grids, path).toHaveLength(2);
+                for (const { pinned, wrap, breaks, lines, heights } of grids) {
+                    const where = `${path} at ${String(width)} on ${media}`;
+                    if (wide) {
+                        expect(lines, where).toBe(1);
+                        expect(heights, where).toHaveLength(1);
+                    } else {
+                        expect(pinned, where).toBe('5.5rem');
+                        expect(wrap, where).toEqual(['normal']);
+                        expect(breaks, where).not.toContain('none');
+                    }
+                }
+            }
+        }
+    });
+
+    test.describe(() => {
+        // The spacing a reader may set is a sheet of their own, which the page's policy would
+        // refuse, so the policy is set aside for this test alone, as a reader's extension is.
+        test.use({ bypassCSP: true });
+
+        test("keeps room at each contrast grid's start for its widest pinned ground past a phone, under the spacing a reader may set too", async ({
+            page,
+        }) => {
+            const cases = ['/design-kit/tokens/', OWN_PALETTE].flatMap((path) =>
+                [false, true].flatMap((spaced) =>
+                    [769, 1024, 1279, 1280].map((width) => ({ path, spaced, width }))
+                )
+            );
+            for (const { path, spaced, width } of cases) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(path);
+                if (spaced)
+                    await page.addStyleTag({
+                        content:
+                            '* { line-height: 1.5 !important; letter-spacing: 0.12em !important;' +
+                            ' word-spacing: 0.16em !important; }',
+                    });
+                await page.evaluate(() => document.fonts.ready);
+                const rooms = await page
+                    .locator('.dk-table-scroll:has(> .site-contrast-table)')
+                    .evaluateAll((all) =>
+                        all.map(
+                            (frame) =>
+                                Number.parseFloat(
+                                    getComputedStyle(frame).scrollPaddingInlineStart
+                                ) -
+                                Math.max(
+                                    ...[...frame.querySelectorAll('tr > th:first-child')].map(
+                                        (cell) => cell.getBoundingClientRect().width
+                                    )
+                                )
+                        )
+                    );
+                expect(rooms, path).toHaveLength(2);
+                for (const room of rooms)
+                    expect(
+                        room,
+                        `${path} at ${String(width)}${spaced ? ', spaced' : ''}`
+                    ).toBeGreaterThanOrEqual(0);
+            }
+        });
     });
 
     test("keeps each contrast grid's focus ring in view and clear of its pinned grounds at 320, in forced colors too", async ({
@@ -2189,9 +2325,9 @@ test.describe('the behavior page', () => {
     }) => {
         await page.goto(BEHAVIOR);
         const said = saidUnder(page, 'Focus moved after a change');
-        await page.locator('#remove-ann').click();
+        await page.locator('#remove-ana').click();
         await expect(page.locator('#remove-ben')).toBeFocused();
-        await expect(said).toHaveText('“Ann was removed.”');
+        await expect(said).toHaveText('“Ana was removed.”');
         await page.locator('#remove-dee').click();
         await expect(page.locator('#remove-cy')).toBeFocused();
         await page.locator('#remove-cy').click();
@@ -2201,7 +2337,7 @@ test.describe('the behavior page', () => {
         await expect(said).toHaveText('“Ben was removed.”');
         await expect(page.locator('#players')).toBeHidden();
         await expect(page.locator('#players-none')).toHaveText(
-            'No players. Put the players back brings them back.'
+            'No players left. Press Put the players back to bring them back.'
         );
         await page.getByRole('button', { name: 'Put the players back' }).click();
         await expect(page.locator('#players > li')).toHaveCount(4);
@@ -2354,6 +2490,17 @@ test.describe('the own palette page', () => {
                 }
             }
         }
+    });
+
+    test('fits the sheet it loads to its block at 1280, with no sideways scroll', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(OWN_PALETTE);
+        const block = page.locator('.site-sheet pre');
+        await expect(block).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        expect(await block.evaluate((pre) => pre.scrollWidth - pre.clientWidth)).toBe(0);
     });
 
     test('shows the sheet it loads, and lists every property a page sets', async ({ page }) => {
@@ -2569,12 +2716,10 @@ test.describe('the controls page, with its checkbox fields', () => {
         await expect(terms).toHaveAttribute('aria-invalid', 'true');
         await expect(terms).toHaveAttribute('required', '');
         await expect(terms).toHaveAttribute('aria-required', 'true');
-        await expect(terms).toHaveAccessibleDescription(
-            'Error: Select if you agree to the terms above.'
-        );
+        await expect(terms).toHaveAccessibleDescription('Error: Select if you agree to the terms.');
         // The terms are linked from a line before the field, in neither the label nor the hint.
         await expect(
-            refused.getByRole('link', { name: "Read the kit's license", exact: true })
+            refused.getByRole('link', { name: 'Read the kit’s license', exact: true })
         ).toHaveAttribute('href', `${SOURCE}/blob/main/LICENSE`);
         await expect(refused.locator('.dk-field').getByRole('link')).toHaveCount(0);
         const read = live(page, 'A setting to read but not change');
@@ -2808,7 +2953,7 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         const id = await error.getAttribute('id');
         expect(id).toBeTruthy();
         await expect(field).toHaveAttribute('aria-describedby', new RegExp(`(^|\\s)${id}(\\s|$)`));
-        await expect(field).toHaveAccessibleDescription(/Enter a number from 0 to 10/);
+        await expect(field).toHaveAccessibleDescription(/Enter a whole number from 0 to 10\./);
         await expect(field).toHaveAttribute('aria-invalid', 'true');
         // Past two frames and the moment the kit waits before it puts words on a line, any words
         // said as the page loaded would have been put there.
@@ -4851,7 +4996,7 @@ test.describe('the state cards', () => {
     /** The pages that list their sections, the tokens page among them. */
     const LISTED = ['/design-kit/tokens/', ...STATED];
 
-    test('lists the sections of each page inside its content, beside it wide and under its opening narrow', async ({
+    test('lists the sections of each page inside its content, beside it wide and under its lead narrow', async ({
         page,
     }) => {
         for (const path of LISTED) {
@@ -4873,10 +5018,26 @@ test.describe('the state cards', () => {
                         width <= 768 ? 44 : 24
                     );
                 expect(short, at).toBe(0);
-                // The whole opening comes before the list, and the sections after it.
-                expect(await list.evaluate((nav) => nav.nextElementSibling?.tagName), at).toBe(
-                    'SECTION'
-                );
+                // The list comes right after the lead, then the rest of the opening, the paragraphs
+                // or the disclosure of how to read the page, then a section, the first of them.
+                expect(
+                    await list.evaluate((nav) => {
+                        const after: string[] = [];
+                        let block = nav.nextElementSibling;
+                        while (block !== null && block.tagName !== 'SECTION') {
+                            after.push(block.tagName);
+                            block = block.nextElementSibling;
+                        }
+                        return {
+                            before: nav.previousElementSibling?.matches('.dk-lead'),
+                            opening: after.every((tag) =>
+                                ['P', 'DETAILS', 'NOSCRIPT'].includes(tag)
+                            ),
+                            stops: block?.tagName,
+                        };
+                    }),
+                    at
+                ).toEqual({ before: true, opening: true, stops: 'SECTION' });
                 const targets = await list
                     .locator('.site-toc-words > ul > li > a')
                     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
@@ -4898,7 +5059,7 @@ test.describe('the state cards', () => {
                     const words = await list.locator('.site-toc-words').boundingBox();
                     expect(Math.abs((words?.y ?? 0) - heading.y), at).toBeLessThanOrEqual(1);
                 } else {
-                    // Under the opening, before the first section.
+                    // Under the lead, before the rest of the opening and the first section.
                     expect(nav.y, at).toBeGreaterThanOrEqual(lead.y + lead.height);
                 }
             }
@@ -5299,17 +5460,166 @@ test.describe('the state cards', () => {
         }
     });
 
-    test("breaks a state's code only between its words, and names every kit class it uses", async ({
+    test("sets each chip under its state's name, at its start, on a phone and a wide screen", async ({
+        page,
+    }) => {
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const path of [...STATED, OWN_PALETTE]) {
+                await page.goto(path);
+                const beside = await page.evaluate(() =>
+                    [...document.querySelectorAll('.site-state-head')].flatMap((head) => {
+                        const name = head.querySelector('.site-state-name');
+                        const chip = head.querySelector('.site-state-attribute');
+                        if (!name || !chip) return ['a head with no name or no chip'];
+                        const [above, below] = [name, chip].map((each) =>
+                            each.getBoundingClientRect()
+                        );
+                        return above &&
+                            below &&
+                            below.top >= above.bottom &&
+                            below.left === above.left
+                            ? []
+                            : [name.textContent];
+                    })
+                );
+                expect(beside, `${path} at ${String(width)}`).toEqual([]);
+            }
+        }
+    });
+
+    test('draws the other classes a state is made with as plain text, at 4.5 to 1 on its card in both themes', async ({
+        page,
+    }) => {
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            for (const path of [...STATED, OWN_PALETTE]) {
+                await page.goto(path);
+                const lists = await page.evaluate(() => {
+                    // A color as the browser draws it, read back from a canvas, as hex and alpha.
+                    const context = document.createElement('canvas').getContext('2d', {
+                        willReadFrequently: true,
+                    });
+                    if (!context) throw new Error('expected a canvas to read colors on');
+                    const drawn = (color: string) => {
+                        context.clearRect(0, 0, 1, 1);
+                        context.fillStyle = color;
+                        context.fillRect(0, 0, 1, 1);
+                        const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
+                        const hex = `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+                        return { hex, alpha: a, opaque: a === 255 };
+                    };
+                    return [...document.querySelectorAll('.site-state-with + code')].map((list) => {
+                        const style = getComputedStyle(list);
+                        // The muted color where the list is, read on a probe in its own card.
+                        const card = list.closest('.site-state') ?? document.body;
+                        const probe = card.appendChild(document.createElement('span'));
+                        probe.style.color = 'var(--dk-muted)';
+                        const muted = drawn(getComputedStyle(probe).color).hex;
+                        probe.remove();
+                        // The first opaque ground at or above the list.
+                        let ground = '';
+                        for (
+                            let at: Element | null = list;
+                            at && ground === '';
+                            at = at.parentElement
+                        ) {
+                            const back = drawn(getComputedStyle(at).backgroundColor);
+                            if (back.opaque) ground = back.hex;
+                        }
+                        return {
+                            words: list.textContent,
+                            framed:
+                                parseFloat(style.borderTopWidth) > 0 ||
+                                parseFloat(style.paddingLeft) > 0 ||
+                                drawn(style.backgroundColor).alpha > 0,
+                            color: drawn(style.color).hex,
+                            muted,
+                            ground,
+                        };
+                    });
+                });
+                expect(lists.length, path).toBeGreaterThan(0);
+                for (const { words, framed, color, muted, ground } of lists) {
+                    const where = `${colorScheme}, ${path}, ${words}`;
+                    expect(framed, where).toBe(false);
+                    expect(color, where).toBe(muted);
+                    expect(ground, where).not.toBe('');
+                    expect(contrast(color, ground), where).toBeGreaterThanOrEqual(4.5);
+                }
+            }
+        }
+    });
+
+    test("lists only an App frame card's own classes, and nowhere the class that hides words", async ({
+        page,
+    }) => {
+        const frame = SECTIONS.get('app-frame');
+        expect(frame).toBeDefined();
+        await page.goto('/design-kit/app-pieces/');
+        const lists = await page
+            .locator('main > section:has(> h2#app-frame) .site-state-with + code')
+            .allTextContents();
+        expect(lists.length).toBeGreaterThan(0);
+        for (const list of lists) {
+            for (const name of list.split(/\s+/))
+                expect(frame && listedIn(frame, name), `${name} in ${list}`).toBe(true);
+        }
+        for (const path of [...STATED, OWN_PALETTE]) {
+            await page.goto(path);
+            const all = await page.locator('.site-state-with + code').allTextContents();
+            expect(all.join(' ').split(/\s+/), path).not.toContain('dk-visually-hidden');
+        }
+    });
+
+    test("keeps a wrapped chip's edges and padding on each line, and its lines apart, at 390 wide", async ({
+        page,
+        browserName,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 900 });
+        // A chip long enough to wrap on a phone, at the usual text size and, where the browser
+        // lets a test set it, at twice that.
+        const chip = page
+            .locator('.site-state-attribute > code:first-of-type')
+            .filter({ hasText: /^class="dk-button-grid dk-button-grid-tall"$/ });
+        for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
+            await page.goto('/design-kit/app-pieces/');
+            if (scale !== 1) await textSize(page, scale);
+            await expect(chip).toHaveCount(1);
+            const drawn = await chip.evaluate((code) => {
+                const style = getComputedStyle(code);
+                const lines = [...code.getClientRects()];
+                return {
+                    lines: lines.length,
+                    cloned:
+                        style.boxDecorationBreak === 'clone' ||
+                        style.getPropertyValue('-webkit-box-decoration-break') === 'clone',
+                    // The room between each line's frame and the frame of the line under it.
+                    apart: Math.min(
+                        ...lines.slice(1).map((line, at) => line.top - (lines[at]?.bottom ?? 0))
+                    ),
+                };
+            });
+            const where = `at ${String(scale)} times the text size`;
+            expect(drawn.lines, where).toBeGreaterThan(1);
+            expect(drawn.cloned, where).toBe(true);
+            expect(drawn.apart, where).toBeGreaterThan(0);
+        }
+    });
+
+    test("breaks a state's code only between its words, and names every class of its section's pieces it uses", async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
-        for (const path of STATED) {
+        for (const path of [...STATED, OWN_PALETTE]) {
             await page.goto(path);
-            const wrong = await page.evaluate(() =>
-                [...document.querySelectorAll('.site-state')].flatMap((state) => {
+            const states = await page.evaluate(() =>
+                [...document.querySelectorAll('.site-state')].map((state) => {
                     const name = state.querySelector('.site-state-name')?.textContent ?? '';
+                    const section =
+                        state.closest('section')?.querySelector(':scope > h2')?.id ?? '';
                     const chip = state.querySelector('.site-state-attribute');
-                    if (!chip) return [`${name}: no chip`];
+                    if (!chip) return { name, section, wrong: [`${name}: no chip`], drawn: [] };
                     const text = chip.querySelector('code')?.textContent ?? '';
                     // Each word the chip shows on one line, found by its place in the text.
                     const nodes: Text[] = [];
@@ -5341,24 +5651,33 @@ test.describe('the state cards', () => {
                         );
                         return lines.size > 1 ? [`${name}: ${word[0]} breaks`] : [];
                     });
-                    // Every kit class the state's copies draw, named in the chip, past the explainer
-                    // the page draws a piece inside, which is the page's own frame.
+                    // Every kit class the state's copies draw that the chip does not name, past the
+                    // explainer the page draws a piece inside, which is the page's own frame.
                     const named = new Set(all.split(/[\s"=]+/));
-                    const classes = new Set(
+                    const drawn = new Set(
                         [...state.querySelectorAll('.site-copy *:not(.site-explained)')].flatMap(
                             (element) =>
                                 [...element.classList].filter((each) => each.startsWith('dk-'))
                         )
                     );
-                    const missing = [...classes].filter((each) => !named.has(each));
-                    return [
-                        ...broken,
-                        ...(missing.length > 0 || text === ''
-                            ? [`${name}: ${missing.join(' ')} not named`]
-                            : []),
-                    ];
+                    return {
+                        name,
+                        section,
+                        wrong: [...broken, ...(text === '' ? [`${name}: an empty chip`] : [])],
+                        drawn: [...drawn].filter((each) => !named.has(each)),
+                    };
                 })
             );
+            // Each of those its section's pieces own, or no section's, is one the chip leaves out.
+            const wrong = states.flatMap(({ name, section, wrong, drawn }) => {
+                const pieces = SECTIONS.get(section);
+                if (pieces === undefined) return [`${name}: no section with the id ${section}`];
+                const missing = drawn.filter((each) => listedIn(pieces, each));
+                return [
+                    ...wrong,
+                    ...(missing.length > 0 ? [`${name}: ${missing.join(' ')} not named`] : []),
+                ];
+            });
             expect(wrong, path).toEqual([]);
         }
     });
@@ -6495,21 +6814,54 @@ test.describe('the pages of states, each opened and each section led the same wa
         }
     });
 
-    test('says in one shared intro how to read a state, see it in the other theme and copy it', async ({
+    /** The closed disclosure each page of states keeps how to read it in. */
+    const reading = (page: Page) => page.locator('body > main > details.site-reading');
+
+    test('folds how to read a state, see it in the other theme and copy it into one closed disclosure after the lead and the contents', async ({
         page,
     }) => {
         for (const { path } of PAGES) {
             await page.goto(path);
-            const intro = (await page.locator('main > h1 ~ p:not(.dk-lead)').allTextContents())
+            const disclosure = reading(page);
+            await expect(disclosure, path).toHaveCount(1);
+            await expect(disclosure, path).not.toHaveAttribute('open');
+            // The lead, then the list of contents, then the disclosure, then the first section,
+            // with no paragraph of the opening left outside it, the site's status line aside.
+            expect(
+                await disclosure.evaluate((details) => [
+                    details.previousElementSibling?.matches('nav.site-toc'),
+                    details.previousElementSibling?.previousElementSibling?.matches('.dk-lead'),
+                    details.nextElementSibling?.tagName,
+                ]),
+                path
+            ).toEqual([true, true, 'SECTION']);
+            await expect(
+                page.locator('body > main > p:not(.dk-lead, [role="status"])'),
+                path
+            ).toHaveCount(0);
+            const summary = disclosure.locator(':scope > summary');
+            await expect(summary, path).toHaveText('How to read this page');
+            await summary.click();
+            await expect(disclosure, path).toHaveAttribute('open');
+            const words = (await disclosure.locator(':scope > p').allTextContents())
                 .join(' ')
                 .replaceAll(/\s+/g, ' ');
-            expect(intro, path).toContain(
+            // What is live and what is a preview, in the page's own words where its states are
+            // all pictures.
+            expect(words, path).toContain(
+                path === '/design-kit/page-chrome/'
+                    ? 'are the kit\u2019s own, live in your theme.'
+                    : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
+            );
+            expect(words, path).toContain(
                 'To see the other theme live, choose it from Theme at the top of the page.'
             );
-            expect(intro, path).toContain(
-                'Next to each state\u2019s name is the class or attribute that makes it.'
+            expect(words, path).toContain(
+                'Each state\u2019s name is followed by the class or attribute that makes it.'
             );
-            expect(intro, path).toContain('and press Copy to copy the one in view.');
+            expect(words, path).toContain(
+                'The code at the foot of each state holds its markup, with its CSS or React where it has them, and Copy copies the one in view.'
+            );
             // A screen reader hears the class or attribute by a word of its own, never as the
             // code, which is the name of the panel at the card's foot.
             const said = await page
@@ -6517,6 +6869,86 @@ test.describe('the pages of states, each opened and each section led the same wa
                 .allTextContents();
             expect(said.length, path).toBeGreaterThan(0);
             expect([...new Set(said)], path).toEqual(['Made with: ']);
+        }
+    });
+
+    test('reaches the disclosure by the keyboard after the list of contents, named by its summary', async ({
+        page,
+    }) => {
+        for (const { path } of PAGES) {
+            await page.goto(path);
+            const links = await page
+                .getByRole('main')
+                .getByRole('navigation', { name: 'On this page' })
+                .getByRole('link')
+                .count();
+            await page.keyboard.press('Tab');
+            await expect(page.getByRole('link', { name: 'Skip to content' }), path).toBeFocused();
+            await page.keyboard.press('Enter');
+            for (let press = 0; press <= links; press += 1) await page.keyboard.press('Tab');
+            const summary = reading(page).locator(':scope > summary');
+            await expect(summary, path).toBeFocused();
+            expect(await summary.evaluate((element) => element.textContent.trim()), path).toBe(
+                'How to read this page'
+            );
+            await page.keyboard.press('Enter');
+            await expect(reading(page), path).toHaveAttribute('open');
+        }
+    });
+
+    test('starts the list of contents within the first screen of a phone', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        for (const { path } of PAGES) {
+            await page.goto(path);
+            const list = page.getByRole('main').getByRole('navigation', { name: 'On this page' });
+            // Its name and its first row of links whole above the foot of the screen.
+            const foot = await list.getByRole('link').first().boundingBox();
+            if (!foot) throw new Error(`${path}: no list of contents`);
+            expect(Math.round(foot.y + foot.height), path).toBeLessThanOrEqual(844);
+        }
+    });
+
+    test("shows the first section's heading and state links in the first screen of a laptop, and the first card on the pages whose sections open short", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        /**
+         * The pages whose first card starts in a laptop's first screen, its name and its class
+         * whole in it and what the card shows under them starting in it.
+         */
+        const CARDED = [
+            '/design-kit/app-pieces/',
+            '/design-kit/layouts/',
+            '/design-kit/explainer-pieces/',
+        ];
+        for (const { path } of PAGES) {
+            await page.goto(path);
+            const first = page.locator('main > section').first();
+            const card = first.locator('.site-state').first();
+            /** Each block that shows, by the edge that must be above the screen's foot. */
+            const shown: (readonly [Locator, 'top' | 'bottom'])[] = [
+                [first.locator(':scope > h2'), 'bottom'],
+                ...((await first.locator('.site-state').count()) > 1
+                    ? [[first.locator(':scope > .site-state-links'), 'bottom'] as const]
+                    : []),
+                ...(CARDED.includes(path)
+                    ? ([
+                          [card.locator(':scope > .site-state-head'), 'bottom'],
+                          [card.locator(':scope > .site-state-head + *'), 'top'],
+                      ] as const)
+                    : []),
+            ];
+            for (const [each, edge] of shown) {
+                await expect(each, path).toHaveCount(1);
+                const at = await each.evaluate(
+                    (element, side) => ({
+                        named: [element.tagName.toLowerCase(), ...element.classList].join('.'),
+                        edge: element.getBoundingClientRect()[side],
+                    }),
+                    edge
+                );
+                expect(Math.round(at.edge), `${path}: ${at.named} ${edge}`).toBeLessThan(800);
+            }
         }
     });
 });
