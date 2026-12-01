@@ -42,6 +42,50 @@ if (template && room && section && themeSwitch) {
 }
 
 /*
+ * Where the contents list sits beside the content, on a screen as wide as the sheet's side column,
+ * the link of the section in view is marked as the reader's place: the section that crosses a line
+ * a third of the way down the window, or the last once the footer is in sight, since a short last
+ * section never reaches the line. Between two sections the mark stays where it was, and above the
+ * first it goes. A narrower screen shows the list in the page's flow, where nothing is marked.
+ */
+const wide = matchMedia('(min-width: 64rem)');
+const listedAt = new Map<Element, HTMLAnchorElement>();
+let here: HTMLAnchorElement | undefined;
+let last: HTMLAnchorElement | undefined;
+let atEnd = false;
+for (const link of document.querySelectorAll<HTMLAnchorElement>('.site-toc-words>ul>li>a')) {
+    const listedSection = document.querySelector(link.hash)?.parentElement;
+    if (listedSection) listedAt.set(listedSection, (last = link));
+}
+const markHere = () => {
+    for (const link of listedAt.values()) {
+        link.ariaCurrent = wide.matches && link === (atEnd ? last : here) ? 'location' : null;
+    }
+};
+const spy = new IntersectionObserver(
+    (entries) => {
+        for (const { target, isIntersecting, boundingClientRect, rootBounds } of entries) {
+            const link = listedAt.get(target);
+            if (isIntersecting) here = link;
+            else if (link === here && boundingClientRect.top > (rootBounds?.top ?? 0)) {
+                here = undefined;
+            }
+        }
+        markHere();
+    },
+    { rootMargin: '-33% 0px -67%' }
+);
+for (const listedSection of listedAt.keys()) spy.observe(listedSection);
+const foot = document.querySelector('body>footer');
+if (foot) {
+    new IntersectionObserver(([entry]) => {
+        atEnd = entry?.isIntersecting === true;
+        markHere();
+    }).observe(foot);
+}
+wide.addEventListener('change', markHere);
+
+/*
  * One copy button for each state's code, beside the title of its block, or beside the tabs where
  * the state has Markup and React, copied from the kit's `CopyButton` in a template the page draws,
  * since with no script there is nothing to copy with. The kit's function copies the block its tab

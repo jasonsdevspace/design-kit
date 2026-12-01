@@ -5244,6 +5244,124 @@ test.describe('the state cards', () => {
         }
     });
 
+    /**
+     * How each link of a page's contents list draws, by where it leads: whether it is marked as
+     * the reader's place, and whether it is in the text color at medium weight, against the muted
+     * links, the text color read from the page's own token.
+     */
+    const listDrawn = (page: Page) =>
+        page.locator('.site-toc-words > ul > li > a').evaluateAll((links) => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--dk-fg)';
+            document.body.append(probe);
+            const text = getComputedStyle(probe).color;
+            probe.remove();
+            return links.map((link) => {
+                const { color, fontWeight } = getComputedStyle(link);
+                return {
+                    href: link.getAttribute('href'),
+                    current: link.getAttribute('aria-current'),
+                    strong: color === text && fontWeight === '500',
+                };
+            });
+        });
+
+    /** Scrolls a page until the heading a contents link leads to is at the top of the window. */
+    const scrollToSection = (page: Page, href: string) =>
+        page.locator(href).evaluate((heading) => {
+            heading.scrollIntoView({ block: 'start' });
+        });
+
+    /** The links of the controls page's contents list, by where each leads. */
+    const controlsTargets = (page: Page) =>
+        page
+            .locator('.site-toc-words > ul > li > a')
+            .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+
+    test('marks the section in view in the side list, the mark moving as the page scrolls', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/controls/');
+        const targets = await controlsTargets(page);
+        expect(targets.length).toBeGreaterThan(4);
+        const list = page.locator('.site-toc-words');
+        for (const href of [targets[2], targets[4], targets.at(-1)]) {
+            if (href === undefined) throw new Error('expected a section to scroll to');
+            await scrollToSection(page, href);
+            await expect(list.locator(`a[href="${href}"]`), href).toHaveAttribute(
+                'aria-current',
+                'location'
+            );
+            // One link marked, the one of the section in view, and it alone drawn in the text
+            // color at medium weight.
+            expect(await listDrawn(page), href).toEqual(
+                targets.map((each) => ({
+                    href: each,
+                    current: each === href ? 'location' : null,
+                    strong: each === href,
+                }))
+            );
+        }
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(
+                results.violations.map((violation) => violation.id),
+                colorScheme
+            ).toEqual([]);
+        }
+    });
+
+    test('marks no section in the list on a phone, where it sits in the flow', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/design-kit/controls/');
+        const targets = await controlsTargets(page);
+        const href = targets[2];
+        if (href === undefined) throw new Error('expected a section to scroll to');
+        await scrollToSection(page, href);
+        // Two frames for an observer to answer the scroll, were one marking the list.
+        await page.evaluate(
+            () =>
+                new Promise((done) => {
+                    requestAnimationFrame(() => requestAnimationFrame(done));
+                })
+        );
+        expect(await listDrawn(page)).toEqual(
+            targets.map((each) => ({ href: each, current: null, strong: false }))
+        );
+    });
+
+    test('takes the mark off the list when a wide window narrows to a phone', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/controls/');
+        const targets = await controlsTargets(page);
+        const href = targets[2];
+        if (href === undefined) throw new Error('expected a section to scroll to');
+        await scrollToSection(page, href);
+        await expect(page.locator('.site-toc-words a[aria-current]')).toHaveCount(1);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(page.locator('.site-toc-words a[aria-current]')).toHaveCount(0);
+    });
+
+    test.describe(() => {
+        test.use({ javaScriptEnabled: false });
+
+        test('draws the side list as it is with no script, wherever the page is', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await page.goto('/design-kit/controls/');
+            const targets = await controlsTargets(page);
+            const href = targets[2];
+            if (href === undefined) throw new Error('expected a section to scroll to');
+            await scrollToSection(page, href);
+            expect(await listDrawn(page)).toEqual(
+                targets.map((each) => ({ href: each, current: null, strong: false }))
+            );
+        });
+    });
+
     test("lines the list's text up with the column edge, and sets each tests panel by its section", async ({
         page,
     }) => {
