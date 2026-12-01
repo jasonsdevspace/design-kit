@@ -5244,6 +5244,272 @@ test.describe('the state cards', () => {
         }
     });
 
+    /**
+     * How each link of a page's contents list draws, by where it leads: whether it is marked as
+     * the reader's place, and whether it is in the text color at medium weight, against the muted
+     * links, the text color read from the page's own token.
+     */
+    const listDrawn = (page: Page) =>
+        page.locator('.site-toc-words > ul > li > a').evaluateAll((links) => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--dk-fg)';
+            document.body.append(probe);
+            const text = getComputedStyle(probe).color;
+            probe.remove();
+            return links.map((link) => {
+                const { color, fontWeight } = getComputedStyle(link);
+                return {
+                    href: link.getAttribute('href'),
+                    current: link.getAttribute('aria-current'),
+                    strong: color === text && fontWeight === '500',
+                };
+            });
+        });
+
+    /**
+     * Scrolls a page at once, not as the page's smooth scrolling would, until the heading a contents
+     * link leads to is at the top of the window.
+     */
+    const scrollToSection = (page: Page, href: string) =>
+        page.locator(href).evaluate((heading) => {
+            heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+        });
+
+    /** The links of the controls page's contents list, by where each leads. */
+    const controlsTargets = (page: Page) =>
+        page
+            .locator('.site-toc-words > ul > li > a')
+            .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+
+    test('marks the section in view in the side list, the mark moving as the page scrolls', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/controls/');
+        const targets = await controlsTargets(page);
+        expect(targets.length).toBeGreaterThan(4);
+        const list = page.locator('.site-toc-words');
+        for (const href of [targets[2], targets[4], targets.at(-1)]) {
+            if (href === undefined) throw new Error('expected a section to scroll to');
+            await scrollToSection(page, href);
+            await expect(list.locator(`a[href="${href}"]`), href).toHaveAttribute(
+                'aria-current',
+                'location'
+            );
+            // One link marked, the one of the section in view, and it alone drawn in the text
+            // color at medium weight.
+            expect(await listDrawn(page), href).toEqual(
+                targets.map((each) => ({
+                    href: each,
+                    current: each === href ? 'location' : null,
+                    strong: each === href,
+                }))
+            );
+        }
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(
+                results.violations.map((violation) => violation.id),
+                colorScheme
+            ).toEqual([]);
+        }
+    });
+
+    test('marks no section in the list on a phone, where it sits in the flow', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/design-kit/controls/');
+        const targets = await controlsTargets(page);
+        const href = targets[2];
+        if (href === undefined) throw new Error('expected a section to scroll to');
+        await scrollToSection(page, href);
+        // Two frames for an observer to answer the scroll, were one marking the list.
+        await page.evaluate(
+            () =>
+                new Promise((done) => {
+                    requestAnimationFrame(() => requestAnimationFrame(done));
+                })
+        );
+        expect(await listDrawn(page)).toEqual(
+            targets.map((each) => ({ href: each, current: null, strong: false }))
+        );
+        // The same place on a wide screen is marked, so the list above was not left unmarked by a
+        // script that never ran.
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await expect(page.locator('.site-toc-words a[aria-current="location"]')).toHaveCount(1);
+    });
+
+    /** The line a third of the way down the window, which the section in view crosses. */
+    const lineOf = (page: Page) => page.evaluate(() => window.innerHeight * 0.33);
+
+    /** Scrolls a page at once so a point now at `y` in the window sits at `to` in it. */
+    const scrollBy = (page: Page, y: number, to: number) =>
+        page.evaluate((by) => {
+            window.scrollBy({ top: by, behavior: 'instant' });
+        }, y - to);
+
+    /** Where a listed section starts and ends in the window, by the href of its link. */
+    const sectionAt = (page: Page, href: string) =>
+        page.locator(href).evaluate((heading) => {
+            const box = heading.parentElement?.getBoundingClientRect();
+            if (!box) throw new Error('expected the heading in a section');
+            return { top: box.top, bottom: box.bottom };
+        });
+
+    test('keeps the mark as the page scrolls back up until the section before takes it, and takes it off above the first', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/controls/');
+        const [first, , before, later] = await controlsTargets(page);
+        if (!first || !before || !later) throw new Error('expected sections to scroll to');
+        const marked = page.locator('.site-toc-words a[aria-current="location"]');
+        await scrollToSection(page, later);
+        await expect(marked).toHaveAttribute('href', later);
+        const line = await lineOf(page);
+        // Back up until the line is in the room between the two sections, which neither crosses.
+        const above = await sectionAt(page, before);
+        const below = await sectionAt(page, later);
+        expect(below.top - above.bottom).toBeGreaterThan(4);
+        await scrollBy(page, (above.bottom + below.top) / 2, line);
+        await expect(marked).toHaveAttribute('href', later);
+        // On up into the section before, which takes the mark.
+        await scrollBy(page, (await sectionAt(page, before)).bottom - 40, line);
+        await expect(marked).toHaveAttribute('href', before);
+        // On up into the first section, then above it, where nothing is marked.
+        await scrollToSection(page, first);
+        await expect(marked).toHaveAttribute('href', first);
+        await scrollBy(page, (await sectionAt(page, first)).top, line + 40);
+        await expect(marked).toHaveCount(0);
+    });
+
+    test('marks the last section at the foot of the page, not while the footer is only in part in sight', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 1600 });
+        await page.goto('/design-kit/controls/');
+        const targets = await controlsTargets(page);
+        const last = targets.at(-1);
+        const marked = page.locator('.site-toc-words a[aria-current="location"]');
+        // Half the footer in sight, the line crossing a section before the last.
+        await page.evaluate(() => {
+            const footer = document.querySelector('body > footer');
+            const end = document.documentElement.scrollHeight - window.innerHeight;
+            window.scrollTo({
+                top: end - (footer?.getBoundingClientRect().height ?? 0) / 2,
+                behavior: 'instant',
+            });
+        });
+        const line = await lineOf(page);
+        const crossing = await page.locator('.site-toc-words > ul > li > a').evaluateAll(
+            (links, at) =>
+                links
+                    .find((link) => {
+                        const box = document
+                            .getElementById(link.getAttribute('href')?.slice(1) ?? '')
+                            ?.parentElement?.getBoundingClientRect();
+                        return box !== undefined && box.top <= at && box.bottom >= at;
+                    })
+                    ?.getAttribute('href'),
+            line
+        );
+        expect(crossing).toBeDefined();
+        expect(crossing).not.toBe(last);
+        await expect(marked).toHaveAttribute('href', crossing ?? '');
+        // At the foot of the page, the last.
+        await page.evaluate(() => {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+        });
+        await expect(marked).toHaveAttribute('href', last ?? '');
+    });
+
+    test('keeps the marked link in sight inside a short side list, without moving the page', async ({
+        page,
+    }) => {
+        // Short enough that the list scrolls within itself, as 600 is not for the controls page.
+        await page.setViewportSize({ width: 1280, height: 450 });
+        await page.goto('/design-kit/controls/');
+        const last = (await controlsTargets(page)).at(-1);
+        const end = await page.evaluate(() => {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+            return window.scrollY;
+        });
+        const link = page.locator(`.site-toc-words a[href="${last ?? ''}"]`);
+        await expect(link).toHaveAttribute('aria-current', 'location');
+        // Inside the part of the list in sight, which the list's own scrolling clips, and the window.
+        expect(
+            await link.evaluate((element) => {
+                const at = element.getBoundingClientRect();
+                const seen = element.closest('.site-toc-words')?.getBoundingClientRect();
+                return (
+                    seen !== undefined &&
+                    at.top >= Math.max(seen.top, 0) &&
+                    at.bottom <= Math.min(seen.bottom, window.innerHeight)
+                );
+            })
+        ).toBe(true);
+        expect(await page.evaluate(() => window.scrollY)).toBe(end);
+    });
+
+    test.describe(() => {
+        // The page as it is served, but for one section whose id starts with a figure, as an id
+        // may, which a selector made from the link's hash would refuse.
+        test.beforeEach(async ({ page }) => {
+            await page.route('**/design-kit/controls/', async (route) => {
+                const response = await route.fetch();
+                const body = (await response.text())
+                    .replace('id="stepper"', 'id="3-stepper"')
+                    .replace('href="#stepper"', 'href="#3-stepper"');
+                await route.fulfill({ response, body });
+            });
+        });
+
+        test('marks a section whose id starts with a figure, and runs the rest of the script', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await page.goto('/design-kit/controls/');
+            await expect(page.locator('h2#\\33 -stepper')).toHaveCount(1);
+            await scrollToSection(page, '#\\33 -stepper');
+            await expect(page.locator('.site-toc-words a[href="#3-stepper"]')).toHaveAttribute(
+                'aria-current',
+                'location'
+            );
+            // The copy buttons, which the script adds after it marks the list.
+            await expect(page.locator('main .site-code .dk-copy').first()).toBeAttached();
+        });
+    });
+
+    test('takes the mark off the list when a wide window narrows to a phone', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/design-kit/controls/');
+        const targets = await controlsTargets(page);
+        const href = targets[2];
+        if (href === undefined) throw new Error('expected a section to scroll to');
+        await scrollToSection(page, href);
+        await expect(page.locator('.site-toc-words a[aria-current]')).toHaveCount(1);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(page.locator('.site-toc-words a[aria-current]')).toHaveCount(0);
+    });
+
+    test.describe(() => {
+        test.use({ javaScriptEnabled: false });
+
+        test('draws the side list as it is with no script, wherever the page is', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await page.goto('/design-kit/controls/');
+            const targets = await controlsTargets(page);
+            const href = targets[2];
+            if (href === undefined) throw new Error('expected a section to scroll to');
+            await scrollToSection(page, href);
+            expect(await listDrawn(page)).toEqual(
+                targets.map((each) => ({ href: each, current: null, strong: false }))
+            );
+        });
+    });
+
     test("lines the list's text up with the column edge, and sets each tests panel by its section", async ({
         page,
     }) => {

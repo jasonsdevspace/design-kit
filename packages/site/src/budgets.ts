@@ -20,8 +20,13 @@ export interface Budget {
 
 const KB = 1024;
 
-/** The script every page loads but the behavior page, which loads its own examples' code too. */
-export const SCRIPT_BUDGET = 15 * KB;
+/**
+ * The script every page loads but the behavior page, which loads its own examples' code too. It
+ * was raised to hold the mark of the section in view in a long page's contents list, by a quarter
+ * of a kilobyte, which leaves less headroom than the rule's twentieth, a choice made over leaving
+ * a short last section unmarked.
+ */
+export const SCRIPT_BUDGET = 15.25 * KB;
 
 /**
  * The behavior page's script: every page's, the code of the examples it alone shows, and the kit's
