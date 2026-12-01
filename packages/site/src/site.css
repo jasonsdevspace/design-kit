@@ -1003,8 +1003,12 @@ section:has(> .site-roles) {
 
 /*
  * The contrast grids name each role in full, breaking only after its prefix, so a drawn color's
- * header and a pinned ground take two narrow lines and a grid fits a wide column whole. The frame
- * keeps the pinned grounds' width clear of what the keyboard reaches.
+ * header and a pinned ground take two narrow lines and a grid fits a wide column whole. On a screen
+ * wider than a phone the pinned grounds have room to hold one line each, so every row is the same
+ * height, and paper keeps the narrow column. Chrome still breaks a line at a wbr that nowrap holds,
+ * so there the wbr is left out. The frame keeps the pinned grounds' width clear of what the
+ * keyboard reaches. On one line the widest ground measures 8.3rem, and 9.8rem under the spacing a
+ * reader may set, so the frame keeps 11rem.
  */
 .site-contrast-table code {
     white-space: normal;
@@ -1016,6 +1020,20 @@ section:has(> .site-roles) {
 
 .dk-table-scroll:has(> .site-contrast-table) {
     --dk-table-pinned-size: 5.5rem;
+}
+
+@media screen and (min-width: 48.0625rem) {
+    .site-contrast-table th[scope='row'] code {
+        white-space: nowrap;
+    }
+
+    .site-contrast-table th[scope='row'] wbr {
+        display: none;
+    }
+
+    .dk-table-scroll:has(> .site-contrast-table) {
+        --dk-table-pinned-size: 11rem;
+    }
 }
 
 /*
