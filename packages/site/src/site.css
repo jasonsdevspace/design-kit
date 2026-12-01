@@ -1289,14 +1289,17 @@ section:has(> .site-roles) {
 }
 
 /*
- * The files of the tests that hold a group, closed under its section as a state's code is, in the
- * small text, which hold to the measure as prose does.
+ * The files of the tests that hold a group, closed under its section as a state's code is, and how
+ * to read a page of states, closed after its opening, in the small text, which hold to the measure
+ * as prose does.
  */
-.site-held {
+.site-held,
+.site-reading {
     font-size: var(--dk-text-small);
 }
 
 .site-held > summary,
+.site-reading > summary,
 .site-worked > summary {
     padding-block: var(--dk-space-1);
     color: var(--dk-muted);
@@ -1311,6 +1314,7 @@ section:has(> .site-roles) {
 }
 
 .site-held > p,
+.site-reading > p,
 .site-held-files {
     max-width: var(--dk-measure);
 }
@@ -1413,6 +1417,7 @@ section:has(> .site-roles) {
 
     .site-code > summary,
     .site-held > summary,
+    .site-reading > summary,
     .site-worked > summary {
         padding-block: var(--dk-space-3);
     }
