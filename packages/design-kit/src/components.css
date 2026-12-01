@@ -2986,11 +2986,16 @@
      * so on a short page the bar is still at the bottom. The bar sticks to the bottom of the
      * screen while the page moves, and at the page's end sits after the last of the content,
      * never over it, with no height for the page to pad by. It clears the home indicator itself.
+     * Its app body scrolls with the page.
      */
     :where(.dk-tabbar-page) {
         display: flex;
         flex-direction: column;
         min-height: 100dvh;
+    }
+
+    :where(.dk-tabbar-page > .dk-app-body) {
+        overflow: visible;
     }
 
     :where(.dk-tabbar-page > .dk-tabbar) {

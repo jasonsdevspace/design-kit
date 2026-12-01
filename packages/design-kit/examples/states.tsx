@@ -1294,7 +1294,7 @@ export const Install = () => {
             {
                 name: 'Toggles in a row, one on',
                 attribute: 'aria-pressed="true"',
-                react: `<div className="dk-tabs">
+                react: `<div className="dk-tabs" role="group" aria-label="Show">
     <button type="button" className="dk-tab" aria-pressed="true">
         Open
     </button>
@@ -1303,7 +1303,7 @@ export const Install = () => {
     </button>
 </div>`,
                 draw: () => (
-                    <div className="dk-tabs">
+                    <div className="dk-tabs" role="group" aria-label="Show">
                         <button type="button" className="dk-tab" aria-pressed="true">
                             Open
                         </button>

@@ -16,7 +16,7 @@ import {
     isModule,
     unattached,
 } from './elements.js';
-import { bands, contentPage } from './examples.js';
+import { bands, contentPage, EXAMPLES } from './examples.js';
 import { APP, asWritten, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from './pieces.js';
 import { CONTROLS } from './states.js';
 
@@ -212,6 +212,42 @@ describe('the states a page shows', () => {
             expect(opening(state.draw(kit, (name) => name, asWritten)), state.name).toBe(
                 opening(reference)
             );
+        }
+    });
+
+    it('name a row of toggles that is one choice as a group, in the reference and on the site', () => {
+        // A screen reader hears each toggle on its own, so the row's name says what the one
+        // choice is of.
+        const drawn = [
+            ...Object.entries(EXAMPLES).map(
+                ([name, element]) => [name, renderToStaticMarkup(element)] as const
+            ),
+            ...states.map(
+                (state) => [state.name, renderToStaticMarkup(state.draw(kit, asWritten))] as const
+            ),
+        ];
+        // Any element whose class list holds dk-tabs, up to the tag that closes it.
+        const rows = drawn.flatMap(([name, markup]) =>
+            [
+                ...markup.matchAll(
+                    /<(\w+)((?:\s[^>]*)?\sclass="(?:[^"]*\s)?dk-tabs(?:\s[^"]*)?"[^>]*)>(.*?)<\/\1>/gs
+                ),
+            ]
+                .filter(([, , , inside = '']) => inside.includes('aria-pressed'))
+                .map(([, , attributes = '']) => [name, attributes] as const)
+        );
+        expect(rows.map(([name]) => name).sort()).toEqual(['Toggles in a row, one on', 'tabs']);
+        for (const [name, attributes] of rows) {
+            expect(attributes, name).toMatch(/ role="group"/);
+            expect(attributes, name).toMatch(/ aria-label="[^"]+"/);
+        }
+    });
+
+    it("title a panel on the site a heading under the state's own", () => {
+        // A state's name is an h3, so a panel's title in its copy is an h4 or a paragraph.
+        for (const state of states) {
+            const markup = renderToStaticMarkup(state.draw(kit, asWritten));
+            expect(markup, state.name).not.toMatch(/<h[1-3] class="dk-panel-title"/);
         }
     });
 

@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
+import { bands } from '../examples/examples.js';
+import { asWritten, LAYOUTS } from '../examples/pieces.js';
+import * as kit from '../src/react.js';
 import {
     box,
     colorOf,
@@ -226,6 +230,32 @@ test("holds a band's sides at a phone's step on an app's page at twice the text 
     await textSize(page, 2);
     const sides = await style(page.locator('#app-band'), 'padding-left', 'padding-right');
     expect(sides).toEqual({ 'padding-left': '16px', 'padding-right': '16px' });
+});
+
+test('names a band a visitor would jump to and no section inside a group, in the reference and on the site', async ({
+    page,
+}) => {
+    const drawn = (name: string) => {
+        const state = LAYOUTS.find((control) => control.name === name)?.states[0];
+        if (state === undefined) throw new Error(`no state for ${name}`);
+        return renderToStaticMarkup(state.draw(kit, asWritten));
+    };
+    // The hero opens the main content the skip link lands on, so it is no stop of its own, and
+    // a group's sections are reached by their headings.
+    for (const [name, body, regions] of [
+        ['the reference', renderToStaticMarkup(bands), ['Install it']],
+        ['Bands and a hero', drawn('Bands and a hero'), []],
+        ['Groups of sections', drawn('Groups of sections'), ['Install it']],
+    ] as const) {
+        await writePage(page, { title: 'Bands', body });
+        // Each region found by the name a screen reader gives it, and no other region.
+        await expect(page.getByRole('region'), name).toHaveCount(regions.length);
+        for (const region of regions)
+            await expect(page.getByRole('region', { name: region, exact: true }), name).toHaveCount(
+                1
+            );
+        await expect(page.locator('.dk-sections').getByRole('region'), name).toHaveCount(0);
+    }
 });
 
 /** A content page and a band, each with a section that holds a subheading, and a band set apart. */
