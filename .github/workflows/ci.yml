@@ -401,7 +401,10 @@ jobs:
                       echo "packing made ${#tarballs[@]} tarballs, not one"
                       exit 1
                   fi
-                  if ! tar -tzf "${tarballs[0]}" | grep -q '^package/dist/'; then
+                  # The listing is read whole before it is searched, since a search that stops at
+                  # its first match would cut tar's output short and make tar report an error.
+                  tar -tzf "${tarballs[0]}" > "$RUNNER_TEMP/packed-files.txt"
+                  if ! grep -q '^package/dist/' "$RUNNER_TEMP/packed-files.txt"; then
                       echo "the packed tarball holds no dist"
                       exit 1
                   fi
