@@ -247,8 +247,7 @@ describe('the sections a page shows', () => {
             // A sentence ends at a stop followed by a space or the end, so a class or a number
             // such as 0.5rem never ends one.
             const sentences = lead.trim().split(/(?<=[.!?])\s+/);
-            expect(lead.trim(), name).toMatch(/^[A-Z].*[.!?]$/s);
-            expect(sentences.length, name).toBeGreaterThanOrEqual(1);
+            for (const sentence of sentences) expect(sentence, name).toMatch(/^[A-Z].*[.!?]$/s);
             expect(sentences.length, name).toBeLessThanOrEqual(2);
         }
     });

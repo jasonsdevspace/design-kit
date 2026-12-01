@@ -593,13 +593,17 @@ test.describe('the landing page', () => {
         const cards = landingTiles(page);
         const pages = ROUTES.filter(({ nav }) => nav !== null);
         await expect(cards).toHaveCount(pages.length);
-        for (const [index, { nav, path, description }] of pages.entries()) {
+        for (const [index, { title, path, description }] of pages.entries()) {
+            // A tile is named by its page's own title, its full name, where the site's navigation
+            // keeps a short label.
+            const name = title.split(' · ')[0] ?? '';
             const card = cards.nth(index);
             const link = card.getByRole('link');
             await expect(link).toHaveCount(1);
             await expect(link).toHaveAttribute('href', path);
             await expect(link).toHaveClass(/\bdk-row\b/);
-            await expect(link).toHaveAccessibleName(new RegExp(`^${escaped(nav ?? '')}\\s*,`));
+            await expect(link).toHaveAccessibleName(new RegExp(`^${escaped(name)}\\s*,`));
+            await expect(card.locator('.dk-row-title')).toHaveText(name);
             await expect(card).not.toContainText(description);
             await expect(card.locator('.site-page-preview')).toHaveAttribute('aria-hidden', 'true');
             await expect(card.locator('.site-page-preview')).toHaveClass(/\bdk-row-picture\b/);
@@ -735,8 +739,17 @@ test.describe('the words each page opens with', () => {
 
     /** Every page with a landing card, each of which lists its sections. */
     const CARDED = ROUTES.filter(({ nav }) => nav !== null);
-    /** The pages that open the same way: every page with a landing card, and the pieces together. */
-    const OPENED = [...CARDED.map(({ path }) => path), TOGETHER];
+    /**
+     * The pages that open the same way: every page with a landing card, the pieces together, the
+     * behavior page and the own palette page.
+     */
+    const OPENED = [
+        ...CARDED.map(({ path }) => path),
+        TOGETHER,
+        ...ROUTES.filter(({ file }) =>
+            ['behavior/index.html', 'own-palette/index.html'].includes(file)
+        ).map(({ path }) => path),
+    ];
 
     test('says how to see the other theme, after the lead, on each page that needs it', async ({
         page,
@@ -746,7 +759,10 @@ test.describe('the words each page opens with', () => {
             await page.goto(path);
             const opening = await page.locator('main > p:not(.dk-lead)').evaluateAll((paragraphs) =>
                 paragraphs
-                    .filter((paragraph) => paragraph.nextElementSibling?.matches('nav, p, section'))
+                    // A note for a visitor without script may follow the intro, as on the behavior page.
+                    .filter((paragraph) =>
+                        paragraph.nextElementSibling?.matches('nav, p, section, noscript')
+                    )
                     .map((paragraph) => paragraph.textContent)
                     .join(' ')
             );

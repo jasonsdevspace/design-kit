@@ -462,9 +462,15 @@ const PREVIEWS: Readonly<Record<Extract<Route, { card: string }>['file'], ReactN
 const isCarded = (route: Route): route is Extract<Route, { card: string }> => 'card' in route;
 
 /**
+ * A page's own name, the first part of its title, which a landing tile shows in full where the
+ * site's navigation keeps a short label, such as Chrome for Page chrome.
+ */
+const titleOf = (route: Route) => route.title.split(' · ')[0] ?? route.title;
+
+/**
  * A tile for each page with a card, in columns, its drawing across the tile's top and the whole
- * tile its link, named by the page first. The landing page and the pieces together draw the same
- * list, so the two cannot drift apart.
+ * tile its link, named by the page's own name first. The landing page and the pieces together
+ * draw the same list, so the two cannot drift apart.
  */
 const PageTiles = () => (
     <ul className="dk-rows dk-rows-tiles dk-rows-columns site-pages" role="list">
@@ -475,7 +481,7 @@ const PageTiles = () => (
                         {PREVIEWS[route.file]}
                     </span>
                     <span className="dk-row-text">
-                        <span className="dk-row-title">{route.nav}</span>
+                        <span className="dk-row-title">{titleOf(route)}</span>
                         <span className="dk-visually-hidden">, </span>
                         <span className="dk-row-detail">{route.card}</span>
                     </span>
@@ -1051,9 +1057,9 @@ const TOAST_SHOW = {
 };
 
 /**
- * How to see the other theme live, which every page with copies in both themes says. Theme names
- * the switch in both its forms, its row of choices and the one button it collapses to in a narrow
- * strip, so the words hold at any width and text size.
+ * How to see the other theme live, which every page whose look the theme changes says. Theme
+ * names the switch in both its forms, its row of choices and the one button it collapses to in a
+ * narrow strip, so the words hold at any width and text size.
  */
 const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the top of the page.';
 
@@ -1447,8 +1453,10 @@ export const Pieces = ({ build }: { readonly build: Build }) => (
             <StatesIntro
                 own={
                     <>
-                        The steps, panels, tables and code blocks are each shown inside the layout
-                        of a How it works page, at the sizes and width it gives them.
+                        The layout of a How it works page is a picture in both themes instead, since
+                        a live copy would give this page a second main heading. The steps, panels,
+                        tables and code blocks are each shown inside that layout, at the sizes and
+                        width it gives them.
                     </>
                 }
             />
@@ -1808,9 +1816,8 @@ export const BehaviorPage = ({ build }: { readonly build: Build }) => (
                 <p>
                     Nothing here acts until you press or type. Each example speaks on a status line
                     of its own, the line out of sight that a screen reader reads without moving
-                    focus, and what it said last is shown under it. Under that is its code. To see
-                    the other theme live, choose Light or Dark next to Theme, at the top of the
-                    page.
+                    focus, and what it said last is shown under it. Under that is its code.{' '}
+                    {THEME_CHOICE}
                 </p>
                 <noscript>
                     <p>With scripts on, each example here works as you press or type.</p>
@@ -1898,8 +1905,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
                     The sheet this page adds, shown below, writes no rule over a kit class.
                     Everything it changes, the strip and the footer too, it changes through the
                     properties the kit reads. The colors and the column of this site&rsquo;s other
-                    pages are the kit&rsquo;s own. To see the other theme live, choose Light or Dark
-                    next to Theme, at the top of the page.
+                    pages are the kit&rsquo;s own. {THEME_CHOICE}
                 </p>
             }
             sections={OWN_SECTIONS}
