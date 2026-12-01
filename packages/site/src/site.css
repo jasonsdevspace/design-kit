@@ -601,12 +601,10 @@ body > .dk-strip {
     background: var(--dk-bg);
 }
 
+/* A card's head holds its name, and under it the code that draws it, at every width. */
 .site-state-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--dk-space-2) var(--dk-space-4);
+    display: grid;
+    gap: var(--dk-space-1);
     padding: var(--dk-space-3) var(--dk-space-4);
     border-bottom: 1px solid var(--dk-line);
 }
@@ -629,16 +627,19 @@ body > .dk-strip {
 }
 
 /*
- * The attribute in a small frame, and the kit's other classes the state uses in a second, and a
- * long one wraps under the name. A line breaks only between words, which stay inline, so find in
- * page matches a run of them. The widest word is under 13em of the card's text, so on a card
- * narrower than 16em, which only a large text size on a narrow phone makes, a word may break
- * inside rather than run past the card.
+ * The attribute in a small frame, and the other classes of its piece the state uses after it as
+ * plain words in the muted color, so the frame holds the one thing the card teaches. A line breaks
+ * only between words, which stay inline, so find in page matches a run of them. A frame that wraps
+ * draws its edges and padding on each line, and the lines stand far enough apart that two frames
+ * never touch. The widest word is under 13em of the card's text, so on a card narrower than 16em,
+ * which only a large text size on a narrow phone makes, a word may break inside rather than run
+ * past the card.
  */
 .site-state-attribute {
     min-width: 0;
     margin: 0;
     font-size: var(--dk-text-small);
+    line-height: 1.9;
     overflow-wrap: anywhere;
 }
 
@@ -652,15 +653,18 @@ body > .dk-strip {
     }
 }
 
-.site-state-with {
+.site-state-with,
+.site-state-with + code {
     color: var(--dk-muted);
 }
 
-.site-state-attribute code {
+.site-state-attribute > code:first-of-type {
     padding: var(--dk-space-1) var(--dk-space-2);
     border: 1px solid var(--dk-line);
     border-radius: var(--dk-radius-small);
     background: var(--dk-surface);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
 }
 
 /*
