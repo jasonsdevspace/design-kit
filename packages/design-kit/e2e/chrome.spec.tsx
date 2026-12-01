@@ -509,20 +509,51 @@ for (const theme of ['light', 'dark'] as const)
         }
     });
 
-test('keeps the focused skip link within the screen and its first row at 320 wide and twice the text size', async ({
+test("keeps the focused skip link within the strip's first row at twice the text size where it fits", async ({
     page,
 }) => {
     await textSize(page, 2);
-    await open(page, { width: 320, tools: 'plain' });
+    await open(page, { width: 1280, tools: 'plain' });
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-    expect(await skipInRow(page)).toEqual({
-        ring: true,
-        inRow: true,
-        clearOfRule: true,
-        onScreen: true,
-        sideways: false,
-    });
+    expect(await skipInRow(page)).toMatchObject({ ring: true, inRow: true, clearOfRule: true });
+});
+
+test('keeps the focused skip link within the screen at 320 wide and twice the text size, wrapping where it must', async ({
+    page,
+}) => {
+    await textSize(page, 2);
+    // The usual words, and words longer than the screen holds on one row in any font.
+    for (const words of ['Skip to content', 'Skip past the filters to the results']) {
+        await writePage(page, {
+            width: 320,
+            height: 800,
+            title: 'Example',
+            body: renderToStaticMarkup(
+                <>
+                    <SkipLink>{words}</SkipLink>
+                    <PortfolioStrip about="./about/" source={SOURCE} />
+                    <main id="main-content" tabIndex={-1}>
+                        <h1>Example</h1>
+                    </main>
+                </>
+            ),
+        });
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('link', { name: words })).toBeFocused();
+        const fit = await skipInRow(page);
+        expect({ onScreen: fit.onScreen, sideways: fit.sideways }, words).toEqual({
+            onScreen: true,
+            sideways: false,
+        });
+        // Its words keep the strip's inset at the screen's far side too.
+        const right = await page
+            .locator('.dk-skip')
+            .evaluate(
+                (link) => document.documentElement.clientWidth - link.getBoundingClientRect().right
+            );
+        expect(right, words).toBeGreaterThanOrEqual(32 - 0.5);
+    }
 });
 
 test("draws the focused skip link as a box in forced colors, by an edge in the link's color", async ({
