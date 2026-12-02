@@ -153,17 +153,29 @@ describe('the tokens', () => {
         expect(flat).toContain('--dk-app-inset: max(0px, (100vw - var(--dk-app-column)) / 2);');
         for (const side of ['left', 'right'])
             expect(flat, side).toContain(
-                `--dk-band-${side}: var(--_dk-app-band-${side}, calc(max(var(--dk-safe-${side}), var(--dk-column-inset)) + var(--dk-space-4)));`
+                `--dk-band-${side}: calc(max(var(--dk-safe-${side}), var(--dk-column-inset)) + var(--dk-space-4));`
             );
         // On a page with an app's column, what sits outside it starts where the column's content
-        // does, by a switch the root sets empty there and leaves unset elsewhere, and the column
-        // clears the phone's sides itself, so a band inside it starts a step in by the app frame's
-        // own sides.
+        // does, and the column clears the phone's sides itself, so a band inside it starts a step
+        // in by the app frame's own sides. The root also sets an empty switch there, unset
+        // elsewhere, by which a look works out the app's sides or the page's.
         expect(flat).toMatch(
-            /:where\(:root:has\(:is\(\.dk-app, \.dk-tabbar-page\):not\(\.dk-picture, \.dk-picture \*\)\)\) \{ --_dk-app-page: ; \}/
+            /:where\(:root:has\(:is\(\.dk-app, \.dk-tabbar-page\):not\(\.dk-picture, \.dk-picture \*\)\)\) \{ --dk-band-left: [^}]*; --_dk-app-page: ; \}/
         );
         expect(flat.match(/--_dk-app-page:/g)).toHaveLength(1);
+        expect(
+            holdersOf(
+                sheet,
+                '--dk-band-left: var(--_dk-app-band-left, calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4)));'
+            )
+        ).toEqual(['.dk-look']);
         for (const side of ['left', 'right']) {
+            expect(flat, side).toContain(
+                `--dk-band-${side}: calc(max(var(--dk-safe-${side}), var(--dk-app-inset)) + var(--dk-app-side));`
+            );
+            expect(flat, side).toContain(
+                `--dk-band-${side}: var(--_dk-app-band-${side}, calc(max(var(--dk-safe-${side}), var(--dk-column-inset)) + var(--dk-space-4)));`
+            );
             expect(flat, side).toContain(
                 `--_dk-app-band-${side}: var(--_dk-app-page) calc(max(var(--dk-safe-${side}), var(--dk-app-inset)) + var(--dk-app-side));`
             );

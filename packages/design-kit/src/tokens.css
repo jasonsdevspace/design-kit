@@ -267,20 +267,12 @@
         /*
          * Where content starts on each side of such a band, as the strip, the footer or a page's
          * own colored section: the column's inset, or what a phone keeps at that side where that
-         * is more, and then the kit's side step, or the app's on an app's page, as below.
+         * is more, and then the kit's side step.
          */
-        --dk-band-left: var(
-            --_dk-app-band-left,
-            calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4))
+        --dk-band-left: calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4));
+        --dk-band-right: calc(
+            max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4)
         );
-        --dk-band-right: var(
-            --_dk-app-band-right,
-            calc(max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4))
-        );
-        --_dk-app-band-left: var(--_dk-app-page)
-            calc(max(var(--dk-safe-left), var(--dk-app-inset)) + var(--dk-app-side));
-        --_dk-app-band-right: var(--_dk-app-page)
-            calc(max(var(--dk-safe-right), var(--dk-app-inset)) + var(--dk-app-side));
         /*
          * How far a panel's and a tile's words stand in, so a raised panel's text and the tiles
          * under it start on one line: a wider step on a wide page, and a phone's held step on a
@@ -354,14 +346,39 @@
     }
 
     /*
-     * A page with an app's frame or a tab bar of its own, outside a picture, sets an empty switch
-     * that turns the band's sides above to the app's, so what sits outside its column, such as the
-     * skip link, starts where its content does, past what a phone keeps at its sides. The column
-     * clears those sides itself, so a band inside it, such as a demo's strip, starts a step in and
-     * pays for them no second time.
+     * On a page with an app's frame or a tab bar of its own, rather than one that carries dk-
+     * picture or sits inside an element with it, what sits on the screen outside the app's column,
+     * such as the skip link, starts where that column starts its content, past what a phone keeps
+     * at its sides. The column clears those sides itself, so a band inside it, such as a demo's
+     * strip, starts its content a step in and pays for the sides no second time. The step is held
+     * at its size, as the frame's own sides are, so at a large text size the words keep their room.
+     * The root also sets an empty switch there, which a look reads below.
      */
     :where(:root:has(:is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *))) {
+        --dk-band-left: calc(max(var(--dk-safe-left), var(--dk-app-inset)) + var(--dk-app-side));
+        --dk-band-right: calc(max(var(--dk-safe-right), var(--dk-app-inset)) + var(--dk-app-side));
         --_dk-app-page: ;
+    }
+
+    /*
+     * A look's band sides, worked out on the look itself: the app's where the root sets the switch
+     * above, since a :has() on the root may not draw what the page holds, and the page's otherwise.
+     * The switch is empty or unset, so the app's sides are a value or none, and the page's stand in
+     * where they are none.
+     */
+    :where(.dk-look) {
+        --dk-band-left: var(
+            --_dk-app-band-left,
+            calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4))
+        );
+        --dk-band-right: var(
+            --_dk-app-band-right,
+            calc(max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4))
+        );
+        --_dk-app-band-left: var(--_dk-app-page)
+            calc(max(var(--dk-safe-left), var(--dk-app-inset)) + var(--dk-app-side));
+        --_dk-app-band-right: var(--_dk-app-page)
+            calc(max(var(--dk-safe-right), var(--dk-app-inset)) + var(--dk-app-side));
     }
 
     /*
