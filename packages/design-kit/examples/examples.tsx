@@ -1049,6 +1049,33 @@ export const tileColumns: ReactElement = (
     </ul>
 );
 
+/** A list of tiles in columns, each a player with a small square picture at its start. */
+export const tilePicturesBeside: ReactElement = (
+    <ul className="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-beside" role="list">
+        <li>
+            <a className="dk-row" href="/players/ana/">
+                <img
+                    className="dk-row-picture"
+                    src="/players/ana.jpg"
+                    alt=""
+                    width="64"
+                    height="64"
+                    loading="lazy"
+                />
+                <span className="dk-row-text">
+                    <span className="dk-row-title">Ana</span>
+                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-row-detail">Played 12 games</span>
+                </span>
+                <span className="dk-row-sign" aria-hidden="true">
+                    ›
+                </span>
+            </a>
+        </li>
+        <li>...</li>
+    </ul>
+);
+
 /** The theme switch, as the component draws it before a page attaches it. */
 export const themeSwitch: ReactElement = <ThemeSwitch id="theme" />;
 
@@ -1149,6 +1176,7 @@ export const EXAMPLES = {
     rowPicture,
     rowTiles,
     tileColumns,
+    tilePicturesBeside,
     dialog,
     cornerClose,
 } as const satisfies Readonly<Record<string, ReactElement>>;

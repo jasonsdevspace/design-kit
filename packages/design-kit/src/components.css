@@ -3692,7 +3692,8 @@
      * Tiles in columns, as many as fit at the least width each, in the order they are written row
      * by row, falling to one column on a phone. A lone last tile keeps one column's width. A tile
      * there sets its title at the body size, and its picture across its top at the picture's own
-     * shape, with the text, the end and the sign on the line under it.
+     * shape, with the text, the end and the sign on the line under it, or with
+     * `dk-rows-pictures-beside` at its start, as a row's, level with the title.
      */
     :where(.dk-rows-columns:has(> li)) {
         grid-template-columns: repeat(
@@ -3719,19 +3720,23 @@
         font-size: var(--dk-text-body);
     }
 
-    :where(.dk-rows-columns .dk-row:has(> .dk-row-picture)) {
+    :where(.dk-rows-columns:not(.dk-rows-pictures-beside) .dk-row:has(> .dk-row-picture)) {
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
     }
 
-    :where(.dk-rows-columns .dk-row-picture) {
+    :where(.dk-rows-columns:not(.dk-rows-pictures-beside) .dk-row-picture) {
         flex-basis: 100%;
         height: auto;
     }
 
-    :where(.dk-rows-columns .dk-row-text) {
+    :where(.dk-rows-columns:not(.dk-rows-pictures-beside) .dk-row-text) {
         flex: 1;
+    }
+
+    :where(.dk-rows-columns.dk-rows-pictures-beside :is(.dk-row-picture, .dk-row-text)) {
+        align-self: start;
     }
 
     /* A figure at a row's end, in the mono face with figures of one width, so a column lines up. */
