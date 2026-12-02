@@ -142,10 +142,13 @@ interface Worked {
 
 /** A box inside the look and one outside it, each holding a probe for every value given. */
 const boxes = (worked: readonly Worked[]): string =>
-    ['dk-look scale" id="inside', '" id="outside']
+    [
+        { id: 'inside', look: ' dk-look scale' },
+        { id: 'outside', look: '' },
+    ]
         .map(
-            (box) =>
-                `<div class="box ${box}">${worked
+            ({ id, look }) =>
+                `<div class="box${look}" id="${id}">${worked
                     .map(({ name }) => `<div style="padding-left: var(${name})"></div>`)
                     .join('')}</div>`
         )
