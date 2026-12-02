@@ -25,28 +25,32 @@ import { textSize } from './text-size.js';
  * sheets: the strip one row over its rule on a wide screen and rows of links on a phone, whatever
  * font the machine running the test has, the demo's switches beside the links wherever they fit and
  * below them under 40rem or where they do not, the room of switches on their way holding the strip
- * at the height they give it, the room and the switches at the width a demo names on a wide screen,
- * keeping to the strip's right edge and wrapping alike before and after they come, and the row's
- * width on a phone, the skip link out of sight until the keyboard reaches it and then within the
- * strip's first row at the column's inset with its ring clear of the rule, at 320 wide and twice
- * the text size too, one inside a positioned box down the page out of sight and out of the way of a
- * click until it takes focus and then at the top of its box, the footer's rule the width of the
- * page with its text in the column, the link to the current page on an explainer drawn apart from
- * the others by its weight in each theme and in forced colors with the strip laid out as on the
- * demo, and no audit findings in either theme, the room and the explainer's chrome included. The
- * same markup is drawn again from an origin of its own under `style-src 'self'`, where any inline
- * style would be refused.
+ * at the height they give it, at twice the text size too where the room holds the switches unseen,
+ * the room and the switches at the width a demo names on a wide screen, keeping to the strip's
+ * right edge and wrapping alike before and after they come, and the row's width on a phone, the
+ * skip link out of sight until the keyboard reaches it and then within the strip's first row at the
+ * column's inset with its ring clear of the rule, at 320 wide and twice the text size too, one
+ * inside a positioned box down the page out of sight and out of the way of a click until it takes
+ * focus and then at the top of its box, the footer's rule the width of the page with its text in
+ * the column, the link to the current page on an explainer drawn apart from the others by its
+ * weight in each theme and in forced colors with the strip laid out as on the demo, and no audit
+ * findings in either theme, the room and the explainer's chrome included. The same markup is drawn
+ * again from an origin of its own under `style-src 'self'`, where any inline style would be
+ * refused.
  */
 
 /**
  * The demo's switches as a demo draws them, plain buttons or the kit's own, which stand as tall as
- * the room the strip keeps for them while they are on their way, or none yet.
+ * the room the strip keeps for them while they are on their way, or none yet, with the room holding
+ * nothing or the kit's buttons unseen.
  */
-type Tools = 'none' | 'plain' | 'kit' | 'switch' | 'waiting';
+type Tools = 'none' | 'plain' | 'kit' | 'switch' | 'waiting' | 'room' | 'switchRoom';
 
 const SWITCHES: Readonly<Record<Tools, ReactNode>> = {
     none: null,
     waiting: null,
+    room: null,
+    switchRoom: null,
     plain: (
         <>
             <button type="button">Shopping as a guest</button>
@@ -60,6 +64,12 @@ const SWITCHES: Readonly<Record<Tools, ReactNode>> = {
         </>
     ),
     switch: <ThemeSwitch />,
+};
+
+/** What the room holds unseen while the switches are on their way: the kit's buttons, or its switch. */
+const ROOMS: Readonly<Partial<Record<Tools, ReactNode>>> = {
+    room: SWITCHES.kit,
+    switchRoom: SWITCHES.switch,
 };
 
 /** Where the chrome sits: on a demo, or on its explainer, where it marks the explainer's link. */
@@ -80,7 +90,8 @@ const chrome = (tools: Tools, where: Where = 'demo', aside = false) => {
                 about={about}
                 source={SOURCE}
                 {...(switches === undefined ? {} : { tools: switches, toolsLabel: 'Settings' })}
-                toolsWaiting={tools === 'waiting'}
+                toolsWaiting={tools === 'waiting' || tools === 'room' || tools === 'switchRoom'}
+                toolsRoom={ROOMS[tools]}
                 {...current}
             />
             <main id="main-content" tabIndex={-1}>
@@ -273,6 +284,10 @@ test('tells a visitor without script what the room is for, whole, inside the sec
     const plain = await browser.newContext({ javaScriptEnabled: false });
     try {
         for (const width of [320, 768, 1280]) {
+            // A room holding the switches unseen is, without script, the room holding nothing.
+            const room = await plain.newPage();
+            await open(room, { width, tools: 'room' });
+            await expect(room.locator('.dk-strip-noscript')).toBeVisible();
             const withScript = await scripted.newPage();
             await open(withScript, { width, tools: 'waiting' });
             const withoutScript = await plain.newPage();
@@ -307,6 +322,10 @@ test('tells a visitor without script what the room is for, whole, inside the sec
             if (width === 1280) {
                 expect(await stripLayout(withoutScript)).toEqual(await stripLayout(withScript));
             }
+            expect(await stripLayout(room), `${String(width)}px`).toEqual(
+                await stripLayout(withoutScript)
+            );
+            await room.close();
             await withScript.close();
             await withoutScript.close();
         }
@@ -346,6 +365,73 @@ test('keeps the room of switches on their way, so nothing below the strip moves 
         expect(Math.round((await box(page.locator('main'), 'the content')).y)).toBe(
             Math.round(main.y)
         );
+    }
+});
+
+test('keeps the room of switches on their way as tall as they come, at any text size', async ({
+    page,
+    browserName,
+}) => {
+    /** The strip's height and where the content starts, the switch shown as attaching shows it. */
+    const drawn = async (width: number, tools: Tools, css: string, scale: number) => {
+        await open(page, { width, tools, css });
+        await page
+            .locator('.dk-strip-tools .dk-theme-switch')
+            .evaluateAll((groups: HTMLElement[]) => {
+                for (const group of groups)
+                    if (!group.closest('.dk-strip-room')) group.hidden = false;
+            });
+        // The page is drawn at the size asked for, so the heights are never both at 16px.
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+            `${String(16 * scale)}px`
+        );
+        return {
+            strip: Math.round((await box(page.locator('.dk-strip'), `the ${tools} strip`)).height),
+            main: Math.round((await box(page.locator('main'), 'the content')).y),
+        };
+    };
+    // Every engine at the usual size, and Chromium, which takes the setting, at twice it too.
+    for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
+        await textSize(page, scale);
+        for (const width of [320, 375, 768, 1280]) {
+            // On a wide screen with a width named too, which a phone's row leaves aside.
+            for (const css of width === 1280 ? ['', ':root { --dk-strip-tools: 20em; }'] : ['']) {
+                // The kit's buttons, and its switch, which waits hidden until it is attached, so
+                // the room holds a control's height of its own on a phone.
+                for (const [room, come] of [
+                    ['room', 'kit'],
+                    ['switchRoom', 'switch'],
+                ] as const) {
+                    const where = `${room} at ${String(width)}px at text ${String(scale)} ${css}`;
+                    const waiting = await drawn(width, room, css, scale);
+                    // The room is no landmark and says nothing, nor takes focus or a press.
+                    await expect(page.getByRole('region')).toHaveCount(0);
+                    await expect(page.getByRole('button')).toHaveCount(0);
+                    await expect(page.getByRole('radio')).toHaveCount(0);
+                    expect(await drawn(width, come, css, scale), where).toEqual(waiting);
+                }
+            }
+        }
+    }
+});
+
+test("keeps the room's switches out of sight against a page's own rules", async ({ page }) => {
+    // A page that shows its buttons outright, and gives every div a box, still shows nothing of
+    // the switches in the room, nor moves it.
+    const css = '.dk-button { visibility: visible; } div { display: block; }';
+    for (const width of [320, 1280]) {
+        await open(page, { width, tools: 'room', css });
+        const waiting = await box(page.locator('.dk-strip'), 'the waiting strip');
+        const shown = await page
+            .locator('.dk-strip-room *')
+            .evaluateAll(
+                (parts) =>
+                    parts.filter((part) => getComputedStyle(part).visibility !== 'hidden').length
+            );
+        expect(shown, `${String(width)}px`).toBe(0);
+        await open(page, { width, tools: 'kit', css });
+        const arrived = await box(page.locator('.dk-strip'), 'the strip with its switches');
+        expect(Math.round(arrived.height), `${String(width)}px`).toBe(Math.round(waiting.height));
     }
 });
 
@@ -1037,6 +1123,7 @@ for (const theme of ['light', 'dark'] as const) {
             for (const [tools, where] of [
                 ['plain', 'demo'],
                 ['waiting', 'demo'],
+                ['room', 'demo'],
                 ['plain', 'about'],
             ] as const) {
                 await open(page, { width, theme, tools, where });
