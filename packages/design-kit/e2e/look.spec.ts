@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
-import { style, writePage } from './page.js';
+import { colorOf, declaredIn } from '../examples/palette.js';
+import { KIT, style, writePage } from './page.js';
 
 /*
  * A container that wears dk-look and sets the kit's tokens takes a look of its own: its ground and
@@ -11,6 +12,28 @@ import { style, writePage } from './page.js';
  */
 
 const THEMES = ['light', 'dark'] as const;
+
+/** The tokens as the kit declares them on the root, which the page outside the look keeps. */
+const DECLARED = declaredIn(KIT);
+
+/** A color the kit declares, in the theme given, as the browser writes a computed color. */
+const kitColor = (role: string, theme: (typeof THEMES)[number]): string => {
+    const hex = colorOf(DECLARED, role, theme);
+    const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+    return `rgb(${String(red)}, ${String(green)}, ${String(blue)})`;
+};
+
+/** A list of faces without its quotes, which each engine writes in a computed one its own way. */
+const faces = (list: string): string => list.replaceAll(/["']/g, '');
+
+/** The text the element the locator finds draws, its faces without their quotes. */
+const textOf = async (
+    locator: Locator,
+    ...names: string[]
+): Promise<Record<string, string | undefined>> => {
+    const read = await style(locator, ...names);
+    return { ...read, 'font-family': faces(read['font-family'] ?? '') };
+};
 
 /** The second look's values, as the browser draws each in each theme. */
 const SECOND = {
@@ -66,24 +89,17 @@ for (const theme of THEMES) {
             ).toEqual({ 'font-size': '20px', 'line-height': '35px' });
         });
 
-        test('the page outside the look keeps its own text and ground', async ({ page }) => {
-            const body = await style(
-                page.locator('body'),
-                'background-color',
-                'color',
-                'font-family',
-                'font-size'
-            );
-            expect(body['color']).not.toBe(SECOND.fg[theme]);
-            expect(body['font-family']).not.toBe(FACE);
-            expect(body['background-color']).not.toBe(SECOND.bg[theme]);
+        test("the page outside the look keeps the kit's own text and ground", async ({ page }) => {
+            const kit = {
+                color: kitColor('fg', theme),
+                'font-family': faces(DECLARED.get('--dk-font-sans') ?? ''),
+                'font-size': '16px',
+                'line-height': '24px',
+            };
             expect(
-                await style(page.locator('#outside'), 'color', 'font-family', 'font-size')
-            ).toEqual({
-                color: body['color'],
-                'font-family': body['font-family'],
-                'font-size': body['font-size'],
-            });
+                await textOf(page.locator('body'), 'background-color', ...Object.keys(kit))
+            ).toEqual({ 'background-color': kitColor('bg', theme), ...kit });
+            expect(await textOf(page.locator('#outside'), ...Object.keys(kit))).toEqual(kit);
         });
 
         test("a code block in a look inside a panel steps from the look's ground", async ({

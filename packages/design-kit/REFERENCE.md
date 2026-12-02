@@ -194,6 +194,13 @@ as the page's text follows the page's, a link or a field that inherits its text 
 sets the tokens on the container by a class of its own, each color in both themes in one
 `light-dark()`, and writes no rule over the base.
 
+A look is a page of its own. It paints its ground from `--dk-bg` as an opaque block, inside a panel
+or a dialog too, so a look sets `--dk-bg` and `--dk-surface` together, even one that only changes
+its type. A piece set apart in it, such as a code block or a tile, steps from its ground to its
+`--dk-surface`, so a look that leaves the surface unset draws the page's card on its own ground. A
+look also starts its text again at `--dk-text-body` and `--dk-leading-body`, as the page does, so a
+look inside smaller text, such as a caption, draws at the body size unless it sets them too.
+
 ```html
 <section class="dk-look masthead">...</section>
 ```
@@ -201,13 +208,11 @@ sets the tokens on the container by a class of its own, each color in both theme
 ```css
 .masthead {
     --dk-bg: light-dark(#fdf8f0, #1c1814);
+    --dk-surface: light-dark(#f0e6d7, #2d261e);
     --dk-fg: light-dark(#281e14, #f5ecde);
     --dk-font-sans: Georgia, serif;
 }
 ```
-
-A look is a page's ground, so a piece set apart in it, such as a code block or a tile, steps to the
-card's, inside a panel or a dialog too.
 
 ### Properties a page sets
 
