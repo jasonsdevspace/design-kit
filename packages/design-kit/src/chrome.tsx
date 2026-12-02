@@ -60,11 +60,17 @@ export type PortfolioStripProps = {
     /** The link that is the page the strip sits on, marked as the current page. */
     readonly current?: ChromePage | undefined;
     /**
-     * The switches are on their way, so the strip keeps the room of one row of the kit's controls
-     * in their section, empty and unnamed, so no landmark, until `tools` holds them and the section
-     * takes its name.
+     * The switches are on their way, so the strip keeps the room of one row of the kit's controls,
+     * or of `toolsRoom`, in their section, unnamed, so no landmark, until `tools` holds them and the
+     * section takes its name.
      */
     readonly toolsWaiting?: boolean | undefined;
+    /**
+     * The switches as they will be drawn, held unseen and out of reach in the room while they are
+     * on their way, so the browser wraps the room as it will wrap them, at any width and text size,
+     * where one row of controls would not hold. Only a waiting strip draws it.
+     */
+    readonly toolsRoom?: ReactNode;
     /**
      * What a visitor without script reads in the room, since the switches never come for them.
      * Empty draws no line.
@@ -87,6 +93,7 @@ export const PortfolioStrip = ({
     tools,
     toolsLabel,
     toolsWaiting = false,
+    toolsRoom,
     toolsNoscript = "With scripts on, the demo's switches sit here.",
 }: PortfolioStripProps) => (
     <div className="dk-strip">
@@ -108,7 +115,13 @@ export const PortfolioStrip = ({
             </section>
         ) : toolsWaiting ? (
             <section className="dk-strip-tools">
-                <span className="dk-strip-room" />
+                {filled(toolsRoom) ? (
+                    <div className="dk-strip-room dk-strip-room-copy" aria-hidden="true" inert>
+                        {toolsRoom}
+                    </div>
+                ) : (
+                    <span className="dk-strip-room" />
+                )}
                 {filled(toolsNoscript) ? (
                     <noscript>
                         <p className="dk-strip-noscript">{toolsNoscript}</p>

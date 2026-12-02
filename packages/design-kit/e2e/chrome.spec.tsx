@@ -25,28 +25,31 @@ import { textSize } from './text-size.js';
  * sheets: the strip one row over its rule on a wide screen and rows of links on a phone, whatever
  * font the machine running the test has, the demo's switches beside the links wherever they fit and
  * below them under 40rem or where they do not, the room of switches on their way holding the strip
- * at the height they give it, the room and the switches at the width a demo names on a wide screen,
- * keeping to the strip's right edge and wrapping alike before and after they come, and the row's
- * width on a phone, the skip link out of sight until the keyboard reaches it and then within the
- * strip's first row at the column's inset with its ring clear of the rule, at 320 wide and twice
- * the text size too, one inside a positioned box down the page out of sight and out of the way of a
- * click until it takes focus and then at the top of its box, the footer's rule the width of the
- * page with its text in the column, the link to the current page on an explainer drawn apart from
- * the others by its weight in each theme and in forced colors with the strip laid out as on the
- * demo, and no audit findings in either theme, the room and the explainer's chrome included. The
- * same markup is drawn again from an origin of its own under `style-src 'self'`, where any inline
- * style would be refused.
+ * at the height they give it, at twice the text size too where the room holds the switches unseen,
+ * the room and the switches at the width a demo names on a wide screen, keeping to the strip's
+ * right edge and wrapping alike before and after they come, and the row's width on a phone, the
+ * skip link out of sight until the keyboard reaches it and then within the strip's first row at the
+ * column's inset with its ring clear of the rule, at 320 wide and twice the text size too, one
+ * inside a positioned box down the page out of sight and out of the way of a click until it takes
+ * focus and then at the top of its box, the footer's rule the width of the page with its text in
+ * the column, the link to the current page on an explainer drawn apart from the others by its
+ * weight in each theme and in forced colors with the strip laid out as on the demo, and no audit
+ * findings in either theme, the room and the explainer's chrome included. The same markup is drawn
+ * again from an origin of its own under `style-src 'self'`, where any inline style would be
+ * refused.
  */
 
 /**
  * The demo's switches as a demo draws them, plain buttons or the kit's own, which stand as tall as
- * the room the strip keeps for them while they are on their way, or none yet.
+ * the room the strip keeps for them while they are on their way, or none yet, with the room holding
+ * nothing or the kit's buttons unseen.
  */
-type Tools = 'none' | 'plain' | 'kit' | 'switch' | 'waiting';
+type Tools = 'none' | 'plain' | 'kit' | 'switch' | 'waiting' | 'room';
 
 const SWITCHES: Readonly<Record<Tools, ReactNode>> = {
     none: null,
     waiting: null,
+    room: null,
     plain: (
         <>
             <button type="button">Shopping as a guest</button>
@@ -80,7 +83,8 @@ const chrome = (tools: Tools, where: Where = 'demo', aside = false) => {
                 about={about}
                 source={SOURCE}
                 {...(switches === undefined ? {} : { tools: switches, toolsLabel: 'Settings' })}
-                toolsWaiting={tools === 'waiting'}
+                toolsWaiting={tools === 'waiting' || tools === 'room'}
+                toolsRoom={tools === 'room' ? SWITCHES.kit : undefined}
                 {...current}
             />
             <main id="main-content" tabIndex={-1}>
@@ -346,6 +350,38 @@ test('keeps the room of switches on their way, so nothing below the strip moves 
         expect(Math.round((await box(page.locator('main'), 'the content')).y)).toBe(
             Math.round(main.y)
         );
+    }
+});
+
+test('keeps the room of switches on their way as tall as they come, at any text size', async ({
+    page,
+    browserName,
+}) => {
+    // Every engine at the usual size, and Chromium, which takes the setting, at twice it too.
+    for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
+        await textSize(page, scale);
+        for (const width of [320, 375, 768]) {
+            const where = `${String(width)}px at text ${String(scale)}`;
+            const drawn = async (tools: 'room' | 'kit') => {
+                await open(page, { width, tools });
+                // The page is drawn at the size asked for, so the heights are never both at 16px.
+                expect(
+                    await page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
+                    where
+                ).toBe(`${String(16 * scale)}px`);
+                return {
+                    strip: Math.round(
+                        (await box(page.locator('.dk-strip'), `the ${tools} strip`)).height
+                    ),
+                    main: Math.round((await box(page.locator('main'), 'the content')).y),
+                };
+            };
+            const waiting = await drawn('room');
+            // The room is no landmark and says nothing, nor takes focus or a press.
+            await expect(page.getByRole('region')).toHaveCount(0);
+            await expect(page.getByRole('button')).toHaveCount(0);
+            expect(await drawn('kit'), where).toEqual(waiting);
+        }
     }
 });
 
@@ -1037,6 +1073,7 @@ for (const theme of ['light', 'dark'] as const) {
             for (const [tools, where] of [
                 ['plain', 'demo'],
                 ['waiting', 'demo'],
+                ['room', 'demo'],
                 ['plain', 'about'],
             ] as const) {
                 await open(page, { width, theme, tools, where });

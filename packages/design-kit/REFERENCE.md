@@ -322,11 +322,15 @@ and the section takes its name.
 ```
 
 The room is the height of one row of the kit's buttons or fields, beside the links where they fit
-and on a row of its own under 40rem. Switches of another height, or more than fit on one row, still
-move what is below them. On a wide screen the room has no width of its own, so a demo whose switches
-would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text size,
-such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches come
-as after. Under 40rem they take a row of their own and the width is left aside.
+and on a row of its own under 40rem. Switches of another height, or more than fit on one row, as at
+a larger text size on a phone, would still move what is below them, so a demo hands the room the
+switches as they will be drawn, in `toolsRoom`. The room holds them unseen and out of reach, `inert`
+and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of its own, so the
+browser wraps them as it will wrap the ones that come, at any width and text size. They need no
+handlers, since nothing reaches them. On a wide screen the room has no width of its own, so a demo
+whose switches would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own
+text size, such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the
+switches come as after. Under 40rem they take a row of their own and the width is left aside.
 
 </details>
 
@@ -440,6 +444,7 @@ export const Page = () => {
 | `tools`          | none                          | The demo's own switches, in a section after the links                 |
 | `toolsLabel`     | required with `tools`         | The name of the switches' landmark, such as Settings                  |
 | `toolsWaiting`   | `false`                       | Keeps one row of room, unnamed, while `tools` draws nothing           |
+| `toolsRoom`      | none                          | The switches as they will be drawn, held unseen as the waiting room   |
 | `toolsNoscript`  | a sentence about the switches | The line a visitor without script reads in the room. Empty draws none |
 
 With `tools` undefined, null, false, an empty string, or a list or a fragment of only those, the

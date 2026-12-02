@@ -135,6 +135,16 @@
     }
 
     /*
+     * The switches a demo hands the room to hold while they are on their way, unseen and out of
+     * reach. The room draws no box of its own, so they stand in the section as the ones that come
+     * will, and wrap as those will at any width and text size.
+     */
+    :where(.dk-strip-room-copy) {
+        display: contents;
+        visibility: hidden;
+    }
+
+    /*
      * A site's header, under the strip: its brand, a link home holding the site's mark and its
      * name, and its pages as pills, on one row over a rule on a wide screen, the pages wrapping
      * onto a row of their own under the brand on a phone or at a large text size. The mark's slot

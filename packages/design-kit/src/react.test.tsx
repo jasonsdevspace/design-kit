@@ -113,6 +113,24 @@ describe('the strip', () => {
             })
         ).not.toContain('dk-strip-room');
     });
+
+    it('holds the switches a demo hands the room unseen and out of reach while they are on their way', () => {
+        const room = <button type="button">Tour</button>;
+        expect(strip({ toolsWaiting: true, toolsRoom: room })).toContain(
+            '</nav><section class="dk-strip-tools">' +
+                '<div class="dk-strip-room dk-strip-room-copy" aria-hidden="true" inert="">' +
+                '<button type="button">Tour</button></div><noscript>'
+        );
+        // Only a waiting strip draws the room, and the switches that arrive take its place.
+        expect(strip({ toolsRoom: room })).not.toContain('dk-strip-tools');
+        expect(
+            strip({ toolsWaiting: true, toolsRoom: room, tools: <span />, toolsLabel: 'Tour' })
+        ).not.toContain('dk-strip-room');
+        // A room handed nothing keeps one row, as one handed no switches does.
+        expect(strip({ toolsWaiting: true, toolsRoom: false })).toContain(
+            '<span class="dk-strip-room"></span>'
+        );
+    });
 });
 
 describe('the footer', () => {
