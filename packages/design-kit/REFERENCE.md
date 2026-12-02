@@ -205,7 +205,7 @@ may change in any release.
 | `--dk-panel-shadow`        | the resting shadow                                                 | A shadow under a raised panel                                                                                                                              |
 | `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and the page's in a panel | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                        |
 | `--dk-tile-shadow`         | none                                                               | A shadow under a tile                                                                                                                                      |
-| `--dk-row-picture-size`    | the target                                                         | The width and height of a picture at a row's start, at most a quarter of the screen. A tile in columns lays its picture across its top instead             |
+| `--dk-row-picture-size`    | the target                                                         | The width and height of a picture at a row's start, at most a quarter of the screen. A tile in columns takes it with `dk-rows-pictures-beside`             |
 | `--dk-tile-least`          | 15rem                                                              | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                     |
 | `--dk-button-grid-columns` | 3                                                                  | The columns a grid of buttons asks for                                                                                                                     |
 | `--dk-button-grid-least`   | the target, and the larger target in a tall grid                   | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                      |
@@ -4387,6 +4387,41 @@ the line under it. The tiles on one line end together, and a short tile beside a
 picture and title at its top, level with the tall one's, with the room it gains under its text.
 Without `dk-rows-columns` a list of tiles stays one column. A card that leads to several places is
 not one link and is not a tile.
+
+<!-- example: tilePicturesBeside -->
+
+```html
+<ul class="dk-rows dk-rows-tiles dk-rows-columns dk-rows-pictures-beside" role="list">
+    <li>
+        <a class="dk-row" href="/players/ana/">
+            <img
+                class="dk-row-picture"
+                src="/players/ana.jpg"
+                alt=""
+                width="64"
+                height="64"
+                loading="lazy"
+            />
+            <span class="dk-row-text">
+                <span class="dk-row-title">Ana</span>
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-row-detail">Played 12 games</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+A small square mark, such as a brand's logo, an app's icon or a player's face, grows to the tile's
+width across its top and pushes the title down, so `dk-rows-pictures-beside` beside
+`dk-rows-columns` keeps each tile's picture at its start instead, beside the words, as a row in one
+column keeps it. The picture is `--dk-row-picture-size` wide and tall, the target unless the page
+sets it, and its top is level with the title's first line, so a tile is no taller than its words
+ask. The sign stays at the tile's end, a group of buttons at its end moves under the words where the
+tile is narrow, as a row's does, and the picture keeps to the start in either direction of writing.
+Without the class the picture stays across the top, which suits a preview of a page.
 
 How many tiles a list holds and how wide its column is decide whether one is left alone on the last
 line, so at some widths one always is. The lone tile stays at the start of its line and in the
