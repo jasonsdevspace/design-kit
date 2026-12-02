@@ -358,8 +358,8 @@ In 0.9.8 tiles with a picture beside the words, the strip's room for its switche
 mark that ends a row, with its ring centered on it, together took `components.css` from 39,240
 bytes to 39,600, past 38.5 KB. Its limit rose one step, to 38.75 KB, with 80 to spare.
 
-In 0.9.8 a look working out its own spacing took `tokens.css` from 7,162 bytes to 7,360, past 7 KB.
-Its limit rose one step, to 7.25 KB, with 64 to spare.
+In 0.9.8 a look working out its own spacing took `tokens.css` from 7,162 bytes to 7,394, past 7 KB.
+Its limit rose one step, to 7.25 KB, with 30 to spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 

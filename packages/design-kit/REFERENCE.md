@@ -211,9 +211,9 @@ A look works out again each value the kit works out from its scale and its colum
 `--dk-app-side`, `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`,
 `--dk-card-inset` and `--dk-dialog-inset`. A look that sets `--dk-space-4` moves the sides of a band
 it holds, or its own where the page pads it by them, and a panel's inset follows the look's steps on
-a wide page, on a phone and in an app's frame, while the page outside keeps its own. A page that
-sets one of these values itself on its root sets it on a look too, since the look works it out again
-from its tokens.
+a wide page, on a phone and in an app's frame, while the page outside keeps its own. A value the
+page sets itself on its root, such as `--dk-band-left`, is worked out again inside a look, so the
+page sets it on the look too.
 
 ```html
 <section class="dk-look masthead">...</section>

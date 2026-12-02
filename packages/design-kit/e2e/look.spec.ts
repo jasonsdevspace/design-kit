@@ -122,13 +122,16 @@ for (const theme of THEMES) {
  * a probe set in a box of the same width inside the look and outside it.
  */
 
-/** The look's scale, under each held step's size, and its columns, each narrower than the kit's. */
+/**
+ * The look's scale, under each held step's size, and its columns, each narrower than the kit's and
+ * unlike each other, so a value that reads the wrong column draws another length.
+ */
 const SCALE = `.scale {
     --dk-space-4: 0.875rem;
     --dk-space-5: 1.25rem;
     --dk-field-inline: 0.5rem;
     --dk-column: 20rem;
-    --dk-app-column: 20rem;
+    --dk-app-column: 24rem;
 }
 .box { width: 1200px; }
 .own { --dk-card-inset: 30px; }`;
@@ -178,8 +181,9 @@ const PLACES: readonly {
     readonly worked: readonly Worked[];
 }[] = [
     {
-        // The look's steps are 14px and 20px, its field's padding 8px and its columns 320px, at
-        // 1280px wide in a box 1200px wide, where the kit's are 16px, 24px, 12px, 1152px and 448px.
+        // The look's steps are 14px and 20px, its field's padding 8px and its columns 320px and
+        // 384px, at 1280px wide in a box 1200px wide, where the kit's are 16px, 24px, 12px, 1152px
+        // and 448px.
         name: 'on a wide page',
         width: 1280,
         body: (probes) => probes,
@@ -189,7 +193,7 @@ const PLACES: readonly {
             { name: '--dk-field-inline-held', inside: 8, outside: 12 },
             { name: '--dk-app-side', inside: 14, outside: 16 },
             { name: '--dk-column-inset', inside: 440, outside: 24 },
-            { name: '--dk-app-inset', inside: 480, outside: 416 },
+            { name: '--dk-app-inset', inside: 448, outside: 416 },
             { name: '--dk-band-left', inside: 454, outside: 40 },
             { name: '--dk-band-right', inside: 454, outside: 40 },
             { name: '--dk-card-inset', inside: 20, outside: 24 },
@@ -223,8 +227,45 @@ const PLACES: readonly {
         width: 1280,
         body: (probes) => `<div class="dk-app"></div>${probes}`,
         worked: [
-            { name: '--dk-band-left', inside: 494, outside: 432 },
-            { name: '--dk-band-right', inside: 494, outside: 432 },
+            { name: '--dk-band-left', inside: 462, outside: 432 },
+            { name: '--dk-band-right', inside: 462, outside: 432 },
+        ],
+    },
+    {
+        // A page that ends in a tab bar holds its content as an app's frame does.
+        name: 'on a page that ends in a tab bar',
+        width: 1280,
+        body: (probes) => `<div class="dk-tabbar-page"><main>${probes}</main></div>`,
+        worked: [
+            { name: '--dk-band-left', inside: 454, outside: 40 },
+            { name: '--dk-band-right', inside: 454, outside: 40 },
+            { name: '--dk-card-inset', inside: 14, outside: 16 },
+            { name: '--dk-dialog-inset', inside: 14, outside: 16 },
+        ],
+    },
+    {
+        // A dialog beside an app's frame takes the frame's insets, and sits outside its column.
+        name: "in a dialog beside an app's frame",
+        width: 1280,
+        body: (probes) =>
+            `<div class="dk-app"></div><dialog class="dk-dialog" open>${probes}</dialog>`,
+        worked: [
+            { name: '--dk-band-left', inside: 462, outside: 432 },
+            { name: '--dk-band-right', inside: 462, outside: 432 },
+            { name: '--dk-card-inset', inside: 14, outside: 16 },
+            { name: '--dk-dialog-inset', inside: 14, outside: 16 },
+        ],
+    },
+    {
+        // A picture of a screen on a page with an app's frame touches no edge of the visitor's
+        // screen, so a look in it starts a band's content a step in from its column, past no side
+        // a phone keeps, rather than from the screen's width as the page's frame does.
+        name: "in a picture on a page with an app's frame",
+        width: 1280,
+        body: (probes) => `<div class="dk-app"></div><div class="dk-picture">${probes}</div>`,
+        worked: [
+            { name: '--dk-band-left', inside: 454, outside: 432 },
+            { name: '--dk-band-right', inside: 454, outside: 432 },
         ],
     },
 ];

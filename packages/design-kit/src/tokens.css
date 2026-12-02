@@ -383,7 +383,8 @@
 
     /*
      * A picture of a screen touches no edge of the visitor's, so nothing in it keeps room for what
-     * a phone keeps at its edges, and it cannot scroll, so its body keeps no least height.
+     * a phone keeps at its edges, and it cannot scroll, so its body keeps no least height. It is
+     * no app's page either, so a look in it takes the page's band sides.
      */
     :where(.dk-picture) {
         --dk-safe-top: 0px;
@@ -391,6 +392,7 @@
         --dk-safe-bottom: 0px;
         --dk-safe-left: 0px;
         --dk-app-body: 0px;
+        --_dk-app-page: initial;
     }
 
     /*

@@ -162,7 +162,12 @@ describe('the tokens', () => {
         expect(flat).toMatch(
             /:where\(:root:has\(:is\(\.dk-app, \.dk-tabbar-page\):not\(\.dk-picture, \.dk-picture \*\)\)\) \{ --dk-band-left: [^}]*; --_dk-app-page: ; \}/
         );
-        expect(flat.match(/--_dk-app-page:/g)).toHaveLength(1);
+        // A picture is no app's page, so it turns the switch off for what it holds.
+        expect(flat.match(/--_dk-app-page:[^;]*;/g)).toEqual([
+            '--_dk-app-page: ;',
+            '--_dk-app-page: initial;',
+        ]);
+        expect(flat).toMatch(/:where\(\.dk-picture\) \{[^}]*--_dk-app-page: initial;/);
         expect(
             holdersOf(
                 sheet,
