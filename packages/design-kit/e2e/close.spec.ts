@@ -256,3 +256,62 @@ for (const theme of ['light', 'dark'] as const)
             ).toEqual([]);
         }
     );
+
+/*
+ * A quiet Close at the end of a page's own head row, as a guided tour's sheet draws one, in a sheet
+ * that scrolls and so clips at its padding, with no rule of the page's on the Close itself.
+ */
+const HEAD = (dir: string) =>
+    `<main class="dk-page"><section class="sheet" dir="${dir}" aria-label="Tour"><div class="head"><p>Stop 2 of 5</p><button type="button" class="dk-button dk-button-text dk-button-quiet"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span></button></div><p>Filters narrow the list.</p></section></main>`;
+
+const SHEET = `.sheet { overflow: auto; padding: 1rem; border: 1px solid; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.head p { margin: 0; }`;
+
+for (const width of [320, 1280])
+    for (const dir of ['ltr', 'rtl'])
+        test(`sets a quiet Close's mark on the content edge at the end of a head row, ${dir}, ${String(width)} wide`, async ({
+            page,
+            browserName,
+        }) => {
+            await writePage(page, { width, title: 'Tour', body: HEAD(dir), css: SHEET });
+            const close = page.locator('.head button');
+            await ringByKeyboard(close, browserName);
+            const drawn = await close.evaluate((button, rtl) => {
+                const sheet = button.closest('.sheet');
+                const mark = button.querySelector('[aria-hidden="true"]');
+                if (!sheet || !mark) throw new Error('no sheet or no mark');
+                const style = getComputedStyle(sheet);
+                const box = sheet.getBoundingClientRect();
+                const reach =
+                    parseFloat(getComputedStyle(button).outlineWidth) +
+                    parseFloat(getComputedStyle(button).outlineOffset);
+                const target = button.getBoundingClientRect();
+                const glyph = mark.getBoundingClientRect();
+                // The sheet clips inside its border, so the ring has to stay inside the padding box.
+                const inner = {
+                    left: box.left + sheet.clientLeft,
+                    right: box.left + sheet.clientLeft + sheet.clientWidth,
+                };
+                return {
+                    edge: rtl
+                        ? glyph.left - (inner.left + parseFloat(style.paddingLeft))
+                        : inner.right - parseFloat(style.paddingRight) - glyph.right,
+                    width: target.width,
+                    height: target.height,
+                    ring: Math.min(
+                        target.left - reach - inner.left,
+                        inner.right - (target.right + reach)
+                    ),
+                };
+            }, dir === 'rtl');
+            const at = `${dir}, ${String(width)}`;
+            // The mark ends on the content edge, as a text button's words do.
+            expect(Math.abs(drawn.edge), at).toBeLessThanOrEqual(0.5);
+            // The target keeps the field height, and the target on a phone, reaching into the padding.
+            const least = width === 320 ? 44 : 36;
+            expect(drawn.width, at).toBeGreaterThanOrEqual(least);
+            expect(drawn.height, at).toBeGreaterThanOrEqual(least);
+            // Its ring stays inside what clips it.
+            expect(drawn.ring, at).toBeGreaterThanOrEqual(-0.5);
+        });

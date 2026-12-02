@@ -4627,6 +4627,23 @@ it takes, so a title or an eyebrow wraps beside it. Its ring stays inside the di
 what follows the title. A dialog has one Close, in the corner or among its actions, never both, and
 a dialog attached to stay, which must be answered, has none.
 
+A page's own sheet, such as a guided tour's, can end a row of its own with the Close instead, after
+the words that head it:
+
+```html
+<div class="tour-head">
+    <p class="tour-count">Stop 2 of 5</p>
+    <button type="button" class="dk-button dk-button-text dk-button-quiet">
+        <span aria-hidden="true">×</span><span class="dk-visually-hidden">Close the tour</span>
+    </button>
+</div>
+```
+
+A quiet button that ends a row, after something else, sets its mark on the content edge, where a
+text button's words sit, with no rule of the page's. Its target keeps its size and reaches 0.75rem
+into the padding, so its ring stays inside a padding of 1rem. A toast's close stays where the toast
+sets it.
+
 A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
 name of its own. A panel a button opens, the button naming it in `aria-controls` and saying in
 `aria-expanded` whether it starts open, is attached by its button:

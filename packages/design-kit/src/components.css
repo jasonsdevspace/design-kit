@@ -577,6 +577,13 @@
         }
     }
 
+    /* At a row's end its mark is on the content edge. */
+    :where(.dk-button-quiet:not(:first-child, .dk-toast *):last-child) {
+        justify-content: end;
+        margin-inline-end: calc(-1 * var(--dk-space-3));
+        padding-inline-end: var(--dk-space-3);
+    }
+
     /* An off toggle that is on keeps its thicker edge, in the line's color, so it still tells. */
     :where(
         .dk-button[aria-pressed='true']:disabled,
