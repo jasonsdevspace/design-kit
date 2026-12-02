@@ -185,20 +185,6 @@
         --dk-app-body: 8rem;
         /* The widest a dialog grows in the middle of a screen. */
         --dk-dialog-width: 32rem;
-        /*
-         * The padding of a panel and a tile on a phone and in an app's frame, and of a dialog on a
-         * phone, and a wide dialog's, each stopping at its usual size so a large text size leaves
-         * what they hold its room. A field's inline padding held the same way keeps a stepper's
-         * figures room.
-         */
-        --dk-space-4-held: min(var(--dk-space-4), 16px);
-        --dk-space-5-held: min(var(--dk-space-5), 24px);
-        --dk-field-inline-held: min(var(--dk-field-inline), 12px);
-        /*
-         * How far an app frame's words stand in from its sides, the phone's held step, which a
-         * toast's sides and a band's on an app's page match.
-         */
-        --dk-app-side: var(--dk-space-4-held);
 
         /*
          * What floats over the page, deeper on a dark page, where a soft shadow shows little, and
@@ -236,10 +222,41 @@
         --dk-safe-left: env(safe-area-inset-left, 0px);
 
         /*
+         * The order things sit over one another, lowest first: a cell pinned in a table over the
+         * cells that scroll under it, a list that opens over the page, a bar pinned to an edge of
+         * the screen, a toast over all of those, and the skip link over everything, since it is
+         * the first thing a keyboard reaches. A page with layers of its own places them among
+         * these by name.
+         */
+        --dk-stack-pinned: 1;
+        --dk-stack-raised: 2;
+        --dk-stack-bar: 3;
+        --dk-stack-toast: 4;
+        --dk-stack-skip: 10;
+    }
+
+    /*
+     * The values worked out from the tokens above, and worked out again on a look from the tokens
+     * set on it, since a custom property keeps the value it took where it is declared.
+     */
+    :where(:root, .dk-look) {
+        /*
+         * Steps held at their usual size, so a large text size leaves what a panel, a tile, a
+         * dialog or a stepper holds its room.
+         */
+        --dk-space-4-held: min(var(--dk-space-4), 16px);
+        --dk-space-5-held: min(var(--dk-space-5), 24px);
+        --dk-field-inline-held: min(var(--dk-field-inline), 12px);
+        /*
+         * How far an app frame's words stand in from its sides, the phone's held step, which a
+         * toast's sides and a band's on an app's page match.
+         */
+        --dk-app-side: var(--dk-space-4-held);
+        /*
          * How far the page's column stands in from each side of a band that runs the width of the
          * page. The percentage is the width of the box that holds whatever reads the value, as with
-         * any padding, so a band that fills the page reads the page's width. The column is read on
-         * the root, where these are declared, so a page that changes --dk-column sets it there.
+         * any padding, so a band that fills the page reads the page's width. A page that changes
+         * --dk-column sets it on the root or a look, where this is worked out.
          */
         --dk-column-inset: max(0px, (100% - var(--dk-column)) / 2);
         /*
@@ -256,37 +273,22 @@
         --dk-band-right: calc(
             max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4)
         );
-
         /*
-         * The order things sit over one another, lowest first: a cell pinned in a table over the
-         * cells that scroll under it, a list that opens over the page, a bar pinned to an edge of
-         * the screen, a toast over all of those, and the skip link over everything, since it is
-         * the first thing a keyboard reaches. A page with layers of its own places them among
-         * these by name.
-         */
-        --dk-stack-pinned: 1;
-        --dk-stack-raised: 2;
-        --dk-stack-bar: 3;
-        --dk-stack-toast: 4;
-        --dk-stack-skip: 10;
-        /*
-         * How far a card's words stand in from its edge, a panel's and a tile's alike, so a raised
-         * panel's text and the tiles under it start on one line: a wider step on a wide page, and a
-         * phone's held at its size on a phone and in an app's column at every width, so a panel and
-         * the tiles in it leave their words room at twice the text size.
+         * How far a panel's and a tile's words stand in, so a raised panel's text and the tiles
+         * under it start on one line: a wider step on a wide page, and a phone's held step on a
+         * phone and in an app's column.
          */
         --dk-card-inset: var(--dk-space-5);
         /*
-         * How far a dialog's content stands in from its edge, which its corner Close is placed
-         * from: the larger step held at its size on a wide page, and a phone's held at its size on
-         * a phone, in an app's frame or a page that ends in a tab bar, in a dialog beside either,
-         * as a sibling before or after it, and in one that carries dk-dialog-app.
+         * How far a dialog's content stands in, which its corner Close is placed from: the larger
+         * held step on a wide page, and a phone's on a phone, in or beside an app's frame or a tab
+         * bar's page, and in a dialog that carries dk-dialog-app.
          */
         --dk-dialog-inset: var(--dk-space-5-held);
     }
 
     @media (width <= 48rem) {
-        :where(:root) {
+        :where(:root, .dk-look) {
             --dk-card-inset: var(--dk-space-4-held);
             --dk-dialog-inset: var(--dk-space-4-held);
         }
@@ -299,7 +301,15 @@
             :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *) ~ .dk-dialog,
             .dk-dialog:has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)),
             .dk-dialog-app
-        )
+        ),
+        :is(
+                .dk-app,
+                .dk-tabbar-page,
+                :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *) ~ .dk-dialog,
+                .dk-dialog:has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)),
+                .dk-dialog-app
+            )
+            .dk-look
     ) {
         --dk-card-inset: var(--dk-space-4-held);
         --dk-dialog-inset: var(--dk-space-4-held);
@@ -342,15 +352,39 @@
      * at its sides. The column clears those sides itself, so a band inside it, such as a demo's
      * strip, starts its content a step in and pays for the sides no second time. The step is held
      * at its size, as the frame's own sides are, so at a large text size the words keep their room.
+     * The root also sets an empty switch there, which a look reads below.
      */
     :where(:root:has(:is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *))) {
         --dk-band-left: calc(max(var(--dk-safe-left), var(--dk-app-inset)) + var(--dk-app-side));
         --dk-band-right: calc(max(var(--dk-safe-right), var(--dk-app-inset)) + var(--dk-app-side));
+        --_dk-app-page: ;
+    }
+
+    /*
+     * A look's band sides, worked out on the look itself: the app's where the root sets the switch
+     * above, since a :has() on the root may not draw what the page holds, and the page's otherwise.
+     * The switch is empty or unset, so the app's sides are a value or none, and the page's stand in
+     * where they are none.
+     */
+    :where(.dk-look) {
+        --dk-band-left: var(
+            --_dk-app-band-left,
+            calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4))
+        );
+        --dk-band-right: var(
+            --_dk-app-band-right,
+            calc(max(var(--dk-safe-right), var(--dk-column-inset)) + var(--dk-space-4))
+        );
+        --_dk-app-band-left: var(--_dk-app-page)
+            calc(max(var(--dk-safe-left), var(--dk-app-inset)) + var(--dk-app-side));
+        --_dk-app-band-right: var(--_dk-app-page)
+            calc(max(var(--dk-safe-right), var(--dk-app-inset)) + var(--dk-app-side));
     }
 
     /*
      * A picture of a screen touches no edge of the visitor's, so nothing in it keeps room for what
-     * a phone keeps at its edges, and it cannot scroll, so its body keeps no least height.
+     * a phone keeps at its edges, and it cannot scroll, so its body keeps no least height. It is
+     * no app's page either, so a look in it takes the page's band sides.
      */
     :where(.dk-picture) {
         --dk-safe-top: 0px;
@@ -358,6 +392,7 @@
         --dk-safe-bottom: 0px;
         --dk-safe-left: 0px;
         --dk-app-body: 0px;
+        --_dk-app-page: initial;
     }
 
     /*
@@ -372,7 +407,12 @@
         --dk-icon-size: 1.5rem;
     }
 
-    :where(.dk-app, .dk-tabbar-page > :not(.dk-skip)) {
+    :where(
+        .dk-app,
+        .dk-tabbar-page > :not(.dk-skip),
+        .dk-app .dk-look,
+        .dk-tabbar-page > :not(.dk-skip) .dk-look
+    ) {
         --dk-band-left: calc(var(--dk-column-inset) + var(--dk-app-side));
         --dk-band-right: calc(var(--dk-column-inset) + var(--dk-app-side));
     }

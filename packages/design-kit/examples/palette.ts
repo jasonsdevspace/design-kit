@@ -31,9 +31,12 @@ export const pagePropertiesIn = (sheets: string): ReadonlySet<string> =>
             .filter((name) => !CONTAINER_GROUNDS.has(name))
     );
 
-/** Whether a rule's selector is the root's, where the sheet declares its tokens. */
+/**
+ * Whether a rule's selector is the root's, where the sheet declares its tokens, alone or with a
+ * look, which works the values worked out from them out again.
+ */
 const isRoot = (selector: string): boolean =>
-    /^(?::where\(\s*:root\s*\)|:root)$/.test(selector.trim());
+    /^(?::where\(\s*:root\s*(?:,\s*\.dk-look\s*)?\)|:root)$/.test(selector.trim());
 
 /**
  * Every token the sheets given declare, by name, with its value as written. A token's value is the

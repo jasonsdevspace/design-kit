@@ -190,10 +190,11 @@ page.
 The base draws the page's ground and text on `body`, from `--dk-bg`, `--dk-fg`, `--dk-font-sans`,
 `--dk-text-body` and `--dk-leading-body`, and what the body holds inherits the values worked out
 there. Tokens set on a plain container reach the pieces inside it that read them, but not its own
-text, a link or a field that inherits its text, or a ground behind them. A container that wears
-`dk-look` takes the body's rule, so its ground and the text it holds follow the tokens set on it as
-the page's follow the page's. A container that only changes a piece, such as a callout's accent,
-needs only the tokens. The page sets them on the container by a class of its own, each color in both
+text, a link or a field that inherits its text, a ground behind them, or a value the kit works out
+from them, such as a band's sides. A container that wears `dk-look` takes the body's rule, so its
+ground and the text it holds follow the tokens set on it as the page's follow the page's, and works
+those values out again. A container that only changes a piece, such as a callout's accent, needs
+only the tokens. The page sets them on the container by a class of its own, each color in both
 themes in one `light-dark()`, and writes no rule over the base.
 
 A look is a page of its own. It paints its ground from `--dk-bg` as an opaque block, inside a panel
@@ -205,6 +206,14 @@ the page does, so a look inside smaller text, such as a caption, draws at the bo
 sets them too. A look keeps the page's other roles, such as `--dk-muted`, `--dk-line` and
 `--dk-accent`, unless it sets them, and answers for their contrast on its ground, as [a page with
 its own palette](#layers-and-palettes) does.
+
+A look works out again each value the kit works out from its scale and its columns: the held steps,
+`--dk-app-side`, `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`,
+`--dk-card-inset` and `--dk-dialog-inset`. A look that sets `--dk-space-4` moves the sides of a band
+it holds, or its own where the page pads it by them, and a panel's inset follows the look's steps on
+a wide page, on a phone and in an app's frame, while the page outside keeps its own. A value the
+page sets itself on its root, such as `--dk-band-left`, is worked out again inside a look, so the
+page sets it on the look too.
 
 ```html
 <section class="dk-look masthead">...</section>
@@ -428,7 +437,7 @@ chrome pads for neither again. `--dk-band-left` and `--dk-band-right` hold where
 starts, so a page's own band that runs the width of the page, such as a colored section, lines its
 content up with the strip by padding its sides with them. Each takes its percentage from the width
 of the box that holds the element it pads, so a band that fills the page reads the page's width, and
-reads `--dk-column` from the root.
+reads `--dk-column` from the root, or from a [look](#a-look-of-its-own) that holds it.
 
 A page with React draws the same markup from the components, and attaches the theme switch once it
 is drawn.
@@ -4958,8 +4967,8 @@ Each color role holds its light and its dark value in one `light-dark()`. A page
 palette sets the roles again, with both values at once. Set on `:root`, outside a layer or in one
 after the kit's, they win whichever sheet loads first. Set on one container, they restyle the pieces
 inside it that read them, and a container that wears `dk-look` takes its ground and its text from
-them too, as [a look of its own](#a-look-of-its-own) sets out. A role set to one color draws that
-color in both themes.
+them too, and works out its spacing from them, as [a look of its own](#a-look-of-its-own) sets out.
+A role set to one color draws that color in both themes.
 
 ```css
 :root {

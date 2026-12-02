@@ -57,6 +57,8 @@ describe('the tokens', () => {
         const read = declaredIn(`
             :where(:root) { --dk-a: 1px; --dk-b: 2px; }
             @media (width <= 1px) { :where(:root) { --dk-a: 9px; } }
+            :where(:root, .dk-look) { --dk-d: 7px; }
+            @media (width <= 1px) { :where(:root, .dk-look) { --dk-d: 8px; } }
             :where(.p) { --dk-b: 5px; --dk-c: 3px; --_dk-w: 1; --dk-set: 4px; }
             :where(.q) { --dk-c: 6px; --dk-c: 3px; }
             :where(.r) { width: var(--dk-set, 1px); height: var(--_dk-w); }
@@ -64,6 +66,7 @@ describe('the tokens', () => {
         expect([...read]).toEqual([
             ['--dk-a', '1px'],
             ['--dk-b', '2px'],
+            ['--dk-d', '7px'],
             ['--dk-c', '3px or 6px'],
         ]);
     });
@@ -154,10 +157,32 @@ describe('the tokens', () => {
             );
         // On a page with an app's column, what sits outside it starts where the column's content
         // does, and the column clears the phone's sides itself, so a band inside it starts a step
-        // in by the app frame's own sides.
+        // in by the app frame's own sides. The root also sets an empty switch there, unset
+        // elsewhere, by which a look works out the app's sides or the page's.
+        expect(flat).toMatch(
+            /:where\(:root:has\(:is\(\.dk-app, \.dk-tabbar-page\):not\(\.dk-picture, \.dk-picture \*\)\)\) \{ --dk-band-left: [^}]*; --_dk-app-page: ; \}/
+        );
+        // A picture is no app's page, so it turns the switch off for what it holds.
+        expect(flat.match(/--_dk-app-page:[^;]*;/g)).toEqual([
+            '--_dk-app-page: ;',
+            '--_dk-app-page: initial;',
+        ]);
+        expect(flat).toMatch(/:where\(\.dk-picture\) \{[^}]*--_dk-app-page: initial;/);
+        expect(
+            holdersOf(
+                sheet,
+                '--dk-band-left: var(--_dk-app-band-left, calc(max(var(--dk-safe-left), var(--dk-column-inset)) + var(--dk-space-4)));'
+            )
+        ).toEqual(['.dk-look']);
         for (const side of ['left', 'right']) {
             expect(flat, side).toContain(
                 `--dk-band-${side}: calc(max(var(--dk-safe-${side}), var(--dk-app-inset)) + var(--dk-app-side));`
+            );
+            expect(flat, side).toContain(
+                `--dk-band-${side}: var(--_dk-app-band-${side}, calc(max(var(--dk-safe-${side}), var(--dk-column-inset)) + var(--dk-space-4)));`
+            );
+            expect(flat, side).toContain(
+                `--_dk-app-band-${side}: var(--_dk-app-page) calc(max(var(--dk-safe-${side}), var(--dk-app-inset)) + var(--dk-app-side));`
             );
             expect(flat, side).toContain(
                 `--dk-band-${side}: calc(var(--dk-column-inset) + var(--dk-app-side));`

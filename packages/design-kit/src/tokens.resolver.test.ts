@@ -78,23 +78,32 @@ interface Resolver {
     readonly resolutionOrder: readonly { readonly $ref: string }[];
 }
 
-/** What `tokens.css` declares on the root, by each token's name without the prefix. */
+/**
+ * What `tokens.css` declares on the root, by each token's name without the prefix: the root's own
+ * rule and the rule it shares with a look, which works the same values out again, each name's first
+ * value, and nothing a media query sets there.
+ */
 const declaredOnRoot = (): ReadonlyMap<string, string> => {
     const plain = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
-    const root = plain.indexOf(':where(:root) {');
-    if (root < 0) throw new Error('tokens.css declares no :where(:root) block');
-    const open = plain.indexOf('{', root);
-    let depth = 0;
-    let end = open;
-    for (; end < plain.length; end++) {
-        if (plain[end] === '{') depth++;
-        if (plain[end] === '}' && --depth === 0) break;
+    const declared = new Map<string, string>();
+    for (const { index } of plain.matchAll(/:where\(:root(?:, \.dk-look)?\) \{/g)) {
+        const open = plain.indexOf('{', index);
+        // The layer holds the rule, so a rule a media query holds sits a level deeper.
+        const before = plain.slice(0, open);
+        if (before.split('{').length - before.split('}').length !== 1) continue;
+        let depth = 0;
+        let end = open;
+        for (; end < plain.length; end++) {
+            if (plain[end] === '{') depth++;
+            if (plain[end] === '}' && --depth === 0) break;
+        }
+        for (const [, name = '', value = ''] of plain
+            .slice(open + 1, end)
+            .matchAll(/--dk-([\w-]+)\s*:\s*([^;]+);/g))
+            if (!declared.has(name)) declared.set(name, value.replace(/\s+/g, ' ').trim());
     }
-    return new Map(
-        [...plain.slice(open + 1, end).matchAll(/--dk-([\w-]+)\s*:\s*([^;]+);/g)].map(
-            ([, name = '', value = '']) => [name, value.replace(/\s+/g, ' ').trim()]
-        )
-    );
+    if (declared.size === 0) throw new Error('tokens.css declares no :where(:root) block');
+    return declared;
 };
 
 const length = ({ value, unit }: Dimension): string =>

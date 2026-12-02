@@ -32,7 +32,7 @@
         "path": "packages/design-kit/dist/tokens.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "7 KiB"
+        "limit": "7.25 KiB"
     },
     {
         "name": "base.css",
