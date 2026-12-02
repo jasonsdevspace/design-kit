@@ -577,11 +577,15 @@
         }
     }
 
-    /* At a row's end its mark is on the content edge. */
-    :where(.dk-button-quiet:not(:first-child, .dk-toast *):last-child) {
+    /* A mark that ends a row. */
+    :where(.dk-button-end) {
         justify-content: end;
-        margin-inline-end: calc(-1 * var(--dk-space-3));
-        padding-inline-end: var(--dk-space-3);
+        margin-inline-end: calc(
+            var(--dk-ring-width) + var(--dk-ring-offset) - var(--dk-space-4-held)
+        );
+        padding-inline-end: calc(
+            var(--dk-space-4-held) - (var(--dk-ring-width) + var(--dk-ring-offset))
+        );
     }
 
     /* An off toggle that is on keeps its thicker edge, in the line's color, so it still tells. */

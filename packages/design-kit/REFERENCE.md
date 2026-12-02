@@ -4628,21 +4628,22 @@ what follows the title. A dialog has one Close, in the corner or among its actio
 a dialog attached to stay, which must be answered, has none.
 
 A page's own sheet, such as a guided tour's, can end a row of its own with the Close instead, after
-the words that head it:
+the words that head it, and marks it with `dk-button-end`:
 
 ```html
 <div class="tour-head">
     <p class="tour-count">Stop 2 of 5</p>
-    <button type="button" class="dk-button dk-button-text dk-button-quiet">
+    <button type="button" class="dk-button dk-button-text dk-button-quiet dk-button-end">
         <span aria-hidden="true">×</span><span class="dk-visually-hidden">Close the tour</span>
     </button>
 </div>
 ```
 
-A quiet button that ends a row, after something else, sets its mark on the content edge, where a
-text button's words sit, with no rule of the page's. Its target keeps its size and reaches 0.75rem
-into the padding, so its ring stays inside a padding of 1rem. A toast's close stays where the toast
-sets it.
+`dk-button-end` sets the × on the content edge, where a text button's words sit, with no rule of the
+page's, and React's `Button` takes it as `className`. The target keeps its size and reaches into the
+padding, by no more than keeps its ring inside a padding of 16px, which a phone's panel and dialog
+keep at any text size, so the × sits toward the end of its box rather than in its middle. It is for the × alone: a quiet button that shows its words keeps its own place, since the
+ring around the words would sit unevenly. A Close in a `dk-close` and a toast's close need no class.
 
 A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
 name of its own. A panel a button opens, the button naming it in `aria-controls` and saying in

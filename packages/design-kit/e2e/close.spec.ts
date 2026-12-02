@@ -258,60 +258,96 @@ for (const theme of ['light', 'dark'] as const)
     );
 
 /*
- * A quiet Close at the end of a page's own head row, as a guided tour's sheet draws one, in a sheet
- * that scrolls and so clips at its padding, with no rule of the page's on the Close itself.
+ * A quiet Close a page marks as ending its own head row, as a guided tour's sheet draws one, in a
+ * sheet that scrolls and so clips at its padding, and in a panel, whose padding is held at a large
+ * text size, with no rule of the page's on the Close itself.
  */
+const MARK = (name: string) =>
+    `<button type="button" class="dk-button dk-button-text dk-button-quiet dk-button-end"><span aria-hidden="true">×</span><span class="dk-visually-hidden">${name}</span></button>`;
+
 const HEAD = (dir: string) =>
-    `<main class="dk-page"><section class="sheet" dir="${dir}" aria-label="Tour"><div class="head"><p>Stop 2 of 5</p><button type="button" class="dk-button dk-button-text dk-button-quiet"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span></button></div><p>Filters narrow the list.</p></section></main>`;
+    `<main class="dk-page"><section class="sheet" dir="${dir}" aria-label="Tour"><div class="head"><p>Stop 2 of 5</p>${MARK('Close the tour')}</div><p>Filters narrow the list.</p></section>
+<div class="dk-panel" dir="${dir}"><div class="head"><p>Round tips</p>${MARK('Close round tips')}</div><p>Ana deals first.</p></div></main>`;
 
 const SHEET = `.sheet { overflow: auto; padding: 1rem; border: 1px solid; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .head p { margin: 0; }`;
 
-for (const width of [320, 1280])
+for (const [width, scale] of [
+    [320, 1],
+    [1280, 1],
+    [320, 2],
+    [1280, 2],
+] as const)
     for (const dir of ['ltr', 'rtl'])
-        test(`sets a quiet Close's mark on the content edge at the end of a head row, ${dir}, ${String(width)} wide`, async ({
-            page,
-            browserName,
-        }) => {
-            await writePage(page, { width, title: 'Tour', body: HEAD(dir), css: SHEET });
-            const close = page.locator('.head button');
-            await ringByKeyboard(close, browserName);
-            const drawn = await close.evaluate((button, rtl) => {
-                const sheet = button.closest('.sheet');
-                const mark = button.querySelector('[aria-hidden="true"]');
-                if (!sheet || !mark) throw new Error('no sheet or no mark');
-                const style = getComputedStyle(sheet);
-                const box = sheet.getBoundingClientRect();
-                const reach =
-                    parseFloat(getComputedStyle(button).outlineWidth) +
-                    parseFloat(getComputedStyle(button).outlineOffset);
-                const target = button.getBoundingClientRect();
-                const glyph = mark.getBoundingClientRect();
-                // The sheet clips inside its border, so the ring has to stay inside the padding box.
-                const inner = {
-                    left: box.left + sheet.clientLeft,
-                    right: box.left + sheet.clientLeft + sheet.clientWidth,
-                };
-                return {
-                    edge: rtl
-                        ? glyph.left - (inner.left + parseFloat(style.paddingLeft))
-                        : inner.right - parseFloat(style.paddingRight) - glyph.right,
-                    width: target.width,
-                    height: target.height,
-                    ring: Math.min(
-                        target.left - reach - inner.left,
-                        inner.right - (target.right + reach)
-                    ),
-                };
-            }, dir === 'rtl');
-            const at = `${dir}, ${String(width)}`;
-            // The mark ends on the content edge, as a text button's words do.
-            expect(Math.abs(drawn.edge), at).toBeLessThanOrEqual(0.5);
-            // The target keeps the field height, and the target on a phone, reaching into the padding.
-            const least = width === 320 ? 44 : 36;
-            expect(drawn.width, at).toBeGreaterThanOrEqual(least);
-            expect(drawn.height, at).toBeGreaterThanOrEqual(least);
-            // Its ring stays inside what clips it.
-            expect(drawn.ring, at).toBeGreaterThanOrEqual(-0.5);
-        });
+        test(
+            `sets a quiet Close's mark on the content edge where it ends a head row, ${dir}, ${String(width)} wide at ${String(scale)} times the text`,
+            scale === 1 ? {} : { tag: '@no-webkit' },
+            async ({ page, browserName }) => {
+                await textSize(page, scale);
+                await writePage(page, { width, title: 'Tour', body: HEAD(dir), css: SHEET });
+                for (const holder of ['.sheet', '.dk-panel']) {
+                    const close = page.locator(`${holder} .head button`);
+                    await ringByKeyboard(close, browserName);
+                    const drawn = await close.evaluate((button, rtl) => {
+                        const sheet = button.closest('.sheet, .dk-panel');
+                        const mark = button.querySelector('[aria-hidden="true"]');
+                        if (!sheet || !mark) throw new Error('no holder or no mark');
+                        const style = getComputedStyle(sheet);
+                        const box = sheet.getBoundingClientRect();
+                        const reach =
+                            parseFloat(getComputedStyle(button).outlineWidth) +
+                            parseFloat(getComputedStyle(button).outlineOffset);
+                        const target = button.getBoundingClientRect();
+                        const glyph = mark.getBoundingClientRect();
+                        // The holder may clip inside its border, so the ring stays inside its padding box.
+                        const inner = {
+                            left: box.left + sheet.clientLeft,
+                            right: box.left + sheet.clientLeft + sheet.clientWidth,
+                        };
+                        return {
+                            edge: rtl
+                                ? glyph.left - (inner.left + parseFloat(style.paddingLeft))
+                                : inner.right - parseFloat(style.paddingRight) - glyph.right,
+                            width: target.width,
+                            height: target.height,
+                            ring: Math.min(
+                                target.left - reach - inner.left,
+                                inner.right - (target.right + reach)
+                            ),
+                        };
+                    }, dir === 'rtl');
+                    const at = `${holder}, ${dir}, ${String(width)} at ${String(scale)}`;
+                    // The mark ends on the content edge, as a text button's words do.
+                    expect(Math.abs(drawn.edge), at).toBeLessThanOrEqual(0.5);
+                    // The target keeps the field height, and the target on a phone, reaching into the padding.
+                    const least = (width === 320 ? 44 : 36) * scale;
+                    expect(drawn.width, at).toBeGreaterThanOrEqual(least);
+                    expect(drawn.height, at).toBeGreaterThanOrEqual(least);
+                    // Its ring stays inside the padding, held at a large text size as it is.
+                    expect(drawn.ring, at).toBeGreaterThanOrEqual(-0.5);
+                }
+            }
+        );
+
+test('leaves a quiet button the page has not marked as ending a row where it was', async ({
+    page,
+}) => {
+    const QUIET_MARK = `<button type="button" class="dk-button dk-button-text dk-button-quiet"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span></button>`;
+    await writePage(page, {
+        width: 390,
+        title: 'Round 3',
+        body: `<main class="dk-page"><section aria-label="Flow"><p>A note.</p>${QUIET_MARK}</section>
+<div class="dk-panel"><h2 class="dk-panel-title">Tips</h2><div class="dk-close"><span>Tips</span>${QUIET_MARK}</div><p>Ana deals first.</p></div>
+<div class="head"><p>Stop 2 of 5</p>${QUIET_MARK}<p class="dk-visually-hidden" role="status"></p></div>
+<div class="dk-toast" data-shown><p class="dk-toast-message">Saved.</p><div class="dk-toast-buttons"><button type="button" class="dk-button dk-button-text dk-toast-action">Undo</button><button type="button" class="dk-button dk-button-text dk-button-quiet dk-toast-close"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span></button></div></div></main>`,
+        css: SHEET,
+    });
+    const drawn = await page.locator('.dk-button-quiet').evaluateAll((buttons) =>
+        buttons.map((button) => {
+            const style = getComputedStyle(button);
+            return `${style.marginInlineEnd} ${style.paddingInlineEnd} ${style.justifyContent}`;
+        })
+    );
+    expect(drawn).toEqual(Array(4).fill('0px 0px center'));
+});
