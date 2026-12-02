@@ -8,7 +8,8 @@ import { box, forceColors, servePage, tabKey } from './page.js';
  * brought fully into view once the table is attached, in a table that reads right to left too, a
  * link cut by no more than a target's width brought into view by the frame's own room without any
  * script, the frame attached once and let go again, and a table in a frame of the page's own origin
- * the page attaches.
+ * the page attaches. Hidden words widen no page, in a frame, a code block or a section that reads
+ * the other way from the page, and scroll no frame of the page's own down.
  */
 
 /** Each frame attached through itself and again through its table, which attaches it once. */
@@ -605,6 +606,64 @@ test('keeps hidden words inside a frame or a code block, so the page never scrol
         });
         const code = await pageWidths(page);
         expect(code.scroll, `the page with a code block, ${dir}`).toBeLessThanOrEqual(code.client);
+    }
+});
+
+/** A list of rows, each with the kit's hidden pause after its title and after its words. */
+const ROWS = `<ul class="dk-rows" role="list" aria-label="Games">${['Flip 7', 'Skyjo', 'Wizard']
+    .map(
+        (name) =>
+            `<li><a class="dk-row" href="#${name}"><span class="dk-row-text"><span class="dk-row-title">${name}</span>` +
+            `<span class="dk-visually-hidden">, </span><span class="dk-row-detail">Four players</span></span>` +
+            `<span class="dk-visually-hidden">, </span><span class="dk-row-figure">212<span class="dk-visually-hidden"> points</span></span></a></li>`
+    )
+    .join('')}</ul>`;
+
+test('keeps hidden words from widening the page, either way the page and its section read', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const section of ['ltr', 'rtl'] as const)
+            for (const on of ['section', 'main'] as const) {
+                await servePage(page, {
+                    title: 'History',
+                    dir,
+                    body:
+                        on === 'main'
+                            ? `<main class="dk-page" dir="${section}"><h1>History</h1>${ROWS}</main>`
+                            : `<main class="dk-page"><h1>History</h1><section dir="${section}">${ROWS}</section></main>`,
+                });
+                const widths = await pageWidths(page);
+                expect
+                    .soft(widths.scroll, `a ${dir} page with ${section} rows, dir on its ${on}`)
+                    .toBeLessThanOrEqual(widths.client);
+            }
+});
+
+test("keeps hidden words last in a page's own scrolling frame from scrolling it down", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await servePage(page, {
+            title: 'Players',
+            dir,
+            css: '.frame { position: relative; overflow: auto; }',
+            body:
+                '<main class="dk-page"><h1>Players</h1>' +
+                `<div class="frame" id="after-block"><p>Ana and Ben</p>${HIDDEN}</div>` +
+                '<div class="frame" id="as-block"><p>Ana and Ben</p><p class="dk-visually-hidden">Hidden words</p></div></main>',
+        });
+        for (const id of ['after-block', 'as-block'])
+            expect
+                .soft(
+                    await page
+                        .locator(`#${id}`)
+                        .evaluate((frame) => frame.scrollHeight - frame.clientHeight),
+                    `hidden words ${id === 'as-block' ? 'as a block' : 'after a block'}, ${dir}`
+                )
+                .toBe(0);
     }
 });
 

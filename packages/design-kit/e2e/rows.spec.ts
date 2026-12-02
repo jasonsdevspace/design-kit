@@ -28,14 +28,13 @@ import { textSize } from './text-size.js';
  * inside the row on a 320px phone at twice the text size, a group of buttons at a row's end beside
  * its text and under it at twice the text size with the title on one line, reached in order by the
  * keyboard, the list saying how many rows it holds and an empty one not drawn, the keyboard's
- * order, its hidden words widening no page in a section that reads the other way, and no audit
- * findings in either theme. A list of tiles draws each link on the ground its page sets, or the
- * surface with none, a gap and an edge apart and inside the column of an app's body, with the row's
- * sign, press and ring, a page's shadow only where it sets one, the larger target with its detail
- * inside it at twice the text size, its edge in forced colors, an empty list not at all, a long
- * detail wrapped pretty, its last line holding more than one word, and no audit findings in either
- * theme with its grounds set, and its words at 4.5 to 1 and its sign and ring at 3 to 1 on each of
- * them and on the surface.
+ * order, and no audit findings in either theme. A list of tiles draws each link on the ground its
+ * page sets, or the surface with none, a gap and an edge apart and inside the column of an app's
+ * body, with the row's sign, press and ring, a page's shadow only where it sets one, the larger
+ * target with its detail inside it at twice the text size, its edge in forced colors, an empty list
+ * not at all, a long detail wrapped pretty, its last line holding more than one word, and no audit
+ * findings in either theme with its grounds set, and its words at 4.5 to 1 and its sign and ring at
+ * 3 to 1 on each of them and on the surface.
  */
 
 const GAMES = [
@@ -1759,28 +1758,3 @@ for (const theme of ['light', 'dark'] as const)
             expect(results.violations.map(({ id }) => id)).toEqual([]);
         }
     );
-
-test("keeps a row's hidden words from widening the page, either way the page and its section read", async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 390, height: 700 });
-    for (const dir of ['ltr', 'rtl'] as const)
-        for (const section of ['ltr', 'rtl'] as const)
-            for (const on of ['section', 'main'] as const) {
-                const list = `<ul class="dk-rows" role="list" aria-label="Games">${gameRows}</ul>`;
-                await servePage(page, {
-                    title: 'History',
-                    dir,
-                    body:
-                        on === 'main'
-                            ? `<main class="dk-page" dir="${section}"><h1>History</h1>${list}</main>`
-                            : `<main class="dk-page"><h1>History</h1><section dir="${section}">${list}</section></main>`,
-                });
-                expect
-                    .soft(
-                        await sideways(page),
-                        `a ${dir} page with ${section} rows, dir on its ${on}`
-                    )
-                    .toBe(0);
-            }
-});
