@@ -326,11 +326,15 @@ and on a row of its own under 40rem. Switches of another height, or more than fi
 a larger text size on a phone, would still move what is below them, so a demo hands the room the
 switches as they will be drawn, in `toolsRoom`. The room holds them unseen and out of reach, `inert`
 and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of its own, so the
-browser wraps them as it will wrap the ones that come, at any width and text size. They need no
-handlers, since nothing reaches them. On a wide screen the room has no width of its own, so a demo
-whose switches would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own
-text size, such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the
-switches come as after. Under 40rem they take a row of their own and the width is left aside.
+browser wraps them as it will wrap the ones that come, at any width and text size. React still
+mounts them and runs their effects, so `toolsRoom` is plain markup drawn as the switches are, with
+no state, effects or handlers of its own. Their words stay in the strip's text, though no screen
+reader reads them. Without script the switches never come, so the room holds nothing, whatever it
+was handed, and the line for that visitor takes its place. On a wide screen the room has no width of
+its own, so a demo whose switches would make the strip wrap names their width in `--dk-strip-tools`,
+in the strip's own text size, such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the
+same before the switches come as after. Under 40rem they take a row of their own and the width is
+left aside.
 
 </details>
 

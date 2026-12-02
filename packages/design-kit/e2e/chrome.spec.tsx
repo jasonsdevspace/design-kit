@@ -44,12 +44,13 @@ import { textSize } from './text-size.js';
  * the room the strip keeps for them while they are on their way, or none yet, with the room holding
  * nothing or the kit's buttons unseen.
  */
-type Tools = 'none' | 'plain' | 'kit' | 'switch' | 'waiting' | 'room';
+type Tools = 'none' | 'plain' | 'kit' | 'switch' | 'waiting' | 'room' | 'switchRoom';
 
 const SWITCHES: Readonly<Record<Tools, ReactNode>> = {
     none: null,
     waiting: null,
     room: null,
+    switchRoom: null,
     plain: (
         <>
             <button type="button">Shopping as a guest</button>
@@ -63,6 +64,12 @@ const SWITCHES: Readonly<Record<Tools, ReactNode>> = {
         </>
     ),
     switch: <ThemeSwitch />,
+};
+
+/** What the room holds unseen while the switches are on their way: the kit's buttons, or its switch. */
+const ROOMS: Readonly<Partial<Record<Tools, ReactNode>>> = {
+    room: SWITCHES.kit,
+    switchRoom: SWITCHES.switch,
 };
 
 /** Where the chrome sits: on a demo, or on its explainer, where it marks the explainer's link. */
@@ -83,8 +90,8 @@ const chrome = (tools: Tools, where: Where = 'demo', aside = false) => {
                 about={about}
                 source={SOURCE}
                 {...(switches === undefined ? {} : { tools: switches, toolsLabel: 'Settings' })}
-                toolsWaiting={tools === 'waiting' || tools === 'room'}
-                toolsRoom={tools === 'room' ? SWITCHES.kit : undefined}
+                toolsWaiting={tools === 'waiting' || tools === 'room' || tools === 'switchRoom'}
+                toolsRoom={ROOMS[tools]}
                 {...current}
             />
             <main id="main-content" tabIndex={-1}>
@@ -277,6 +284,10 @@ test('tells a visitor without script what the room is for, whole, inside the sec
     const plain = await browser.newContext({ javaScriptEnabled: false });
     try {
         for (const width of [320, 768, 1280]) {
+            // A room holding the switches unseen is, without script, the room holding nothing.
+            const room = await plain.newPage();
+            await open(room, { width, tools: 'room' });
+            await expect(room.locator('.dk-strip-noscript')).toBeVisible();
             const withScript = await scripted.newPage();
             await open(withScript, { width, tools: 'waiting' });
             const withoutScript = await plain.newPage();
@@ -311,6 +322,10 @@ test('tells a visitor without script what the room is for, whole, inside the sec
             if (width === 1280) {
                 expect(await stripLayout(withoutScript)).toEqual(await stripLayout(withScript));
             }
+            expect(await stripLayout(room), `${String(width)}px`).toEqual(
+                await stripLayout(withoutScript)
+            );
+            await room.close();
             await withScript.close();
             await withoutScript.close();
         }
@@ -357,31 +372,66 @@ test('keeps the room of switches on their way as tall as they come, at any text 
     page,
     browserName,
 }) => {
+    /** The strip's height and where the content starts, the switch shown as attaching shows it. */
+    const drawn = async (width: number, tools: Tools, css: string, scale: number) => {
+        await open(page, { width, tools, css });
+        await page
+            .locator('.dk-strip-tools .dk-theme-switch')
+            .evaluateAll((groups: HTMLElement[]) => {
+                for (const group of groups)
+                    if (!group.closest('.dk-strip-room')) group.hidden = false;
+            });
+        // The page is drawn at the size asked for, so the heights are never both at 16px.
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+            `${String(16 * scale)}px`
+        );
+        return {
+            strip: Math.round((await box(page.locator('.dk-strip'), `the ${tools} strip`)).height),
+            main: Math.round((await box(page.locator('main'), 'the content')).y),
+        };
+    };
     // Every engine at the usual size, and Chromium, which takes the setting, at twice it too.
     for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
         await textSize(page, scale);
-        for (const width of [320, 375, 768]) {
-            const where = `${String(width)}px at text ${String(scale)}`;
-            const drawn = async (tools: 'room' | 'kit') => {
-                await open(page, { width, tools });
-                // The page is drawn at the size asked for, so the heights are never both at 16px.
-                expect(
-                    await page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
-                    where
-                ).toBe(`${String(16 * scale)}px`);
-                return {
-                    strip: Math.round(
-                        (await box(page.locator('.dk-strip'), `the ${tools} strip`)).height
-                    ),
-                    main: Math.round((await box(page.locator('main'), 'the content')).y),
-                };
-            };
-            const waiting = await drawn('room');
-            // The room is no landmark and says nothing, nor takes focus or a press.
-            await expect(page.getByRole('region')).toHaveCount(0);
-            await expect(page.getByRole('button')).toHaveCount(0);
-            expect(await drawn('kit'), where).toEqual(waiting);
+        for (const width of [320, 375, 768, 1280]) {
+            // On a wide screen with a width named too, which a phone's row leaves aside.
+            for (const css of width === 1280 ? ['', ':root { --dk-strip-tools: 20em; }'] : ['']) {
+                // The kit's buttons, and its switch, which waits hidden until it is attached, so
+                // the room holds a control's height of its own on a phone.
+                for (const [room, come] of [
+                    ['room', 'kit'],
+                    ['switchRoom', 'switch'],
+                ] as const) {
+                    const where = `${room} at ${String(width)}px at text ${String(scale)} ${css}`;
+                    const waiting = await drawn(width, room, css, scale);
+                    // The room is no landmark and says nothing, nor takes focus or a press.
+                    await expect(page.getByRole('region')).toHaveCount(0);
+                    await expect(page.getByRole('button')).toHaveCount(0);
+                    await expect(page.getByRole('radio')).toHaveCount(0);
+                    expect(await drawn(width, come, css, scale), where).toEqual(waiting);
+                }
+            }
         }
+    }
+});
+
+test("keeps the room's switches out of sight against a page's own rules", async ({ page }) => {
+    // A page that shows its buttons outright, and gives every div a box, still shows nothing of
+    // the switches in the room, nor moves it.
+    const css = '.dk-button { visibility: visible; } div { display: block; }';
+    for (const width of [320, 1280]) {
+        await open(page, { width, tools: 'room', css });
+        const waiting = await box(page.locator('.dk-strip'), 'the waiting strip');
+        const shown = await page
+            .locator('.dk-strip-room *')
+            .evaluateAll(
+                (parts) =>
+                    parts.filter((part) => getComputedStyle(part).visibility !== 'hidden').length
+            );
+        expect(shown, `${String(width)}px`).toBe(0);
+        await open(page, { width, tools: 'kit', css });
+        const arrived = await box(page.locator('.dk-strip'), 'the strip with its switches');
+        expect(Math.round(arrived.height), `${String(width)}px`).toBe(Math.round(waiting.height));
     }
 });
 

@@ -134,14 +134,19 @@
         margin-inline-start: auto;
     }
 
-    /*
-     * The switches a demo hands the room to hold while they are on their way, unseen and out of
-     * reach. The room draws no box of its own, so they stand in the section as the ones that come
-     * will, and wrap as those will at any width and text size.
-     */
+    /* Held unseen, the switches wrap as they will. Without script none come. */
     :where(.dk-strip-room-copy) {
-        display: contents;
-        visibility: hidden;
+        display: contents !important;
+    }
+
+    :where(.dk-strip-room-copy, .dk-strip-room-copy *) {
+        visibility: hidden !important;
+    }
+
+    @media (scripting: none) {
+        :where(.dk-strip-room) {
+            display: none !important;
+        }
     }
 
     /*
@@ -296,13 +301,9 @@
             flex-basis: 100%;
         }
 
-        /*
-         * The room of switches on their way stands as tall as one of the kit's controls at the
-         * target, which is taller than the strip's row, so their row keeps the height the switches
-         * give it. On a wide screen the strip's row is taller than a control, and holds alone.
-         */
-        .dk-strip-room {
-            min-height: var(--dk-target);
+        /* The room keeps a control's height, taller than the strip's row, whatever it holds. */
+        :where(.dk-strip-tools:has(> .dk-strip-room)) {
+            min-height: var(--dk-target) !important;
         }
     }
 
