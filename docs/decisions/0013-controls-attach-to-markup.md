@@ -354,6 +354,10 @@ In 0.9.7 the table frame and code block, the reference's panel and tab bar fixes
 page's subheading, a band set apart, the hero's title and the strip together took `components.css`
 from 38,903 bytes to 39,240, past 38.25 KB. Its limit rose one step, to 38.5 KB, with 184 to spare.
 
+In 0.9.8 tiles with a picture beside the words, the strip's room for its switches and a quiet
+mark that ends a row together took `components.css` from 39,240 bytes to 39,431, past 38.5 KB. Its
+limit rose one step, to 38.75 KB, with 249 to spare.
+
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems
