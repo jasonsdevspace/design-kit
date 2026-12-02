@@ -1284,6 +1284,95 @@ for (const width of [390, 1280])
                 );
             });
 
+/** A place to stay as a tile with a price for its figure, and a picture where one is given. */
+const priceTile = ([name, price]: readonly [string, string], at: number, picture: string): string =>
+    `<li><a class="dk-row" href="#stay-${String(at)}">${picture}` +
+    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-detail">Two nights</span></span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-figure">${price}</span><span class="dk-row-sign" aria-hidden="true">›</span></a></li>`;
+
+/** Places to stay, a long price and a short one, each beside a title of long words. */
+const STAYS = [
+    ['Ridgeback Lodge', '$345 to $360'],
+    ['Ana', '$12'],
+    ['Copperhead Cabins', '$9'],
+] as const;
+
+/** Tiles in columns with a price at each one's end, by how each draws its picture. */
+const PRICED = [
+    ['No picture', 'dk-rows-tiles dk-rows-columns', ''],
+    [
+        'Across',
+        'dk-rows-tiles dk-rows-columns',
+        `<img class="dk-row-picture" src="${PICTURE}" alt="" width="160" height="90">`,
+    ],
+    [
+        'Beside',
+        'dk-rows-tiles dk-rows-columns dk-rows-pictures-beside',
+        `<img class="dk-row-picture" src="${MARK}" alt="" width="64" height="64">`,
+    ],
+] as const;
+
+for (const scale of [1, 2])
+    test(
+        `keeps twelve characters of a tile's title beside its figure in columns, or moves the figure under it, no word broken, at ${String(scale)} times the text size`,
+        { tag: scale === 2 ? '@no-webkit' : [] },
+        async ({ page }) => {
+            await textSize(page, scale);
+            await writePage(page, {
+                width: 320,
+                title: 'Stays',
+                body: `<main><h1>Stays</h1>${PRICED.map(
+                    ([label, classes, picture]) =>
+                        `<ul class="dk-rows ${classes}" role="list" aria-label="${label}">` +
+                        STAYS.map((stay, at) => priceTile(stay, at, picture)).join('') +
+                        '</ul>'
+                ).join('')}</main>`,
+            });
+            // Every width from the narrowest phone to a wide screen, so each tile is drawn at the
+            // least width the columns give it as well as wider.
+            for (let width = 320; width <= 1280; width += 20) {
+                await page.setViewportSize({ width, height: 900 });
+                for (const [label] of PRICED) {
+                    for (const tile of await page
+                        .getByRole('list', { name: label })
+                        .locator('.dk-row')
+                        .all()) {
+                        const at = `${label} at ${String(width)}px`;
+                        const held = await box(tile, 'the tile');
+                        const words = tile.locator('.dk-row-text');
+                        const text = await box(words, 'the text');
+                        const figure = await box(tile.locator('.dk-row-figure'), 'the figure');
+                        if (figure.y < bottom(text) - 0.5)
+                            // Beside the figure, the title keeps room for twelve characters.
+                            expect(text.width, at).toBeGreaterThanOrEqual(
+                                (await twelve(words)) - 0.5
+                            );
+                        // The figure stays inside the tile.
+                        expect(figure.x, at).toBeGreaterThanOrEqual(held.x - 0.5);
+                        expect(figure.x + figure.width, at).toBeLessThanOrEqual(
+                            held.x + held.width + 0.5
+                        );
+                        expect(bottom(figure), at).toBeLessThanOrEqual(bottom(held) + 0.5);
+                        if (label === 'Beside') {
+                            // The picture keeps beside the title.
+                            const picture = await box(tile.locator('.dk-row-picture'), 'picture');
+                            const title = await box(tile.locator('.dk-row-title'), 'the title');
+                            expect(title.x, at).toBeGreaterThanOrEqual(
+                                picture.x + picture.width - 0.5
+                            );
+                            expect(Math.abs(picture.y - title.y), at).toBeLessThanOrEqual(1);
+                        }
+                    }
+                }
+                expect(await brokenWords(page, '.dk-row-title'), `at ${String(width)}px`).toEqual(
+                    []
+                );
+                expect(await sideways(page), `at ${String(width)}px`).toBe(0);
+            }
+        }
+    );
+
 test(
     'keeps tiles in one column on the narrowest phone at twice the text size and the wider spacing, a word cut off nowhere',
     { tag: '@no-webkit' },

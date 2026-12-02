@@ -3786,6 +3786,24 @@
         align-self: start;
     }
 
+    /* As a row's buttons do, a figure moves under the text where it would leave it under 12ch. */
+    :where(.dk-rows-columns .dk-row:has(> .dk-row-figure)) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    :where(.dk-rows-columns .dk-row:has(> .dk-row-figure) > .dk-row-text) {
+        flex: 999 1 12ch;
+    }
+
+    :where(.dk-rows-pictures-beside .dk-row-picture + .dk-row-text) {
+        flex-basis: min(
+            12ch,
+            100% - min(var(--dk-row-picture-size, var(--dk-target)), 25vw) - var(--dk-space-3)
+        );
+    }
+
     /* A figure at a row's end, in the mono face with figures of one width, so a column lines up. */
     :where(.dk-row-figure) {
         font-family: var(--dk-font-mono);
