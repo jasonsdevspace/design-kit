@@ -197,26 +197,26 @@ A property whose name starts with `--_dk-` is the kit's own working value, such 
 buttons works its columns out with. It is not one of these, a page never reads or sets it, and it
 may change in any release.
 
-| Property                   | Default                                                            | What it sets, and what it must hold                                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--dk-focus`               | the accent                                                         | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                               |
-| `--dk-button-shadow`       | none                                                               | A shadow under a button at rest. The button's edge still marks it, so the shadow holds no ratio of its own                                                 |
-| `--dk-button-press`        | none, so a held button does not move                               | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                      |
-| `--dk-panel-shadow`        | the resting shadow                                                 | A shadow under a raised panel                                                                                                                              |
-| `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and the page's in a panel | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                        |
-| `--dk-tile-shadow`         | none                                                               | A shadow under a tile                                                                                                                                      |
-| `--dk-row-picture-size`    | the target                                                         | The width and height of a picture at a row's start, at most a quarter of the screen. A tile in columns takes it with `dk-rows-pictures-beside`             |
-| `--dk-tile-least`          | 15rem                                                              | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                     |
-| `--dk-button-grid-columns` | 3                                                                  | The columns a grid of buttons asks for                                                                                                                     |
-| `--dk-button-grid-least`   | the target, and the larger target in a tall grid                   | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                      |
-| `--dk-table-ground`        | the nearest container's, `--dk-ground`                             | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                     |
-| `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                         | The width of a pinned column                                                                                                                               |
-| `--dk-field-measure`       | `--dk-measure`                                                     | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width |
-| `--dk-fields-least`        | 10rem                                                              | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one           |
-| `--dk-stepper-digits`      | 2                                                                  | The figures a stepper's field keeps room for                                                                                                               |
-| `--dk-band-room`           | `--dk-space-7`                                                     | The room above and below a band, inside its ground                                                                                                         |
-| `--dk-sections-least`      | 20rem                                                              | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                  |
-| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                   | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                   |
+| Property                   | Default                                                            | What it sets, and what it must hold                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--dk-focus`               | the accent                                                         | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                                                   |
+| `--dk-button-shadow`       | none                                                               | A shadow under a button at rest. The button's edge still marks it, so the shadow holds no ratio of its own                                                                     |
+| `--dk-button-press`        | none, so a held button does not move                               | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                                          |
+| `--dk-panel-shadow`        | the resting shadow                                                 | A shadow under a raised panel                                                                                                                                                  |
+| `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and the page's in a panel | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                                            |
+| `--dk-tile-shadow`         | none                                                               | A shadow under a tile                                                                                                                                                          |
+| `--dk-row-picture-size`    | the target                                                         | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside` |
+| `--dk-tile-least`          | 15rem                                                              | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                         |
+| `--dk-button-grid-columns` | 3                                                                  | The columns a grid of buttons asks for                                                                                                                                         |
+| `--dk-button-grid-least`   | the target, and the larger target in a tall grid                   | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                          |
+| `--dk-table-ground`        | the nearest container's, `--dk-ground`                             | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                         |
+| `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                         | The width of a pinned column                                                                                                                                                   |
+| `--dk-field-measure`       | `--dk-measure`                                                     | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width                     |
+| `--dk-fields-least`        | 10rem                                                              | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one                               |
+| `--dk-stepper-digits`      | 2                                                                  | The figures a stepper's field keeps room for                                                                                                                                   |
+| `--dk-band-room`           | `--dk-space-7`                                                     | The room above and below a band, inside its ground                                                                                                                             |
+| `--dk-sections-least`      | 20rem                                                              | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                      |
+| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                   | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                       |
 
 ## Page chrome
 
@@ -4277,9 +4277,10 @@ characters of its own size beside the group, and where the row has less, at a la
 a narrow phone, the group moves under the text to the row's end, so a name reads across rather than
 down the screen a letter at a time. Every row in a list moves its group at the same size, so the
 buttons stay in one column down the list. A group wider than the row, at twice the text size on the
-narrowest phone, wraps inside itself, and a row with a picture keeps it beside the text. The buttons
-keep their order, and the keyboard reaches them after the row's text, as it does one button. A row
-with one button at its end needs no group.
+narrowest phone, wraps inside itself. A row with a picture keeps it beside the text where the text
+keeps its twelve characters, and where it would not, the picture moves above the text at the row's
+start. The buttons keep their order, and the keyboard reaches them after the row's text, as it does
+one button. A row with one button at its end needs no group.
 
 Each button is named for what it does and to which row, as a single one is, with the name out of
 sight where the button shows only an icon. A button that cannot act for this row, such as the first
@@ -4311,8 +4312,12 @@ A `dk-row-picture` as a row's first child, such as a player's face, sits at the 
 column of its own, so every title in the list starts on one line. It is `--dk-target` wide and tall
 and cropped to fill that square, or the size a page sets with `--dk-row-picture-size`, with the
 kit's corners, and never more than a quarter of the screen's width, so the text keeps its room on a
-phone. The title names the link, so the picture has empty alt text, and the link's name starts with
-its title. It sits inside the room the row keeps for its focus ring, so the ring never covers it.
+phone. Where that would leave the text beside it less than about ten characters and the sign, or
+twelve beside a group of buttons, at a large text size or on a narrow phone, the picture moves above
+the text at the row's start, at its own size, so a title's words of that length never break. Every
+row in a list makes the same choice at the same width, so the titles still start on one line. The
+title names the link, so the picture has empty alt text, and the link's name starts with its title.
+It sits inside the room the row keeps for its focus ring, so the ring never covers it.
 
 ### Tiles
 
@@ -4394,10 +4399,10 @@ tile there sets its title at the body size, and its picture across its top at th
 shape, which its `width` and `height` attributes give before it loads, with the text and the sign on
 the line under it. A figure at a tile's end, such as a price, keeps twelve characters of the text
 beside it, as a row's group of buttons does, and where the tile is narrower it moves under the words
-to the tile's end, so a title never breaks inside a word. The tiles on one line end together, and a
-short tile beside a tall one starts its picture and title at its top, level with the tall one's,
-with the room it gains under its text. Without `dk-rows-columns` a list of tiles stays one column. A
-card that leads to several places is not one link and is not a tile.
+to the tile's end, so a title's words of that length never break. The tiles on one line end
+together, and a short tile beside a tall one starts its picture and title at its top, level with the
+tall one's, with the room it gains under its text. Without `dk-rows-columns` a list of tiles stays
+one column. A card that leads to several places is not one link and is not a tile.
 
 <!-- example: tilePicturesBeside -->
 
@@ -4428,11 +4433,13 @@ card that leads to several places is not one link and is not a tile.
 A small square mark, such as a brand's logo, an app's icon or a player's face, grows to the tile's
 width across its top and pushes the title down, so `dk-rows-pictures-beside` beside
 `dk-rows-columns` keeps each tile's picture at its start instead, beside the words, as a row in one
-column keeps it. The picture is `--dk-row-picture-size` wide and tall, the target unless the page
-sets it, and its top is level with the title's first line, so a tile is no taller than its words
-ask. The sign stays at the tile's end, a group of buttons at its end moves under the words where the
-tile is narrow, as a row's does, and the picture keeps to the start in either direction of writing.
-Without the class the picture stays across the top, which suits a preview of a page.
+column keeps it. Where that would leave the words beside it too little room, the picture moves above
+them at the tile's start, as a row's does. The picture is `--dk-row-picture-size` wide and tall, the
+target unless the page sets it, and its top is level with the title's first line, so a tile is no
+taller than its words ask. The sign stays at the tile's end, a group of buttons at its end moves
+under the words where the tile is narrow, as a row's does, and the picture keeps to the start in
+either direction of writing. Without the class the picture stays across the top, which suits a
+preview of a page.
 
 How many tiles a list holds and how wide its column is decide whether one is left alone on the last
 line, so at some widths one always is. The lone tile stays at the start of its line and in the
