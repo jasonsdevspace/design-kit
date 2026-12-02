@@ -8,6 +8,7 @@ each piece live in both themes.
 ## Contents
 
 - [The sheets](#the-sheets)
+    - [A look of its own](#a-look-of-its-own)
     - [Properties a page sets](#properties-a-page-sets)
 - [Page chrome](#page-chrome)
     - [Site header](#site-header)
@@ -178,11 +179,45 @@ page.
 | `--dk-icon-size`                                                                                  | 1.25rem on an icon-only button's icon and 1.5rem on a tab bar's, set by the kit on those icons, which a stroke of two in twenty four of it follows                                                                                                                                                                                                                                                 |
 | `--dk-band-left`, `--dk-band-right`                                                               | where content starts on each side of a band the width of the page: the column's inset, or what a phone keeps at that side where that is more, then `--dk-space-4`, or `--dk-app-side` on an app's page                                                                                                                                                                                             |
 | `--dk-flow-step`                                                                                  | the step between the pieces a column holds, `--dk-space-4` in an explainer, a content page, a band, their sections, a section in a group and an app's body, and `--dk-space-3` in a panel and a dialog, set on what each holds, and in a stack the step of what holds it, or `--dk-space-2` in a pair's stack and `--dk-space-3` in a heading's, and how tall a title beside a corner Close stands |
-| `--dk-ground`, `--dk-ground-step`                                                                 | the ground of what holds a piece, and the one a code block or a tile steps to on it: the page's and the card's, a panel's and the page's, a dialog's or a raised panel's and the card's                                                                                                                                                                                                            |
+| `--dk-ground`, `--dk-ground-step`                                                                 | the ground of what holds a piece, and the one a code block or a tile steps to on it: the page's and the card's on a page and in a look, a panel's and the page's, a dialog's or a raised panel's and the card's                                                                                                                                                                                    |
 | `--dk-card-inset`                                                                                 | how far a panel's and a tile's words stand in, `--dk-space-5`, and `--dk-space-4-held` at 48rem or less and in an app's frame, a tab bar's page and a dialog in or beside either                                                                                                                                                                                                                   |
 | `--dk-dialog-inset`                                                                               | how far a dialog's content stands in, which its corner Close is placed from, `--dk-space-5-held`, and `--dk-space-4-held` at 48rem or less, in an app's frame or a tab bar's page and beside either                                                                                                                                                                                                |
 
 </details>
+
+### A look of its own
+
+The base draws the page's ground and text on `body`, from `--dk-bg`, `--dk-fg`, `--dk-font-sans`,
+`--dk-text-body` and `--dk-leading-body`, and what the body holds inherits the values worked out
+there. Tokens set on a plain container reach the pieces inside it that read them, but not its own
+text, a link or a field that inherits its text, or a ground behind them. A container that wears
+`dk-look` takes the body's rule, so its ground and the text it holds follow the tokens set on it as
+the page's follow the page's. A container that only changes a piece, such as a callout's accent,
+needs only the tokens. The page sets them on the container by a class of its own, each color in both
+themes in one `light-dark()`, and writes no rule over the base.
+
+A look is a page of its own. It paints its ground from `--dk-bg` as an opaque block, inside a panel
+or a dialog too, so a look sets `--dk-bg` and `--dk-surface` together, even one that only changes
+its type. A piece set apart in it, such as a code block or a tile, steps from its ground to its
+`--dk-surface`, so a look that leaves the surface unset draws the page's card on its own ground. A
+look also starts its text again at `--dk-font-sans`, `--dk-text-body` and `--dk-leading-body`, as
+the page does, so a look inside smaller text, such as a caption, draws at the body size unless it
+sets them too. A look keeps the page's other roles, such as `--dk-muted`, `--dk-line` and
+`--dk-accent`, unless it sets them, and answers for their contrast on its ground, as [a page with
+its own palette](#layers-and-palettes) does.
+
+```html
+<section class="dk-look masthead">...</section>
+```
+
+```css
+.masthead {
+    --dk-bg: light-dark(#fdf8f0, #1c1814);
+    --dk-surface: light-dark(#f0e6d7, #2d261e);
+    --dk-fg: light-dark(#281e14, #f5ecde);
+    --dk-font-sans: Georgia, serif;
+}
+```
 
 ### Properties a page sets
 
@@ -197,26 +232,26 @@ A property whose name starts with `--_dk-` is the kit's own working value, such 
 buttons works its columns out with. It is not one of these, a page never reads or sets it, and it
 may change in any release.
 
-| Property                   | Default                                                            | What it sets, and what it must hold                                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--dk-focus`               | the accent                                                         | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                               |
-| `--dk-button-shadow`       | none                                                               | A shadow under a button at rest. The button's edge still marks it, so the shadow holds no ratio of its own                                                 |
-| `--dk-button-press`        | none, so a held button does not move                               | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                      |
-| `--dk-panel-shadow`        | the resting shadow                                                 | A shadow under a raised panel                                                                                                                              |
-| `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and the page's in a panel | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                        |
-| `--dk-tile-shadow`         | none                                                               | A shadow under a tile                                                                                                                                      |
-| `--dk-row-picture-size`    | the target                                                         | The width and height of a picture at a row's start, at most a quarter of the screen. A tile in columns takes it with `dk-rows-pictures-beside`             |
-| `--dk-tile-least`          | 15rem                                                              | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                     |
-| `--dk-button-grid-columns` | 3                                                                  | The columns a grid of buttons asks for                                                                                                                     |
-| `--dk-button-grid-least`   | the target, and the larger target in a tall grid                   | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                      |
-| `--dk-table-ground`        | the nearest container's, `--dk-ground`                             | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                     |
-| `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                         | The width of a pinned column                                                                                                                               |
-| `--dk-field-measure`       | `--dk-measure`                                                     | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width |
-| `--dk-fields-least`        | 10rem                                                              | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one           |
-| `--dk-stepper-digits`      | 2                                                                  | The figures a stepper's field keeps room for                                                                                                               |
-| `--dk-band-room`           | `--dk-space-7`                                                     | The room above and below a band, inside its ground                                                                                                         |
-| `--dk-sections-least`      | 20rem                                                              | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                  |
-| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                   | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                   |
+| Property                   | Default                                                                          | What it sets, and what it must hold                                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--dk-focus`               | the accent                                                                       | The focus ring and a control's edge under a pointer, at 3 to 1 against every ground it rings                                                               |
+| `--dk-button-shadow`       | none                                                                             | A shadow under a button at rest. The button's edge still marks it, so the shadow holds no ratio of its own                                                 |
+| `--dk-button-press`        | none, so a held button does not move                                             | How a held button moves, and where a toggle that is on or a button whose panel is open rests, as a whole `translate`, such as `0 2px`                      |
+| `--dk-panel-shadow`        | the resting shadow                                                               | A shadow under a raised panel                                                                                                                              |
+| `--dk-tile-ground`         | `--dk-ground-step`, the card's on a page and in a look and the page's in a panel | A tile's ground. A tile's title and detail hold 4.5 to 1 on it, and its sign 3 to 1                                                                        |
+| `--dk-tile-shadow`         | none                                                                             | A shadow under a tile                                                                                                                                      |
+| `--dk-row-picture-size`    | the target                                                                       | The width and height of a picture at a row's start, at most a quarter of the screen. A tile in columns takes it with `dk-rows-pictures-beside`             |
+| `--dk-tile-least`          | 15rem                                                                            | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                     |
+| `--dk-button-grid-columns` | 3                                                                                | The columns a grid of buttons asks for                                                                                                                     |
+| `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                 | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                      |
+| `--dk-table-ground`        | the nearest container's, `--dk-ground`                                           | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                     |
+| `--dk-table-pinned-size`   | 8rem, with no room kept under 17.5rem wide                                       | The width of a pinned column                                                                                                                               |
+| `--dk-field-measure`       | `--dk-measure`                                                                   | The widest a field, a row of fields or a callout beside them grows inside a page, a band or a stack, a panel there included. `none` for its column's width |
+| `--dk-fields-least`        | 10rem                                                                            | The width each field in a row of fields starts from, so two share a line only where both fit. At least a stepper's width where the row holds one           |
+| `--dk-stepper-digits`      | 2                                                                                | The figures a stepper's field keeps room for                                                                                                               |
+| `--dk-band-room`           | `--dk-space-7`                                                                   | The room above and below a band, inside its ground                                                                                                         |
+| `--dk-sections-least`      | 20rem                                                                            | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                  |
+| `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                 | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                   |
 
 ## Page chrome
 
@@ -4903,8 +4938,10 @@ attribute still wins over it, as does an important rule in a layer the page orde
 
 Each color role holds its light and its dark value in one `light-dark()`. A page with its own
 palette sets the roles again, with both values at once. Set on `:root`, outside a layer or in one
-after the kit's, they win whichever sheet loads first. Set on one container, they restyle only what
-is inside it. A role set to one color draws that color in both themes.
+after the kit's, they win whichever sheet loads first. Set on one container, they restyle the pieces
+inside it that read them, and a container that wears `dk-look` takes its ground and its text from
+them too, as [a look of its own](#a-look-of-its-own) sets out. A role set to one color draws that
+color in both themes.
 
 ```css
 :root {
