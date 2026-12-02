@@ -8,6 +8,7 @@ each piece live in both themes.
 ## Contents
 
 - [The sheets](#the-sheets)
+    - [A look of its own](#a-look-of-its-own)
     - [Properties a page sets](#properties-a-page-sets)
 - [Page chrome](#page-chrome)
     - [Site header](#site-header)
@@ -183,6 +184,30 @@ page.
 | `--dk-dialog-inset`                                                                               | how far a dialog's content stands in, which its corner Close is placed from, `--dk-space-5-held`, and `--dk-space-4-held` at 48rem or less, in an app's frame or a tab bar's page and beside either                                                                                                                                                                                                |
 
 </details>
+
+### A look of its own
+
+The base draws the page's ground and text on `body`, from `--dk-bg`, `--dk-fg`, `--dk-font-sans`,
+`--dk-text-body` and `--dk-leading-body`. A container that wears `dk-look` takes the same rule, so
+it can take a look of its own from the tokens a page sets on it, and the text it holds follows them
+as the page's text follows the page's, a link or a field that inherits its text included. The page
+sets the tokens on the container by a class of its own, each color in both themes in one
+`light-dark()`, and writes no rule over the base.
+
+```html
+<section class="dk-look masthead">...</section>
+```
+
+```css
+.masthead {
+    --dk-bg: light-dark(#fdf8f0, #1c1814);
+    --dk-fg: light-dark(#281e14, #f5ecde);
+    --dk-font-sans: Georgia, serif;
+}
+```
+
+A look is a page's ground, so a piece set apart in it, such as a code block or a tile, steps to the
+card's, inside a panel or a dialog too.
 
 ### Properties a page sets
 

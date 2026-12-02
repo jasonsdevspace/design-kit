@@ -312,8 +312,14 @@
      * container, so a palette a page sets on a container reaches them. Where no container sets
      * them, a piece falls back to the page's ground and the card's. A dialog's ground and a raised
      * panel's are the raised one, which steps to the card's, since in light it is the page's own,
-     * and a panel's and a band set apart's are the card's, which steps to the page's.
+     * and a panel's and a band set apart's are the card's, which steps to the page's. A look's is
+     * the page's, which steps to the card's, so a look inside a panel is a page of its own.
      */
+    :where(.dk-look) {
+        --dk-ground: var(--dk-bg);
+        --dk-ground-step: var(--dk-surface);
+    }
+
     :where(.dk-dialog) {
         --dk-ground: var(--dk-raised);
         --dk-ground-step: var(--dk-surface);

@@ -19,13 +19,17 @@
         box-sizing: border-box;
     }
 
-    /*
-     * A word too long for its line of text breaks rather than running out past it, as a long name
-     * can at larger text on a narrow screen. Only such a word breaks, and only where it cannot fit
-     * whole.
-     */
     :where(body) {
         margin: 0;
+    }
+
+    /*
+     * The page's ground and text, worked out where they are set, so a container that wears dk-look
+     * and sets the kit's tokens draws them for what it holds, as the body does for the page. A word
+     * too long for its line of text breaks rather than running out past it, as a long name can at
+     * larger text on a narrow screen. Only such a word breaks, and only where it cannot fit whole.
+     */
+    :where(body, .dk-look) {
         background: var(--dk-bg);
         color: var(--dk-fg);
         font-family: var(--dk-font-sans);
