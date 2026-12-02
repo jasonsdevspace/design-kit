@@ -15,8 +15,8 @@
  * way, whichever sheet loads first. Across the kit, every selector is one of the kit's own classes
  * or one :where(), followed at most by a focus pseudo-class, by a pseudo-element in the base, or
  * in the components by a number field's spin buttons, a dialog's ::backdrop, a progress bar's
- * track and fill or the `::after` a busy button draws its dots in. Here each is a :where() alone,
- * so nothing in the tokens carries weight.
+ * track and fill or the `::after` a busy button draws its dots in and a quiet Close at a row's end
+ * its ring. Here each is a :where() alone, so nothing in the tokens carries weight.
  *
  * Every text pairing the palette is meant for passes 4.5 to 1 in both themes, and a control's edge
  * 3 to 1 against what it sits on. The focus ring is in its own role, the accent unless a page

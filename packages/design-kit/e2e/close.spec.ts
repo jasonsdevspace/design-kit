@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-import { colorOf, forceColors, ringByKeyboard, tabKey, writePage } from './page.js';
+import { channels, colorOf, forceColors, ringByKeyboard, tabKey, writePage } from './page.js';
 import { lineTops } from './spacing.js';
 import { textSize } from './text-size.js';
 
@@ -273,15 +273,70 @@ const SHEET = `.sheet { overflow: auto; padding: 1rem; border: 1px solid; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .head p { margin: 0; }`;
 
+/**
+ * The box the focus ring is drawn in, read from a screenshot of the holder as the pixels in the
+ * ring's color, since a ring drawn on a part of the button has no box of its own to ask for. A
+ * screenshot may hold several of its pixels to each of the page's, as WebKit's does on a dense
+ * screen.
+ */
+const ringDrawn = async (page: Page, holder: string) => {
+    const color = channels(await colorOf(page, 'var(--dk-focus, var(--dk-accent))'));
+    const box = await page.locator(holder).boundingBox();
+    if (!box) throw new Error('no holder');
+    const shot = (await page.screenshot({ clip: box })).toString('base64');
+    const found = await page.evaluate(
+        async ([data, wanted, width]) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${data}`;
+            await image.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const context = canvas.getContext('2d');
+            context?.drawImage(image, 0, 0);
+            const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? [];
+            let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+            for (let at = 0; at < pixels.length; at += 4) {
+                const off = [0, 1, 2].reduce(
+                    (sum, channel) =>
+                        sum + Math.abs((pixels[at + channel] ?? 0) - (wanted[channel] ?? 0)),
+                    0
+                );
+                if (off > 24) continue;
+                const x = (at / 4) % image.width;
+                const y = Math.floor(at / 4 / image.width);
+                [left, top] = [Math.min(left, x), Math.min(top, y)];
+                [right, bottom] = [Math.max(right, x + 1), Math.max(bottom, y + 1)];
+            }
+            const scale = image.width / width;
+            return {
+                left: left / scale,
+                top: top / scale,
+                right: right / scale,
+                bottom: bottom / scale,
+            };
+        },
+        [shot, color, box.width] as const
+    );
+    return {
+        left: box.x + found.left,
+        top: box.y + found.top,
+        right: box.x + found.right,
+        bottom: box.y + found.bottom,
+    };
+};
+
 for (const [width, scale] of [
     [320, 1],
+    [390, 1],
     [1280, 1],
     [320, 2],
+    [390, 2],
     [1280, 2],
 ] as const)
     for (const dir of ['ltr', 'rtl'])
         test(
-            `sets a quiet Close's mark on the content edge where it ends a head row, ${dir}, ${String(width)} wide at ${String(scale)} times the text`,
+            `sets a quiet Close's mark on the content edge where it ends a head row, its ring centered on it, ${dir}, ${String(width)} wide at ${String(scale)} times the text`,
             scale === 1 ? {} : { tag: '@no-webkit' },
             async ({ page, browserName }) => {
                 await textSize(page, scale);
@@ -295,40 +350,85 @@ for (const [width, scale] of [
                         if (!sheet || !mark) throw new Error('no holder or no mark');
                         const style = getComputedStyle(sheet);
                         const box = sheet.getBoundingClientRect();
-                        const reach =
-                            parseFloat(getComputedStyle(button).outlineWidth) +
-                            parseFloat(getComputedStyle(button).outlineOffset);
                         const target = button.getBoundingClientRect();
-                        const glyph = mark.getBoundingClientRect();
-                        // The holder may clip inside its border, so the ring stays inside its padding box.
-                        const inner = {
-                            left: box.left + sheet.clientLeft,
-                            right: box.left + sheet.clientLeft + sheet.clientWidth,
-                        };
+                        const range = document.createRange();
+                        range.selectNodeContents(mark);
+                        const glyph = range.getBoundingClientRect();
                         return {
                             edge: rtl
-                                ? glyph.left - (inner.left + parseFloat(style.paddingLeft))
-                                : inner.right - parseFloat(style.paddingRight) - glyph.right,
+                                ? glyph.left -
+                                  (box.left + sheet.clientLeft + parseFloat(style.paddingLeft))
+                                : box.left +
+                                  sheet.clientLeft +
+                                  sheet.clientWidth -
+                                  parseFloat(style.paddingRight) -
+                                  glyph.right,
                             width: target.width,
                             height: target.height,
-                            ring: Math.min(
-                                target.left - reach - inner.left,
-                                inner.right - (target.right + reach)
-                            ),
+                            // The holder may clip inside its border, so the ring stays inside its padding box.
+                            inner: {
+                                left: box.left + sheet.clientLeft,
+                                right: box.left + sheet.clientLeft + sheet.clientWidth,
+                            },
+                            middle: {
+                                x: glyph.left + glyph.width / 2,
+                                y: glyph.top + glyph.height / 2,
+                            },
                         };
                     }, dir === 'rtl');
+                    const ring = await ringDrawn(page, holder);
                     const at = `${holder}, ${dir}, ${String(width)} at ${String(scale)}`;
                     // The mark ends on the content edge, as a text button's words do.
                     expect(Math.abs(drawn.edge), at).toBeLessThanOrEqual(0.5);
                     // The target keeps the field height, and the target on a phone, reaching into the padding.
-                    const least = (width === 320 ? 44 : 36) * scale;
+                    const least = (width === 1280 ? 36 : 44) * scale;
                     expect(drawn.width, at).toBeGreaterThanOrEqual(least);
                     expect(drawn.height, at).toBeGreaterThanOrEqual(least);
-                    // Its ring stays inside the padding, held at a large text size as it is.
-                    expect(drawn.ring, at).toBeGreaterThanOrEqual(-0.5);
+                    // The ring is drawn, centered on the ×, and square.
+                    expect(ring.right - ring.left, at).toBeGreaterThan(0);
+                    expect(
+                        Math.abs((ring.left + ring.right) / 2 - drawn.middle.x),
+                        at
+                    ).toBeLessThanOrEqual(1);
+                    expect(
+                        Math.abs((ring.top + ring.bottom) / 2 - drawn.middle.y),
+                        at
+                    ).toBeLessThanOrEqual(1);
+                    expect(
+                        Math.abs(ring.right - ring.left - (ring.bottom - ring.top)),
+                        at
+                    ).toBeLessThanOrEqual(1);
+                    // It stays inside the padding, held at a large text size as it is.
+                    expect(ring.left, at).toBeGreaterThanOrEqual(drawn.inner.left - 0.5);
+                    expect(ring.right, at).toBeLessThanOrEqual(drawn.inner.right + 0.5);
                 }
             }
         );
+
+test("rings the whole Close where it shows no × of its own, and the ×'s ring in the system's highlight in forced colors", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Tour',
+        body: `<main class="dk-page"><div class="head"><p>Stop 2 of 5</p><button type="button" class="dk-button dk-button-text dk-button-quiet dk-button-end" id="bare">Close</button></div><div class="head"><p>Stop 3 of 5</p>${MARK('Close the tour')}</div></main>`,
+        css: SHEET,
+    });
+    const bare = page.locator('#bare');
+    await ringByKeyboard(bare, browserName);
+    expect(await bare.evaluate((button) => getComputedStyle(button).outlineStyle)).toBe('solid');
+    await forceColors(page);
+    const close = page.locator('.head').nth(1).locator('button');
+    await ringByKeyboard(close, browserName);
+    expect(
+        await close.evaluate(
+            (button) =>
+                getComputedStyle(button.querySelector('[aria-hidden="true"]') ?? button, '::after')
+                    .outlineColor
+        )
+    ).toBe(await colorOf(page, 'Highlight'));
+});
 
 test('leaves a quiet button the page has not marked as ending a row where it was', async ({
     page,
@@ -340,6 +440,7 @@ test('leaves a quiet button the page has not marked as ending a row where it was
         body: `<main class="dk-page"><section aria-label="Flow"><p>A note.</p>${QUIET_MARK}</section>
 <div class="dk-panel"><h2 class="dk-panel-title">Tips</h2><div class="dk-close"><span>Tips</span>${QUIET_MARK}</div><p>Ana deals first.</p></div>
 <div class="head"><p>Stop 2 of 5</p>${QUIET_MARK}<p class="dk-visually-hidden" role="status"></p></div>
+<p><button type="button" class="dk-button dk-button-end" id="plain">Filters</button></p>
 <div class="dk-toast" data-shown><p class="dk-toast-message">Saved.</p><div class="dk-toast-buttons"><button type="button" class="dk-button dk-button-text dk-toast-action">Undo</button><button type="button" class="dk-button dk-button-text dk-button-quiet dk-toast-close"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span></button></div></div></main>`,
         css: SHEET,
     });
@@ -350,4 +451,13 @@ test('leaves a quiet button the page has not marked as ending a row where it was
         })
     );
     expect(drawn).toEqual(Array(4).fill('0px 0px center'));
+    // The class does nothing on a button that is not quiet.
+    expect(
+        await page
+            .locator('#plain')
+            .evaluate(
+                (button) =>
+                    `${getComputedStyle(button).marginInlineEnd} ${getComputedStyle(button).justifyContent}`
+            )
+    ).toBe('0px center');
 });

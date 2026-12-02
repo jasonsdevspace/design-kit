@@ -4639,11 +4639,16 @@ the words that head it, and marks it with `dk-button-end`:
 </div>
 ```
 
-`dk-button-end` sets the × on the content edge, where a text button's words sit, with no rule of the
-page's, and React's `Button` takes it as `className`. The target keeps its size and reaches into the
-padding, by no more than keeps its ring inside a padding of 16px, which a phone's panel and dialog
-keep at any text size, so the × sits toward the end of its box rather than in its middle. It is for the × alone: a quiet button that shows its words keeps its own place, since the
-ring around the words would sit unevenly. A Close in a `dk-close` and a toast's close need no class.
+`dk-button-end` on a quiet button sets the × on the content edge, where a text button's words sit,
+with no rule of the page's, and React's `Button` takes it as `className`. On any other button it
+does nothing. It is for the × alone, written as a child hidden from a screen reader, as above and as
+`Button` draws it with `text` and `quiet` and no children. The row ends at its holder's padding
+edge, and the holder pads that side by at least `--dk-space-4-held`, as a panel, a tile and a dialog
+do. The target keeps its size and reaches into that padding, and the focus ring is a square
+centered on the ×, no larger than the field height, so it stays inside the padding at any text
+size. A quiet button that shows its words keeps its own place, since a square centered on a word
+would not hold it, and one with no hidden × of its own keeps the ring around its box. A Close in a
+`dk-close` and a toast's close need no class.
 
 A panel's Close names what it closes out of sight, such as Close round tips, since a panel has no
 name of its own. A panel a button opens, the button naming it in `aria-controls` and saying in
