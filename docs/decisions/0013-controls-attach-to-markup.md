@@ -355,8 +355,8 @@ page's subheading, a band set apart, the hero's title and the strip together too
 from 38,903 bytes to 39,240, past 38.25 KB. Its limit rose one step, to 38.5 KB, with 184 to spare.
 
 In 0.9.8 tiles with a picture beside the words, the strip's room for its switches and a quiet
-mark that ends a row together took `components.css` from 39,240 bytes to 39,431, past 38.5 KB. Its
-limit rose one step, to 38.75 KB, with 249 to spare.
+mark that ends a row, with its ring centered on it, together took `components.css` from 39,240
+bytes to 39,600, past 38.5 KB. Its limit rose one step, to 38.75 KB, with 80 to spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
