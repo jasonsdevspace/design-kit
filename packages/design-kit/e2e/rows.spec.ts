@@ -378,18 +378,24 @@ const twelve = (text: Locator): Promise<number> => charsOf(text, 12);
 
 /**
  * Where a row's picture is drawn, in either direction of writing: beside the text, ending before
- * the text starts, the text at least its floor of characters wide, or above the text, ending at or
+ * the text starts, the text at least as wide as its floor, or above the text, ending at or
  * over the title's top, at the same start edge as the text.
  */
 const pictureAt = async (
     row: Locator,
-    floor: number,
+    floor: Floor,
     where: string
 ): Promise<'beside' | 'above'> => {
     const [drawn] = await drawnRows(row);
     if (!drawn) throw new Error(`expected a row to measure, ${where}`);
     return placeOf(drawn, floor, where);
 };
+
+/**
+ * The room a row's text keeps beside a picture: seven times its size where only the sign follows,
+ * and twelve characters beside a figure or a group of buttons.
+ */
+type Floor = '7em' | '12ch';
 
 /** Where a part of a row is drawn. */
 interface Drawn {
@@ -410,8 +416,8 @@ interface DrawnRow {
     readonly rtl: boolean;
     /** Whether the kit sets the picture's top level with the title's, in tiles in columns. */
     readonly level: boolean;
-    /** How wide ten characters, and twelve, of the row's text are. */
-    readonly floors: Readonly<Record<number, number>>;
+    /** How wide seven times the row's text size, and twelve of its characters, are. */
+    readonly floors: Readonly<Record<Floor, number>>;
 }
 
 /**
@@ -431,14 +437,15 @@ const drawnRows = (rows: Locator): Promise<DrawnRow[]> =>
             const title = at('.dk-row-title');
             const text = at('.dk-row-text');
             if (!words || !title || !text) throw new Error('expected a row with a title');
-            const floors: Record<number, number> = {};
-            for (const count of [10, 12]) {
+            const measure = (length: string): number => {
                 const probe = document.createElement('span');
-                probe.style.cssText = `display: inline-block; width: ${String(count)}ch`;
+                probe.style.cssText = `display: inline-block; width: ${length}`;
                 words.append(probe);
-                floors[count] = probe.getBoundingClientRect().width;
+                const { width: wide } = probe.getBoundingClientRect();
                 probe.remove();
-            }
+                return wide;
+            };
+            const floors = { '7em': measure('7em'), '12ch': measure('12ch') };
             const { x, y, width, height } = row.getBoundingClientRect();
             return {
                 row: { x, y, width, height },
@@ -455,7 +462,7 @@ const drawnRows = (rows: Locator): Promise<DrawnRow[]> =>
     );
 
 /** Where a measured row's picture is drawn, as pictureAt says. */
-const placeOf = (drawn: DrawnRow, floor: number, where: string): 'beside' | 'above' => {
+const placeOf = (drawn: DrawnRow, floor: Floor, where: string): 'beside' | 'above' => {
     const { picture, text, title, rtl } = drawn;
     if (!picture) throw new Error(`expected a picture, ${where}`);
     if (bottom(picture) <= title.y + 0.5) {
@@ -476,7 +483,7 @@ const placeOf = (drawn: DrawnRow, floor: number, where: string): 'beside' | 'abo
     if (rtl) expect(picture.x, where).toBeGreaterThanOrEqual(text.x + text.width - 0.5);
     else expect(picture.x + picture.width, where).toBeLessThanOrEqual(text.x + 0.5);
     expect(text.width, `${where}, the text beside`).toBeGreaterThanOrEqual(
-        (drawn.floors[floor] ?? Number.NaN) - 0.5
+        drawn.floors[floor] - 0.5
     );
     return 'beside';
 };
@@ -554,7 +561,7 @@ for (const width of [320, 390])
             await openSeats(page, { width, picture: true });
             await textSize(page, 2);
             for (const row of await page.locator('#seats .dk-row').all()) {
-                await pictureAt(row, 12, `at ${String(width)}px`);
+                await pictureAt(row, '12ch', `at ${String(width)}px`);
                 const title = await box(row.locator('.dk-row-title'), 'the title');
                 const group = await box(row.locator('.dk-row-actions'), 'the group');
                 expect(group.y).toBeGreaterThanOrEqual(bottom(title) - 0.5);
@@ -1365,7 +1372,7 @@ for (const width of [390, 1280])
                                 Math.abs(picture.x - (held.x + insets.left)),
                                 at
                             ).toBeLessThanOrEqual(0.5);
-                        const place = await pictureAt(tile, label === 'Marks' ? 10 : 12, at);
+                        const place = await pictureAt(tile, label === 'Marks' ? '7em' : '12ch', at);
                         places.add(`${label} ${place}`);
                         if (label === 'Marks') {
                             const sign = await signAtEnd(tile, text, rtl, at);
@@ -1486,13 +1493,13 @@ for (const scale of [1, 2])
                         if (figure && figure.y < bottom(text) - 0.5)
                             // Beside the figure, the title keeps room for twelve characters.
                             expect(text.width, at).toBeGreaterThanOrEqual(
-                                (drawn.floors[12] ?? Number.NaN) - 0.5
+                                drawn.floors['12ch'] - 0.5
                             );
                         // The figure and the sign stay inside the tile.
                         inside(figure, drawn.row, `${at}, the figure`);
                         inside(drawn.sign, drawn.row, `${at}, the sign`);
                         // A picture is beside the text at its floor, or above it at its start.
-                        if (label !== 'No picture') places.add(placeOf(drawn, 12, at));
+                        if (label !== 'No picture') places.add(placeOf(drawn, '12ch', at));
                     }
                     // Every tile in the list makes the same choice, and across its top the
                     // picture is always above.
@@ -1537,7 +1544,7 @@ const cabins = (frame: 'bare' | 'page' | 'rtl'): string =>
 for (const scale of [1, 2])
     for (const frame of ['bare', 'page', 'rtl'] as const)
         test(
-            `keeps a row's picture beside ten characters of its title and its sign, or above the title at its start, the same in every row, no word broken, ${frame === 'page' ? 'in a page' : frame === 'rtl' ? 'right to left' : 'bare'} at ${String(scale)} times the text size`,
+            `keeps a row's picture beside room seven times its text's size and its sign, or above the title at its start, the same in every row, no word broken, ${frame === 'page' ? 'in a page' : frame === 'rtl' ? 'right to left' : 'bare'} at ${String(scale)} times the text size`,
             { tag: scale === 2 ? '@no-webkit' : [] },
             async ({ page }) => {
                 await textSize(page, scale);
@@ -1560,7 +1567,7 @@ for (const scale of [1, 2])
                             page.getByRole('list', { name: label }).locator('.dk-row')
                         );
                         for (const drawn of rows) {
-                            places.add(placeOf(drawn, 10, at));
+                            places.add(placeOf(drawn, '7em', at));
                             // The sign stays inside the row.
                             inside(drawn.sign, drawn.row, `${at}, the sign`);
                         }
@@ -1569,12 +1576,12 @@ for (const scale of [1, 2])
                         const measures = rows
                             .map(
                                 ({ text, floors }) =>
-                                    `${text.width.toFixed(1)} of ${(floors[10] ?? 0).toFixed(1)}`
+                                    `${text.width.toFixed(1)} of ${floors['7em'].toFixed(1)}`
                             )
                             .join(', ');
                         expect(
                             await brokenWords(page, `[aria-label="${label}"] .dk-row-title`),
-                            `${at}, text against ten characters ${measures}`
+                            `${at}, text against seven times its size ${measures}`
                         ).toEqual([]);
                         // Every row in a list makes the same choice, and at the usual text size
                         // the picture is beside the words in every one.

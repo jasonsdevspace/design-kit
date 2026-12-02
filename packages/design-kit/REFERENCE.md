@@ -4312,12 +4312,13 @@ A `dk-row-picture` as a row's first child, such as a player's face, sits at the 
 column of its own, so every title in the list starts on one line. It is `--dk-target` wide and tall
 and cropped to fill that square, or the size a page sets with `--dk-row-picture-size`, with the
 kit's corners, and never more than a quarter of the screen's width, so the text keeps its room on a
-phone. Where that would leave the text beside it less than about ten characters and the sign, or
-twelve beside a group of buttons, at a large text size or on a narrow phone, the picture moves above
-the text at the row's start, at its own size, so a title's words of that length never break. Every
-row in a list makes the same choice at the same width, so the titles still start on one line. The
-title names the link, so the picture has empty alt text, and the link's name starts with its title.
-It sits inside the room the row keeps for its focus ring, so the ring never covers it.
+phone. Beside the picture the text keeps room seven times its own size wide, enough for a word of
+about ten letters at a tile's title size, with the sign beside it. Where the row is narrower, as on
+a phone at a large text size, the picture moves above the text, at its start, and where the text and
+the sign don't fit on one line, the sign ends the row on the line under it. Every row of a list does
+this at the same width. The title names the link, so the picture has empty alt text, and the link's
+name starts with its title. It sits inside the room the row keeps for its focus ring, so the ring
+never covers it.
 
 ### Tiles
 
@@ -4399,10 +4400,10 @@ tile there sets its title at the body size, and its picture across its top at th
 shape, which its `width` and `height` attributes give before it loads, with the text and the sign on
 the line under it. A figure at a tile's end, such as a price, keeps twelve characters of the text
 beside it, as a row's group of buttons does, and where the tile is narrower it moves under the words
-to the tile's end, so a title's words of that length never break. The tiles on one line end
-together, and a short tile beside a tall one starts its picture and title at its top, level with the
-tall one's, with the room it gains under its text. Without `dk-rows-columns` a list of tiles stays
-one column. A card that leads to several places is not one link and is not a tile.
+to the tile's end, so the title keeps room for a word of about twelve letters. The tiles on one line
+end together, and a short tile beside a tall one starts its picture and title at its top, level with
+the tall one's, with the room it gains under its text. Without `dk-rows-columns` a list of tiles
+stays one column. A card that leads to several places is not one link and is not a tile.
 
 <!-- example: tilePicturesBeside -->
 
@@ -4433,8 +4434,11 @@ one column. A card that leads to several places is not one link and is not a til
 A small square mark, such as a brand's logo, an app's icon or a player's face, grows to the tile's
 width across its top and pushes the title down, so `dk-rows-pictures-beside` beside
 `dk-rows-columns` keeps each tile's picture at its start instead, beside the words, as a row in one
-column keeps it. Where that would leave the words beside it too little room, the picture moves above
-them at the tile's start, as a row's does. The picture is `--dk-row-picture-size` wide and tall, the
+column keeps it. Beside the picture the text keeps room seven times its own size wide, enough for a
+word of about ten letters at a tile's title size, with the sign beside it. Where the row is
+narrower, as on a phone at a large text size, the picture moves above the text, at its start, and
+where the text and the sign don't fit on one line, the sign ends the row on the line under it. Every
+row of a list does this at the same width. The picture is `--dk-row-picture-size` wide and tall, the
 target unless the page sets it, and its top is level with the title's first line, so a tile is no
 taller than its words ask. The sign stays at the tile's end, a group of buttons at its end moves
 under the words where the tile is narrow, as a row's does, and the picture keeps to the start in

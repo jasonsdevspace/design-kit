@@ -3581,7 +3581,8 @@
      * square at a size a page may set, so every title in a list starts on one line, and never more
      * than a quarter of a narrow screen, so the text keeps its room. The markup gives it empty alt
      * text, so the link's name starts with its title. Where the row leaves the text beside it
-     * less than ten characters and the sign, or twelve beside an end, it moves above the text.
+     * less than seven times its size and the sign, or twelve characters beside an end, it moves
+     * above the text.
      */
     :where(.dk-row:has(> .dk-row-picture), .dk-rows-columns .dk-row:has(> .dk-row-figure)) {
         display: flex;
@@ -3590,7 +3591,7 @@
     }
 
     :where(.dk-row:has(> .dk-row-picture) > .dk-row-text) {
-        flex: 999 1 10ch;
+        flex: 999 1 7em;
     }
 
     :where(.dk-row-picture) {
