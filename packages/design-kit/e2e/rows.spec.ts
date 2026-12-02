@@ -1139,103 +1139,150 @@ const insetsOf = (tile: Locator) =>
         };
     });
 
+/**
+ * Where each part of a list's second tile is drawn, from the tile's own corner, its long title
+ * taller than its picture.
+ */
+const partsOf = (page: Page, label: string) =>
+    page
+        .getByRole('list', { name: label })
+        .locator('.dk-row')
+        .nth(1)
+        .evaluate((tile) => {
+            const corner = tile.getBoundingClientRect();
+            return [...tile.children].map((child) => {
+                const { x, y, width, height } = child.getBoundingClientRect();
+                return [x - corner.x, y - corner.y, width, height].map(Math.round);
+            });
+        });
+
 for (const width of [390, 1280])
     for (const dir of ['ltr', 'rtl'] as const)
-        test(`keeps a small mark beside the words of each tile in columns given dk-rows-pictures-beside, ${dir} at ${String(width)}px`, async ({
-            page,
-        }) => {
-            const beside = 'dk-rows-tiles dk-rows-columns dk-rows-pictures-beside';
-            await page.setViewportSize({ width, height: 900 });
-            await servePage(page, {
-                dir,
-                title: 'Marks',
-                body:
-                    `<main><h1>Marks</h1>${markList('Marks', beside)}${markList('Seats', beside, true)}` +
-                    `${markList('Across', 'dk-rows-tiles dk-rows-columns')}</main>`,
-            });
-            const size = await lengthOf(page, 'min(var(--dk-target), 25vw)');
-            const least = await lengthOf(page, 'var(--dk-target-large)');
-            const where = `${dir} at ${String(width)}px`;
-            const rtl = dir === 'rtl';
-            const tiles = await page.getByRole('list', { name: 'Marks' }).locator('.dk-row').all();
-            if (width === 1280) expect(tiles.length, where).toBeGreaterThan(1);
-            /** The height each tile's own content asks, by the line of tiles it stands on. */
-            const asked = new Map<number, number>();
-            const drawnTiles: { y: number; height: number }[] = [];
-            for (const [label, list] of [
-                ['Marks', tiles],
-                ['Seats', await page.getByRole('list', { name: 'Seats' }).locator('.dk-row').all()],
-            ] as const) {
-                for (const tile of list) {
-                    const held = await box(tile, 'the tile');
-                    const insets = await insetsOf(tile);
-                    const picture = await box(tile.locator('.dk-row-picture'), 'the picture');
-                    const title = await box(tile.locator('.dk-row-title'), 'the title');
-                    const text = await box(tile.locator('.dk-row-text'), 'the text');
-                    const at = `${label}, ${where}`;
-                    // The picture is a square at the row picture size, not stretched across the tile.
-                    expect(Math.abs(picture.width - size), at).toBeLessThanOrEqual(0.5);
-                    expect(Math.abs(picture.height - size), at).toBeLessThanOrEqual(0.5);
-                    // It sits at the tile's start, with the words after it.
-                    if (rtl) {
-                        expect(
-                            Math.abs(
-                                held.x + held.width - insets.right - (picture.x + picture.width)
-                            ),
-                            at
-                        ).toBeLessThanOrEqual(0.5);
-                        expect(title.x + title.width, at).toBeLessThanOrEqual(picture.x + 0.5);
-                    } else {
-                        expect(
-                            Math.abs(picture.x - (held.x + insets.left)),
-                            at
-                        ).toBeLessThanOrEqual(0.5);
-                        expect(title.x, at).toBeGreaterThanOrEqual(picture.x + picture.width - 0.5);
-                    }
-                    // Its top is level with the title's first line.
-                    expect(Math.abs(picture.y - title.y), at).toBeLessThanOrEqual(1);
-                    if (label === 'Marks') {
-                        // The sign keeps to the tile's end, past the words.
-                        const sign = await box(tile.locator('.dk-row-sign'), 'the sign');
-                        if (rtl) expect(sign.x + sign.width, at).toBeLessThanOrEqual(text.x + 0.5);
-                        else expect(sign.x, at).toBeGreaterThanOrEqual(text.x + text.width - 0.5);
-                        const own = Math.max(
-                            least,
-                            insets.top + Math.max(picture.height, text.height) + insets.bottom
-                        );
-                        const line = Math.round(held.y);
-                        asked.set(line, Math.max(asked.get(line) ?? 0, own));
-                        drawnTiles.push(held);
-                    } else {
-                        // The group stays inside the tile, under or beside the words.
-                        const group = await box(tile.locator('.dk-row-actions'), 'the group');
-                        expect(group.x, at).toBeGreaterThanOrEqual(held.x - 0.5);
-                        expect(group.x + group.width, at).toBeLessThanOrEqual(
-                            held.x + held.width + 0.5
-                        );
-                        expect(bottom(group), at).toBeLessThanOrEqual(bottom(held) + 0.5);
+        for (const large of [false, true])
+            test(`keeps a ${large ? 'larger' : 'small'} mark beside the words of each tile in columns given dk-rows-pictures-beside, ${dir} at ${String(width)}px`, async ({
+                page,
+            }) => {
+                const beside = 'dk-rows-tiles dk-rows-columns dk-rows-pictures-beside';
+                await page.setViewportSize({ width, height: 900 });
+                await servePage(page, {
+                    dir,
+                    title: 'Marks',
+                    // A page's larger picture, taller than a title and its detail together.
+                    css: large ? ':root { --dk-row-picture-size: 4rem; }' : '',
+                    body:
+                        `<main><h1>Marks</h1>${markList('Marks', beside)}${markList('Seats', beside, true)}` +
+                        `${markList('Across', 'dk-rows-tiles dk-rows-columns')}` +
+                        `${markList('One column', 'dk-rows-tiles dk-rows-pictures-beside')}${markList('Plain', 'dk-rows-tiles')}</main>`,
+                });
+                const size = await lengthOf(
+                    page,
+                    large ? 'min(var(--dk-row-picture-size), 25vw)' : 'min(var(--dk-target), 25vw)'
+                );
+                const least = await lengthOf(page, 'var(--dk-target-large)');
+                const where = `${dir} at ${String(width)}px${large ? ', larger' : ''}`;
+                const rtl = dir === 'rtl';
+                const tiles = await page
+                    .getByRole('list', { name: 'Marks' })
+                    .locator('.dk-row')
+                    .all();
+                // On a wide screen at least two tiles stand side by side on one line.
+                const tops = await Promise.all(
+                    tiles.map(async (tile) => Math.round((await box(tile)).y))
+                );
+                if (width === 1280) expect(new Set(tops).size, where).toBeLessThan(tops.length);
+                /** The height each tile's own content asks, by the line of tiles it stands on. */
+                const asked = new Map<number, number>();
+                const drawnTiles: { y: number; height: number }[] = [];
+                for (const [label, list] of [
+                    ['Marks', tiles],
+                    [
+                        'Seats',
+                        await page.getByRole('list', { name: 'Seats' }).locator('.dk-row').all(),
+                    ],
+                ] as const) {
+                    for (const tile of list) {
+                        const held = await box(tile, 'the tile');
+                        const insets = await insetsOf(tile);
+                        const picture = await box(tile.locator('.dk-row-picture'), 'the picture');
+                        const title = await box(tile.locator('.dk-row-title'), 'the title');
+                        const text = await box(tile.locator('.dk-row-text'), 'the text');
+                        const at = `${label}, ${where}`;
+                        // The picture is a square at the row picture size, not stretched across the tile.
+                        expect(Math.abs(picture.width - size), at).toBeLessThanOrEqual(0.5);
+                        expect(Math.abs(picture.height - size), at).toBeLessThanOrEqual(0.5);
+                        // It sits at the tile's start, with the words after it.
+                        if (rtl) {
+                            expect(
+                                Math.abs(
+                                    held.x + held.width - insets.right - (picture.x + picture.width)
+                                ),
+                                at
+                            ).toBeLessThanOrEqual(0.5);
+                            expect(title.x + title.width, at).toBeLessThanOrEqual(picture.x + 0.5);
+                        } else {
+                            expect(
+                                Math.abs(picture.x - (held.x + insets.left)),
+                                at
+                            ).toBeLessThanOrEqual(0.5);
+                            expect(title.x, at).toBeGreaterThanOrEqual(
+                                picture.x + picture.width - 0.5
+                            );
+                        }
+                        // Its top is level with the title's first line.
+                        expect(Math.abs(picture.y - title.y), at).toBeLessThanOrEqual(1);
+                        if (label === 'Marks') {
+                            // The sign keeps to the tile's end, past the words.
+                            const sign = await box(tile.locator('.dk-row-sign'), 'the sign');
+                            if (rtl)
+                                expect(sign.x + sign.width, at).toBeLessThanOrEqual(text.x + 0.5);
+                            else
+                                expect(sign.x, at).toBeGreaterThanOrEqual(
+                                    text.x + text.width - 0.5
+                                );
+                            const own = Math.max(
+                                least,
+                                insets.top + Math.max(picture.height, text.height) + insets.bottom
+                            );
+                            const line = Math.round(held.y);
+                            asked.set(line, Math.max(asked.get(line) ?? 0, own));
+                            drawnTiles.push(held);
+                        } else {
+                            // The group stays inside the tile, under or beside the words.
+                            const group = await box(tile.locator('.dk-row-actions'), 'the group');
+                            expect(group.x, at).toBeGreaterThanOrEqual(held.x - 0.5);
+                            expect(group.x + group.width, at).toBeLessThanOrEqual(
+                                held.x + held.width + 0.5
+                            );
+                            expect(bottom(group), at).toBeLessThanOrEqual(bottom(held) + 0.5);
+                        }
                     }
                 }
-            }
-            // Each tile is as tall as its line's tallest words or mark ask, and no taller.
-            for (const held of drawnTiles)
+                // Each tile is as tall as its line's tallest words or mark ask, and no taller.
+                for (const held of drawnTiles)
+                    expect(
+                        Math.abs(held.height - (asked.get(Math.round(held.y)) ?? 0)),
+                        where
+                    ).toBeLessThanOrEqual(1);
+                expect(await sideways(page)).toBe(0);
+                // Without the class, a tile in columns keeps its picture across its top.
+                const across = page
+                    .getByRole('list', { name: 'Across' })
+                    .locator('.dk-row')
+                    .first();
+                const held = await box(across, 'the tile');
+                const insets = await insetsOf(across);
+                const picture = await box(across.locator('.dk-row-picture'), 'the picture');
+                const title = await box(across.locator('.dk-row-title'), 'the title');
                 expect(
-                    Math.abs(held.height - (asked.get(Math.round(held.y)) ?? 0)),
+                    Math.abs(picture.width - (held.width - insets.left - insets.right)),
                     where
-                ).toBeLessThanOrEqual(1);
-            expect(await sideways(page)).toBe(0);
-            // Without the class, a tile in columns keeps its picture across its top.
-            const across = page.getByRole('list', { name: 'Across' }).locator('.dk-row').first();
-            const held = await box(across, 'the tile');
-            const insets = await insetsOf(across);
-            const picture = await box(across.locator('.dk-row-picture'), 'the picture');
-            const title = await box(across.locator('.dk-row-title'), 'the title');
-            expect(
-                Math.abs(picture.width - (held.width - insets.left - insets.right)),
-                where
-            ).toBeLessThanOrEqual(0.5);
-            expect(title.y, where).toBeGreaterThanOrEqual(bottom(picture));
-        });
+                ).toBeLessThanOrEqual(0.5);
+                expect(title.y, where).toBeGreaterThanOrEqual(bottom(picture));
+                // In one column the class changes nothing, so a tile there draws as one without it.
+                expect(await partsOf(page, 'One column'), where).toEqual(
+                    await partsOf(page, 'Plain')
+                );
+            });
 
 test(
     'keeps tiles in one column on the narrowest phone at twice the text size and the wider spacing, a word cut off nowhere',
