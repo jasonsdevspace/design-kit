@@ -588,6 +588,38 @@
         }
     }
 
+    /* A mark that ends a row. */
+    :where(.dk-button-quiet.dk-button-end) {
+        justify-content: end;
+        margin-inline-end: calc(
+            var(--dk-ring-width) + var(--dk-ring-offset) - var(--dk-space-4-held)
+        );
+        padding-inline-end: calc(
+            var(--dk-space-4-held) - (var(--dk-ring-width) + var(--dk-ring-offset))
+        );
+    }
+
+    /* Its ring is a square centered on its ×, and around the box where it has no × of its own. */
+    :where(.dk-button-quiet.dk-button-end:has(> [aria-hidden])):focus-visible {
+        outline: 0;
+    }
+
+    :where(.dk-button-quiet.dk-button-end > [aria-hidden]) {
+        position: relative;
+    }
+
+    :where(.dk-button-quiet.dk-button-end:focus-visible > [aria-hidden])::after {
+        content: '';
+        position: absolute;
+        inset: 50% auto auto 50%;
+        inline-size: min(var(--dk-field-height), 2 * var(--dk-space-4-held) + 0.5em);
+        aspect-ratio: 1;
+        translate: -50% -50%;
+        border-radius: var(--dk-radius);
+        outline: var(--dk-ring-width) solid var(--dk-focus, var(--dk-accent));
+        outline-offset: calc(0px - var(--dk-ring-width));
+    }
+
     /* An off toggle that is on keeps its thicker edge, in the line's color, so it still tells. */
     :where(
         .dk-button[aria-pressed='true']:disabled,
@@ -711,6 +743,10 @@
             :where(.dk-button-quiet:hover) {
                 text-decoration: underline;
             }
+        }
+
+        :where(.dk-button-quiet.dk-button-end:focus-visible > [aria-hidden])::after {
+            outline-color: Highlight;
         }
 
         :where(.dk-button:disabled, .dk-button[aria-disabled='true']) {

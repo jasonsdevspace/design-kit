@@ -102,9 +102,19 @@ const CONTROL_PARTS = [
 
 /**
  * The pseudo-elements a component draws a mark of its state in, each with the one selector it is
- * drawn on, a busy button's dots of work alone.
+ * drawn on, a busy button's dots of work and the focus ring of a quiet Close that ends a row, and
+ * the properties its rule in forced colors keeps.
  */
-const DRAWN = [":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after"];
+const DRAWN: Readonly<Record<string, readonly string[]>> = {
+    ":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after": [
+        'animation',
+        'color',
+        'forced-color-adjust',
+    ],
+    ':where(.dk-button-quiet.dk-button-end:focus-visible > [aria-hidden])::after': [
+        'outline-color',
+    ],
+};
 
 /**
  * The pseudo-elements a component sets in its grid to place its parts, each with the one selector
@@ -246,7 +256,7 @@ describe('what the sheets style', () => {
                             }) &&
                             !(
                                 layerOf(name) === 'dk.components' &&
-                                [...DRAWN, ...PLACED].includes(selector)
+                                [...Object.keys(DRAWN), ...PLACED].includes(selector)
                             )
                     )
             ).toEqual([]);
@@ -260,16 +270,12 @@ describe('what the sheets style', () => {
             rules.filter(({ selector }) =>
                 split(selector).includes(drawn.replace(/"[^"]*"|'[^']*'/g, "''"))
             );
-        expect(DRAWN.filter((drawn) => on(drawn).length === 0)).toEqual([]);
-        for (const drawn of DRAWN) {
+        expect(Object.keys(DRAWN).filter((drawn) => on(drawn).length === 0)).toEqual([]);
+        for (const [drawn, kept] of Object.entries(DRAWN)) {
             for (const { body, within } of on(drawn)) {
                 if (within.includes(FORCED)) {
-                    // In forced colors the mark only keeps its colors, as the system's, and its wait.
-                    expect(propertiesOf(body).sort()).toEqual([
-                        'animation',
-                        'color',
-                        'forced-color-adjust',
-                    ]);
+                    // In forced colors the mark only keeps its colors, as the system's, and a wait.
+                    expect(propertiesOf(body).sort()).toEqual(kept);
                 } else {
                     // A mark holds no words, so no name changes, and takes no place in the row.
                     const flat = body.replace(/\s+/g, ' ');
@@ -353,8 +359,9 @@ describe('what the sheets style', () => {
         ]);
         // A component styles no pseudo-element, so its arrows and marks are elements of their own,
         // but a number field's spin buttons, a dialog's backdrop and a progress bar's track and
-        // fill, which only a pseudo-element reaches, a busy button's ::after, named in DRAWN, and a
-        // choice's ::before and ::after, named in PLACED.
+        // fill, which only a pseudo-element reaches, a busy button's ::after and the ring of a quiet
+        // Close that ends a row, named in DRAWN, and a choice's ::before and ::after, named in
+        // PLACED.
         expect(candidates.filter((selector) => scoped(selector))).toEqual([]);
         expect(
             [
