@@ -4350,10 +4350,12 @@ kit's corners, and never more than a quarter of the screen's width, so the text 
 phone. Beside the picture the text keeps room seven times its own size wide, enough for a word of
 about ten letters at a tile's title size, with the sign beside it. Where the row is narrower, as on
 a phone at a large text size, the picture moves above the text, at its start, and where the text and
-the sign don't fit on one line, the sign ends the row on the line under it. Every row of a list does
-this at the same width. The title names the link, so the picture has empty alt text, and the link's
-name starts with its title. It sits inside the room the row keeps for its focus ring, so the ring
-never covers it.
+the sign don't fit on one line, the sign ends the row on the line under it. Beside a figure or a
+group of buttons the text keeps twelve characters instead, and where it would have less the figure
+or the group moves under the words, a figure with the sign after it. Rows of one kind, those that
+end in a sign alone, in a figure or in a group of buttons, make the same choice at the same width.
+The title names the link, so the picture has empty alt text, and the link's name starts with its
+title. It sits inside the room the row keeps for its focus ring, so the ring never covers it.
 
 ### Tiles
 
@@ -4435,10 +4437,10 @@ tile there sets its title at the body size, and its picture across its top at th
 shape, which its `width` and `height` attributes give before it loads, with the text and the sign on
 the line under it. A figure at a tile's end, such as a price, keeps twelve characters of the text
 beside it, as a row's group of buttons does, and where the tile is narrower it moves under the words
-to the tile's end, so the title keeps room for a word of about twelve letters. The tiles on one line
-end together, and a short tile beside a tall one starts its picture and title at its top, level with
-the tall one's, with the room it gains under its text. Without `dk-rows-columns` a list of tiles
-stays one column. A card that leads to several places is not one link and is not a tile.
+to the tile's end, with the sign after it. The tiles on one line end together, and a short tile
+beside a tall one starts its picture and title at its top, level with the tall one's, with the room
+it gains under its text. Without `dk-rows-columns` a list of tiles stays one column. A card that
+leads to several places is not one link and is not a tile.
 
 <!-- example: tilePicturesBeside -->
 
@@ -4472,13 +4474,16 @@ width across its top and pushes the title down, so `dk-rows-pictures-beside` bes
 column keeps it. Beside the picture the text keeps room seven times its own size wide, enough for a
 word of about ten letters at a tile's title size, with the sign beside it. Where the row is
 narrower, as on a phone at a large text size, the picture moves above the text, at its start, and
-where the text and the sign don't fit on one line, the sign ends the row on the line under it. Every
-row of a list does this at the same width. The picture is `--dk-row-picture-size` wide and tall, the
-target unless the page sets it, and its top is level with the title's first line, so a tile is no
-taller than its words ask. The sign stays at the tile's end, a group of buttons at its end moves
-under the words where the tile is narrow, as a row's does, and the picture keeps to the start in
-either direction of writing. Without the class the picture stays across the top, which suits a
-preview of a page.
+where the text and the sign don't fit on one line, the sign ends the row on the line under it.
+Beside a figure or a group of buttons the text keeps twelve characters instead, and where it would
+have less the figure or the group moves under the words, a figure with the sign after it. Rows of
+one kind, those that end in a sign alone, in a figure or in a group of buttons, make the same choice
+at the same width. The picture is `--dk-row-picture-size` wide and tall, the target unless the page
+sets it, and beside the words its top is level with the title's first line, so a tile is no taller
+than its words ask. The sign stays at the tile's end, a group of buttons at its end moves under the
+words where the tile is narrow, as a row's does, and the picture keeps to the start in either
+direction of writing. Without the class the picture stays across the top, which suits a preview of a
+page.
 
 How many tiles a list holds and how wide its column is decide whether one is left alone on the last
 line, so at some widths one always is. The lone tile stays at the start of its line and in the

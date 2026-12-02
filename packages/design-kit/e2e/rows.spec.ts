@@ -1461,6 +1461,13 @@ const PRICED = [
         'dk-rows-tiles dk-rows-columns dk-rows-pictures-beside',
         `<img class="dk-row-picture" src="${MARK}" alt="" width="64" height="64">`,
     ],
+    // A row and a tile in one column keep the same room beside a figure as a tile in columns.
+    ['Rows', '', `<img class="dk-row-picture" src="${MARK}" alt="" width="64" height="64">`],
+    [
+        'One column',
+        'dk-rows-tiles',
+        `<img class="dk-row-picture" src="${MARK}" alt="" width="64" height="64">`,
+    ],
 ] as const;
 
 for (const scale of [1, 2])
@@ -1498,6 +1505,11 @@ for (const scale of [1, 2])
                         // The figure and the sign stay inside the tile.
                         inside(figure, drawn.row, `${at}, the figure`);
                         inside(drawn.sign, drawn.row, `${at}, the sign`);
+                        // The sign stays on the figure's line, beside it or under the words with it.
+                        if (figure && drawn.sign) {
+                            expect(drawn.sign.y, `${at}, the sign`).toBeLessThan(bottom(figure));
+                            expect(figure.y, `${at}, the sign`).toBeLessThan(bottom(drawn.sign));
+                        }
                         // A picture is beside the text at its floor, or above it at its start.
                         if (label !== 'No picture') places.add(placeOf(drawn, '12ch', at));
                     }
