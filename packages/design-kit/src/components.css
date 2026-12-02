@@ -134,6 +134,21 @@
         margin-inline-start: auto;
     }
 
+    /* Held unseen, the switches wrap as they will. Without script none come. */
+    :where(.dk-strip-room-copy) {
+        display: contents !important;
+    }
+
+    :where(.dk-strip-room-copy, .dk-strip-room-copy *) {
+        visibility: hidden !important;
+    }
+
+    @media (scripting: none) {
+        :where(.dk-strip-room) {
+            display: none !important;
+        }
+    }
+
     /*
      * A site's header, under the strip: its brand, a link home holding the site's mark and its
      * name, and its pages as pills, on one row over a rule on a wide screen, the pages wrapping
@@ -286,13 +301,9 @@
             flex-basis: 100%;
         }
 
-        /*
-         * The room of switches on their way stands as tall as one of the kit's controls at the
-         * target, which is taller than the strip's row, so their row keeps the height the switches
-         * give it. On a wide screen the strip's row is taller than a control, and holds alone.
-         */
-        .dk-strip-room {
-            min-height: var(--dk-target);
+        /* The room keeps a control's height, taller than the strip's row, whatever it holds. */
+        :where(.dk-strip-tools:has(> .dk-strip-room)) {
+            min-height: var(--dk-target) !important;
         }
     }
 
