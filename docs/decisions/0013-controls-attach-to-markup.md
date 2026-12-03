@@ -379,6 +379,13 @@ checkbox field's label in a list of choices, as record 34 has it, which took `co
 under the median piece of 183 bytes, so the limit rose to the step after, 40.25 KB, with 302 to
 spare.
 
+A choice's words came next to give way to the choice's width and break a long word, a marked
+choice's words spanning its box's column, and a callout to keep its longest word inside it, as
+record 33 has it, which took `components.css` from 40,914 bytes to 41,243, past 40.25 KB. The next
+step above it, 40.5 KB, leaves 229 to spare, over the median piece of 183 bytes, so the limit rose
+to it. The box then keeping its stacking inside the choice, and a piece out of sight after the words
+counting as nothing, took it to 41,336, with 136 to spare.
+
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems

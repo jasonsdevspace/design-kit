@@ -1,0 +1,179 @@
+# 33. A piece's words break where its box is narrower than them
+
+**Status:** accepted, for a choice's words and a callout, with a field's column left to record 34
+
+## Context
+
+A word with no place to break, such as a column name from a spreadsheet, pushed a choice past its
+field and a callout past its column on a 320px phone, and the page scrolled sideways. The base
+sheet sets `overflow-wrap: break-word` on the body, which breaks such a word only where the line
+holds nothing else, and never lowers the least width a piece asks of what holds it. A choice's
+words are a flex or grid item whose least width by default is that of their longest word, and so
+is the column of a callout's grid, so the word stood whole and reached past the screen.
+
+Where a word may break sets two things against each other. A piece in a frame that content sizes,
+such as a table's column, a float or an inline block, takes its least width from its longest word,
+and keeps an ordinary word such as Unavailable whole there only while that least width stands. A
+piece on a phone must give that least width up for a word wider than the screen. Record 34 settles
+this for a field, which reports its longest word to a frame that sizes by content and holds to its
+column everywhere else, and leaves the choice's own words and the callout to this record.
+
+## Research
+
+- **CSS Text 3, `overflow-wrap`.** The breaks `anywhere` allows count toward a box's least width, so
+  a box of such words asks for the width of one letter. The breaks `break-word` allows do not, so a
+  box keeps its longest word as its least width.
+- **CSS Flexbox 1, §4.5.** A flex item's automatic least width is its content's least width, and an
+  item given `min-width: 0` asks none, so it shrinks with the row while its neighbors keep theirs.
+- **CSS Grid 2, §6.6 and §12.5.** A grid item's least width sets the least width of an `auto` track
+  it sits in, except while content sizes the grid, when the track takes the item's min-content
+  width. So an item given `min-width: 0` lets its track narrow to what is left beside the others,
+  and still reports its longest word to a frame that sizes by content. A percentage of the grid
+  counts as a fixed largest width once the grid has a width, and as `auto` while content sizes the
+  grid, so `minmax(auto, 100%)` keeps the longest word as the track's least width where content
+  sizes the grid and holds it to the grid's width everywhere else.
+
+## Options
+
+**A. A cap on each piece.** Hold the choice to its field with a largest width, give the words beside
+a marked choice's control a column of `minmax(auto, calc(100% - 1rem - gap))`, and give a button, a
+pill, a tab and a dock's main action the same kind of cap, with buttons, pills and tabs of words
+alone standing them in a column through `:has()`. Rejected, for four reasons measured while it was
+built:
+
+- A `ChoiceField` or a `CheckboxField` labeled Unavailable, drawn alone in a table that scrolls, an
+  inline block, a float, a popover near the screen's edge, a track sized to its content, an auto
+  track in a narrow grid or a row beside a wide picture, broke the word in each of the seven and in
+  Chromium, Firefox and WebKit, where the sheets before kept it whole in every one.
+- The words' column worked out from the root size came out short of the words at some text sizes.
+  Root sizes from 12px to 24px wrapped labels that fit on one line 98 times in Firefox and 64 times
+  in Chromium and in WebKit, and only a quarter of a pixel added by hand stopped it.
+- The control's width of 1rem was written again in the column's sum by hand, so a change to the
+  control's size would leave the column wrong with nothing to say so.
+- The column for words alone rested on `:has()`, which Firefox 120 at the kit's floor lacks, and a
+  button holding an icon or a count kept its row, so a long word still ran past it.
+
+**B. A label element in the markup.** Wrap a button's, a pill's or a tab's words in an element of
+their own that takes the piece's width as a grid's or a flex row's item. Rejected for this change,
+since it changes the markup every page writes for those pieces, which this change leaves as they
+are.
+
+**C. Everything a choice holds but its control breaks anywhere.** Give each of them
+`overflow-wrap: anywhere` and `min-width: 0`. Rejected. Its breaks count toward the words' least
+width, so a choice in a frame that sizes by content broke a short word such as Unavailable, and a
+count or an icon a page set after the words shrank with them.
+
+**D. The choice's words alone give way, and a marked choice's words span its box's column.** The
+words, the span straight after the control, take `min-width: 0` and `overflow-wrap: break-word`.
+In a marked choice the words instead keep their longest word as their least width, in a column of
+`minmax(auto, 100%)` that they share with the box, so the track's fixed largest width clamps that
+least width to the choice. A callout's column keeps its longest word the same way. Chosen.
+
+## Decision
+
+Option D. A choice's words, `.dk-choice > input + span`, set `min-width: 0` and
+`overflow-wrap: break-word`, so they narrow to the choice's width, in a row of choices or a column,
+and in a browser without `:has()`. A flex item's least width counts toward its row's min-content
+whatever its own `min-width`, so a choice that does not mark its words still reports its longest
+word to a frame that sizes by content. A grid item with `min-width: 0` in an `auto` track adds
+nothing to the grid's min-content, in Chromium, Firefox and WebKit alike, as record 34 found, so
+a marked choice is drawn differently:
+
+```css
+:where(.dk-choice:has(> .dk-choice-words)) {
+    grid-template-columns: minmax(auto, 100%);
+    isolation: isolate;
+}
+:where(.dk-choice:has(> .dk-choice-words + :not(HIDDEN):not([type='hidden']))) {
+    grid-template-columns: none;
+}
+:where(.dk-choice:has(> .dk-choice-words) > input) {
+    justify-self: start;
+    z-index: 1;
+}
+:where(.dk-choice:has(> .dk-choice-words) > .dk-choice-words) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    min-width: auto;
+    padding-inline-start: calc(1rem + var(--dk-space-2));
+}
+:where(.dk-choice:has(> .dk-choice-words + :not(HIDDEN):not([type='hidden'])) > .dk-choice-words) {
+    min-width: 0;
+}
+```
+
+`HIDDEN` stands for the list of pieces out of sight the sheet spells the same way everywhere,
+`.dk-visually-hidden`, `[hidden]` but for `until-found`, an empty callout and a dialog.
+
+The words span the box's column in a grid of one column, starting at the box with room for it, and
+the box sits over them so a press on it still reaches it. The choice isolates its own stacking, so
+the box sits over the words alone and never over a table's pinned column or a sticky header the
+choice scrolls under. The room repeats the box's size by hand, `calc(1rem + var(--dk-space-2))`, the
+same sum the hint below a checkbox already writes, so the box's width, the words' room and the
+hint's change together. Unlike option A's column, the sum is the words' own padding, not a share of
+the choice's width, so the words' column still takes its width from the words and nothing rounds
+short of them. The words keep their longest word as their least width, so a frame that sizes by
+content takes it, and the column's `100%` clamps it to the choice, so a word wider than the choice
+breaks inside it. The words' drawn text stands where it did. A choice with anything in sight after
+its words, such as a count or an icon, gives its words up their least width instead, so what follows
+keeps its size, which is the limit record 34 states. A piece out of sight there, words for a screen
+reader alone or a hidden input, counts as nothing after the words. A mark a page draws as the
+choice's own `::after` is one the sheet cannot see, so the words keep their least width beside it,
+and a word too long for the choice runs past it by the mark's width. The reference says so, and has
+a page whose words may hold such a word write the mark as an element.
+
+A callout and its message are grids of one column, `minmax(auto, 100%)`, and the title and the
+message set `overflow-wrap: break-word`, so a callout on a page without the base sheet breaks a
+long word too. Buttons, pills, tabs and a dock's main action are left as they are.
+
+## Consequences
+
+- A long word breaks inside a choice and inside a callout at 320px, at once and twice the text size,
+  in both directions, so neither reaches past what holds it and the page never scrolls sideways.
+- A choice keeps a short word whole in a frame that sizes its field by content, as record 34 has a
+  field do, and so does a callout, in each of the seven frames above. No word breaks and none
+  wraps with room to spare at any root size from 12 to 24px.
+- A count after a choice's words keeps its size beside a long word.
+- A choice with a count, an icon or anything else after its words stays out of the promise to keep
+  a short word whole where a frame sizes its field by content, as record 34 states. Its words may
+  break a short word there, while its words and its count stay inside the field.
+- A word too long for a button, a pill, a tab or a dock's main action still runs past it.
+- No sheet works out a piece's width from the root size by hand, so nothing rounds apart from the
+  words. The marked choice's words repeat the box's size in their room, as the checkbox's hint
+  does, so a change to the box's size changes all three together.
+- A mark a page draws in a marked choice's `::after` leaves a word too long for the choice running
+  past it by the mark's width.
+
+## How it is tested
+
+The paths are in `packages/design-kit`.
+
+- `e2e/long-word.spec.tsx` draws a column of choices, a row of choices, a checkbox field, a choice
+  that does not mark its words and a callout, each alone with a long word at 320 wide, at once and
+  twice the text size, left to right and right to left, the choices without `:has()` as well and
+  every piece on a page that loads the components without the base sheet. It finds the words inside
+  the piece and its box, a choice past its field by no more than its highlight's padding, and no
+  sideways scroll. It draws a callout with a short word in each of the seven frames, at once and
+  twice the text size and in both directions, a choice that does not mark its words in each of the
+  five that size it by content, at both sizes and in both directions, and a marked choice with words
+  for a screen reader alone or a hidden input after its words in those five, and finds the word
+  whole. It keeps a count after a long word its own size at 320 wide, marked, not marked and without
+  `:has()`, and keeps a choice with a count inside its field in each frame that sizes it by content.
+  It scrolls a marked choice under a table's pinned column and finds the pinned cell, not the box,
+  at the box's middle, in both directions. It runs in Chromium, Firefox and WebKit.
+- `e2e/field-width.spec.tsx` keeps a short word whole in the kit's own choices in each frame that
+  sizes them by content, sweeps the root size from 12 to 24px with no word broken and none wrapped
+  with room to spare, and places each choice's box and words where main draws them.
+- `e2e/checkbox.spec.tsx` toggles the box by its words, sits it beside the words' first line and
+  keeps a mark after the words beside them.
+
+## Sources
+
+- W3C, [CSS Text Module Level 3,
+  `overflow-wrap`](https://www.w3.org/TR/css-text-3/#overflow-wrap-property), read 2026-12-03.
+- W3C, [CSS Flexible Box Layout Module Level 1, automatic minimum size of flex
+  items](https://www.w3.org/TR/css-flexbox-1/#min-size-auto), read 2026-12-03.
+- W3C, [CSS Grid Layout Module Level 2, automatic minimum size of grid
+  items](https://www.w3.org/TR/css-grid-2/#min-size-auto), read 2026-12-03.
+- W3C, [CSS Grid Layout Module Level 2, resolving intrinsic track
+  sizes](https://drafts.csswg.org/css-grid-2/#algo-content), read 2026-12-03.

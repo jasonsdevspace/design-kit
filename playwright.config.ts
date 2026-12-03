@@ -105,6 +105,10 @@ export default defineConfig({
                 // A field as wide as its longest word where a frame sizes it by its content, and
                 // giving way to a squeeze, by each engine's grid tracks, flex items and line breaks.
                 'design-kit/e2e/field-width.spec.tsx',
+                // A long word broken inside a choice and a callout at a phone's width, and a short
+                // word kept whole in each where content sizes it, by each engine's line breaks,
+                // flex items and grid tracks.
+                'design-kit/e2e/long-word.spec.tsx',
                 // Focus back on the search field as the list comes back, and words measured in the
                 // Mac's system font.
                 'design-kit/e2e/empty.spec.tsx',
@@ -254,6 +258,10 @@ export default defineConfig({
                 // A field as wide as its longest word where a frame sizes it by its content, and
                 // giving way to a squeeze, by each engine's grid tracks, flex items and line breaks.
                 'design-kit/e2e/field-width.spec.tsx',
+                // A long word broken inside a choice and a callout at a phone's width, and a short
+                // word kept whole in each where content sizes it, by each engine's line breaks,
+                // flex items and grid tracks.
+                'design-kit/e2e/long-word.spec.tsx',
                 // Two actions sharing a phone's row, by each engine's widths of the words.
                 'design-kit/e2e/dock.spec.ts',
                 // A date or a time field's ring, drawn once where the field is focused two ways.

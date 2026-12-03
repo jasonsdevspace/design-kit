@@ -1279,6 +1279,9 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // Pieces written together, with nothing between, or whose rule sets nothing a piece between
     // could move.
     '* + *': "a hero's pieces, each set to no margin, which nothing between can change",
+    'input + span': "a choice's box and the words the reference writes right after it",
+    ".dk-choice-words + :not(HIDDEN):not([type='hidden'])":
+        "a choice's words and the mark a page writes right after them, a piece out of sight there never counting as one",
     'input:checked + span': "a theme switch's box and the word the kit writes right after it",
     'input:not(:checked) + span': "a theme switch's box and the word the kit writes right after it",
     'input:focus-visible + span': "a theme switch's box and the word the kit writes right after it",

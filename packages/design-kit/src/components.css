@@ -1275,6 +1275,16 @@
         transition: background-color var(--dk-duration-short);
     }
 
+    /*
+     * The words give way to the choice's width and break a word too long for it, so they never
+     * reach past it, while they still report their longest word to a frame that sizes by content.
+     * A count or an icon a page adds after them keeps its own size.
+     */
+    :where(.dk-choice > input + span) {
+        min-width: 0;
+        overflow-wrap: break-word;
+    }
+
     :where(.dk-choice > input) {
         flex-shrink: 0;
         width: 1rem;
@@ -1284,27 +1294,46 @@
 
     /*
      * A choice that holds its words in .dk-choice-words, as the kit's components write them, sets
-     * its box beside the words' first line. The control comes first, then the words, then anything
-     * a page adds after them, each in a column of its own, packed at the start, so the room a field
-     * gives the choice goes after the last of them and each stays a gap from the next. The words
-     * and what follows span two rows centered in the choice's height, so words of one line sit in
-     * its middle. The first row holds a strut in the box's cell, a space of no width standing on
-     * the words' first baseline, and the box at that row's end with a margin making it a line tall,
-     * so its middle is the middle of the words' first line in any family, whatever line height the
-     * words take, and words that wrap run down from beside it. The strut and the control take the
-     * label's type, so the words keep the label's font size, and the control's line is the words'
-     * on a page without the base sheet too. The choice's ::before and its display are the kit's.
-     * The strut's empty alternative keeps it out of the choice's name, though Firefox before 128,
-     * which reads no such alternative, starts the name with it. A choice that does not mark its
-     * words, and every choice in Firefox 120, which lacks :has(), centers the box on its words.
+     * its box beside the words' first line. The words span the box's column in a grid of one
+     * column held to the choice's width, starting at the box with room for it, and the box sits
+     * over them, so the words keep their longest word as their least width, a frame that sizes by
+     * content takes it, and a word wider than the choice breaks inside it. Anything a page adds
+     * after the words takes a column of its own, packed at the start, and the words then give up
+     * their least width, so a count or an icon keeps its size. The words and what follows span two
+     * rows centered in the choice's height, so words of one line sit in its middle. The first row
+     * holds a strut in the box's cell, a space of no width standing on the words' first baseline,
+     * and the box at that row's end with a margin making it a line tall, so its middle is the
+     * middle of the words' first line in any family, whatever line height the words take, and
+     * words that wrap run down from beside it. The strut and the control take the label's type, so
+     * the words keep the label's font size, and the control's line is the words' on a page without
+     * the base sheet too. The choice's ::before and its display are the kit's. The strut's empty
+     * alternative keeps it out of the choice's name, though Firefox before 128, which reads no such
+     * alternative, starts the name with it. A choice that does not mark its words, and every choice
+     * in Firefox 120, which lacks :has(), centers the box on its words.
      */
     :where(.dk-choice:has(> .dk-choice-words)) {
         display: inline-grid;
+        grid-template-columns: minmax(auto, 100%);
         grid-auto-flow: column;
         justify-content: start;
         align-items: first baseline;
         align-content: center;
         row-gap: 0;
+        isolation: isolate;
+    }
+
+    :where(
+        .dk-choice:has(
+            > .dk-choice-words
+                + :not(
+                    .dk-visually-hidden,
+                    [hidden]:not([hidden='until-found' i]),
+                    .dk-callout[data-empty],
+                    dialog
+                ):not([type='hidden'])
+        )
+    ) {
+        grid-template-columns: none;
     }
 
     :where(.dk-choice:has(> .dk-choice-words))::before {
@@ -1320,9 +1349,33 @@
 
     :where(.dk-choice:has(> .dk-choice-words) > input) {
         grid-area: 1 / 1;
+        justify-self: start;
         align-self: end;
+        z-index: 1;
         margin: calc((1lh - 1rem) / 2) 0;
         font: inherit;
+    }
+
+    :where(.dk-choice:has(> .dk-choice-words) > .dk-choice-words) {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        min-width: auto;
+        padding-inline-start: calc(1rem + var(--dk-space-2));
+    }
+
+    :where(
+        .dk-choice:has(
+                > .dk-choice-words
+                    + :not(
+                        .dk-visually-hidden,
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    ):not([type='hidden'])
+            )
+            > .dk-choice-words
+    ) {
+        min-width: 0;
     }
 
     :where(.dk-choice-hint) {
@@ -1469,10 +1522,13 @@
      * something that went right, needs care or went wrong. Its words stay in the page's own color
      * in every tone, and say the tone themselves, so color is never the only sign of it. The edge
      * draws nothing until forced colors or paper drop the ground, and then it marks where the
-     * callout starts and ends.
+     * callout starts and ends. Its column and its message's keep their longest word as their least
+     * width, as a callout sized by its content needs, beside a wide picture or in a float, but
+     * never more than the callout's own width, so a word too long for it breaks inside it.
      */
     :where(.dk-callout) {
         display: grid;
+        grid-template-columns: minmax(auto, 100%);
         gap: var(--dk-space-2);
         padding: var(--dk-space-3) var(--dk-space-4);
         border: 1px solid transparent;
@@ -1530,15 +1586,22 @@
         background: none;
     }
 
+    /*
+     * The title and the message break a word that cannot fit whole themselves, as the base sheet's
+     * body does, so a callout on a page without the base sheet keeps a long word inside it too.
+     */
     :where(.dk-callout-title) {
         margin: 0;
         font-size: inherit;
         font-weight: var(--dk-weight-strong);
+        overflow-wrap: break-word;
     }
 
     :where(.dk-callout-body) {
         display: grid;
+        grid-template-columns: minmax(auto, 100%);
         gap: var(--dk-space-2);
+        overflow-wrap: break-word;
     }
 
     :where(.dk-callout-body > *) {
