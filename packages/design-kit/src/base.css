@@ -211,16 +211,16 @@
     /*
      * Out of sight but still read by a screen reader, as for a label the eye takes from what is
      * around it. It keeps one pixel, since a screen reader may skip an element with no size at all.
-     * It sits at the start of what holds it, a pixel up, so words hidden late in a wide table, a
-     * code block or a section read the other way never widen the page.
+     * It keeps its own writing across, at its line's start, pulled a pixel up and never along the
+     * line, so it scrolls nothing whichever way a page reads.
      */
     .dk-visually-hidden {
         position: absolute;
         inset-inline-start: 0;
+        writing-mode: horizontal-tb;
         width: 1px;
         height: 1px;
-        margin-block: -1px;
-        margin-inline: 0;
+        margin: -1px 0 0;
         padding: 0;
         overflow: hidden;
         clip-path: inset(50%);

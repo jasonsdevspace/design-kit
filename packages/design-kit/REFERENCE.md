@@ -112,6 +112,13 @@ marks it instead, and the site header's brand stands at the header's start, wher
 looked for. A text button puts the underline back, having no edge. The base also puts a pointer
 cursor on a `<summary>`, and on a checkbox or radio and the label around it.
 
+`dk-visually-hidden` keeps words out of sight and still read by a screen reader, as a one pixel box
+at the start of its line in what holds it. The box keeps its own writing across and is pulled a
+pixel up, never along its line, so it widens and scrolls nothing in a page or a frame, whichever way
+the page and each part of it are written. An empty live callout is drawn the same way. Since the box
+sits at the line's start, a hidden piece that is a stop of its own for a screen reader, such as a
+status line, has its ring there rather than beside the words around it.
+
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://jasonsdevspace.com/design-kit/tokens/).
 

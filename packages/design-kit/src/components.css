@@ -1445,20 +1445,21 @@
 
     /*
      * A live callout a page mounts before it has words is marked data-empty while its message holds
-     * nothing and it has no actions. It leaves the flow, drawn as visually hidden text is, so it
-     * takes no room and opens no gap in a grid or a column, and the flow's step and the room kept
-     * for a toast pass over it as they pass over hidden text. It stays in the page so a screen
-     * reader reads what fills it. The mark is an attribute rather than :has(), which the oldest
-     * browsers the kit supports lack, so none of them draws an empty box, and it has a rule of its
-     * own, so a browser that drops the :has() rule below keeps this one. A callout written by hand
-     * without the mark is still taken out of sight where :has() works. It comes after the tones, so
-     * it wins over each of them by its order, and once the mark goes the tone's rules draw it.
+     * nothing and it has no actions. It is drawn as visually hidden text is, so it takes no room
+     * and opens no gap, and the flow's step and the room kept for a toast pass over it. It stays in
+     * the page so a screen reader reads what fills it. The mark is an attribute, since the oldest
+     * browsers the kit supports lack :has(), and has a rule of its own, which a browser that drops
+     * the :has() rule keeps. A callout written by hand without the mark is still taken out of sight
+     * where :has() works. It comes after the tones, so it wins over each of them by its order, and
+     * once the mark goes the tone's rules draw it.
      */
     :where(.dk-callout[data-empty]) {
         position: absolute;
+        inset-inline-start: 0;
+        writing-mode: horizontal-tb;
         width: 1px;
         height: 1px;
-        margin: -1px;
+        margin: -1px 0 0;
         padding: 0;
         overflow: hidden;
         clip-path: inset(50%);
@@ -1469,9 +1470,11 @@
 
     :where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions))) {
         position: absolute;
+        inset-inline-start: 0;
+        writing-mode: horizontal-tb;
         width: 1px;
         height: 1px;
-        margin: -1px;
+        margin: -1px 0 0;
         padding: 0;
         overflow: hidden;
         clip-path: inset(50%);

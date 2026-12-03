@@ -609,21 +609,37 @@ test('keeps hidden words inside a frame or a code block, so the page never scrol
     }
 });
 
-/** A list of rows, each with the kit's hidden pause after its title and after its words. */
-const ROWS = `<ul class="dk-rows" role="list" aria-label="Games">${['Flip 7', 'Skyjo', 'Wizard']
-    .map(
-        (name) =>
-            `<li><a class="dk-row" href="#${name}"><span class="dk-row-text"><span class="dk-row-title">${name}</span>` +
-            `<span class="dk-visually-hidden">, </span><span class="dk-row-detail">Four players</span></span>` +
-            `<span class="dk-visually-hidden">, </span><span class="dk-row-figure">212<span class="dk-visually-hidden"> points</span></span></a></li>`
-    )
-    .join('')}</ul>`;
+/**
+ * A list of rows, each with the kit's hidden pause after its title and after its words, and a live
+ * callout that waits for its words, marked empty and not.
+ */
+const ROWS =
+    `<ul class="dk-rows" role="list" aria-label="Games">${['Flip 7', 'Skyjo', 'Wizard']
+        .map(
+            (name) =>
+                `<li><a class="dk-row" href="#${name}"><span class="dk-row-text"><span class="dk-row-title">${name}</span>` +
+                `<span class="dk-visually-hidden">, </span><span class="dk-row-detail">Four players</span></span>` +
+                `<span class="dk-visually-hidden">, </span><span class="dk-row-figure">212<span class="dk-visually-hidden"> points</span></span></a></li>`
+        )
+        .join('')}</ul>` +
+    '<div class="dk-callout" data-empty><div class="dk-callout-body" role="status"></div></div>' +
+    '<div class="dk-callout"><div class="dk-callout-body" role="status"></div></div>';
 
-test('keeps hidden words from widening the page, either way the page and its section read', async ({
+/** How far the page scrolls sideways and down. */
+const pageScroll = (page: Page): Promise<{ sideways: number; down: number }> =>
+    page.evaluate(() => {
+        const root = document.documentElement;
+        return {
+            sideways: root.scrollWidth - root.clientWidth,
+            down: root.scrollHeight - root.clientHeight,
+        };
+    });
+
+test('keeps hidden words from scrolling the page, however the page and its section are written', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 390, height: 700 });
-    for (const dir of ['ltr', 'rtl'] as const)
+    for (const dir of ['ltr', 'rtl'] as const) {
         for (const section of ['ltr', 'rtl'] as const)
             for (const on of ['section', 'main'] as const) {
                 await servePage(page, {
@@ -634,10 +650,56 @@ test('keeps hidden words from widening the page, either way the page and its sec
                             ? `<main class="dk-page" dir="${section}"><h1>History</h1>${ROWS}</main>`
                             : `<main class="dk-page"><h1>History</h1><section dir="${section}">${ROWS}</section></main>`,
                 });
-                const widths = await pageWidths(page);
                 expect
-                    .soft(widths.scroll, `a ${dir} page with ${section} rows, dir on its ${on}`)
-                    .toBeLessThanOrEqual(widths.client);
+                    .soft(
+                        await pageScroll(page),
+                        `a ${dir} page with ${section} rows, dir on its ${on}`
+                    )
+                    .toEqual({ sideways: 0, down: 0 });
+            }
+        // Written top to bottom, where the block's start is the right and the line's is the top.
+        await servePage(page, {
+            title: 'History',
+            dir,
+            body: `<main class="dk-page"><h1>History</h1><section style="writing-mode: vertical-rl"><p>Flip 7${HIDDEN}</p>${ROWS.slice(ROWS.indexOf('</ul>') + 5)}</section></main>`,
+        });
+        expect
+            .soft(await pageScroll(page), `a ${dir} page with a section written top to bottom`)
+            .toEqual({ sideways: 0, down: 0 });
+    }
+});
+
+/** A table of one row, in a frame that reads the way given, its caption and cells the other way. */
+const mixedTable = (dir: 'ltr' | 'rtl', other: 'ltr' | 'rtl', pinned: boolean): string =>
+    `<div class="dk-table-scroll" dir="${dir}" role="region" aria-label="Scores" tabindex="0">` +
+    `<table class="dk-table${pinned ? ' dk-table-pinned' : ''}"><caption dir="${other}">Scores${HIDDEN}</caption>` +
+    `<tbody><tr><th scope="row" dir="${other}">Ana${HIDDEN}</th><td dir="${other}">12${HIDDEN}</td></tr></tbody></table></div>`;
+
+test("keeps hidden words in a frame's caption or cells written the other way from scrolling the frame or the page", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const pinned of [false, true])
+            // The kit's frame holds no position of its own, so a page may give it one.
+            for (const css of ['', '.dk-table-scroll { position: relative; }']) {
+                const other = dir === 'ltr' ? 'rtl' : 'ltr';
+                await servePage(page, {
+                    title: 'Scores',
+                    dir,
+                    css,
+                    body: `<main class="dk-page"><h1>Scores</h1>${mixedTable(dir, other, pinned)}</main>`,
+                });
+                const where = `a ${dir} frame${pinned ? ' with a pinned column' : ''}${css ? ' the page positions' : ''}, its words ${other}`;
+                expect
+                    .soft(
+                        await frame(page).evaluate(
+                            (element) => element.scrollWidth - element.clientWidth
+                        ),
+                        `${where}, the frame`
+                    )
+                    .toBe(0);
+                expect.soft((await pageScroll(page)).sideways, `${where}, the page`).toBe(0);
             }
 });
 

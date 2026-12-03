@@ -998,3 +998,50 @@ describe('what the sheets style', () => {
         expect(elsewhere).toEqual([]);
     });
 });
+
+/**
+ * The rules that take a box out of sight by clipping it to a pixel, by selector: the source every
+ * other copies, the empty callout's two forms that copy it, and the skip link, placed at the page's
+ * top and shown again on focus, which keeps a place of its own.
+ */
+const OUT_OF_SIGHT = {
+    '.dk-visually-hidden': 'source',
+    ':where(.dk-callout[data-empty])': 'copy',
+    ':where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions)))': 'copy',
+    '.dk-skip': 'placed reveal',
+} as const;
+
+/** A rule's declarations, each as written on one line, in order. */
+const declarationsOf = (body: string): string[] =>
+    body
+        .split(';')
+        .map((declaration) => declaration.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+describe('out of sight', () => {
+    const rules = sheets.flatMap((name) => rulesOf(readFileSync(new URL(name, folder), 'utf8')));
+    const clipped = rules.filter(({ body }) =>
+        declarationsOf(body).includes('clip-path: inset(50%)')
+    );
+
+    it('clips a box to a pixel only in the rules it names', () => {
+        expect(clipped.map(({ selector }) => selector).sort()).toEqual(
+            Object.keys(OUT_OF_SIGHT).sort()
+        );
+    });
+
+    it("gives each copy the source's declarations, and only no background besides", () => {
+        const bodyOf = (selector: string) =>
+            clipped.find((rule) => rule.selector === selector)?.body ?? '';
+        const source = declarationsOf(bodyOf('.dk-visually-hidden'));
+        expect(source.length).toBeGreaterThan(0);
+        for (const [selector, kind] of Object.entries(OUT_OF_SIGHT))
+            if (kind === 'copy')
+                expect(
+                    declarationsOf(bodyOf(selector)).filter(
+                        (declaration) => declaration !== 'background: none'
+                    ),
+                    selector
+                ).toEqual(source);
+    });
+});

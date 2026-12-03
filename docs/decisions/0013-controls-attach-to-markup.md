@@ -361,6 +361,9 @@ bytes to 39,600, past 38.5 KB. Its limit rose one step, to 38.75 KB, with 80 to 
 In 0.9.8 a look working out its own spacing took `tokens.css` from 7,162 bytes to 7,394, past 7 KB.
 Its limit rose one step, to 7.25 KB, with 30 to spare.
 
+In 0.9.8 hidden text keeping its own horizontal writing took `base.css` from 3,304 bytes to 3,341,
+past 3.25 KB. Its limit rose one step, to 3.5 KB, with 243 to spare.
+
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems
