@@ -494,10 +494,11 @@ for (const [kind, { body, edge, room }] of Object.entries(OPENINGS))
         await draw('<p id="first">Add it to the home screen.</p>');
         const paragraph = await belowEdge(page, edge);
         expect(paragraph).toBe(Math.round(await lengthOf(page, room)));
+        // The subheading alone, then after a piece out of sight of each way.
+        const subheading = '<h3 id="first">On a phone</h3>';
         for (const opening of [
-            '<h3 id="first">On a phone</h3>',
-            '<h2 class="dk-visually-hidden">Install it</h2><h3 id="first">On a phone</h3>',
-            '<p hidden>Gone</p><h3 id="first">On a phone</h3>',
+            subheading,
+            ...Object.values(OUT_OF_SIGHT).map(({ piece }) => `${piece('p') ?? ''}${subheading}`),
         ]) {
             await draw(opening);
             expect(await belowEdge(page, edge), opening).toBe(paragraph);
