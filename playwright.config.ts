@@ -71,6 +71,9 @@ export default defineConfig({
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
+                // Every step a piece out of sight passes over, by each engine's margins of a
+                // paragraph, a heading and a block of code.
+                'design-kit/e2e/out-of-sight.spec.ts',
                 // How an svg's stroke is drawn.
                 'design-kit/e2e/icon.spec.ts',
                 // How a phone's list of rows is pressed and reached by the keyboard, the rings that
@@ -198,6 +201,9 @@ export default defineConfig({
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
+                // Every step a piece out of sight passes over, by each engine's margins of a
+                // paragraph, a heading and a block of code.
+                'design-kit/e2e/out-of-sight.spec.ts',
                 // How an svg's stroke is drawn.
                 'design-kit/e2e/icon.spec.ts',
                 // A grid's columns, which rest on each engine's sums of a share and clamps.

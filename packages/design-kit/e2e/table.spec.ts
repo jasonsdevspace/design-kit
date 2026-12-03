@@ -25,15 +25,16 @@ const ROUNDS = 12;
 /** A row of rounds, each a link that edits it, kept on one line, after the player's name. */
 const table = (
     player: string,
-    wide: boolean
+    wide: boolean,
+    first = ''
 ): string => `<p class="dk-table-title" id="scores">Scores</p>
 <div class="dk-table-scroll" role="region" aria-labelledby="scores" tabindex="0">
 <table class="dk-table dk-table-pinned" aria-labelledby="scores">
-<thead><tr><th scope="col">Player</th>${Array.from(
+<thead><tr>${first}<th scope="col">Player</th>${Array.from(
     { length: ROUNDS },
     (_, round) => `<th scope="col">Round ${String(round + 1)}</th>`
 ).join('')}</tr></thead>
-<tbody><tr><th scope="row">${player}</th>${Array.from(
+<tbody><tr>${first}<th scope="row">${player}</th>${Array.from(
     { length: ROUNDS },
     (_, round) =>
         `<td><a href="#r${String(round)}" id="r${String(round)}">Edit&nbsp;round&nbsp;${String(round + 1)}${wide && round === 4 ? '&nbsp;and&nbsp;every&nbsp;score&nbsp;each&nbsp;player&nbsp;made&nbsp;in&nbsp;it' : ''}</a></td>`
@@ -48,6 +49,7 @@ const open = async (
         wide = false,
         css = '',
         theme = 'light',
+        first = '',
     }: {
         readonly attach?: boolean;
         readonly dir?: 'ltr' | 'rtl';
@@ -55,12 +57,13 @@ const open = async (
         readonly wide?: boolean;
         readonly css?: string;
         readonly theme?: 'light' | 'dark';
+        readonly first?: string;
     } = {}
 ): Promise<void> => {
     await page.setViewportSize({ width: 320, height: 700 });
     await servePage(page, {
         title: 'Scores',
-        body: `<main><h1>Scores</h1>${table(player, wide)}</main>`,
+        body: `<main><h1>Scores</h1>${table(player, wide, first)}</main>`,
         script: attach ? ATTACH : undefined,
         theme,
         dir,
@@ -90,7 +93,7 @@ const cut = (page: Scope, round: number, shown: number, at: 'end' | 'start'): Pr
     page.evaluate(
         ([id, showing, side]) => {
             const scroller = document.querySelector<HTMLElement>('.dk-table-scroll');
-            const pinned = document.querySelector('tbody th');
+            const pinned = document.querySelector('tbody th:not([hidden])');
             const reached = document.getElementById(id);
             if (!scroller || !pinned || !reached) return;
             const drawn = reached.getBoundingClientRect();
@@ -145,6 +148,25 @@ test('brings a link out from under a pinned column wider than the room kept for 
     await open(page, {
         player: 'Annabelle-Ruth',
         css: '.dk-table-scroll { --dk-table-pinned-size: 3rem; }',
+    });
+    for (const shown of [4, 12, 60]) {
+        await cut(page, 5, shown, 'start');
+        expect(await whole(page, 5), `${String(shown)}px showing, before`).toBe(false);
+        await link(page, 6).focus();
+        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+        await expect(link(page, 5)).toBeFocused();
+        expect(await whole(page, 5), `${String(shown)}px showing`).toBe(true);
+    }
+});
+
+test('brings a link out from under the pinned column that follows a cell hidden first in its row', async ({
+    page,
+    browserName,
+}) => {
+    await open(page, {
+        player: 'Annabelle-Ruth',
+        css: '.dk-table-scroll { --dk-table-pinned-size: 3rem; }',
+        first: '<td hidden>Seat</td>',
     });
     for (const shown of [4, 12, 60]) {
         await cut(page, 5, shown, 'start');

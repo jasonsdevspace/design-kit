@@ -166,7 +166,13 @@ costs, and the test behind it.
     of writing, the empty callout's two forms copying it, held to it by a test, and why the pin
     with the box written across, the pin on both axes and a pull back along the line were turned
     down.
-32. [A piece's words break where its box is narrower than
+32. [A step between neighbors passes over one piece out of
+    sight](0032-a-step-between-neighbors-passes-over-one-piece-out-of-sight.md): every step that
+    differs taken from the piece in sight before it, over one piece out of sight between, the four
+    pieces out of sight spelled one way, a first or last piece the first or last in sight, a code
+    block, the titles and a list of steps with no margin of their own, and why a guard with `~`
+    alone, `:has()`, `:nth-child(of)` and the step at the end of the first piece were turned down.
+33. [A piece's words break where its box is narrower than
     them](0033-a-pieces-words-break-where-its-box-is-narrower-than-them.md): a callout's column
     keeping its longest word whole where content sizes it and breaking a word too long for it, a
     choice's words breaking anywhere since a field asks no least width, and why a cap on each piece

@@ -2884,7 +2884,8 @@ sections as many to a row as fit at `--dk-sections-least` or more, 20rem until a
 to a row on a phone, `--dk-space-7` apart, each with its heading, an `h2` under a page's `h1` or an
 `h3` under a band's `h2`, at the title size and `--dk-space-3` over its text, and its prose held to
 the measure. A group stands a section's step from what comes before it, or the flow's step under the
-heading that names it, so a group and a section under it read as one page.
+heading that names it, so a group and a section under it read as one page. A heading out of sight
+adds no step, so a group under one starts where a group with no heading does.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main
@@ -2942,11 +2943,17 @@ header's lines, and `dk-stack-heading` at `--dk-space-3`, for a heading over wha
 
 Each step sets `--dk-flow-step` on what the stack holds, and holds between all of it, under a title
 or a section's heading too, so a pair drawn as a page's section still spaces as a pair. A stack
-inside one takes its step for its own pieces unless it names its own. A piece out of sight, hidden
-or visually hidden, adds no step, and the spacing is set between the pieces, never on a paragraph's
-own margin, so a reader's own sheet that adds room under a paragraph adds the room it asks for. A
-group with a heading needs no `section` of its own, since a named section is a landmark, and one
-for every round fills a screen reader's list of landmarks.
+inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
+step: one hidden or visually hidden, an empty live callout marked `data-empty`, or a dialog, which
+the browser draws out of the flow. One marked `hidden="until-found"` is in sight, since the browser
+draws it as a box, and takes its step. A dialog takes no step either, so a modal opens in the middle
+of the screen wherever it is written. A title or a heading out of sight gives what follows it none
+of its own step. A step between two pieces passes over one piece out of sight between them. After two
+in a row a piece takes the step it would take after any other piece, since a rule names each piece
+it passes over and cannot pass over any number of them. The spacing is set between the pieces, never
+on a paragraph's own margin, so a reader's own sheet that adds room under a paragraph adds the room
+it asks for. A group with a heading needs no `section` of its own, since a named section is a
+landmark, and one for every round fills a screen reader's list of landmarks.
 
 A stack on a `ul` or an `ol` drops the list's markers, its indent and its own room. Give it
 `role="list"`, since VoiceOver in Safari, on an iPhone most of all, stops calling a list a list once
@@ -3083,7 +3090,7 @@ Steps show what a demo does one after another, each in a box of its own with an 
 color and large corners, in the small text. A step's title is at medium weight, with its note in the
 muted text on a line below. Every step after the first opens with an arrow, hidden from a screen
 reader. The list keeps `role="list"`, since WebKit with VoiceOver drops a list's meaning when its
-markers are gone.
+markers are gone. The list carries no margin of its own, so it takes room only from what holds it.
 
 ### Panels
 
@@ -3316,9 +3323,11 @@ copy button's section shows.
 
 A block sits on the card ground, or on the page's own ground inside a panel, so it reads as set into
 what holds it. Its edge is transparent, and shows in forced colors and on paper, where the ground is
-dropped. A block that scrolls further shows the table frame's shade at each edge it scrolls toward,
-over its own ground, either way it reads, where the browser can draw it. Words hidden in a block
-with `dk-visually-hidden` never widen the page, as in a table's frame.
+dropped. A block and its title carry no margin of their own, so outside a container that spaces what
+it holds they take room only from what holds them, and a `dk-code-head` hidden above a block adds no
+step under it. A block that scrolls further shows the table frame's shade at each edge it scrolls
+toward, over its own ground, either way it reads, where the browser can draw it. Words hidden in a
+block with `dk-visually-hidden` never widen the page, as in a table's frame.
 
 </details>
 

@@ -1,4 +1,5 @@
 import { isElement } from './find.js';
+import { OUT_OF_SIGHT } from './out-of-sight.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
 /*
@@ -7,9 +8,12 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
  * `./controls`.
  */
 
+/** The cell the sheet pins, the first in sight in its row. */
+const PINNED = `:scope > :is(th, td):nth-child(1 of :not(${OUT_OF_SIGHT}))`;
+
 /** The pinned cell in the row of what has focus, in this frame, unless focus is in it. */
 const pinnedBeside = (frame: Element, reached: Element): Element | undefined => {
-    const pinned = reached.closest('tr')?.firstElementChild;
+    const pinned = reached.closest('tr')?.querySelector(PINNED);
     return pinned &&
         frame.contains(pinned) &&
         !pinned.contains(reached) &&

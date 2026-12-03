@@ -17,8 +17,8 @@ npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for eve
 controls measured minified, as a site's production build sends them, and in 0.9.6 for every budget
 held by size-limit and set with a fixed margin, by record 19 in 0.9.6, under which the module's
 listeners for presses sit on a frame's document only while a piece is attached in it, in 0.9.7 for
-the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.css` and
-`components.css`, and in 0.9.9 for the limit of `components.css`
+the limit of `components.css`, and in 0.9.8 for the limits of `tokens.css`, `base.css` and
+`components.css`
 
 ## Context
 
@@ -361,15 +361,17 @@ bytes to 39,600, past 38.5 KB. Its limit rose one step, to 38.75 KB, with 80 to 
 whole beside a row's picture then took it to 39,678, and hidden text taking no width brought it
 back to 39,652, with 28 to spare.
 
-In 0.9.9 a long word breaking inside a choice or a callout, as record 33 has it, took
-`components.css` from 39,652 bytes to 39,856, past 38.75 KB. Its limit rose one step, to 39 KB,
-with 80 to spare.
-
 In 0.9.8 a look working out its own spacing took `tokens.css` from 7,162 bytes to 7,394, past 7 KB.
 Its limit rose one step, to 7.25 KB, with 30 to spare.
 
 In 0.9.8 hidden text taking no width, with the comment that says why, took `base.css` from 3,304
 bytes to 3,369, past 3.25 KB. Its limit rose one step, to 3.5 KB, with 215 to spare.
+
+After 0.9.8 every step between neighbors passing over a piece out of sight, with a code block, the
+titles of a code block and a table and a list of steps carrying no margin of their own, took
+`components.css` from 39,652 bytes to 40,404, past 38.75 KB. The next step above it, 39.5 KB,
+would leave 44 to spare, under the median piece of 183 bytes the record last gave, so the limit rose
+to the step after, 39.75 KB, with 300 to spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
