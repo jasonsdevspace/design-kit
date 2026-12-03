@@ -63,18 +63,53 @@ are.
 width, so a choice in a frame that sizes by content broke a short word such as Unavailable, and a
 count or an icon a page set after the words shrank with them.
 
-**D. The choice's words alone give way and break a word too long for them.** The words, the span
-straight after the control, take `min-width: 0` and `overflow-wrap: break-word`, and a callout's
-column keeps its longest word through `minmax(auto, 100%)`. Chosen.
+**D. The choice's words alone give way, and a marked choice's words span its box's column.** The
+words, the span straight after the control, take `min-width: 0` and `overflow-wrap: break-word`.
+In a marked choice the words instead keep their longest word as their least width, in a column of
+`minmax(auto, 100%)` that they share with the box, so the track's fixed largest width clamps that
+least width to the choice. A callout's column keeps its longest word the same way. Chosen.
 
 ## Decision
 
 Option D. A choice's words, `.dk-choice > input + span`, set `min-width: 0` and
 `overflow-wrap: break-word`, so they narrow to the choice's width, in a row of choices or a column,
-marked or not, and in a browser without `:has()`, and still report their longest word to a frame
-that sizes by content. A marked choice keeps its tracks as they were, since its words' track
-follows the words' own least width. A count or an icon after the words keeps its least width. A
-callout and its message are grids of one column, `minmax(auto, 100%)`, and the title and the
+and in a browser without `:has()`. A flex item's least width counts toward its row's min-content
+whatever its own `min-width`, so a choice that does not mark its words still reports its longest
+word to a frame that sizes by content. A grid item with `min-width: 0` in an `auto` track adds
+nothing to the grid's min-content, in Chromium, Firefox and WebKit alike, as record 34 found, so
+a marked choice is drawn differently:
+
+```css
+:where(.dk-choice:has(> .dk-choice-words)) {
+    grid-template-columns: minmax(auto, 100%);
+}
+:where(.dk-choice:has(> .dk-choice-words + *)) {
+    grid-template-columns: none;
+}
+:where(.dk-choice:has(> .dk-choice-words) > input) {
+    justify-self: start;
+    z-index: 1;
+}
+:where(.dk-choice:has(> .dk-choice-words) > .dk-choice-words) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    min-width: auto;
+    padding-inline-start: calc(1rem + var(--dk-space-2));
+}
+:where(.dk-choice:has(> .dk-choice-words + *) > .dk-choice-words) {
+    min-width: 0;
+}
+```
+
+The words span the box's column in a grid of one column, starting at the box with room for it, the
+same sum the hint below a checkbox already writes, and the box sits over them so a press on it
+still reaches it. The words keep their longest word as their least width, so a frame that sizes by
+content takes it, and the column's `100%` clamps it to the choice, so a word wider than the choice
+breaks inside it. Nothing is worked out from the root size, and the words' drawn text stands where
+it did. A choice with anything after its words, such as a count or an icon, gives its words up
+their least width instead, so what follows keeps its size, which is the limit record 34 states.
+
+A callout and its message are grids of one column, `minmax(auto, 100%)`, and the title and the
 message set `overflow-wrap: break-word`, so a callout on a page without the base sheet breaks a
 long word too. Buttons, pills, tabs and a dock's main action are left as they are.
 
@@ -83,7 +118,8 @@ long word too. Buttons, pills, tabs and a dock's main action are left as they ar
 - A long word breaks inside a choice and inside a callout at 320px, at once and twice the text size,
   in both directions, so neither reaches past what holds it and the page never scrolls sideways.
 - A choice keeps a short word whole in a frame that sizes its field by content, as record 34 has a
-  field do, and so does a callout, in each of the seven frames above.
+  field do, and so does a callout, in each of the seven frames above. No word breaks and none
+  wraps with room to spare at any root size from 12 to 24px.
 - A count after a choice's words keeps its size beside a long word.
 - A choice with a count, an icon or anything else after its words stays out of the promise to keep
   a short word whole where a frame sizes its field by content, as record 34 states. Its words may
@@ -107,7 +143,10 @@ The paths are in `packages/design-kit`.
   without `:has()`, and keeps a choice with a count inside its field in each frame that sizes it by
   content. It runs in Chromium, Firefox and WebKit.
 - `e2e/field-width.spec.tsx` keeps a short word whole in the kit's own choices in each frame that
-  sizes them by content, as record 34 has it.
+  sizes them by content, sweeps the root size from 12 to 24px with no word broken and none wrapped
+  with room to spare, and places each choice's box and words where main draws them.
+- `e2e/checkbox.spec.tsx` toggles the box by its words, sits it beside the words' first line and
+  keeps a mark after the words beside them.
 
 ## Sources
 

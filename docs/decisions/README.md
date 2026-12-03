@@ -174,9 +174,10 @@ costs, and the test behind it.
     alone, `:has()`, `:nth-child(of)` and the step at the end of the first piece were turned down.
 33. [A piece's words break where its box is narrower than
     them](0033-a-pieces-words-break-where-its-box-is-narrower-than-them.md): a choice's words alone
-    giving way and breaking a word too long for them, a count after them keeping its size, a
-    callout's column keeping its longest word whole where content sizes it, and why a cap on each
-    piece, a label element and breaking anywhere were turned down.
+    giving way and breaking a word too long for them, a marked choice's words spanning its box's
+    column held to the choice's width, a count after them keeping its size, a callout's column
+    keeping its longest word whole where content sizes it, and why a cap on each piece, a label
+    element and breaking anywhere were turned down.
 34. [A field reports its longest word to a frame that sizes by content and gives way to a
     squeeze](0034-a-field-reports-its-longest-word-to-a-frame-that-sizes-by-content-and-gives-way-to-a-squeeze.md):
     a field's column of `minmax(auto, 100%)` that keeps a short word whole in a table cell, a float

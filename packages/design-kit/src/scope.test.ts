@@ -1280,6 +1280,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // could move.
     '* + *': "a hero's pieces, each set to no margin, which nothing between can change",
     'input + span': "a choice's box and the words the reference writes right after it",
+    '.dk-choice-words + *': "a choice's words and the mark a page writes right after them",
     'input:checked + span': "a theme switch's box and the word the kit writes right after it",
     'input:not(:checked) + span': "a theme switch's box and the word the kit writes right after it",
     'input:focus-visible + span': "a theme switch's box and the word the kit writes right after it",
