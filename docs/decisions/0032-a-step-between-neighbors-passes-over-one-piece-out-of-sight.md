@@ -49,18 +49,28 @@ No library surveyed passes over a piece out of sight in a step between two neigh
   together as a pair. Turned down.
 - **The step at the end of the first piece.** Moving every step to the margin under a piece, as
   Tailwind v4 does, would pass over pieces out of sight below it. It rewrites every rule of the flow
-  and every page that sets a margin above a piece, and it would move those pages' pieces in a patch
-  release. Turned down.
+  and moves the space between pieces on every page that sets a margin above one, a change to how
+  the flow spaces every page that no patch release should make. Turned down.
 
 ## Decision
 
 Every step between neighbors is taken from a piece in sight. Each rule that differs has two
 branches: the piece right after, and the piece after one piece out of sight. Every rule that names
-the pieces out of sight names all four, `.dk-visually-hidden, [hidden], .dk-callout[data-empty],
-dialog`, in that order. A first or last piece is the first or last in sight, by `:nth-child(1 of
-:not(...))` or `:nth-last-child(1 of :not(...))`. A code block, its title, a table's title and a
-list of steps set their margins to nothing, as the eyebrow, the tabs and the rows do, so the step
-above each comes only from the flow or the title over it.
+the pieces out of sight names all four, `.dk-visually-hidden, [hidden]:not([hidden='until-found'
+i]), .dk-callout[data-empty], dialog`, in that order. A piece hidden until found is in sight, since
+the browser draws it as a box, as the kit's own rule for hidden leaves it. No step lands on a
+dialog, since a margin there would replace the `auto` the browser centers a modal by. A first or
+last piece is the first or last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of
+:not(...))`. The table's script finds the pinned cell by the same list, from the module that holds
+its one spelling.
+
+A code block, its title, a table's title and a list of steps set their margins to nothing, as the
+eyebrow, the tabs and the rows do, so the step above each comes only from the flow or the title
+over it. That moves those pieces on a page that writes one outside a container that spaces what it
+holds. Unlike the option turned down above, it changes no space between pieces in the flow. It
+holds four of the kit's own pieces to the rule its other pieces keep, that a piece carries no
+margin of its own and takes its room from what holds it. The changelog names the four and says to
+write them in a `dk-stack` or another container that spaces what it holds to keep a step.
 
 ## Consequences
 
@@ -69,7 +79,9 @@ above each comes only from the flow or the title over it.
 - Passing over one piece costs the sheet's branches about 70 bytes gzipped, measured by size-limit,
   and passing over a second would cost about as much again.
 - A page that hides a heading, a title, a code block's head or a row adds no step and moves none.
-- A dialog, open or closed, adds no step and no room for a toast under it.
+- A dialog, open or closed, adds no step and no room for a toast under it, and takes none, so a
+  modal opens in the middle of the screen wherever it is written.
+- A piece hidden until found takes its step as any piece in sight does.
 - A rule added with `+`, `~` or a first or last piece fails the scope test until it is listed, with
   the guard or a reason.
 
@@ -84,10 +96,15 @@ The paths are in `packages/design-kit`.
   stops matching fails. It runs in Chromium, Firefox and WebKit.
 - The same spec stands a group and a section under a hidden heading at the room they have with no
   heading, and reads a code block, its title, a table's title and a list of steps at no margin
-  outside a container.
+  outside a container. It steps a piece hidden until found as one in sight in every rule, and
+  opens a modal written after each piece a step is taken from, and after one piece out of sight
+  that follows it, in the middle of the screen.
+- `e2e/table.spec.ts` brings a link out from under the pinned column of a row whose first cell is
+  hidden.
 - `src/scope.test.ts` finds every place a sheet reaches a neighbor or a first or last piece and
   holds them to a list, each with the guard or a reason. It holds every list of pieces out of sight
-  to one spelling, and fails a step added without its guard.
+  to one spelling, fails a step added without its guard, and fails a step that could land on a
+  dialog.
 
 ## Sources
 

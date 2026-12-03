@@ -469,3 +469,127 @@ test('draws a code block, the titles of a block and a table, and a list of steps
     const short = await lengthOf(page, 'var(--dk-space-2)');
     expect(await margins('titled')).toBe(`${String(short)}px 0px 0px 0px`);
 });
+
+/**
+ * Where each piece in what is held stands, with a piece hidden until found placed at each gap,
+ * against where each stands with the same piece in sight there, its words skipped as the browser
+ * skips those of one hidden until found. Lists every place that differs.
+ */
+const foundMisses = (page: Page) =>
+    page.locator('#held').evaluate((held) => {
+        const written = held.innerHTML;
+        const places = (wrote: string) => {
+            held.innerHTML = wrote;
+            const corner = held.getBoundingClientRect();
+            return [
+                ...[...held.children].map((child) => {
+                    const { left, top, width, height } = child.getBoundingClientRect();
+                    const at = [left - corner.left, top - corner.top, width, height];
+                    return `${child.localName} ${at.map((length) => String(Math.round(length))).join(' ')}`;
+                }),
+                `held ${String(Math.round(corner.height))} ${String(held.scrollHeight)}`,
+            ];
+        };
+        const found: string[] = [];
+        const count = held.children.length;
+        for (let gap = 0; gap <= count; gap += 1) {
+            const at = (piece: string) => {
+                held.innerHTML = written;
+                const template = document.createElement('template');
+                template.innerHTML = piece;
+                const added = template.content.firstElementChild;
+                if (!added) throw new Error('expected a piece');
+                held.insertBefore(added, held.children[gap] ?? null);
+                return held.innerHTML;
+            };
+            const drawn = places(at('<p hidden="until-found">Found</p>'));
+            const wanted = places(at('<p style="content-visibility: hidden">Found</p>'));
+            if (JSON.stringify(drawn) !== JSON.stringify(wanted))
+                found.push(`at gap ${String(gap)}: ${drawn.join(', ')} for ${wanted.join(', ')}`);
+        }
+        held.innerHTML = written;
+        return found;
+    });
+
+/** Whether the browser draws a piece hidden until found as a box, as the HTML standard says. */
+const drawsUntilFound = (page: Page) =>
+    page.evaluate(() => {
+        const found = document.createElement('p');
+        found.setAttribute('hidden', 'until-found');
+        document.body.append(found);
+        const drawn = getComputedStyle(found).display !== 'none';
+        found.remove();
+        return drawn;
+    });
+
+for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)) {
+    if (pieces !== 'p') continue;
+    test(`steps a piece hidden until found as one in sight, in ${rule}`, async ({ page }) => {
+        await writePage(page, { title: 'Until found', width, height: 800, body });
+        test.skip(!(await drawsUntilFound(page)), 'the browser hides it as any hidden element');
+        expect(await foundMisses(page)).toEqual([]);
+    });
+}
+
+/**
+ * Each place a step is taken from the piece before, with a dialog written right after that piece,
+ * or after one piece out of sight that follows it, where DIALOG stands.
+ */
+const STEPPED_FROM: Readonly<Record<string, string>> = {
+    "a content page's title": '<main class="dk-page"><h1>Players</h1>DIALOG</main>',
+    "a band's title": '<section class="dk-band"><h1>Players</h1>DIALOG</section>',
+    "a stack's title": inPage('<div class="dk-stack"><h1>Players</h1>DIALOG</div>'),
+    "a table's title": inPage(
+        `<div class="dk-stack"><p class="dk-table-title" id="t">Scores</p>DIALOG${TABLE}</div>`
+    ),
+    "a code block's title": `<div><p class="dk-code-title">Install</p>DIALOG${CODE}</div>`,
+    "a code block's head": `<div><div class="dk-code-head"><p class="dk-code-title">Install</p></div>DIALOG${CODE}</div>`,
+    "a band's heading": `<section class="dk-band"><h2>Install it</h2>DIALOG${SECTION}</section>`,
+    "a section's heading":
+        '<main class="dk-page"><section><h2>Rounds</h2>DIALOG<p>Ana</p></section></main>',
+    "a group's section heading":
+        '<div class="dk-sections"><section><h3>Rounds</h3>DIALOG<p>Ana</p></section></div>',
+    "a section's subheading":
+        '<main class="dk-page"><section><h2>Rounds</h2><p>Ana</p><h3>Scores</h3>DIALOG<p>Ben</p></section></main>',
+    "an explainer section's number":
+        '<main class="dk-explainer"><section><p class="dk-explainer-number" aria-hidden="true">01</p>DIALOG<h2>Orders</h2></section></main>',
+    'an eyebrow': inPage(
+        '<div class="dk-stack"><p class="dk-eyebrow">Round 3</p>DIALOG<h2>Scores</h2></div>'
+    ),
+    "a field's intro": inPage(
+        `<div class="dk-stack"><p class="dk-field-intro">Who plays?</p>DIALOG${FIELD('i')}</div>`
+    ),
+};
+
+for (const [place, body] of Object.entries(STEPPED_FROM))
+    for (const [between, before] of [
+        ['right after', ''],
+        ['after a piece hidden after', '<p hidden>Gone</p>'],
+    ] as const)
+        test(`opens a dialog written ${between} ${place} in the middle of the screen`, async ({
+            page,
+        }) => {
+            await writePage(page, {
+                title: 'Modal',
+                width: 1280,
+                height: 800,
+                body: body.replace(
+                    'DIALOG',
+                    `${before}<dialog class="dk-dialog" id="modal"><p>Now.</p></dialog>`
+                ),
+            });
+            const off = await page.locator('#modal').evaluate((dialog) => {
+                if (!(dialog instanceof HTMLDialogElement)) throw new Error('expected a dialog');
+                dialog.showModal();
+                const { left, top, width, height } = dialog.getBoundingClientRect();
+                return [
+                    Math.round(left - (window.innerWidth - width) / 2),
+                    Math.round(top - (window.innerHeight - height) / 2),
+                ];
+            });
+            for (const [axis, by] of [
+                ['across', off[0] ?? 0],
+                ['down', off[1] ?? 0],
+            ] as const)
+                expect(Math.abs(by), axis).toBeLessThanOrEqual(1);
+        });

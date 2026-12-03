@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { CONTAINER_GROUNDS, withoutComments } from '../examples/palette.js';
+import { OUT_OF_SIGHT as HIDDEN } from './out-of-sight.js';
 
 /*
  * The kit loads beside a demo's own styles, so what it styles is held to what it means to. Every
@@ -1160,13 +1161,6 @@ describe('out of sight', () => {
     });
 });
 
-/**
- * The pieces out of sight a step between neighbors passes over, spelled one way in every rule that
- * names them: text hidden but read, a hidden element, an empty live callout and a dialog, which
- * the browser draws out of the flow whether open or closed.
- */
-const HIDDEN = '.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog';
-
 /** What a selector's compound may end at, looking back or forward from a combinator. */
 const BOUNDS = new Set([' ', ',', '>', '(', ')']);
 
@@ -1180,7 +1174,11 @@ const BOUNDS = new Set([' ', ',', '>', '(', ')']);
 const neighborsOf = (selector: string): string[] => {
     const text = selector.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')');
     const blank = (match: string) => '_'.repeat(match.length);
-    const bare = text.replace(/"[^"]*"|'[^']*'/g, blank).replace(/\[[^\]]*\]/g, blank);
+    // The argument of an :nth-child() up to its `of` is a count, so its `+` is no combinator.
+    const bare = text
+        .replace(/"[^"]*"|'[^']*'/g, blank)
+        .replace(/\[[^\]]*\]/g, blank)
+        .replace(/(?<=:nth-(?:last-)?(?:child|of-type)\()[^)]*?(?= of |\))/g, blank);
     const back = (from: number) => {
         let at = from;
         let depth = 0;
@@ -1238,23 +1236,23 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // The steps that differ, each from the piece in sight before, over one out of sight between.
     ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :is(HIDDEN)':
         PASSES,
-    ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + *':
+    ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :not(dialog)':
         PASSES,
     ':is(h2, h3):not(HIDDEN) + :is(HIDDEN)': PASSES,
     ':is(h2, h3):not(HIDDEN) + .dk-sections': PASSES,
     ':is(h2, h3):not(HIDDEN) + section': PASSES,
-    ':is(h2, h3):not(HIDDEN) + *': PASSES,
+    ':is(h2, h3):not(HIDDEN) + :not(dialog)': PASSES,
     'h2:not(HIDDEN) + :is(HIDDEN)': PASSES,
-    'h2:not(HIDDEN) + *': PASSES,
+    'h2:not(HIDDEN) + :not(dialog)': PASSES,
     'h3:not(HIDDEN) + :is(HIDDEN)': PASSES,
-    'h3:not(HIDDEN) + *': PASSES,
+    'h3:not(HIDDEN) + :not(dialog)': PASSES,
     '.dk-field-intro:not(HIDDEN) + :is(HIDDEN)': PASSES,
     '.dk-field-intro:not(HIDDEN) + .dk-field': PASSES,
     '.dk-explainer-number:not(HIDDEN) + :is(HIDDEN)': PASSES,
     '.dk-explainer-number:not(HIDDEN) + h2': PASSES,
     '.dk-eyebrow:not(HIDDEN) + :is(HIDDEN)': PASSES,
     '.dk-eyebrow:not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
-    ':is(HIDDEN) + *': PASSES,
+    ':is(HIDDEN) + :not(dialog)': PASSES,
     ':is(HIDDEN) + .dk-sections': PASSES,
     ':is(HIDDEN) + section': PASSES,
     ':is(HIDDEN) + .dk-field': PASSES,
@@ -1307,6 +1305,7 @@ const hiddenListsOf = (selector: string): string[] => {
                 [
                     '.dk-visually-hidden',
                     '[hidden]',
+                    "[hidden]:not([hidden='until-found' i])",
                     '[data-empty]',
                     '.dk-callout[data-empty]',
                     'dialog',
@@ -1351,6 +1350,23 @@ describe('neighbors', () => {
             if (why === PASSES) expect(place, place).toContain('HIDDEN');
     });
 
+    it('steps no dialog, which the browser places in the middle of the screen once it opens', () => {
+        for (const [place, why] of Object.entries(NEIGHBORS)) {
+            const target = /[+~] (.*)$/.exec(place)?.[1];
+            if (why === PASSES && target !== undefined)
+                expect(target === '*' || target.startsWith(':not(:'), place).toBe(false);
+        }
+    });
+
+    it('reads the count of an :nth-child() as a count, with no combinator in it', () => {
+        expect(neighborsOf(':where(.dk-grid > :nth-child(2n + 1))')).toEqual([
+            ':nth-child(2n + 1)',
+        ]);
+        expect(neighborsOf(':where(.dk-grid > :nth-last-child(-n + 2 of :not(HIDDEN)))')).toEqual([
+            ':nth-last-child(-n + 2 of :not(HIDDEN))',
+        ]);
+    });
+
     it('fails a step added without its guard, and a list of pieces out of sight spelled otherwise', () => {
         expect(
             neighborProblems(`${kit}\n:where(.dk-stack > h2 + p) { margin-block-start: 0; }`)
@@ -1358,6 +1374,11 @@ describe('neighbors', () => {
         expect(
             neighborProblems(`${kit}\n:where(.dk-stack > p:first-child) { margin: 0; }`)
         ).toEqual(['not listed: p:first-child']);
+        expect(
+            neighborProblems(
+                `${kit}\n:where(.dk-stack > h3:not(${HIDDEN}) + *) { margin-block-start: 0; }`
+            )
+        ).toEqual([`not listed: h3:not(HIDDEN) + *`]);
         expect(
             neighborProblems(
                 `${kit}\n:where(.dk-page > :not([hidden], .dk-visually-hidden) ~ *) { margin: 0; }`

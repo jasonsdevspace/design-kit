@@ -19,6 +19,7 @@ const SHARED = [
     'focus.js',
     'line.js',
     'marks.js',
+    'out-of-sight.js',
     'request.js',
     'state.js',
     'teardown.js',
