@@ -772,9 +772,9 @@ test('draws an invalid control in the danger color, and the error beside the hin
         (await style(page.getByLabel(name), 'border-top-color'))['border-top-color'];
     expect(await edge('Email')).toBe('rgb(179, 38, 30)');
     expect(await edge('Search words')).not.toBe(await edge('Email'));
-    // The hidden word is read, and drawn at one pixel.
+    // The hidden word is read, and drawn with no width and a pixel of height.
     const word = page.locator('.dk-field-error .dk-visually-hidden').first();
-    expect(await word.boundingBox()).toMatchObject({ width: 1, height: 1 });
+    expect(await word.boundingBox()).toMatchObject({ width: 0, height: 1 });
 });
 
 /** The label around a choice's control. */

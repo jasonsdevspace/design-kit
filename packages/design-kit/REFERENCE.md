@@ -112,12 +112,11 @@ marks it instead, and the site header's brand stands at the header's start, wher
 looked for. A text button puts the underline back, having no edge. The base also puts a pointer
 cursor on a `<summary>`, and on a checkbox or radio and the label around it.
 
-`dk-visually-hidden` keeps words out of sight and still read by a screen reader, as a one pixel box
-at the start of its line in what holds it. The box keeps its own writing across and is pulled a
-pixel up, never along its line, so it widens and scrolls nothing in a page or a frame, whichever way
-the page and each part of it are written. An empty live callout is drawn the same way. Since the box
-sits at the line's start, a hidden piece that is a stop of its own for a screen reader, such as a
-status line, has its ring there rather than beside the words around it.
+`dk-visually-hidden` keeps words out of sight and still read by a screen reader. The box stays
+where its words are, with no width and a pixel of height, so it widens and scrolls nothing in a page
+or a frame, whichever way the page and each part of it are written. An empty live callout is drawn
+the same way. Nothing a keyboard reaches goes inside it, since the clip hides a focused element's
+ring and Safari does not focus an element of no size.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://jasonsdevspace.com/design-kit/tokens/).
@@ -3212,8 +3211,8 @@ figures under headers of two words fits a 320px phone. On screen code in a cell 
 hyphens and spaces alike, so a token's name never breaks after `--dk-`, and a long expression
 scrolls the frame as a wide table does. On paper the table shows whole and its figures and code
 wrap. The frame's scroll padding keeps a target's room at its end edge, which a browser counts as
-out of view. Words in a cell hidden with `dk-visually-hidden` sit at the start of what holds them,
-so they never widen the page. The frame holds no position of its own, so a page's piece placed
+out of view. Words in a cell hidden with `dk-visually-hidden` take no width where they sit, so they
+never widen the page. The frame holds no position of its own, so a page's piece placed
 absolutely in a cell, such as a menu, hangs over the page rather than being cut by the frame.
 
 A frame that scrolls further shows a shade at each edge it scrolls toward, since a phone hides its

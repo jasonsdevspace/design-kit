@@ -174,7 +174,8 @@ test('hides a visually hidden label from the eye and keeps it for a screen reade
     await open(page, 'light', '<button><span class="dk-visually-hidden">Close</span>×</button>');
     await expect(page.getByRole('button', { name: 'Close' })).toBeVisible();
     const box = await page.locator('.dk-visually-hidden').boundingBox();
-    expect(box).toMatchObject({ width: 1, height: 1 });
+    // No width, so it scrolls nothing, and a pixel of height, so it is never a box of no size.
+    expect(box).toMatchObject({ width: 0, height: 1 });
 });
 
 const PAGE_LAYER = '@layer page { body { background: rgb(1, 2, 3) } }';

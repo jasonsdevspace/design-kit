@@ -1,19 +1,20 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { KIT } from './page.js';
+import { KIT, KIT_WITHOUT_HAS } from './page.js';
 
 /*
- * Every rule of the kit's that takes a box out of sight or clips it to a pixel, drawn in every
- * setup a page gives it. The page reads left to right or right to left. What holds the box is
- * written left to right, right to left, or top to bottom with its lines running right to left or
- * left to right, and right to left as well as top to bottom. The holder is the page's main, a
- * padded section, a section the full width of the page, a positioned section flush with the
- * screen's edges, a cell of the kit's table frame, a frame of the page's own with the writing on
- * a narrow box inside it, on a box the frame's full width or on the frame itself, a frame whose
- * column runs from the bottom, and a dialog, with the box first and last in it. Nothing scrolls,
- * neither the page nor the frame, sideways or down. Hidden words still name a row and start an
- * error, and an empty live callout is still a status before and after its words come, in every
- * way of writing.
+ * Every rule of the kit's that clips a box away, drawn in every setup a page gives it. The page
+ * reads left to right or right to left. What holds the box is written left to right, right to left,
+ * or top to bottom with its lines running right to left or left to right, and right to left as well
+ * as top to bottom. The holder is the page's main, a padded section, a section the full width of
+ * the page, a positioned section flush with the screen's edges, a cell of the kit's table frame, a
+ * frame of the page's own with the writing on a narrow box inside it, on a box the frame's full
+ * width or on the frame itself, a frame whose column runs from the bottom, a dialog, and a
+ * positioned span of no width at an end of a line that fills its frame, with the box first and last
+ * in it. Nothing scrolls, neither the page nor the frame, sideways or down, and a callout marked
+ * empty stays out of sight as a browser without :has() reads the sheets. Hidden words still name a
+ * row and start an error, and an empty live callout is still a status before and after its words
+ * come, in every way of writing.
  */
 
 const RULES = {
@@ -45,6 +46,7 @@ const HOLDERS = [
     'frame written itself',
     'reversed frame',
     'dialog',
+    'positioned words at a full line',
 ] as const;
 
 type Writing = keyof typeof WRITINGS;
@@ -56,7 +58,9 @@ const WORDS = '<p style="margin: 0">Ana and Ben</p>';
 const CSS =
     '.padded { padding: 1rem; } .full { width: 100%; margin: 0; } .flush { position: relative; }' +
     ' .own { position: relative; overflow: auto; }' +
-    ' .reversed { display: flex; flex-direction: column-reverse; }';
+    ' .reversed { display: flex; flex-direction: column-reverse; }' +
+    ' .fit { inline-size: max-content; } .line { margin: 0; white-space: nowrap; }' +
+    ' .placed { position: relative; }';
 
 /** The page's body, holding the box first or last in the holder given, written the way given. */
 const draw = (box: string, writing: Writing, holder: Holder, last: boolean): string => {
@@ -94,14 +98,22 @@ const draw = (box: string, writing: Writing, holder: Holder, last: boolean): str
             return inMain(`<div class="own reversed frame-under-test" ${way}>${held}</div>`);
         case 'dialog':
             return `${inMain('')}<dialog class="dk-dialog frame-under-test" aria-label="Players" ${way}>${held}</dialog>`;
+        case 'positioned words at a full line': {
+            // A positioned inline of no width of its own, at an end of a line that fills its frame.
+            const placed = `<span class="placed">${box}</span>`;
+            const line = last ? `Ana and Ben${placed}` : `${placed}Ana and Ben`;
+            return inMain(
+                `<div class="own fit frame-under-test" ${way}><p class="line">${line}</p></div>`
+            );
+        }
     }
 };
 
 /** A page reading the way given, with the kit, the page's rules above and the body given. */
-const write = (page: Page, dir: 'ltr' | 'rtl', body: string) =>
+const write = (page: Page, dir: 'ltr' | 'rtl', body: string, kit = KIT) =>
     page.setContent(
         `<!doctype html><html lang="en" dir="${dir}" data-theme="light"><head><title>Players</title>` +
-            `<style>${KIT}${CSS}</style></head><body>${body}</body></html>`
+            `<style>${kit}${CSS}</style></head><body>${body}</body></html>`
     );
 
 /** How far the page, and the frame where there is one, scroll sideways and down. */
@@ -133,6 +145,8 @@ for (const [rule, box] of Object.entries({ nothing: '', ...RULES }))
         await page.setViewportSize({ width: 390, height: 700 });
         const failed: string[] = [];
         for (const { dir, writing, holder, last } of SETUPS) {
+            // A skip link opens the page, so it never sits in a span of the page's own.
+            if (rule === 'a skip link' && holder === 'positioned words at a full line') continue;
             await write(page, dir, draw(box, writing, holder, last));
             const where = `${dir} page, ${writing} ${holder}, ${last ? 'last' : 'first'}`;
             (await scrolls(page)).forEach((past, at) => {
@@ -141,6 +155,29 @@ for (const [rule, box] of Object.entries({ nothing: '', ...RULES }))
         }
         expect(failed).toEqual([]);
     });
+
+test('keeps a callout marked empty out of sight and scrolls nothing, in a browser without :has()', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    const failed: string[] = [];
+    for (const { dir, writing, holder, last } of SETUPS) {
+        await write(
+            page,
+            dir,
+            draw(RULES['a callout marked empty'], writing, holder, last),
+            KIT_WITHOUT_HAS
+        );
+        const where = `${dir} page, ${writing} ${holder}, ${last ? 'last' : 'first'}`;
+        (await scrolls(page)).forEach((past, at) => {
+            if (past) failed.push(`${where}: ${SCROLLS[at] ?? ''} ${String(past)}`);
+        });
+        const drawn = await page.locator('.dk-callout').boundingBox();
+        if (drawn && (drawn.width > 1 || drawn.height > 1))
+            failed.push(`${where}: drawn ${String(drawn.width)} by ${String(drawn.height)}`);
+    }
+    expect(failed).toEqual([]);
+});
 
 /** A row, a field in error and a live callout waiting for its words. */
 const READ = `<ul class="dk-rows" role="list"><li><a class="dk-row" href="#flip"><span class="dk-row-text"><span class="dk-row-title">Flip 7</span></span><span class="dk-visually-hidden">, </span><span class="dk-row-figure">212<span class="dk-visually-hidden"> points</span></span></a></li></ul>

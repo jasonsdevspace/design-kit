@@ -160,8 +160,9 @@ costs, and the test behind it.
     it](0030-a-band-is-named-where-a-visitor-would-jump-to-it.md): a band that is a destination of
     its own named by its heading as a region landmark, the hero and a section inside a group of
     sections left unnamed, and why naming every band and section and naming none were turned down.
-31. [A box out of sight keeps its own writing, pinned at its line's start and pulled a pixel
-    up](0031-a-box-out-of-sight-keeps-its-own-writing-pinned-at-its-lines-start-and-pulled-a-pixel-up.md):
-    hidden text written across at the start of its line and pulled a pixel up in any page, the empty
-    callout's two forms copying it, held to it by a test, and why fixing each rule where it stands and
-    moving the rule to the components were turned down.
+31. [A box out of sight has no width, so it scrolls
+    nothing](0031-a-box-out-of-sight-has-no-width-so-it-scrolls-nothing.md): hidden text left where
+    its words are, with no width, a pixel of height and no margin, so it scrolls nothing in any way
+    of writing, the empty callout's two forms copying it, held to it by a test, and why the pin
+    with the box written across, the pin on both axes and a pull back along the line were turned
+    down.

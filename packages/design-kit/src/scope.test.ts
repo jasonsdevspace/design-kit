@@ -1000,9 +1000,9 @@ describe('what the sheets style', () => {
 });
 
 /**
- * The rules that take a box out of sight by clipping it to a pixel, by selector: the source every
- * other copies, the empty callout's two forms that copy it, and the skip link, placed at the page's
- * top and shown again on focus, which keeps a place of its own.
+ * The rules that take a box out of sight by clipping it away: the source every other copies, the
+ * empty callout's two forms that copy it, and the skip link, placed at the page's top and shown
+ * again on focus, which keeps a place of its own.
  */
 const OUT_OF_SIGHT = {
     '.dk-visually-hidden': 'source',
@@ -1018,13 +1018,73 @@ const declarationsOf = (body: string): string[] =>
         .map((declaration) => declaration.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
 
+/** A length's number, where it is a percentage, a length in px or a bare zero, else nothing. */
+const amountOf = (length: string): number | undefined => {
+    const found = /^(-?[\d.]+)(%|px)?$/.exec(length);
+    return found ? Number(found[1]) : undefined;
+};
+
+/** Whether an inset's sides, one to four as written, meet across the box. */
+const insetMeets = (written: string): boolean => {
+    const [top = 0, right = top, bottom = top, left = right] = written
+        .split(/\s+/)
+        .map((side) => amountOf(side) ?? 0);
+    return top + bottom >= 100 || left + right >= 100;
+};
+
+/** Whether a rectangle's edges, top, right, bottom and left, leave it no area. */
+const rectIsEmpty = (written: string): boolean => {
+    const [top = 0, right = 0, bottom = 0, left = 0] = written
+        .split(/[\s,]+/)
+        .map((side) => amountOf(side) ?? 0);
+    return bottom <= top || right <= left;
+};
+
+/**
+ * Whether a declaration clips its box away whole: `clip-path` or the older `clip`, with any spacing
+ * and marked important or not, as an inset whose opposite sides meet, such as `inset(50%)` or
+ * `inset(0 0 100% 0)`, or a rectangle with no area, such as `rect(0 0 0 0)`.
+ */
+const clipsAway = (declaration: string): boolean => {
+    const found = /^(clip-path|clip)\s*:\s*(.*?)\s*(?:!\s*important)?$/i.exec(declaration.trim());
+    const property = found?.[1]?.toLowerCase();
+    const value = found?.[2] ?? '';
+    const inset = /^inset\(\s*([^)]*?)\s*(?:round[^)]*)?\)$/i.exec(value);
+    const rect = /^rect\(\s*([^)]*?)\s*\)$/i.exec(value);
+    if (property === 'clip-path' && inset) return insetMeets(inset[1] ?? '');
+    if (property === 'clip' && rect) return rectIsEmpty(rect[1] ?? '');
+    return false;
+};
+
 describe('out of sight', () => {
     const rules = sheets.flatMap((name) => rulesOf(readFileSync(new URL(name, folder), 'utf8')));
-    const clipped = rules.filter(({ body }) =>
-        declarationsOf(body).includes('clip-path: inset(50%)')
-    );
+    const clipped = rules.filter(({ body }) => declarationsOf(body).some(clipsAway));
 
-    it('clips a box to a pixel only in the rules it names', () => {
+    it('reads a clip that takes the whole box away, however it is written', () => {
+        expect(
+            [
+                'clip-path: inset(50%)',
+                'clip-path:inset(50%) !important',
+                'CLIP-PATH : inset( 50% )',
+                'clip-path: inset(0 0 100% 0)',
+                'clip-path: inset(0 50% 0 50%)',
+                'clip: rect(0 0 0 0)',
+                'clip: rect(0, 0, 0, 0) !important',
+                'clip: rect(1px 1px 1px 1px)',
+            ].filter((declaration) => !clipsAway(declaration))
+        ).toEqual([]);
+        expect(
+            [
+                'clip-path: none',
+                'clip-path: inset(10%)',
+                'clip-path: inset(0 0 50% 0)',
+                'clip: auto',
+                'clip: rect(0 10px 10px 0)',
+            ].filter(clipsAway)
+        ).toEqual([]);
+    });
+
+    it('clips a box away only in the rules it names', () => {
         expect(clipped.map(({ selector }) => selector).sort()).toEqual(
             Object.keys(OUT_OF_SIGHT).sort()
         );
