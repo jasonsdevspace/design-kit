@@ -25,9 +25,9 @@ to bottom reading right to left. The holder is the main content, a section padde
 or flush with the screen, a table frame's cell, a frame of the page's own around a narrow box, a
 full one or written itself, a frame whose column runs from the bottom, a dialog, and a positioned
 span with no width at an end of a line that fills its frame, with the box first and last in it. The
-test counts a failure entry for each way, sideways or down, that the page or the frame scrolled.
-Before this change, in Chromium, Firefox and WebKit, hidden words gave 68, 79 and 68 entries, a
-hidden block the same, and each callout form 22, 31 and 22. The skip link gave none.
+test counts a failure entry for each setup and each way, sideways or down, that the page or the
+frame scrolled. Before this change, in Chromium, Firefox and WebKit, hidden words gave 68, 79 and 68
+entries, a hidden block the same, and each callout form 22, 31 and 22. The skip link gave none.
 
 ## Research
 
@@ -42,7 +42,10 @@ hidden block the same, and each callout form 22, 31 and 22. The skip link gave n
   inset, avoids the problems of moving it away: a sideways scroll bar on a page read right to left,
   software that scrolls content into view, and a screen reader's visual tracking. A 2023 retest
   found every current browser and screen reader keeps content of no size in the accessibility
-  tree, and Safari does not focus an element of no size.
+  tree. A note added that July, from Manuel Matuzović's test, found Safari does not let Tab reach a
+  link with no width or height. WebKit dropped that check in March 2024, so Safari 18 reaches such
+  a link and Safari 17, inside the kit's floor of 17.5, does not. A button or a form field takes
+  focus at any size in both.
 - **WebAIM, Invisible content just for screen reader users.** It warns against sizing content to
   zero pixels where a screen reader should read it. The box keeps a pixel of height, so it is never
   of no size at all.
@@ -63,11 +66,11 @@ which gave hidden words 8, 8 and 4 entries in Chromium, Firefox and WebKit.
 
 **B. Pinned on both axes.** Place the box at the block start and inline start of what holds it.
 Rejected, since it moves the box away from its words, to the top of the holder, where a screen
-reader's cursor and ring jump, and on the grid it still gave hidden words 10, 10 and 12 entries.
+reader's visual cursor jumps, and on the grid it still gave hidden words 10, 10 and 12 entries.
 
 **C. A pull back along the line.** Keep the box of one pixel and pull it back toward the inside of
-its line. Rejected, since which way is inside turns with every holder's writing, so a pull right in one
-holder puts the box a pixel past the edge in another.
+its line. Rejected, since which way is inside turns with every holder's writing, so a pull right
+in one holder puts the box a pixel past the edge in another.
 
 **D. No width.** Leave the box where its words would be, with no width, a pixel of height, no
 margin and the clip. Chosen.
@@ -77,19 +80,21 @@ margin and the clip. Chosen.
 Option D. The rule is `position: absolute`, `width: 0`, `height: 1px`, `margin: 0`, `padding: 0`,
 `overflow: hidden`, `clip-path: inset(50%)`, `white-space: nowrap` and `border: 0`, with no inset.
 `.dk-visually-hidden` in the base is the single source. Each of the empty callout's two forms
-carries exactly its declarations and no background. They stay two rules, so the rule for a callout
-marked empty names no `:has()` and hides it in a browser that lacks it. A unit test finds every
-rule that clips a box away, holds them to a fixed list, and holds each copy to the source. The skip
-link keeps a rule of its own, placed at the page's top and shown on focus, since a keyboard reaches
-it and Safari does not focus an element of no size.
+carries exactly its declarations and `background: none`. They stay two rules, so the rule for a
+callout marked empty names no `:has()` and hides it in a browser that lacks it. A unit test finds
+every rule that clips a box away, holds them to a fixed list, and holds each copy to the source. The
+skip link keeps a rule of its own, placed at the page's top and shown on focus, with a pixel of
+width, since Safari 17 does not let Tab reach a link with no width.
 
 ## Consequences
 
 - No rule scrolls a page or a frame in any setup the browser test draws, in Chromium, Firefox and
   WebKit, and a row's name, an error's "Error: " and a callout's status read as before.
 - The box sits where its words are, so a screen reader reads it in order and shows it in its place.
-- Nothing a keyboard reaches belongs inside `dk-visually-hidden`, since Safari does not focus an
-  element of no size and the clip hides the ring of anything focused inside it.
+- Nothing a keyboard reaches wears `dk-visually-hidden` or goes inside it, since the clip hides the
+  ring of anything focused there, and a link kept out of sight until focused is `dk-skip`.
+- Live announcements come from changes to the accessibility tree, not from the box's size. A status
+  that fills inside the box holds its words, as a live region, in Chromium's tree.
 - A new rule that clips a box away fails the unit test until it is listed, as the source, a copy or
   a reveal of its own.
 - The tests read the names and descriptions a browser gives hidden words and a callout's status,
@@ -103,6 +108,10 @@ The paths are in `packages/design-kit`.
   sideways or down, draws a callout marked empty in each setup as a browser without `:has()` reads
   the sheets, and reads a row's name, an error's description and a callout's status in every way of
   writing, in all three engines.
+- `e2e/table.spec.ts` draws hidden words in rows on a page and in a section read either way, in a
+  frame's caption and cells written the other way from the frame, and last in a page's own
+  scrolling frame, and finds no scroll. `e2e/sheets.spec.ts` and `e2e/controls.spec.tsx` measure
+  the hidden box at no width and a pixel of height.
 - `src/scope.test.ts` finds every rule whose `clip-path` or `clip` takes the whole box away, however
   it is written, holds them to the list, and holds the callouts' two rules to the source's
   declarations.
@@ -125,6 +134,16 @@ The paths are in `packages/design-kit`.
 - React Aria, [the `VisuallyHidden`
   styles](https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/visually-hidden/VisuallyHidden.tsx),
   read 2026-12-02.
+- WebKit, [bug 270713: Fix edge cases of keyboard navigations around `anchor`
+  elements](https://bugs.webkit.org/show_bug.cgi?id=270713), read 2026-12-02.
+- WebKit, `HTMLAnchorElement::isKeyboardFocusable` on [the Safari 17
+  branch](https://github.com/WebKit/WebKit/blob/safari-7618-branch/Source/WebCore/html/HTMLAnchorElement.cpp),
+  which asks for a box that is not empty, and on [the Safari 18
+  branch](https://github.com/WebKit/WebKit/blob/safari-7619-branch/Source/WebCore/html/HTMLAnchorElement.cpp),
+  which does not, read 2026-12-02.
+- Adrian Roselli, [Live Region Support](http://adrianroselli.com/2026/01/live-region-support.html),
+  January 2026, which finds a live region fails only when hidden, `aria-hidden` or not displayed,
+  and says nothing of its size, read 2026-12-02.
 - MDN, [browser compatibility data for
   `:where()`](https://github.com/mdn/browser-compat-data/blob/main/css/selectors/where.json), read
   2026-12-02.

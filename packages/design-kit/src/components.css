@@ -24,12 +24,12 @@
     /*
      * Skip to content, out of sight until it takes focus, and then in the strip's first row at the
      * column's inset, where the strip's links start, wrapping where its row is too narrow. It waits
-     * in its own place as the visually hidden class does, one pixel clipped to nothing, rather than
-     * moved above it, so one inside a positioned box of the page's own draws nothing, takes no
-     * click and covers nothing a screen reader's touch finds wherever the box starts, and shows at
-     * the top of that box once a keyboard reaches it. Shown, it takes a transparent edge inside its
-     * padding, so forced colors draw it in the link's color and the link reads as a box there,
-     * where its fill and the page are both Canvas, and outside them its size is as it was.
+     * in its own place, one pixel clipped to nothing, rather than moved above it, so one inside a
+     * positioned box of the page's own draws nothing, takes no click and covers nothing a screen
+     * reader's touch finds wherever the box starts, and shows at the top of that box once a
+     * keyboard reaches it. Shown, it takes a transparent edge inside its padding, so forced colors
+     * draw it in the link's color and the link reads as a box there, where its fill and the page
+     * are both Canvas, and outside them its size is as it was.
      */
     .dk-skip {
         position: absolute;

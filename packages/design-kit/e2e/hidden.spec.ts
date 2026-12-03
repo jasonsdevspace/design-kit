@@ -140,7 +140,7 @@ const SETUPS = (['ltr', 'rtl'] as const).flatMap((dir) =>
 
 const SCROLLS = ['page sideways', 'page down', 'frame sideways', 'frame down'] as const;
 
-for (const [rule, box] of Object.entries({ nothing: '', ...RULES }))
+for (const [rule, box] of Object.entries({ 'no rule': '', ...RULES }))
     test(`scrolls nothing with ${rule}, in every setup`, async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 700 });
         const failed: string[] = [];
@@ -172,9 +172,12 @@ test('keeps a callout marked empty out of sight and scrolls nothing, in a browse
         (await scrolls(page)).forEach((past, at) => {
             if (past) failed.push(`${where}: ${SCROLLS[at] ?? ''} ${String(past)}`);
         });
+        // Drawn as hidden text is, with no width and a pixel of height.
         const drawn = await page.locator('.dk-callout').boundingBox();
-        if (drawn && (drawn.width > 1 || drawn.height > 1))
-            failed.push(`${where}: drawn ${String(drawn.width)} by ${String(drawn.height)}`);
+        if (drawn?.width !== 0 || drawn.height !== 1)
+            failed.push(
+                `${where}: drawn ${drawn ? `${String(drawn.width)} by ${String(drawn.height)}` : 'not at all'}`
+            );
     }
     expect(failed).toEqual([]);
 });

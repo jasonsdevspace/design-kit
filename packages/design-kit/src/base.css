@@ -213,8 +213,8 @@
      * around it. It stays where its words would be, so a screen reader reads it in order and shows
      * it in its place. It has no width, so it adds nothing a page or a frame can scroll to, in any
      * direction or way of writing. It keeps a pixel of height, so it is never a box of no size at
-     * all, which a screen reader may skip. The clip also hides the ring of anything focused inside
-     * it.
+     * all, which a screen reader may skip. Nothing a keyboard reaches goes inside it, since the
+     * clip hides the ring of anything focused there.
      */
     .dk-visually-hidden {
         position: absolute;

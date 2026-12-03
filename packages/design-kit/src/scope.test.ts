@@ -1018,40 +1018,61 @@ const declarationsOf = (body: string): string[] =>
         .map((declaration) => declaration.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
 
-/** A length's number, where it is a percentage, a length in px or a bare zero, else nothing. */
-const amountOf = (length: string): number | undefined => {
-    const found = /^(-?[\d.]+)(%|px)?$/.exec(length);
+/** A list's parts, split at the spaces and commas outside any parentheses. */
+const partsOf = (list: string): string[] => {
+    const parts = [''];
+    let depth = 0;
+    for (const character of list.trim()) {
+        if (character === '(') depth += 1;
+        if (character === ')') depth -= 1;
+        if (depth === 0 && /[\s,]/.test(character)) parts.push('');
+        else parts[parts.length - 1] += character;
+    }
+    return parts.filter(Boolean);
+};
+
+/**
+ * A side's number, read by the unit given or as a bare zero, or nothing where it cannot be read,
+ * such as a calc(), a var() or another unit, which then counts as clipping the box away.
+ */
+const sideOf = (side: string, unit: '%' | 'px'): number | undefined => {
+    if (side === '0') return 0;
+    const found = new RegExp(`^(-?[\\d.]+)${unit}$`).exec(side);
     return found ? Number(found[1]) : undefined;
 };
 
-/** Whether an inset's sides, one to four as written, meet across the box. */
+/** Whether an inset's sides, one to four as written in percentages, may meet across the box. */
 const insetMeets = (written: string): boolean => {
-    const [top = 0, right = top, bottom = top, left = right] = written
-        .split(/\s+/)
-        .map((side) => amountOf(side) ?? 0);
+    const sides = partsOf(written).map((side) => sideOf(side, '%'));
+    if (sides.length === 0 || sides.includes(undefined)) return true;
+    const [top = 0, right = top, bottom = top, left = right] = sides as number[];
     return top + bottom >= 100 || left + right >= 100;
 };
 
-/** Whether a rectangle's edges, top, right, bottom and left, leave it no area. */
+/** Whether a rectangle's edges, top, right, bottom and left, in px, may leave it no area. */
 const rectIsEmpty = (written: string): boolean => {
-    const [top = 0, right = 0, bottom = 0, left = 0] = written
-        .split(/[\s,]+/)
-        .map((side) => amountOf(side) ?? 0);
+    const sides = partsOf(written).map((side) => sideOf(side, 'px'));
+    if (sides.length !== 4 || sides.includes(undefined)) return true;
+    const [top = 0, right = 0, bottom = 0, left = 0] = sides as number[];
     return bottom <= top || right <= left;
 };
 
 /**
- * Whether a declaration clips its box away whole: `clip-path` or the older `clip`, with any spacing
- * and marked important or not, as an inset whose opposite sides meet, such as `inset(50%)` or
- * `inset(0 0 100% 0)`, or a rectangle with no area, such as `rect(0 0 0 0)`.
+ * Whether a declaration may clip its box away whole: `clip-path` or the older `clip`, with any
+ * spacing and marked important or not, as an inset whose opposite sides meet, such as `inset(50%)`
+ * or `inset(0 0 100% 0)`, a rectangle with no area, such as `rect(0 0 0 0)`, or a value it cannot
+ * read, such as a var() or an inset with a calc() side, which has to be listed to be allowed.
  */
 const clipsAway = (declaration: string): boolean => {
-    const found = /^(clip-path|clip)\s*:\s*(.*?)\s*(?:!\s*important)?$/i.exec(declaration.trim());
+    const found = /^(clip-path|clip)\s*:\s*(.*?)\s*(?:!\s*important)?$/is.exec(declaration.trim());
     const property = found?.[1]?.toLowerCase();
     const value = found?.[2] ?? '';
-    const inset = /^inset\(\s*([^)]*?)\s*(?:round[^)]*)?\)$/i.exec(value);
-    const rect = /^rect\(\s*([^)]*?)\s*\)$/i.exec(value);
-    if (property === 'clip-path' && inset) return insetMeets(inset[1] ?? '');
+    if (!property) return false;
+    if (/^var\(/i.test(value)) return true;
+    const inset = /^inset\((.*)\)$/is.exec(value);
+    const rect = /^rect\((.*)\)$/is.exec(value);
+    if (property === 'clip-path' && inset)
+        return insetMeets((inset[1] ?? '').split(/\sround\s/i)[0] ?? '');
     if (property === 'clip' && rect) return rectIsEmpty(rect[1] ?? '');
     return false;
 };
@@ -1071,6 +1092,10 @@ describe('out of sight', () => {
                 'clip: rect(0 0 0 0)',
                 'clip: rect(0, 0, 0, 0) !important',
                 'clip: rect(1px 1px 1px 1px)',
+                'clip-path: inset(calc(25% + 25%))',
+                'clip-path: inset(var(--hide))',
+                'clip-path: var(--hide)',
+                'clip-path: inset(50px)',
             ].filter((declaration) => !clipsAway(declaration))
         ).toEqual([]);
         expect(
@@ -1090,18 +1115,21 @@ describe('out of sight', () => {
         );
     });
 
-    it("gives each copy the source's declarations, and only no background besides", () => {
-        const bodyOf = (selector: string) =>
-            clipped.find((rule) => rule.selector === selector)?.body ?? '';
-        const source = declarationsOf(bodyOf('.dk-visually-hidden'));
-        expect(source.length).toBeGreaterThan(0);
-        for (const [selector, kind] of Object.entries(OUT_OF_SIGHT))
-            if (kind === 'copy')
+    it("gives each copy the source's declarations, and only `background: none` besides", () => {
+        const source = clipped.filter(({ selector }) => selector === '.dk-visually-hidden');
+        expect(source).toHaveLength(1);
+        const declarations = declarationsOf(source[0]?.body ?? '');
+        for (const [selector, kind] of Object.entries(OUT_OF_SIGHT)) {
+            if (kind !== 'copy') continue;
+            const copies = rules.filter((rule) => rule.selector === selector);
+            expect(copies.length, selector).toBeGreaterThan(0);
+            for (const { body, within } of copies)
                 expect(
-                    declarationsOf(bodyOf(selector)).filter(
+                    declarationsOf(body).filter(
                         (declaration) => declaration !== 'background: none'
                     ),
-                    selector
-                ).toEqual(source);
+                    [selector, ...within].join(' in ')
+                ).toEqual(declarations);
+        }
     });
 });

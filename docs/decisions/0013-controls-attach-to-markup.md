@@ -362,7 +362,7 @@ In 0.9.8 a look working out its own spacing took `tokens.css` from 7,162 bytes t
 Its limit rose one step, to 7.25 KB, with 30 to spare.
 
 In 0.9.8 hidden text taking no width, with the comment that says why, took `base.css` from 3,304
-bytes to 3,359, past 3.25 KB. Its limit rose one step, to 3.5 KB, with 225 to spare.
+bytes to 3,369, past 3.25 KB. Its limit rose one step, to 3.5 KB, with 215 to spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
