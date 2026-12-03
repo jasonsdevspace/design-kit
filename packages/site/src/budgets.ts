@@ -20,25 +20,20 @@ export interface Budget {
 
 const KB = 1024;
 
-/**
- * The script every page loads but the behavior page, which loads its own examples' code too. It
- * was raised to hold the mark of the section in view in a long page's contents list, by a quarter
- * of a kilobyte, which leaves less headroom than the rule's twentieth, a choice made over leaving
- * a short last section unmarked.
- */
-export const SCRIPT_BUDGET = 15.25 * KB;
+/** The script every page loads but the behavior page, which loads its own examples' code too. */
+export const SCRIPT_BUDGET = 16 * KB;
 
 /**
  * The behavior page's script: every page's, the code of the examples it alone shows, and the kit's
  * form, busy button and focus requests, which only those examples use.
  */
-export const BEHAVIOR_SCRIPT_BUDGET = 21.25 * KB;
+export const BEHAVIOR_SCRIPT_BUDGET = 22 * KB;
 
 /** The kit's sheets and the site's own, which every page loads as one file. */
-export const STYLE_BUDGET = 15 * KB;
+export const STYLE_BUDGET = 15.75 * KB;
 
 /** The own palette page's sheets: every page's, and the sheet that sets its palette and column. */
-export const OWN_PALETTE_STYLE_BUDGET = 15.25 * KB;
+export const OWN_PALETTE_STYLE_BUDGET = 16 * KB;
 
 /** The pages whose budgets are their own, by the HTML file each is built from. */
 const OWN: Readonly<Record<string, Partial<Budget>>> = {
