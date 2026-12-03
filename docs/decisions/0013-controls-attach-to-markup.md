@@ -367,13 +367,12 @@ Its limit rose one step, to 7.25 KB, with 30 to spare.
 In 0.9.8 hidden text taking no width, with the comment that says why, took `base.css` from 3,304
 bytes to 3,369, past 3.25 KB. Its limit rose one step, to 3.5 KB, with 215 to spare.
 
-After 0.9.8 two changes took `components.css` past 38.75 KB together. Every step between neighbors
-passing over a piece out of sight, with a code block, the titles of a block and a table and a list
-of steps carrying no margin of their own, took it from 39,652 bytes to 40,068. Long words breaking
-inside a choice, a callout, a button, a pill and a tab took it from 39,652 to 40,162. Both come to
-40,568, past 39.5 KB as well. The next quarter of a kilobyte above that, 39.75 KB, would leave 136
-bytes, less than the median piece of 183 the record last gave, so the limit rose to 40 KB, with 392
-to spare.
+After 0.9.8 two changes each took `components.css` past 38.75 KB. Every step between neighbors
+passing over a piece out of sight, with a code block, the titles of a code block and a table and a
+list of steps carrying no margin of their own, took it from 39,652 bytes to 40,092. Long words
+breaking inside a choice, a callout, a button, a pill and a tab took it past 38.75 KB as well.
+Together they leave less room under 39.75 KB than the median piece of 183 bytes the record last
+gave, so the limit rose to 40 KB for both.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 

@@ -169,6 +169,6 @@ costs, and the test behind it.
 32. [A step between neighbors passes over one piece out of
     sight](0032-a-step-between-neighbors-passes-over-one-piece-out-of-sight.md): every step that
     differs taken from the piece in sight before it, over one piece out of sight between, the four
-    pieces out of sight spelled one way, a first or last piece the first or last in sight, and why
-    a guard with `~` alone, `:has()`, `:nth-child(of)` and the step at the end of the first piece
-    were turned down.
+    pieces out of sight spelled one way, a first or last piece the first or last in sight, a code
+    block, the titles and a list of steps with no margin of their own, and why a guard with `~`
+    alone, `:has()`, `:nth-child(of)` and the step at the end of the first piece were turned down.

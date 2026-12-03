@@ -2939,12 +2939,12 @@ or a section's heading too, so a pair drawn as a page's section still spaces as 
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, an empty live callout marked `data-empty`, or a dialog, which
 the browser draws out of the flow. A title or a heading out of sight gives what follows it none of
-its own step. A step between two pieces passes over one piece out of sight between them, and two in
-a row get the flow's step, since a rule can look back past one piece but not past any number. The
-spacing is set between the pieces, never on a paragraph's own margin, so a reader's own sheet that
-adds room under a paragraph adds the room it asks for. A group with a heading needs no `section` of
-its own, since a named section is a landmark, and one for every round fills a screen reader's list
-of landmarks.
+its own step. A step between two pieces passes over one piece out of sight between them. After two
+in a row a piece takes the step it would take after any other piece, since a rule names each piece
+it passes over and cannot pass over any number of them. The spacing is set between the pieces, never
+on a paragraph's own margin, so a reader's own sheet that adds room under a paragraph adds the room
+it asks for. A group with a heading needs no `section` of its own, since a named section is a
+landmark, and one for every round fills a screen reader's list of landmarks.
 
 A stack on a `ul` or an `ol` drops the list's markers, its indent and its own room. Give it
 `role="list"`, since VoiceOver in Safari, on an iPhone most of all, stops calling a list a list once
@@ -3315,10 +3315,10 @@ copy button's section shows.
 A block sits on the card ground, or on the page's own ground inside a panel, so it reads as set into
 what holds it. Its edge is transparent, and shows in forced colors and on paper, where the ground is
 dropped. A block and its title carry no margin of their own, so outside a container that spaces what
-it holds they take room only from what holds them, and a head hidden in its place adds no step under
-it. A block that scrolls further shows the table frame's shade at each edge it scrolls toward,
-over its own ground, either way it reads, where the browser can draw it. Words hidden in a block
-with `dk-visually-hidden` never widen the page, as in a table's frame.
+it holds they take room only from what holds them, and a `dk-code-head` hidden above a block adds no
+step under it. A block that scrolls further shows the table frame's shade at each edge it scrolls
+toward, over its own ground, either way it reads, where the browser can draw it. Words hidden in a
+block with `dk-visually-hidden` never widen the page, as in a table's frame.
 
 </details>
 
