@@ -16,8 +16,9 @@ budgets of three entries of the controls, every budget of the controls measured,
 npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for every budget of the
 controls measured minified, as a site's production build sends them, and in 0.9.6 for every budget
 held by size-limit and set with a fixed margin, by record 19 in 0.9.6, under which the module's
-listeners for presses sit on a frame's document only while a piece is attached in it, and in 0.9.7
-for the limit of `components.css`
+listeners for presses sit on a frame's document only while a piece is attached in it, in 0.9.7 for
+the limit of `components.css`, and in 0.9.8 for the limits of `tokens.css`, `base.css` and
+`components.css`
 
 ## Context
 
@@ -356,7 +357,9 @@ from 38,903 bytes to 39,240, past 38.25 KB. Its limit rose one step, to 38.5 KB,
 
 In 0.9.8 tiles with a picture beside the words, the strip's room for its switches and a quiet
 mark that ends a row, with its ring centered on it, together took `components.css` from 39,240
-bytes to 39,600, past 38.5 KB. Its limit rose one step, to 38.75 KB, with 80 to spare.
+bytes to 39,600, past 38.5 KB. Its limit rose one step, to 38.75 KB, with 80 to spare. A title kept
+whole beside a row's picture then took it to 39,678, and hidden text taking no width brought it
+back to 39,652, with 28 to spare.
 
 In 0.9.8 a look working out its own spacing took `tokens.css` from 7,162 bytes to 7,394, past 7 KB.
 Its limit rose one step, to 7.25 KB, with 30 to spare.

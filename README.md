@@ -318,9 +318,9 @@ minified, as a site's production build sends them. A test holds the theme script
 
 | What a page loads                                       | Held to  |
 | ------------------------------------------------------- | -------- |
-| `tokens.css`                                            | 7 KB     |
-| `base.css`                                              | 3.25 KB  |
-| `components.css`                                        | 38.5 KB  |
+| `tokens.css`                                            | 7.25 KB  |
+| `base.css`                                              | 3.5 KB   |
+| `components.css`                                        | 38.75 KB |
 | The theme script, inline in the page's head             | 1 KB     |
 | Every function of the controls, as a bundler sends them | 18.25 KB |
 | The controls' entry imported with no names              | 1.25 KB  |

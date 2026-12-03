@@ -6,17 +6,17 @@ What a demo installs when it adds the kit, measured from the tarball `npm pack` 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-01 | `5e7d29b3` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-02 | `d7a6cf36` | Apple M2 Max, 12 cores | v24.22.2 |
 
-`@jasonsdevspace/design-kit@0.9.7`, 183.9 KB packed. The sheets a page loads come to 13.2 KB gzipped together without their comments. Since the record of version 0.9.6 on 2026-11-29 at `6738eb9f`, it packs 183.9 KB where it packed 183.5 KB, and the sheets together came to 13.1 KB.
+`@jasonsdevspace/design-kit@0.9.8`, 185.2 KB packed. The sheets a page loads come to 13.6 KB gzipped together without their comments. Since the record of version 0.9.7 on 2026-12-01 at `5e7d29b3`, it packs 185.2 KB where it packed 183.9 KB, and the sheets together came to 13.2 KB.
 
 The sheets a page loads:
 
 | File                | Raw      | Gzipped | Without comments |
 | ------------------- | -------- | ------- | ---------------- |
-| dist/base.css       | 9.4 KB   | 3.1 KB  | 1.1 KB           |
-| dist/components.css | 168.9 KB | 38.7 KB | 10.8 KB          |
-| dist/tokens.css     | 25.4 KB  | 7.0 KB  | 1.9 KB           |
+| dist/base.css       | 9.9 KB   | 3.3 KB  | 1.1 KB           |
+| dist/components.css | 170.7 KB | 39.1 KB | 11.0 KB          |
+| dist/tokens.css     | 27.0 KB  | 7.2 KB  | 2.1 KB           |
 
 The modules a page's build imports:
 
@@ -28,7 +28,7 @@ The modules a page's build imports:
 | dist/button.js         | 1.8 KB  | 0.9 KB  |
 | dist/callout.js        | 2.7 KB  | 1.2 KB  |
 | dist/checkbox-field.js | 1.7 KB  | 0.7 KB  |
-| dist/chrome.js         | 2.8 KB  | 1.0 KB  |
+| dist/chrome.js         | 3.0 KB  | 1.1 KB  |
 | dist/controls.js       | 2.3 KB  | 1.0 KB  |
 | dist/copy.js           | 4.7 KB  | 1.7 KB  |
 | dist/dialog.js         | 11.7 KB | 3.9 KB  |
@@ -76,7 +76,7 @@ Every other file the package carries, which a page never loads:
 | dist/button.d.ts          | 4.0 KB  | 1.4 KB  |
 | dist/callout.d.ts         | 2.1 KB  | 0.9 KB  |
 | dist/checkbox-field.d.ts  | 1.8 KB  | 0.7 KB  |
-| dist/chrome.d.ts          | 4.6 KB  | 1.6 KB  |
+| dist/chrome.d.ts          | 5.1 KB  | 1.7 KB  |
 | dist/controls.d.ts        | 1.1 KB  | 0.4 KB  |
 | dist/copy.d.ts            | 1.2 KB  | 0.6 KB  |
 | dist/dialog.d.ts          | 4.0 KB  | 1.6 KB  |
@@ -116,4 +116,4 @@ Every other file the package carries, which a page never loads:
 | dist/words.d.ts           | 1.8 KB  | 0.9 KB  |
 | LICENSE                   | 1.0 KB  | 0.6 KB  |
 | package.json              | 2.3 KB  | 0.8 KB  |
-| README.md                 | 14.6 KB | 5.0 KB  |
+| README.md                 | 15.4 KB | 5.3 KB  |
