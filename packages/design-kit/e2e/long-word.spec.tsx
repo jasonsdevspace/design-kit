@@ -18,7 +18,8 @@ import { doubled } from './text-size.js';
  * frame that sizes its field by content, as the field width spec has the kit's own choices. A count
  * after a choice's words keeps its size beside a long word, and a choice with a count, which may
  * break a short word where a frame sizes its field by content, keeps its words and its count
- * inside the field there.
+ * inside the field there. A piece out of sight after a choice's words leaves a short word whole,
+ * and a choice that scrolls under a table's pinned column passes under the pinned cell.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
@@ -322,11 +323,20 @@ const brokenWords = (page: Page, holder: string) =>
         return broken;
     }, holder);
 
-for (const [frame, width, around] of SIZED) {
-    test(`keeps a short word whole in a callout in ${frame}`, async ({ page }) => {
-        await framed(page, around(SHORT), { width });
-        expect(await brokenWords(page, '.dk-callout')).toEqual([]);
-    });
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    for (const scale of [1, 2] as const) {
+        test(`keeps a short word whole in a callout in every frame or row that sizes it by its content, at ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
+            page,
+            browserName,
+        }) => {
+            for (const [frame, width, around] of SIZED) {
+                await framed(page, around(SHORT), { width, dir });
+                if (scale === 2) await doubled(page, browserName);
+                expect(await brokenWords(page, '.dk-callout'), frame).toEqual([]);
+            }
+        });
+    }
 }
 
 /*
@@ -430,5 +440,67 @@ for (const dir of ['ltr', 'rtl'] as const) {
                 await countInside(page, `${frame}, ${words}`);
             }
         }
+    });
+}
+
+/*
+ * A piece out of sight after a marked choice's words, such as words for a screen reader alone or a
+ * hidden input, leaves the words their least width, so a short word stays whole where a frame sizes
+ * the field by its content.
+ */
+const OUT_OF_SIGHT: readonly (readonly [string, string])[] = [
+    ['a count for a screen reader alone', '<span class="dk-visually-hidden">, 3 rows</span>'],
+    ['a hidden input', '<input type="hidden" name="columns" value="0">'],
+];
+
+for (const [kind, after] of OUT_OF_SIGHT) {
+    test(`keeps a short word whole in a choice with ${kind} after its words in every frame that sizes it by its content`, async ({
+        page,
+    }) => {
+        for (const [frame, width, around] of CONTENT_SIZED) {
+            await framed(page, around(handWritten('Unavailable', { after, marked: true })), {
+                width,
+            });
+            expect(await brokenWords(page, '.dk-choices'), frame).toEqual([]);
+        }
+    });
+}
+
+/** A table whose first column is pinned, a set of choices in its second, and a wide third. */
+const PINNED = (choices: string): string =>
+    `<div class="dk-table-scroll" role="region" aria-label="Stock" tabindex="0"><table class="dk-table dk-table-pinned"><thead><tr><th scope="col">Item</th><th scope="col">Keep</th><th scope="col">Note</th></tr></thead><tbody><tr><th scope="row">Boxed sets</th><td>${choices}</td><td style="min-width: 40rem">Kept in the back room</td></tr></tbody></table></div>`;
+
+/*
+ * A marked choice's box sits over its words inside the choice alone, so a choice that scrolls
+ * under a table's pinned column passes under the pinned cell, which takes the press there.
+ */
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    test(`passes a choice's box under a table's pinned column as the table scrolls, ${way}`, async ({
+        page,
+    }) => {
+        await framed(page, PINNED(handWritten('Keep', { marked: true })), { width: 320, dir });
+        const hit = await page.evaluate(() => {
+            const frame = document.querySelector('.dk-table-scroll');
+            const box = document.querySelector('.dk-choice > input');
+            const pinned = document.querySelector('tbody th');
+            if (!frame || !box || !pinned) throw new Error('expected a pinned table');
+            const middle = (rect: DOMRect) => rect.left + rect.width / 2;
+            // Scroll the box's middle under the pinned cell's middle.
+            frame.scrollLeft +=
+                middle(box.getBoundingClientRect()) - middle(pinned.getBoundingClientRect());
+            const drawn = box.getBoundingClientRect();
+            const cell = pinned.getBoundingClientRect();
+            const x = middle(drawn);
+            const y = drawn.top + drawn.height / 2;
+            const at = document.elementFromPoint(x, y);
+            return {
+                under: x > cell.left && x < cell.right,
+                inPinned: Boolean(at && pinned.contains(at)),
+                at: at ? `${at.localName}.${at.className}` : 'nothing',
+            };
+        });
+        expect(hit.under, "the box's middle under the pinned cell").toBe(true);
+        expect(hit.inPinned, `the pinned cell over the box, not ${hit.at}`).toBe(true);
     });
 }

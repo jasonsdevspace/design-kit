@@ -1319,9 +1319,20 @@
         align-items: first baseline;
         align-content: center;
         row-gap: 0;
+        isolation: isolate;
     }
 
-    :where(.dk-choice:has(> .dk-choice-words + *)) {
+    :where(
+        .dk-choice:has(
+            > .dk-choice-words
+                + :not(
+                    .dk-visually-hidden,
+                    [hidden]:not([hidden='until-found' i]),
+                    .dk-callout[data-empty],
+                    dialog
+                ):not([type='hidden'])
+        )
+    ) {
         grid-template-columns: none;
     }
 
@@ -1352,7 +1363,18 @@
         padding-inline-start: calc(1rem + var(--dk-space-2));
     }
 
-    :where(.dk-choice:has(> .dk-choice-words + *) > .dk-choice-words) {
+    :where(
+        .dk-choice:has(
+                > .dk-choice-words
+                    + :not(
+                        .dk-visually-hidden,
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    ):not([type='hidden'])
+            )
+            > .dk-choice-words
+    ) {
         min-width: 0;
     }
 

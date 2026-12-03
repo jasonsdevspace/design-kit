@@ -82,8 +82,9 @@ a marked choice is drawn differently:
 ```css
 :where(.dk-choice:has(> .dk-choice-words)) {
     grid-template-columns: minmax(auto, 100%);
+    isolation: isolate;
 }
-:where(.dk-choice:has(> .dk-choice-words + *)) {
+:where(.dk-choice:has(> .dk-choice-words + :not(HIDDEN):not([type='hidden']))) {
     grid-template-columns: none;
 }
 :where(.dk-choice:has(> .dk-choice-words) > input) {
@@ -96,18 +97,30 @@ a marked choice is drawn differently:
     min-width: auto;
     padding-inline-start: calc(1rem + var(--dk-space-2));
 }
-:where(.dk-choice:has(> .dk-choice-words + *) > .dk-choice-words) {
+:where(.dk-choice:has(> .dk-choice-words + :not(HIDDEN):not([type='hidden'])) > .dk-choice-words) {
     min-width: 0;
 }
 ```
 
-The words span the box's column in a grid of one column, starting at the box with room for it, the
-same sum the hint below a checkbox already writes, and the box sits over them so a press on it
-still reaches it. The words keep their longest word as their least width, so a frame that sizes by
+`HIDDEN` stands for the list of pieces out of sight the sheet spells the same way everywhere,
+`.dk-visually-hidden`, `[hidden]` but for `until-found`, an empty callout and a dialog.
+
+The words span the box's column in a grid of one column, starting at the box with room for it, and
+the box sits over them so a press on it still reaches it. The choice isolates its own stacking, so
+the box sits over the words alone and never over a table's pinned column or a sticky header the
+choice scrolls under. The room repeats the box's size by hand, `calc(1rem + var(--dk-space-2))`, the
+same sum the hint below a checkbox already writes, so the box's width, the words' room and the
+hint's change together. Unlike option A's column, the sum is the words' own padding, not a share of
+the choice's width, so the words' column still takes its width from the words and nothing rounds
+short of them. The words keep their longest word as their least width, so a frame that sizes by
 content takes it, and the column's `100%` clamps it to the choice, so a word wider than the choice
-breaks inside it. Nothing is worked out from the root size, and the words' drawn text stands where
-it did. A choice with anything after its words, such as a count or an icon, gives its words up
-their least width instead, so what follows keeps its size, which is the limit record 34 states.
+breaks inside it. The words' drawn text stands where it did. A choice with anything in sight after
+its words, such as a count or an icon, gives its words up their least width instead, so what follows
+keeps its size, which is the limit record 34 states. A piece out of sight there, words for a screen
+reader alone or a hidden input, counts as nothing after the words. A mark a page draws as the
+choice's own `::after` is one the sheet cannot see, so the words keep their least width beside it,
+and a word too long for the choice runs past it by the mark's width. The reference says so, and has
+a page whose words may hold such a word write the mark as an element.
 
 A callout and its message are grids of one column, `minmax(auto, 100%)`, and the title and the
 message set `overflow-wrap: break-word`, so a callout on a page without the base sheet breaks a
@@ -126,7 +139,10 @@ long word too. Buttons, pills, tabs and a dock's main action are left as they ar
   break a short word there, while its words and its count stay inside the field.
 - A word too long for a button, a pill, a tab or a dock's main action still runs past it.
 - No sheet works out a piece's width from the root size by hand, so nothing rounds apart from the
-  words.
+  words. The marked choice's words repeat the box's size in their room, as the checkbox's hint
+  does, so a change to the box's size changes all three together.
+- A mark a page draws in a marked choice's `::after` leaves a word too long for the choice running
+  past it by the mark's width.
 
 ## How it is tested
 
@@ -135,13 +151,16 @@ The paths are in `packages/design-kit`.
 - `e2e/long-word.spec.tsx` draws a column of choices, a row of choices, a checkbox field, a choice
   that does not mark its words and a callout, each alone with a long word at 320 wide, at once and
   twice the text size, left to right and right to left, the choices without `:has()` as well and
-  every piece on a page that loads the components without the base sheet. It finds the words
-  inside the piece and its box, a choice past its field by no more than its highlight's padding,
-  and no sideways scroll. It draws a callout with a short word in each of the seven frames and a
-  choice that does not mark its words in each of the five that size it by content, and finds the
-  word whole. It keeps a count after a long word its own size at 320 wide, marked, not marked and
-  without `:has()`, and keeps a choice with a count inside its field in each frame that sizes it by
-  content. It runs in Chromium, Firefox and WebKit.
+  every piece on a page that loads the components without the base sheet. It finds the words inside
+  the piece and its box, a choice past its field by no more than its highlight's padding, and no
+  sideways scroll. It draws a callout with a short word in each of the seven frames, at once and
+  twice the text size and in both directions, a choice that does not mark its words in each of the
+  five that size it by content, at both sizes and in both directions, and a marked choice with words
+  for a screen reader alone or a hidden input after its words in those five, and finds the word
+  whole. It keeps a count after a long word its own size at 320 wide, marked, not marked and without
+  `:has()`, and keeps a choice with a count inside its field in each frame that sizes it by content.
+  It scrolls a marked choice under a table's pinned column and finds the pinned cell, not the box,
+  at the box's middle, in both directions. It runs in Chromium, Firefox and WebKit.
 - `e2e/field-width.spec.tsx` keeps a short word whole in the kit's own choices in each frame that
   sizes them by content, sweeps the root size from 12 to 24px with no word broken and none wrapped
   with room to spare, and places each choice's box and words where main draws them.
