@@ -1955,7 +1955,8 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-button-press':
         'How far a button moves while held, as a translate such as 0 2px, kept while a toggle is on or a button’s panel is open',
     '--dk-panel-shadow': 'The shadow under a raised panel, the resting shadow unless set',
-    '--dk-tile-ground': 'The ground under a tile, the card’s on a page and the page’s in a panel',
+    '--dk-tile-ground':
+        'The ground under a tile, the card’s on a page and in a look and the page’s in a panel',
     '--dk-tile-shadow': 'A shadow under a tile, none unless set',
     '--dk-tile-least': 'The least width of a tile in columns, 15rem unless set',
     '--dk-row-picture-size': 'The width and height of a picture at a row’s start',
