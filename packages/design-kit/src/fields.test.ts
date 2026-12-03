@@ -28,7 +28,7 @@ const LISTED: readonly string[] = [
     ':where(.dk-fields > .dk-field) { flex: 1 1 var(--dk-fields-least, 10rem) }',
     ':where(.dk-fields > :is(.dk-stepper-inline, .dk-choice-field, .dk-field:not(fieldset, .dk-choice-field):has(> .dk-choice))) { flex-basis: 100% }',
     // A plain form's step, which the row takes as one of the kit's blocks, as a field's intro does.
-    ':where(form:not([class]) > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not([hidden], [data-empty], .dk-visually-hidden) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not([data-empty], .dk-visually-hidden)) { margin-block-start: var(--dk-space-4) }',
+    ":where(form:not([class]) > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(.dk-visually-hidden, [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], dialog) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(.dk-visually-hidden, [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], dialog)) { margin-block-start: var(--dk-space-4) }",
 ];
 
 /** The listed rules for what the row holds directly, which alone set how a field is sized. */

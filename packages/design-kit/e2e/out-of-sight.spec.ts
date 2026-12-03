@@ -1,0 +1,595 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { lengthOf, writePage } from './page.js';
+
+/*
+ * Every rule of the kit's that steps a piece from the one before it, keeps room under the last one
+ * or draws a first or last piece its own way, drawn with a piece out of sight before, between and
+ * after the pieces it spaces, and with each of those pieces out of sight in turn. A piece out of
+ * sight is one visually hidden, one hidden, a live callout marked empty while it waits for its
+ * words, or a dialog, which the browser draws out of the flow. Each piece in sight stands where it
+ * stands with the piece out of sight left out, and what holds them keeps its length, so a piece out
+ * of sight never adds a step, takes one away or moves a step onto another piece. With nothing out
+ * of sight, each rule's pieces stand the step the reference gives them, so a rule that stops
+ * matching fails here rather than passing on both sides of the comparison.
+ */
+
+const FIELD = (id: string) =>
+    `<div class="dk-field"><label class="dk-field-label" for="${id}">Name</label><input class="dk-input" id="${id}"></div>`;
+const TABLE =
+    '<div class="dk-table-scroll" role="region" aria-labelledby="t" tabindex="0"><table class="dk-table"><tbody><tr><td>12</td></tr></tbody></table></div>';
+const CODE = '<pre class="dk-code"><code>npm i</code></pre>';
+const SECTION = '<section><p>Add it to the home screen.</p></section>';
+const GROUP =
+    '<div class="dk-sections"><section><h3>On a phone</h3><p>Add it to the home screen.</p></section></div>';
+const TWO = '<p>Ana</p><p>Ben</p>';
+/** A stack takes the step of what holds it, so each stack here sits in a content page. */
+const inPage = (inner: string) => `<main class="dk-page">${inner}</main>`;
+
+/**
+ * Each rule, by what it spaces, drawn with the pieces it spaces in what is marked held: the steps
+ * between those pieces with nothing out of sight, top to bottom, or the styles the rule gives a
+ * piece, each a length the page resolves or a value as the browser reads it. The pieces of a row
+ * of cells are cells, and those of a list are its items.
+ */
+const RULES: Readonly<
+    Record<
+        string,
+        {
+            readonly body: string;
+            readonly width?: number;
+            readonly steps?: readonly string[];
+            readonly styles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+            readonly pieces?: 'td' | 'li';
+        }
+    >
+> = {
+    'the flow in a content page': {
+        body: `<main class="dk-page" id="held">${TWO}</main>`,
+        steps: ['var(--dk-space-4)'],
+    },
+    'the flow in a band': {
+        body: `<section class="dk-band" id="held">${TWO}</section>`,
+        steps: ['var(--dk-space-4)'],
+    },
+    'the flow in a stack': {
+        body: inPage(`<div class="dk-stack" id="held">${TWO}</div>`),
+        steps: ['var(--dk-space-4)'],
+    },
+    'the flow in an explainer': {
+        body: `<main class="dk-explainer" id="held">${TWO}</main>`,
+        steps: ['var(--dk-space-4)'],
+    },
+    "the flow in a content page's section": {
+        body: `<main class="dk-page"><section id="held">${TWO}</section></main>`,
+        steps: ['var(--dk-space-4)'],
+    },
+    "the flow in a group's section": {
+        body: `<div class="dk-sections"><section id="held">${TWO}</section></div>`,
+        steps: ['var(--dk-space-4)'],
+    },
+    'the flow in a panel': {
+        body: `<div class="dk-panel" id="held">${TWO}</div>`,
+        steps: ['var(--dk-space-3)'],
+    },
+    "the flow in an app's body": {
+        body: `<div class="dk-app"><main class="dk-app-body" id="held">${TWO}</main></div>`,
+        width: 390,
+        steps: ['var(--dk-space-4)'],
+    },
+    'the flow in a dialog': {
+        body: `<dialog class="dk-dialog" id="held" open>${TWO}</dialog>`,
+        steps: ['var(--dk-space-3)'],
+    },
+    'the flow in a plain form': {
+        body: `<form id="held">${FIELD('a')}${FIELD('b')}</form>`,
+        steps: ['var(--dk-space-4)'],
+    },
+    "the short step under a content page's title": {
+        body: '<main class="dk-page" id="held"><h1>Players</h1><p>Ana</p></main>',
+        steps: ['var(--dk-space-2)'],
+    },
+    "the short step under a band's title": {
+        body: '<section class="dk-band" id="held"><h1>Players</h1><p>Ana</p></section>',
+        steps: ['var(--dk-space-2)'],
+    },
+    "the short step under a stack's title": {
+        body: inPage('<div class="dk-stack" id="held"><h1>Players</h1><p>Ana</p></div>'),
+        steps: ['var(--dk-space-2)'],
+    },
+    "the short step under a table's title": {
+        body: inPage(
+            `<div class="dk-stack" id="held"><p class="dk-table-title" id="t">Scores</p>${TABLE}</div>`
+        ),
+        steps: ['var(--dk-space-2)'],
+    },
+    "the short step under a code block's title": {
+        body: inPage(
+            `<div class="dk-stack" id="held"><p class="dk-code-title">Install</p>${CODE}</div>`
+        ),
+        steps: ['var(--dk-space-2)'],
+    },
+    "the short step under a code block's head": {
+        body: inPage(
+            `<div class="dk-stack" id="held"><div class="dk-code-head"><p class="dk-code-title">Install</p></div>${CODE}</div>`
+        ),
+        steps: ['var(--dk-space-2)'],
+    },
+    "the short step under a code block's title outside a flow container": {
+        body: `<div id="held"><p class="dk-code-title">Install</p>${CODE}</div>`,
+        steps: ['var(--dk-space-2)'],
+    },
+    "the short step under a code block's head outside a flow container": {
+        body: `<div id="held"><div class="dk-code-head"><p class="dk-code-title">Install</p></div>${CODE}</div>`,
+        steps: ['var(--dk-space-2)'],
+    },
+    "the room above a content page's section": {
+        body: `<main class="dk-page" id="held"><p>Ana</p>${SECTION}</main>`,
+        steps: ['var(--dk-space-7)'],
+    },
+    "the room above a band's group": {
+        body: `<section class="dk-band" id="held"><p>Ana</p>${GROUP}</section>`,
+        steps: ['var(--dk-space-7)'],
+    },
+    "a group under a band's heading": {
+        body: `<section class="dk-band" id="held"><h2>Install it</h2>${GROUP}</section>`,
+        steps: ['var(--dk-space-4)'],
+    },
+    "a section under a band's heading": {
+        body: `<section class="dk-band" id="held"><h2>Install it</h2>${SECTION}</section>`,
+        steps: ['var(--dk-space-4)'],
+    },
+    "a group under a content page's heading": {
+        body: `<main class="dk-page" id="held"><p>Ana</p><h2>Install it</h2>${GROUP}</main>`,
+        steps: ['var(--dk-space-4)', 'var(--dk-space-4)'],
+    },
+    "the step under a section's heading": {
+        body: '<main class="dk-page"><section id="held"><h2>Rounds</h2><p>Ana</p></section></main>',
+        steps: ['var(--dk-space-3)'],
+    },
+    "the step under a group's section heading": {
+        body: '<div class="dk-sections"><section id="held"><h3>Rounds</h3><p>Ana</p></section></div>',
+        steps: ['var(--dk-space-3)'],
+    },
+    "the smallest step under a section's subheading": {
+        body: '<main class="dk-page"><section id="held"><h2>Rounds</h2><p>Ana</p><h3>Scores</h3><p>Ben</p></section></main>',
+        steps: ['var(--dk-space-3)', 'var(--dk-space-5)', 'var(--dk-space-1)'],
+    },
+    "the smallest step under an explainer section's number": {
+        body: '<main class="dk-explainer"><section id="held"><p class="dk-explainer-number" aria-hidden="true">01</p><h2>Orders</h2><p>Ana</p></section></main>',
+        steps: ['var(--dk-space-1)', 'var(--dk-space-3)'],
+    },
+    'the smallest step under an eyebrow': {
+        body: inPage(
+            '<div class="dk-stack" id="held"><p class="dk-eyebrow">Round 3</p><h2>Scores</h2></div>'
+        ),
+        steps: ['var(--dk-space-1)'],
+    },
+    "a pair stack's step": {
+        body: inPage(
+            '<div class="dk-stack dk-stack-pair" id="held"><h2>Next</h2><p>Ana</p><p>Ben</p></div>'
+        ),
+        steps: ['var(--dk-space-2)', 'var(--dk-space-2)'],
+    },
+    "a heading stack's step": {
+        body: inPage(
+            '<div class="dk-stack dk-stack-heading" id="held"><h2>Next</h2><p>Ana</p><p>Ben</p></div>'
+        ),
+        steps: ['var(--dk-space-3)', 'var(--dk-space-3)'],
+    },
+    "the short step under a field's intro in a stack": {
+        body: inPage(
+            `<div class="dk-stack" id="held"><p class="dk-field-intro">Who plays?</p>${FIELD('i')}</div>`
+        ),
+        steps: ['var(--dk-space-2)'],
+    },
+    "the short step under a field's intro in a plain form": {
+        body: `<form id="held"><p class="dk-field-intro">Who plays?</p>${FIELD('i')}</form>`,
+        steps: ['var(--dk-space-2)'],
+    },
+    "the room kept for a toast under an app body's last piece": {
+        body: `<div class="dk-app" data-toast-rows="2"><main class="dk-app-body" id="held">${TWO}</main></div>`,
+        width: 390,
+        steps: ['var(--dk-space-4)'],
+        styles: {
+            '#held > :last-child': {
+                'margin-bottom':
+                    'calc(2 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2))',
+            },
+        },
+    },
+    "the footer's text beside its aside": {
+        body: '<footer class="dk-footer" id="held"><p>Made for game night.</p><p class="dk-footer-aside">Built at abc1234.</p></footer>',
+        styles: {
+            '#held > :first-child': { 'flex-basis': 'auto' },
+            '#held > :last-child': { 'flex-basis': 'auto' },
+        },
+    },
+    "a dock's compact action at its own width beside its main one": {
+        body: '<div class="dk-app"><div class="dk-app-dock"><div class="dk-app-dock-inline" id="held"><button type="button" class="dk-button">Undo</button><button type="button" class="dk-button dk-button-accent">Next round</button></div></div></div>',
+        width: 390,
+        styles: {
+            '#held > :first-child': { 'flex-grow': '0' },
+            '#held > :last-child': { 'flex-grow': '1' },
+        },
+    },
+    "the rule between a list's rows": {
+        body: inPage(
+            '<ul class="dk-rows" role="list" id="held"><li><a class="dk-row" href="#a"><span class="dk-row-text"><span class="dk-row-title">Ana</span></span></a></li><li><a class="dk-row" href="#b"><span class="dk-row-text"><span class="dk-row-title">Ben</span></span></a></li></ul>'
+        ),
+        pieces: 'li',
+        styles: {
+            '#held > :first-child': { 'border-top-width': '0px' },
+            '#held > :last-child': { 'border-top-width': '1px' },
+        },
+    },
+    "a table's first and last cell at the frame's edges, the first pinned": {
+        body: '<div class="dk-table-scroll" role="region" aria-label="Scores" tabindex="0"><table class="dk-table dk-table-pinned"><tbody><tr id="held"><th scope="row">Ana</th><td>12</td><td>9</td></tr></tbody></table></div>',
+        pieces: 'td',
+        styles: {
+            '#held > :first-child': { 'padding-inline-start': '0px', position: 'sticky' },
+            '#held > :last-child': { 'padding-inline-end': '0px' },
+        },
+    },
+};
+
+/**
+ * Each way a piece is out of sight, as a piece of its own, or as a cell of a row or an item of a
+ * list where it is one of those, and as a mark on a piece in sight.
+ */
+const OUT_OF_SIGHT: Readonly<
+    Record<
+        string,
+        {
+            readonly piece: (tag: 'p' | 'td' | 'li') => string | null;
+            readonly mark: 'class' | 'hidden' | null;
+        }
+    >
+> = {
+    'visually hidden': {
+        piece: (tag) => `<${tag} class="dk-visually-hidden">Unseen</${tag}>`,
+        mark: 'class',
+    },
+    hidden: { piece: (tag) => `<${tag} hidden>Gone</${tag}>`, mark: 'hidden' },
+    // Only a callout is marked empty, and a callout of its own is the piece, so none is marked.
+    // A callout or a dialog is no cell of a row or item of a list.
+    'an empty live callout': {
+        piece: (tag) =>
+            tag === 'p'
+                ? '<div class="dk-callout" data-empty><div class="dk-callout-body" role="status"></div></div>'
+                : null,
+        mark: null,
+    },
+    'a closed dialog': {
+        piece: (tag) => (tag === 'p' ? '<dialog class="dk-dialog"><p>Later.</p></dialog>' : null),
+        mark: null,
+    },
+    'an open dialog': {
+        piece: (tag) =>
+            tag === 'p' ? '<dialog class="dk-dialog" open><p>Now.</p></dialog>' : null,
+        mark: null,
+    },
+};
+
+/**
+ * Where each piece in sight in what is held stands, with the piece out of sight placed at each
+ * gap and set on each piece in turn, against where it stands with the piece left out. Lists every
+ * place that differs.
+ */
+const misses = (page: Page, piece: string, mark: 'class' | 'hidden' | null) =>
+    page.locator('#held').evaluate(
+        (held, [piece, mark]) => {
+            const written = held.innerHTML;
+            const nameOf = (element: Element) =>
+                element.className || element.localName || 'a piece';
+            // Each piece in sight, by where it stands from the corner of what holds it, its size
+            // and how it is placed, then where what holds them stands, its length and all it
+            // scrolls to.
+            const places = () => {
+                const corner = held.getBoundingClientRect();
+                return [
+                    ...[...held.children]
+                        .filter((child) => !child.hasAttribute('data-unseen'))
+                        .map((child) => {
+                            const { left, top, width, height } = child.getBoundingClientRect();
+                            const at = [left - corner.left, top - corner.top, width, height];
+                            const placed = getComputedStyle(child).position;
+                            return `${nameOf(child)} ${at.map((length) => String(Math.round(length))).join(' ')} ${placed}`;
+                        }),
+                    // Where what holds them stands on the page too, since a first piece's step can
+                    // run through its top and move it down.
+                    `held ${String(Math.round(corner.top + window.scrollY))} ${String(Math.round(corner.height))} ${String(held.scrollHeight)}`,
+                ];
+            };
+            const found: string[] = [];
+            const compare = (where: string, wanted: string[]) => {
+                const drawn = places();
+                if (JSON.stringify(drawn) !== JSON.stringify(wanted))
+                    found.push(`${where}: ${drawn.join(', ')} for ${wanted.join(', ')}`);
+            };
+            const alone = places();
+            const count = held.children.length;
+            for (let gap = 0; gap <= count; gap += 1) {
+                held.innerHTML = written;
+                const before = held.children[gap] ?? null;
+                const where =
+                    gap === 0
+                        ? 'before the first piece'
+                        : `after ${nameOf(held.children[gap - 1] ?? held)}`;
+                // A cell is read in a row, as a template hands over only a cell inside one.
+                const template = document.createElement('template');
+                template.innerHTML = held.localName === 'tr' ? `<tr>${piece}</tr>` : piece;
+                const unseen =
+                    held.localName === 'tr'
+                        ? template.content.firstElementChild?.firstElementChild
+                        : template.content.firstElementChild;
+                if (!unseen) throw new Error('expected a piece out of sight');
+                unseen.setAttribute('data-unseen', '');
+                held.insertBefore(unseen, before);
+                compare(where, alone);
+            }
+            if (mark)
+                for (let index = 0; index < count; index += 1) {
+                    held.innerHTML = written;
+                    held.children[index]?.remove();
+                    const without = places();
+                    held.innerHTML = written;
+                    const marked = held.children[index];
+                    if (!marked) continue;
+                    if (mark === 'class') marked.classList.add('dk-visually-hidden');
+                    else marked.setAttribute('hidden', '');
+                    marked.setAttribute('data-unseen', '');
+                    compare(`${nameOf(marked)} out of sight`, without);
+                }
+            held.innerHTML = written;
+            return found;
+        },
+        [piece, mark] as const
+    );
+
+/** The space between each piece held and the one before it, top to bottom, in whole pixels. */
+const stepsIn = (page: Page) =>
+    page.locator('#held').evaluate((held) =>
+        [...held.children].slice(1).map((child) => {
+            const before = child.previousElementSibling?.getBoundingClientRect();
+            const top = child.getBoundingClientRect().top;
+            return Math.round(top - (before?.bottom ?? top));
+        })
+    );
+
+/** A length the page resolves, in whole pixels as a browser reads it back, or a value as given. */
+const resolved = async (page: Page, value: string) =>
+    /var\(|calc\(/.test(value) ? `${String(Math.round(await lengthOf(page, value)))}px` : value;
+
+for (const [rule, { body, width = 1280, steps = [], styles = {} }] of Object.entries(RULES))
+    test(`draws ${rule} with nothing out of sight`, async ({ page }) => {
+        await writePage(page, { title: 'In sight', width, height: 800, body });
+        if (steps.length > 0)
+            expect(await stepsIn(page)).toEqual(
+                await Promise.all(steps.map(async (step) => Math.round(await lengthOf(page, step))))
+            );
+        for (const [selector, wanted] of Object.entries(styles))
+            for (const [property, value] of Object.entries(wanted)) {
+                const read = await page
+                    .locator(selector)
+                    .evaluate(
+                        (element, name) => getComputedStyle(element).getPropertyValue(name),
+                        property
+                    );
+                const expected = await resolved(page, value);
+                const drawn = expected.endsWith('px')
+                    ? `${String(Math.round(Number.parseFloat(read)))}px`
+                    : read;
+                expect.soft(drawn, `${selector} ${property}`).toBe(expected);
+            }
+    });
+
+for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES))
+    for (const [way, { piece, mark }] of Object.entries(OUT_OF_SIGHT)) {
+        const drawn = piece(pieces);
+        // An open dialog inside a dialog adds its own box to what the outer one scrolls to, which
+        // is the box and no step of the kit's.
+        if (drawn === null || (way === 'an open dialog' && rule === 'the flow in a dialog'))
+            continue;
+        test(`passes over a piece ${way} as over none, in ${rule}`, async ({ page }) => {
+            await writePage(page, { title: 'Out of sight', width, height: 800, body });
+            expect(await misses(page, drawn, mark)).toEqual([]);
+        });
+    }
+
+/** How far the first piece of the kind given stands below the padding edge of what is held. */
+const belowPadding = (page: Page, piece: string) =>
+    page.locator('#held').evaluate((held, wanted) => {
+        const style = getComputedStyle(held);
+        const edge =
+            held.getBoundingClientRect().top +
+            Number.parseFloat(style.borderTopWidth) +
+            Number.parseFloat(style.paddingTop);
+        const found = held.querySelector(`:scope > ${wanted}`);
+        if (!found) throw new Error(`expected ${wanted} to measure`);
+        return Math.round(found.getBoundingClientRect().top - edge);
+    }, piece);
+
+for (const [holder, open, close] of [
+    ['a band', '<section class="dk-band" id="held">', '</section>'],
+    ['a content page', '<main class="dk-page" id="held">', '</main>'],
+] as const)
+    for (const [what, piece, markup] of [
+        ['a group of sections', '.dk-sections', GROUP],
+        ['a section', 'section', SECTION],
+    ] as const)
+        test(`stands ${what} at the room of ${holder} under a heading out of sight, and a step under one in sight`, async ({
+            page,
+        }) => {
+            const draw = (heading: string) =>
+                writePage(page, { title: 'Headings', body: `${open}${heading}${markup}${close}` });
+            await draw('');
+            const room = await belowPadding(page, piece);
+            expect(room).toBe(0);
+            for (const heading of [
+                '<h2 class="dk-visually-hidden">Install it</h2>',
+                '<h2 hidden>Install it</h2>',
+            ]) {
+                await draw(heading);
+                expect(await belowPadding(page, piece), heading).toBe(room);
+            }
+            await draw('<h2>Install it</h2>');
+            const heading = await page.locator('#held > h2').boundingBox();
+            const under = (await belowPadding(page, piece)) - Math.round(heading?.height ?? 0);
+            // A band's group and section, and a content page's group, the flow's step in either
+            // under the heading, and a content page's section the room between its sections.
+            const step =
+                holder === 'a content page' && piece === 'section'
+                    ? 'var(--dk-space-7)'
+                    : 'var(--dk-space-4)';
+            expect(under).toBe(await lengthOf(page, step));
+        });
+
+test('draws a code block, the titles of a block and a table, and a list of steps with no margin of their own outside a flow container, and no step after a hidden head', async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Code',
+        body:
+            `<div><pre class="dk-code" id="lone"><code>npm i</code></pre></div>` +
+            `<div><p class="dk-code-title" id="code-title">Install</p><pre class="dk-code" id="titled"><code>npm i</code></pre></div>` +
+            `<div><p class="dk-table-title" id="table-title">Scores</p></div>` +
+            `<div><ol class="dk-steps" role="list" id="steps"><li><strong class="dk-steps-title">The order comes in.</strong></li></ol></div>` +
+            `<div><div class="dk-code-head" hidden><p class="dk-code-title">Install</p></div><pre class="dk-code" id="headless"><code>npm i</code></pre></div>` +
+            `<div class="dk-stack"><div class="dk-code-head" hidden><p class="dk-code-title">Install</p></div><pre class="dk-code" id="stacked"><code>npm i</code></pre></div>`,
+    });
+    const margins = (id: string) =>
+        page.locator(`#${id}`).evaluate((element) => {
+            const style = getComputedStyle(element);
+            return `${style.marginTop} ${style.marginRight} ${style.marginBottom} ${style.marginLeft}`;
+        });
+    for (const id of ['lone', 'code-title', 'table-title', 'steps', 'headless', 'stacked'])
+        expect.soft(await margins(id), id).toBe('0px 0px 0px 0px');
+    // The block under its title stands only the title's short step below it.
+    const short = await lengthOf(page, 'var(--dk-space-2)');
+    expect(await margins('titled')).toBe(`${String(short)}px 0px 0px 0px`);
+});
+
+/**
+ * Where each piece in what is held stands, with a piece hidden until found placed at each gap,
+ * against where each stands with the same piece in sight there, its words skipped as the browser
+ * skips those of one hidden until found. Lists every place that differs.
+ */
+const foundMisses = (page: Page) =>
+    page.locator('#held').evaluate((held) => {
+        const written = held.innerHTML;
+        const places = (wrote: string) => {
+            held.innerHTML = wrote;
+            const corner = held.getBoundingClientRect();
+            return [
+                ...[...held.children].map((child) => {
+                    const { left, top, width, height } = child.getBoundingClientRect();
+                    const at = [left - corner.left, top - corner.top, width, height];
+                    return `${child.localName} ${at.map((length) => String(Math.round(length))).join(' ')}`;
+                }),
+                `held ${String(Math.round(corner.height))} ${String(held.scrollHeight)}`,
+            ];
+        };
+        const found: string[] = [];
+        const count = held.children.length;
+        for (let gap = 0; gap <= count; gap += 1) {
+            const at = (piece: string) => {
+                held.innerHTML = written;
+                const template = document.createElement('template');
+                template.innerHTML = piece;
+                const added = template.content.firstElementChild;
+                if (!added) throw new Error('expected a piece');
+                held.insertBefore(added, held.children[gap] ?? null);
+                return held.innerHTML;
+            };
+            const drawn = places(at('<p hidden="until-found">Found</p>'));
+            const wanted = places(at('<p style="content-visibility: hidden">Found</p>'));
+            if (JSON.stringify(drawn) !== JSON.stringify(wanted))
+                found.push(`at gap ${String(gap)}: ${drawn.join(', ')} for ${wanted.join(', ')}`);
+        }
+        held.innerHTML = written;
+        return found;
+    });
+
+/** Whether the browser draws a piece hidden until found as a box, as the HTML standard says. */
+const drawsUntilFound = (page: Page) =>
+    page.evaluate(() => {
+        const found = document.createElement('p');
+        found.setAttribute('hidden', 'until-found');
+        document.body.append(found);
+        const drawn = getComputedStyle(found).display !== 'none';
+        found.remove();
+        return drawn;
+    });
+
+for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)) {
+    if (pieces !== 'p') continue;
+    test(`steps a piece hidden until found as one in sight, in ${rule}`, async ({ page }) => {
+        await writePage(page, { title: 'Until found', width, height: 800, body });
+        test.skip(!(await drawsUntilFound(page)), 'the browser hides it as any hidden element');
+        expect(await foundMisses(page)).toEqual([]);
+    });
+}
+
+/**
+ * Each place a step is taken from the piece before, with a dialog written right after that piece,
+ * or after one piece out of sight that follows it, where DIALOG stands.
+ */
+const STEPPED_FROM: Readonly<Record<string, string>> = {
+    "a content page's title": '<main class="dk-page"><h1>Players</h1>DIALOG</main>',
+    "a band's title": '<section class="dk-band"><h1>Players</h1>DIALOG</section>',
+    "a stack's title": inPage('<div class="dk-stack"><h1>Players</h1>DIALOG</div>'),
+    "a table's title": inPage(
+        `<div class="dk-stack"><p class="dk-table-title" id="t">Scores</p>DIALOG${TABLE}</div>`
+    ),
+    "a code block's title": `<div><p class="dk-code-title">Install</p>DIALOG${CODE}</div>`,
+    "a code block's head": `<div><div class="dk-code-head"><p class="dk-code-title">Install</p></div>DIALOG${CODE}</div>`,
+    "a band's heading": `<section class="dk-band"><h2>Install it</h2>DIALOG${SECTION}</section>`,
+    "a section's heading":
+        '<main class="dk-page"><section><h2>Rounds</h2>DIALOG<p>Ana</p></section></main>',
+    "a group's section heading":
+        '<div class="dk-sections"><section><h3>Rounds</h3>DIALOG<p>Ana</p></section></div>',
+    "a section's subheading":
+        '<main class="dk-page"><section><h2>Rounds</h2><p>Ana</p><h3>Scores</h3>DIALOG<p>Ben</p></section></main>',
+    "an explainer section's number":
+        '<main class="dk-explainer"><section><p class="dk-explainer-number" aria-hidden="true">01</p>DIALOG<h2>Orders</h2></section></main>',
+    'an eyebrow': inPage(
+        '<div class="dk-stack"><p class="dk-eyebrow">Round 3</p>DIALOG<h2>Scores</h2></div>'
+    ),
+    "a field's intro": inPage(
+        `<div class="dk-stack"><p class="dk-field-intro">Who plays?</p>DIALOG${FIELD('i')}</div>`
+    ),
+};
+
+for (const [place, body] of Object.entries(STEPPED_FROM))
+    for (const [between, before] of [
+        ['right after', ''],
+        ['after a piece hidden after', '<p hidden>Gone</p>'],
+    ] as const)
+        test(`opens a dialog written ${between} ${place} in the middle of the screen`, async ({
+            page,
+        }) => {
+            await writePage(page, {
+                title: 'Modal',
+                width: 1280,
+                height: 800,
+                body: body.replace(
+                    'DIALOG',
+                    `${before}<dialog class="dk-dialog" id="modal"><p>Now.</p></dialog>`
+                ),
+            });
+            const off = await page.locator('#modal').evaluate((dialog) => {
+                if (!(dialog instanceof HTMLDialogElement)) throw new Error('expected a dialog');
+                dialog.showModal();
+                const { left, top, width, height } = dialog.getBoundingClientRect();
+                return [
+                    Math.round(left - (window.innerWidth - width) / 2),
+                    Math.round(top - (window.innerHeight - height) / 2),
+                ];
+            });
+            for (const [axis, by] of [
+                ['across', off[0] ?? 0],
+                ['down', off[1] ?? 0],
+            ] as const)
+                expect(Math.abs(by), axis).toBeLessThanOrEqual(1);
+        });

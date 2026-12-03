@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { CONTAINER_GROUNDS, withoutComments } from '../examples/palette.js';
+import { OUT_OF_SIGHT as HIDDEN } from './out-of-sight.js';
 
 /*
  * The kit loads beside a demo's own styles, so what it styles is held to what it means to. Every
@@ -1157,5 +1158,234 @@ describe('out of sight', () => {
                     [selector, ...within].join(' in ')
                 ).toEqual(declarations);
         }
+    });
+});
+
+/** What a selector's compound may end at, looking back or forward from a combinator. */
+const BOUNDS = new Set([' ', ',', '>', '(', ')']);
+
+/**
+ * Each place a selector reaches a neighbor, by `+` or `~`, or a first or last piece, by
+ * `:first-child`, `:last-child`, `:nth-child()` or `:nth-last-child()`, as the compound on each
+ * side of the combinator, or the compound that holds the pseudo-class, with the hidden list
+ * written as HIDDEN. A quoted string and an attribute's brackets are read as text, so a `~=` or a
+ * `+` inside one is not a combinator.
+ */
+const neighborsOf = (selector: string): string[] => {
+    const text = selector.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')');
+    const blank = (match: string) => '_'.repeat(match.length);
+    // The argument of an :nth-child() up to its `of` is a count, so its `+` is no combinator.
+    const bare = text
+        .replace(/"[^"]*"|'[^']*'/g, blank)
+        .replace(/\[[^\]]*\]/g, blank)
+        .replace(/(?<=:nth-(?:last-)?(?:child|of-type)\()[^)]*?(?= of |\))/g, blank);
+    const back = (from: number) => {
+        let at = from;
+        let depth = 0;
+        while (at > 0) {
+            const character = text[at - 1] ?? '';
+            if (character === ')') depth += 1;
+            else if (character === '(' && depth === 0) break;
+            else if (character === '(') depth -= 1;
+            else if (depth === 0 && BOUNDS.has(character)) break;
+            at -= 1;
+        }
+        return text.slice(at, from);
+    };
+    const forward = (from: number) => {
+        let at = from;
+        let depth = 0;
+        while (at < text.length) {
+            const character = text[at] ?? '';
+            if (character === '(') depth += 1;
+            else if (character === ')' && depth === 0) break;
+            else if (character === ')') depth -= 1;
+            else if (depth === 0 && BOUNDS.has(character)) break;
+            at += 1;
+        }
+        return text.slice(from, at);
+    };
+    const found: string[] = [];
+    for (const { index } of bare.matchAll(/(?<=[\s(])[+~](?= )/g)) {
+        // A combinator that opens a :has() reaches forward from the element the :has() is on.
+        const left =
+            text[index - 1] === '('
+                ? text.slice(text.lastIndexOf(':', index), index)
+                : `${back(index - 1)} `;
+        found.push(`${left}${text[index] ?? ''} ${forward(index + 2)}`);
+    }
+    for (const { index } of bare.matchAll(/:(?:first-child|last-child|nth-(?:last-)?child\()/g))
+        found.push(back(index) + forward(index));
+    return found.map((place) => place.replaceAll(HIDDEN, 'HIDDEN').trim());
+};
+
+/**
+ * Every place the components and the base reach a neighbor or a first or last piece, each with
+ * why. A place that passes over HIDDEN steps from, or draws, the nearest piece in sight. Every other
+ * place says why a piece out of sight cannot come between: a `~` passes over anything between, or
+ * the reference writes the two pieces together.
+ */
+const PASSES = 'passes over a piece out of sight';
+const ANYTHING = 'reaches past anything between, a piece out of sight too';
+const NEIGHBORS: Readonly<Record<string, string>> = {
+    // The flow, the room above a page's sections, a pair's and a heading's stack, a plain form.
+    ':not(HIDDEN) ~ :not(dialog)': PASSES,
+    ':not(HIDDEN) ~ :is(section, .dk-sections)': PASSES,
+    ':is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(HIDDEN) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(HIDDEN)':
+        PASSES,
+    // The steps that differ, each from the piece in sight before, over one out of sight between.
+    ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :is(HIDDEN)':
+        PASSES,
+    ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :not(dialog)':
+        PASSES,
+    ':is(h2, h3):not(HIDDEN) + :is(HIDDEN)': PASSES,
+    ':is(h2, h3):not(HIDDEN) + .dk-sections': PASSES,
+    ':is(h2, h3):not(HIDDEN) + section': PASSES,
+    ':is(h2, h3):not(HIDDEN) + :not(dialog)': PASSES,
+    'h2:not(HIDDEN) + :is(HIDDEN)': PASSES,
+    'h2:not(HIDDEN) + :not(dialog)': PASSES,
+    'h3:not(HIDDEN) + :is(HIDDEN)': PASSES,
+    'h3:not(HIDDEN) + :not(dialog)': PASSES,
+    '.dk-field-intro:not(HIDDEN) + :is(HIDDEN)': PASSES,
+    '.dk-field-intro:not(HIDDEN) + .dk-field': PASSES,
+    '.dk-explainer-number:not(HIDDEN) + :is(HIDDEN)': PASSES,
+    '.dk-explainer-number:not(HIDDEN) + h2': PASSES,
+    '.dk-eyebrow:not(HIDDEN) + :is(HIDDEN)': PASSES,
+    '.dk-eyebrow:not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
+    ':is(HIDDEN) + :not(dialog)': PASSES,
+    ':is(HIDDEN) + .dk-sections': PASSES,
+    ':is(HIDDEN) + section': PASSES,
+    ':is(HIDDEN) + .dk-field': PASSES,
+    ':is(HIDDEN) + h2': PASSES,
+    ':is(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
+    // A first or last piece in sight: the footer's text, a table's edge cells, a dock's pair and
+    // the room kept for a toast. The rule between rows passes over a hidden row.
+    ':nth-child(1 of :not(HIDDEN))': PASSES,
+    ':nth-last-child(1 of :not(HIDDEN))': PASSES,
+    ':is(th, td):nth-child(1 of :not(HIDDEN))': PASSES,
+    ':is(th, td):nth-last-child(1 of :not(HIDDEN))': PASSES,
+    'li:not(HIDDEN) ~ li': PASSES,
+    // A `~` that reaches past anything between.
+    ':has(~ .dk-tabbar:not([hidden])': ANYTHING,
+    ':is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *) ~ .dk-dialog': ANYTHING,
+    ':has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)': ANYTHING,
+    ':is(.dk-field, .dk-fields) ~ .dk-callout': ANYTHING,
+    ':has(~ :is(.dk-field, .dk-fields)': ANYTHING,
+    '.dk-choice ~ .dk-field-hint': ANYTHING,
+    ':has(~ .dk-app-tabs': ANYTHING,
+    ':has(~ .dk-app-dock': ANYTHING,
+    '~ .dk-app-tabs': ANYTHING,
+    ':has(~ .dk-close': ANYTHING,
+    // Pieces written together, with nothing between, or whose rule sets nothing a piece between
+    // could move.
+    '* + *': "a hero's pieces, each set to no margin, which nothing between can change",
+    'input:checked + span': "a theme switch's box and the word the kit writes right after it",
+    'input:not(:checked) + span': "a theme switch's box and the word the kit writes right after it",
+    'input:focus-visible + span': "a theme switch's box and the word the kit writes right after it",
+    'input:checked:focus-visible + span':
+        "a theme switch's box and the word the kit writes right after it",
+    ".dk-theme-switch-button[aria-expanded='true'] + .dk-theme-switch-choices":
+        "the switch's button and the choices the kit writes right after it",
+    '.dk-app-title + *': "an app bar's title and the action the reference writes right after it",
+    ':has(+ .dk-row-sign': "a row's figure and the sign the kit writes right after it",
+    '.dk-row-figure + .dk-row-sign': "a row's figure and the sign the kit writes right after it",
+    ':has(+ .dk-close': 'the title and the Close the reference writes right after it',
+};
+
+/** Each list in a :not() or an :is() that names a piece out of sight among others. */
+const hiddenListsOf = (selector: string): string[] => {
+    const text = selector.replace(/\s+/g, ' ');
+    const found: string[] = [];
+    for (const { index } of text.matchAll(/:(?:not|is)\(/g)) {
+        const open = text.indexOf('(', index);
+        const members = split(text.slice(open + 1, closing(text, open)));
+        if (
+            members.length > 1 &&
+            members.some((member) =>
+                [
+                    '.dk-visually-hidden',
+                    '[hidden]',
+                    "[hidden]:not([hidden='until-found' i])",
+                    '[data-empty]',
+                    '.dk-callout[data-empty]',
+                    'dialog',
+                ].includes(member)
+            )
+        )
+            found.push(members.join(', '));
+    }
+    return found;
+};
+
+/**
+ * What a sheet gets wrong of the places it reaches a neighbor: each place not in the list, and
+ * each list of pieces out of sight spelled other than HIDDEN.
+ */
+const neighborProblems = (css: string): string[] => {
+    const selectors = selectorsOf(css);
+    return [
+        ...selectors
+            .flatMap(neighborsOf)
+            .filter((place) => !(place in NEIGHBORS))
+            .map((place) => `not listed: ${place}`),
+        ...selectors
+            .flatMap(hiddenListsOf)
+            .filter((list) => list !== HIDDEN)
+            .map((list) => `spelled otherwise: ${list}`),
+    ];
+};
+
+describe('neighbors', () => {
+    const read = (name: string) => readFileSync(new URL(name, folder), 'utf8');
+    const kit = ['components.css', 'base.css'].map(read).join('\n');
+
+    it('reaches a neighbor or a first or last piece only at the places it lists', () => {
+        expect(neighborProblems(kit)).toEqual([]);
+        const places = new Set(selectorsOf(kit).flatMap(neighborsOf));
+        expect(Object.keys(NEIGHBORS).filter((place) => !places.has(place))).toEqual([]);
+    });
+
+    it('passes over a piece out of sight wherever a place says it does', () => {
+        for (const [place, why] of Object.entries(NEIGHBORS))
+            if (why === PASSES) expect(place, place).toContain('HIDDEN');
+    });
+
+    it('steps no dialog, which the browser places in the middle of the screen once it opens', () => {
+        for (const [place, why] of Object.entries(NEIGHBORS)) {
+            const target = /[+~] (.*)$/.exec(place)?.[1];
+            if (why === PASSES && target !== undefined)
+                expect(target === '*' || target.startsWith(':not(:'), place).toBe(false);
+        }
+    });
+
+    it('reads the count of an :nth-child() as a count, with no combinator in it', () => {
+        expect(neighborsOf(':where(.dk-grid > :nth-child(2n + 1))')).toEqual([
+            ':nth-child(2n + 1)',
+        ]);
+        expect(neighborsOf(':where(.dk-grid > :nth-last-child(-n + 2 of :not(HIDDEN)))')).toEqual([
+            ':nth-last-child(-n + 2 of :not(HIDDEN))',
+        ]);
+    });
+
+    it('fails a step added without its guard, and a list of pieces out of sight spelled otherwise', () => {
+        expect(
+            neighborProblems(`${kit}\n:where(.dk-stack > h2 + p) { margin-block-start: 0; }`)
+        ).toEqual(['not listed: h2 + p']);
+        expect(
+            neighborProblems(`${kit}\n:where(.dk-stack > p:first-child) { margin: 0; }`)
+        ).toEqual(['not listed: p:first-child']);
+        expect(
+            neighborProblems(
+                `${kit}\n:where(.dk-stack > h3:not(${HIDDEN}) + *) { margin-block-start: 0; }`
+            )
+        ).toEqual([`not listed: h3:not(HIDDEN) + *`]);
+        expect(
+            neighborProblems(
+                `${kit}\n:where(.dk-page > :not([hidden], .dk-visually-hidden) ~ *) { margin: 0; }`
+            )
+        ).toEqual([
+            'not listed: :not([hidden], .dk-visually-hidden) ~ *',
+            'spelled otherwise: [hidden], .dk-visually-hidden',
+        ]);
     });
 });
