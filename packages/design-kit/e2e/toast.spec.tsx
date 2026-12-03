@@ -1719,12 +1719,14 @@ test("keeps what the keyboard reaches in the frame's body clear of the toast and
         await settled(page);
         const where = `${String(width)} by ${String(height)} at ${String(scale)}x`;
         await page.locator('#mid').focus();
-        const body = await box(page.locator('.dk-app-body'), 'the body');
-        const card = await box(toast(page), 'the toast');
         // WebKit scrolls a focused control into view in a task after the focus, not with it, so
-        // the link is read again until that scroll lands, where one read could come before it.
+        // the link, the body and the toast are read together again until that scroll lands.
         await expect(async () => {
-            const link = await box(page.locator('#mid'), 'the link');
+            const [link, body, card] = await Promise.all([
+                box(page.locator('#mid'), 'the link'),
+                box(page.locator('.dk-app-body'), 'the body'),
+                box(toast(page), 'the toast'),
+            ]);
             expect(link.y, where).toBeGreaterThanOrEqual(body.y - 1);
             expect(bottom(link), where).toBeLessThanOrEqual(Math.min(bottom(body), card.y) + 1);
         }).toPass({ timeout: 5_000 });
