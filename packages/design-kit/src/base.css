@@ -210,16 +210,17 @@
 
     /*
      * Out of sight but still read by a screen reader, as for a label the eye takes from what is
-     * around it. It keeps one pixel, since a screen reader may skip an element with no size at all.
-     * It sits at the start of what holds it, so words hidden late in a wide table or code block
-     * never widen the page.
+     * around it. It stays where its words would be, so a screen reader reads it in order and shows
+     * it in its place. It has no width, so it adds nothing a page or a frame can scroll to, in any
+     * direction or way of writing. It keeps a pixel of height, so it is never a box of no size at
+     * all, which a screen reader may skip. Nothing a keyboard reaches goes inside it, since the
+     * clip hides the ring of anything focused there.
      */
     .dk-visually-hidden {
         position: absolute;
-        inset-inline-start: 0;
-        width: 1px;
+        width: 0;
         height: 1px;
-        margin: -1px;
+        margin: 0;
         padding: 0;
         overflow: hidden;
         clip-path: inset(50%);

@@ -998,3 +998,164 @@ describe('what the sheets style', () => {
         expect(elsewhere).toEqual([]);
     });
 });
+
+/**
+ * The rules that take a box out of sight by clipping it away: the source every other copies, the
+ * empty callout's two forms that copy it, and the skip link, placed at the page's top and shown
+ * again on focus, which keeps a place of its own.
+ */
+const OUT_OF_SIGHT = {
+    '.dk-visually-hidden': 'source',
+    ':where(.dk-callout[data-empty])': 'copy',
+    ':where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions)))': 'copy',
+    '.dk-skip': 'placed reveal',
+} as const;
+
+/** A rule's declarations, each as written on one line, in order. */
+const declarationsOf = (body: string): string[] =>
+    body
+        .split(';')
+        .map((declaration) => declaration.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+/** A list's parts, split at the spaces and commas outside any parentheses. */
+const partsOf = (list: string): string[] => {
+    const parts = [''];
+    let depth = 0;
+    for (const character of list.trim()) {
+        if (character === '(') depth += 1;
+        if (character === ')') depth -= 1;
+        if (depth === 0 && /[\s,]/.test(character)) parts.push('');
+        else parts[parts.length - 1] += character;
+    }
+    return parts.filter(Boolean);
+};
+
+/**
+ * A side's number, read by the unit given or as a bare zero, or nothing where it cannot be read,
+ * such as a calc(), a var() or another unit, which then counts as clipping the box away.
+ */
+const sideOf = (side: string, unit: '%' | 'px'): number | undefined => {
+    if (side === '0') return 0;
+    const found = new RegExp(`^(-?[\\d.]+)${unit}$`).exec(side);
+    return found ? Number(found[1]) : undefined;
+};
+
+/** Whether an inset's sides, one to four as written in percentages, may meet across the box. */
+const insetMeets = (written: string): boolean => {
+    const sides = partsOf(written).map((side) => sideOf(side, '%'));
+    if (sides.length === 0 || sides.includes(undefined)) return true;
+    const [top = 0, right = top, bottom = top, left = right] = sides as number[];
+    return top + bottom >= 100 || left + right >= 100;
+};
+
+/** Whether a rectangle's edges, top, right, bottom and left, in px, may leave it no area. */
+const rectIsEmpty = (written: string): boolean => {
+    const sides = partsOf(written).map((side) => sideOf(side, 'px'));
+    if (sides.length !== 4 || sides.includes(undefined)) return true;
+    const [top = 0, right = 0, bottom = 0, left = 0] = sides as number[];
+    return bottom <= top || right <= left;
+};
+
+/** The boxes a clip path may name before or after its shape, or alone. */
+const REFERENCE_BOX = /^(?:margin|border|padding|content|fill|stroke|view)-box$/i;
+
+/**
+ * Whether a clip path may take its box away whole. Only `none` and a readable inset whose opposite
+ * sides do not meet, with or without a box named beside it, leave the box in sight. Any other
+ * shape, a url(), a box alone, a var() or an inset it cannot read may, so it has to be listed.
+ */
+const pathClipsAway = (value: string): boolean => {
+    if (/^none$/i.test(value)) return false;
+    const parts = partsOf(value).filter((part) => !REFERENCE_BOX.test(part));
+    const inset = parts.length === 1 ? /^inset\((.*)\)$/is.exec(parts[0] ?? '') : null;
+    return inset ? insetMeets((inset[1] ?? '').split(/\sround\s/i)[0] ?? '') : true;
+};
+
+/**
+ * Whether a declaration may clip its box away whole: `clip-path`, its `-webkit-` form or the older
+ * `clip`, with any spacing and marked important or not. A clip path is read as above. A clip does
+ * as a rectangle with no area, such as `rect(0 0 0 0)`, or a var(), which has to be listed.
+ */
+const clipsAway = (declaration: string): boolean => {
+    const found = /^(-webkit-clip-path|clip-path|clip)\s*:\s*(.*?)\s*(?:!\s*important)?$/is.exec(
+        declaration.trim()
+    );
+    const property = found?.[1]?.toLowerCase();
+    const value = found?.[2] ?? '';
+    if (!property) return false;
+    if (property !== 'clip') return pathClipsAway(value);
+    if (/^var\(/i.test(value)) return true;
+    const rect = /^rect\((.*)\)$/is.exec(value);
+    return rect ? rectIsEmpty(rect[1] ?? '') : false;
+};
+
+describe('out of sight', () => {
+    const rules = sheets.flatMap((name) => rulesOf(readFileSync(new URL(name, folder), 'utf8')));
+    const clipped = rules.filter(({ body }) => declarationsOf(body).some(clipsAway));
+
+    it('reads a clip that takes the whole box away, however it is written', () => {
+        expect(
+            [
+                'clip-path: inset(50%)',
+                'clip-path:inset(50%) !important',
+                'CLIP-PATH : inset( 50% )',
+                'clip-path: inset(0 0 100% 0)',
+                'clip-path: inset(0 50% 0 50%)',
+                'clip: rect(0 0 0 0)',
+                'clip: rect(0, 0, 0, 0) !important',
+                'clip: rect(1px 1px 1px 1px)',
+                'clip-path: inset(calc(25% + 25%))',
+                'clip-path: inset(var(--hide))',
+                'clip-path: var(--hide)',
+                'clip-path: inset(50px)',
+                '-webkit-clip-path: inset(50%)',
+                'clip-path: inset(50%) border-box',
+                'clip-path: padding-box inset(0 0 100% 0)',
+                'clip-path: circle(0)',
+                'clip-path: ellipse(0 0)',
+                'clip-path: polygon(0 0, 0 0, 0 0)',
+                "clip-path: path('M0 0')",
+                'clip-path: url(#nothing)',
+                'clip-path: content-box',
+                'clip-path: inherit',
+            ].filter((declaration) => !clipsAway(declaration))
+        ).toEqual([]);
+        expect(
+            [
+                'clip-path: none',
+                'clip-path: inset(10%)',
+                'clip-path: inset(0 0 50% 0)',
+                'clip-path: inset(10%) border-box',
+                '-webkit-clip-path: none',
+                'CLIP-PATH: NONE !important',
+                'clip: auto',
+                'clip: rect(0 10px 10px 0)',
+            ].filter(clipsAway)
+        ).toEqual([]);
+    });
+
+    it('clips a box away only in the rules it names', () => {
+        expect(clipped.map(({ selector }) => selector).sort()).toEqual(
+            Object.keys(OUT_OF_SIGHT).sort()
+        );
+    });
+
+    it("gives each copy the source's declarations, and only `background: none` besides", () => {
+        const source = clipped.filter(({ selector }) => selector === '.dk-visually-hidden');
+        expect(source).toHaveLength(1);
+        const declarations = declarationsOf(source[0]?.body ?? '');
+        for (const [selector, kind] of Object.entries(OUT_OF_SIGHT)) {
+            if (kind !== 'copy') continue;
+            const copies = rules.filter((rule) => rule.selector === selector);
+            expect(copies.length, selector).toBeGreaterThan(0);
+            for (const { body, within } of copies)
+                expect(
+                    declarationsOf(body).filter(
+                        (declaration) => declaration !== 'background: none'
+                    ),
+                    [selector, ...within].join(' in ')
+                ).toEqual(declarations);
+        }
+    });
+});

@@ -24,12 +24,12 @@
     /*
      * Skip to content, out of sight until it takes focus, and then in the strip's first row at the
      * column's inset, where the strip's links start, wrapping where its row is too narrow. It waits
-     * in its own place as the visually hidden class does, one pixel clipped to nothing, rather than
-     * moved above it, so one inside a positioned box of the page's own draws nothing, takes no
-     * click and covers nothing a screen reader's touch finds wherever the box starts, and shows at
-     * the top of that box once a keyboard reaches it. Shown, it takes a transparent edge inside its
-     * padding, so forced colors draw it in the link's color and the link reads as a box there,
-     * where its fill and the page are both Canvas, and outside them its size is as it was.
+     * in its own place, one pixel clipped to nothing, rather than moved above it, so one inside a
+     * positioned box of the page's own draws nothing, takes no click and covers nothing a screen
+     * reader's touch finds wherever the box starts, and shows at the top of that box once a
+     * keyboard reaches it. Shown, it takes a transparent edge inside its padding, so forced colors
+     * draw it in the link's color and the link reads as a box there, where its fill and the page
+     * are both Canvas, and outside them its size is as it was.
      */
     .dk-skip {
         position: absolute;
@@ -1445,20 +1445,19 @@
 
     /*
      * A live callout a page mounts before it has words is marked data-empty while its message holds
-     * nothing and it has no actions. It leaves the flow, drawn as visually hidden text is, so it
-     * takes no room and opens no gap in a grid or a column, and the flow's step and the room kept
-     * for a toast pass over it as they pass over hidden text. It stays in the page so a screen
-     * reader reads what fills it. The mark is an attribute rather than :has(), which the oldest
-     * browsers the kit supports lack, so none of them draws an empty box, and it has a rule of its
-     * own, so a browser that drops the :has() rule below keeps this one. A callout written by hand
-     * without the mark is still taken out of sight where :has() works. It comes after the tones, so
-     * it wins over each of them by its order, and once the mark goes the tone's rules draw it.
+     * nothing and it has no actions. Its two rules carry the declarations of dk-visually-hidden and
+     * no background, held to it by a unit test, so it takes no room and the flow's step and the
+     * room kept for a toast pass over it. It stays in the page so a screen reader reads what fills
+     * it. The mark is an attribute, since the oldest browsers the kit supports lack :has(), so the
+     * rule for a marked callout names no :has(). A callout written by hand without the mark is
+     * still taken out of sight where :has() works. It comes after the tones, so it wins over each
+     * of them by its order, and once the mark goes the tone's rules draw it.
      */
     :where(.dk-callout[data-empty]) {
         position: absolute;
-        width: 1px;
+        width: 0;
         height: 1px;
-        margin: -1px;
+        margin: 0;
         padding: 0;
         overflow: hidden;
         clip-path: inset(50%);
@@ -1469,9 +1468,9 @@
 
     :where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions))) {
         position: absolute;
-        width: 1px;
+        width: 0;
         height: 1px;
-        margin: -1px;
+        margin: 0;
         padding: 0;
         overflow: hidden;
         clip-path: inset(50%);

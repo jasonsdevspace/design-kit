@@ -69,6 +69,8 @@ export default defineConfig({
                 // browser ties an animation to a scroll, and a narrow table's fit in the Mac's
                 // system font.
                 'design-kit/e2e/table.spec.ts',
+                // Every rule that hides a box, in each engine's layout of every way of writing.
+                'design-kit/e2e/hidden.spec.ts',
                 // How an svg's stroke is drawn.
                 'design-kit/e2e/icon.spec.ts',
                 // How a phone's list of rows is pressed and reached by the keyboard, the rings that
@@ -190,6 +192,8 @@ export default defineConfig({
                 // A frame's shade, drawn only where a browser ties an animation to a scroll, what
                 // the frame scrolls to as the keyboard reaches a link, and a narrow table's fit.
                 'design-kit/e2e/table.spec.ts',
+                // Every rule that hides a box, in each engine's layout of every way of writing.
+                'design-kit/e2e/hidden.spec.ts',
                 // How an svg's stroke is drawn.
                 'design-kit/e2e/icon.spec.ts',
                 // A grid's columns, which rest on each engine's sums of a share and clamps.
