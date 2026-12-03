@@ -1291,12 +1291,14 @@
     /*
      * The words' column keeps their longest word as its least width, as a choice sized by its
      * content needs, but never more than the room beside the control, so a word too long for the
-     * choice breaks inside it. A column whose largest width is a length takes the room a field
-     * stretches the choice by, so only words that end the choice have one, and a mark a page adds
-     * after them stays beside them.
+     * choice breaks inside it. The room is a quarter of a pixel more than the control and the gap
+     * leave, so the rounding of the control's width never takes a word that fits out of its
+     * line. A column whose largest width is a length takes the room a field stretches the choice
+     * by, so only words that end the choice have one, and a mark a page adds after them stays
+     * beside them.
      */
     :where(.dk-choice:has(> .dk-choice-words:last-child)) {
-        grid-template-columns: auto minmax(auto, calc(100% - 1rem - var(--dk-space-2)));
+        grid-template-columns: auto minmax(auto, calc(100% - 1rem - var(--dk-space-2) + 0.25px));
     }
 
     :where(.dk-choice:has(> .dk-choice-words) > :not(input)) {

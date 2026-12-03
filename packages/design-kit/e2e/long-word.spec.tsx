@@ -500,3 +500,40 @@ for (const dir of ['ltr', 'rtl'] as const) {
         }
     }
 }
+
+/** Root sizes whose rem the engines round apart from the lengths worked out from it. */
+const ROUNDED = [12, 12.3, 12.9, 13.2, 15.7];
+
+test("keeps a choice's words that fit on one line whole at text sizes the engines round", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const labels = ['Show the scores', 'After ten rounds', 'Score the last round double', 'Name'];
+    for (const size of ROUNDED) {
+        await servePage(page, {
+            title: 'House rules',
+            // A text size of the visitor's own, which every rem the choice is drawn by follows.
+            css: `:root { font-size: ${String(size)}px; }`,
+            body: `<main class="dk-page"><h1>House rules</h1><form>${renderToStaticMarkup(
+                <>
+                    {labels.map((label, at) => (
+                        <CheckboxField key={label} id={`rule-${String(at)}`} label={label} />
+                    ))}
+                </>
+            )}</form></main>`,
+        });
+        const wrapped = await page.evaluate(() =>
+            [...document.querySelectorAll('.dk-choice-words')]
+                .filter((words) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(words);
+                    return (
+                        new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)))
+                            .size > 1
+                    );
+                })
+                .map((words) => words.textContent)
+        );
+        expect(wrapped, `at ${String(size)}px`).toEqual([]);
+    }
+});
