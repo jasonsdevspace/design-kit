@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { InputField, StatusLine, StepperField } from '../src/react.js';
+import { CheckboxField, InputField, StatusLine, StepperField } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { hearing, servePage, stillClock } from './page.js';
 import { doubled } from './text-size.js';
@@ -280,6 +280,49 @@ test("refuses each checkbox field in a page's own section as its own field, neve
             .evaluate(
                 (error) =>
                     error.nextElementSibling?.matches('label.dk-choice') === true &&
+                    error.parentElement?.querySelector('#skip') !== null
+            )
+    ).toBe(true);
+    await expect(page.locator('#skip')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#double')).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('fieldset')).not.toHaveAttribute('aria-invalid', 'true');
+    await expect
+        .poll(() => heard(page))
+        .toEqual(['Let a player skip a round: Error: Check the box to go on.']);
+});
+
+test("refuses each checkbox field the kit draws in a page's own section as its own field, never the section", async ({
+    page,
+}) => {
+    await openWith(
+        page,
+        `<form><fieldset><legend>House rules</legend>${renderToStaticMarkup(
+            <>
+                <CheckboxField
+                    id="double"
+                    name="double"
+                    label="Score the last round double"
+                    required
+                    defaultChecked
+                />
+                <CheckboxField id="skip" name="skip" label="Let a player skip a round" required />
+            </>
+        )}</fieldset>
+<button type="submit">Send</button></form>`
+    );
+    await send(page);
+    await expect(page.locator('#skip')).toBeFocused();
+    await expect(page.locator('.dk-field-error')).toHaveCount(1);
+    await expect(page.locator('#skip-error')).toHaveText('Error: Check the box to go on.');
+    // Above the unchecked box, in its own field, right before the list that holds its label.
+    expect(
+        await page
+            .locator('#skip-error')
+            .evaluate(
+                (error) =>
+                    error.nextElementSibling?.matches('.dk-choices') === true &&
+                    error.nextElementSibling.firstElementChild?.matches('label.dk-choice') ===
+                        true &&
                     error.parentElement?.querySelector('#skip') !== null
             )
     ).toBe(true);

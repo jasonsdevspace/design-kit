@@ -966,7 +966,6 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--dk-space-2);
-        min-width: 0;
     }
 
     :where(.dk-field-action > :is(.dk-input, .dk-select, .dk-value)) {
@@ -1084,11 +1083,12 @@
     }
 
     /*
-     * A select in a field reports its widest option to a frame that sizes the field by its
-     * content, as the field's words do, so a table cell or a float never cuts a short option. The
-     * field's column still holds it to the field's width.
+     * A select in a field, a button beside it or not, reports its widest option to a frame that
+     * sizes the field by its content, as the field's words do, so a table cell or a float never
+     * cuts a short option. The field's column still holds it to the field's width, and a select
+     * too wide for the button beside it moves the button under it.
      */
-    :where(.dk-field > .dk-select) {
+    :where(.dk-field > .dk-select, .dk-field-action > .dk-select) {
         min-width: auto;
     }
 
@@ -1244,7 +1244,8 @@
     /*
      * A choice takes the width of its list up to the width of its words, so it hugs its words
      * where there is room, and the highlight does not read as a row of a list, while a narrower
-     * list narrows it, in a row too, so its box never runs past its field. A checkbox field holds
+     * list narrows it, in a row too, so its box never runs past its field. A choice in a row keeps
+     * its own height beside a taller one, so its box stays beside its words' first line. A checkbox field holds
      * its label in a list of its own, so every choice the kit draws takes these rules, and a label
      * a page writes straight in a checkbox field takes them as well.
      */
@@ -1255,6 +1256,7 @@
     }
 
     :where(.dk-choices-row > .dk-choice) {
+        align-self: flex-start;
         min-width: 0;
     }
 
@@ -4161,13 +4163,16 @@
      * With its label to the left, a stepper's field is one line, the label taking the room the
      * stepper leaves and wrapping within it, and the stepper moving under the label where a large
      * text size leaves no room for both. Its errors sit on lines above it, as every field's do, so
-     * a phone's keyboard never covers them, and its hint on a line below.
+     * a phone's keyboard never covers them, and its hint on a line below. Like a stepper's field
+     * above its stepper, it is never narrower than its stepper, where a squeeze narrows every other
+     * field.
      */
     :where(.dk-stepper-inline) {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--dk-space-1) var(--dk-space-3);
+        min-width: auto;
     }
 
     :where(.dk-stepper-inline > .dk-field-label) {

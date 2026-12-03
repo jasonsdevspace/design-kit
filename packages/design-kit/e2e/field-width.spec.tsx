@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
+    Button,
     CheckboxField,
     ChoiceField,
     InputField,
@@ -113,6 +114,20 @@ const FORMS: readonly (readonly [
         'a select with a long option',
         (word) => (
             <SelectField id="state" name="state" label={word} hint={`Shown ${word}`}>
+                <option>{word}</option>
+            </SelectField>
+        ),
+    ],
+    [
+        'a select with a button beside it',
+        (word) => (
+            <SelectField
+                id="state"
+                name="state"
+                label={word}
+                hint={`Shown ${word}`}
+                action={<Button type="submit">Go</Button>}
+            >
                 <option>{word}</option>
             </SelectField>
         ),
@@ -250,19 +265,25 @@ const SIZED: readonly (readonly [string, (field: string) => string])[] = [
     ],
 ];
 
-/** Each frame that squeezes a field narrower than its words, the width it is drawn at, and it. */
-const SQUEEZES: readonly (readonly [string, number, (field: string) => string])[] = [
+/**
+ * Each frame that squeezes a field narrower than its words, the width it is drawn at, it, and
+ * whether it leaves a stepper's least width room on the screen, as the narrow grid at 320 wide does
+ * and the row beside a picture at 700 does not.
+ */
+const SQUEEZES: readonly (readonly [string, number, (field: string) => string, boolean])[] = [
     [
         'an auto grid track in a narrow grid',
         320,
         (field) =>
             `<div class="squeeze" style="display: grid; grid-template-columns: auto; width: 1px">${field}</div>`,
+        true,
     ],
     [
         'a flex row beside a wide picture',
         700,
         (field) =>
             `<div class="squeeze" style="display: flex"><div class="picture" style="flex: none; width: 600px; height: 1rem"></div>${field}</div>`,
+        false,
     ],
 ];
 
@@ -343,8 +364,8 @@ const past = (page: Page) =>
 
 /**
  * The room a squeeze leaves a field, its frame's width less the picture beside it, and what the
- * field takes: its width, how far past the screen it is, its stepper's narrowest button and how far
- * the stepper reaches past the field.
+ * field takes: its width, how far past the screen it is, its stepper's width and narrowest button,
+ * how far the stepper reaches past the field, and how far its inline start lies before the room's.
  */
 const squeezed = (page: Page) =>
     page.evaluate(() => {
@@ -356,8 +377,16 @@ const squeezed = (page: Page) =>
         const buttons = [...document.querySelectorAll('.dk-stepper > .dk-button')].map(
             (button) => button.getBoundingClientRect().width
         );
+        const rtl = getComputedStyle(document.body).direction === 'rtl';
+        const room = frame.width - picture;
+        // The room starts after the picture, at the frame's inline end less the room.
+        const roomStart = rtl ? frame.left + room : frame.right - room;
         return {
-            room: frame.width - picture,
+            room,
+            stepper: stepper?.width ?? 0,
+            before: stepper
+                ? Math.max(0, rtl ? stepper.right - roomStart : roomStart - stepper.left)
+                : 0,
             field: field.width,
             screen: Math.max(0, -field.left, field.right - document.documentElement.clientWidth),
             buttons: Math.min(...buttons),
@@ -416,18 +445,34 @@ for (const dir of ['ltr', 'rtl'] as const) {
         test(`gives way to a squeeze in ${name}, with nothing pushed sideways, ${way}`, async ({
             page,
         }) => {
-            for (const [frame, width, around] of SQUEEZES) {
+            for (const [frame, width, around, fits] of SQUEEZES) {
                 await draw(page, around(markupOf(form, SHORT, 'Keep')), { dir, width });
                 const drawn = await squeezed(page);
                 if (name.includes('stepper')) {
                     // A stepper keeps its least width in any squeeze, its buttons at a thumb's
-                    // width, and a stepper's own field holds it, as the field promises.
+                    // width, and its field holds it, inline or not, starting in the room.
                     expect(drawn.buttons, frame).toBeGreaterThanOrEqual(44);
-                    if (!name.includes('inline'))
+                    expect(
+                        drawn.stepperPast,
+                        `${frame}: the stepper past its field`
+                    ).toBeLessThanOrEqual(0.5);
+                    expect(
+                        drawn.before,
+                        `${frame}: the stepper before its room`
+                    ).toBeLessThanOrEqual(0.5);
+                    if (fits) {
                         expect(
-                            drawn.stepperPast,
-                            `${frame}: the stepper past its field`
+                            drawn.screen,
+                            `${frame}: the field past the screen`
                         ).toBeLessThanOrEqual(0.5);
+                        expect(await sideways(page), frame).toBe(0);
+                    } else {
+                        // Main scrolls here too, since the stepper's least width is wider than the
+                        // room: the page scrolls by no more than the stepper runs past its room.
+                        expect(await sideways(page), frame).toBeLessThanOrEqual(
+                            Math.ceil(drawn.stepper - drawn.room)
+                        );
+                    }
                     continue;
                 }
                 expect(drawn.field, `${frame}: the field's width`).toBeLessThanOrEqual(
@@ -441,6 +486,33 @@ for (const dir of ['ltr', 'rtl'] as const) {
         });
     }
 }
+
+for (const dir of ['ltr', 'rtl'] as const)
+    test(`moves the button under a select whose option is too long for both, inside the field at 320 wide, ${dir === 'ltr' ? 'left to right' : 'right to left'}`, async ({
+        page,
+    }) => {
+        await draw(
+            page,
+            `<form>${renderToStaticMarkup(
+                <SelectField
+                    id="state"
+                    name="state"
+                    label="State"
+                    action={<Button type="submit">Go</Button>}
+                >
+                    <option>{LONG}</option>
+                </SelectField>
+            )}</form>`,
+            { dir }
+        );
+        const select = await page.locator('select').boundingBox();
+        const button = await page.locator('.dk-field-action > .dk-button').boundingBox();
+        if (!select || !button) throw new Error('expected the select and its button');
+        expect(button.y, 'the button under the select').toBeGreaterThanOrEqual(
+            select.y + select.height
+        );
+        await inside(page);
+    });
 
 /** A checkbox field written by hand as the kit drew it before, its label straight in the field. */
 const handWritten = (word: string): string =>
@@ -467,40 +539,57 @@ for (const dir of ['ltr', 'rtl'] as const) {
 }
 
 /**
- * Where each choice sits against its field, each as wide as its words and its box with nothing
- * spare, starting where the field's words start less its highlight's padding, and where a
- * checkbox field's hint starts against the words of its box.
+ * Where each choice sits against its field, measured from the field's inline start: each as wide as
+ * its words and its box with nothing spare, starting where the field's words start less its
+ * highlight's padding, and where a checkbox field's hint starts against the words of its box. Each
+ * choice's height, the height its own parts give it, and the middle of its box are read too.
  */
 const placed = (page: Page) =>
     page.evaluate(() => {
         const field = document.querySelector('.dk-field');
         if (!field) throw new Error('expected a field');
-        const start = field.getBoundingClientRect().left;
+        const rtl = getComputedStyle(field).direction === 'rtl';
+        const outer = field.getBoundingClientRect();
+        // How far a point lies from the field's inline start.
+        const along = (x: number) => (rtl ? outer.right - x : x - outer.left);
+        // Rounded to a tenth, with no negative zero, which an engine gives where a length rounds up.
+        const round = (n: number) => Math.round(n * 10) / 10 || 0;
         return [...field.querySelectorAll<HTMLElement>('.dk-choice')].map((choice) => {
             const drawn = choice.getBoundingClientRect();
             const padding = Number.parseFloat(getComputedStyle(choice).paddingInlineStart);
             choice.style.width = 'max-content';
             choice.style.maxWidth = 'none';
-            const own = choice.getBoundingClientRect().width;
+            choice.style.alignSelf = 'flex-start';
+            const own = choice.getBoundingClientRect();
             choice.style.width = '';
             choice.style.maxWidth = '';
+            choice.style.alignSelf = '';
             const words = choice.querySelector('.dk-choice-words');
             const range = document.createRange();
             if (words) range.selectNodeContents(words);
+            const text = range.getBoundingClientRect();
+            const control = choice.querySelector('input')?.getBoundingClientRect();
             const hint = field.querySelector<HTMLElement>(':scope > .dk-field-hint');
-            const hintStart = hint
-                ? hint.getBoundingClientRect().left +
-                  Number.parseFloat(getComputedStyle(hint).paddingInlineStart)
-                : null;
+            const hinted = hint?.getBoundingClientRect();
+            const hintStart =
+                hint && hinted
+                    ? along(rtl ? hinted.right : hinted.left) +
+                      Number.parseFloat(getComputedStyle(hint).paddingInlineStart)
+                    : null;
+            const near = rtl ? drawn.right : drawn.left;
+            const far = rtl ? drawn.left : drawn.right;
             return {
-                spare: Math.round((drawn.width - own) * 10) / 10,
-                start: Math.round((drawn.left + padding - start) * 10) / 10,
-                end: Math.round((drawn.right - padding - start) * 10) / 10,
+                spare: round(drawn.width - own.width),
+                stretched: round(drawn.height - own.height),
+                start: round(along(near) + padding),
+                end: round(along(far) - padding),
                 top: drawn.top,
+                height: drawn.height,
+                middle: control ? control.top + control.height / 2 : 0,
                 hint:
                     hintStart === null
                         ? null
-                        : Math.round((hintStart - range.getBoundingClientRect().left) * 10) / 10,
+                        : round(hintStart - along(rtl ? text.right : text.left)),
             };
         });
     });
@@ -542,32 +631,86 @@ const PLACED: readonly (readonly [string, ReactElement])[] = [
     ],
 ];
 
-for (const [name, field] of PLACED)
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    for (const [name, field] of PLACED)
+        for (const width of [1280, 320])
+            test(`draws ${name} at ${String(width)} wide with each choice as wide as its words, where the field's words start, ${way}`, async ({
+                page,
+            }) => {
+                await draw(page, `<form>${renderToStaticMarkup(field)}</form>`, { dir, width });
+                const choices = await placed(page);
+                expect(choices.length).toBeGreaterThan(0);
+                for (const choice of choices) {
+                    expect(choice.spare, 'the room past the words').toBe(0);
+                    expect(choice.stretched, 'the room under the words').toBe(0);
+                    if (choice.hint !== null)
+                        expect(choice.hint, 'the hint against the words').toBe(0);
+                }
+                const [first, second] = choices;
+                expect(first?.start, 'the first choice against the field').toBe(0);
+                if (name === 'a row of choices') {
+                    // Both choices share a line, a row's gap apart.
+                    expect(second?.top).toBe(first?.top);
+                    expect((second?.start ?? 0) - (first?.end ?? 0)).toBeCloseTo(
+                        await lengthOf(page, 'var(--dk-space-5)'),
+                        1
+                    );
+                } else {
+                    // Every choice of a column starts where the first does.
+                    for (const choice of choices) expect(choice.start).toBe(0);
+                }
+            });
+
     for (const width of [1280, 320])
-        test(`draws ${name} at ${String(width)} wide with each choice as wide as its words, where the field's words start`, async ({
-            page,
-        }) => {
-            await draw(page, `<form>${renderToStaticMarkup(field)}</form>`, { width });
-            const choices = await placed(page);
-            expect(choices.length).toBeGreaterThan(0);
-            for (const choice of choices) {
-                expect(choice.spare, 'the room past the words').toBe(0);
-                if (choice.hint !== null) expect(choice.hint, 'the hint against the words').toBe(0);
-            }
-            const [first, second] = choices;
-            expect(first?.start, 'the first choice against the field').toBe(0);
-            if (name === 'a row of choices') {
-                // Both choices share a line, a row's gap apart.
-                expect(second?.top).toBe(first?.top);
-                expect((second?.start ?? 0) - (first?.end ?? 0)).toBeCloseTo(
-                    await lengthOf(page, 'var(--dk-space-5)'),
-                    1
+        for (const scale of [1, 2] as const)
+            test(`keeps a one-line choice its own height beside a choice of two lines in a row, both starting level, at ${String(width)} wide and ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
+                page,
+                browserName,
+            }) => {
+                await draw(
+                    page,
+                    `<form>${renderToStaticMarkup(
+                        <ChoiceField
+                            id="columns"
+                            name="columns"
+                            label="Columns"
+                            type="checkbox"
+                            row
+                            choices={[
+                                { id: 'brand', value: 'brand', label: 'Brand' },
+                                {
+                                    id: 'price',
+                                    value: 'price',
+                                    label: (
+                                        <>
+                                            Price
+                                            <br />
+                                            before tax
+                                        </>
+                                    ),
+                                },
+                            ]}
+                        />
+                    )}</form>`,
+                    { dir, width }
                 );
-            } else {
-                // Every choice of a column starts where the first does.
-                for (const choice of choices) expect(choice.start).toBe(0);
-            }
-        });
+                if (scale === 2) await doubled(page, browserName);
+                const [brand, price] = await placed(page);
+                if (!brand || !price) throw new Error('expected both choices');
+                expect(brand.stretched, 'the room under the one-line words').toBe(0);
+                expect(price.stretched, 'the room under the two-line words').toBe(0);
+                // Where both share a line, they start level, the two-line choice's box beside its
+                // first line and the one-line choice's box in the middle of its own height, as a
+                // choice of one line always sits.
+                if (Math.abs(brand.top - price.top) < 1) {
+                    expect(
+                        Math.abs(brand.middle - (brand.top + brand.height / 2))
+                    ).toBeLessThanOrEqual(0.5);
+                    expect(price.middle - price.top).toBeLessThan(price.height / 2);
+                }
+            });
+}
 
 test("holds a checkbox field's label in a list that adds nothing to the accessible tree", async ({
     page,

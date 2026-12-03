@@ -832,11 +832,12 @@ after the "@" for the same break.
 
 A frame that sizes itself by what it holds, such as a table cell, a float, an inline block, a
 popover or a grid track sized to its content, makes a field as wide as its longest word, a select's
-widest option among them, so a short word in its label, hint, error or choices stays whole there. A
+widest option among them, a button beside it or not, so a short word in its label, hint, error or choices stays whole there. A
 page that wants the field narrower gives the frame a width, and a word longer than that width breaks
 inside the field. A field asks no least width of a row or a track that squeezes it, so in a page's
 own flex row beside a wide picture, or in a grid track narrower than its words, the field gives way
-and its words break to fit, while a stepper's field keeps its stepper's least width. A page that set
+and its words break to fit, while a stepper's field, inline or not, keeps its stepper's least
+width. Beside a button, a select whose option is too long for both moves the button under it. A page that set
 `min-width: 0` on a field in a row of its own no longer needs to.
 
 In a page, a band or a stack, in a form there too, a field holds to `--dk-measure` as the prose
@@ -1457,13 +1458,14 @@ choices holds its labels in, so every choice the kit draws sits in one and takes
 The list is a plain `div`, which adds nothing to the accessible tree. A label written straight in
 the field, as the kit wrote it before, still draws as it did, its hint under its words and a long
 code inside the field, though a short word may break where a frame sizes the field by its content,
-and the kit keeps drawing it so through 0.9.x. The label wraps the box and points at it with `for`, so the box and its words are one target and the words are the box's name. The error
-sits before the list, above the box, and the hint after it, under the words, and both describe the
-box through its `aria-describedby`, the hint before the error, so a screen reader reads both on the
-box. The box carries `aria-invalid="true"` while an error is drawn, and `aria-required="true"` where
-the field is marked required. A form's refusal counts a checkbox field as its own field wherever it
-stands, so a page's own section of settings in a `fieldset` never takes its boxes for one set, and
-each box's error goes above that box alone.
+and the kit keeps drawing it so through 0.9.x. The label wraps the box and points at it with
+`for`, so the box and its words are one target and the words are the box's name. The error sits
+before the list, above the box, and the hint after it, under the words, and both describe the box
+through its `aria-describedby`, the hint before the error, so a screen reader reads both on the box.
+The box carries `aria-invalid="true"` while an error is drawn, and `aria-required="true"` where the
+field is marked required. A form's refusal counts a checkbox field as its own field wherever it
+stands, either shape of it, so a page's own section of settings in a `fieldset` never takes its
+boxes for one set, and each box's error goes above that box alone.
 
 A required box is for a visitor's consent, such as agreeing to terms, since a setting has a default
 rather than a choice the visitor must make. What a consent box asks the visitor to agree to is

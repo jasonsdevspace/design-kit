@@ -375,8 +375,8 @@ to the step after, 39.75 KB, with 300 to spare.
 
 After 0.9.8 a field came to report its longest word to a frame that sizes it by its content, with a
 checkbox field's label in a list of choices, as record 34 has it, which took `components.css` from
-40,404 bytes to 40,832, past 39.75 KB. The next step above it, 40 KB, would leave 128 to spare,
-under the median piece of 183 bytes, so the limit rose to the step after, 40.25 KB, with 384 to
+40,404 bytes to 40,914, past 39.75 KB. The next step above it, 40 KB, would leave 46 to spare,
+under the median piece of 183 bytes, so the limit rose to the step after, 40.25 KB, with 302 to
 spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.

@@ -82,33 +82,44 @@ weight:
 :where(.dk-field:not(.dk-stepper-inline):has(> .dk-stepper)) {
     min-width: auto;
 }
+:where(.dk-stepper-inline) {
+    min-width: auto;
+}
 :where(.dk-stepper-inline > .dk-field-hint, .dk-stepper-inline > .dk-field-error) {
     min-width: 0;
 }
 :where(.dk-choice-field > legend) {
     max-width: 100%;
 }
-:where(.dk-field > .dk-select) {
+:where(.dk-field > .dk-select, .dk-field-action > .dk-select) {
     min-width: auto;
 }
 ```
 
+The row that sets a button beside a field's control, `.dk-field-action`, drops its own
+`min-width: 0`, so a select in it reports its widest option to the field's column too.
+
 A stepper's field keeps its `minmax(auto, 1fr)` column, and its `min-width: auto` keeps it as wide
-as its stepper where every other field gives way. The field sets `overflow-wrap: break-word` itself,
+as its stepper where every other field gives way, an inline stepper's field too, so a stepper
+never runs out of its own field. The field sets `overflow-wrap: break-word` itself,
 so a page without the base sheet keeps a long code inside it too. A select in a field takes back its
 automatic least width, so it reports its widest option to a frame that sizes by content, and the
-column still holds it to the field's width.
+column still holds it to the field's width. Beside a button, a select too wide for both moves the
+button under it, as the row already wraps.
 
 `CheckboxField` draws its label inside `<div class="dk-choices">`. Every choice in a list takes
 `align-self: stretch`, `justify-self: stretch` and `max-width: max-content` in place of
 `justify-self: start`, so it hugs its words where there is room and narrows with its list where
-there is not, and a choice in a row takes `min-width: 0`. The list is a plain `div`, a generic the
+there is not. A choice in a row takes `min-width: 0` and `align-self: flex-start`, since its list's
+cross axis there is its height, so a one-line choice beside a taller one keeps its own height and
+its box stays in the middle of it, as before. The list is a plain `div`, a generic the
 accessible tree leaves out, so the box's name, description and role are as they were.
 
 A checkbox field written by hand without the list keeps working through 0.9.x. The rule for a choice
 in a list also names a label written straight in a checkbox field, the hint's rule follows either
-the label or the list, and the row's rule for a checkbox field reads
-`:has(> .dk-choice, > .dk-choices)`. Dropping the old shape in a patch would break hand-written
+the label or the list, the row's rule for a checkbox field reads
+`:has(> .dk-choice, > .dk-choices)`, and a form's refusal counts a box as a checkbox field of its
+own whether its label stands in the list or straight in the field. Dropping the old shape in a patch would break hand-written
 markup on pages that upgrade within 0.9.x, so it waits for a later minor.
 
 ## Consequences
@@ -118,9 +129,8 @@ markup on pages that upgrade within 0.9.x, so it waits for a later minor.
   field.
 - A field still gives way to a squeeze, such as an auto track in a grid narrower than its words or a
   page's own flex row beside a wide picture, and its words break to fit, as before. A stepper's
-  field keeps its stepper's least width there, as before. An inline stepper's field narrows with the
-  squeeze while its stepper keeps its least width, as record 25's row already leaves an inline
-  stepper a line of its own.
+  field, inline or not, keeps its stepper's least width there, as before, so where the stepper is
+  wider than the room the page scrolls by no more than the stepper runs past it, as on main.
 - A page that set `min-width: 0` on a field in a row of its own no longer needs to.
 - Hand-written checkbox fields without the list still keep a long code inside them and draw every
   box where they did, but a short word in them may break where a frame sizes the field by its
@@ -133,7 +143,7 @@ markup on pages that upgrade within 0.9.x, so it waits for a later minor.
   where they did at 1280 and 320 wide, in both directions, in all three engines.
 - Record 25 holds as it is: a row of fields sizes each field by a length, and no field in it takes
   its longest word as its least width.
-- `components.css` grew by 428 bytes gzipped, past its limit, which record 13 raises.
+- `components.css` grew by 510 bytes gzipped, past its limit, which record 13 raises.
 
 ## How it is tested
 
@@ -141,20 +151,26 @@ The paths are in `packages/design-kit`.
 
 - `e2e/field-width.spec.tsx`, in Chromium, Firefox and WebKit, draws a column of choices, a row of
   them, a checkbox field with a hint, with an error and with a second box, a text field, a select, a
-  textarea, a stepper's field with its buttons and an inline stepper with a hint and an error. It
+  select with a button beside it, a textarea, a stepper's field with its buttons and an inline stepper with a hint and an error. It
   finds "Unavailable" whole in each one's legend or label, hint, error, choices and options in a
   table that scrolls, an inline block, a float, a popover near the screen's edge and a min-content
   track, at once and twice the text size, in both directions. It keeps a long code inside each at
   320 wide, at both sizes and in both directions, with the base sheet and without it, a choice
   reaching past by its padding alone, with no sideways scroll. In an auto track in a narrow grid and
   a flex row beside a wide picture it finds every field but a stepper's no wider than the room left
-  and nothing scrolled sideways, and a stepper at its least width. It sweeps the root size from 12
+  and nothing scrolled sideways, and a stepper at its least width inside its field, starting in the
+  room, the page scrolling no more than the stepper runs past the room. It moves a button under a
+  select whose option is too long for both, inside the field. It sweeps the root size from 12
   to 24px by quarters and finds no word broken and none wrapped with room to spare, places each
-  choice of a column, a row and a checkbox field at its words' width where the field's words start,
+  choice of a column, a row and a checkbox field at its words' width and its own height where the
+  field's words start, in both directions, keeps a one-line choice its own height beside a choice
+  of two lines in a row, both starting level, at 1280 and 320 wide and at twice the text size,
   finds the list adds nothing to an aria snapshot, and keeps a long code inside a checkbox field
   written without the list, with no sideways scroll.
 - `e2e/checkbox.spec.tsx` finds the error a refusal draws right before the list that holds the
   box's label, and measures the words by their text rather than their element's box.
+- `e2e/checked.spec.tsx` refuses each checkbox field the kit draws in a page's own section as its
+  own field, its error above its list, as it does for the old shape.
 - `e2e/fields.spec.tsx` keeps every row of fields inside the page as record 25 has it.
 - `src/react.test.tsx` finds `CheckboxField`'s label inside its list, the error before the list and
   the hint after it.
