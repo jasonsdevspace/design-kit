@@ -172,3 +172,9 @@ costs, and the test behind it.
     pieces out of sight spelled one way, a first or last piece the first or last in sight, a code
     block, the titles and a list of steps with no margin of their own, and why a guard with `~`
     alone, `:has()`, `:nth-child(of)` and the step at the end of the first piece were turned down.
+33. [A field reports its longest word to a frame that sizes by content and gives way to a
+    squeeze](0034-a-field-reports-its-longest-word-to-a-frame-that-sizes-by-content-and-gives-way-to-a-squeeze.md):
+    a field's column of `minmax(auto, 100%)` that keeps a short word whole in a table cell, a float
+    or a popover and a long code inside the field, a field that still narrows in a row or a track
+    that squeezes it, a checkbox field's label held in a list of choices, and why caps on each part,
+    a `fit-content()` column and a checkbox field laid out as a flex column were turned down.

@@ -830,6 +830,15 @@ than at whichever letter or stop the line runs out on, and the kit's own words k
 from the address they show. A page that puts an address in its own label or hint can add `<wbr>`
 after the "@" for the same break.
 
+A frame that sizes itself by what it holds, such as a table cell, a float, an inline block, a
+popover or a grid track sized to its content, makes a field as wide as its longest word, a select's
+widest option among them, so a short word in its label, hint, error or choices stays whole there. A
+page that wants the field narrower gives the frame a width, and a word longer than that width breaks
+inside the field. A field asks no least width of a row or a track that squeezes it, so in a page's
+own flex row beside a wide picture, or in a grid track narrower than its words, the field gives way
+and its words break to fit, while a stepper's field keeps its stepper's least width. A page that set
+`min-width: 0` on a field in a row of its own no longer needs to.
+
 In a page, a band or a stack, in a form there too, a field holds to `--dk-measure` as the prose
 beside it does, so a field for a short name never runs the width of a wide panel, and a callout in
 its form ends where the fields end. So does a callout written before or after a field or a row of
@@ -1398,6 +1407,11 @@ drawn by rules of its own as a pill word with the radio under it, as the Theme s
 
 </details>
 
+A choice that holds a count, an icon or anything else after its words is left out of a field's
+promise to keep a short word whole where a frame sizes the field by its content. Its words may break
+a short word in such a frame, while a long code still fits, so a page that draws one there gives the
+frame a width.
+
 A page with one setting to turn on or off draws [a checkbox field](#a-checkbox-field), not a set of
 one, which would name the setting twice, once in its legend and once on its box.
 
@@ -1407,10 +1421,12 @@ one, which would name the setting twice, once in its legend and once on its box.
 
 ```html
 <div class="dk-field">
-    <label class="dk-choice" for="sold-out" id="sold-out-label">
-        <input type="checkbox" id="sold-out" aria-describedby="sold-out-hint" name="sold-out" />
-        <span class="dk-choice-words">Hide sold-out items</span>
-    </label>
+    <div class="dk-choices">
+        <label class="dk-choice" for="sold-out" id="sold-out-label">
+            <input type="checkbox" id="sold-out" aria-describedby="sold-out-hint" name="sold-out" />
+            <span class="dk-choice-words">Hide sold-out items</span>
+        </label>
+    </div>
     <p class="dk-field-hint" id="sold-out-hint">They show again once restocked</p>
 </div>
 <p class="dk-field-intro"><a href="/terms">Read the terms</a> before you agree to them.</p>
@@ -1419,24 +1435,30 @@ one, which would name the setting twice, once in its legend and once on its box.
         <span class="dk-visually-hidden">Error: </span>
         Select if you agree to the terms.
     </p>
-    <label class="dk-choice" for="terms" id="terms-label">
-        <input
-            required=""
-            type="checkbox"
-            id="terms"
-            aria-describedby="terms-error"
-            aria-invalid="true"
-            name="terms"
-        />
-        <span class="dk-choice-words">I agree to the terms</span>
-    </label>
+    <div class="dk-choices">
+        <label class="dk-choice" for="terms" id="terms-label">
+            <input
+                required=""
+                type="checkbox"
+                id="terms"
+                aria-describedby="terms-error"
+                aria-invalid="true"
+                name="terms"
+            />
+            <span class="dk-choice-words">I agree to the terms</span>
+        </label>
+    </div>
 </div>
 ```
 
 One setting a visitor turns on or off is a lone checkbox with its label and hint and no group around
-it: a `.dk-field` holding the box's `label.dk-choice` itself. The label wraps the box and points at
-it with `for`, so the box and its words are one target and the words are the box's name. The error
-sits before the label, above the box, and the hint after it, under the words, and both describe the
+it: a `.dk-field` holding the box's `label.dk-choice` in a `div.dk-choices`, the list a set of
+choices holds its labels in, so every choice the kit draws sits in one and takes one set of rules.
+The list is a plain `div`, which adds nothing to the accessible tree. A label written straight in
+the field, as the kit wrote it before, still draws as it did, its hint under its words and a long
+code inside the field, though a short word may break where a frame sizes the field by its content,
+and the kit keeps drawing it so through 0.9.x. The label wraps the box and points at it with `for`, so the box and its words are one target and the words are the box's name. The error
+sits before the list, above the box, and the hint after it, under the words, and both describe the
 box through its `aria-describedby`, the hint before the error, so a screen reader reads both on the
 box. The box carries `aria-invalid="true"` while an error is drawn, and `aria-required="true"` where
 the field is marked required. A form's refusal counts a checkbox field as its own field wherever it
