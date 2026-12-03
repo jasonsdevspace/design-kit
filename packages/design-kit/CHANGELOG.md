@@ -16,32 +16,32 @@ text and the kit's spacing from the tokens set on it, as the page does. The stri
 switches on their way can hold the switches themselves, unseen, so the page below holds still at any
 width and text size. Text hidden with `dk-visually-hidden`, and an empty live callout, no longer
 scroll a page or a frame by a pixel in any way of writing. The package README and description frame
-the kit as the site does and list the pages that show the pieces by their titles, and the examples
-and the reference word a few things as the site does, the layouts example setting its band apart
-with the kit's class. Upgrading names what a page that hides a link itself or sets a value on its
-root must change. A picture a test takes of a row too narrow for its picture, its figure or its sign
-beside the text changes. No public token is added or renamed. The theme script is unchanged, so
-`themeScriptHash` is the same. size-limit holds the budgets 0.9.7 set but for the three sheets,
-whose limits rise, `tokens.css` from 7 KB to 7.25 KB, `base.css` from 3.25 KB to 3.5 KB and
-`components.css` from 38.5 KB to 38.75 KB, since this release's rules take each past its old one.
-Every function of the controls is within 18.25 KB, at 17,422 bytes, the module imported bare within
-1.25 KB, at 1,077, `attachTable` alone within 2.25 KB, at 2,090, and `attachForm` alone within 8 KB,
-at 7,312. `tokens.css` is within 7.25 KB, at 7,394 bytes, `base.css` within 3.5 KB, at 3,369, and
-`components.css` within 38.75 KB, at 39,652. The theme script stays within 1 KB of its own, at 757.
+the kit, and the examples and the reference word a few things, as the site does. The README lists
+the pages that show the pieces by their titles, and the layouts example sets its band apart with the
+kit's class. Upgrading names what a page that hides a link itself must change. A picture a test
+takes of a row too narrow for its picture, its figure or its sign beside the text changes. No public
+token is added or renamed. The theme script is unchanged, so `themeScriptHash` is the same.
+size-limit holds the budgets 0.9.7 held but for the three sheets, whose limits rise, `tokens.css`
+from 7 KB to 7.25 KB, `base.css` from 3.25 KB to 3.5 KB and `components.css` from 38.5 KB to
+38.75 KB, since this release's rules take each past its old one. Every function of the controls is
+within 18.25 KB, at 17,422 bytes, the module imported bare within 1.25 KB, at 1,077, `attachTable`
+alone within 2.25 KB, at 2,090, and `attachForm` alone within 8 KB, at 7,312. `tokens.css` is within
+7.25 KB, at 7,394 bytes, `base.css` within 3.5 KB, at 3,369, and `components.css` within 38.75 KB,
+at 39,652. The theme script stays within 1 KB of its own, at 757.
 
 - **Upgrading.** A page that hides a link itself with `dk-visually-hidden`, such as a skip link of
   its own shown on focus, moves it to `dk-skip`, since Safari 17 does not let Tab reach a link with
   no width. Hidden words inside a link or a button, and a checkbox or radio hidden behind a control
-  of the page's own, are unaffected. A value a page sets itself on its root, such as
-  `--dk-band-left`, is worked out again inside a look, so a page that sets one sets it on the look
-  too.
+  of the page's own, are unaffected.
 - **Tokens.** `--dk-ground` and `--dk-ground-step` on a look are its `--dk-bg` and its
   `--dk-surface`, worked out on it, so a code block or a tile in a look inside a panel or a dialog
   steps from the look's ground rather than the panel's. The held steps, `--dk-app-side`,
   `--dk-column-inset`, `--dk-app-inset`, `--dk-band-left`, `--dk-band-right`, `--dk-card-inset` and
   `--dk-dialog-inset` are worked out on the root and again on a container wearing `dk-look`, on a
   phone, in an app's frame or a tab bar's page, beside either and in a picture as well, so a band's
-  sides and a panel's inset inside the look follow its steps while the page outside keeps its own.
+  sides and a panel's inset inside the look follow its steps while the page outside keeps its own. A
+  value a page sets itself on its root, such as `--dk-band-left`, is worked out again inside a look,
+  so a page that sets one sets it on the look too.
 - **Sheets.** `dk-look` on a container draws its ground and the text it holds from the tokens set on
   it, as the body does for the page, so a link or a field that inherits its text follows them.
   `dk-rows-pictures-beside` beside `dk-rows-columns` keeps each tile's picture at its start at
@@ -101,8 +101,9 @@ at 7,312. `tokens.css` is within 7.25 KB, at 7,394 bytes, `base.css` within 3.5 
   scale and the columns on a look and find each value worked out from them follow inside it and keep
   the kit's outside, on a wide page, on a phone, in an app's frame, on a tab bar's page, beside a
   frame, in a dialog beside one and in a picture. A unit test reads a token from the rule the root
-  shares with a look. A browser test measures the picture of each tile in columns, its place beside
-  the title and the tile's height on a phone and a wide screen, in both directions of writing.
+  shares with a look. A browser test measures the picture of each tile in columns, small or at a
+  larger size the page sets, at its start beside the title or above it, and the tile's height, on a
+  phone and a wide screen, in both directions of writing.
   Browser tests draw rows, tiles in one column and tiles in columns with a picture and a sign, a
   figure or a group of buttons, from a phone to a wide screen at the usual text size and at twice
   it, bare, in a page and right to left. They find each picture beside the text at its floor or
