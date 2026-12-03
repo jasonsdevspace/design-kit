@@ -623,8 +623,13 @@ tour or a dialog, which a `dk-close` sets there as [A Close in the corner](#a-cl
 shows: muted with no underline, so it does not compete with the view's one strong action. It says
 one word, Close, written out of sight beside a × hidden from a screen reader, as the toast's close
 does, and it is never off, since a Close always closes. A button's words that wrap center, in a link
-with the class as in a button, and a word with no place to break, such as a name from a spreadsheet,
-breaks inside the button where it cannot fit whole, rather than pushing the page sideways.
+with the class as in a button, while a text button's start where the words around it start. A word
+breaks inside a button only where it cannot fit its place whole: a word with no place to break, such
+as a name from a spreadsheet, breaks inside a button wider than its row rather than pushing the page
+sideways, and a button that content sizes, in a table's column, a float or a track sized to its
+content, keeps each word whole. A button of words alone stands them in a column for this, and one
+that holds an element, such as an icon or a count, keeps them beside it on its line, so in a browser
+without `:has()`, and in a button holding an element, such a word still runs past it.
 
 A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
 in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
@@ -1388,19 +1393,21 @@ of their own move the box off their line. The control, the words and anything af
 the first line's baseline, each a gap past the last however wide a field stretches the choice, so a
 mark taller than a line keeps the words and the box on its line. A word with no place to break, such
 as a column name from a spreadsheet, breaks inside the choice where it cannot fit whole, in a row of
-choices or a column of them, so the choice never reaches past its field. A choice that does not mark
-its words, and every choice in Firefox 120, breaks such a word inside it too. Such a choice's
-`::before` is the kit's, where it draws a space of no width that holds the box on the words' first
-line, so a page sets no content there, and its display is the kit's, so a page sets none of its own
-on it. A choice written without `.dk-choice-words`, and every choice in Firefox 120, which lacks
-`:has()`, keeps the box in the middle of everything it holds. The highlight reaches past the control
-by the choice's own padding, so the control stays in line with the legend, into the room around the
-field, which a container that clips must leave. A gloss is in the muted text at the caption size,
-and a choice whose control is disabled is in the muted text with no highlight. Every control of an
-invalid set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in
-forced colors, each giving way to the ring. The theme switch's choice is the same label of a radio
-and its word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch
-section says.
+choices or a column of them, so the choice never reaches past its field, and a choice that content
+sizes, in a table's column or a float, keeps each word whole. A choice that does not mark its words,
+and every choice in Firefox 120, breaks such a word inside it too. A choice that adds a mark after
+its words keeps its longest word whole beside the mark, so such a word too long for the screen still
+runs past it. Such a choice's `::before` is the kit's, where it draws a space of no width that holds
+the box on the words' first line, so a page sets no content there, and its display is the kit's, so
+a page sets none of its own on it. A choice written without `.dk-choice-words`, and every choice in
+Firefox 120, which lacks `:has()`, keeps the box in the middle of everything it holds. The highlight
+reaches past the control by the choice's own padding, so the control stays in line with the legend,
+into the room around the field, which a container that clips must leave. A gloss is in the muted
+text at the caption size, and a choice whose control is disabled is in the muted text with no
+highlight. Every control of an invalid set draws a thin line in the danger color around it, and a
+dashed line in `CanvasText` in forced colors, each giving way to the ring. The theme switch's choice
+is the same label of a radio and its word, drawn by rules of its own as a pill word with the radio
+under it, as the Theme switch section says.
 
 </details>
 
@@ -1506,7 +1513,8 @@ or danger callout starts its title, or its message when it has no title, with a 
 paragraph, or a heading from `h2` to `h6` where the callout is a section a visitor would jump to,
 and opens `.dk-callout-body`, the message. The actions, when there are some, follow the message,
 outside it. A word with no place to break breaks inside the callout rather than pushing it past its
-column, on a page without the base sheet too.
+column, on a page without the base sheet too, and a callout that content sizes, beside a wide
+picture or in a float, keeps each word whole.
 
 A callout has no role unless the page gives it one, whatever its tone, so a message on the page when
 it loads is read in its place rather than over the page's title, as [decision
@@ -3494,9 +3502,9 @@ can be narrower than it is tall, though never under the target. Where the two ca
 compact word as long as Scoreboard or a compact action of several words cannot at that size, they
 take two rows rather than scroll the page sideways or cut a word. A single word with no place to
 break that is too long for the screen gives the main action a row of its own, where the word breaks
-inside it. The main action stands what it holds in a centered column, so an icon a page puts in it
-stands above its words. Keep the compact action to a short word. The main action is last, so it sits
-nearest the thumb and comes last in the keyboard's order, after the one used now and then.
+inside it, where the action holds words alone. An icon or a count in the main action stays beside
+its words on their line. Keep the compact action to a short word. The main action is last, so it
+sits nearest the thumb and comes last in the keyboard's order, after the one used now and then.
 
 ## Tab bar
 

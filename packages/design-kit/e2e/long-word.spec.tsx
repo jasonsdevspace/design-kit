@@ -19,7 +19,10 @@ import { doubled } from './text-size.js';
  * than its highlight's padding, and the page never scrolls sideways. A row that squeezes a button,
  * a row of actions, a dock's inline pair, a toast's buttons and a field's control with its button,
  * at 320 wide and at once and twice the text size, keeps every word of each label whole inside its
- * button, and pushes nothing sideways.
+ * button, and pushes nothing sideways. Each piece with a short word keeps it whole where content
+ * sizes the piece: in a table that scrolls, an inline block, a float, a popover near the screen's
+ * edge, a track sized to its content and a row beside a wide picture. A dock's main action with a
+ * count or an icon keeps them on its words' line, in both directions.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
@@ -341,5 +344,159 @@ for (const scale of [1, 2] as const) {
             ).toBeLessThanOrEqual(0.5);
             expect(await sideways(page)).toBe(0);
         });
+    }
+}
+
+/**
+ * A short word in each piece, which a frame or a row that sizes itself by its content must keep
+ * whole: a button, a checkbox field, a choice that does not mark its words, a callout, a pill and
+ * a tab.
+ */
+const SHORT = `<div class="pieces">${renderToStaticMarkup(
+    <>
+        <Button>Remove</Button>
+        <CheckboxField id="gone" name="gone" label="Unavailable" />
+        <Callout title="Unavailable">
+            <p>Unavailable</p>
+        </Callout>
+    </>
+)}<fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">Stock</legend><div class="dk-choices"><label class="dk-choice"><input type="checkbox" name="stock" value="out"><span>Unavailable</span></label></div></fieldset><ul class="dk-pills" role="list"><li class="dk-pill">Unavailable</li></ul><div class="dk-tabs" role="tablist" aria-label="Stock"><button type="button" class="dk-tab" role="tab" aria-selected="true">Unavailable</button></div></div>`;
+
+/** Each frame or row that takes its size from what it holds, around the pieces. */
+const SIZED: readonly (readonly [string, number, (pieces: string) => string])[] = [
+    [
+        'a table that scrolls',
+        320,
+        (pieces) =>
+            `<div class="dk-table-scroll" role="region" aria-label="Stock" tabindex="0"><table class="dk-table"><thead><tr><th scope="col">Item</th><th scope="col">Actions</th></tr></thead><tbody><tr><td>A shelf of boxed sets that the shop keeps in the back room until a player asks for one by name</td><td>${pieces}</td></tr></tbody></table></div>`,
+    ],
+    [
+        'an inline block',
+        320,
+        (pieces) =>
+            `<div style="width: 1px"><div style="display: inline-block">${pieces}</div></div>`,
+    ],
+    [
+        'a float',
+        320,
+        (pieces) =>
+            `<div style="width: 1px"><div style="float: inline-start">${pieces}</div></div>`,
+    ],
+    [
+        'a popover near the screen edge',
+        320,
+        (pieces) =>
+            `<div popover="manual" style="margin: 0; inset: 0 auto auto 290px">${pieces}</div>`,
+    ],
+    [
+        'a min-content grid track',
+        320,
+        (pieces) =>
+            `<div style="display: grid; grid-template-columns: min-content 1fr"><div>${pieces}</div><p>Rest</p></div>`,
+    ],
+    [
+        'an auto grid track in a narrow grid',
+        320,
+        (pieces) =>
+            `<div style="display: grid; grid-template-columns: auto; width: 1px">${pieces}</div>`,
+    ],
+    [
+        'a flex row beside a wide picture',
+        700,
+        (pieces) =>
+            `<div style="display: flex"><div style="flex: none; width: 600px; height: 1rem"></div>${pieces}</div>`,
+    ],
+];
+
+/** The words of the pieces that break across lines, each by its first letters. */
+const brokenWords = (page: Page) =>
+    page.evaluate(() => {
+        const broken: string[] = [];
+        const holder = document.querySelector('.pieces');
+        if (!holder) throw new Error('expected the pieces');
+        const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.parentElement?.closest('.dk-visually-hidden, legend')) continue;
+            for (const match of (node.textContent ?? '').matchAll(/\S+/g)) {
+                const range = document.createRange();
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                const tops = new Set(
+                    [...range.getClientRects()].map((rect) => Math.round(rect.top))
+                );
+                if (tops.size > 1) {
+                    const parent = node.parentElement;
+                    broken.push(
+                        `${match[0]} in ${parent?.className ?? ''} ${parent?.localName ?? ''}`
+                    );
+                }
+            }
+        }
+        return broken;
+    });
+
+for (const [name, width, around] of SIZED) {
+    test(`keeps a short word whole in each piece in ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await servePage(page, {
+            title: 'Stock',
+            head: '<meta name="viewport" content="width=device-width">',
+            body: `<main class="dk-page"><h1>Stock</h1>${around(SHORT)}</main>`,
+            script: `document.querySelector('[popover]')?.showPopover();
+window.ready = true;`,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        expect(await brokenWords(page)).toEqual([]);
+    });
+}
+
+/** A dock whose main action holds more than words: a count in an element, or an icon. */
+const MIXED: readonly (readonly [string, string])[] = [
+    ['a count after its words', 'Save <span class="count">3</span>'],
+    [
+        'an icon before its words',
+        '<svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>Save',
+    ],
+];
+
+for (const dir of ['ltr', 'rtl'] as const) {
+    for (const width of [320, 1280]) {
+        for (const [name, inner] of MIXED) {
+            test(`keeps a dock's main action with ${name} on one line at ${String(width)} wide, ${dir === 'ltr' ? 'left to right' : 'right to left'}`, async ({
+                page,
+            }) => {
+                await page.setViewportSize({ width, height: 640 });
+                await servePage(page, {
+                    title: 'Round 3',
+                    dir,
+                    head: '<meta name="viewport" content="width=device-width">',
+                    body: `<main><h1>Round 3</h1></main><section class="dk-app-dock" aria-label="Actions"><div class="dk-app-dock-inline"><button type="button" class="dk-button dk-button-tall">Scores</button><button type="button" class="dk-button dk-button-accent dk-button-tall main">${inner}</button></div></section>`,
+                });
+                const parts = await page.evaluate(() => {
+                    const main = document.querySelector('.main');
+                    if (!main) throw new Error('expected the main action');
+                    return [...main.childNodes].map((node) => {
+                        const range = document.createRange();
+                        range.selectNodeContents(node);
+                        const rect =
+                            node instanceof Element
+                                ? node.getBoundingClientRect()
+                                : range.getBoundingClientRect();
+                        return {
+                            middle: rect.top + rect.height / 2,
+                            start: rect.left,
+                            end: rect.right,
+                        };
+                    });
+                });
+                const [first, second] = parts;
+                if (!first || !second) throw new Error('expected two parts in the main action');
+                // Side by side on one line, in the order of the writing.
+                expect(Math.abs(first.middle - second.middle)).toBeLessThanOrEqual(1);
+                if (dir === 'ltr') expect(first.end).toBeLessThanOrEqual(second.start + 0.5);
+                else expect(second.end).toBeLessThanOrEqual(first.start + 0.5);
+                expect(await sideways(page)).toBe(0);
+            });
+        }
     }
 }
