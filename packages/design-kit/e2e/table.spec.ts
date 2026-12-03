@@ -214,7 +214,9 @@ test('brings a link cut by no more than a target into view without script', asyn
     await link(page, 3).focus();
     await page.keyboard.press(tabKey(browserName));
     await expect(link(page, 4)).toBeFocused();
-    expect(await whole(page, 4)).toBe(true);
+    // WebKit scrolls a focused control into view in a task after the focus, not with it, so the
+    // frame is read again until that scroll lands, where one read could come before it.
+    await expect.poll(() => whole(page, 4)).toBe(true);
 });
 
 test('lets the frame go, leaving a link under the pinned column to the browser', async ({
