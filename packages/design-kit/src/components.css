@@ -334,8 +334,9 @@
      * so it keeps its size, and only words that wrap stand the band taller. Its words are a flex
      * item of their own that no rule reaches, so they break a word that cannot fit whole by
      * `overflow-wrap: anywhere`, which lowers the least width they give the button, where
-     * `break-word` leaves a long word pushing the page sideways. Words that wrap center, so a link
-     * that wears the class lines them up as a button does.
+     * `break-word` leaves a long word pushing the page sideways. No piece of the kit sets
+     * `hyphens` on a word it breaks, since a hyphen put in a name or a code reads as part of it.
+     * Words that wrap center, so a link that wears the class lines them up as a button does.
      */
     :where(.dk-button) {
         display: inline-flex;
@@ -1497,16 +1498,22 @@
         background: none;
     }
 
+    /*
+     * The title and the message break a word that cannot fit whole themselves, as the base sheet's
+     * body does, so a callout on a page without the base sheet keeps a long word inside it too.
+     */
     :where(.dk-callout-title) {
         margin: 0;
         font-size: inherit;
         font-weight: var(--dk-weight-strong);
+        overflow-wrap: break-word;
     }
 
     :where(.dk-callout-body) {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: var(--dk-space-2);
+        overflow-wrap: break-word;
     }
 
     :where(.dk-callout-body > *) {
@@ -2957,8 +2964,9 @@
 
     /*
      * A compact action beside the dock's main one, on one row: the compact action at its own width,
-     * the main one taking the rest, never under the target's width or its own longest word, its
-     * words wrapping inside it where they must, and the two stretched to one height, so the pair
+     * the main one taking the rest, never under the target's width or its own longest word but
+     * never wider than the row, so a word too long for the screen breaks inside it, its words
+     * wrapping inside it where they must, and the two stretched to one height, so the pair
      * keeps the body its row of height. The main action is last, nearest the thumb and last in the
      * keyboard's order. Each button keeps the target as its least width, rather than the larger
      * target a tall button keeps, with a step less padding at its sides, so a short compact word at
@@ -2984,15 +2992,22 @@
     }
 
     /*
-     * At least the target and its own longest word, so the pair takes two rows before a word is
-     * cut. A button breaks a word by `overflow-wrap: anywhere`, which takes its longest word out of
-     * its least width, so the main action breaks words only where they cannot fit whole, by
-     * `break-word`, which keeps that width. A single word too long for the screen still pushes the
-     * page sideways here, rather than the action cutting its every word.
+     * At least the target, from which it never shrinks, and its own longest word, so the pair takes
+     * two rows before a word is cut, and never wider than the row. Its words break only where they
+     * cannot fit whole, by `break-word`, which keeps the longest word in the least width a flex
+     * item takes from its words, where a button's own `anywhere` would let the compact action
+     * squeeze it. That least width is clamped by the largest, so a single word too long for the
+     * screen gives the action a row of its own at the row's width, rather than the page scrolling
+     * sideways. The words then stand in a column the action stretches across, which holds them to
+     * its width where a row would keep them at the whole word's, and stay centered both ways.
      */
     :where(.dk-app-dock-inline > :last-child) {
         flex: 1 0 var(--dk-target);
-        min-width: min-content;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        min-width: auto;
+        max-width: 100%;
         overflow-wrap: break-word;
     }
 

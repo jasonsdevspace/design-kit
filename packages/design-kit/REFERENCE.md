@@ -1506,7 +1506,7 @@ or danger callout starts its title, or its message when it has no title, with a 
 paragraph, or a heading from `h2` to `h6` where the callout is a section a visitor would jump to,
 and opens `.dk-callout-body`, the message. The actions, when there are some, follow the message,
 outside it. A word with no place to break breaks inside the callout rather than pushing it past its
-column.
+column, on a page without the base sheet too.
 
 A callout has no role unless the page gives it one, whatever its tone, so a message on the page when
 it loads is read in its place rather than over the page's title, as [decision
@@ -3486,17 +3486,17 @@ as wide as what it holds and the body prints whole.
 
 Where a screen has a compact action beside its main one, such as Scores beside the button that moves
 a round on, `dk-app-dock-inline` holds the two on one row: the compact action at its own width and
-the main one taking the rest, never under the target's width or its own longest word, its words
-wrapping inside it where they must, and the two stretched to one height. Each keeps the target as
-its least width, with a step less padding at its sides, so at twice the text size on a 320px phone a
-compact word such as Scores still shares the row, and the main action can be narrower than it is
-tall, though never under the target. Where the two cannot share it, as a compact word as long as
-Scoreboard or a compact action of several words cannot at that size, they take two rows rather than
-scroll the page sideways or cut a word. The main action breaks a word only where it cannot fit whole
-on a line of its own, so a single word with no place to break that is too long for the screen still
-pushes the page sideways there, a known limit. Keep the compact action to a short word. The main
-action is last, so it sits nearest the thumb and comes last in the keyboard's order, after the one
-used now and then.
+the main one taking the rest, never under the target's width or its own longest word but never wider
+than the row, its words wrapping inside it where they must, and the two stretched to one height.
+Each keeps the target as its least width, with a step less padding at its sides, so at twice the
+text size on a 320px phone a compact word such as Scores still shares the row, and the main action
+can be narrower than it is tall, though never under the target. Where the two cannot share it, as a
+compact word as long as Scoreboard or a compact action of several words cannot at that size, they
+take two rows rather than scroll the page sideways or cut a word. A single word with no place to
+break that is too long for the screen gives the main action a row of its own, where the word breaks
+inside it. The main action stands what it holds in a centered column, so an icon a page puts in it
+stands above its words. Keep the compact action to a short word. The main action is last, so it sits
+nearest the thumb and comes last in the keyboard's order, after the one used now and then.
 
 ## Tab bar
 

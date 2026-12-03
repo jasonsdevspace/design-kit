@@ -4,20 +4,22 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { dockInline, fieldAction } from '../examples/examples.js';
 import { Button, Callout, CheckboxField, ChoiceField } from '../src/react.js';
-import { lengthOf, servePage, sideways } from './page.js';
+import { lengthOf, servePage, sheet, sideways, withoutHas } from './page.js';
 import { doubled } from './text-size.js';
 
 /*
  * A word with no place to break, such as a column name from a spreadsheet, in each piece that sets
  * words in a grid cell or a flex item of its own: a column of choices, a row of choices, a
  * checkbox field, a choice that does not mark its words, a callout, a button, a link drawn as a
- * button in a row of actions, a pill, a tab and a link drawn as a tab, each at 320 wide, left to
- * right and right to left. The word breaks inside its piece, so its words stay inside the piece
- * and the box around it, a choice reaches past its field by no more than its highlight's padding,
- * and the page never scrolls sideways. A row that squeezes a button, a row of actions, a dock's
- * inline pair, a toast's buttons and a field's control with its button, at 320 wide and at once
- * and twice the text size, keeps each one-word label whole on one line inside its button, and
- * pushes nothing sideways.
+ * button in a row of actions, a pill, a tab, a link drawn as a tab and a dock's main action, each
+ * at 320 wide, left to right and right to left. The choices are drawn without :has() as well, the
+ * choices and the callout on a page that loads the components without the base sheet, and the
+ * pieces a row holds in a narrow column of a wide screen. The word breaks inside its piece, so its
+ * words stay inside the piece and the box around it, a choice reaches past its field by no more
+ * than its highlight's padding, and the page never scrolls sideways. A row that squeezes a button,
+ * a row of actions, a dock's inline pair, a toast's buttons and a field's control with its button,
+ * at 320 wide and at once and twice the text size, keeps every word of each label whole inside its
+ * button, and pushes nothing sideways.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
@@ -101,7 +103,60 @@ const PIECES: readonly (readonly [string, ReactElement | string, string, string]
         '.dk-tabs',
         '.dk-tab',
     ],
+    [
+        "a dock's main action",
+        `<div class="dk-app-dock-inline">${renderToStaticMarkup(
+            <>
+                <Button tall>Scores</Button>
+                <Button accent tall>
+                    {WORD}
+                </Button>
+            </>
+        )}</div>`,
+        '.dk-app-dock-inline',
+        '.dk-button',
+    ],
 ];
+
+/** The pieces a browser without :has() draws by the rules a choice keeps without it. */
+const CHOICES = ['a column of choices', 'a row of choices', 'a checkbox field'];
+
+/** The pieces that promise to draw on a page that loads the kit's components without its base. */
+const BARE = [...CHOICES, 'a choice that does not mark its words', 'a callout'];
+
+/** The pieces a row holds, drawn in a narrow column of a wide screen as well as on a phone. */
+const HELD = ['a link drawn as a button in a row of actions', 'a tab', 'a link drawn as a tab'];
+
+/** The page around a piece, its sheets given whole where the kit's three are not wanted. */
+const draw = async (
+    page: Page,
+    piece: ReactElement | string,
+    {
+        dir,
+        width = 320,
+        around = (markup: string) => markup,
+        sheets,
+    }: {
+        readonly dir: 'ltr' | 'rtl';
+        readonly width?: number;
+        readonly around?: (markup: string) => string;
+        readonly sheets?: string;
+    }
+): Promise<void> => {
+    await page.setViewportSize({ width, height: 900 });
+    const markup = typeof piece === 'string' ? piece : renderToStaticMarkup(piece);
+    const body = `<main class="dk-page"><h1>Columns</h1><form>${around(markup)}</form></main>`;
+    // A phone lays the page out at its own width only where the page asks it to.
+    const head = '<meta name="viewport" content="width=device-width">';
+    if (sheets === undefined) {
+        await servePage(page, { title: 'Columns', dir, head, body });
+        return;
+    }
+    await page.setContent(
+        `<!doctype html><html lang="en" dir="${dir}"><head>${head}<title>Columns</title>` +
+            `<style>${sheets}</style></head><body>${body}</body></html>`
+    );
+};
 
 /**
  * How far past the box the selector names each of its words and its choices are drawn, at its
@@ -143,27 +198,59 @@ const pastBox = (page: Page, holder: string, words: string) =>
         { holder, words }
     );
 
+/** Each piece's words inside it and its box, its choices inside their field, and no scroll. */
+const inside = async (page: Page, holder: string, words: string): Promise<void> => {
+    const step = await lengthOf(page, 'var(--dk-space-2)');
+    const past = await pastBox(page, holder, words);
+    expect(past.words, `the words past ${holder}`).toBeLessThanOrEqual(0.5);
+    expect(past.own, `the words past their own ${words}`).toBeLessThanOrEqual(0.5);
+    // A choice's highlight reaches past its field by the choice's own padding on purpose.
+    expect(past.choices, `a choice past ${holder}`).toBeLessThanOrEqual(step + 0.5);
+    expect(await sideways(page)).toBe(0);
+};
+
 for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
     for (const [name, piece, holder, words] of PIECES) {
-        test(`breaks a long word inside ${name} at 320 wide, ${dir === 'ltr' ? 'left to right' : 'right to left'}, with nothing pushed sideways`, async ({
+        test(`breaks a long word inside ${name} at 320 wide, ${way}, with nothing pushed sideways`, async ({
             page,
         }) => {
-            await page.setViewportSize({ width: 320, height: 900 });
-            await servePage(page, {
-                title: 'Columns',
-                dir,
-                // A phone lays the page out at its own width only where the page asks it to.
-                head: '<meta name="viewport" content="width=device-width">',
-                body: `<main class="dk-page"><h1>Columns</h1><form>${typeof piece === 'string' ? piece : renderToStaticMarkup(piece)}</form></main>`,
-            });
-            const step = await lengthOf(page, 'var(--dk-space-2)');
-            const past = await pastBox(page, holder, words);
-            expect(past.words, `the words past ${holder}`).toBeLessThanOrEqual(0.5);
-            expect(past.own, `the words past their own ${words}`).toBeLessThanOrEqual(0.5);
-            // A choice's highlight reaches past its field by the choice's own padding on purpose.
-            expect(past.choices, `a choice past ${holder}`).toBeLessThanOrEqual(step + 0.5);
-            expect(await sideways(page)).toBe(0);
+            await draw(page, piece, { dir });
+            await inside(page, holder, words);
         });
+
+        if (CHOICES.includes(name))
+            test(`breaks a long word inside ${name} at 320 wide without :has(), ${way}, with nothing pushed sideways`, async ({
+                page,
+            }) => {
+                await draw(page, piece, { dir });
+                await withoutHas(page);
+                await inside(page, holder, words);
+            });
+
+        if (BARE.includes(name))
+            test(`breaks a long word inside ${name} at 320 wide on a page that loads the kit's components without its base, ${way}, with nothing pushed sideways`, async ({
+                page,
+            }) => {
+                await draw(page, piece, {
+                    dir,
+                    sheets: `${sheet('tokens.css')}${sheet('components.css')}`,
+                });
+                await inside(page, holder, words);
+            });
+
+        if (HELD.includes(name))
+            test(`breaks a long word inside ${name} in a narrow column of a wide screen, ${way}, with nothing pushed sideways`, async ({
+                page,
+            }) => {
+                await draw(page, piece, {
+                    dir,
+                    width: 1280,
+                    // A sidebar's width, narrower than the word, on a screen wider than a phone's.
+                    around: (markup) => `<div style="width: 15rem">${markup}</div>`,
+                });
+                await inside(page, holder, words);
+            });
     }
 }
 
