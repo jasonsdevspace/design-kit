@@ -2839,7 +2839,8 @@ title, its lead, its one action and its sections, spaced by the kit with no rule
 sight, and stands its sections `--dk-space-7` apart, with no rule between them. Its `h1` is at the
 display size, with the lead `--dk-space-2` under it, as an explainer's is, a section's `h2` at the
 title size, `--dk-space-3` over its text, and a section's `h3` at the body size, `--dk-space-5`
-under what comes before it and `--dk-space-1` over its text, as an explainer's is. It starts its
+under a piece in sight before it, with no room of its own as the section's first piece in sight,
+and `--dk-space-1` over its text, as an explainer's is. It starts its
 text at the strip's inset, by the same band insets, so the page reads as one column from the strip
 to the footer and keeps clear of a phone's sides. Only its prose holds to the measure, its
 paragraphs, its plain lists and a quote, and its [fields](#a-fields-width), so a table, a grid of

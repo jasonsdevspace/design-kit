@@ -1228,9 +1228,11 @@ const neighborsOf = (selector: string): string[] => {
 const PASSES = 'passes over a piece out of sight';
 const ANYTHING = 'reaches past anything between, a piece out of sight too';
 const NEIGHBORS: Readonly<Record<string, string>> = {
-    // The flow, the room above a page's sections, a pair's and a heading's stack, a plain form.
+    // The flow, the room above a page's sections, a section's subheading, a pair's and a heading's
+    // stack, a plain form.
     ':not(HIDDEN) ~ :not(dialog)': PASSES,
     ':not(HIDDEN) ~ :is(section, .dk-sections)': PASSES,
+    ':not(HIDDEN) ~ h3': PASSES,
     ':is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(HIDDEN) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(HIDDEN)':
         PASSES,
     // The steps that differ, each from the piece in sight before, over one out of sight between.

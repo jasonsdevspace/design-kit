@@ -445,6 +445,73 @@ for (const [holder, open, close] of [
             expect(under).toBe(await lengthOf(page, step));
         });
 
+/**
+ * A section of each kind that holds a subheading, its opening piece written in place of OPEN, and
+ * the edge its opening piece is measured from: the padding edge of what is marked held, or the
+ * bottom of a band's heading, under which a section stands the flow's step.
+ */
+const OPENINGS = {
+    "a content page's section": {
+        body: '<main class="dk-page" id="held"><section>OPEN<p>Steps for room.</p></section></main>',
+        edge: 'padding',
+        room: '0px',
+    },
+    "a band's section": {
+        body: '<section class="dk-band"><h2 id="held">Games</h2><section>OPEN<p>Flip until you stop.</p></section></section>',
+        edge: 'bottom',
+        room: 'var(--dk-space-4)',
+    },
+    "an explainer's section": {
+        body: '<main class="dk-explainer"><section id="held">OPEN<p>Steps for room.</p></section></main>',
+        edge: 'padding',
+        room: '0px',
+    },
+} as const;
+
+/** How far the piece marked first stands below the edge given of what is marked held. */
+const belowEdge = (page: Page, edge: 'padding' | 'bottom') =>
+    page.evaluate((side) => {
+        const held = document.querySelector('#held');
+        const first = document.querySelector('#first');
+        if (!held || !first) throw new Error('expected a holder and a first piece to measure');
+        const style = getComputedStyle(held);
+        const box = held.getBoundingClientRect();
+        const from =
+            side === 'bottom'
+                ? box.bottom
+                : box.top +
+                  Number.parseFloat(style.borderTopWidth) +
+                  Number.parseFloat(style.paddingTop);
+        return Math.round(first.getBoundingClientRect().top - from);
+    }, edge);
+
+for (const [kind, { body, edge, room }] of Object.entries(OPENINGS))
+    test(`stands a subheading that opens ${kind} where a paragraph opening it stands, and a subheading's step after a paragraph`, async ({
+        page,
+    }) => {
+        const draw = (opening: string) =>
+            writePage(page, { title: 'Subheading', body: body.replace('OPEN', opening) });
+        await draw('<p id="first">Add it to the home screen.</p>');
+        const paragraph = await belowEdge(page, edge);
+        expect(paragraph).toBe(Math.round(await lengthOf(page, room)));
+        for (const opening of [
+            '<h3 id="first">On a phone</h3>',
+            '<h2 class="dk-visually-hidden">Install it</h2><h3 id="first">On a phone</h3>',
+            '<p hidden>Gone</p><h3 id="first">On a phone</h3>',
+        ]) {
+            await draw(opening);
+            expect(await belowEdge(page, edge), opening).toBe(paragraph);
+        }
+        await draw('<p id="before">Add it to the home screen.</p><h3 id="first">On a phone</h3>');
+        const step = await page.evaluate(() => {
+            const before = document.querySelector('#before')?.getBoundingClientRect();
+            const first = document.querySelector('#first')?.getBoundingClientRect();
+            if (!before || !first) throw new Error('expected a paragraph and a subheading');
+            return Math.round(first.top - before.bottom);
+        });
+        expect(step).toBe(Math.round(await lengthOf(page, 'var(--dk-space-5)')));
+    });
+
 test('draws a code block, the titles of a block and a table, and a list of steps with no margin of their own outside a flow container, and no step after a hidden head', async ({
     page,
 }) => {
