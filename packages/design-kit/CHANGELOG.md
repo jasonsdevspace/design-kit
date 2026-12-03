@@ -125,6 +125,11 @@ at 39,652. The theme script stays within 1 KB of its own, at 757.
   tests draw hidden words in a table frame's caption and cells written the other way. A unit test
   holds every rule whose `clip-path` or `clip` takes the whole box away to a fixed list, and the
   callout's two rules to the source's declarations.
+  Browser tests that read where the keyboard's focus scrolled, a tile's whole ring in an app's body,
+  a link clear of the tab bar, a link a table's frame brings in without script and a link in a short
+  app body under a toast, read the focused element's place again until it meets the same bounds,
+  since WebKit scrolls a focused element into view in a task after the focus. The bounds, the ring
+  and the slack are as before.
 
 ## 0.9.7
 
