@@ -166,3 +166,8 @@ costs, and the test behind it.
     of writing, the empty callout's two forms copying it, held to it by a test, and why the pin
     with the box written across, the pin on both axes and a pull back along the line were turned
     down.
+32. [A piece's words break where its box is narrower than
+    them](0033-a-pieces-words-break-where-its-box-is-narrower-than-them.md): a callout's column
+    keeping its longest word whole where content sizes it and breaking a word too long for it, a
+    choice's words breaking anywhere since a field asks no least width, and why a cap on each piece
+    and a label element were turned down.

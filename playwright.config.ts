@@ -99,9 +99,9 @@ export default defineConfig({
                 'design-kit/e2e/stack.spec.ts',
                 // A long first word broken at a phone's width, by each engine's line breaks.
                 'design-kit/e2e/split.spec.ts',
-                // A long word broken inside a choice, a callout, a button, a pill, a tab and a
-                // dock's action at a phone's width, and a short word kept whole where content sizes
-                // them, by each engine's line breaks, flex items and grid tracks.
+                // A long word broken inside a choice and a callout at a phone's width, and a short
+                // word kept whole in a callout where content sizes it, by each engine's line
+                // breaks, flex items and grid tracks.
                 'design-kit/e2e/long-word.spec.tsx',
                 // Focus back on the search field as the list comes back, and words measured in the
                 // Mac's system font.
@@ -246,9 +246,9 @@ export default defineConfig({
                 'design-kit/e2e/hero.spec.ts',
                 // A long first word broken at a phone's width, by each engine's line breaks.
                 'design-kit/e2e/split.spec.ts',
-                // A long word broken inside a choice, a callout, a button, a pill, a tab and a
-                // dock's action at a phone's width, and a short word kept whole where content sizes
-                // them, by each engine's line breaks, flex items and grid tracks.
+                // A long word broken inside a choice and a callout at a phone's width, and a short
+                // word kept whole in a callout where content sizes it, by each engine's line
+                // breaks, flex items and grid tracks.
                 'design-kit/e2e/long-word.spec.tsx',
                 // Two actions sharing a phone's row, by each engine's widths of the words.
                 'design-kit/e2e/dock.spec.ts',
