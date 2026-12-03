@@ -331,7 +331,11 @@
      * its words it keeps a band as deep as a busy button's dots sit high, so the dots never meet
      * words that wrap or grow. The band is the dots' 0.125rem inset, plus their 0.1875rem height,
      * plus 0.0625rem of air. A button of one line is shorter than its least height with the band,
-     * so it keeps its size, and only words that wrap stand the band taller.
+     * so it keeps its size, and only words that wrap stand the band taller. Its words are a flex
+     * item of their own that no rule reaches, so they break a word that cannot fit whole by
+     * `overflow-wrap: anywhere`, which lowers the least width they give the button, where
+     * `break-word` leaves a long word pushing the page sideways. Words that wrap center, so a link
+     * that wears the class lines them up as a button does.
      */
     :where(.dk-button) {
         display: inline-flex;
@@ -349,7 +353,9 @@
         color: var(--dk-fg);
         font-size: var(--dk-text-small);
         line-height: var(--dk-leading-tight);
+        text-align: center;
         text-decoration: none;
+        overflow-wrap: anywhere;
         cursor: pointer;
         /*
          * A page with a look of its own for a button, such as a hard edge under it that reads as
@@ -1213,7 +1219,10 @@
 
     /*
      * The highlight reaches past the control by the choice's own padding, so the control stays in
-     * line with the legend.
+     * line with the legend. A choice's words break a word that cannot fit whole by `overflow-wrap:
+     * anywhere`, which, unlike the body's `break-word`, lowers the least width the words give the
+     * choice, so a choice that does not mark its words, and every choice in a browser without
+     * :has(), keeps a long word inside its field too.
      */
     :where(.dk-choice) {
         display: inline-flex;
@@ -1223,6 +1232,7 @@
         margin-inline: calc(-1 * var(--dk-space-2));
         padding-inline: var(--dk-space-2);
         border-radius: var(--dk-radius);
+        overflow-wrap: anywhere;
         transition: background-color var(--dk-duration-short);
     }
 
@@ -1242,10 +1252,13 @@
      * its middle. The first row holds a strut in the box's cell, a space of no width standing on
      * the words' first baseline, and the box at that row's end with a margin making it a line tall,
      * so its middle is the middle of the words' first line in any family, whatever line height the
-     * words take, and words that wrap run down from beside it. The words' column, as a field's, has
-     * no least width. The strut and the control take the label's type, so the words keep the
-     * label's font size, and the control's line is the words' on a page without the base sheet
-     * too. The choice's ::before and its display are the kit's.
+     * words take, and words that wrap run down from beside it. A word wrapped by `overflow-wrap`
+     * still sets a grid column's least width, so the words' column is given none, as a field's
+     * column is, and a word with no place to break, such as a column name from a spreadsheet,
+     * breaks inside the choice rather than pushing it past its field. The strut and the control
+     * take the label's type, so the words keep the label's font size, and the control's line is
+     * the words' on a page without the base sheet too. The choice's ::before and its display are
+     * the kit's.
      * The strut's empty alternative keeps it out of the choice's name, though Firefox before 128,
      * which reads no such alternative, starts the name with it. A choice that does not mark its
      * words, and every choice in Firefox 120, which lacks :has(), centers the box on its words.
@@ -1420,7 +1433,9 @@
      * something that went right, needs care or went wrong. Its words stay in the page's own color
      * in every tone, and say the tone themselves, so color is never the only sign of it. The edge
      * draws nothing until forced colors or paper drop the ground, and then it marks where the
-     * callout starts and ends. Its columns, as a field's, have no least width.
+     * callout starts and ends. Its column and its message's are given no least width, as a
+     * field's column is, so a word with no place to break breaks inside the callout rather than
+     * pushing it past its column.
      */
     :where(.dk-callout) {
         display: grid;
@@ -2360,7 +2375,8 @@
      * highlight at the heading's weight, which forced colors keep. The row keeps room for the
      * focus ring at its sides, and none above or below, so a container's step stands it from its
      * neighbors and the ring reaches into that step. A link's target is the field height, and a
-     * thumb's on a phone.
+     * thumb's on a phone. A pill keeps its words on one line on a wide screen, and on a phone, where
+     * they wrap, breaks a word that cannot fit whole by `overflow-wrap: anywhere`, as a button does.
      */
     :where(.dk-pills) {
         display: flex;
@@ -2382,6 +2398,7 @@
         font-size: var(--dk-text-caption);
         line-height: var(--dk-leading-tight);
         white-space: nowrap;
+        overflow-wrap: anywhere;
     }
 
     :where(a.dk-pill) {
@@ -2452,7 +2469,8 @@
      * system color, keep a resting tab on its line and fill the chosen one in the system's
      * selection colors, as the current pill does. A tab is the strip's height, and a
      * thumb's on a phone, where a short word is still a thumb wide. A row of links wraps each in an
-     * item, which stretches its link to the rule.
+     * item, which stretches its link to the rule. A tab's words, as a button's, break a word that
+     * cannot fit whole by `overflow-wrap: anywhere` and center when they wrap.
      */
     :where(.dk-tabs) {
         display: flex;
@@ -2502,7 +2520,9 @@
         background: none;
         color: var(--dk-muted);
         font: inherit;
+        text-align: center;
         text-decoration: none;
+        overflow-wrap: anywhere;
         cursor: pointer;
         transition: color var(--dk-duration-short);
     }
@@ -2963,11 +2983,17 @@
         flex: none;
     }
 
-    /* At least the target and its own longest word, so the pair takes two rows before a word is
-     * cut. */
+    /*
+     * At least the target and its own longest word, so the pair takes two rows before a word is
+     * cut. A button breaks a word by `overflow-wrap: anywhere`, which takes its longest word out of
+     * its least width, so the main action breaks words only where they cannot fit whole, by
+     * `break-word`, which keeps that width. A single word too long for the screen still pushes the
+     * page sideways here, rather than the action cutting its every word.
+     */
     :where(.dk-app-dock-inline > :last-child) {
         flex: 1 0 var(--dk-target);
         min-width: min-content;
+        overflow-wrap: break-word;
     }
 
     /* A tab bar's place, last, at the bottom edge. */

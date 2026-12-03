@@ -622,7 +622,9 @@ the markup under a demo. It is never the accent button, never a toggle, never la
 tour or a dialog, which a `dk-close` sets there as [A Close in the corner](#a-close-in-the-corner)
 shows: muted with no underline, so it does not compete with the view's one strong action. It says
 one word, Close, written out of sight beside a × hidden from a screen reader, as the toast's close
-does, and it is never off, since a Close always closes.
+does, and it is never off, since a Close always closes. A button's words that wrap center, in a link
+with the class as in a button, and a word with no place to break, such as a name from a spreadsheet,
+breaks inside the button where it cannot fit whole, rather than pushing the page sideways.
 
 A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
 in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
@@ -1386,18 +1388,19 @@ of their own move the box off their line. The control, the words and anything af
 the first line's baseline, each a gap past the last however wide a field stretches the choice, so a
 mark taller than a line keeps the words and the box on its line. A word with no place to break, such
 as a column name from a spreadsheet, breaks inside the choice where it cannot fit whole, in a row of
-choices or a column of them, so the choice never reaches past its field. Such a choice's `::before`
-is the kit's, where it draws a space of no width that holds the box on the words' first line, so a
-page sets no content there, and its display is the kit's, so a page sets none of its own on it. A
-choice written without `.dk-choice-words`, and every choice in Firefox 120, which lacks `:has()`,
-keeps the box in the middle of everything it holds. The highlight reaches past the control by the
-choice's own padding, so the control stays in line with the legend, into the room around the field,
-which a container that clips must leave. A gloss is in the muted text at the caption size, and a
-choice whose control is disabled is in the muted text with no highlight. Every control of an invalid
-set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced
-colors, each giving way to the ring. The theme switch's choice is the same label of a radio and its
-word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch section
-says.
+choices or a column of them, so the choice never reaches past its field. A choice that does not mark
+its words, and every choice in Firefox 120, breaks such a word inside it too. Such a choice's
+`::before` is the kit's, where it draws a space of no width that holds the box on the words' first
+line, so a page sets no content there, and its display is the kit's, so a page sets none of its own
+on it. A choice written without `.dk-choice-words`, and every choice in Firefox 120, which lacks
+`:has()`, keeps the box in the middle of everything it holds. The highlight reaches past the control
+by the choice's own padding, so the control stays in line with the legend, into the room around the
+field, which a container that clips must leave. A gloss is in the muted text at the caption size,
+and a choice whose control is disabled is in the muted text with no highlight. Every control of an
+invalid set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in
+forced colors, each giving way to the ring. The theme switch's choice is the same label of a radio
+and its word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch
+section says.
 
 </details>
 
@@ -1651,9 +1654,11 @@ links do, and the one that is the current page carries `aria-current` and stands
 the heading's weight, which forced colors keep. A link pill is the field height, and a thumb's on a
 phone. The list keeps room for the focus ring at its sides, its text still on the column's line, and
 no margin above or below, so a container's step stands it from what is around it. It keeps
-`role="list"`, since WebKit with VoiceOver drops a list's meaning when its markers are gone. A row
-that switches what one part of a page shows, or pages or toggles underlined where chosen, is tabs,
-below.
+`role="list"`, since WebKit with VoiceOver drops a list's meaning when its markers are gone. On a
+phone, at 48rem wide or less, a pill's words wrap, and a word with no place to break breaks inside
+the pill. Wider than that a pill keeps its words on one line, so a word too long for its row there
+still runs past it, a known limit. A row that switches what one part of a page shows, or pages or
+toggles underlined where chosen, is tabs, below.
 
 ### Tabs
 
@@ -1708,7 +1713,8 @@ keeps the resting weight, so no tab moves as the choice does. In forced colors t
 in the system's selection colors, as the current pill does, and a resting tab keeps its line. A tab
 is the strip's height, and a thumb wide and tall on a phone, and its first word sits in from the
 rule's end by its padding, as a pill's does. A row of links keeps `role="list"`, as the pills do,
-and each link fills its item down to the rule.
+and each link fills its item down to the rule. A tab's words that wrap center, as a button's do, and
+a word with no place to break breaks inside the tab.
 
 A row of toggles where pressing one releases the one that was on is one choice, though a screen
 reader hears each toggle as a control of its own and cannot tell that the others let go. The page
@@ -3486,9 +3492,11 @@ its least width, with a step less padding at its sides, so at twice the text siz
 compact word such as Scores still shares the row, and the main action can be narrower than it is
 tall, though never under the target. Where the two cannot share it, as a compact word as long as
 Scoreboard or a compact action of several words cannot at that size, they take two rows rather than
-scroll the page sideways or cut a word. Keep the compact action to a short word. The main action is
-last, so it sits nearest the thumb and comes last in the keyboard's order, after the one used now
-and then.
+scroll the page sideways or cut a word. The main action breaks a word only where it cannot fit whole
+on a line of its own, so a single word with no place to break that is too long for the screen still
+pushes the page sideways there, a known limit. Keep the compact action to a short word. The main
+action is last, so it sits nearest the thumb and comes last in the keyboard's order, after the one
+used now and then.
 
 ## Tab bar
 
