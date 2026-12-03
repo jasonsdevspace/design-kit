@@ -2851,15 +2851,15 @@ title, its lead, its one action and its sections, spaced by the kit with no rule
 sight, and stands its sections `--dk-space-7` apart, with no rule between them. Its `h1` is at the
 display size, with the lead `--dk-space-2` under it, as an explainer's is, a section's `h2` at the
 title size, `--dk-space-3` over its text, and a section's `h3` at the body size, `--dk-space-5`
-under what comes before it and `--dk-space-1` over its text, as an explainer's is. It starts its
-text at the strip's inset, by the same band insets, so the page reads as one column from the strip
-to the footer and keeps clear of a phone's sides. Only its prose holds to the measure, its
-paragraphs, its plain lists and a quote, and its [fields](#a-fields-width), so a table, a grid of
-tiles or a figure takes the column. The spacing is set on the page, between what it holds, never on
-a paragraph's own margin, so a reader's own sheet that adds room under a paragraph adds the room it
-asks for and breaks nothing, and nothing is reordered, so focus and reading follow the markup.
-`dk-lead` is the lead, in the page's text color at the lead size and held to the measure, the
-explainer's lead under a name of its own. [Decision
+under a piece in sight before it, with no room of its own as the section's first piece in sight, and
+`--dk-space-1` over its text, as an explainer's is. It starts its text at the strip's inset, by the
+same band insets, so the page reads as one column from the strip to the footer and keeps clear of a
+phone's sides. Only its prose holds to the measure, its paragraphs, its plain lists and a quote, and
+its [fields](#a-fields-width), so a table, a grid of tiles or a figure takes the column. The spacing
+is set on the page, between what it holds, never on a paragraph's own margin, so a reader's own
+sheet that adds room under a paragraph adds the room it asks for and breaks nothing, and nothing is
+reordered, so focus and reading follow the markup. `dk-lead` is the lead, in the page's text color
+at the lead size and held to the measure, the explainer's lead under a name of its own. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 

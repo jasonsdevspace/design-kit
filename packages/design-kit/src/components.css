@@ -4570,7 +4570,21 @@
         margin-block-start: var(--dk-space-3);
     }
 
-    :where(:is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > h3) {
+    /*
+     * A section's subheading stands its own step under a piece in sight before it, and as the
+     * section's first piece in sight it sits where any first piece sits.
+     */
+    :where(
+        :is(.dk-explainer, .dk-page, .dk-band)
+            > section:not(.dk-band)
+            > :not(
+                .dk-visually-hidden,
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                dialog
+            )
+            ~ h3
+    ) {
         margin-block-start: var(--dk-space-5);
     }
 
