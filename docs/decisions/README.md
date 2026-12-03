@@ -173,7 +173,13 @@ costs, and the test behind it.
     block, the titles and a list of steps with no margin of their own, and why a guard with `~`
     alone, `:has()`, `:nth-child(of)` and the step at the end of the first piece were turned down.
 33. [A piece's words break where its box is narrower than
-    them](0033-a-pieces-words-break-where-its-box-is-narrower-than-them.md): a callout's column
-    keeping its longest word whole where content sizes it and breaking a word too long for it, a
-    choice's words breaking anywhere since a field asks no least width, and why a cap on each piece
-    and a label element were turned down.
+    them](0033-a-pieces-words-break-where-its-box-is-narrower-than-them.md): a choice's words alone
+    giving way and breaking a word too long for them, a count after them keeping its size, a
+    callout's column keeping its longest word whole where content sizes it, and why a cap on each
+    piece, a label element and breaking anywhere were turned down.
+34. [A field reports its longest word to a frame that sizes by content and gives way to a
+    squeeze](0034-a-field-reports-its-longest-word-to-a-frame-that-sizes-by-content-and-gives-way-to-a-squeeze.md):
+    a field's column of `minmax(auto, 100%)` that keeps a short word whole in a table cell, a float
+    or a popover and a long code inside the field, a field that still narrows in a row or a track
+    that squeezes it, a checkbox field's label held in a list of choices, and why caps on each part,
+    a `fit-content()` column and a checkbox field laid out as a flex column were turned down.

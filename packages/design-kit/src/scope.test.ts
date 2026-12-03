@@ -1271,7 +1271,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)': ANYTHING,
     ':is(.dk-field, .dk-fields) ~ .dk-callout': ANYTHING,
     ':has(~ :is(.dk-field, .dk-fields)': ANYTHING,
-    '.dk-choice ~ .dk-field-hint': ANYTHING,
+    ':is(.dk-choice, .dk-choices) ~ .dk-field-hint': ANYTHING,
     ':has(~ .dk-app-tabs': ANYTHING,
     ':has(~ .dk-app-dock': ANYTHING,
     '~ .dk-app-tabs': ANYTHING,
@@ -1279,6 +1279,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // Pieces written together, with nothing between, or whose rule sets nothing a piece between
     // could move.
     '* + *': "a hero's pieces, each set to no margin, which nothing between can change",
+    'input + span': "a choice's box and the words the reference writes right after it",
     'input:checked + span': "a theme switch's box and the word the kit writes right after it",
     'input:not(:checked) + span': "a theme switch's box and the word the kit writes right after it",
     'input:focus-visible + span': "a theme switch's box and the word the kit writes right after it",

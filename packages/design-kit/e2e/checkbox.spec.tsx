@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CheckboxField, ChoiceField, InputField } from '../src/react.js';
@@ -77,6 +77,15 @@ window.ready = true;`,
     await page.waitForFunction(() => 'ready' in window);
 };
 
+/** Where the words the locator finds are drawn, by their text rather than their element's box. */
+const textBox = (locator: Locator) =>
+    locator.evaluate((words) => {
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const { x, y, width, height } = range.getBoundingClientRect();
+        return { x, y, width, height };
+    });
+
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
 
 test('names the box by its label alone, describes it by its hint, and draws no group', async ({
@@ -86,7 +95,7 @@ test('names the box by its label alone, describes it by its hint, and draws no g
     const double = page.getByRole('checkbox', { name: 'Score the last round double', exact: true });
     await expect(double).toHaveAccessibleName('Score the last round double');
     await expect(double).toHaveAccessibleDescription('Every bid in round 10 counts twice');
-    await expect(page.locator('#double').locator('xpath=../..')).toMatchAriaSnapshot(`
+    await expect(page.locator('#double').locator('xpath=../../..')).toMatchAriaSnapshot(`
         - checkbox "Score the last round double"
         - paragraph: Every bid in round 10 counts twice
     `);
@@ -107,10 +116,13 @@ test('refuses a consent box left unchecked above the box alone, and takes the er
     await expect(agree).toHaveAttribute('aria-invalid', 'true');
     await expect(agree).toHaveAccessibleDescription('Error: Check the box to go on.');
     await expect(page.locator('.dk-field-error')).toHaveCount(1);
-    // Above the box, before its label and never inside it, where it would join the box's name.
+    // Above the box, before the list that holds its label and never inside the label, where it
+    // would join the box's name.
     expect(
         await page.locator('#agree-error').evaluate((error) => ({
-            before: error.nextElementSibling?.matches('label.dk-choice') ?? false,
+            before:
+                (error.nextElementSibling?.matches('.dk-choices') ?? false) &&
+                (error.nextElementSibling?.firstElementChild?.matches('label.dk-choice') ?? false),
             inside: error.closest('label') !== null,
         }))
     ).toEqual({ before: true, inside: false });
@@ -166,7 +178,7 @@ test('makes the label a target the field is tall on a wide screen and a thumb is
         const drawn = await box(label);
         expect(drawn.height, `${String(width)} wide`).toBeGreaterThanOrEqual(least);
         if (width === 390) expect(drawn.width).toBeGreaterThanOrEqual(least);
-        const field = await box(page.locator('#double').locator('xpath=../..'));
+        const field = await box(page.locator('#double').locator('xpath=../../..'));
         expect(drawn.width, `${String(width)} wide`).toBeLessThan(field.width);
     }
 });
@@ -204,7 +216,7 @@ test('starts the hint under the words, and toggles the box by its words and neve
     page,
 }) => {
     await open(page);
-    const words = await box(page.locator('label[for="double"] > span'));
+    const words = await textBox(page.locator('label[for="double"] > span'));
     const hint = page.locator('#double-hint');
     const hinted = await box(hint);
     const padding = Number.parseFloat((await style(hint, 'padding-left'))['padding-left'] ?? '0');
@@ -278,7 +290,7 @@ test('wraps a long label at 320 wide and twice the text size, under the wider te
     expect(
         await cutOff(page, '.dk-choice, .dk-choice > span, .dk-field-hint, .dk-field-label')
     ).toEqual([]);
-    const words = await box(page.locator('label[for="double"] > span'));
+    const words = await textBox(page.locator('label[for="double"] > span'));
     expect(words.height).toBeGreaterThan((await box(page.locator('#double'))).height * 2);
     await besideFirstLine(page, ['double']);
 });

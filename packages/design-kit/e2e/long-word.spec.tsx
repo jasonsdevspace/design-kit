@@ -8,14 +8,17 @@ import { doubled } from './text-size.js';
 
 /*
  * A word with no place to break, such as a column name from a spreadsheet, in a column of choices,
- * a row of choices, a checkbox field, a choice that does not mark its words and a callout, each at
- * 320 wide and at once and twice the text size, left to right and right to left. The choices are
- * drawn without :has() as well, and the choices and the callout on a page that loads the
+ * a row of choices, a checkbox field, a choice that does not mark its words and a callout, each
+ * drawn alone at 320 wide and at once and twice the text size, left to right and right to left.
+ * The choices are drawn without :has() as well, and every piece on a page that loads the
  * components without the base sheet. The word breaks inside its piece, so its words stay inside
  * the piece and the box around it, a choice reaches past its field by no more than its highlight's
- * padding, and the page never scrolls sideways. A callout with a short word keeps it whole where
- * content sizes the callout: in a table that scrolls, an inline block, a float, a popover near the
- * screen's edge, a track sized to its content and a row beside a wide picture.
+ * padding, and the page never scrolls sideways. A short word stays whole in a callout in each
+ * frame or row that sizes it by its content, and in a choice that does not mark its words in each
+ * frame that sizes its field by content, as the field width spec has the kit's own choices. A count
+ * after a choice's words keeps its size beside a long word, and a choice with a count, which may
+ * break a short word where a frame sizes its field by content, keeps its words and its count
+ * inside the field there.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
@@ -200,68 +203,105 @@ for (const dir of ['ltr', 'rtl'] as const) {
     }
 }
 
-/**
- * A callout with a short word, which a frame or a row that sizes itself by its content keeps whole.
- * A choice is left out, as a field asks no least width of what it holds.
- */
+/** A callout with a short word, which a frame or a row that sizes itself by its content keeps whole. */
 const SHORT = renderToStaticMarkup(
     <Callout title="Unavailable">
         <p>Unavailable</p>
     </Callout>
 );
 
-/** Each frame or row that takes its size from what it holds, around the callout. */
-const SIZED: readonly (readonly [string, number, (piece: string) => string])[] = [
+/**
+ * A set of choices written by hand, its first choice's words given and anything given after them,
+ * its words marked as the kit's components mark them or not.
+ */
+const handWritten = (words: string, { after = '', marked = false } = {}): string => {
+    const span = marked ? '<span class="dk-choice-words">' : '<span>';
+    return `<fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">Columns to keep</legend><div class="dk-choices"><label class="dk-choice"><input type="checkbox" name="columns" value="first">${span}${words}</span>${after}</label><label class="dk-choice"><input type="checkbox" name="columns" value="name">${span}Name</span></label></div></fieldset>`;
+};
+
+/**
+ * Each frame or row that takes its size from what it holds, the width it is drawn at, it, and
+ * whether it sizes what it holds by its content rather than squeezing it.
+ */
+const SIZED: readonly (readonly [string, number, (piece: string) => string, boolean])[] = [
     [
         'a table that scrolls',
         320,
         (piece) =>
             `<div class="dk-table-scroll" role="region" aria-label="Stock" tabindex="0"><table class="dk-table"><thead><tr><th scope="col">Item</th><th scope="col">Actions</th></tr></thead><tbody><tr><td>A shelf of boxed sets that the shop keeps in the back room until a player asks for one by name</td><td>${piece}</td></tr></tbody></table></div>`,
+        true,
     ],
     [
         'an inline block',
         320,
         (piece) =>
             `<div style="width: 1px"><div style="display: inline-block">${piece}</div></div>`,
+        true,
     ],
     [
         'a float',
         320,
         (piece) => `<div style="width: 1px"><div style="float: inline-start">${piece}</div></div>`,
+        true,
     ],
     [
         'a popover near the screen edge',
         320,
         (piece) =>
             `<div popover="manual" style="margin: 0; inset: 0 auto auto 290px">${piece}</div>`,
+        true,
     ],
     [
         'a min-content grid track',
         320,
         (piece) =>
             `<div style="display: grid; grid-template-columns: min-content 1fr"><div>${piece}</div><p>Rest</p></div>`,
+        true,
     ],
     [
         'an auto grid track in a narrow grid',
         320,
         (piece) =>
             `<div style="display: grid; grid-template-columns: auto; width: 1px">${piece}</div>`,
+        false,
     ],
     [
         'a flex row beside a wide picture',
         700,
         (piece) =>
             `<div style="display: flex"><div style="flex: none; width: 600px; height: 1rem"></div>${piece}</div>`,
+        false,
     ],
 ];
 
-/** The words of the callout that break across lines, each by its first letters. */
-const brokenWords = (page: Page) =>
-    page.evaluate(() => {
+/** The frames that size what they hold by its content. */
+const CONTENT_SIZED = SIZED.filter(([, , , sized]) => sized);
+
+/** A page around the piece in the frame given, its popover open once it is drawn. */
+const framed = async (
+    page: Page,
+    piece: string,
+    { width, dir = 'ltr' }: { readonly width: number; readonly dir?: 'ltr' | 'rtl' }
+): Promise<void> => {
+    await page.setViewportSize({ width, height: 900 });
+    await servePage(page, {
+        title: 'Stock',
+        dir,
+        head: '<meta name="viewport" content="width=device-width">',
+        body: `<main class="dk-page"><h1>Stock</h1>${piece}</main>`,
+        script: `document.querySelector('[popover]')?.showPopover();
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+/** The words in the box the selector names that break across lines, each by what holds it. */
+const brokenWords = (page: Page, holder: string) =>
+    page.evaluate((holder) => {
         const broken: string[] = [];
-        const holder = document.querySelector('.dk-callout');
-        if (!holder) throw new Error('expected the callout');
-        const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+        const box = document.querySelector(holder);
+        if (!box) throw new Error(`expected ${holder}`);
+        const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
             if (node.parentElement?.closest('.dk-visually-hidden, legend')) continue;
             for (const match of (node.textContent ?? '').matchAll(/\S+/g)) {
@@ -280,19 +320,115 @@ const brokenWords = (page: Page) =>
             }
         }
         return broken;
-    });
+    }, holder);
 
 for (const [frame, width, around] of SIZED) {
     test(`keeps a short word whole in a callout in ${frame}`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        await servePage(page, {
-            title: 'Stock',
-            head: '<meta name="viewport" content="width=device-width">',
-            body: `<main class="dk-page"><h1>Stock</h1>${around(SHORT)}</main>`,
-            script: `document.querySelector('[popover]')?.showPopover();
-window.ready = true;`,
+        await framed(page, around(SHORT), { width });
+        expect(await brokenWords(page, '.dk-callout')).toEqual([]);
+    });
+}
+
+/*
+ * A choice that does not mark its words keeps a short word whole where a frame sizes its field by
+ * its content, as the kit's own choices do.
+ */
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    for (const scale of [1, 2] as const) {
+        test(`keeps a short word whole in a choice that does not mark its words in every frame that sizes it by its content, at ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
+            page,
+            browserName,
+        }) => {
+            for (const [frame, width, around] of CONTENT_SIZED) {
+                await framed(page, around(handWritten('Unavailable')), { width, dir });
+                if (scale === 2) await doubled(page, browserName);
+                expect(await brokenWords(page, '.dk-choices'), frame).toEqual([]);
+            }
         });
-        await page.waitForFunction(() => 'ready' in window);
-        expect(await brokenWords(page)).toEqual([]);
+    }
+}
+
+/** A count a page adds after a choice's words. */
+const COUNT = '<span class="count">128</span>';
+
+/**
+ * How far past the field the first choice's words and its count are drawn, a choice's own padding
+ * allowed, and how much narrower the count is drawn than it is alone.
+ */
+const countDrawn = (page: Page) =>
+    page.evaluate(() => {
+        const field = document.querySelector('.dk-field')?.getBoundingClientRect();
+        const choice = document.querySelector('.dk-choice');
+        const count = document.querySelector('.count');
+        const words = document.querySelector('.dk-choice > input + span');
+        if (!field || !choice || !count || !words) throw new Error('expected a counted choice');
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const slack = Number.parseFloat(getComputedStyle(choice).paddingInlineStart);
+        const beyond = (rect: DOMRect, allowed = 0) =>
+            Math.max(0, Math.max(field.left - rect.left, rect.right - field.right) - allowed);
+        // The same count laid out alone, out of the choice's flow, as wide as its words.
+        const alone = count.cloneNode(true) as HTMLElement;
+        alone.style.cssText = 'position: absolute; inset: 0 auto auto 0; width: max-content';
+        choice.append(alone);
+        const own = alone.getBoundingClientRect().width;
+        alone.remove();
+        return {
+            words: beyond(range.getBoundingClientRect()),
+            count: beyond(count.getBoundingClientRect()),
+            choice: beyond(choice.getBoundingClientRect(), slack),
+            narrower: own - count.getBoundingClientRect().width,
+        };
+    });
+
+/** The first choice's words, its count and the choice inside the field, the count its own size. */
+const countInside = async (page: Page, label: string): Promise<void> => {
+    const drawn = await countDrawn(page);
+    expect(drawn.words, `${label}: the words past the field`).toBeLessThanOrEqual(0.5);
+    expect(drawn.count, `${label}: the count past the field`).toBeLessThanOrEqual(0.5);
+    expect(drawn.choice, `${label}: the choice past the field`).toBeLessThanOrEqual(0.5);
+    expect(drawn.narrower, `${label}: the count narrowed`).toBeLessThanOrEqual(0.5);
+};
+
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    for (const marked of [true, false]) {
+        const kind = marked ? 'a choice' : 'a choice that does not mark its words';
+        test(`keeps the size of a count after a long word in ${kind} at 320 wide, ${way}, with nothing pushed sideways`, async ({
+            page,
+        }) => {
+            await draw(page, handWritten(WORD, { after: COUNT, marked }), { dir });
+            await countInside(page, kind);
+            expect(await sideways(page)).toBe(0);
+        });
+    }
+
+    test(`keeps the size of a count after a long word in a choice at 320 wide without :has(), ${way}, with nothing pushed sideways`, async ({
+        page,
+    }) => {
+        await draw(page, handWritten(WORD, { after: COUNT, marked: true }), { dir });
+        await withoutHas(page);
+        await countInside(page, 'a choice without :has()');
+        expect(await sideways(page)).toBe(0);
+    });
+
+    /*
+     * A choice with a count after its words is left out of the promise to keep a short word whole
+     * where a frame sizes its field by its content. Its words may break there, but a short word and
+     * a long code both stay inside the field, and the count keeps its size.
+     */
+    test(`keeps the words and the count of a choice with a count inside its field in every frame that sizes it by its content, ${way}`, async ({
+        page,
+    }) => {
+        for (const [frame, width, around] of CONTENT_SIZED) {
+            for (const words of ['Unavailable', WORD]) {
+                await framed(page, around(handWritten(words, { after: COUNT, marked: true })), {
+                    width,
+                    dir,
+                });
+                await countInside(page, `${frame}, ${words}`);
+            }
+        }
     });
 }
