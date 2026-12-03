@@ -2066,6 +2066,7 @@
      * colors and on paper.
      */
     :where(.dk-code) {
+        margin: 0;
         padding: var(--dk-space-3) var(--dk-space-4);
         border: 1px solid transparent;
         border-radius: var(--dk-radius);
@@ -2077,10 +2078,10 @@
     /*
      * The title of a table or a code block, outside the frame that scrolls, which names the frame
      * and the table. A caption would take the table's width and scroll off a phone with it. It
-     * keeps no room under itself, so the short step the flow gives what follows is the whole space.
+     * keeps no margin of its own, so the short step the flow gives what follows is the whole space.
      */
     :where(.dk-table-title, .dk-code-title) {
-        margin-block-end: 0;
+        margin: 0;
         font-size: var(--dk-text-small);
         font-weight: var(--dk-weight-strong);
     }
@@ -4059,7 +4060,8 @@
      * sections, a band and its sections, a stack, a section in a group, a panel, an app's body
      * and a dialog: each piece stands its container's step,
      * --dk-flow-step, from the one before it, and the first sits at the top. A piece out of sight
-     * before the first one adds no step of its own. A dialog in one of them is left alone, so it
+     * adds no step of its own, and a step that differs is taken from the piece in sight before it,
+     * over one piece out of sight between them. A dialog in one of them is left alone, so it
      * keeps the place the browser and its own rules give it. The flow comes near the end of the
      * sheet, after every piece's own rules, so a piece's own margin never cancels the step above
      * it, and the room under each is set further up. The steps that differ follow it: the short
@@ -4102,11 +4104,21 @@
     }
 
     :where(
-        :is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1 + *,
-        :is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1 + .dk-callout[data-empty] + *,
-        .dk-table-title + *,
-        :not(.dk-code-head) > .dk-code-title + *,
-        .dk-code-head + *
+        :is(
+                :is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1,
+                .dk-table-title,
+                :not(.dk-code-head) > .dk-code-title,
+                .dk-code-head
+            ):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + *,
+        :is(
+                :is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1,
+                .dk-table-title,
+                :not(.dk-code-head) > .dk-code-title,
+                .dk-code-head
+            ):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + *
     ) {
         margin-block-start: var(--dk-space-2);
     }
@@ -4128,13 +4140,42 @@
      * heading, stands the flow's step below it. A content page's sections keep their room under
      * its headings.
      */
-    :where(:is(.dk-page, .dk-band) > :is(h2, h3) + .dk-sections, .dk-band > :is(h2, h3) + section) {
+    :where(
+        :is(.dk-page, .dk-band)
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + .dk-sections,
+        :is(.dk-page, .dk-band)
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + .dk-sections,
+        .dk-band
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + section,
+        .dk-band > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]) + section
+    ) {
         margin-block-start: var(--dk-flow-step);
     }
 
     :where(
-        :is(.dk-explainer, .dk-page, .dk-band) > section > h2 + *,
-        .dk-sections > section > :is(h2, h3) + *
+        :is(.dk-explainer, .dk-page, .dk-band)
+            > section
+            > h2:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + *,
+        :is(.dk-explainer, .dk-page, .dk-band)
+            > section
+            > h2:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + *,
+        .dk-sections
+            > section
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + *,
+        .dk-sections
+            > section
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + *
     ) {
         margin-block-start: var(--dk-space-3);
     }
@@ -4173,7 +4214,12 @@
      * or a form's opening words lead into all of it. This comes after the form's and the flow's
      * steps so it wins over them.
      */
-    :where(.dk-field-intro + .dk-field) {
+    :where(
+        .dk-field-intro:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + .dk-field,
+        .dk-field-intro:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]) + .dk-field
+    ) {
         margin-block-start: var(--dk-space-2);
     }
 
@@ -4262,9 +4308,24 @@
     }
 
     :where(
-        .dk-explainer-number + h2,
-        :is(.dk-explainer, .dk-page, .dk-band) > section:not(.dk-band) > h3 + *,
-        .dk-eyebrow + :is(h1, h2, h3, h4, h5, h6)
+        .dk-explainer-number:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + h2,
+        .dk-explainer-number:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]) + h2,
+        :is(.dk-explainer, .dk-page, .dk-band)
+            > section:not(.dk-band)
+            > h3:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + *,
+        :is(.dk-explainer, .dk-page, .dk-band)
+            > section:not(.dk-band)
+            > h3:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + *,
+        .dk-eyebrow:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(h1, h2, h3, h4, h5, h6),
+        .dk-eyebrow:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            + :is(h1, h2, h3, h4, h5, h6)
     ) {
         margin-block-start: var(--dk-space-1);
     }
