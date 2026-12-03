@@ -318,7 +318,9 @@ test('scrolls what takes focus clear of the bar, so the bar never covers it', as
     const top = (await box(bar(page), 'the bar')).y;
     expect(bottom(await box(link, 'the link'))).toBeGreaterThan(top);
     await link.focus();
-    expect(bottom(await box(link, 'the link'))).toBeLessThanOrEqual(top);
+    // WebKit scrolls a focused control into view in a task after the focus, not with it, so the
+    // link is read again until that scroll lands, where one read could come before it.
+    await expect.poll(async () => bottom(await box(link, 'the link'))).toBeLessThanOrEqual(top);
 });
 
 test('scrolls what takes focus clear of a bar whose labels take two lines', async ({
@@ -339,7 +341,9 @@ test('scrolls what takes focus clear of a bar whose labels take two lines', asyn
     await page.keyboard.press(tabKey(browserName));
     await expect(link).toBeFocused();
     const drawn = await box(bar(page), 'the bar');
-    expect(bottom(await box(link, 'the link'))).toBeLessThanOrEqual(drawn.y);
+    // WebKit scrolls a focused control into view in a task after the focus, not with it, so the
+    // link is read again until that scroll lands, where one read could come before it.
+    await expect.poll(async () => bottom(await box(link, 'the link'))).toBeLessThanOrEqual(drawn.y);
     // A browser may scroll a link further than it needs, so the room the page keeps is held too:
     // at least the bar's height, labels on two lines and the safe area included.
     const kept = await page.evaluate(() =>
@@ -368,7 +372,11 @@ for (const width of [390, 320]) {
         });
         await page.keyboard.press(tabKey(browserName));
         await expect(link).toBeFocused();
-        expect(bottom(await box(link, 'the link'))).toBeLessThanOrEqual(drawn.y);
+        // WebKit scrolls a focused control into view in a task after the focus, not with it, so
+        // the link is read again until that scroll lands, where one read could come before it.
+        await expect
+            .poll(async () => bottom(await box(link, 'the link')))
+            .toBeLessThanOrEqual(drawn.y);
         const kept = await page.evaluate(() =>
             parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)
         );
