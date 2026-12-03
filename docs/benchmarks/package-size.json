@@ -1,14 +1,14 @@
 {
     "recorded": {
-        "date": "2026-12-01",
-        "commit": "5e7d29b3",
+        "date": "2026-12-02",
+        "commit": "d7a6cf36",
         "machine": "Apple M2 Max, 12 cores",
         "node": "v24.22.2"
     },
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.7",
-    "size": 188303,
-    "sheets": 13554,
+    "version": "0.9.8",
+    "size": 189642,
+    "sheets": 13939,
     "files": [
         {
             "path": "dist/after-commit.d.ts",
@@ -22,9 +22,9 @@
         },
         {
             "path": "dist/base.css",
-            "size": 9629,
-            "gzip": 3209,
-            "stripped": 1153
+            "size": 10112,
+            "gzip": 3376,
+            "stripped": 1147
         },
         {
             "path": "dist/busy-hook.d.ts",
@@ -78,19 +78,19 @@
         },
         {
             "path": "dist/chrome.d.ts",
-            "size": 4716,
-            "gzip": 1616
+            "size": 5184,
+            "gzip": 1790
         },
         {
             "path": "dist/chrome.js",
-            "size": 2864,
-            "gzip": 1072
+            "size": 3021,
+            "gzip": 1124
         },
         {
             "path": "dist/components.css",
-            "size": 172906,
-            "gzip": 39628,
-            "stripped": 11017
+            "size": 174810,
+            "gzip": 40026,
+            "stripped": 11310
         },
         {
             "path": "dist/controls.d.ts",
@@ -434,9 +434,9 @@
         },
         {
             "path": "dist/tokens.css",
-            "size": 26030,
-            "gzip": 7120,
-            "stripped": 1983
+            "size": 27691,
+            "gzip": 7405,
+            "stripped": 2126
         },
         {
             "path": "dist/tokens.resolver.json",
@@ -470,20 +470,20 @@
         },
         {
             "path": "package.json",
-            "size": 2369,
-            "gzip": 786
+            "size": 2395,
+            "gzip": 793
         },
         {
             "path": "README.md",
-            "size": 14987,
-            "gzip": 5104
+            "size": 15760,
+            "gzip": 5387
         }
     ],
     "since": {
-        "date": "2026-11-29",
-        "commit": "6738eb9f",
-        "version": "0.9.6",
-        "size": 187872,
-        "sheets": 13416
+        "date": "2026-12-01",
+        "commit": "5e7d29b3",
+        "version": "0.9.7",
+        "size": 188303,
+        "sheets": 13554
     }
 }
