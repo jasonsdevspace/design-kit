@@ -1060,16 +1060,20 @@ test("keeps a tile's whole ring in view as the keyboard scrolls an app's body to
             await page.keyboard.press(key);
             const focused = page.locator(':focus');
             await expect(focused).toHaveClass(/dk-row/);
-            const [tile, port] = await Promise.all([
-                box(focused, 'the focused tile'),
-                body.evaluate((element) => {
-                    const top = element.getBoundingClientRect().top + element.clientTop;
-                    return { top, bottom: top + element.clientHeight };
-                }),
-            ]);
             const where = `${key}, press ${String(at + 1)}`;
-            expect(tile.y - ring, where).toBeGreaterThanOrEqual(port.top - 0.5);
-            expect(tile.y + tile.height + ring, where).toBeLessThanOrEqual(port.bottom + 0.5);
+            // WebKit scrolls a focused tile into view in a task after the focus, not with it, so
+            // the tile and the body are read together again until that scroll lands.
+            await expect(async () => {
+                const [tile, port] = await Promise.all([
+                    box(focused, 'the focused tile'),
+                    body.evaluate((element) => {
+                        const top = element.getBoundingClientRect().top + element.clientTop;
+                        return { top, bottom: top + element.clientHeight };
+                    }),
+                ]);
+                expect(tile.y - ring, where).toBeGreaterThanOrEqual(port.top - 0.5);
+                expect(tile.y + tile.height + ring, where).toBeLessThanOrEqual(port.bottom + 0.5);
+            }).toPass({ timeout: 5_000 });
         }
     }
 });
