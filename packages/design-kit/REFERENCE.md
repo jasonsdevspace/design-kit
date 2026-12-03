@@ -1384,17 +1384,20 @@ run down from beside the control, which stays in the middle of their first line 
 the words take. The box and the line it is set by take the label's type, so words given a font size
 of their own move the box off their line. The control, the words and anything after them stand on
 the first line's baseline, each a gap past the last however wide a field stretches the choice, so a
-mark taller than a line keeps the words and the box on its line. Such a choice's `::before` is the
-kit's, where it draws a space of no width that holds the box on the words' first line, so a page
-sets no content there, and its display is the kit's, so a page sets none of its own on it. A choice
-written without `.dk-choice-words`, and every choice in Firefox 120, which lacks `:has()`, keeps the
-box in the middle of everything it holds. The highlight reaches past the control by the choice's own
-padding, so the control stays in line with the legend, into the room around the field, which a
-container that clips must leave. A gloss is in the muted text at the caption size, and a choice
-whose control is disabled is in the muted text with no highlight. Every control of an invalid set
-draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced colors,
-each giving way to the ring. The theme switch's choice is the same label of a radio and its word,
-drawn by rules of its own as a pill word with the radio under it, as the Theme switch section says.
+mark taller than a line keeps the words and the box on its line. A word with no place to break, such
+as a column name from a spreadsheet, breaks inside the choice where it cannot fit whole, in a row of
+choices or a column of them, so the choice never reaches past its field. Such a choice's `::before`
+is the kit's, where it draws a space of no width that holds the box on the words' first line, so a
+page sets no content there, and its display is the kit's, so a page sets none of its own on it. A
+choice written without `.dk-choice-words`, and every choice in Firefox 120, which lacks `:has()`,
+keeps the box in the middle of everything it holds. The highlight reaches past the control by the
+choice's own padding, so the control stays in line with the legend, into the room around the field,
+which a container that clips must leave. A gloss is in the muted text at the caption size, and a
+choice whose control is disabled is in the muted text with no highlight. Every control of an invalid
+set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced
+colors, each giving way to the ring. The theme switch's choice is the same label of a radio and its
+word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch section
+says.
 
 </details>
 
@@ -1499,7 +1502,8 @@ or danger callout starts its title, or its message when it has no title, with a 
 "Success: ", "Warning: " or "Error: ", so the tone is not told by color alone. The title is a
 paragraph, or a heading from `h2` to `h6` where the callout is a section a visitor would jump to,
 and opens `.dk-callout-body`, the message. The actions, when there are some, follow the message,
-outside it.
+outside it. A word with no place to break breaks inside the callout rather than pushing it past its
+column.
 
 A callout has no role unless the page gives it one, whatever its tone, so a message on the page when
 it loads is read in its place rather than over the page's title, as [decision

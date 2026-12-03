@@ -1242,15 +1242,17 @@
      * its middle. The first row holds a strut in the box's cell, a space of no width standing on
      * the words' first baseline, and the box at that row's end with a margin making it a line tall,
      * so its middle is the middle of the words' first line in any family, whatever line height the
-     * words take, and words that wrap run down from beside it. The strut and the control take the
-     * label's type, so the words keep the label's font size, and the control's line is the words'
-     * on a page without the base sheet too. The choice's ::before and its display are the kit's.
+     * words take, and words that wrap run down from beside it. The words' column, as a field's, has
+     * no least width. The strut and the control take the label's type, so the words keep the
+     * label's font size, and the control's line is the words' on a page without the base sheet
+     * too. The choice's ::before and its display are the kit's.
      * The strut's empty alternative keeps it out of the choice's name, though Firefox before 128,
      * which reads no such alternative, starts the name with it. A choice that does not mark its
      * words, and every choice in Firefox 120, which lacks :has(), centers the box on its words.
      */
     :where(.dk-choice:has(> .dk-choice-words)) {
         display: inline-grid;
+        grid-template-columns: auto minmax(0, auto);
         grid-auto-flow: column;
         justify-content: start;
         align-items: first baseline;
@@ -1418,10 +1420,11 @@
      * something that went right, needs care or went wrong. Its words stay in the page's own color
      * in every tone, and say the tone themselves, so color is never the only sign of it. The edge
      * draws nothing until forced colors or paper drop the ground, and then it marks where the
-     * callout starts and ends.
+     * callout starts and ends. Its columns, as a field's, have no least width.
      */
     :where(.dk-callout) {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--dk-space-2);
         padding: var(--dk-space-3) var(--dk-space-4);
         border: 1px solid transparent;
@@ -1487,6 +1490,7 @@
 
     :where(.dk-callout-body) {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--dk-space-2);
     }
 
