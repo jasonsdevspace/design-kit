@@ -1,0 +1,97 @@
+# 32. A step between neighbors passes over one piece out of sight
+
+**Status:** accepted
+
+## Context
+
+The flow spaces the pieces a container holds. Most of its steps are written between two neighbors,
+with `+` or `~`: the short step under a title, a section heading's step, the step under a field's
+intro, the smallest step under an eyebrow, and the step for a group under a heading. A few rules
+draw a first or a last piece its own way, with `:first-child`, `:last-child` or `:nth-child()`: the
+footer's text, a table's edge cells, a dock's pair and the room kept for a toast.
+
+A piece out of sight still counts as a neighbor to a selector. A page hides a heading with
+`dk-visually-hidden` to name a band, hides a code block's head while a tab names it, keeps an empty
+live callout waiting for its words, or writes a dialog closed until it opens. The browser draws none
+of them in the flow, but `h2 + .dk-sections` still sees the hidden heading. So a group stood a step
+under nothing, and a code block stood the short step under a head that was not there.
+
+The main flow already passed over three of them, by stepping only from a piece that is not out of
+sight. The steps that differ did not, and each rule spelled the list its own way. A dialog was in
+none of the lists, though the browser always draws one out of the flow, closed or open.
+
+## Research
+
+No library surveyed passes over a piece out of sight in a step between two neighbors.
+
+- Every Layout's Stack writes `.stack > * + *`. It says nothing of hidden pieces.
+- Tailwind CSS v3 wrote `space-y-*` as `:not([hidden]) ~ :not([hidden])`. That skips the hidden
+  attribute in the main flow, as the kit's flow does, but has no steps that differ. Tailwind v4 moved
+  to `:not(:last-child)` with the margin at the end, for speed on large pages.
+- Bootstrap spaces a stack by `gap`, which a box out of the flow never takes. It has no step
+  between two named neighbors.
+- GOV.UK Frontend puts a margin on each piece and gives override classes. It has no sibling steps.
+- Open Props ships tokens only.
+
+## Options
+
+- **A guarded anchor and one branch over one piece between.** A step is taken from a piece that is
+  not out of sight, and a second branch takes it over one piece out of sight between the two. The
+  list of what is out of sight is spelled one way everywhere. Chosen.
+- **A guard with `~` alone.** `h2:not(hidden) ~ .dk-sections` reaches past anything between, a
+  heading in sight with a paragraph between too. A guard on what lies between needs the first piece
+  to be the nearest, and goes wrong as soon as that piece repeats, such as a second `h3` in a
+  section. Turned down.
+- **`:has()` to look back.** `:has()` looks only forward, to a later sibling or a descendant. It
+  cannot ask what stands before a piece. Turned down.
+- **`:nth-child(of)`.** It counts a piece's place among those in sight. It cannot tie two pieces
+  together as a pair. Turned down.
+- **The step at the end of the first piece.** Moving every step to the margin under a piece, as
+  Tailwind v4 does, would pass over pieces out of sight below it. It rewrites every rule of the flow
+  and every page that sets a margin above a piece, and it cannot be undone in a patch. Turned down.
+
+## Decision
+
+Every step between neighbors is taken from a piece in sight. Each rule that differs has two
+branches: the piece right after, and the piece after one piece out of sight. Every rule that names
+the pieces out of sight names all four, `.dk-visually-hidden, [hidden], .dk-callout[data-empty],
+dialog`, in that order. A first or last piece is the first or last in sight, by
+`:nth-child(1 of :not(...))`.
+
+## Consequences
+
+- A step passes over one piece out of sight between two pieces. Two in a row get the flow's step.
+  The reference says so.
+- Each piece passed over costs about 75 bytes gzipped across the sheet's branches. One is what the
+  pages the kit knows of need. A second would cost as much again.
+- A page that hides a heading, a title, a code block's head or a row adds no step and moves none.
+- A dialog, open or closed, adds no step and no room for a toast under it.
+- A rule added with `+`, `~` or a first or last piece fails the scope test until it is listed, with
+  the guard or a reason.
+
+## How it is tested
+
+The paths are in `packages/design-kit`.
+
+- `e2e/out-of-sight.spec.ts` draws every rule that steps from a neighbor or draws a first or last
+  piece. It puts each piece out of sight before, between and after the pieces, and sets it on each
+  piece in turn. Every piece in sight must stand where it stands with that piece left out. With
+  nothing out of sight, each rule's pieces stand the step the reference gives them, so a rule that
+  stops matching fails. It runs in Chromium, Firefox and WebKit.
+- The same spec stands a group and a section under a hidden heading at the room they have with no
+  heading, and reads a code block, its title, a table's title and a list of steps at no margin
+  outside a container.
+- `src/scope.test.ts` finds every place a sheet reaches a neighbor or a first or last piece and
+  holds them to a list, each with the guard or a reason. It holds every list of pieces out of sight
+  to one spelling, and fails a step added without its guard.
+
+## Sources
+
+- Every Layout, [The Stack](https://every-layout.dev/layouts/stack/), read 2026-12-03.
+- Tailwind CSS, [the upgrade guide's space-between
+  selector](https://tailwindcss.com/docs/upgrade-guide), read 2026-12-03.
+- Bootstrap, [Stacks](https://getbootstrap.com/docs/5.3/helpers/stacks/), read 2026-12-03.
+- GOV.UK Design System, [Spacing](https://design-system.service.gov.uk/styles/spacing/), read
+  2026-12-03.
+- MDN, [`:has()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:has) and
+  [`:nth-child()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:nth-child), read 2026-12-03.

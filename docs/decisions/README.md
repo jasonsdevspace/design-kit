@@ -166,3 +166,9 @@ costs, and the test behind it.
     of writing, the empty callout's two forms copying it, held to it by a test, and why the pin
     with the box written across, the pin on both axes and a pull back along the line were turned
     down.
+32. [A step between neighbors passes over one piece out of
+    sight](0032-a-step-between-neighbors-passes-over-one-piece-out-of-sight.md): every step that
+    differs taken from the piece in sight before it, over one piece out of sight between, the four
+    pieces out of sight spelled one way, a first or last piece the first or last in sight, and why
+    a guard with `~` alone, `:has()`, `:nth-child(of)` and the step at the end of the first piece
+    were turned down.

@@ -2936,9 +2936,11 @@ header's lines, and `dk-stack-heading` at `--dk-space-3`, for a heading over wha
 
 Each step sets `--dk-flow-step` on what the stack holds, and holds between all of it, under a title
 or a section's heading too, so a pair drawn as a page's section still spaces as a pair. A stack
-inside one takes its step for its own pieces unless it names its own. A piece out of sight, hidden
-or visually hidden, adds no step, and a title or a heading out of sight gives what follows it none
-of its own step, while one in sight gives its step over a piece out of sight between them. The
+inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
+step: one hidden or visually hidden, an empty live callout marked `data-empty`, or a dialog, which
+the browser draws out of the flow. A title or a heading out of sight gives what follows it none of
+its own step. A step between two pieces passes over one piece out of sight between them, and two in
+a row get the flow's step, since a rule can look back past one piece but not past any number. The
 spacing is set between the pieces, never on a paragraph's own margin, so a reader's own sheet that
 adds room under a paragraph adds the room it asks for. A group with a heading needs no `section` of
 its own, since a named section is a landmark, and one for every round fills a screen reader's list
@@ -3079,7 +3081,7 @@ Steps show what a demo does one after another, each in a box of its own with an 
 color and large corners, in the small text. A step's title is at medium weight, with its note in the
 muted text on a line below. Every step after the first opens with an arrow, hidden from a screen
 reader. The list keeps `role="list"`, since WebKit with VoiceOver drops a list's meaning when its
-markers are gone.
+markers are gone. The list carries no margin of its own, so it takes room only from what holds it.
 
 ### Panels
 

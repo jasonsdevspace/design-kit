@@ -245,7 +245,15 @@
      * Anything else a page writes after the footer's text stacks under it, as before the row. Its
      * text holds to the measure, and a margin fills the rest of the row, so it never fits beside.
      */
-    :where(.dk-footer > :not(:first-child, .dk-footer-aside)) {
+    :where(
+        .dk-footer
+            > :not(
+                :nth-child(
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+                ),
+                .dk-footer-aside
+            )
+    ) {
         flex-basis: 100%;
         margin-inline-end: max(0px, 100% - var(--dk-measure));
     }
@@ -1401,13 +1409,16 @@
     :where(
         form:not([class])
             > :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(
+                .dk-visually-hidden,
                 [hidden],
-                [data-empty],
-                .dk-visually-hidden
+                .dk-callout[data-empty],
+                dialog
             )
             ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(
-                [data-empty],
-                .dk-visually-hidden
+                .dk-visually-hidden,
+                [hidden],
+                .dk-callout[data-empty],
+                dialog
             )
     ) {
         margin-block-start: var(--dk-space-4);
@@ -1527,7 +1538,16 @@
      * sheet, sets the step above each, so a reset here never cancels it. The pills pull back only
      * at their sides, keeping their text on the column's line.
      */
-    :where(.dk-eyebrow, .dk-tabs, .dk-rows, .dk-loading) {
+    :where(
+        .dk-eyebrow,
+        .dk-tabs,
+        .dk-rows,
+        .dk-loading,
+        .dk-steps,
+        .dk-code,
+        .dk-code-title,
+        .dk-table-title
+    ) {
         margin: 0;
     }
 
@@ -1983,11 +2003,21 @@
         }
     }
 
-    :where(.dk-table th:first-child, .dk-table td:first-child) {
+    :where(
+        .dk-table
+            :is(th, td):nth-child(
+                1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            )
+    ) {
         padding-inline-start: 0;
     }
 
-    :where(.dk-table th:last-child, .dk-table td:last-child) {
+    :where(
+        .dk-table
+            :is(th, td):nth-last-child(
+                1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            )
+    ) {
         padding-inline-end: 0;
     }
 
@@ -2029,7 +2059,12 @@
         border-spacing: 0;
     }
 
-    :where(.dk-table-pinned :is(th, td):first-child) {
+    :where(
+        .dk-table-pinned
+            :is(th, td):nth-child(
+                1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            )
+    ) {
         position: sticky;
         inset-inline-start: 0;
         z-index: var(--dk-stack-pinned);
@@ -2049,7 +2084,12 @@
      * room for the column has to go too, which a query of the frame cannot reach.
      */
     @media (width < 17.5rem) {
-        :where(.dk-table-pinned :is(th, td):first-child) {
+        :where(
+            .dk-table-pinned
+                :is(th, td):nth-child(
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+                )
+        ) {
             position: static;
         }
 
@@ -2066,7 +2106,6 @@
      * colors and on paper.
      */
     :where(.dk-code) {
-        margin: 0;
         padding: var(--dk-space-3) var(--dk-space-4);
         border: 1px solid transparent;
         border-radius: var(--dk-radius);
@@ -2081,7 +2120,6 @@
      * keeps no margin of its own, so the short step the flow gives what follows is the whole space.
      */
     :where(.dk-table-title, .dk-code-title) {
-        margin: 0;
         font-size: var(--dk-text-small);
         font-weight: var(--dk-weight-strong);
     }
@@ -2795,11 +2833,13 @@
             .dk-app[data-toast-rows]
                 > .dk-app-body
                 > :nth-last-child(
-                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
                 ),
             .dk-app:is(.dk-picture, .dk-picture *):has(.dk-toast[data-shown]:not([data-row]))
                 > .dk-app-body
-                > :nth-last-child(1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]))
+                > :nth-last-child(
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+                )
         ) {
             margin-bottom: calc(
                 2 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -2816,13 +2856,15 @@
             .dk-app[data-toast-rows='1']
                 > .dk-app-body
                 > :nth-last-child(
-                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
                 ),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='1']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]))
+                > :nth-last-child(
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+                )
         ) {
             margin-bottom: calc(
                 1 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -2833,13 +2875,15 @@
             .dk-app[data-toast-rows='3']
                 > .dk-app-body
                 > :nth-last-child(
-                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
                 ),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='3']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]))
+                > :nth-last-child(
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+                )
         ) {
             margin-bottom: calc(
                 3 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -2862,13 +2906,15 @@
             .dk-app[data-toast-rows='4']
                 > .dk-app-body
                 > :nth-last-child(
-                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
                 ),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='4']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]))
+                > :nth-last-child(
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+                )
         ) {
             margin-bottom: calc(
                 4 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -2885,13 +2931,15 @@
             .dk-app[data-toast-rows='5']
                 > .dk-app-body
                 > :nth-last-child(
-                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
                 ),
             .dk-app:is(.dk-picture, .dk-picture *):has(
                     .dk-toast[data-shown][data-rows='5']:not([data-row])
                 )
                 > .dk-app-body
-                > :nth-last-child(1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]))
+                > :nth-last-child(
+                    1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+                )
         ) {
             margin-bottom: calc(
                 5 * var(--dk-target) + 2 * var(--dk-space-1) + 3px + 2 * var(--dk-space-2)
@@ -2956,13 +3004,21 @@
         text-align: center;
     }
 
-    :where(.dk-app-dock-inline > :first-child) {
+    :where(
+        .dk-app-dock-inline
+            > :nth-child(1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog))
+    ) {
         flex: none;
     }
 
     /* At least the target and its own longest word, so the pair takes two rows before a word is
      * cut. */
-    :where(.dk-app-dock-inline > :last-child) {
+    :where(
+        .dk-app-dock-inline
+            > :nth-last-child(
+                1 of :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            )
+    ) {
         flex: 1 0 var(--dk-target);
         min-width: min-content;
     }
@@ -3532,7 +3588,7 @@
         display: none;
     }
 
-    :where(.dk-rows > li + li) {
+    :where(.dk-rows > li:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog) ~ li) {
         border-top: 1px solid var(--dk-line);
     }
 
@@ -3725,7 +3781,9 @@
         gap: var(--dk-space-3);
     }
 
-    :where(.dk-rows-tiles > li + li) {
+    :where(
+        .dk-rows-tiles > li:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog) ~ li
+    ) {
         border-top: 0;
     }
 
@@ -4057,18 +4115,21 @@
 
     /*
      * The flow in what holds a column of pieces, an explainer, a content page and each of their
-     * sections, a band and its sections, a stack, a section in a group, a panel, an app's body
-     * and a dialog: each piece stands its container's step,
-     * --dk-flow-step, from the one before it, and the first sits at the top. A piece out of sight
-     * adds no step of its own, and a step that differs is taken from the piece in sight before it,
-     * over one piece out of sight between them. A dialog in one of them is left alone, so it
-     * keeps the place the browser and its own rules give it. The flow comes near the end of the
-     * sheet, after every piece's own rules, so a piece's own margin never cancels the step above
-     * it, and the room under each is set further up. The steps that differ follow it: the short
-     * step under a title, a heading's own, the further step above a dialog's actions, an
-     * explainer's sections and a content page's, and the smallest step under an eyebrow, a
-     * section's number and a section's subheading. The pieces that space by their own gaps, a hero,
-     * a group of sections and a split row, then take no step, wherever they are written.
+     * sections, a band and its sections, a stack, a section in a group, a panel, an app's body and
+     * a dialog: each piece stands its container's step, --dk-flow-step, from the one before it, and
+     * the first sits at the top. A piece out of sight adds no step of its own: one visually hidden
+     * or hidden, an empty live callout marked so, or a dialog, which the browser draws out of the
+     * flow. A step that differs is taken from the piece in sight before it, over one piece out of
+     * sight between them, and two in a row leave the flow's step. Every rule that passes over them
+     * names all four, as do the rules for the first and last piece in sight of a footer, a table, a
+     * dock and a list. A dialog in one of them is left alone, so it keeps the place the browser and
+     * its own rules give it. The flow comes near the end of the sheet, after every piece's own
+     * rules, so a piece's own margin never cancels the step above it, and the room under each is
+     * set further up. The steps that differ follow it: the short step under a title, a heading's
+     * own, the further step above a dialog's actions, an explainer's sections and a content page's,
+     * and the smallest step under an eyebrow, a section's number and a section's subheading. The
+     * pieces that space by their own gaps, a hero, a group of sections and a split row, then take
+     * no step, wherever they are written.
      */
     :where(
         :is(
@@ -4097,7 +4158,7 @@
                 .dk-app-body,
                 .dk-dialog
             )
-            > :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             ~ :not(dialog)
     ) {
         margin-block-start: var(--dk-flow-step);
@@ -4109,15 +4170,15 @@
                 .dk-table-title,
                 :not(.dk-code-head) > .dk-code-title,
                 .dk-code-head
-            ):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            ):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + *,
         :is(
                 :is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1,
                 .dk-table-title,
                 :not(.dk-code-head) > .dk-code-title,
                 .dk-code-head
-            ):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            ):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + *
     ) {
         margin-block-start: var(--dk-space-2);
@@ -4129,7 +4190,7 @@
 
     :where(
         :is(.dk-page, .dk-band)
-            > :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             ~ :is(section, .dk-sections)
     ) {
         margin-block-start: var(--dk-space-7);
@@ -4142,17 +4203,19 @@
      */
     :where(
         :is(.dk-page, .dk-band)
-            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + .dk-sections,
         :is(.dk-page, .dk-band)
-            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + .dk-sections,
         .dk-band
-            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + section,
-        .dk-band > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]) + section
+        .dk-band
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + section
     ) {
         margin-block-start: var(--dk-flow-step);
     }
@@ -4160,21 +4223,21 @@
     :where(
         :is(.dk-explainer, .dk-page, .dk-band)
             > section
-            > h2:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > h2:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + *,
         :is(.dk-explainer, .dk-page, .dk-band)
             > section
-            > h2:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > h2:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + *,
         .dk-sections
             > section
-            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + *,
         .dk-sections
             > section
-            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > :is(h2, h3):not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + *
     ) {
         margin-block-start: var(--dk-space-3);
@@ -4191,7 +4254,7 @@
      */
     :where(
         :is(.dk-stack.dk-stack-pair, .dk-stack.dk-stack-heading)
-            > :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > :not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             ~ :not(dialog)
     ) {
         margin-block-start: var(--dk-flow-step);
@@ -4215,10 +4278,11 @@
      * steps so it wins over them.
      */
     :where(
-        .dk-field-intro:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+        .dk-field-intro:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + .dk-field,
-        .dk-field-intro:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]) + .dk-field
+        .dk-field-intro:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + .dk-field
     ) {
         margin-block-start: var(--dk-space-2);
     }
@@ -4308,23 +4372,24 @@
     }
 
     :where(
-        .dk-explainer-number:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+        .dk-explainer-number:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + h2,
-        .dk-explainer-number:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty]) + h2,
+        .dk-explainer-number:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + h2,
         :is(.dk-explainer, .dk-page, .dk-band)
             > section:not(.dk-band)
-            > h3:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > h3:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + *,
         :is(.dk-explainer, .dk-page, .dk-band)
             > section:not(.dk-band)
-            > h3:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+            > h3:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + *,
-        .dk-eyebrow:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
-            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+        .dk-eyebrow:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
+            + :is(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + :is(h1, h2, h3, h4, h5, h6),
-        .dk-eyebrow:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty])
+        .dk-eyebrow:not(.dk-visually-hidden, [hidden], .dk-callout[data-empty], dialog)
             + :is(h1, h2, h3, h4, h5, h6)
     ) {
         margin-block-start: var(--dk-space-1);
