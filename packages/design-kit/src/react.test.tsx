@@ -815,8 +815,10 @@ describe('the checkbox field', () => {
         expect(drawn).toMatch(/<label class="dk-choice"[^>]* for="double"[^>]*><input [^>]*\/>/);
         expect(drawn).toMatch(/<input type="checkbox"[^>]* id="double"/);
         expect(drawn.match(/type="checkbox"/g)).toHaveLength(1);
+        // The label sits in a list of choices of its own, as a choice field's do.
+        expect(drawn).toMatch(/^<div class="dk-field"><div class="dk-choices"><label /);
         expect(drawn).toMatch(
-            /<span class="dk-choice-words">Score the last round double<\/span><\/label><\/div>$/
+            /<span class="dk-choice-words">Score the last round double<\/span><\/label><\/div><\/div>$/
         );
         expect(drawn).not.toMatch(/fieldset|legend|role=/);
     });
@@ -825,7 +827,7 @@ describe('the checkbox field', () => {
         const hinted = setting({ hint: 'Every bid in round 10 counts twice' });
         expect(hinted).toContain('aria-describedby="double-hint"');
         expect(hinted).toMatch(
-            /<\/label><p class="dk-field-hint" id="double-hint">Every bid in round 10 counts twice<\/p><\/div>$/
+            /<\/label><\/div><p class="dk-field-hint" id="double-hint">Every bid in round 10 counts twice<\/p><\/div>$/
         );
     });
 
@@ -836,7 +838,7 @@ describe('the checkbox field', () => {
             'aria-describedby': 'rules-note',
         });
         expect(wrong).toMatch(
-            /^<div class="dk-field"><p class="dk-field-error" id="double-error"><span class="dk-visually-hidden">Error: <\/span>Check the box to go on.<\/p><label/
+            /^<div class="dk-field"><p class="dk-field-error" id="double-error"><span class="dk-visually-hidden">Error: <\/span>Check the box to go on.<\/p><div class="dk-choices"><label/
         );
         expect(wrong).toContain('aria-describedby="double-hint double-error rules-note"');
         expect(wrong).toContain('aria-invalid="true"');

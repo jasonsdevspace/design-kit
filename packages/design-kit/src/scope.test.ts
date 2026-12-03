@@ -1271,7 +1271,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)': ANYTHING,
     ':is(.dk-field, .dk-fields) ~ .dk-callout': ANYTHING,
     ':has(~ :is(.dk-field, .dk-fields)': ANYTHING,
-    '.dk-choice ~ .dk-field-hint': ANYTHING,
+    ':is(.dk-choice, .dk-choices) ~ .dk-field-hint': ANYTHING,
     ':has(~ .dk-app-tabs': ANYTHING,
     ':has(~ .dk-app-dock': ANYTHING,
     '~ .dk-app-tabs': ANYTHING,

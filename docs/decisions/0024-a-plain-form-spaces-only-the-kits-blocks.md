@@ -2,7 +2,9 @@
 
 **Status:** accepted in 0.9.4, amending record 16 so that in a form with no class attribute the kit
 spaces only its own blocks, a row of fields among them, and a page's own markup there keeps the
-place the browser and the page give it
+place the browser and the page give it, and amended by record 34, under which the field's one
+column, given no least width when this record was accepted, reports the field's longest word to a
+frame that sizes the field by its content
 
 ## Context
 

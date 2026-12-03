@@ -792,18 +792,23 @@
      * A field: its label, a hint when it has one, an error when it has one, and then the control.
      * The error sits above the control, so a phone's keyboard or an open list never covers it, and
      * the hint stays while the error shows, since it often says how to put the error right. The
-     * body wraps a long word only where it cannot fit, by `overflow-wrap: break-word`, and a word
-     * wrapped that way still sets a grid column's least width, so the field's one column is given
-     * no least width, and a word with no place to break, such as an email address in an error,
-     * breaks inside it. A field stretched taller than its parts, as by a taller field beside it in
-     * a page's own row, keeps each part at its own height and leaves the spare room below them,
-     * so its control never grows to fill the row.
+     * field wraps a long word only where it cannot fit, by `overflow-wrap: break-word`, as the
+     * body does, so a page without the base sheet keeps it too. Its one column reports its longest
+     * word to a frame that sizes the field by its content, such as a table cell, a float, a
+     * popover or a track sized to its content, so a short word stays whole there, and holds to the
+     * field's width everywhere else, so a word with no place to break, such as an email address in
+     * an error, breaks inside it. The field asks no least width of what squeezes it, a row of
+     * fields among them, so it gives way there and its words break to fit. A field stretched taller
+     * than its parts, as by a taller field beside it in a page's own row, keeps each part at its own
+     * height and leaves the spare room below them, so its control never grows to fill the row.
      */
     :where(.dk-field) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(auto, 100%);
         align-content: start;
         gap: var(--dk-space-1);
+        min-width: 0;
+        overflow-wrap: break-word;
     }
 
     :where(.dk-field > *) {
@@ -880,7 +885,7 @@
             > :is(
                 .dk-stepper-inline,
                 .dk-choice-field,
-                .dk-field:not(fieldset, .dk-choice-field):has(> .dk-choice)
+                .dk-field:not(fieldset, .dk-choice-field):has(> .dk-choice, > .dk-choices)
             )
     ) {
         flex-basis: 100%;
@@ -961,7 +966,6 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--dk-space-2);
-        min-width: 0;
     }
 
     :where(.dk-field-action > :is(.dk-input, .dk-select, .dk-value)) {
@@ -1076,6 +1080,16 @@
             right var(--dk-field-inline) center;
         background-size: calc(var(--dk-space-3) / 2) calc(var(--dk-space-3) / 2);
         cursor: pointer;
+    }
+
+    /*
+     * A select in a field, a button beside it or not, reports its widest option to a frame that
+     * sizes the field by its content, as the field's words do, so a table cell or a float never
+     * cuts a short option. The field's column still holds it to the field's width, and a select
+     * too wide for the button beside it moves the button under it.
+     */
+    :where(.dk-field > .dk-select, .dk-field-action > .dk-select) {
+        min-width: auto;
     }
 
     /*
@@ -1203,9 +1217,10 @@
 
     /*
      * The browser lays a legend out above the field's grid, where the gap does not reach it, so it
-     * takes a margin instead.
+     * takes a margin instead, and never wider than its set, so a long word breaks inside it.
      */
     :where(.dk-choice-field > legend) {
+        max-width: 100%;
         margin-bottom: var(--dk-space-1);
         padding: 0;
     }
@@ -1224,6 +1239,25 @@
     :where(.dk-choices-row) {
         flex-flow: row wrap;
         gap: var(--dk-space-1) var(--dk-space-5);
+    }
+
+    /*
+     * A choice takes the width of its list up to the width of its words, so it hugs its words
+     * where there is room, and the highlight does not read as a row of a list, while a narrower
+     * list narrows it, in a row too, so its box never runs past its field. A choice in a row keeps
+     * its own height beside a taller one, so its box stays beside its words' first line. A checkbox field holds
+     * its label in a list of its own, so every choice the kit draws takes these rules, and a label
+     * a page writes straight in a checkbox field takes them as well.
+     */
+    :where(.dk-choices > .dk-choice, .dk-field:not(fieldset, .dk-choice-field) > .dk-choice) {
+        align-self: stretch;
+        justify-self: stretch;
+        max-width: max-content;
+    }
+
+    :where(.dk-choices-row > .dk-choice) {
+        align-self: flex-start;
+        min-width: 0;
     }
 
     /*
@@ -1313,15 +1347,14 @@
     }
 
     /*
-     * A checkbox field: one setting, a field holding its box's label itself, with no group around
-     * it, and no fieldset or set of choices, whose labels a page may write straight in its fieldset. Its label hugs its words, so the highlight does not read as a row of a list, and its hint
-     * starts under the words, past the box's 1rem and the gap, so it reads as a note on the setting.
+     * A checkbox field: one setting, a field holding its box's label in a list of choices of its
+     * own, with no group around it, unlike a set of choices, whose labels a page may write straight
+     * in its fieldset. Its hint starts under the words, past the box's 1rem and the gap, so it reads
+     * as a note on the setting, after the list or after a label a page writes straight in the field.
      */
-    :where(.dk-field:not(fieldset, .dk-choice-field) > .dk-choice) {
-        justify-self: start;
-    }
-
-    :where(.dk-field:not(fieldset, .dk-choice-field) > .dk-choice ~ .dk-field-hint) {
+    :where(
+        .dk-field:not(fieldset, .dk-choice-field) > :is(.dk-choice, .dk-choices) ~ .dk-field-hint
+    ) {
         padding-inline-start: calc(1rem + var(--dk-space-2));
     }
 
@@ -4023,12 +4056,14 @@
 
     /*
      * A stepper's field is never narrower than the stepper's least width, where the page's row
-     * leaves its items their own least width. The stepper alone sets it: the field's other parts
-     * ask for no least width, so a long word, a picture or words that never wrap in a hint leave
-     * the field as wide as its stepper, and a long word still breaks inside the column.
+     * leaves its items their own least width, and where a squeeze narrows every other field. The
+     * stepper alone sets it: the field's other parts ask for no least width, so a long word, a
+     * picture or words that never wrap in a hint leave the field as wide as its stepper, and a long
+     * word still breaks inside the column.
      */
     :where(.dk-field:not(.dk-stepper-inline):has(> .dk-stepper)) {
         grid-template-columns: minmax(auto, 1fr);
+        min-width: auto;
     }
 
     :where(.dk-field:not(.dk-stepper-inline):has(> .dk-stepper) > *) {
@@ -4128,13 +4163,16 @@
      * With its label to the left, a stepper's field is one line, the label taking the room the
      * stepper leaves and wrapping within it, and the stepper moving under the label where a large
      * text size leaves no room for both. Its errors sit on lines above it, as every field's do, so
-     * a phone's keyboard never covers them, and its hint on a line below.
+     * a phone's keyboard never covers them, and its hint on a line below. Like a stepper's field
+     * above its stepper, it is never narrower than its stepper, where a squeeze narrows every other
+     * field.
      */
     :where(.dk-stepper-inline) {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--dk-space-1) var(--dk-space-3);
+        min-width: auto;
     }
 
     :where(.dk-stepper-inline > .dk-field-label) {
@@ -4142,8 +4180,10 @@
         min-width: 0;
     }
 
+    /* A hint or an error takes a line, and a long word in it breaks inside the field. */
     :where(.dk-stepper-inline > .dk-field-hint, .dk-stepper-inline > .dk-field-error) {
         flex-basis: 100%;
+        min-width: 0;
     }
 
     :where(.dk-stepper-inline > .dk-field-error) {
