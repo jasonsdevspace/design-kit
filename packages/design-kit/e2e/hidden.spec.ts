@@ -131,8 +131,10 @@ const scrolls = (page: Page) =>
         ];
     });
 
+const DIRS = ['ltr', 'rtl'] as const;
+
 /** Every setup: the page's way, the holder's way, the holder, and the box first or last. */
-const SETUPS = (['ltr', 'rtl'] as const).flatMap((dir) =>
+const SETUPS = DIRS.flatMap((dir) =>
     (Object.keys(WRITINGS) as Writing[]).flatMap((writing) =>
         HOLDERS.flatMap((holder) => [false, true].map((last) => ({ dir, writing, holder, last })))
     )
@@ -140,38 +142,26 @@ const SETUPS = (['ltr', 'rtl'] as const).flatMap((dir) =>
 
 const SCROLLS = ['page sideways', 'page down', 'frame sideways', 'frame down'] as const;
 
-for (const [rule, box] of Object.entries({ 'no rule': '', ...RULES }))
-    test(`scrolls nothing with ${rule}, in every setup`, async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 700 });
-        const failed: string[] = [];
-        for (const { dir, writing, holder, last } of SETUPS) {
-            // A skip link opens the page, so it never sits in a span of the page's own.
-            if (rule === 'a skip link' && holder === 'positioned words at a full line') continue;
-            await write(page, dir, draw(box, writing, holder, last));
-            const where = `${dir} page, ${writing} ${holder}, ${last ? 'last' : 'first'}`;
-            (await scrolls(page)).forEach((past, at) => {
-                if (past) failed.push(`${where}: ${SCROLLS[at] ?? ''} ${String(past)}`);
-            });
-        }
-        expect(failed).toEqual([]);
-    });
+/** The setups for one page direction and holder: every way of writing, the box first and last. */
+const setupsIn = (dir: (typeof DIRS)[number], holder: string) =>
+    SETUPS.filter((setup) => setup.dir === dir && setup.holder === holder);
 
-test('keeps a callout marked empty out of sight and scrolls nothing, in a browser without :has()', async ({
-    page,
-}) => {
+/** Writes each setup given, and lists what scrolled. */
+const scrollsIn = async (
+    page: Page,
+    setups: typeof SETUPS,
+    box: string,
+    kit = KIT
+): Promise<string[]> => {
     await page.setViewportSize({ width: 390, height: 700 });
     const failed: string[] = [];
-    for (const { dir, writing, holder, last } of SETUPS) {
-        await write(
-            page,
-            dir,
-            draw(RULES['a callout marked empty'], writing, holder, last),
-            KIT_WITHOUT_HAS
-        );
+    for (const { dir, writing, holder, last } of setups) {
+        await write(page, dir, draw(box, writing, holder, last), kit);
         const where = `${dir} page, ${writing} ${holder}, ${last ? 'last' : 'first'}`;
         (await scrolls(page)).forEach((past, at) => {
             if (past) failed.push(`${where}: ${SCROLLS[at] ?? ''} ${String(past)}`);
         });
+        if (kit === KIT) continue;
         // Drawn as hidden text is, with no width and a pixel of height.
         const drawn = await page.locator('.dk-callout').boundingBox();
         if (drawn?.width !== 0 || drawn.height !== 1)
@@ -179,8 +169,33 @@ test('keeps a callout marked empty out of sight and scrolls nothing, in a browse
                 `${where}: drawn ${drawn ? `${String(drawn.width)} by ${String(drawn.height)}` : 'not at all'}`
             );
     }
-    expect(failed).toEqual([]);
-});
+    return failed;
+};
+
+for (const [rule, box] of Object.entries({ 'no rule': '', ...RULES }))
+    for (const dir of DIRS)
+        for (const holder of HOLDERS) {
+            // A skip link opens the page, so it never sits in a span of the page's own.
+            if (rule === 'a skip link' && holder === 'positioned words at a full line') continue;
+            test(`scrolls nothing with ${rule}, ${dir} page, ${holder}`, async ({ page }) => {
+                expect(await scrollsIn(page, setupsIn(dir, holder), box)).toEqual([]);
+            });
+        }
+
+for (const dir of DIRS)
+    for (const holder of HOLDERS)
+        test(`keeps a callout marked empty out of sight and scrolls nothing without :has(), ${dir} page, ${holder}`, async ({
+            page,
+        }) => {
+            expect(
+                await scrollsIn(
+                    page,
+                    setupsIn(dir, holder),
+                    RULES['a callout marked empty'],
+                    KIT_WITHOUT_HAS
+                )
+            ).toEqual([]);
+        });
 
 /** A row, a field in error and a live callout waiting for its words. */
 const READ = `<ul class="dk-rows" role="list"><li><a class="dk-row" href="#flip"><span class="dk-row-text"><span class="dk-row-title">Flip 7</span></span><span class="dk-visually-hidden">, </span><span class="dk-row-figure">212<span class="dk-visually-hidden"> points</span></span></a></li></ul>

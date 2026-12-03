@@ -1057,24 +1057,37 @@ const rectIsEmpty = (written: string): boolean => {
     return bottom <= top || right <= left;
 };
 
+/** The boxes a clip path may name before or after its shape, or alone. */
+const REFERENCE_BOX = /^(?:margin|border|padding|content|fill|stroke|view)-box$/i;
+
 /**
- * Whether a declaration may clip its box away whole: `clip-path` or the older `clip`, with any
- * spacing and marked important or not, as an inset whose opposite sides meet, such as `inset(50%)`
- * or `inset(0 0 100% 0)`, a rectangle with no area, such as `rect(0 0 0 0)`, or a value it cannot
- * read, such as a var() or an inset with a calc() side, which has to be listed to be allowed.
+ * Whether a clip path may take its box away whole. Only `none` and a readable inset whose opposite
+ * sides do not meet, with or without a box named beside it, leave the box in sight. Any other
+ * shape, a url(), a box alone, a var() or an inset it cannot read may, so it has to be listed.
+ */
+const pathClipsAway = (value: string): boolean => {
+    if (/^none$/i.test(value)) return false;
+    const parts = partsOf(value).filter((part) => !REFERENCE_BOX.test(part));
+    const inset = parts.length === 1 ? /^inset\((.*)\)$/is.exec(parts[0] ?? '') : null;
+    return inset ? insetMeets((inset[1] ?? '').split(/\sround\s/i)[0] ?? '') : true;
+};
+
+/**
+ * Whether a declaration may clip its box away whole: `clip-path`, its `-webkit-` form or the older
+ * `clip`, with any spacing and marked important or not. A clip path is read as above. A clip does
+ * as a rectangle with no area, such as `rect(0 0 0 0)`, or a var(), which has to be listed.
  */
 const clipsAway = (declaration: string): boolean => {
-    const found = /^(clip-path|clip)\s*:\s*(.*?)\s*(?:!\s*important)?$/is.exec(declaration.trim());
+    const found = /^(-webkit-clip-path|clip-path|clip)\s*:\s*(.*?)\s*(?:!\s*important)?$/is.exec(
+        declaration.trim()
+    );
     const property = found?.[1]?.toLowerCase();
     const value = found?.[2] ?? '';
     if (!property) return false;
+    if (property !== 'clip') return pathClipsAway(value);
     if (/^var\(/i.test(value)) return true;
-    const inset = /^inset\((.*)\)$/is.exec(value);
     const rect = /^rect\((.*)\)$/is.exec(value);
-    if (property === 'clip-path' && inset)
-        return insetMeets((inset[1] ?? '').split(/\sround\s/i)[0] ?? '');
-    if (property === 'clip' && rect) return rectIsEmpty(rect[1] ?? '');
-    return false;
+    return rect ? rectIsEmpty(rect[1] ?? '') : false;
 };
 
 describe('out of sight', () => {
@@ -1096,6 +1109,16 @@ describe('out of sight', () => {
                 'clip-path: inset(var(--hide))',
                 'clip-path: var(--hide)',
                 'clip-path: inset(50px)',
+                '-webkit-clip-path: inset(50%)',
+                'clip-path: inset(50%) border-box',
+                'clip-path: padding-box inset(0 0 100% 0)',
+                'clip-path: circle(0)',
+                'clip-path: ellipse(0 0)',
+                'clip-path: polygon(0 0, 0 0, 0 0)',
+                "clip-path: path('M0 0')",
+                'clip-path: url(#nothing)',
+                'clip-path: content-box',
+                'clip-path: inherit',
             ].filter((declaration) => !clipsAway(declaration))
         ).toEqual([]);
         expect(
@@ -1103,6 +1126,9 @@ describe('out of sight', () => {
                 'clip-path: none',
                 'clip-path: inset(10%)',
                 'clip-path: inset(0 0 50% 0)',
+                'clip-path: inset(10%) border-box',
+                '-webkit-clip-path: none',
+                'CLIP-PATH: NONE !important',
                 'clip: auto',
                 'clip: rect(0 10px 10px 0)',
             ].filter(clipsAway)
