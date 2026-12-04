@@ -234,3 +234,132 @@ test('keeps four cells asked for in six in one row on a phone, at the width of t
         expect(await columnsOf(grid), `${String(width)}px`).toBe(4);
     }
 });
+
+/**
+ * Each place a grid draws its keys wrong, holding a key written as given among keys in sight, at
+ * each width and columns asked: the row and column of each key in sight, against the same grid
+ * holding only the keys in sight, or against the grid holding as many as it is told to match. Both
+ * grids sit on one page and take each width together, in one call to the page.
+ */
+const placeMisses = (
+    page: Page,
+    {
+        extra,
+        counts,
+        asked,
+        widths,
+        matched = (count: number) => count,
+        at = ['first', 'last'],
+    }: {
+        extra: string;
+        counts: readonly number[];
+        asked: readonly number[];
+        widths: readonly number[];
+        matched?: (count: number) => number;
+        at?: readonly ('first' | 'last')[];
+    }
+) =>
+    page.evaluate(
+        ({ extra, cases, widths, at }) => {
+            const [held, plain] = [...document.querySelectorAll('.dk-button-grid')];
+            if (!(held instanceof HTMLElement) || !(plain instanceof HTMLElement))
+                throw new Error('expected two grids');
+            const key = (name: number) =>
+                `<button type="button" class="dk-button">${String(name)}</button>`;
+            const keysOf = (count: number) =>
+                Array.from({ length: count }, (_, name) => key(name)).join('');
+            /** The row and column of each key in sight, by the order of where each row and column starts. */
+            const places = (grid: HTMLElement) => {
+                const cells = [...grid.children]
+                    .filter((cell) => cell.getAttribute('data-extra') === null)
+                    .map((cell) => cell.getBoundingClientRect());
+                const lefts = [...new Set(cells.map((cell) => Math.round(cell.left)))].sort(
+                    (a, b) => a - b
+                );
+                const tops = [...new Set(cells.map((cell) => Math.round(cell.top)))].sort(
+                    (a, b) => a - b
+                );
+                return cells
+                    .map(
+                        (cell) =>
+                            `${String(tops.indexOf(Math.round(cell.top)))}:${String(lefts.indexOf(Math.round(cell.left)))}`
+                    )
+                    .join(' ');
+            };
+            const found: string[] = [];
+            for (const { count, columns, against } of cases) {
+                for (const where of at) {
+                    held.style.setProperty('--dk-button-grid-columns', String(columns));
+                    plain.style.setProperty('--dk-button-grid-columns', String(columns));
+                    held.innerHTML =
+                        where === 'first' ? extra + keysOf(count) : keysOf(count) + extra;
+                    plain.innerHTML = keysOf(against);
+                    for (const width of widths) {
+                        held.style.width = `${String(width)}px`;
+                        plain.style.width = `${String(width)}px`;
+                        const drawn = places(held);
+                        const wanted = places(plain).split(' ').slice(0, count).join(' ');
+                        if (drawn !== wanted)
+                            found.push(
+                                `${String(count)} keys, ${String(columns)} asked, extra ${where}, ${String(width)}px: ${drawn} for ${wanted}`
+                            );
+                    }
+                }
+            }
+            return found;
+        },
+        {
+            extra,
+            cases: counts.flatMap((count) =>
+                asked.map((columns) => ({ count, columns, against: matched(count) }))
+            ),
+            widths,
+            at,
+        }
+    );
+
+/** A page of two grids of keys, one to hold a key added and one to measure it against. */
+const twoGrids = (page: Page) =>
+    writePage(page, {
+        title: 'Keys',
+        css: 'main { padding-inline: var(--dk-space-4); }',
+        body:
+            '<main><div class="dk-button-grid" role="group" aria-label="Held"></div>' +
+            '<div class="dk-button-grid" role="group" aria-label="Plain"></div></main>',
+    });
+
+const SWEPT = Array.from({ length: 29 }, (_, step) => 120 + step * 10);
+
+for (const [name, extra] of [
+    ['hidden', '<button type="button" class="dk-button" data-extra hidden>Out</button>'],
+    [
+        'visually hidden',
+        '<button type="button" class="dk-button dk-visually-hidden" data-extra>Out</button>',
+    ],
+] as const) {
+    test(`lays out a grid holding a ${name} key as the same grid without it, at every width`, async ({
+        page,
+    }) => {
+        await twoGrids(page);
+        const misses = await placeMisses(page, {
+            extra,
+            counts: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+            asked: [3, 4, 5, 6],
+            widths: SWEPT,
+        });
+        expect(misses).toEqual([]);
+    });
+}
+
+test('counts a key hidden until found as a key, since it can come into sight', async ({ page }) => {
+    await twoGrids(page);
+    const misses = await placeMisses(page, {
+        extra: '<button type="button" class="dk-button" data-extra hidden="until-found">Found</button>',
+        counts: [3, 5, 7, 8, 9, 11],
+        asked: [4, 6],
+        widths: SWEPT,
+        matched: (count) => count + 1,
+        at: ['last'],
+    });
+    expect(misses).toEqual([]);
+});
