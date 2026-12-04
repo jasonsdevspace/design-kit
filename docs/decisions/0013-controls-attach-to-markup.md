@@ -461,11 +461,11 @@ piece of 183 bytes, and a link hidden until it is focused and a dialog that come
 add to the same sheet beside it, so the limit rose once for the three, to 41.5 KB, with 887 to
 spare.
 
-After 0.9.8 a live callout came to hold back the words it mounts with, through a client component
-and a hook of its own, which took `Callout` alone from 643 bytes to 847. `./react` had held its
-markup to no limit, so an entry for `Callout` alone joins the others, with React left out. The size
-and a tenth more, 932 bytes, rounded up to the next quarter of a kilobyte gives 1 KB, with 177 to
-spare.
+After 0.9.8 every callout came to be drawn through a client component and a hook of its own, which
+hold back the words a live callout mounts with. That took `Callout` alone from 643 bytes to 924.
+`./react` had held its markup to no limit, so an entry for `Callout` alone joins the others, with
+React left out. The size and a tenth more, 1,017 bytes, rounded up to the next quarter of a kilobyte
+gives 1 KB, with 100 to spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 

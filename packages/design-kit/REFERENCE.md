@@ -1613,16 +1613,28 @@ In React, `Callout` takes those steps itself, so a page may mount a live callout
 `{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
 title, a message or actions, it draws its message empty and marks itself `data-empty`, then puts the
 words and the actions in 100 ms later, so a screen reader reads them, and a callout mounted again
-with the same words is read again. One the server drew keeps its words through hydration, since it
-was on the page when it loaded. A callout without `live` never waits. Giving `live` to a callout
-that had none, or taking it away, mounts it afresh, so one given `live` with its words waits as one
-just mounted, and a page's ref then holds the new element.
+with the same words is read again. A callout the server drew keeps its words through hydration and
+is not read again for them, a part of the page streamed in late included. Where React gives up on
+hydrating a part of the page and draws it again on the client, after a mismatch or an update that
+reaches it first, a live callout there waits as one mounted on the client does. Giving `live` or
+taking it away, or a different `live`, while a callout shows its words changes only the message's
+role, so the callout stays the same element, focus stays where it was, and the words stay in sight.
+A callout without `live` never waits.
 
-Never move focus to a live callout. While it waits it is empty and out of sight, so focus would land
-on nothing a visitor can see, and a live region that holds focus is read twice as its words arrive,
-once for the focus and once for the change. A summary of what went wrong that a page moves
-focus to, as a form does after a failed submit, is a callout without `live`, read because focus
-reaches it.
+The wait runs for every live callout the client mounts with words, after a client-side navigation
+too, since the callout cannot tell a new screen from a message that arrived on the one in sight. A
+message that is part of the screen a visitor navigates to is read in its place, after the router
+says the new page's name, as it would be on a full load, so it takes no `live`. Give `live` only to
+a message that arrives once the screen is drawn. A live callout in a part of the page the server
+streams in late arrives with its words and keeps them through hydration, so a `status` there may go
+unread. A page whose streamed message must be heard puts the live callout, empty, in the part of the
+page drawn first, and fills it when the message is ready, or says it on the status line.
+
+Never move focus to a live callout. For 100 ms after it mounts with its words it is empty and out of
+sight, so focus would land on nothing a visitor can see, and a live region that holds focus as its
+words change can be read twice, once for the focus and once for the change. A message a page moves
+focus to, such as a summary of what went wrong after a failed submit, is a callout without `live`,
+read because focus reaches it.
 
 #### A failure with Try again
 

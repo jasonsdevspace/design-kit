@@ -14,7 +14,9 @@ import { servePage } from './page.js';
  * it, under `StrictMode` too, and a remount with the same words holds again. A live callout mounted
  * empty shows its words as they are given, a callout without `live` shows them as it mounts, and a
  * callout the server drew keeps its words through hydration with no mismatch, while one mounted
- * later in the same root holds.
+ * later in the same root holds, and so does one React draws again after a mismatch. A callout that
+ * shows its words keeps its element and focus as `live` is given or taken away, while one that drew
+ * nothing, given `live` and words at once, holds.
  */
 
 let app = '';
@@ -45,12 +47,9 @@ const mount = (page: Page, state: Shown, strict = false) =>
         { state, strict }
     );
 
-/** Sets what the page shows, and gives the moment it was set. */
-const set = (page: Page, state: Shown): Promise<number> =>
-    page.evaluate((state) => {
-        (window as unknown as Lab).set(state);
-        return performance.now();
-    }, state);
+/** Sets what the page shows, and gives what the callout shows once that is drawn. */
+const set = (page: Page, state: Shown): Promise<Seen> =>
+    page.evaluate((state) => (window as unknown as Lab).set(state), state);
 
 const settle = (page: Page) => page.waitForTimeout(SETTLE);
 
@@ -99,11 +98,10 @@ test('shows words given to a live callout mounted empty as they are given', asyn
     await open(page);
     await mount(page, { shown: true, live: 'alert' });
     await settle(page);
-    const before = (await seen(page)).length;
-    const at = await set(page, { shown: true, live: 'alert', words: 'Not loaded.' });
-    await settle(page);
-    const filled = filledWith(await present(page, before), 'Error: Not loaded.');
-    expect((filled?.at ?? Infinity) - at).toBeLessThan(50);
+    expect(await set(page, { shown: true, live: 'alert', words: 'Not loaded.' })).toMatchObject({
+        empty: false,
+        text: 'Error: Not loaded.',
+    });
 });
 
 test('shows the latest words once the hold ends, under StrictMode', async ({ page }) => {
@@ -194,4 +192,87 @@ test('hydrates a callout without live the server drew in one commit', async ({ p
     expect(await page.evaluate(() => (window as unknown as Lab).commits)).toBe(1);
     expect(await page.evaluate(() => (window as unknown as Lab).errors)).toEqual([]);
     expect(errors).toEqual([]);
+});
+
+/** Moves focus to the callout's Try again and marks its root, so a test can find both kept. */
+const focusAndMark = (page: Page) =>
+    page.evaluate(() => {
+        document.querySelector<HTMLElement>('#root .dk-callout button')?.focus();
+        document.querySelector('#root .dk-callout')?.setAttribute('data-marked', '');
+        (window as unknown as Lab).removed = 0;
+    });
+
+/** Whether the marked root is still the callout and focus is still on its Try again. */
+const kept = (page: Page) =>
+    page.evaluate(() => ({
+        marked: document.querySelector('#root .dk-callout')?.hasAttribute('data-marked') ?? false,
+        focused: document.activeElement?.textContent ?? null,
+        removed: (window as unknown as Lab).removed,
+    }));
+
+test('keeps the element and focus of a callout whose live is taken away', async ({ page }) => {
+    await open(page);
+    await mount(page, { shown: true, live: 'alert', words: 'Not loaded.', actions: true });
+    await settle(page);
+    await focusAndMark(page);
+    const shown = await set(page, { shown: true, words: 'Not loaded.', actions: true });
+    expect(shown).toMatchObject({ empty: false, text: 'Error: Not loaded.', role: null });
+    await settle(page);
+    expect(await kept(page)).toEqual({ marked: true, focused: 'Try again', removed: 0 });
+});
+
+test('keeps the element and focus of a callout showing its words as it is given live', async ({
+    page,
+}) => {
+    await open(page);
+    await mount(page, { shown: true, words: 'Not loaded.', actions: true });
+    await settle(page);
+    await focusAndMark(page);
+    const before = (await seen(page)).length;
+    const shown = await set(page, {
+        shown: true,
+        live: 'status',
+        words: 'Not loaded.',
+        actions: true,
+    });
+    expect(shown).toMatchObject({ empty: false, text: 'Error: Not loaded.', role: 'status' });
+    await settle(page);
+    expect((await seen(page)).slice(before).filter((entry) => entry.empty)).toEqual([]);
+    expect(await kept(page)).toEqual({ marked: true, focused: 'Try again', removed: 0 });
+});
+
+test('holds a callout that drew nothing as it is given live and words at once', async ({
+    page,
+}) => {
+    await open(page);
+    await mount(page, { shown: true });
+    await settle(page);
+    const before = (await seen(page)).length;
+    const shown = await set(page, { shown: true, live: 'alert', words: 'Not loaded.' });
+    expect(shown).toMatchObject({ empty: true, text: '' });
+    await settle(page);
+    const log = await present(page, before);
+    const filled = filledWith(log, 'Error: Not loaded.');
+    expect((filled?.at ?? 0) - shown.at).toBeGreaterThanOrEqual(100);
+});
+
+test('holds a live callout React draws again after a mismatch with the server', async ({
+    page,
+}) => {
+    const html = renderToString(
+        <Callout live="alert" tone="danger">
+            Old.
+        </Callout>
+    );
+    await open(page, `<main id="root">${html}</main>`);
+    await page.evaluate(() => {
+        (window as unknown as Lab).hydrate({ shown: true, live: 'alert', words: 'Not loaded.' });
+    });
+    await settle(page);
+    expect(await page.evaluate(() => (window as unknown as Lab).errors)).toHaveLength(1);
+    const log = (await present(page)).filter((entry) => !entry.text?.includes('Old.'));
+    const [first] = log;
+    expect(first).toMatchObject({ empty: true, text: '' });
+    const filled = filledWith(log, 'Error: Not loaded.');
+    expect((filled?.at ?? 0) - (first?.at ?? 0)).toBeGreaterThanOrEqual(100);
 });

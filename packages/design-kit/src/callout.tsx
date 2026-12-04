@@ -36,8 +36,10 @@ const titleOf = (level: CalloutProps['headingLevel']) =>
 
 /**
  * A callout's own props, beside a `<div>`'s own, its `id`, a page's class, drawn after the kit's,
- * and its `ref` among them, which holds the callout drawn for a page that moves focus to it, such
- * as a summary of what went wrong in a form. Its `title` is the callout's, not the attribute.
+ * and its `ref` among them. The ref holds the callout drawn, for a page that moves focus to a
+ * callout without `live`, such as a summary of what went wrong in a form. A live callout never
+ * takes focus, since it is empty and out of sight for a moment after it mounts. Its `title` is the
+ * callout's, not the attribute.
  */
 export type CalloutProps = Omit<
     ComponentPropsWithRef<'div'>,
@@ -138,17 +140,16 @@ const drawCallout = (
  * first and fill it after, which is when a screen reader reads it, and a live callout mounted on
  * the client with words draws empty first and puts them in a moment later. The role sits on the
  * message, which holds the title and the tone's word too, so they are read with it, and the
- * actions are not. A callout without `live` is markup alone, and a live one is held by a client
- * component of its own, so switching `live` on or off draws the callout afresh.
+ * actions are not. Every callout is drawn through the client component that holds, so giving
+ * `live`, taking it away or changing it changes only the message's role, and the callout stays the
+ * same element.
  */
-export const Callout = (props: CalloutProps) =>
-    props.live === undefined ? (
-        drawCallout(false, props)
-    ) : (
-        <LiveCallout
-            words={[props.title, props.children, props.actions].some(filled)}
-            empty={drawCallout(true, props)}
-        >
-            {drawCallout(false, props)}
-        </LiveCallout>
-    );
+export const Callout = (props: CalloutProps) => (
+    <LiveCallout
+        live={props.live !== undefined}
+        words={[props.title, props.children, props.actions].some(filled)}
+        empty={props.live === undefined ? null : drawCallout(true, props)}
+    >
+        {drawCallout(false, props)}
+    </LiveCallout>
+);

@@ -17,8 +17,8 @@ import * as controls from './controls.js';
 const HOOK_MODULE = /(?:-hooks?|^after-commit|^hook-ref|^hooks)\.tsx$/;
 
 /**
- * The one hook module a markup module imports: a live callout's hold, a module of its own that only
- * the callout's live branch reaches, since when React draws is a React concern.
+ * The one hook module a markup module imports: the callout's hold, a module of its own that only
+ * the callout reaches, since when React draws is a React concern.
  */
 const MARKUP_HOOK_EDGES = new Set(['live-callout.tsx imports ./hold-hook.js']);
 
@@ -123,8 +123,8 @@ describe('the controls', () => {
     // A markup component draws markup alone, so a module of components imports only other
     // modules of components, their shared parts and the theme's choices, and a type from anywhere,
     // never a hook's module, which would bring its effects into markup a server draws. The one
-    // exception is a live callout's hold, whose module imports React and the wait alone.
-    it('keep the modules of markup components to markup, never a hook but the live callout hold', () => {
+    // exception is the callout's hold, whose module imports React and the wait alone.
+    it('keep the modules of markup components to markup, never a hook but the callout hold', () => {
         const markup = reactModules().filter(
             (file) => !HOOK_MODULE.test(file) && !BARRELS.has(file)
         );

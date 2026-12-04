@@ -1,4 +1,5 @@
 import { Profiler, StrictMode, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 
 import { Button, Callout } from '../src/react.js';
@@ -7,9 +8,11 @@ import { Button, Callout } from '../src/react.js';
  * The page live-callout.spec.tsx draws with React's development build, so `StrictMode` runs each
  * effect twice: a danger callout the page shows or takes away, live or not, with words and a Try
  * again or without, mounted afresh or hydrated over markup the server drew, under a profiler that
- * counts the commits. A log keeps each change to the callout as it lands in the page, with the
- * moment it landed: whether it is there and marked empty, its message's words, how many controls in
- * it take focus, how tall it is drawn, and whether the page's ref holds it.
+ * counts the commits. The page mounts and sets what it shows at once, each drawn before the call
+ * returns, and a set gives back what the callout shows then. A log keeps each change to the callout
+ * as it lands in the page, with the moment it landed: whether it is there and marked empty, its
+ * message's words and role, how many controls in it take focus, how tall it is drawn, and whether
+ * the page's ref holds it. A count keeps the elements taken out of the page.
  */
 
 export type Shown = {
@@ -24,6 +27,7 @@ export type Seen = {
     readonly present: boolean;
     readonly empty: boolean;
     readonly text: string | null;
+    readonly role: string | null;
     readonly focusable: number;
     readonly height: number;
     readonly reffed: boolean;
@@ -33,16 +37,18 @@ export type Lab = {
     seen: Seen[];
     errors: string[];
     commits: number;
+    removed: number;
     ref: Element | null;
     mount: (state: Shown, strict: boolean) => void;
     hydrate: (state: Shown) => void;
-    set: (state: Shown) => void;
+    set: (state: Shown) => Seen;
 };
 
 const lab = window as unknown as Lab;
 lab.seen = [];
 lab.errors = [];
 lab.commits = 0;
+lab.removed = 0;
 lab.ref = null;
 
 let setState: (state: Shown) => void = () => undefined;
@@ -82,7 +88,11 @@ const root = document.getElementById('root');
 
 lab.mount = (state, strict) => {
     if (!root) return;
-    createRoot(root).render(strict ? <StrictMode>{counted(state)}</StrictMode> : counted(state));
+    flushSync(() => {
+        createRoot(root).render(
+            strict ? <StrictMode>{counted(state)}</StrictMode> : counted(state)
+        );
+    });
 };
 
 lab.hydrate = (state) => {
@@ -92,25 +102,37 @@ lab.hydrate = (state) => {
     });
 };
 
-lab.set = (state) => {
-    setState(state);
-};
-
-/** What the log compares between one change and the next. */
-const kept = ({ present, empty, text, focusable }: Seen) =>
-    JSON.stringify([present, empty, text, focusable]);
-
-new MutationObserver(() => {
+/** What the callout shows now. */
+const look = (): Seen => {
     const callout = document.querySelector('#root .dk-callout');
-    const now: Seen = {
+    const body = callout?.querySelector('.dk-callout-body');
+    return {
         at: performance.now(),
         present: callout !== null,
         empty: callout?.hasAttribute('data-empty') ?? false,
-        text: callout?.querySelector('.dk-callout-body')?.textContent ?? null,
+        text: body?.textContent ?? null,
+        role: body?.getAttribute('role') ?? null,
         focusable: callout?.querySelectorAll('button, a[href], input').length ?? 0,
         height: callout?.getBoundingClientRect().height ?? 0,
         reffed: callout !== null && lab.ref === callout,
     };
+};
+
+lab.set = (state) => {
+    flushSync(() => {
+        setState(state);
+    });
+    return look();
+};
+
+/** What the log compares between one change and the next. */
+const kept = ({ present, empty, text, role, focusable }: Seen) =>
+    JSON.stringify([present, empty, text, role, focusable]);
+
+new MutationObserver((records) => {
+    for (const record of records)
+        lab.removed += [...record.removedNodes].filter((node) => node instanceof Element).length;
+    const now = look();
     const last = lab.seen.at(-1);
     if (last === undefined || kept(last) !== kept(now)) lab.seen.push(now);
 }).observe(document.body, {
