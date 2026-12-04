@@ -332,9 +332,10 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         onAction = undefined;
         // Focus that was in the toast goes back by its walk. The shown state and the mark on the
         // frame come off first, so the room the sheet keeps under a shown toast is gone and the
-        // control focus goes to is not scrolled clear of a toast that is leaving. The buttons stay drawn until after, so no engine moves focus off a hidden button
-        // ahead of the handback, and where nothing takes focus, it leaves the toast for the page's
-        // body rather than staying on a hidden button, as WebKit and Firefox would leave it.
+        // control focus goes to is not scrolled clear of a toast that is leaving. The buttons stay
+        // drawn until after, so no engine moves focus off a hidden button ahead of the handback,
+        // and where nothing takes focus, it leaves the toast for the page's body rather than
+        // staying on a hidden button, as WebKit and Firefox would leave it.
         element.classList.remove('dk-toast-shown');
         delete element.dataset['shown'];
         delete element.dataset['rows'];

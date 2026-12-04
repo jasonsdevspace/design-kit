@@ -1,19 +1,20 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { box, forceColors, servePage, settle, style } from './page.js';
+import { box, forceColors, frames, servePage, settle, style } from './page.js';
 import { footRoom } from './spacing.js';
 import { textSize } from './text-size.js';
 
 /*
  * A dialog as a page attaches it, in Chromium, WebKit and Firefox: opened over a scrim in the kit's
  * scrim color on the raised ground, named by its heading, focus moved in on open and back to what
- * opened it on close however it closes, a link inside an inline svg among what opens it, closed by
- * Escape and by a tap on the scrim but not by a drag out of it, kept open on both when asked to
- * stay, the page behind it still, the sheet at the bottom edge clear of the home indicator and
- * scrolling inside itself, rising into place unless less motion is asked for, a solid edge in
- * forced colors outside WebKit, which draws none, its actions stacked inside it on a 320px phone at
- * twice the text size, and no audit findings in either theme.
+ * opened it on close however it closes, scrolled into view where the page has scrolled away from
+ * it, a link inside an inline svg among what opens it, closed by Escape and by a tap on the scrim
+ * but not by a drag out of it, kept open on both when asked to stay, the page behind it still, the
+ * sheet at the bottom edge clear of the home indicator and scrolling inside itself, rising into
+ * place unless less motion is asked for, a solid edge in forced colors outside WebKit, which draws
+ * none, its actions stacked inside it on a 320px phone at twice the text size, and no audit
+ * findings in either theme.
  */
 
 const OPTIONS = Array.from(
@@ -1108,4 +1109,71 @@ window.ready = true;`,
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(page.locator('#home')).toBeFocused();
+});
+
+/*
+ * A page that styles its scrollbar, which WebKit then draws beside the content, taking room, so the
+ * page's `overflow: hidden` coming off as the dialog closes moves its layout in the engine that
+ * loses a focus's scroll to a layout that moves the page.
+ */
+test.describe('with a scrollbar beside the content', () => {
+    const ROUNDS = Array.from(
+        { length: 60 },
+        (_, index) => `<p>Round ${String(index + 1)} of the game so far.</p>`
+    ).join('');
+
+    test('scrolls the opener into view as it hands focus back with the page scrolled away from it', async ({
+        page,
+        browserName,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 700 });
+        await servePage(page, {
+            title: 'Round 3',
+            body: `<style>::-webkit-scrollbar { width: 16px; background: #ccc; }
+::-webkit-scrollbar-thumb { background: #666; }</style>
+<main><h1>Round 3</h1><button type="button" class="dk-button" id="end">End the game</button>
+${ROUNDS}<button type="button" class="dk-button" id="far">Far</button></main>
+<dialog class="dk-dialog" id="end-game" aria-labelledby="end-title">
+<h2 class="dk-dialog-title" id="end-title">End the game now?</h2>
+<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button" value="keep">Keep playing</button></form>
+</dialog>`,
+            script: `import { attachDialog } from './controls.js';
+const open = attachDialog(document.querySelector('#end-game'));
+// Opened from far down the page, naming an opener above the view.
+window.openFromEnd = () => {
+    const opener = document.querySelector('#end');
+    open({ target: opener, currentTarget: opener });
+};
+window.ready = true;`,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        const opener = page.locator('#end');
+        const inView = (): Promise<boolean> =>
+            opener.evaluate((element) => {
+                const { top, bottom } = element.getBoundingClientRect();
+                return top >= 0 && bottom <= window.innerHeight;
+            });
+        await page.locator('#far').focus();
+        const scrollbar = (): Promise<number> =>
+            page.evaluate(() => window.innerWidth - document.documentElement.clientWidth);
+        // WebKit draws the styled scrollbar beside the content. Chromium, with Playwright's flag
+        // that hides scrollbars, and Firefox, which draws them over the content, give it no room.
+        const besideContent = browserName === 'webkit';
+        if (besideContent) expect(await scrollbar()).toBeGreaterThan(0);
+        expect(await inView()).toBe(false);
+        await page.evaluate(() => {
+            (window as unknown as { openFromEnd: () => void }).openFromEnd();
+        });
+        await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused();
+        // The page's scrollbar is gone while the modal holds its overflow, and comes back as it
+        // closes, which moves the page's layout in the task that hands focus back.
+        if (besideContent) expect(await scrollbar()).toBe(0);
+        await page.keyboard.press('Escape');
+        await expect(endGame(page)).toBeHidden();
+        if (besideContent) expect(await scrollbar()).toBeGreaterThan(0);
+        await expect(opener).toBeFocused();
+        await expect.poll(inView).toBe(true);
+        await frames(page);
+        expect(await inView()).toBe(true);
+    });
 });
