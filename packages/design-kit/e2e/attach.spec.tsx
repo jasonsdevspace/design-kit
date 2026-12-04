@@ -17,7 +17,8 @@ import { frames, hearing, ORIGIN, servePage, stillClock, tabKey, themeOf } from 
  * clipboard is refused, with the button and the status line saying which and focus held on the
  * button, a button taken away mid-press left hidden, at Copy and silent, and a press whose source
  * changed before the clipboard answered saying what it did but selecting nothing, and a screen's
- * own status line saying each message, the same words twice heard twice, with no element added.
+ * own status line saying each message on an element of its own, taken out as it leaves, the same
+ * words twice heard twice, and another part's message added beside one already there.
  */
 
 const POLICY = `default-src 'self'; script-src 'self' ${themeScriptHash}; style-src 'self'`;
@@ -46,7 +47,7 @@ window.kit = { attachCopyButton, attachThemeSwitch, chooseTheme };
 window.detachHeld = attachThemeSwitch(document.querySelector('#holder'));
 window.detachCopy = attachCopyButton(document.querySelector('.dk-copy'), {
     source: () => document.querySelector('#code'),
-    status: document.querySelector('[role="status"]'),
+    status: document.querySelector('[role="log"]'),
 });`;
 
 /**
@@ -352,7 +353,7 @@ test(
             }
             kit.attachCopyButton(fresh, {
                 source: () => document.querySelector<HTMLElement>('#code') ?? document.body,
-                status: document.querySelector<HTMLElement>('[role="status"]') ?? document.body,
+                status: document.querySelector<HTMLElement>('[role="log"]') ?? document.body,
             });
         });
         await opened.locator('#fresh').click();
@@ -390,9 +391,10 @@ test(
             const other = document.createElement('pre');
             other.id = 'other';
             other.textContent = 'npm run verify';
-            const line = document.createElement('p');
+            const line = document.createElement('div');
             line.id = 'other-status';
-            line.setAttribute('role', 'status');
+            line.setAttribute('role', 'log');
+            line.setAttribute('aria-relevant', 'additions');
             found('main').append(other, line);
             // A page that draws the button again with a new source and line attaches it again with them.
             kit.attachCopyButton(found('.dk-copy'), { source: () => other, status: line });
@@ -444,14 +446,14 @@ test('copies the source on a click or on Enter, says Copied on the button and th
     await expect(button).toHaveAccessibleName('Copy install command');
     await button.click();
     await expect(button).toHaveAccessibleName('Copied install command');
-    await expect(opened.getByRole('status')).toHaveText('Copied.');
+    await expect(opened.getByRole('log')).toHaveText('Copied.');
     expect(await clipboardOf(opened, browserName)).toBe('npm install @jasonsdevspace/design-kit');
     await expect(button).toHaveAccessibleName('Copy install command', { timeout: 4000 });
     // From the keyboard too, which reaches the button as a button and so the same press.
     await button.focus();
     await opened.keyboard.press('Enter');
     await expect(button).toHaveAccessibleName('Copied install command');
-    await expect(opened.getByRole('status')).toHaveText('Copied.');
+    await expect(opened.getByRole('log')).toHaveText('Copied.');
     await context.close();
 });
 
@@ -725,7 +727,7 @@ test('selects the source where the clipboard is refused, says how to copy it, an
     await button.focus();
     await opened.keyboard.press('Space');
     await expect(button).toHaveAccessibleName('Selected install command');
-    await expect(opened.getByRole('status')).toContainText('Selected.');
+    await expect(opened.getByRole('log')).toContainText('Selected.');
     expect(await opened.evaluate(() => window.getSelection()?.toString())).toBe(
         'npm install @jasonsdevspace/design-kit'
     );
@@ -884,7 +886,7 @@ test('leaves a copy button taken away mid-press hidden, at Copy, and silent once
             )
         )
     ).toBe(0);
-    await expect(opened.locator('[role="status"]')).toHaveText('');
+    await expect(opened.locator('[role="log"]')).toHaveText('');
     await context.close();
 });
 
@@ -906,7 +908,7 @@ test('says what a press did but selects nothing when its source changed before t
         document.querySelector('main')?.append(other);
     });
     await release(opened, false);
-    await expect(opened.locator('[role="status"]')).toHaveText('Not copied. Press Copy again.');
+    await expect(opened.locator('[role="log"]')).toHaveText('Not copied. Press Copy again.');
     // Nothing is selected, and the button stays at Copy for the new block.
     expect(await opened.evaluate(() => String(document.getSelection() ?? ''))).toBe('');
     await expect(button).toHaveAccessibleName('Copy install command');
@@ -917,7 +919,7 @@ test('says what a press did but selects nothing when its source changed before t
 const SCREEN_LINE = renderToStaticMarkup(<StatusLine className="screen-line" />);
 
 test(
-    "says a screen's messages on its own status line, the same words twice, with no element added",
+    "says a screen's messages on its own status line, the same words twice, each on an element taken out as it leaves",
     { tag: '@no-webkit' },
     async ({ browser }) => {
         const context = await browser.newContext();
@@ -935,7 +937,8 @@ ${hearing('.screen-line', { empties: true })}window.attach = () => { window.say 
         try {
             await opened.waitForFunction(() => 'attach' in window);
             const line = opened.locator('.screen-line');
-            await expect(line).toHaveAttribute('role', 'status');
+            await expect(line).toHaveAttribute('role', 'log');
+            await expect(line).toHaveAttribute('aria-relevant', 'additions');
             const heard = () =>
                 opened.evaluate(() => [...(window as unknown as { heard: string[] }).heard]);
             const say = () =>
@@ -952,9 +955,11 @@ ${hearing('.screen-line', { empties: true })}window.attach = () => { window.say 
             await say();
             await opened.clock.runFor(100);
             expect(await line.textContent()).toBe('Ann moves to seat 2.');
-            // The same words again empty the line first and come back a moment later, so a screen
-            // reader hears a change and says them again. Words set over themselves would change
-            // nothing it listens for.
+            // The message is an element of its own on the line.
+            expect(await line.evaluate((element) => element.children.length)).toBe(1);
+            // The same words again take their own first words off and come back a moment later on
+            // an element of their own, so a screen reader hears an addition and says them again.
+            // Words set over themselves would change nothing it listens for.
             await say();
             expect(await line.textContent()).toBe('');
             await opened.clock.runFor(100);
@@ -966,7 +971,66 @@ ${hearing('.screen-line', { empties: true })}window.attach = () => { window.say 
             await opened.clock.runFor(200);
             expect(await line.textContent()).toBe('');
             expect(await heard()).toEqual(['Ann moves to seat 2.', '', 'Ann moves to seat 2.', '']);
+            // The element the message was on left with it, so the page holds what it held before.
+            expect(await line.evaluate((element) => element.children.length)).toBe(0);
             expect(await opened.evaluate(() => document.querySelectorAll('*').length)).toBe(before);
+        } finally {
+            await context.close();
+        }
+    }
+);
+
+test(
+    "adds another part's message on an element of its own, leaving the one already on the line",
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        const context = await browser.newContext();
+        await stillClock(context.clock);
+        const opened = await tab(
+            context,
+            true,
+            `import { attachCopyButton, attachStatus } from './controls.js';
+Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: () => Promise.resolve() },
+});
+document.querySelector('main').insertAdjacentHTML('beforeend', ${JSON.stringify(SCREEN_LINE)});
+const line = document.querySelector('.screen-line');
+${hearing('.screen-line')}window.say = attachStatus(line);
+attachCopyButton(document.querySelector('.dk-copy'), {
+    source: () => document.querySelector('#code'),
+    status: line,
+});
+window.ready = true;`
+        );
+        try {
+            await opened.waitForFunction(() => 'ready' in window);
+            const line = opened.locator('.screen-line');
+            await opened.evaluate(() => {
+                (window as unknown as { say: (message: string) => void }).say(
+                    'Ann moves to seat 2.'
+                );
+            });
+            await opened.clock.runFor(100);
+            // The element the first message is on, kept to find it again.
+            await line.evaluate((element) => {
+                Object.assign(window, { first: element.firstElementChild });
+            });
+            await opened.evaluate(() =>
+                document.querySelector<HTMLButtonElement>('.dk-copy')?.click()
+            );
+            await opened.clock.runFor(100);
+            expect(
+                await line.evaluate((element) => [
+                    element.children.length,
+                    element.firstElementChild === (window as unknown as { first: Element }).first,
+                    element.lastElementChild?.textContent,
+                ])
+            ).toEqual([2, true, 'Copied.']);
+            // The first message is heard once, and not again as the second is added.
+            expect(
+                await opened.evaluate(() => [...(window as unknown as { heard: string[] }).heard])
+            ).toEqual(['Ann moves to seat 2.', 'Copied.']);
         } finally {
             await context.close();
         }

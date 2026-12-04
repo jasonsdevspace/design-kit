@@ -475,7 +475,7 @@ test.describe('in React', () => {
             'aria-invalid',
             'true'
         );
-        await expect(page.locator('#root p[role="status"]')).toHaveText(/^Name: Error: /);
+        await expect(page.locator('#root [role="log"]')).toHaveText(/^Name: Error: /);
     });
 
     test('refuses after an await, though the frame comes before the render that draws the error', async ({
@@ -494,7 +494,7 @@ test.describe('in React', () => {
         });
         await page.getByRole('button', { name: 'Save' }).click();
         await expect(page.getByRole('textbox', { name: 'Player' })).toBeFocused();
-        await expect(page.locator('#root p[role="status"]')).toHaveText(/^Player: Error: /);
+        await expect(page.locator('#root [role="log"]')).toHaveText(/^Player: Error: /);
     });
 
     test('refuses the second of two refusals once the first is called off', async ({ page }) => {
@@ -503,7 +503,7 @@ test.describe('in React', () => {
             (window as unknown as { refuseTwice: () => void }).refuseTwice();
         });
         await expect(page.getByRole('textbox', { name: 'Player' })).toBeFocused();
-        await expect(page.locator('#root p[role="status"]')).toHaveText(/^Player: Error: /);
+        await expect(page.locator('#root [role="log"]')).toHaveText(/^Player: Error: /);
     });
 
     test("keeps a field's error working as the page draws it again while a refusal stands", async ({
@@ -517,8 +517,8 @@ test.describe('in React', () => {
         await servePage(page, { title: 'Form', body: '<div id="root"></div>', script: app });
         // Every set of words the screen's status line is given, by a watch on the document matched
         // by the line's selector, so the same words said again are kept again.
-        await expect(page.locator('#root p[role="status"]')).toHaveCount(1);
-        await page.evaluate(hear, { line: '#root p[role="status"]' });
+        await expect(page.locator('#root [role="log"]')).toHaveCount(1);
+        await page.evaluate(hear, { line: '#root [role="log"]' });
         const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
         const seat = page.getByRole('textbox', { name: 'Seat' });
         const error = page.locator('[id="seat-error"]');

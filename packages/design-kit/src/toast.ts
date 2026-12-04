@@ -243,6 +243,8 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
     // signal.
     if (options?.signal?.aborted) return idle;
     const down = teardown(options?.signal);
+    // The toast speaks on its own line as a part of its own, so a message replaces the last.
+    const speaker = {};
     const { signal } = down;
     // The document the toast sits in, a frame's where the page attaches it inside one, where the
     // keys are heard. One with no window, as a template's copy or a parsed document is before the
@@ -370,7 +372,9 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
             [arrivedAt, via, reached] = [active ?? undefined, ...framesOf(active, doc)];
         const id = (shown = count += 1);
         message.textContent = words;
-        say(status, action ? `${words} ${action.label} is available.` : words, true);
+        say(status, speaker, action ? `${words} ${action.label} is available.` : words, {
+            keep: true,
+        });
         // Focus on an action that this message does not have moves to the close button.
         if (!action && deepActive(element) === actionButton) close.focus();
         onAction = action?.onAction;

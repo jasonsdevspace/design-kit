@@ -64,7 +64,7 @@ const open = async (page: Page, width = 1280) => {
     await servePage(page, {
         title: 'House rules',
         body: `<main class="dk-page"><h1>House rules</h1><form>${FIELDS}<button type="submit" class="dk-button">Start</button></form>
-<p class="dk-visually-hidden screen-status" role="status"></p></main>`,
+<div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div></main>`,
         script: `import { attachForm } from './controls.js';
 ${hearing('.screen-status')}window.submits = 0;
 document.querySelector('form').addEventListener('submit', (event) => {

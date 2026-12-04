@@ -954,7 +954,11 @@ Wizard, the card game of tricks and bids</textarea>
             <span class="dk-visually-hidden">Raise Cards each</span>
         </button>
         <span class="dk-visually-hidden dk-stepper-limits" id="cards-limits"></span>
-        <span class="dk-visually-hidden dk-stepper-status" role="status"></span>
+        <span
+            class="dk-visually-hidden dk-stepper-status"
+            role="log"
+            aria-relevant="additions"
+        ></span>
     </div>
 </div>
 ```
@@ -1097,7 +1101,11 @@ screen, and is named by its own words, not the field's label.
                 <span aria-hidden="true">+</span
                 ><span class="dk-visually-hidden">Raise Bid</span></button
             ><span class="dk-visually-hidden dk-stepper-limits" id="bid-limits"></span
-            ><span class="dk-visually-hidden dk-stepper-status" role="status"></span>
+            ><span
+                class="dk-visually-hidden dk-stepper-status"
+                role="log"
+                aria-relevant="additions"
+            ></span>
         </div>
     </div>
     <div class="dk-field">
@@ -2131,7 +2139,7 @@ const showScreen = () => {
     // Draw the screen, then attach its controls.
     attachCopyButton(document.querySelector('.dk-copy'), {
         source: () => document.querySelector('#install-command'),
-        status: document.querySelector('[role="status"]'),
+        status: document.querySelector('.screen-status'),
         signal: screen.signal,
     });
 };
@@ -2287,7 +2295,7 @@ not `light`, `dark` or `system` is ignored.
     </span>
     <span class="dk-visually-hidden"> install command</span>
 </button>
-<p class="dk-visually-hidden" role="status"></p>
+<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
 ```
 
 `attachCopyButton(button, { source, status, signal })` copies the text of the element `source()`
@@ -2358,7 +2366,7 @@ empty state under [Rows](#rows).
 <!-- example: statusLine -->
 
 ```html
-<p class="dk-visually-hidden screen-status" role="status"></p>
+<div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div>
 ```
 
 A status line is what a screen reader hears a message on without focus moving, such as a seat's new
@@ -2376,11 +2384,14 @@ if (line) {
 }
 ```
 
-`attachStatus(line)` returns the function that says a message on the line. It empties the line and
-puts the message in a tenth of a second later, so the same words said twice are heard twice, and
-empties the line again two seconds after, so a visitor reading line by line finds no old words. A
-message said over another replaces it, so only the last of a quick run is heard. It speaks as the
-copy button does, through the same function, so a line a page hands to both keeps one timer.
+`attachStatus(line)` returns the function that says a message on the line. It adds each message to
+the end of the line a tenth of a second later, as an element of its own, and takes it out two
+seconds after, so a visitor reading line by line finds no old words. A screen reader reads each
+message as it is added, and reads nothing again as another is added or one is taken out. The same
+words said twice are added twice and heard twice. A part of the page is the function `attachStatus`
+returns, each piece that speaks on the line, such as a copy button, and in React each component's
+`useStatus` function. A part's words replace only its own earlier words, so of a quick run from one
+part only the last is heard, while a message from another part is heard as well.
 `attachStatus(line, { signal })` is taken down by its signal, as [Taking a control
 down](#taking-a-control-down) has it, and `StatusProvider` takes its line down the same way as it
 unmounts. Taken down, the line is let go: its timers are cleared and the words said or held for it
@@ -2389,8 +2400,8 @@ A toast's own line, which the toast lets go as it is taken down, is attached afr
 next `attachStatus` where the page had attached it too, and that call takes the old attach down. The
 function an attach returned says nothing once that attach is taken down, while a piece given the
 line itself as its `status` speaks on the line's next attach, so a page that attaches a line again
-hands its pieces the new function, or the line. `useStatus` hands out a function of its provider's
-that always calls the line's current attach. A piece's own timers, such as a busy button's wait,
+hands its pieces the new function, or the line. `useStatus` hands out a function that always speaks
+through the line's current attach. A piece's own timers, such as a busy button's wait,
 still come due, and say nothing there. A stepper, a form, a busy button or progress given the line
 speaks on it without attaching it, so none of them holds the line, and a line a page attaches with a
 signal is taken down once every signal holding it has aborted.
@@ -2398,13 +2409,16 @@ signal is taken down once every signal holding it has aborted.
 Every piece that speaks on a line follows one policy. Words are said at once. Words that change with
 each press, such as a count still to enter, ask to settle, as `say(words, { settle: 700 })`, and
 wait that long for their words to stop changing, so a screen reader hears the count once the presses
-stop rather than every step of it or none. Words said again in the meantime take the place of those
-not yet said, and firm words, any not asked to be polite, drop words still settling, so the last
-words said are the ones heard. The same words said twice are heard twice. Words that must be heard,
-such as a save's result or the end of a progress, never wait to settle, and words that settle never
-drop words already said. A stepper's press words are put in a tenth of a second after each press, so
-a quick run of presses is heard once, at its end, and on a page's line they leave as every message
-there does.
+stop rather than every step of it or none. Words the same part says again in the meantime take the
+place of those not yet said, so a count still changing is said once, as it ends up. Words from
+another part leave them waiting and are said as well, so words that settle follow anything another
+part said while they waited. End each message with a period, a question mark or an exclamation
+point. Two messages added in one moment can reach a screen reader as one run of speech, and the mark
+at the end of each is what makes it pause between them. The same words said twice are heard twice.
+Words that must be heard, such as a save's result or the end of a progress, never wait to settle,
+and words that settle never drop words already said. A stepper's press words are put in a tenth of a
+second after each press, so a quick run of presses is heard once, at its end, and on a page's line
+they leave as every message there does.
 
 Words that should give way to a result, such as a progress's steps and its end, or a busy button's
 notice that work goes on, ask to be polite, as `say(words, { polite: true })`. Polite words said in
@@ -2435,10 +2449,11 @@ open puts a line inside the dialog and says its messages there.
 React's `StatusLine` draws the line, taking `className` and `ref`, its ref the line drawn.
 `CopyStatus` is the same component under the name a copy button's line was given first.
 
-In React, `StatusProvider` draws a screen's line and attaches it, and `useStatus()` returns the
-function that says a message on it from any part of the screen under the provider, the same across
-renders. The line is attached before the effects of the parts under it run, so a part's first
-effect is heard, and words said before the line is in the page are held and said once it is. A
+In React, `StatusProvider` draws a screen's line and attaches it, and `useStatus()` returns a
+function of the component's own, the same across renders, that says a message on the line from
+anywhere under the provider. The line is attached before the effects of the parts under it run, so a part's first
+effect is heard, and words said before the line is in the page are held for each component and said
+once it is. A
 provider inside the dialog element itself takes the calls of the parts inside it on a line of its
 own, so they are heard while the page behind is inert. Words said as a dialog closes, such as a
 save's result, go through the page's own `say`, since the dialog's line leaves with it. A part with
@@ -3545,7 +3560,11 @@ push the dock out of view.
     <div class="dk-app-toast">
         <div class="dk-toast">
             <p class="dk-toast-message" aria-hidden="true"></p>
-            <p class="dk-visually-hidden dk-toast-status" role="status"></p>
+            <div
+                class="dk-visually-hidden dk-toast-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
             <div class="dk-toast-buttons">
                 <button
                     type="button"
@@ -3825,7 +3844,11 @@ to raise it after.
             <span class="dk-visually-hidden">Raise the number of players</span>
         </button>
         <span class="dk-visually-hidden dk-stepper-limits" id="players-limits"></span>
-        <span class="dk-visually-hidden dk-stepper-status" role="status"></span>
+        <span
+            class="dk-visually-hidden dk-stepper-status"
+            role="log"
+            aria-relevant="additions"
+        ></span>
     </div>
 </div>
 ```
@@ -4042,7 +4065,7 @@ until a message is shown.
 ```html
 <div class="dk-toast">
     <p class="dk-toast-message" aria-hidden="true"></p>
-    <p class="dk-visually-hidden dk-toast-status" role="status"></p>
+    <div class="dk-visually-hidden dk-toast-status" role="log" aria-relevant="additions"></div>
     <div class="dk-toast-buttons">
         <button
             type="button"

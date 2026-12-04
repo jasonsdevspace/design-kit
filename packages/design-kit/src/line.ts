@@ -23,28 +23,49 @@ export const PUT_IN_AFTER = 100;
 export type Spoken = Parameters<Say>[0];
 
 /**
- * What a status line is saying. A message is put in a moment after the line is emptied, so the
- * same words twice are heard twice, and leaves after a while unless it is kept, as a toast keeps
- * its own until the toast leaves. Words waiting to settle keep a timer of their own, so words
- * already said still leave as ever. The line knows the message it is saying and whether it was said
- * in this moment, whether firm words were said in this moment or still settle, and the polite words
- * and the polite notice, given as a function, waiting for it to be free.
+ * What speaks on a status line, used only as a key: the function `attachStatus` returns, each
+ * attach of a piece that speaks, and each component's function from `useStatus`. A part's words
+ * replace only its own earlier words, and it holds nothing on the line once they have left.
+ */
+export type Part = object;
+
+/**
+ * A message said on a status line, by the part that said it: whether it is polite, whether it is
+ * put in yet and whether it was said in this moment, the element that holds its words once put in,
+ * and the one timer that puts it in or, once in, takes it out.
+ */
+type Said = {
+    readonly part: Part;
+    readonly message: Spoken;
+    readonly polite: boolean;
+    put: boolean;
+    now: boolean;
+    node: HTMLElement | null;
+    timer: number;
+};
+
+/** How a message is said on a line: kept until the next, as a toast keeps its own, or polite. */
+type SayHow = {
+    readonly keep?: boolean;
+    readonly polite?: boolean;
+};
+
+/**
+ * What a status line is saying, as a log. Each message is put in a moment after it is said, as an
+ * element of its own added to the end of the line, and leaves after a while unless it is kept, so a
+ * message added never makes one already there read again. The line knows the messages it is saying
+ * and about to say in the order said, the words of each part waiting to settle on a timer of their
+ * own and whether they are firm, whether firm words were said in this moment, and the polite words
+ * and polite notices, given as functions, of each part waiting for it to be free.
  */
 export type Line = {
-    timer: number;
-    settle: number;
-    current: {
-        readonly message: Spoken;
-        readonly polite: boolean;
-        put: boolean;
-        now: boolean;
-    } | null;
+    said: Said[];
+    settles: Map<Part, { readonly timer: number; readonly firm: boolean }>;
     firmNow: boolean;
     /** How many firm messages the line has had, so only the last clears the moment's mark. */
     firms: number;
-    settling: boolean;
-    words: string | null;
-    notice: (() => string | null) | null;
+    words: Map<Part, Spoken>;
+    notices: Map<Part, Spoken>;
     /** Let go of by `releaseLine`, so nothing is said on it until it is attached again. */
     released: boolean;
     /** The timers that end the moments words were said in, each taken off as it comes. */
@@ -55,14 +76,12 @@ export const lineOf = (status: HTMLElement): Line => {
     let line = lines.get(status);
     if (!line) {
         line = {
-            timer: 0,
-            settle: 0,
-            current: null,
+            said: [],
+            settles: new Map(),
             firmNow: false,
             firms: 0,
-            settling: false,
-            words: null,
-            notice: null,
+            words: new Map(),
+            notices: new Map(),
             released: false,
             moments: new Set(),
         };
@@ -71,94 +90,122 @@ export const lineOf = (status: HTMLElement): Line => {
     return line;
 };
 
+/** Whether firm words of any part wait to settle, which polite words give way to. */
+const settling = (line: Line) => [...line.settles.values()].some(({ firm }) => firm);
+
+/** Takes a message off a line, or out of the wait to be put in, its element and timer with it. */
+const drop = (line: Line, said: Said) => {
+    window.clearTimeout(said.timer);
+    said.node?.remove();
+    line.said = line.said.filter((one) => one !== said);
+};
+
+/** Drops a part's words still waiting to settle. */
+const unsettle = (line: Line, part: Part) => {
+    window.clearTimeout(line.settles.get(part)?.timer);
+    line.settles.delete(part);
+};
+
 /** Empties a status line, and drops what it was about to say, waiting words among them. */
 export const hush = (status: HTMLElement) => {
     const line = lineOf(status);
-    window.clearTimeout(line.timer);
-    window.clearTimeout(line.settle);
+    for (const said of line.said) window.clearTimeout(said.timer);
+    for (const { timer } of line.settles.values()) window.clearTimeout(timer);
     Object.assign(line, {
-        current: null,
+        said: [],
+        settles: new Map(),
         firmNow: false,
-        settling: false,
-        words: null,
-        notice: null,
+        words: new Map(),
+        notices: new Map(),
     });
     status.textContent = '';
 };
 
-/** Keeps polite words to say once the line is free, words and a notice each in a place apart. */
-const hold = (line: Line, message: Spoken) => {
-    if (typeof message === 'string') line.words = message;
-    else line.notice = message;
+/**
+ * Keeps a part's polite words to say once the line is free, words and a notice each in a place
+ * apart, in the order held, each taking the place of the part's own of its kind held before.
+ */
+const hold = (line: Line, part: Part, message: Spoken) => {
+    const kept = typeof message === 'string' ? line.words : line.notices;
+    kept.delete(part);
+    kept.set(part, message);
 };
 
 /**
  * Whether polite words go now. They give way to firm words said in the same moment or still
- * settling, so a result said with them is heard in their place. They wait for firm words the line
- * is saying, and polite words given as a function, read as they are put in, such as a busy
- * button's notice, wait for any words, so they never put out the end of a progress and say nothing
- * once no longer true. Words that wait take the place of words of their kind waiting before them.
+ * settling, from any part, so a result said with them is heard in their place. They wait for firm
+ * words the line is saying, and polite words given as a function, read as they are put in, such as
+ * a busy button's notice, wait for any words, so they never put out the end of a progress and say
+ * nothing once no longer true.
  */
-const admit = (line: Line, message: Spoken): boolean => {
-    if (line.settling || line.firmNow) return false;
-    const { current } = line;
-    if (current && (!current.polite || typeof message === 'function')) {
-        hold(line, message);
+const admit = (line: Line, part: Part, message: Spoken): boolean => {
+    if (settling(line) || line.firmNow) return false;
+    if (line.said.some((said) => !said.polite || typeof message === 'function')) {
+        hold(line, part, message);
         return false;
     }
     return true;
 };
 
 /**
- * Ends what a line is saying, and says what waits for it once nothing settles: the polite words
- * first, and the notice once those have left too.
+ * Says what waits for a line once a message has left it and nothing settles: the polite words of
+ * each part in the order held, and the notices once no words wait.
  */
 const leave = (status: HTMLElement) => {
     const line = lineOf(status);
-    line.current = null;
-    status.textContent = '';
-    if (line.settling) return;
-    const next = line.words ?? line.notice;
-    if (next === line.words) line.words = null;
-    else line.notice = null;
-    if (!next) return;
-    say(status, next, false, true);
-    // Said earlier and only held, so not taken for words said in this moment.
-    const said = lineOf(status).current;
-    if (said?.message === next) said.now = false;
+    if (settling(line)) return;
+    const kept = line.words.size > 0 ? line.words : line.notices;
+    const next = [...kept];
+    kept.clear();
+    for (const [part, message] of next) {
+        const said = say(status, part, message, { polite: true });
+        // Said earlier and only held, so not taken for words said in this moment.
+        if (said) said.now = false;
+    }
 };
 
 /**
- * Says a message on a status line. A message given as a function is read as it is put in, after the
- * moment's wait, so words a page draws from its own state follow the change that prompted them, and
- * one that gives nothing by then is not said. One that throws is not said either: the line is left
- * free, so words waiting for it are said, and the error is reported as an uncaught one is, as a
- * teardown reports an undo's. Polite words go, wait or give way as `admit` has it.
- * Firm words drop words still settling, and words that go take the place of the one the line is
- * saying. Polite words not yet put in that firm words take the place of wait for those to leave,
- * unless both were said in the same moment, and a notice waits whatever takes its place. Firm words
- * leave polite words waiting as they are, and polite words that go take the place of the polite
- * words waiting.
+ * Makes room on a line for a part's new words: the part's own words go, and polite words of another
+ * part not yet put in step aside for firm words, waiting for them to leave unless both were said in
+ * the same moment, while a notice not yet put in steps aside, and waits, for any words.
  */
-export const say = (status: HTMLElement, message: Spoken, keep = false, polite = false) => {
+const makeRoom = (line: Line, part: Part, polite: boolean) => {
+    for (const before of line.said) {
+        const notice = typeof before.message === 'function';
+        if (before.part === part) drop(line, before);
+        else if (before.polite && !before.put && (notice || !polite)) {
+            if (notice || !before.now) hold(line, before.part, before.message);
+            drop(line, before);
+        }
+    }
+};
+
+/**
+ * Says a message on a status line for a part of the page. A message given as a function is read as
+ * it is put in, after the moment's wait, so words a page draws from its own state follow the change
+ * that prompted them, and one that gives nothing by then is not said. One that throws is not said
+ * either: the line is left free, so words waiting for it are said, and the error is reported as an
+ * uncaught one is, as a teardown reports an undo's. Polite words go, wait or give way as `admit` has
+ * it. Words that go take the place of the part's own words, said or settling, and leave every other
+ * part's words as they are, apart from what steps aside for them as `makeRoom` has it. A part's
+ * polite words that go take the place of its polite words waiting. Returns the message, where it is
+ * said.
+ */
+export const say = (
+    status: HTMLElement,
+    part: Part,
+    message: Spoken,
+    { keep = false, polite = false }: SayHow = {}
+): Said | undefined => {
     const line = lineOf(status);
     // A line let go of says nothing and sets no timer, until it is attached again.
     if (line.released) return;
-    if (polite && !admit(line, message)) return;
-    if (polite) line.words = null;
-    const before = line.current;
-    if (
-        before?.polite &&
-        !before.put &&
-        (typeof before.message === 'function' || (!polite && !before.now))
-    )
-        hold(line, before.message);
-    window.clearTimeout(line.timer);
-    window.clearTimeout(line.settle);
-    line.settling = false;
-    status.textContent = '';
-    const current = { message, polite, put: false, now: true };
-    line.current = current;
+    if (polite && !admit(line, part, message)) return;
+    if (polite) line.words.delete(part);
+    unsettle(line, part);
+    makeRoom(line, part, polite);
+    const current: Said = { part, message, polite, put: false, now: true, node: null, timer: 0 };
+    line.said.push(current);
     if (!polite) {
         line.firmNow = true;
         line.firms += 1;
@@ -171,74 +218,84 @@ export const say = (status: HTMLElement, message: Spoken, keep = false, polite =
         if (!polite && line.firms === firms) line.firmNow = false;
     });
     line.moments.add(moment);
-    line.timer = window.setTimeout(() => {
+    const off = () => {
+        drop(line, current);
+        leave(status);
+    };
+    current.timer = window.setTimeout(() => {
         let words: string | null;
         try {
             words = typeof message === 'string' ? message : message();
         } catch (error) {
             // A page's function that throws leaves the line free for the words that wait, and the
             // error is still reported as an uncaught one would be.
-            leave(status);
+            off();
             reportError(error);
             return;
         }
         // A message that is no longer wanted by the time it would be said is left unsaid.
         if (words === null) {
-            leave(status);
+            off();
             return;
         }
-        status.textContent = words;
+        // An element of the line's own kind, so a stepper's line, a span, holds phrasing alone.
+        const node = status.ownerDocument.createElement(status.tagName === 'SPAN' ? 'span' : 'div');
+        node.textContent = words;
+        status.append(node);
+        current.node = node;
         current.put = true;
-        if (keep) return;
-        line.timer = window.setTimeout(() => {
-            leave(status);
-        }, SAID_FOR);
+        if (!keep) current.timer = window.setTimeout(off, SAID_FOR);
     }, PUT_IN_AFTER);
+    return current;
 };
 
 /**
- * Takes a piece's own message off a page's line before it would leave, freeing it for the next, or
- * out of the wait polite words keep there. No message, as a piece that has said none hands over,
- * is never the line's, since what a line says is never null.
+ * Takes a piece's own words off a page's line before they would leave, freeing it for the next,
+ * and out of the wait polite words keep there and the wait to settle, leaving every other part's
+ * words as they are.
  */
-export const unsay = (status: HTMLElement, message: Spoken | null) => {
+export const unsay = (status: HTMLElement, part: Part) => {
     const line = lineOf(status);
-    if (line.words === message) line.words = null;
-    if (line.current?.message !== message) return;
-    window.clearTimeout(line.timer);
-    leave(status);
+    line.words.delete(part);
+    line.notices.delete(part);
+    unsettle(line, part);
+    const own = line.said.filter((said) => said.part === part);
+    for (const said of own) drop(line, said);
+    if (own.length > 0) leave(status);
 };
 
 /**
- * Says a message on a status line, at once or once its words stop changing, without attaching the
- * line. The kit's own pieces speak through it, so none holds a page's line, and a line a page
- * attaches with a signal is taken down a microtask after that signal, and every other that holds
- * it, aborts.
+ * Says a message on a status line for a part of the page, at once or once its words stop changing,
+ * without attaching the line. The kit's own pieces speak through it, so none holds a page's line,
+ * and a line a page attaches with a signal is taken down a microtask after that signal, and every
+ * other that holds it, aborts.
  */
 export const sayOn = (
     line: HTMLElement,
+    part: Part,
     message: Spoken,
     { settle = 0, polite = false }: SayOptions = {}
 ) => {
     if (settle <= 0) {
-        say(line, message, false, polite);
+        say(line, part, message, { polite });
         return;
     }
     const state = lineOf(line);
     if (state.released) return;
-    if (polite && !admit(state, message)) {
-        // Polite words settling before these are dropped, so the last said is the one heard.
-        if (!state.settling) window.clearTimeout(state.settle);
+    if (polite && !admit(state, part, message)) {
+        // The part's polite words settling before these are dropped, so the last said is the one
+        // heard.
+        if (!state.settles.get(part)?.firm) unsettle(state, part);
         return;
     }
     // Waits on a timer of its own, so words already said are still put in and leave as ever, and
-    // any message said in the meantime drops these.
-    window.clearTimeout(state.settle);
-    state.settling = !polite;
-    state.settle = window.setTimeout(() => {
-        state.settling = false;
-        say(line, message, false, polite);
+    // the part's next message drops these, while another part's leaves them waiting.
+    unsettle(state, part);
+    const timer = window.setTimeout(() => {
+        state.settles.delete(part);
+        say(line, part, message, { polite });
     }, settle);
+    state.settles.set(part, { timer, firm: !polite });
 };
 
 /** Where a piece's words are said: the page's own function, or a status line the page names. */
@@ -248,12 +305,13 @@ type SpeaksOn = {
 };
 
 /**
- * Says a piece's words through the page's function where it gives one, else on its line, which a
- * line let go of keeps silent until the page attaches it again.
+ * Says a piece's words through the page's function where it gives one, as that function's part,
+ * else on its line as the piece's own, which a line let go of keeps silent until the page attaches
+ * it again.
  */
-export const speakOn = (chosen: SpeaksOn, message: Spoken, options?: SayOptions) => {
+export const speakOn = (chosen: SpeaksOn, part: Part, message: Spoken, options?: SayOptions) => {
     if (chosen.say) chosen.say(message, options);
-    else if (chosen.status) sayOn(chosen.status, message, options);
+    else if (chosen.status) sayOn(chosen.status, part, message, options);
 };
 
 /** Takes a status line back for an attach, so words are said on it again once it was let go. */

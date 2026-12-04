@@ -111,10 +111,16 @@ wide.addEventListener('change', markHere);
 /** Each state's code on the page, and the landing page's install command, its blocks one panel each. */
 const codes = document.querySelectorAll<HTMLElement>('.site-code, .site-install');
 
+/**
+ * The status line's roles: `log` as the kit draws it from 0.9.9, and `status` before, so the page
+ * finds its line over either.
+ */
+const LINE = ':is([role="log"], [role="status"])';
+
 /** The kit's copy button and status line, as the page draws them in a template. */
 const copyParts = document.querySelector<HTMLTemplateElement>('template#site-copy')?.content;
 const buttonToCopy = copyParts?.querySelector<HTMLButtonElement>('.dk-copy');
-const statusToCopy = copyParts?.querySelector<HTMLElement>('[role="status"]');
+const statusToCopy = copyParts?.querySelector<HTMLElement>(LINE);
 
 /**
  * The status line, the kit's `CopyStatus`, in the main content from the start on a page with code,
@@ -313,8 +319,7 @@ if (pictured.length > 0) {
 // for the state attaches it, and on the page's own line where its copy draws none.
 for (const button of document.querySelectorAll<HTMLButtonElement>('main .site-copy .dk-copy')) {
     const block = button.parentElement?.querySelector<HTMLElement>('pre.dk-code');
-    const line =
-        button.parentElement?.querySelector<HTMLElement>(':scope > [role="status"]') ?? status;
+    const line = button.parentElement?.querySelector<HTMLElement>(`:scope > ${LINE}`) ?? status;
     if (button.closest('[inert]') || !block || !line) {
         button.hidden = false;
         continue;

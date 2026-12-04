@@ -12,8 +12,9 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
 export type SayOptions = {
     /**
      * How long, in milliseconds, the words wait to stop changing before they are said, for words
-     * that change with each press, such as a count still to enter. Words said again within it take
-     * the place of those not yet said, and only the last is said.
+     * that change with each press, such as a count still to enter. Words the same part says again
+     * within it take the place of those not yet said, and only the last is said, while words from
+     * another part leave them waiting.
      */
     readonly settle?: number | undefined;
     /**
@@ -38,19 +39,19 @@ export type Say = (message: string | (() => string | null), options?: SayOptions
 const attachedLines = new WeakMap<HTMLElement, Kept<Say>>();
 
 /**
- * Returns the function that says a message on a status line, which a page draws out of sight and
- * puts on the page from the start, so a screen reader hears each message without focus moving. A
- * message is put in a moment after the line is emptied, so the same words said twice are heard
- * twice, and leaves after a while, so reading by line finds no old words. A message is said at once
- * unless it asks to settle, when it waits that long for its words to stop changing, and words said
- * again in the meantime take its place. Firm words said on the line drop words still settling, and
- * polite words give way to firm words said with them or still settling, and wait for firm words
- * being said, so the last words said are the ones heard. A screen keeps a line of its own for this,
- * as a toast and a stepper keep theirs. It speaks through the same function as the copy button and
- * the stepper, so a line handed to a copy button too keeps one timer, and a later message replaces
- * an earlier one. Attached again, a line returns the function it returned first, its `signal` one
- * more holder, unless the line was let go of, when it returns one afresh and the old attach is
- * taken down at once. Taken down by its `signal`, as `StatusProvider` takes its line down when it
+ * Returns the function that says a message on a status line, which a page draws out of sight as a
+ * log and puts on the page from the start, so a screen reader hears each message without focus
+ * moving. A message is added to the end of the line a moment after it is said, as an element of its
+ * own, so the same words said twice are heard twice and a message added never makes another read
+ * again, and leaves after a while, so reading by line finds no old words. A message is said at once
+ * unless it asks to settle, when it waits that long for its words to stop changing. The function is
+ * a part of the page, as each piece that speaks on the line is, and a part's words replace only its
+ * own earlier words, said or settling, so words still settling are said after another part's
+ * message rather than dropped. Polite words give way to firm words said with them or still
+ * settling, and wait for firm words being said. A screen keeps a line of its own for this, as a
+ * toast and a stepper keep theirs. Attached again, a line returns the function it returned first,
+ * its `signal` one more holder, unless the line was let go of, when it returns one afresh and the
+ * old attach is taken down at once. Taken down by its `signal`, as `StatusProvider` takes its line down when it
  * unmounts, it lets the line go, so no piece says anything on it until it is attached again. The
  * function an attach returned says nothing once that attach is taken down, while a piece given the
  * line itself speaks on its next attach. A signal already aborted returns a function that says
@@ -67,8 +68,10 @@ export const attachStatus = (line: HTMLElement, options?: AttachOptions): Say =>
     if (already) return already;
     const down = teardown(options?.signal);
     claimLine(line);
+    // The function this attach returns is the page's part, the same on every join.
+    const part = {};
     const speak: Say = (message, given) => {
-        if (!down.signal.aborted) sayOn(line, message, given);
+        if (!down.signal.aborted) sayOn(line, part, message, given);
     };
     down.add(() => {
         releaseLine(line);

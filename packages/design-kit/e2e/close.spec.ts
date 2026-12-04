@@ -439,7 +439,7 @@ test('leaves a quiet button the page has not marked as ending a row where it was
         title: 'Round 3',
         body: `<main class="dk-page"><section aria-label="Flow"><p>A note.</p>${QUIET_MARK}</section>
 <div class="dk-panel"><h2 class="dk-panel-title">Tips</h2><div class="dk-close"><span>Tips</span>${QUIET_MARK}</div><p>Ana deals first.</p></div>
-<div class="head"><p>Stop 2 of 5</p>${QUIET_MARK}<p class="dk-visually-hidden" role="status"></p></div>
+<div class="head"><p>Stop 2 of 5</p>${QUIET_MARK}<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div></div>
 <p><button type="button" class="dk-button dk-button-end" id="plain">Filters</button></p>
 <div class="dk-toast" data-shown><p class="dk-toast-message">Saved.</p><div class="dk-toast-buttons"><button type="button" class="dk-button dk-button-text dk-toast-action">Undo</button><button type="button" class="dk-button dk-button-text dk-button-quiet dk-toast-close"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span></button></div></div></main>`,
         css: SHEET,

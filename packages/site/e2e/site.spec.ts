@@ -63,10 +63,16 @@ const TOGETHER = ROUTES.find(({ file }) => file === 'together/index.html')?.path
 const WIDTHS = [320, 390, 768, 1280] as const;
 
 /**
+ * A status line by either role the kit draws it with: `log` from 0.9.9, and `status` before, so the
+ * tests pass over the release the site pins and over the kit of this commit.
+ */
+const LINE = ':is([role="log"], [role="status"])';
+
+/**
  * The site's own status line, which its script puts last in the main content, apart from the status
  * lines a stepper or a toast keeps for itself.
  */
-const STATUS = 'main > [role="status"]';
+const STATUS = `main > ${LINE}`;
 
 /**
  * The visitor's own text size, as the browser's setting sets it, which every rem is drawn from.
@@ -4722,16 +4728,17 @@ test.describe('the code of each state', () => {
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
         await expect(page.locator(STATUS)).toHaveText('Copied.');
-        // Emptied first, so a screen reader hears the same words again.
-        await page.evaluate(hear, { line: STATUS, empties: true });
+        // Put in afresh, as an element of its own or after the line is emptied, so a screen reader
+        // hears the same words again.
+        await page.evaluate(hear, { line: STATUS });
         await page.getByRole('tab', { name: 'React' }).first().click();
         await page.getByRole('button', { name: 'Copy React, An action' }).click();
-        // The first two writes, since the line is emptied again on its own timer after them.
+        // The first words put in, since the line takes its words out again on its own timer.
         await expect
             .poll(() =>
-                page.evaluate(() => (window as unknown as { heard: string[] }).heard.slice(0, 2))
+                page.evaluate(() => (window as unknown as { heard: string[] }).heard.slice(0, 1))
             )
-            .toEqual(['', 'Copied.']);
+            .toEqual(['Copied.']);
     });
 
     test('selects the block where the browser has no clipboard, and says how to copy it', async ({
@@ -4796,9 +4803,9 @@ test.describe('the state cards', () => {
         );
         // Said on the line drawn beside the button, as the React shown attaches it, and not on
         // the page's own line, which the code blocks' buttons keep.
-        await expect(
-            state.locator('.site-copy:not([inert]) .dk-copy + [role="status"]')
-        ).toHaveText('Copied.');
+        await expect(state.locator(`.site-copy:not([inert]) .dk-copy + ${LINE}`)).toHaveText(
+            'Copied.'
+        );
         await expect(page.locator(STATUS)).toHaveText('');
         await expect(state.locator('.site-other .dk-copy')).toBeVisible();
     });
@@ -6327,7 +6334,8 @@ test.describe('how each state is shown', () => {
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await page.clock.runFor(150);
         const said = 'This is only a preview of the dark theme. Try the light one.';
-        await expect(page.locator(STATUS)).toHaveText(said);
+        // Put in beside the copy's words, which another part said, or in their place.
+        await expect(page.locator(STATUS)).toContainText(said);
         // Past when the copy's words were due to leave, the note is still on the line.
         await page.clock.runFor(1900);
         await expect(page.locator(STATUS)).toHaveText(said);
@@ -6617,7 +6625,7 @@ test.describe('how each state is shown', () => {
         await page.goto('/design-kit/controls/');
         await expect(page.locator(STATUS)).toHaveCount(1);
         await page.goto('/design-kit/tokens/');
-        await expect(page.locator('[role="status"]')).toHaveCount(0);
+        await expect(page.locator(LINE)).toHaveCount(0);
     });
 
     test('tells a phone how to copy what it selected, in words a phone has', async ({

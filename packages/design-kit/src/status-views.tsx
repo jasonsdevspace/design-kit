@@ -44,11 +44,16 @@ export type StatusLineProps = {
     /** A page's class, after the kit's. */
     readonly className?: string | undefined;
     /** The line drawn, for a page that hands it to `attachStatus` or a copy button's attach. */
-    readonly ref?: Ref<HTMLParagraphElement> | undefined;
+    readonly ref?: Ref<HTMLDivElement> | undefined;
 };
 
 export const StatusLine = ({ className, ref }: StatusLineProps = {}) => (
-    <p ref={ref} className={spaced('dk-visually-hidden', className)} role="status" />
+    <div
+        ref={ref}
+        className={spaced('dk-visually-hidden', className)}
+        role="log"
+        aria-relevant="additions"
+    />
 );
 
 /** The props of the status line, under the name a copy button's line was given first. */

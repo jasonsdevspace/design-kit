@@ -33,7 +33,7 @@ root.innerHTML = \`<form><label for="name">Name</label><input id="name" required
 <button type="submit">Save</button>
 <button type="button" id="first">First</button><button type="button" id="next">Next</button></form>
 <p id="bar-label">Saving the list</p><progress id="bar" aria-labelledby="bar-label" max="40" value="0"></progress>
-<p class="line" role="status"></p>
+<div class="line" role="log" aria-relevant="additions"></div>
 <main id="home" tabindex="-1"><h2 id="title" tabindex="-1">Your list</h2><button type="button" id="go">Go</button></main>\`;
 const line = root.querySelector('.line');
 ${hearing('.line', { root: 'root' })}attachForm(root.querySelector('form'), { status: line });

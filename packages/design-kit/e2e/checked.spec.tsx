@@ -142,7 +142,7 @@ const openWith = async (page: Page, form: string, attach = 'form', css = '') => 
     await servePage(page, {
         title: 'Join',
         css,
-        body: `<main><h1>Join</h1>${form}<p class="dk-visually-hidden screen-status" role="status"></p></main>`,
+        body: `<main><h1>Join</h1>${form}<div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div></main>`,
         script: `import { attachForm } from './controls.js';
 const line = document.querySelector('.screen-status');
 ${hearing('.screen-status')}window.submits = 0;
@@ -769,7 +769,7 @@ test.describe("a dated field's limit", () => {
     }) => {
         await servePage(page, {
             title: 'Join',
-            body: '<main><h1>Join</h1><div id="widget"></div><p class="screen-status" role="status"></p></main>',
+            body: '<main><h1>Join</h1><div id="widget"></div><div class="screen-status" role="log" aria-relevant="additions"></div></main>',
             script: `import { attachForm } from './controls.js';
 document.documentElement.lang = 'en-GB';
 const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
@@ -880,28 +880,31 @@ window.ready = true;`,
 });
 
 /**
- * Keeps every write to a line a screen reader hears, the stepper's own, the page's or a second line
- * of the page's, as the page makes it, so a test reads which lines spoke and what each said.
+ * Keeps every message added to a line a screen reader hears, the stepper's own, the page's or a
+ * second line of the page's, as the page makes it, so a test reads which lines spoke and what each
+ * said.
  */
 const listen = (page: Page) =>
     page.evaluate(() => {
         const said: string[] = [];
         (window as unknown as { said: string[] }).said = said;
         new MutationObserver((records) => {
-            for (const { target } of records) {
+            for (const { target, addedNodes } of records) {
                 const line = (target instanceof Element ? target : target.parentElement)?.closest(
-                    '[role="status"]'
+                    '[role="log"]'
                 );
-                const words = line?.textContent ?? '';
-                if (!line || words === '') continue;
+                if (!line) continue;
                 const which = line.matches('.dk-stepper-status')
                     ? 'stepper'
                     : line.matches('.second-status')
                       ? 'second'
                       : 'page';
-                said.push(`${which}: ${words}`);
+                for (const added of addedNodes) {
+                    const words = added.textContent ?? '';
+                    if (words !== '') said.push(`${which}: ${words}`);
+                }
             }
-        }).observe(document.body, { childList: true, characterData: true, subtree: true });
+        }).observe(document.body, { childList: true, subtree: true });
     });
 
 /** What the lines said so far, every write, a repeat among them. */
@@ -2193,7 +2196,7 @@ test('says the form is cleared once on a reset after a refusal, where a page tha
 <p class="dk-field-error" id="n-error" hidden>Error: Enter your name.</p>
 <input id="n" required aria-describedby="n-error">
 <button type="submit">Send</button><button type="reset">Clear</button></form>
-<p class="dk-visually-hidden screen-status" role="status"></p></main>`,
+<div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div></main>`,
         script: `import { attachForm } from './controls.js';
 const form = document.querySelector('form');
 const field = document.querySelector('#n');

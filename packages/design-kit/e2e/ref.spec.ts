@@ -29,7 +29,7 @@ test('attaches the switch and the copy button through the refs they hand out', a
     await expect(copy).toBeVisible();
     await expect(copy).toHaveClass('dk-button dk-copy page-copy');
     // The copy button's status line, among the stepper's and the toast's.
-    const status = page.getByRole('status').and(page.locator('p:not([class*="dk-toast"])'));
+    const status = page.getByRole('log').and(page.locator('div:not([class*="dk-toast"])'));
     await expect(status).toHaveClass('dk-visually-hidden page-status');
 });
 

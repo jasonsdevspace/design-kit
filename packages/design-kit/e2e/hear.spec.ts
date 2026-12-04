@@ -3,8 +3,9 @@ import { expect, type Page, test } from '@playwright/test';
 import { hear } from './page.js';
 
 /*
- * The recorder the specs share to hear a status line: each write the line takes kept, and a line
- * put in the page already holding words heard as it arrives, alone or inside what holds it.
+ * The recorder the specs share to hear a status line: each write the line takes kept, each element
+ * added to it kept once, and a line put in the page already holding words heard as it arrives,
+ * alone or inside what holds it.
  */
 
 const heard = (page: Page): Promise<string[]> =>
@@ -45,4 +46,21 @@ test('keeps each write, the same words again too, and an empty line only where a
         '',
         'Saved.',
     ]);
+});
+
+test('keeps each element added to a line once, and none again as another is added', async ({
+    page,
+}) => {
+    await page.setContent(
+        '<!doctype html><html lang="en"><title>Line</title><div class="line" role="log"></div></html>'
+    );
+    await page.evaluate(hear, { line: '.line' });
+    for (const words of ['Copied.', '26 results.'])
+        await page.evaluate((said) => {
+            const node = document.createElement('div');
+            node.textContent = said;
+            document.querySelector('.line')?.append(node);
+        }, words);
+    await page.evaluate(() => document.querySelector('.line > div')?.remove());
+    await expect.poll(() => heard(page)).toEqual(['Copied.', '26 results.']);
 });

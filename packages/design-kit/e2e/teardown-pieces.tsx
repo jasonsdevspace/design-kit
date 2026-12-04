@@ -58,6 +58,15 @@ export const BODY = `${renderToStaticMarkup(
         {dialog}
         <StatusLine className="screen-status" />
         <StatusLine className="piece-status" />
+        {/* A copy button of the kit's markup without its class, so the page's own is the one found. */}
+        <button id="parts-copy" type="button" hidden>
+            <span className="dk-copy-words">
+                <span>Copy</span>
+                <span aria-hidden="true">Copied</span>
+                <span aria-hidden="true">Selected</span>
+            </span>
+        </button>
+        <StatusLine className="parts-status" />
     </main>
 )}
 <p><button type="button" id="tips-button" aria-expanded="false" aria-controls="round-tips">Tips</button>
@@ -147,6 +156,27 @@ window.pieces = {
             say('3 still to enter.', { settle: 700 });
         },
         after: (say) => say('Not said.'),
+    },
+    // The page's words still settling and a copy button's words on the line, each part with timers
+    // of its own when the line is taken down.
+    'two parts on one status line': {
+        attach: (signal) => {
+            const say = kit.attachStatus($('.parts-status'), { signal });
+            kit.attachCopyButton($('#parts-copy'), {
+                source: () => $('#other'),
+                status: $('.parts-status'),
+                signal,
+            });
+            return say;
+        },
+        use: (say) => {
+            say('3 still to enter.', { settle: 700 });
+            $('#parts-copy').click();
+        },
+        after: (say) => {
+            say('Not said.');
+            $('#parts-copy').click();
+        },
     },
     'the toast': {
         attach: (signal) => kit.attachToast($('.dk-toast'), { signal }),
@@ -295,6 +325,7 @@ export const PIECES = [
     'the theme switch',
     'the copy button',
     'the status line',
+    'two parts on one status line',
     'the toast',
     'the form',
     'a panel',

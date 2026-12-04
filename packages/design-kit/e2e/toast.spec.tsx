@@ -149,7 +149,7 @@ const toast = (page: Page): Locator => page.locator('.dk-toast');
 /** Waits for the toast's entrance to end, so it is measured, and audited, where it comes to rest. */
 const settled = (page: Page): Promise<unknown> => settle(toast(page));
 const message = (page: Page): Locator => page.locator('.dk-toast-message');
-const said = (page: Page): Locator => page.getByRole('status');
+const said = (page: Page): Locator => page.getByRole('log');
 const undo = (page: Page): Locator => page.getByRole('button', { name: 'Undo' });
 const closeButton = (page: Page): Locator => page.getByRole('button', { name: 'Close' });
 
@@ -171,7 +171,7 @@ test('draws nothing before a message, with or without script', async ({ page }) 
     }
 });
 
-test('draws a message and says it politely, without moving focus or adding an element', async ({
+test('draws a message and says it politely, without moving focus or adding an element outside its line', async ({
     page,
 }) => {
     await open(page);
@@ -185,7 +185,9 @@ test('draws a message and says it politely, without moving focus or adding an el
     await expect(said(page)).toHaveText('Round 3 saved. Undo is available.');
     await expect(toast(page)).toBeVisible();
     await expect(page.locator('#save')).toBeFocused();
-    expect(await elements(page)).toBe(before);
+    // The line holds the one element the words are on, and nothing is added outside it.
+    await expect(said(page).locator('> *')).toHaveCount(1);
+    expect(await elements(page)).toBe(before + 1);
     await expect(undo(page)).toBeVisible();
     await expect(closeButton(page)).toBeVisible();
 });
@@ -1308,8 +1310,8 @@ test('holds the wait while the toast is hovered or has focus, and starts it agai
 
 test('replaces one message with the next, and says the same words again', async ({ page }) => {
     await open(page, { clock: true });
-    await expect(page.getByRole('status')).toHaveCount(1);
-    await page.evaluate(hear, { line: '[role="status"]' });
+    await expect(page.getByRole('log')).toHaveCount(1);
+    await page.evaluate(hear, { line: '[role="log"]' });
     for (const [words, action] of [
         ['Round 3 saved.', 'Undo'],
         ['Round 4 saved.', 'Undo'],
