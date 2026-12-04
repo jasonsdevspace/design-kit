@@ -316,6 +316,7 @@ test('keeps its dots clear of its words and its icon, every button its resting s
             '<path d="M3 0h18v24H3z"/></svg>';
         const kinds = [
             ['wraps', 'dk-button', 'width: 6rem', 'Save the whole long list of rules'],
+            ['currentwraps', 'dk-button', 'width: 6rem', 'Save the whole long list of rules'],
             ['plain', 'dk-button', '', 'Save rule'],
             ['accent', 'dk-button dk-button-accent', '', 'Save rule'],
             ['large', 'dk-button dk-button-large', '', 'Save the round'],
@@ -347,6 +348,8 @@ test('keeps its dots clear of its words and its icon, every button its resting s
                     )
                     .join('')
             );
+        // A current button's foot line is thicker, which its band keeps the same.
+        document.querySelector('#currentwraps')?.setAttribute('aria-current', 'page');
     });
     const clear = (selector: string) =>
         page.locator(selector).evaluate((element) => {
@@ -373,8 +376,13 @@ test('keeps its dots clear of its words and its icon, every button its resting s
         await page.evaluate((root) => {
             document.documentElement.style.fontSize = root;
         }, size);
+        expect((await clear('#currentwraps')).gap, `the current band at ${size}`).toBeCloseTo(
+            (await clear('#wraps')).gap,
+            1
+        );
         for (const id of [
             'wraps',
+            'currentwraps',
             'plain',
             'accent',
             'large',

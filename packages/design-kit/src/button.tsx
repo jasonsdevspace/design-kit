@@ -116,8 +116,8 @@ export type ButtonProps = NativeButton & {
     );
 
 /** The words a busy button is said with, empty for the default, or nothing where it is not busy. */
-const busyWords = (busy: ButtonProps['busy']): string | null =>
-    busy === true ? '' : typeof busy === 'string' ? busy : null;
+const busyWords = (busy: ButtonProps['busy']): string | undefined =>
+    busy === true ? '' : typeof busy === 'string' ? busy : undefined;
 
 /**
  * A button, of type button unless a page gives another, so it never submits a form by surprise.
@@ -145,7 +145,7 @@ export const Button = ({
 }: ButtonProps) => {
     const words = busyWords(busy);
     // Off or busy, a press does nothing.
-    const stopped = off || words !== null;
+    const stopped = off || words !== undefined;
     return (
         <button
             {...native}
@@ -161,9 +161,12 @@ export const Button = ({
                 className
             )}
             aria-pressed={pressed}
-            aria-current={current}
+            // A page with no types may still hand on aria-current, which current replaces.
+            aria-current={
+                current ?? (native as { readonly 'aria-current'?: Current })['aria-current']
+            }
             aria-disabled={stopped ? true : undefined}
-            data-busy={words ?? undefined}
+            data-busy={words}
             onClick={
                 stopped
                     ? (event) => {

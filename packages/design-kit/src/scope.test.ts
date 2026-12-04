@@ -103,8 +103,8 @@ const CONTROL_PARTS = [
 
 /**
  * The pseudo-elements a component draws a mark of its state in, each with the one selector it is
- * drawn on, a busy button's dots of work and the focus ring of a quiet Close that ends a row, and
- * the properties its rule in forced colors keeps.
+ * drawn on, a busy button's dots of work, set lower on a current one, and the focus ring of a quiet
+ * Close that ends a row, and the properties its rule in forced colors keeps.
  */
 const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after": [
@@ -115,6 +115,8 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ':where(.dk-button-quiet.dk-button-end:focus-visible > [aria-hidden])::after': [
         'outline-color',
     ],
+    ":where( .dk-button[data-busy][aria-current]:not( .dk-button-text, [aria-current='false'], [aria-current=''] ) )::after":
+        [],
 };
 
 /**

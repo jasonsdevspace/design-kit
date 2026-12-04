@@ -583,6 +583,19 @@
             dk-busy 0.6s var(--dk-wait) infinite alternate;
     }
 
+    /* A current button's foot line takes a pixel of its padding, so its dots sit a pixel lower. */
+    :where(
+        .dk-button[data-busy][aria-current]:not(
+                .dk-button-text,
+                [aria-current='false'],
+                [aria-current='']
+            )
+    )::after {
+        content: '';
+        position: absolute;
+        inset-block-end: calc(0.125rem + 1px - var(--dk-indicator-width));
+    }
+
     @keyframes dk-busy {
         to {
             opacity: 0.55;
@@ -687,7 +700,8 @@
      * that ends in a tab bar, where it sits inside either, or beside one that is no picture, as a
      * sibling before or after it. A dialog a page writes anywhere else, such as one it portals to
      * the body beside a wrapper that holds the frame, says so with dk-dialog-app. Each list of
-     * these places below is written as record 27 sets out.
+     * these places below asks no root what the page holds, since Chromium restyles all under such a
+     * :has(), as record 27 sets out.
      */
     :where(
         :is(

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     Button,
+    type ButtonProps,
     Callout,
     CheckboxField,
     type CheckboxFieldProps,
@@ -369,6 +370,13 @@ describe('the button', () => {
             'aria-current="false"'
         );
         expect(renderToStaticMarkup(<Button>3</Button>)).not.toContain('aria-current');
+    });
+
+    it('still writes the aria-current a page with no types hands it', () => {
+        const untyped = { 'aria-current': 'page', children: '2' } as unknown as ButtonProps;
+        const drawn = renderToStaticMarkup(<Button {...untyped} />);
+        expect(drawn).toContain('class="dk-button"');
+        expect(drawn).toContain('aria-current="page"');
     });
 
     it('stays in the tab order when off, rather than dropping focus as disabled does', () => {
