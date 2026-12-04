@@ -1,15 +1,26 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-import { channels, colorOf, forceColors, ringByKeyboard, tabKey, writePage } from './page.js';
+import {
+    channels,
+    colorOf,
+    forceColors,
+    lengthOf,
+    ringByKeyboard,
+    settle,
+    SIDES,
+    SIDES_CSS,
+    tabKey,
+    writePage,
+} from './page.js';
 import { lineTops } from './spacing.js';
 import { textSize } from './text-size.js';
 
 /*
  * A quiet Close in the top corner of a dialog and of a panel, in a dk-close after the title: the
  * title wraps beside it rather than run under it, the Close is the target and its ring stays inside
- * what holds it, the keyboard meets the title's question first and the Close after, and a dialog's
- * Close closes it with no script.
+ * what holds it, the keyboard meets the title's question first and the Close after, a dialog's
+ * Close closes it with no script, and a side panel's Close keeps clear of the safe areas.
  */
 
 const CLOSE = `<button type="submit" class="dk-button dk-button-text dk-button-quiet" value="close"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span></button>`;
@@ -460,4 +471,66 @@ test('leaves a quiet button the page has not marked as ending a row where it was
                     `${getComputedStyle(button).marginInlineEnd} ${getComputedStyle(button).justifyContent}`
             )
     ).toBe('0px center');
+});
+
+test("keeps a side panel's Close the target size, clear of the notch and the safe area at its screen edge", async ({
+    page,
+}) => {
+    const top = 47;
+    const cases = [
+        [844, 390],
+        [390, 844],
+    ].flatMap(([width = 0, height = 0]) =>
+        (['dk-dialog-side', 'dk-dialog-side-end'] as const).flatMap((side) =>
+            (['ltr', 'rtl'] as const).map((dir) => ({ width, height, side, dir }))
+        )
+    );
+    for (const { width, height, side, dir } of cases) {
+        await writePage(page, {
+            width,
+            height,
+            title: 'Results',
+            body:
+                `<dialog class="dk-dialog ${side}" id="filters" aria-labelledby="filters-title">` +
+                `<h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus>Filters for the results</h2>` +
+                `<form class="dk-close" method="dialog">${CLOSE}</form><p>Brand, price and size.</p></dialog>`,
+            css: `${SIDES_CSS} :root { --dk-safe-top: ${String(top)}px; }`,
+        });
+        await page.evaluate((written) => {
+            document.documentElement.dir = written;
+        }, dir);
+        await page.locator('#filters').evaluate((dialog: HTMLDialogElement) => dialog.showModal());
+        await settle(page.locator('#filters'));
+        const at = `${side}, ${dir}, ${String(width)} by ${String(height)}`;
+        const target = await lengthOf(page, 'var(--dk-target)');
+        const drawn = await page.locator('#filters').evaluate((dialog) => {
+            const panel = dialog.getBoundingClientRect();
+            const close = dialog.querySelector('.dk-close button')?.getBoundingClientRect();
+            const title = dialog.querySelector('.dk-dialog-title')?.getBoundingClientRect();
+            if (!close || !title) throw new Error('no Close or no title');
+            return {
+                panel: { left: panel.left, right: panel.right },
+                close: {
+                    top: close.top,
+                    left: close.left,
+                    right: close.right,
+                    width: close.width,
+                    height: close.height,
+                },
+                title: { left: title.left, right: title.right },
+            };
+        });
+        expect(drawn.close.width, at).toBeGreaterThanOrEqual(target);
+        expect(drawn.close.height, at).toBeGreaterThanOrEqual(target);
+        expect(drawn.close.top, at).toBeGreaterThanOrEqual(top);
+        // The Close stands at the panel's inline end, which is the screen's edge where the
+        // panel is at its end, and keeps clear of that side's safe area there.
+        const atScreenEdge = (side === 'dk-dialog-side-end') === (dir === 'ltr');
+        const fromEdge = dir === 'ltr' ? width - drawn.close.right : drawn.close.left;
+        if (atScreenEdge)
+            expect(fromEdge, at).toBeGreaterThanOrEqual(dir === 'ltr' ? SIDES.right : SIDES.left);
+        // The title ends before the Close begins.
+        if (dir === 'ltr') expect(drawn.title.right, at).toBeLessThanOrEqual(drawn.close.left);
+        else expect(drawn.title.left, at).toBeGreaterThanOrEqual(drawn.close.right);
+    }
 });

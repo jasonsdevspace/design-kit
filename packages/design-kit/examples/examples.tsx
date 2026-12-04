@@ -810,6 +810,47 @@ export const dialog: ReactElement = (
 );
 
 /**
+ * A list of filters that opens from the side of the screen, its title first and a Close in its
+ * corner, with a line of its own for what it says while it is open, and its actions at its foot.
+ */
+export const sidePanel: ReactElement = (
+    <>
+        <button type="button" className="dk-button" id="show-filters">
+            Filters
+        </button>
+        <dialog className="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
+            <h2 className="dk-dialog-title" id="filters-title" tabIndex={-1} autoFocus>
+                Filters
+            </h2>
+            <form className="dk-close" method="dialog">
+                <button
+                    type="submit"
+                    className="dk-button dk-button-text dk-button-quiet"
+                    value="close"
+                >
+                    <span aria-hidden="true">×</span>
+                    <span className="dk-visually-hidden">Close</span>
+                </button>
+            </form>
+            <StatusLine />
+            <SelectField id="filter-sort" label="Sort by">
+                <option value="relevance">Relevance</option>
+                <option value="price">Price, low to high</option>
+            </SelectField>
+            <CheckboxField id="filter-in-stock" name="in-stock" label="In stock only" />
+            <form method="dialog" className="dk-dialog-actions">
+                <button type="button" className="dk-button">
+                    Clear
+                </button>
+                <button type="submit" className="dk-button dk-button-accent" value="show">
+                    Show results
+                </button>
+            </form>
+        </dialog>
+    </>
+);
+
+/**
  * A dialog and a panel with a quiet Close in the top corner: the dialog's first answer takes focus
  * as it opens, and its Close closes it with no script, and the panel's Close names what it closes.
  */
@@ -1191,6 +1232,7 @@ export const EXAMPLES = {
     tileColumns,
     tilePicturesBeside,
     dialog,
+    sidePanel,
     cornerClose,
 } as const satisfies Readonly<Record<string, ReactElement>>;
 

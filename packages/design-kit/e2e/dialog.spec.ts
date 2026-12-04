@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { box, forceColors, frames, servePage, settle, style } from './page.js';
+import { box, forceColors, frames, servePage, settle, style, tabKey } from './page.js';
 import { footRoom } from './spacing.js';
 import { textSize } from './text-size.js';
 
@@ -13,8 +13,9 @@ import { textSize } from './text-size.js';
  * but not by a drag out of it, kept open on both when asked to stay, the page behind it still, the
  * sheet at the bottom edge clear of the home indicator and scrolling inside itself, rising into
  * place unless less motion is asked for, a solid edge in forced colors outside WebKit, which draws
- * none, its actions stacked inside it on a 320px phone at twice the text size, and no audit
- * findings in either theme.
+ * none, its actions stacked inside it on a 320px phone at twice the text size, no audit findings in
+ * either theme, and a side panel full height at either side of the screen, by the page's direction,
+ * its foot kept clear of the control in focus.
  */
 
 const OPTIONS = Array.from(
@@ -524,18 +525,30 @@ test('draws the sheet at the bottom edge, clear of the home indicator, scrolling
 });
 
 /**
- * The animations the sheet runs from here on, each by its name and the time it ran when it ended,
- * as the browser fires them, so a rise whose keyframes are gone or never start is caught.
+ * The animations the sheet, or the dialog named, runs from here on, each by its name and the time
+ * it ran when it ended, as the browser fires them, so a rise whose keyframes are gone or never start
+ * is caught. Where each starts from, its first keyframe's translate, is kept as `from`.
  */
-const listenForRise = (page: Page): Promise<void> =>
+const listenForRise = (page: Page, dialog = '#round-options'): Promise<void> =>
     // By its id, since a closed dialog has no role to be found by.
-    page.locator('#round-options').evaluate((element) => {
+    page.locator(dialog).evaluate((element) => {
         const fired: [string, string, number][] = [];
-        (window as unknown as { fired: typeof fired }).fired = fired;
+        const from: string[] = [];
+        Object.assign(window, { fired, from });
         for (const type of ['animationstart', 'animationend'])
             element.addEventListener(type, (event) => {
                 const { animationName, elapsedTime } = event as AnimationEvent;
-                if (event.target === element) fired.push([type, animationName, elapsedTime]);
+                if (event.target !== element) return;
+                fired.push([type, animationName, elapsedTime]);
+                if (type === 'animationstart')
+                    for (const animation of element.getAnimations())
+                        from.push(
+                            String(
+                                (animation.effect as KeyframeEffect | null)?.getKeyframes()[0]?.[
+                                    'translate'
+                                ]
+                            )
+                        );
             });
     });
 
@@ -1176,4 +1189,400 @@ window.ready = true;`,
         await frames(page);
         expect(await inView()).toBe(true);
     });
+});
+
+/** A Close in a dialog's corner, which closes it with no script. */
+const SIDE_CLOSE =
+    '<form class="dk-close" method="dialog"><button type="submit" class="dk-button dk-button-text dk-button-quiet" value="close"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close</span></button></form>';
+
+/** More choices than a phone's screen holds, so the panel scrolls under its foot. */
+const BRANDS = Array.from(
+    { length: 24 },
+    (_, index) =>
+        `<label class="dk-choice"><input type="checkbox" id="brand-${String(index + 1)}" name="brand" value="${String(index + 1)}"><span class="dk-choice-words">Brand ${String(index + 1)}</span></label>`
+).join('');
+
+/**
+ * A page of results with a list of filters that opens from the start of the line and a cart that
+ * opens from its end, each its title first, with `tabindex="-1"` and `autofocus`, and a Close in
+ * its corner, the filters' actions at its foot.
+ */
+const SIDE_BODY = `<main><h1>Results</h1>
+<p><button type="button" class="dk-button" id="filters-button">Filters</button>
+<button type="button" class="dk-button" id="cart-button">Cart</button></p>
+${'<p>A result.</p>'.repeat(40)}</main>
+<dialog class="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
+<h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus>Filters</h2>
+${SIDE_CLOSE}
+<fieldset class="dk-field dk-choice-field"><legend class="dk-field-label">Brand</legend><div class="dk-choices">${BRANDS}</div></fieldset>
+<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button" value="clear">Clear</button><button type="submit" class="dk-button dk-button-accent" value="show">Show results</button></form>
+</dialog>
+<dialog class="dk-dialog dk-dialog-side-end" id="cart" aria-labelledby="cart-title">
+<h2 class="dk-dialog-title" id="cart-title" tabindex="-1" autofocus>Cart</h2>
+${SIDE_CLOSE}
+<p>Two items, ready to check out.</p>
+<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button dk-button-accent" value="check-out">Check out</button></form>
+</dialog>`;
+
+const ATTACH_SIDE = `import { attachDialog } from './controls.js';
+for (const [button, dialog] of [['#filters-button', '#filters'], ['#cart-button', '#cart']])
+    document.querySelector(button).addEventListener('click', attachDialog(document.querySelector(dialog)));
+window.ready = true;`;
+
+const openSides = async (
+    page: Page,
+    {
+        width = 390,
+        height = 700,
+        theme = 'light',
+        dir,
+        css = '',
+    }: {
+        readonly width?: number;
+        readonly height?: number;
+        readonly theme?: 'light' | 'dark';
+        readonly dir?: 'ltr' | 'rtl';
+        readonly css?: string;
+    } = {}
+): Promise<void> => {
+    await page.setViewportSize({ width, height });
+    await servePage(page, {
+        title: 'Results',
+        body: SIDE_BODY,
+        script: ATTACH_SIDE,
+        theme,
+        css,
+        ...(dir ? { dir } : {}),
+    });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+const filters = (page: Page): Locator => page.locator('#filters');
+const cart = (page: Page): Locator => page.locator('#cart');
+
+/**
+ * Checks a side panel, once it comes to rest, stands flush on the screen's side given, from its top
+ * to its foot, so a test of what it does never passes on a dialog drawn in the middle.
+ */
+const atItsSide = async (page: Page, panel: Locator, side: 'left' | 'right'): Promise<void> => {
+    await expect(panel).toBeVisible();
+    await settle(panel);
+    const drawn = await box(panel, 'the side panel');
+    const view = page.viewportSize();
+    if (!view) throw new Error('expected a viewport');
+    expect(drawn.y, 'its top').toBeCloseTo(0, 0);
+    expect(drawn.height, 'its height').toBeCloseTo(view.height, 0);
+    if (side === 'left') expect(drawn.x, 'its left').toBeCloseTo(0, 0);
+    else expect(drawn.x + drawn.width, 'its right').toBeCloseTo(view.width, 0);
+};
+
+test.describe('a side panel', () => {
+    test('opens a side panel full height at the inline start, and an end panel at the end', async ({
+        page,
+    }) => {
+        for (const [width, height] of [
+            [390, 700],
+            [1280, 800],
+        ] as const) {
+            await openSides(page, { width, height });
+            await page.locator('#filters-button').click();
+            await atItsSide(page, filters(page), 'left');
+            await page.keyboard.press('Escape');
+            await expect(filters(page)).toBeHidden();
+            await page.locator('#cart-button').click();
+            await atItsSide(page, cart(page), 'right');
+        }
+    });
+
+    test('draws a side panel 28rem wide on a wide screen and leaves a 44px strip of scrim at 320px, at once and twice the text size', async ({
+        page,
+    }) => {
+        for (const scale of [1, 2]) {
+            for (const [width, height, wide] of [
+                [1280, 800, 448 * scale],
+                [320, 640, 276],
+            ] as const) {
+                await openSides(page, { width, height });
+                // Asked for in Chromium alone, which skips the rest elsewhere.
+                await textSize(page, scale);
+                await page.locator('#filters-button').click();
+                await atItsSide(page, filters(page), 'left');
+                expect(
+                    (await box(filters(page))).width,
+                    `${String(width)} at ${String(scale)}`
+                ).toBe(wide);
+            }
+        }
+    });
+
+    test('opens a side panel by keyboard with focus on its title and Close next, never letting Tab or Shift+Tab reach the page, and hands focus back on Escape', async ({
+        page,
+        browserName,
+    }) => {
+        await openSides(page);
+        const opener = page.locator('#filters-button');
+        await opener.focus();
+        await page.keyboard.press('Enter');
+        const panel = page.getByRole('dialog', { name: 'Filters' });
+        await atItsSide(page, panel, 'left');
+        await expect(page.locator('#filters-title')).toBeFocused();
+        const tab = tabKey(browserName);
+        await page.keyboard.press(tab);
+        await expect(panel.getByRole('button', { name: 'Close' })).toBeFocused();
+        // Past every stop it holds, each way, focus stays inside or goes to the browser's own
+        // controls, which the page reads as its body, never to an element of the page behind.
+        const reached = new Set<string>();
+        for (const key of [tab, `Shift+${tab}`])
+            for (let stop = 0; stop < 30; stop += 1) {
+                await page.keyboard.press(key);
+                reached.add(
+                    await page.evaluate(() => {
+                        const focused = document.activeElement;
+                        if (!focused || focused === document.body) return 'the body';
+                        return focused.closest('#filters') ? 'the panel' : focused.outerHTML;
+                    })
+                );
+            }
+        expect([...reached].filter((where) => where !== 'the body')).toEqual(['the panel']);
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(opener).toBeFocused();
+    });
+
+    test('opens a side panel inside itself and never on its Close, where its title has no autofocus written', async ({
+        page,
+    }) => {
+        // As React draws the panel in the browser, which writes no autofocus.
+        await openSides(page);
+        await page.locator('#filters-title').evaluate((title) => {
+            title.removeAttribute('autofocus');
+        });
+        const opener = page.locator('#filters-button');
+        await opener.focus();
+        await page.keyboard.press('Enter');
+        await atItsSide(page, filters(page), 'left');
+        // The title, or the first field after the Close, as an engine starts.
+        expect(await page.evaluate(() => document.activeElement?.id), 'where focus lands').toMatch(
+            /^(filters-title|brand-1)$/
+        );
+        await expect(filters(page).getByRole('button', { name: 'Close' })).not.toBeFocused();
+    });
+
+    test('closes a side panel by Escape, a tap on the strip of scrim and its Close, handing focus back each time', async ({
+        page,
+    }) => {
+        await openSides(page, { width: 320, height: 640 });
+        const opener = page.locator('#filters-button');
+        for (const how of ['Escape', 'the scrim', 'its Close'] as const) {
+            await opener.click();
+            await atItsSide(page, filters(page), 'left');
+            if (how === 'Escape') await page.keyboard.press('Escape');
+            else if (how === 'the scrim') await page.mouse.click(300, 320);
+            else await filters(page).getByRole('button', { name: 'Close' }).click();
+            await expect(filters(page), how).toBeHidden();
+            await expect(opener, how).toBeFocused();
+        }
+    });
+
+    test('closes a side panel by a touch on the strip of scrim, handing focus back', async ({
+        browser,
+    }) => {
+        const context = await browser.newContext({
+            hasTouch: true,
+            viewport: { width: 320, height: 640 },
+        });
+        try {
+            const page = await context.newPage();
+            await servePage(page, { title: 'Results', body: SIDE_BODY, script: ATTACH_SIDE });
+            await page.waitForFunction(() => 'ready' in window);
+            const opener = page.locator('#filters-button');
+            await opener.tap();
+            await atItsSide(page, filters(page), 'left');
+            await page.touchscreen.tap(300, 320);
+            await expect(filters(page)).toBeHidden();
+            await expect(opener).toBeFocused();
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('keeps a side panel open on a drag that starts inside it and ends on the strip of scrim', async ({
+        page,
+    }) => {
+        await openSides(page, { width: 320, height: 640 });
+        await page.locator('#filters-button').click();
+        await atItsSide(page, filters(page), 'left');
+        await page.mouse.move(100, 320);
+        await page.mouse.down();
+        await page.mouse.move(310, 320);
+        await page.mouse.up();
+        await expect(filters(page)).toBeVisible();
+    });
+
+    test('sits flush right, slides in from the right and draws its edge on its inline end, read right to left', async ({
+        page,
+    }) => {
+        await openSides(page, { dir: 'rtl' });
+        await listenForRise(page, '#filters');
+        await page.locator('#filters-button').click();
+        await atItsSide(page, filters(page), 'right');
+        expect(
+            await style(
+                filters(page),
+                'border-left-width',
+                'border-right-width',
+                'border-top-width'
+            )
+        ).toEqual({
+            'border-left-width': '1px',
+            'border-right-width': '0px',
+            'border-top-width': '0px',
+        });
+        await expect
+            .poll(() => fired(page))
+            .toEqual([
+                ['animationstart', 'dk-side-right', 0],
+                ['animationend', 'dk-side-right', 0.25],
+            ]);
+        expect(
+            await page.evaluate(() => (window as unknown as { from: string[] }).from),
+            'where it starts from'
+        ).toEqual(['100%']);
+        // Its end form sits at the left, its edge on the right.
+        await page.keyboard.press('Escape');
+        await page.locator('#cart-button').click();
+        await atItsSide(page, cart(page), 'left');
+        expect(await style(cart(page), 'border-left-width', 'border-right-width')).toEqual({
+            'border-left-width': '0px',
+            'border-right-width': '1px',
+        });
+    });
+
+    test('keeps the control in focus clear of a side panel at its foot, and scrolls the panel as one on a short screen', async ({
+        page,
+        browserName,
+    }) => {
+        const tab = tabKey(browserName);
+        /** Tabs through every choice, and gives each one the foot covers. */
+        const covered = async (): Promise<string[]> => {
+            const under: string[] = [];
+            for (let stop = 0; stop < 26; stop += 1) {
+                await page.keyboard.press(tab);
+                const found = await page.evaluate(() => {
+                    const focused = document.activeElement;
+                    const foot = document.querySelector('#filters .dk-dialog-actions');
+                    if (!(focused instanceof HTMLInputElement) || !foot) return '';
+                    const drawn = focused.getBoundingClientRect();
+                    const top = foot.getBoundingClientRect().top;
+                    return drawn.bottom > top + 0.5 || drawn.top < 0
+                        ? `${focused.id} ${String(drawn.bottom)} past ${String(top)}`
+                        : '';
+                });
+                if (found) under.push(found);
+            }
+            return under;
+        };
+        const foot = filters(page).locator('.dk-dialog-actions');
+        // Tall enough for the foot to stay, or too short, where it scrolls with the rest, at once
+        // and then in Chromium at twice the text size, where its two actions wrap to two rows at
+        // 320px.
+        for (const [width, height, scale, stays] of [
+            [390, 700, 1, true],
+            [390, 460, 1, false],
+            [320, 1000, 2, true],
+            [320, 640, 2, false],
+        ] as const) {
+            await openSides(page, { width, height, css: ':root { --dk-safe-bottom: 34px; }' });
+            await textSize(page, scale);
+            await page.locator('#filters-button').click();
+            await atItsSide(page, filters(page), 'left');
+            const at = `${String(width)} by ${String(height)} at ${String(scale)}`;
+            expect((await style(foot, 'position'))['position'], at).toBe(
+                stays ? 'sticky' : 'static'
+            );
+            if (stays) {
+                const panel = await box(filters(page));
+                const stands = await box(foot);
+                expect(stands.y + stands.height, at).toBeCloseTo(panel.y + panel.height, 0);
+                expect(await covered(), at).toEqual([]);
+            } else {
+                expect(
+                    await filters(page).evaluate(
+                        (panel) => panel.scrollHeight > panel.clientHeight
+                    ),
+                    at
+                ).toBe(true);
+            }
+        }
+    });
+
+    test('opens a side panel in place for less motion', async ({ page }) => {
+        await openSides(page);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await listenForRise(page, '#filters');
+        await page.locator('#filters-button').click();
+        await atItsSide(page, filters(page), 'left');
+        await expect.poll(async () => (await fired(page)).length).toBe(2);
+        const [started, ended] = await fired(page);
+        expect(started?.slice(0, 2)).toEqual(['animationstart', 'dk-side-left']);
+        expect(ended?.slice(0, 2)).toEqual(['animationend', 'dk-side-left']);
+        expect(ended?.[2]).toBeLessThan(0.001);
+    });
+
+    test('draws a side panel square with its inner edge in forced colors', async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
+        await forceColors(page);
+        await openSides(page);
+        await page.locator('#filters-button').click();
+        await atItsSide(page, filters(page), 'left');
+        expect(
+            await style(
+                filters(page),
+                'border-top-left-radius',
+                'border-top-right-radius',
+                'border-bottom-right-radius',
+                'border-bottom-left-radius',
+                'border-right-style',
+                'border-right-width',
+                'border-left-width'
+            )
+        ).toEqual({
+            'border-top-left-radius': '0px',
+            'border-top-right-radius': '0px',
+            'border-bottom-right-radius': '0px',
+            'border-bottom-left-radius': '0px',
+            'border-right-style': 'solid',
+            'border-right-width': '1px',
+            'border-left-width': '0px',
+        });
+    });
+
+    test('opens a side panel from the side in a page written top to bottom', async ({ page }) => {
+        for (const mode of ['vertical-rl', 'vertical-lr']) {
+            await openSides(page, {
+                width: 800,
+                height: 600,
+                css: `html { writing-mode: ${mode}; }`,
+            });
+            await page.locator('#filters-button').click();
+            await atItsSide(page, filters(page), 'left');
+            expect((await box(filters(page))).width, mode).toBe(448);
+        }
+    });
+
+    for (const theme of ['light', 'dark'] as const) {
+        test(
+            `has no audit findings in the ${theme} theme, a side panel open`,
+            { tag: ['@no-webkit', '@no-firefox'] },
+            async ({ page }) => {
+                await openSides(page, { theme });
+                await page.locator('#filters-button').click();
+                await atItsSide(page, filters(page), 'left');
+                expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+            }
+        );
+    }
 });
