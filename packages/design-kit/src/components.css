@@ -2309,10 +2309,10 @@
 
     /*
      * In what pads its content, a demo's strip and footer, an explainer and its header, a site's
-     * header, a content page, a band, a panel, a callout, an app's bar and body or a dialog, the
-     * switch reaches past the column by the room it keeps for its ring, as the pills and a row do,
-     * so its first word starts on the column's line and the padding holds the ring. Elsewhere it
-     * stays inside, so nothing scrolls sideways.
+     * header, a content page, a band, a panel, a callout, an app's bar and body, a dialog or a
+     * page's column marked dk-padded, the switch reaches past the column by the room it keeps for
+     * its ring, as the pills and a row do, so its first word starts on the column's line and the
+     * padding holds the ring. Elsewhere it stays inside, so nothing scrolls sideways.
      */
     :where(
         :is(
@@ -2327,7 +2327,8 @@
                 .dk-callout,
                 .dk-app-bar,
                 .dk-app-body,
-                .dk-dialog
+                .dk-dialog,
+                .dk-padded
             )
             .dk-theme-switch
     ) {
@@ -3842,13 +3843,22 @@
 
     /*
      * In what pads its content, an explainer, a content page, a band, a panel, a callout, an app's
-     * body or a dialog, a row and an empty state reach past the column by that room, as the pills
-     * and the choices do, so its words start on the column's line and the padding holds its ring. A
-     * list at a page's bare edge or in a table's cell keeps its rows inside it, so the page never
-     * scrolls sideways and no part of a ring is cut off.
+     * body, a dialog or a page's column marked dk-padded, a row and an empty state reach past the
+     * column by that room, as the pills and the choices do, so its words start on the column's line
+     * and the padding holds its ring. A list at a page's bare edge keeps its rows inside it, so the
+     * page never scrolls sideways and no part of a ring is cut off.
      */
     :where(
-        :is(.dk-explainer, .dk-page, .dk-band, .dk-panel, .dk-callout, .dk-app-body, .dk-dialog)
+        :is(
+                .dk-explainer,
+                .dk-page,
+                .dk-band,
+                .dk-panel,
+                .dk-callout,
+                .dk-app-body,
+                .dk-dialog,
+                .dk-padded
+            )
             :is(.dk-row, .dk-empty)
     ) {
         margin-inline: calc(-1 * (var(--dk-ring-width) + var(--dk-ring-offset)));

@@ -2211,10 +2211,10 @@ saved in another tab and a page restored by Back, and where the browser refuses 
 choice for as long as the page is open. The chosen word is drawn as a pressed button is, with an
 edge twice as thick in the accent. The choices keep one row wherever it fits, and wrap onto as many
 as they need where the switch's column is narrower, as at a large text size on a phone, so every
-choice stays in sight. In a demo's strip and footer, an explainer and its header, a panel, a
-callout, an app's bar and body or a dialog, the switch reaches past the column by the room it keeps
-for its ring, so its name starts on the column's line. At a page's bare edge it stays inside, so
-nothing scrolls sideways.
+choice stays in sight. In a demo's strip and footer, an explainer and its header, a site's header, a
+content page, a band, a panel, a callout, an app's bar and body, a dialog or a column marked
+`dk-padded`, the switch reaches past the column by the room it keeps for its ring, so its name
+starts on the column's line. At a page's bare edge it stays inside, so nothing scrolls sideways.
 
 In a demo's strip on a screen narrower than 20rem, which is a phone with the browser's text set
 larger, three choices at a thumb's target no longer fit the row, so the sheet collapses the switch
@@ -4322,19 +4322,37 @@ end is a `dk-row-figure`, and a tag a `dk-pill`.
 
 Each row is at least `--dk-target` tall, and at least `--dk-target-large` in a list whose classes
 are `dk-rows dk-rows-tall`. A row pads each side by the room a focus ring takes. In an explainer, a
-panel, a callout, an app's body or a dialog it reaches past the column by as much, as the pills and
-the choices do, so its words start on the column's line, while a list at a page's bare edge or in a
-table's cell keeps its rows inside it, so nothing scrolls sideways. A button at its end sits in the
-middle of its height. The rule between rows is in the line color, which forced colors keep as an
-edge, and a row takes no ground of its own, so a list sits on a page or a panel alike. The end sits
-on the line of the title's first line, so a long title wraps and the row grows with its end still
-beside where the title starts, and a row of one line sits in the middle of its height.
+content page, a band, a panel, a callout, an app's body, a dialog or a column marked `dk-padded` it
+reaches past the column by as much, as the pills and the choices do, so its words start on the
+column's line, while a list at a page's bare edge keeps its rows inside it, so nothing scrolls
+sideways. A button at its end sits in the middle of its height. The rule between rows is in the line
+color, which forced colors keep as an edge, and a row takes no ground of its own, so a list sits on
+a page or a panel alike. The end sits on the line of the title's first line, so a long title wraps
+and the row grows with its end still beside where the title starts, and a row of one line sits in
+the middle of its height.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face
 with figures of one width, so a column of them lines up.
 
 </details>
+
+A page whose own column pads its content, such as a store's results in its own `main`, marks that
+column `dk-padded`, so the rows, an empty state and a theme switch in it start on the column's line
+as they do in the kit's containers. The class draws nothing, no padding, margin or ground, so the
+page pads the column in its own sheet, on each side and at every width, by at least the ring's room,
+`--dk-ring-width` and `--dk-ring-offset` together, 4px. The rows and an empty state reach past the
+column at any depth, so the page marks the column whose padding stands beside them. They reach past
+the sides of any box of the page's own between that column and them as well, such as an unpadded
+aside in a grid, so that box keeps the ring's room at each side, as its own padding or as a gap of
+at least 4px to what stands beside it. A box that scrolls or clips its overflow keeps that room as
+its own padding, since it cuts the row and its ring at its edge.
+
+```css
+.results {
+    padding-inline: var(--dk-space-4);
+}
+```
 
 ### An empty state
 
@@ -4352,11 +4370,11 @@ missing, in words, and the next step as a button under it, with no picture neede
 
 The words are the muted text at the body size, and the empty state has no ground and no edge, so it
 never reads as a callout. Its sides are a row's, so its words start where a row's title would, on
-the column's line in a page, a panel, a dialog or an app's body and inside a bare edge, with
-`--dk-space-3` above and below. Its button is a plain `dk-button`, never the accent one, since the
-accent action is the dock's, and a screen whose add control is already in view leaves it out and
-says in the words where that control is. It is not live: it is read where it is, as the list would
-be.
+the column's line in an explainer, a content page, a band, a panel, a callout, an app's body, a
+dialog or a column marked `dk-padded`, and inside a bare edge, with `--dk-space-3` above and below.
+Its button is a plain `dk-button`, never the accent one, since the accent action is the dock's, and
+a screen whose add control is already in view leaves it out and says in the words where that control
+is. It is not live: it is read where it is, as the list would be.
 
 A list a visitor empties, as a search that matches nothing does, says so on the screen's
 [status line](#status-line) once they stop typing, naming what they searched for so a typo is
@@ -4699,9 +4717,10 @@ edge in the line color and large corners, in place of the rule between rows. Eac
 as a panel is, so its words start on a raised panel's line, and its detail wraps within it at any
 text size. With no ground set, a tile sits on the ground its container steps to, `--dk-ground-step`,
 `--dk-surface` on a page, and casts no shadow. A tile stays inside the column in an explainer, a
-panel, a callout, an app's body or a dialog, where a row reaches past it, since its edge, not its
-words, lines up with the column. In forced colors the edge stays, in the system's color, and the
-ground and any shadow give way to the system's.
+content page, a band, a panel, a callout, an app's body, a dialog or a column marked `dk-padded`,
+where a row reaches past it, since its edge, not its words, lines up with the column. In forced
+colors the edge stays, in the system's color, and the ground and any shadow give way to the
+system's.
 
 </details>
 

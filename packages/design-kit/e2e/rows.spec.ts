@@ -17,24 +17,26 @@ import {
     writePage,
 } from './page.js';
 import { brokenWords, cutOff, lineTops, SPACED } from './spacing.js';
-import { textSize } from './text-size.js';
+import { doubled, textSize } from './text-size.js';
 
 /*
  * A list of rows as a browser draws it: a rule between rows and none after the last, in both themes
  * and in forced colors, each row at the target or the larger one, and a row of one line no taller,
  * a link row one stop named by its words, title first, with its ring around the whole row, its
- * words on the column's line under an eyebrow, a button at a row's end its own stop named for what
- * it does and to which row, a long title wrapping with the end beside its first line, the end
- * inside the row on a 320px phone at twice the text size, a group of buttons at a row's end beside
- * its text and under it at twice the text size with the title on one line, reached in order by the
- * keyboard, the list saying how many rows it holds and an empty one not drawn, the keyboard's
- * order, and no audit findings in either theme. A list of tiles draws each link on the ground its
- * page sets, or the surface with none, a gap and an edge apart and inside the column of an app's
- * body, with the row's sign, press and ring, a page's shadow only where it sets one, the larger
- * target with its detail inside it at twice the text size, its edge in forced colors, an empty list
- * not at all, a long detail wrapped pretty, its last line holding more than one word, and no audit
- * findings in either theme with its grounds set, and its words at 4.5 to 1 and its sign and ring at
- * 3 to 1 on each of them and on the surface.
+ * words on the column's line under an eyebrow, and with its end, an empty state's words and a
+ * tile's edge on the lines of a page's own column marked dk-padded, its ring whole there and the
+ * class drawing nothing, a button at a row's end its own stop named for what it does and to which
+ * row, a long title wrapping with the end beside its first line, the end inside the row on a 320px
+ * phone at twice the text size, a group of buttons at a row's end beside its text and under it at
+ * twice the text size with the title on one line, reached in order by the keyboard, the list saying
+ * how many rows it holds and an empty one not drawn, the keyboard's order, and no audit findings in
+ * either theme. A list of tiles draws each link on the ground its page sets, or the surface with
+ * none, a gap and an edge apart and inside the column of an app's body, with the row's sign, press
+ * and ring, a page's shadow only where it sets one, the larger target with its detail inside it at
+ * twice the text size, its edge in forced colors, an empty list not at all, a long detail wrapped
+ * pretty, its last line holding more than one word, and no audit findings in either theme with its
+ * grounds set, and its words at 4.5 to 1 and its sign and ring at 3 to 1 on each of them and on the
+ * surface.
  */
 
 const GAMES = [
@@ -652,6 +654,215 @@ test(
         }
     }
 );
+
+/** A page's own column, padded in its own sheet and marked as padded or not. */
+const COLUMN_CSS = '.results { padding-inline: var(--dk-space-4); } .clips { overflow: hidden; }';
+
+/** A row, a list of tiles and an empty state in a page's own padded column, after a heading. */
+const column = (marked: boolean, clips = false): string =>
+    `<main class="results${marked ? ' dk-padded' : ''}${clips ? ' clips' : ''}">` +
+    `<h1 id="heading">Results</h1>` +
+    `<ul class="dk-rows" role="list" aria-label="Games">${gameRows}</ul>` +
+    '<ul class="dk-rows dk-rows-tiles" role="list" aria-label="Places"><li><a class="dk-row" href="#home">' +
+    '<span class="dk-row-text"><span class="dk-row-title">Home</span></span>' +
+    '<span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>' +
+    '<div class="dk-empty"><p id="nothing">No games match.</p>' +
+    '<button type="button" class="dk-button">Clear all filters</button></div></main>';
+
+/**
+ * Where each part starts and ends along the line, as the writing runs, measured from the column's
+ * start and end lines inside its padding, a word by its glyphs and a box by its edge.
+ */
+const alongColumn = (page: Page) =>
+    page.evaluate(() => {
+        const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+        const main = document.querySelector('main');
+        if (!main) throw new Error('expected the column');
+        const drawn = main.getBoundingClientRect();
+        const kept = getComputedStyle(main);
+        const left = drawn.left + main.clientLeft + parseFloat(kept.paddingLeft);
+        const right =
+            drawn.right - parseFloat(kept.borderRightWidth) - parseFloat(kept.paddingRight);
+        const [start, end] = rtl ? [right, left] : [left, right];
+        const words = (selector: string): DOMRect => {
+            const found = document.querySelector(selector);
+            if (!found) throw new Error(`expected ${selector}`);
+            const range = document.createRange();
+            range.selectNodeContents(found);
+            return range.getBoundingClientRect();
+        };
+        const edge = (selector: string): DOMRect => {
+            const found = document.querySelector(selector);
+            if (!found) throw new Error(`expected ${selector}`);
+            return found.getBoundingClientRect();
+        };
+        // How far in from the start line a part starts, and in from the end line it ends.
+        const fromStart = (rect: DOMRect) => (rtl ? start - rect.right : rect.left - start);
+        const fromEnd = (rect: DOMRect) => (rtl ? rect.left - end : end - rect.right);
+        return {
+            heading: fromStart(words('#heading')),
+            title: fromStart(words('#g12')),
+            figure: fromEnd(edge('#g12-s')),
+            sign: fromEnd(edge('a[href="#game-12"] .dk-row-sign')),
+            nothing: fromStart(words('#nothing')),
+            button: fromStart(edge('.dk-empty .dk-button')),
+            tileStart: fromStart(edge('a[href="#home"]')),
+            tileEnd: fromEnd(edge('a[href="#home"]')),
+        };
+    });
+
+test("starts a row's words and an empty state's on the line of a page's own column marked dk-padded, with the row's end on its end line", async ({
+    page,
+    browserName,
+}) => {
+    for (const spacing of ['', SPACED])
+        for (const dir of ['ltr', 'rtl'] as const)
+            for (const width of [320, 1280]) {
+                const at = `${dir} at ${String(width)}px${spacing ? ' under the text spacing' : ''}`;
+                await writePage(page, {
+                    width,
+                    title: 'Results',
+                    css: COLUMN_CSS + spacing,
+                    body: column(true),
+                });
+                await page.evaluate((way) => {
+                    document.documentElement.dir = way;
+                }, dir);
+                const parts = await alongColumn(page);
+                for (const part of ['heading', 'title', 'nothing', 'button', 'tileStart'] as const)
+                    expect.soft(parts[part], `${part}, ${at}`).toBeCloseTo(0, 0);
+                // The sign ends the row on the column's end line, the figure just before it.
+                expect.soft(parts.sign, `the sign, ${at}`).toBeCloseTo(0, 0);
+                expect.soft(parts.figure, `the figure, ${at}`).toBeGreaterThan(0);
+                expect.soft(parts.tileEnd, `the tile's end, ${at}`).toBeCloseTo(0, 0);
+                expect(await sideways(page), at).toBe(0);
+            }
+    // At twice the text size, last, since the size stays with the page from here on.
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, {
+            width: 320,
+            title: 'Results',
+            css: COLUMN_CSS,
+            body: column(true),
+        });
+        await page.evaluate((way) => {
+            document.documentElement.dir = way;
+        }, dir);
+        await doubled(page, browserName);
+        const parts = await alongColumn(page);
+        for (const part of [
+            'heading',
+            'title',
+            'sign',
+            'nothing',
+            'button',
+            'tileStart',
+            'tileEnd',
+        ] as const)
+            expect.soft(parts[part], `${part}, ${dir} at twice the text size`).toBeCloseTo(0, 0);
+        expect.soft(parts.figure, `the figure, ${dir} at twice the text size`).toBeGreaterThan(0);
+        expect(await sideways(page), dir).toBe(0);
+    }
+});
+
+test("keeps a row's whole ring and target in a page's own column marked dk-padded, in forced colors and where the column clips", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, { width: 390, title: 'Results', css: COLUMN_CSS, body: column(false) });
+    const unmarked = await box(page.locator('a[href="#game-12"]'), 'the row unmarked');
+    for (const [name, clips, forced] of [
+        ['a column that clips its overflow', true, false],
+        ['forced colors', false, true],
+    ] as const) {
+        await writePage(page, {
+            width: 390,
+            title: 'Results',
+            css: COLUMN_CSS,
+            body: column(true, clips),
+        });
+        await forceColors(page, forced);
+        expect((await alongColumn(page)).title, name).toBeCloseTo(0, 0);
+        // The row as tall as anywhere else, and wider by the room it reaches into on each side.
+        const row = await box(page.locator('a[href="#game-12"]'), 'the row');
+        expect(row.height, name).toBeCloseTo(unmarked.height, 0);
+        expect(row.height, name).toBeGreaterThanOrEqual(await lengthOf(page, 'var(--dk-target)'));
+        const room = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
+        expect(row.width, name).toBeCloseTo(unmarked.width + 2 * room, 0);
+        for (const selector of ['a[href="#game-12"]', 'a[href="#home"]', '.dk-empty .dk-button']) {
+            const control = page.locator(selector);
+            await ringByKeyboard(control, browserName);
+            // The ring's outer edge, past the control's by its offset and width, in the padding.
+            const ring = await control.evaluate((element) => {
+                const kept = getComputedStyle(element);
+                const past = parseFloat(kept.outlineOffset) + parseFloat(kept.outlineWidth);
+                const drawn = element.getBoundingClientRect();
+                const main = element.closest('main');
+                if (!main) throw new Error('expected the column');
+                const holder = main.getBoundingClientRect();
+                const sides = getComputedStyle(main);
+                return {
+                    style: kept.outlineStyle,
+                    left: drawn.left - past - (holder.left + parseFloat(sides.borderLeftWidth)),
+                    right: holder.right - parseFloat(sides.borderRightWidth) - (drawn.right + past),
+                };
+            });
+            const where = `${selector}, ${name}`;
+            expect(ring.style, where).not.toBe('none');
+            expect(ring.left, where).toBeGreaterThanOrEqual(-0.5);
+            expect(ring.right, where).toBeGreaterThanOrEqual(-0.5);
+        }
+        expect(await sideways(page), name).toBe(0);
+    }
+});
+
+test("reaches a row past a plain box of the page's own inside a column marked dk-padded, as far as past the column", async ({
+    page,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, {
+            width: 390,
+            title: 'Results',
+            css: `${COLUMN_CSS} .side { display: block; }`,
+            body: `<main class="results dk-padded"><aside class="side" aria-label="Recent"><ul class="dk-rows" role="list" aria-label="Games">${gameRows}</ul></aside></main>`,
+        });
+        await page.evaluate((way) => {
+            document.documentElement.dir = way;
+        }, dir);
+        const room = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
+        const side = await box(page.locator('.side'), 'the box');
+        const row = await box(page.locator('a[href="#game-12"]'), 'the row');
+        // The row reaches past the box's edges by the ring's room, into what stands beside it.
+        expect(row.x, dir).toBeCloseTo(side.x - room, 0);
+        expect(row.x + row.width, dir).toBeCloseTo(side.x + side.width + room, 0);
+    }
+});
+
+test('sets no padding, margin or ground on a column marked dk-padded', async ({ page }) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Results',
+        css: COLUMN_CSS,
+        body: '<main class="results"><p>Results</p></main><div id="bare"><p>Results</p></div>',
+    });
+    const drawn = await page.evaluate(() =>
+        ['main', '#bare'].map((selector) => {
+            const element = document.querySelector(selector);
+            if (!element) throw new Error(`expected ${selector}`);
+            const read = () => {
+                const kept = getComputedStyle(element);
+                return ['top', 'right', 'bottom', 'left']
+                    .flatMap((side) => [`margin-${side}`, `padding-${side}`])
+                    .concat(['background-color', 'background-image'])
+                    .map((name) => `${name} ${kept.getPropertyValue(name)}`);
+            };
+            const before = read();
+            element.classList.add('dk-padded');
+            return [before, read()];
+        })
+    );
+    for (const [before, after] of drawn) expect(after).toEqual(before);
+});
 
 test(
     'draws a row of one line at the target tall, no taller',

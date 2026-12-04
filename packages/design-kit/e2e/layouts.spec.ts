@@ -303,38 +303,66 @@ test("keeps a text button among a dialog's actions at its link's width on a phon
     expect(keep.width).toBeLessThan(words + 16);
 });
 
-/** Where the switch's first word, its name, starts, and the inner edge of what holds it. */
-const switchStart = async (page: Page): Promise<{ word: number; edge: number }> => {
-    const word = await box(page.locator('.dk-theme-switch-name'), "the switch's name");
-    const edge = await page.locator('#holder').evaluate((holder) => {
+/**
+ * Where the switch's first word, its name, starts along the line as the writing runs, and the inner
+ * edge of what holds it on that side.
+ */
+const switchStart = async (page: Page): Promise<{ word: number; edge: number }> =>
+    page.locator('#holder').evaluate((holder) => {
+        const name = holder.querySelector('.dk-theme-switch-name');
+        if (!name) throw new Error("expected the switch's name");
+        const word = name.getBoundingClientRect();
         const drawn = holder.getBoundingClientRect();
+        const kept = getComputedStyle(holder);
         // Inside its edge and its padding, where its content starts.
-        return drawn.x + holder.clientLeft + parseFloat(getComputedStyle(holder).paddingLeft);
+        return kept.direction === 'rtl'
+            ? {
+                  word: word.right,
+                  edge:
+                      drawn.right -
+                      parseFloat(kept.borderRightWidth) -
+                      parseFloat(kept.paddingRight),
+              }
+            : {
+                  word: word.left,
+                  edge: drawn.left + holder.clientLeft + parseFloat(kept.paddingLeft),
+              };
     });
-    return { word: word.x, edge };
-};
 
 test("starts the theme switch's first word on the column's line in what pads, and keeps it inside a bare page", async ({
     page,
 }) => {
     const theSwitch = shown(renderToStaticMarkup(themeSwitch));
-    for (const [name, body] of [
-        ['a panel', `<main><div class="dk-panel" id="holder">${theSwitch}</div></main>`],
-        ['a callout', `<main><div class="dk-callout" id="holder">${theSwitch}</div></main>`],
-        [
-            "an explainer's header",
-            `<header class="dk-explainer-header" id="holder">${theSwitch}</header><main></main>`,
-        ],
-        [
-            "an app's body",
-            `<div class="dk-app"><main class="dk-app-body" id="holder">${theSwitch}</main></div>`,
-        ],
-    ] as const) {
-        await writePage(page, { width: 390, title: 'Theme', body });
-        const { word, edge } = await switchStart(page);
-        expect(word, name).toBeCloseTo(edge, 0);
-        expect(await sideways(page), name).toBe(0);
-    }
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const [name, body] of [
+            ['a panel', `<main><div class="dk-panel" id="holder">${theSwitch}</div></main>`],
+            ['a callout', `<main><div class="dk-callout" id="holder">${theSwitch}</div></main>`],
+            [
+                "an explainer's header",
+                `<header class="dk-explainer-header" id="holder">${theSwitch}</header><main></main>`,
+            ],
+            [
+                "an app's body",
+                `<div class="dk-app"><main class="dk-app-body" id="holder">${theSwitch}</main></div>`,
+            ],
+            [
+                "a page's own column marked dk-padded",
+                `<main class="results dk-padded" id="holder">${theSwitch}</main>`,
+            ],
+        ] as const) {
+            await writePage(page, {
+                width: 390,
+                title: 'Theme',
+                css: '.results { padding-inline: var(--dk-space-4); }',
+                body,
+            });
+            await page.evaluate((way) => {
+                document.documentElement.dir = way;
+            }, dir);
+            const { word, edge } = await switchStart(page);
+            expect(word, `${name}, ${dir}`).toBeCloseTo(edge, 0);
+            expect(await sideways(page), `${name}, ${dir}`).toBe(0);
+        }
     // At a page's bare edge the switch starts at the page's edge, its name past its ring's room.
     await writePage(page, { width: 320, title: 'Theme', body: `<main>${theSwitch}</main>` });
     expect(await sideways(page)).toBe(0);
