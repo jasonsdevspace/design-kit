@@ -60,6 +60,17 @@ export const busyButton: ReactElement = (
     </Button>
 );
 
+/** A row of page numbers, the open one current. */
+export const currentButton: ReactElement = (
+    <nav className="dk-actions" aria-label="Pages">
+        <Button aria-label="Page 1">1</Button>
+        <Button aria-label="Page 2" current="page">
+            2
+        </Button>
+        <Button aria-label="Page 3">3</Button>
+    </nav>
+);
+
 /**
  * An action, the one action a view leads with, a large button, a tall one, a text button, a toggle
  * that is on, and a button that is off, in a row of actions, with the text after it that says why
@@ -1145,6 +1156,7 @@ export const EXAMPLES = {
     siteHeader,
     buttons,
     busyButton,
+    currentButton,
     fields,
     fieldMarks,
     readOnlyFields,

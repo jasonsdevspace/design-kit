@@ -335,8 +335,8 @@
      * Every rule for a button, a field or a callout sits in one :where(), the resting look
      * included. Each weighs nothing, so a state written after the resting look, such as pressed or
      * off, wins over it by coming later, and a page's own rule outside a layer wins over them all.
-     * A button's states come in the order they win, at rest, pointed at, the accent, pressed and
-     * off, and a control's at rest, invalid and off, so off is last for each.
+     * A button's states come in the order they win, at rest, pointed at, the accent, pressed,
+     * current and off, and a control's at rest, invalid and off, so off is last for each.
      */
 
     /*
@@ -502,6 +502,25 @@
     }
 
     /*
+     * The current place, as a tab marks it, with a pixel less padding under the line so its height
+     * holds. A text button keeps its link look, and off, after it, draws the line in the line
+     * color.
+     */
+    :where(.dk-button[aria-current]:not([aria-current='false'], [aria-current=''])) {
+        color: var(--dk-fg);
+        font-weight: var(--dk-weight-strong);
+    }
+
+    :where(
+        .dk-button[aria-current]:not(.dk-button-text, [aria-current='false'], [aria-current=''])
+    ) {
+        border-color: var(--dk-control);
+        padding-block-end: calc(0.375rem + 1px - var(--dk-indicator-width));
+        border-block-end: var(--dk-indicator-width) solid var(--dk-accent);
+        background: var(--dk-highlight);
+    }
+
+    /*
      * Off, drawn the same whether the button is disabled or marked aria-disabled, which keeps it
      * in the tab order. The accent is dropped too, so the muted words never sit on the accent.
      * Off has colors of its own rather than a fade, so its words keep a ratio that is measured.
@@ -562,6 +581,19 @@
         animation:
             dk-wait 0s var(--dk-wait) backwards,
             dk-busy 0.6s var(--dk-wait) infinite alternate;
+    }
+
+    /* A current button's foot line takes a pixel of its padding, so its dots sit a pixel lower. */
+    :where(
+        .dk-button[data-busy][aria-current]:not(
+                .dk-button-text,
+                [aria-current='false'],
+                [aria-current='']
+            )
+    )::after {
+        content: '';
+        position: absolute;
+        inset-block-end: calc(0.125rem + 1px - var(--dk-indicator-width));
     }
 
     @keyframes dk-busy {
@@ -668,9 +700,8 @@
      * that ends in a tab bar, where it sits inside either, or beside one that is no picture, as a
      * sibling before or after it. A dialog a page writes anywhere else, such as one it portals to
      * the body beside a wrapper that holds the frame, says so with dk-dialog-app. Each list of
-     * these places below is written the same way, and none asks the root what the page holds,
-     * since Chromium restyles everything inside an element whose :has() draws anything but that
-     * element, for every element or word the page adds, as record 27 sets out.
+     * these places below asks no root what the page holds, since Chromium restyles all under such a
+     * :has(), as record 27 sets out.
      */
     :where(
         :is(
@@ -4815,19 +4846,22 @@
      * In forced colors what is chosen stands in the system's selection colors, every piece by this
      * one rule, so a piece with a chosen state is added here once: a toggle that is on and a button
      * whose panel is open, a pressed cell of a grid, the theme switch's chosen word, the current
-     * pill, the chosen tab and the current place in a tab bar. A browser that paints a backplate of
-     * the page's ground behind their words would draw the selection's text on its own color, so
-     * they keep their colors, with an edge in the selection's own so each is one block of it, no
-     * shadow, and a ring outside them in the system's text, as forced colors would set them. A
-     * button that is also unavailable is left out, so its own rule draws it unavailable. The rule
-     * comes last, after every piece's own, which would otherwise win by order.
+     * pill, the chosen tab, the current place in a tab bar and a current button. A browser that
+     * paints a backplate of the page's ground behind their words would draw the selection's text
+     * on its own color, so they keep their colors, with an edge in the selection's own so each is
+     * one block of it, no shadow, and a ring outside them in the system's text, as forced colors
+     * would set them. A button that is also unavailable is left out, so its own rule draws it
+     * unavailable. The rule comes last, after every piece's own, which would otherwise win by order.
      */
     @media (forced-colors: active) {
         :where(
-            .dk-button:is([aria-pressed='true'], :not(.dk-button-text)[aria-expanded='true']):not(
-                    :disabled,
-                    [aria-disabled='true']
-                ),
+            .dk-button:is(
+                    [aria-pressed='true'],
+                    :not(.dk-button-text):is(
+                        [aria-expanded='true'],
+                        [aria-current]:not([aria-current='false'], [aria-current=''])
+                    )
+                ):not(:disabled, [aria-disabled='true']),
             .dk-theme-switch-choice > input:checked + span,
             .dk-theme-switch-button,
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
@@ -4844,11 +4878,23 @@
         }
 
         /*
-         * The tab bar's line over its current place, and its focus ring drawn inside it, stay in
-         * sight in the selection's text.
+         * The tab bar's line over its current place, its focus ring drawn inside it and a current
+         * button's foot line stay in sight in the selection's text.
          */
         :where(.dk-tabbar a[aria-current]:not([aria-current='false'], [aria-current=''])) {
             border-color: HighlightText;
+        }
+
+        :where(
+            .dk-button[aria-current]:not(
+                    .dk-button-text,
+                    :disabled,
+                    [aria-disabled='true'],
+                    [aria-current='false'],
+                    [aria-current='']
+                )
+        ) {
+            border-block-end-color: HighlightText;
         }
 
         :where(
@@ -4858,7 +4904,13 @@
         }
 
         :where(
-            .dk-button:is([aria-pressed='true'], :not(.dk-button-text)[aria-expanded='true']),
+            .dk-button:is(
+                [aria-pressed='true'],
+                :not(.dk-button-text):is(
+                    [aria-expanded='true'],
+                    [aria-current]:not([aria-current='false'], [aria-current=''])
+                )
+            ),
             .dk-theme-switch-button,
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],

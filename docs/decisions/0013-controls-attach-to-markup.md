@@ -448,6 +448,14 @@ API, and a Back control on the page keeping its own press, which took `useArriva
 3,771 bytes to 4,171, past 4 KB. The size and a tenth more, 4,589 bytes, rounded up to the next
 quarter of a kilobyte gives 4.5 KB, with 437 to spare.
 
+After 0.9.8 a button marked current came to be drawn as a place, with its forms, its busy dots and
+its place among the chosen in forced colors, as record 6 has it, which took `components.css` from
+41,370 bytes to 41,609, past 40.5 KB, with a comment over an app's places cut to its reason in one
+line, which saved 41. The next step above it, 40.75 KB, would leave 119 to spare, under the median
+piece of 183 bytes, and a link hidden until it is focused and a dialog that comes in from the side
+add to the same sheet beside it, so the limit rose once for the three, to 41.5 KB, with 887 to
+spare.
+
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems
