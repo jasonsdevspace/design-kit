@@ -1,8 +1,8 @@
 import { byIdOutward, isOff } from './find.js';
 import {
     deepActive,
-    focusFirst,
     type FocusTarget,
+    focusWalk,
     homeOf,
     isBlank,
     liftedFor,
@@ -113,12 +113,15 @@ const comparedOf = ({ from, page }: FocusWas): Element | null =>
 
 /**
  * Focuses a request's target or a fallback, where focus is still where it was, or where the kit has
- * handed it back since the request was asked, and the request is live.
+ * handed it back since the request was asked, and the request is live. Each place from the one at
+ * `still` on, where given, is focused without scrolling the page, so 0 spares the target and every
+ * fallback, and 1 the fallbacks alone.
  */
 export const land = (
     target: FocusTarget,
     fallbacks: readonly FocusTarget[] | undefined,
-    asked: Asked
+    asked: Asked,
+    still?: number
 ) => {
     if (!live(asked)) return;
     const { from, page } = asked;
@@ -138,10 +141,13 @@ export const land = (
     const near = page ?? from;
     const place = placeOf(target, near);
     if (
-        focusFirst(
-            place,
-            ...(fallbacks ?? []).map((fallback) => placeOf(fallback, near)),
-            homeOf(place ?? near ?? document.body)
+        focusWalk(
+            [
+                place,
+                ...(fallbacks ?? []).map((fallback) => placeOf(fallback, near)),
+                homeOf(place ?? near ?? document.body),
+            ],
+            still
         )
     )
         for (const [dialog] of restored) restoring.delete(dialog);
@@ -164,7 +170,8 @@ export const land = (
  * made while the page is out of sight, or before it goes, is dropped, so focus does not jump when
  * the visitor comes back, and so is one whose frame comes more than ten seconds late, while one a
  * long render holds on a page in sight for less still lands. Each request is new, so a control
- * asked for twice is focused twice.
+ * asked for twice is focused twice. Focus scrolls into view where it lands, unless `preventScroll`
+ * asks it not to, for the target and every fallback, or for the fallbacks alone.
  */
 export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): (() => void) => {
     // Aborting calls off a request that has not landed, as the function it returns does, and one
@@ -175,7 +182,13 @@ export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): 
     const frame = window.requestAnimationFrame(() => {
         // Stopped as it lands, so a signal the page keeps for longer holds nothing of the request.
         down.stop();
-        land(target, options.fallbacks, asked);
+        const { preventScroll } = options;
+        land(
+            target,
+            options.fallbacks,
+            asked,
+            preventScroll === true ? 0 : preventScroll === 'fallbacks' ? 1 : undefined
+        );
     });
     down.add(() => {
         window.cancelAnimationFrame(frame);

@@ -34,7 +34,9 @@ import { box, frames, ORIGIN, servePage, stillClock, tabKey } from './page.js';
  * whose target an `Activity` hides with its component is held until it shows, one asked after an
  * await by a component that has gone lands, one asked late by a component in a shadow root since
  * gone finds an id only the page holds, and one asked once the visitor is on the next screen leaves
- * focus there, whatever place it names.
+ * focus there, whatever place it names. A request asked not to scroll focuses a fallback, the main
+ * content or its target with the page still, or its fallbacks alone while its target scrolls into
+ * view, from React too, and an app frame's body is focused in place either way.
  *
  * A browser run headless cannot be sent out of sight, nor made to order its frames and its
  * visibility events as a real one does in each engine, so the tests that need the page out of sight
@@ -66,7 +68,11 @@ window.ready = true;`;
 type Mover = {
     moveFocus: (
         target: string | Element | null,
-        options?: { fallbacks?: readonly (string | Element | null)[]; from?: Element | null }
+        options?: {
+            fallbacks?: readonly (string | Element | null)[];
+            from?: Element | null;
+            preventScroll?: boolean | 'fallbacks' | undefined;
+        }
     ) => () => void;
     focusOnArrival: (heading: string, options?: { changed?: boolean }) => () => void;
     /** Sets what the page reads of its being in sight, and sends the event where `told`. */
@@ -303,6 +309,182 @@ test('passes over a control marked off, and falls to the main content with no fa
     await expect(page.locator('main')).toBeFocused();
 });
 
+/** A page whose heading sits far above a target, with room below the target to scroll into. */
+const TALL =
+    '<main><h2 id="heading" tabindex="-1">Results</h2><button id="hidden" hidden>Hidden</button>' +
+    '<div class="room"></div><button id="target">Target</button><div class="room"></div></main>';
+
+/** Room taller than any screen, so what sits past it is out of view. */
+const ROOM = '.room { block-size: 200vh; }';
+
+const openTall = async (page: Page, body = TALL) => {
+    await servePage(page, { title: 'Focus', body, script: SCRIPT, css: ROOM });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+/**
+ * Scrolls the target into view and focuses it there without scrolling again, as `focusStill` in
+ * the toast's tests does, and returns how far the page is scrolled.
+ */
+const atTarget = async (page: Page): Promise<number> => {
+    await page.locator('#target').evaluate((element) => {
+        element.scrollIntoView({ block: 'center' });
+        (element as HTMLElement).focus({ preventScroll: true });
+    });
+    await expect(page.locator('#target')).toBeFocused();
+    return page.evaluate(() => window.scrollY);
+};
+
+/** Where the element is drawn against the viewport: above it, inside it or below it. */
+const placed = (page: Page, selector: string) =>
+    page.locator(selector).evaluate((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        if (bottom <= 0) return 'above';
+        return top >= window.innerHeight ? 'below' : 'inside';
+    });
+
+/** Takes the target away and asks for it, with the options given, in one task. */
+const askGone = (
+    page: Page,
+    options: { fallbacks?: readonly string[]; preventScroll?: boolean | 'fallbacks' | undefined }
+) =>
+    page.evaluate((given) => {
+        const target = document.querySelector('#target');
+        target?.remove();
+        (window as unknown as Mover).moveFocus(target, given);
+    }, options);
+
+/*
+ * Playwright cannot prove a scroll never comes, so each test that finds the page still waits for
+ * the focus and then the frames `settled` waits for, and reads the scroll once. The run without the
+ * option waits the same way and finds the page scrolled, in WebKit too, which scrolls to a focused
+ * element in a task after the focus, so the wait is known to outlast that scroll. A wait checked by
+ * a run that must see the scroll is the way to show one that never comes.
+ */
+test('focuses a fallback without scrolling the page, where asked to', async ({ page }) => {
+    await openTall(page);
+    const before = await atTarget(page);
+    expect(await placed(page, '#heading')).toBe('above');
+    await askGone(page, { fallbacks: ['hidden', 'heading'], preventScroll: true });
+    await expect(page.locator('#heading')).toBeFocused();
+    await settled(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+test('scrolls the page to a fallback it focuses, where not asked otherwise', async ({ page }) => {
+    await openTall(page);
+    const before = await atTarget(page);
+    await askGone(page, { fallbacks: ['hidden', 'heading'] });
+    await expect(page.locator('#heading')).toBeFocused();
+    await settled(page);
+    expect(await placed(page, '#heading')).toBe('inside');
+    expect(await page.evaluate(() => window.scrollY)).not.toBe(before);
+});
+
+test('focuses a target below the fold without scrolling the page, where asked to', async ({
+    page,
+}) => {
+    await openTall(page);
+    await page.locator('#heading').focus();
+    expect(await placed(page, '#target')).toBe('below');
+    await page.evaluate(() => {
+        (window as unknown as Mover).moveFocus('target', { preventScroll: true });
+    });
+    await expect(page.locator('#target')).toBeFocused();
+    await settled(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('scrolls a target below the fold into view where asked to spare only the fallbacks', async ({
+    page,
+}) => {
+    await openTall(page);
+    await page.locator('#heading').focus();
+    expect(await placed(page, '#target')).toBe('below');
+    await page.evaluate(() => {
+        (window as unknown as Mover).moveFocus('target', { preventScroll: 'fallbacks' });
+    });
+    await expect(page.locator('#target')).toBeFocused();
+    await expect.poll(() => placed(page, '#target')).toBe('inside');
+});
+
+test('focuses a fallback without scrolling the page where asked to spare the fallbacks', async ({
+    page,
+}) => {
+    await openTall(page);
+    const before = await atTarget(page);
+    expect(await placed(page, '#heading')).toBe('above');
+    await askGone(page, { fallbacks: ['hidden', 'heading'], preventScroll: 'fallbacks' });
+    await expect(page.locator('#heading')).toBeFocused();
+    await settled(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+test('focuses the main content without scrolling the page where asked to spare the fallbacks', async ({
+    page,
+}) => {
+    // The target sits after the main content, past room, so the main content is out of view at
+    // the target, and the walk from the target ends there.
+    await openTall(
+        page,
+        '<main tabindex="-1"><h1>Results</h1></main><div class="room"></div>' +
+            '<footer><button id="target">Target</button></footer><div class="room"></div>'
+    );
+    const before = await atTarget(page);
+    expect(await placed(page, 'main')).toBe('above');
+    await askGone(page, { preventScroll: 'fallbacks' });
+    await expect(page.locator('main')).toBeFocused();
+    await settled(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+for (const preventScroll of [undefined, true])
+    test(`focuses an app frame's body without scrolling it or the page, ${preventScroll ? 'asked' : 'unasked'}`, async ({
+        page,
+    }) => {
+        // A phone on its side, with the frame between room above and below, so the page scrolls
+        // whole and the frame's top, its bar and the top of its body, is scrolled out of view.
+        await page.setViewportSize({ width: 844, height: 400 });
+        const lines = Array.from(
+            { length: 30 },
+            (_, index) => `<p>Round ${String(index + 1)} of the game so far.</p>`
+        );
+        lines.splice(15, 0, '<button id="target">Target</button>');
+        await openTall(
+            page,
+            '<div class="room"></div><div class="dk-app">' +
+                '<header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header>' +
+                `<main class="dk-app-body" tabindex="-1">${lines.join('')}` +
+                '<button id="hidden" hidden>Hidden</button></main></div><div class="room"></div>'
+        );
+        await page.evaluate(() => {
+            const app = document.querySelector('.dk-app');
+            if (app) window.scrollBy(0, app.getBoundingClientRect().top + 120);
+        });
+        const body = page.locator('.dk-app-body');
+        await body.evaluate((element) => {
+            const target = element.querySelector('#target');
+            if (target)
+                element.scrollTop +=
+                    target.getBoundingClientRect().top -
+                    element.getBoundingClientRect().bottom +
+                    80;
+            (target as HTMLElement | null)?.focus({ preventScroll: true });
+        });
+        await expect(page.locator('#target')).toBeFocused();
+        const before = await page.evaluate(() => window.scrollY);
+        const scrolled = await body.evaluate((element) => element.scrollTop);
+        expect(scrolled).toBeGreaterThan(0);
+        expect(await body.evaluate((element) => element.getBoundingClientRect().top)).toBeLessThan(
+            0
+        );
+        await askGone(page, { fallbacks: ['hidden'], preventScroll });
+        await expect(body).toBeFocused();
+        await settled(page);
+        expect(await body.evaluate((element) => element.scrollTop)).toBe(scrolled);
+        expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    });
+
 test.describe('in React', () => {
     let app = '';
     test.beforeAll(async () => {
@@ -452,6 +634,24 @@ test.describe('in React', () => {
         await expect(page.locator('#row-Ben')).toBeFocused();
         await press(page, '#row-Cy');
         await expect(page.locator('#row-Ben')).toBeFocused();
+    });
+
+    test("focuses a list's heading without scrolling the page as the row asking for it is removed", async ({
+        page,
+    }) => {
+        await servePage(page, { title: 'Focus', body: '<div id="root"></div>', script: app });
+        const row = page.locator('#far-Dee');
+        await row.evaluate((element) => {
+            element.scrollIntoView({ block: 'center' });
+            (element as HTMLElement).focus({ preventScroll: true });
+        });
+        const before = await page.evaluate(() => window.scrollY);
+        expect(await placed(page, '#far-rows')).toBe('above');
+        await press(page, '#far-Dee');
+        await expect(row).toHaveCount(0);
+        await expect(page.locator('#far-rows')).toBeFocused();
+        await settled(page);
+        expect(await page.evaluate(() => window.scrollY)).toBe(before);
     });
 
     for (const how of ['await', 'timer', 'transition'] as const)

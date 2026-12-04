@@ -325,6 +325,11 @@ export const arrivalOf = (heading: HTMLElement, from: Element | null): (() => vo
 export const changedOf = (heading: HTMLElement): (() => void) =>
     focusOnArrival(heading, { changed: true, fallbacks: [null] });
 
+// An arrival always scrolls to where it puts focus.
+export const stillArrivalOf = (heading: HTMLElement): (() => void) =>
+    // @ts-expect-error A new view brings focus into view, so an arrival takes no preventScroll.
+    focusOnArrival(heading, { preventScroll: true });
+
 // A form refused once its errors are drawn, said on a line or through a page's own say.
 export const refuseOf = (form: HTMLElement, line: HTMLElement): Refuse =>
     attachForm(form, { status: line, summary: () => null });
@@ -415,7 +420,11 @@ export const HookTypes = (children: ProviderProps['children']): readonly unknown
     const say: Say = useStatus();
     say('Saved.', { settle: 400, polite: true });
     const focusNext: FocusAfterDraw = useFocusAfterDraw();
-    const moveOptions: MoveFocusOptions = { fallbacks: ['players', null], from: null };
+    const moveOptions: MoveFocusOptions = {
+        fallbacks: ['players', null],
+        from: null,
+        preventScroll: 'fallbacks',
+    };
     const target: FocusTarget = 'next';
     const cancel: () => void = focusNext(target, moveOptions);
     const key: ArrivalKey = 3;

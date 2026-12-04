@@ -49,7 +49,8 @@ const page = window as unknown as Page;
  * requests asked in a transition held back by a part that never loads, whose owner an urgent update
  * then unmounts or an `Activity` hides, a request asked as an `Activity` hides its owner in the
  * same press, one asked while it hides it, one made in a commit whose owner the next commit takes
- * away, and a request and a view's arrival asked with focus on a control in a frame.
+ * away, a request and a view's arrival asked with focus on a control in a frame, and a row far
+ * below its list's heading that asks as it goes for focus there without scrolling the page.
  */
 
 /** A save's answer, in a task of its own as a store's is, so React draws what it sets later. */
@@ -912,6 +913,39 @@ const FrameAsks = () => {
     );
 };
 
+// A list whose heading sits far above its one row, which asks as its press removes it for focus on
+// the next row, or else on the heading, without scrolling the page.
+const FarRows = () => {
+    const [rows, setRows] = useState(['Dee']);
+    const focusNext = useFocusAfterDraw();
+    return (
+        <section>
+            <h2 id="far-rows" tabIndex={-1}>
+                Far rows
+            </h2>
+            <div style={{ blockSize: '200vh' }} />
+            {rows.map((name, at) => (
+                <button
+                    key={name}
+                    id={`far-${name}`}
+                    type="button"
+                    onClick={() => {
+                        const next = rows[at + 1] ?? rows[at - 1];
+                        setRows(rows.filter((one) => one !== name));
+                        focusNext(next ? `far-${next}` : null, {
+                            fallbacks: ['far-rows'],
+                            preventScroll: true,
+                        });
+                    }}
+                >
+                    Remove {name}
+                </button>
+            ))}
+            <div style={{ blockSize: '200vh' }} />
+        </section>
+    );
+};
+
 const root = document.getElementById('root');
 if (root)
     createRoot(root).render(
@@ -946,5 +980,6 @@ if (root)
             <Owners />
             <Brisks />
             <FrameAsks />
+            <FarRows />
         </main>
     );

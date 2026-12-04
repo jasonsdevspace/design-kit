@@ -48,6 +48,7 @@ each piece live in both themes.
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
     - [Status line](#status-line)
     - [Moving focus after a change](#moving-focus-after-a-change)
+        - [Focus without scrolling](#focus-without-scrolling)
         - [When a request lands](#when-a-request-lands)
         - [An id inside a shadow root](#an-id-inside-a-shadow-root)
         - [Moving focus in React](#moving-focus-in-react)
@@ -2477,8 +2478,86 @@ be any HTML or SVG element that takes focus, such as a link in an inline chart.
 ```js
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 
-// Ana's row and its Remove button go, so focus goes to the next player's, or the list's heading.
-moveFocus('remove-ben', { fallbacks: ['players-heading'] });
+// Ben's row and its Remove button go, so focus goes to the next player's, then the one before,
+// or else the list's heading.
+moveFocus('remove-cy', { fallbacks: ['remove-ana', 'players-heading'] });
+```
+
+#### Focus without scrolling
+
+Focus lands where the visitor can see it by default, as the browser scrolls to what takes it.
+`moveFocus(target, { preventScroll })` takes `true` to focus the target and every fallback without
+scrolling the page, or `'fallbacks'` to spare the fallbacks and the walk to the app frame's body or
+the main content while the target still scrolls into view. An app frame's body is focused without
+scrolling either way, since it scrolls itself. `focusOnArrival` takes no such option, since an
+arrival is a new view, and focus landed out of view there leaves a keyboard visitor lost.
+
+Pass `preventScroll: 'fallbacks'` where the target is where the visitor is working but a fallback
+may sit far from it, as a closed product hands focus back to its row, or else to the results
+heading. The row comes into view, and the heading takes focus without moving the page, so the next
+Tab starts from the results. Pass `true` only where the target is in view already or the page
+scrolls to it itself, since focus out of view shows a keyboard visitor no focus at all, and a
+magnifier that follows focus has nothing on screen to follow. Name the nearer places first, the next
+item, then the previous, then the heading, as the players above do, so a fallback taken without
+scrolling is most often in view anyway:
+
+<!-- source: results -->
+
+```tsx
+import { useEffect, useId } from 'react';
+
+import { useFocusAfterDraw } from '@jasonsdevspace/design-kit/react';
+
+/** A product in the results, by its own id and its name. */
+export type Product = { readonly id: string; readonly name: string };
+
+/**
+ * Search results, each a row that opens its product. As a product closes, the page passes it as
+ * `closed`, a new object each time one closes, and focus goes back to its row, or to the results
+ * heading where the results changed while it was open and its row is gone. The page draws an empty
+ * state in place of results that hold none.
+ */
+export const Results = ({
+    products,
+    closed,
+}: {
+    readonly products: readonly Product[];
+    readonly closed: Product | null;
+}) => {
+    const heading = useId();
+    const focusNext = useFocusAfterDraw();
+    useEffect(() => {
+        if (!closed) return;
+        // The row comes into view, and the heading, which may sit far above where the visitor
+        // was reading, takes focus where the page is, so the next Tab starts from the results.
+        focusNext(`${heading}-${closed.id}`, { fallbacks: [heading], preventScroll: 'fallbacks' });
+    }, [closed, focusNext, heading]);
+    return (
+        <section aria-labelledby={heading}>
+            <h2 id={heading} tabIndex={-1}>
+                Results
+            </h2>
+            <ul className="dk-rows" role="list">
+                {products.map((product) => (
+                    <li key={product.id}>
+                        <a
+                            id={`${heading}-${product.id}`}
+                            className="dk-row"
+                            href={`/products/${product.id}/`}
+                        >
+                            <span className="dk-row-text">
+                                <span className="dk-row-title">{product.name}</span>
+                            </span>
+                            <span className="dk-row-sign" aria-hidden="true">
+                                ›
+                            </span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+};
 ```
 
 #### When a request lands

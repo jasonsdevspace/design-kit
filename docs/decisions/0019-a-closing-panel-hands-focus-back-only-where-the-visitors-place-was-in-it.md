@@ -16,7 +16,8 @@ through it, or once the kit reads focus through a node in it, an open root insid
 kit hears among them, since a submit never leaves the root its form is in, and in 0.9.6 for a frame
 of the page's origin heard only while a piece is attached in it, with focus in such a frame inside a
 frame of another origin read as that outer frame, as the page reads it, and after 0.9.8 for the
-presses heard only once a page loads what asks for focus on arrival
+presses heard only once a page loads what asks for focus on arrival, and for a focus request a page
+asks to land without scrolling
 
 ## Context
 
@@ -181,6 +182,20 @@ focus never falls to the page. Focus the kit has handed back since a request was
 free for it, so a request asked as a panel, a toast or a dialog closes still lands, as record 23
 has it.
 
+A page may ask `moveFocus`, and `useFocusAfterDraw` with it, to focus without scrolling, through
+`preventScroll`, named for the option of the browser's own `focus` it passes on: `true` spares the
+target and every fallback, and `'fallbacks'` spares the fallbacks and the walk to the app frame's
+body or the main content while the target still scrolls into view. A fallback is often a heading far
+above where the visitor was reading, while the target is most often where they were working. The
+default stays a scroll, so a refused form's field comes into view, where React Aria's `focusSafely`
+focuses without scrolling by default, and a page asks for less. Keeping the viewport still trades a
+sighted keyboard user's view of focus for a reader's place on the page, so the kit scrolls by
+default and the reference says when not to. The option reaches the walk only through a request, so
+the toast, the panel, the dialog and the stepper hand focus back as they did. `focusOnArrival` takes
+no such option, since an arrival is a new view, and focus landed out of sight there leaves a sighted
+keyboard user, and a magnifier that follows focus, with no focus to see, against WCAG 2.4.7. An app
+frame's body is focused without scrolling whatever a request asks, since it scrolls itself.
+
 The kit writes `tabindex="0"` on an attached button as it is attached, `tabindex="0"` on a panel's
 corner Close and `tabindex="-1"` on the panel as the panel opens or closes and as a press in it
 begins, and `tabindex="-1"` on the place a link sends focus to, each where it has none of its own.
@@ -318,7 +333,8 @@ Firefox draws beside the content takes focus was not probed, and no test holds i
   Safari decides where the press puts focus.
 - Focus handed back scrolls the button into view, where React Aria, Radix, Ariakit and Headless
   UI's popover restore focus without scrolling, since a panel sits in the page's flow and its
-  button may be off screen.
+  button may be off screen. A page's own focus request may ask not to scroll, and a handback never
+  does.
 - The fallback after the buttons passes over anything with a tabindex of -1, so an open panel
   after the one closing does not take focus in its place. It is the one step that reads every
   element of the page that takes focus, so it is looked for only once the place a link went to and
@@ -533,3 +549,11 @@ The path is in `packages/design-kit`.
 - `scripts/controls.test.ts` holds the controls to their budget.
 - `e2e/focus.spec.tsx` moves focus to a target, an id or a fallback once a change is drawn, by the
   walk a closing panel hands focus back by.
+- `e2e/focus.spec.tsx`, in the three engines, finds a fallback and the main content focused far
+  above the target without scrolling the page where asked, and the same fallback scrolled into view
+  where not, read after the same wait, a target below the fold focused in place with `true` and
+  scrolled into view with `'fallbacks'`, a row removed through `useFocusAfterDraw` handing focus to
+  its list's heading in place, and an app frame's body focused without scrolling it or the page,
+  asked or not. `e2e/panel.spec.ts`, in Chromium and Firefox, finds a closing panel still scrolling
+  its button into view. WebKit leaves the page where it is when focus moves in the same task that
+  hides the control that had it, as the close does, so that test does not run there.

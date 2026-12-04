@@ -39,8 +39,11 @@ const pressFresh = (): boolean => {
  */
 export const pressedNear = (): Element | null => (pressFresh() ? press.on : null);
 
-/** How a view asks to take focus as it arrives. */
-export type ArrivalOptions = MoveFocusOptions & {
+/**
+ * How a view asks to take focus as it arrives. An arrival always scrolls to where it puts focus,
+ * since a new view with focus out of sight leaves a keyboard visitor with no focus to see.
+ */
+export type ArrivalOptions = Omit<MoveFocusOptions, 'preventScroll'> & {
     /**
      * Whether the view was drawn before and changed on a press of the page's, as a round that moves
      * on, so it takes focus whatever the visitor's last input was, and spends the press.
