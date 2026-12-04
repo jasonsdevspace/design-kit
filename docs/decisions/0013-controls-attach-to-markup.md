@@ -433,6 +433,14 @@ store page uses with focus on arrival as well sends 5,362 bytes, 282 more than b
 registry and the imports and exports of the modules split apart cost, since it still sends the
 presses.
 
+After 0.9.8 a button grid came to count only the keys in sight when it picks its columns, which took
+`tokens.css` from 7,394 bytes to 7,598, past 7.25 KB. Each count names the list of what is out of
+sight, twice in each rule, once for the key at that place and once for none past it. The shorter
+form, a single `:has()` matching the key at that place that is also the last in sight, would name
+the list once less, but the sheet already says Safari does not count again as a last key comes and
+goes. The next step above it, 7.5 KB, would leave 82 to spare, under the median piece of 183 bytes,
+so the limit rose to the step after, 7.75 KB, with 338 to spare.
+
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems
