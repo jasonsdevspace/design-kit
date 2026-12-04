@@ -150,6 +150,19 @@ export const linkOrNot = Button({ text: grown, children: 'Show the markup' });
 // @ts-expect-error A text button is not a toggle.
 export const textToggle = Button({ text: true, pressed: true });
 
+// The current place takes current, as a button or drawn as a link.
+export const currentPage = Button({ current: 'page', children: '2' });
+export const currentLink = Button({ text: true, current: 'step', children: 'Delivery' });
+
+// @ts-expect-error The current place is not a switch.
+export const currentToggle = Button({ current: 'page', pressed: true });
+
+// @ts-expect-error The one action a view leads with is not a place.
+export const currentAccent = Button({ accent: true, current: 'page' });
+
+// @ts-expect-error A button says it is the current place by current, not aria-current.
+export const nativeCurrent = Button({ pressed: true, 'aria-current': 'page' });
+
 // @ts-expect-error A text button is not large.
 export const textLarge = Button({ text: true, large: true });
 

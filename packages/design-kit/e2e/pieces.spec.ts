@@ -24,9 +24,9 @@ import { textSize } from './text-size.js';
  * than a fill alone, a target the field's height and a thumb's on a phone, no word moving as
  * the choice moves, the switch collapsed to its name and one button in a demo's strip on a screen
  * narrower than 20rem and the row of choices everywhere else, a chip that never reads as a
- * control, the current page among pills marked by weight, a copy button as wide as its longest
- * word, the chosen tab told by its text, its weight and an accent line whether it is a tab, a page
- * or a toggle, an eyebrow in caps at the caption size, no word cut off under the wider spacing a
+ * control, the current page among pills marked by weight, a current button drawn as a place
+ * rather than a toggle, a copy button as wide as its longest word, the chosen tab told by its text,
+ * its weight and an accent line whether it is a tab, a page or a toggle, an eyebrow in caps at the caption size, no word cut off under the wider spacing a
  * visitor may set, and the focus ring and a button's hover edge in the focus color a page sets,
  * with no audit findings in either theme.
  */
@@ -617,13 +617,120 @@ for (const theme of ['light', 'dark'] as const) {
     });
 }
 
+/** A row of page numbers with the open one current, a pressed toggle, and each form current. */
+const PAGES = `<main><h1>Pages</h1><div class="dk-actions">
+<button type="button" class="dk-button" id="plain">1</button>
+<button type="button" class="dk-button" id="current" aria-current="page">2</button>
+<button type="button" class="dk-button" id="not-current" aria-current="false">3</button>
+<button type="button" class="dk-button" id="empty-current" aria-current="">4</button>
+<button type="button" class="dk-button" id="pressed" aria-pressed="true">Members only</button>
+<button type="button" class="dk-button dk-button-text" id="text" aria-current="page">Page 2</button>
+<button type="button" class="dk-button dk-button-text" id="text-plain">Page 3</button>
+<button type="button" class="dk-button dk-button-accent" id="accent" aria-current="page">5</button>
+<button type="button" class="dk-button" id="off" aria-current="page" aria-disabled="true">6</button>
+</div></main>`;
+
+/** A button's ground, words, weight, height and edges as drawn. */
+const buttonLook = (button: Locator) =>
+    button.evaluate((element) => {
+        const drawn = getComputedStyle(element);
+        return {
+            ground: drawn.backgroundColor,
+            color: drawn.color,
+            weight: drawn.fontWeight,
+            height: element.getBoundingClientRect().height,
+            top: `${drawn.borderTopWidth} ${drawn.borderTopColor}`,
+            side: `${drawn.borderLeftWidth} ${drawn.borderLeftColor}`,
+            foot: `${drawn.borderBottomWidth} ${drawn.borderBottomColor}`,
+            shadow: drawn.boxShadow,
+            underline: drawn.textDecorationLine,
+        };
+    });
+
+test('draws a current button as a place, on the highlight over an accent line at its foot, in both themes and forced colors', async ({
+    page,
+}) => {
+    for (const theme of ['light', 'dark'] as const) {
+        for (const forced of [false, true]) {
+            await forceColors(page, forced);
+            await writePage(page, { theme, title: 'Pages', body: PAGES });
+            const at = `${theme} theme${forced ? ', forced colors' : ''}`;
+            const colors = await tabColors(page);
+            const plain = await buttonLook(page.locator('#plain'));
+            const current = await buttonLook(page.locator('#current'));
+            expect(await buttonLook(page.locator('#not-current')), at).toEqual(plain);
+            expect(await buttonLook(page.locator('#empty-current')), at).toEqual(plain);
+            expect(current.height, at).toBe(plain.height);
+            expect(current.weight, at).toBe('600');
+            expect(current, at).toMatchObject(
+                forced
+                    ? {
+                          ground: colors.selection,
+                          color: colors.selectionText,
+                          side: `1px ${colors.selection}`,
+                          foot: `2px ${colors.selectionText}`,
+                      }
+                    : {
+                          ground: await colorOf(page, 'var(--dk-highlight)'),
+                          color: colors.text,
+                          side: `1px ${await colorOf(page, 'var(--dk-control)')}`,
+                          foot: `2px ${colors.accent}`,
+                      }
+            );
+        }
+    }
+});
+
+test('tells a current button from a pressed one by its foot line and its weight, in both themes and forced colors', async ({
+    page,
+}) => {
+    for (const theme of ['light', 'dark'] as const) {
+        for (const forced of [false, true]) {
+            await forceColors(page, forced);
+            await writePage(page, { theme, title: 'Pages', body: PAGES });
+            const at = `${theme} theme${forced ? ', forced colors' : ''}`;
+            const current = await buttonLook(page.locator('#current'));
+            const pressed = await buttonLook(page.locator('#pressed'));
+            const color = (edge: string) => edge.replace(/^\S+ /, '');
+            expect(color(current.foot), at).not.toBe(color(current.top));
+            expect(color(pressed.foot), at).toBe(color(pressed.top));
+            expect(current.foot, at).not.toBe(pressed.foot);
+            expect([current.weight, pressed.weight], at).toEqual(['600', '400']);
+        }
+    }
+});
+
+test("keeps a current text button a link in the text color, a current accent button off its fill, and an off one's line in the line color", async ({
+    page,
+}) => {
+    for (const theme of ['light', 'dark'] as const) {
+        await writePage(page, { theme, title: 'Pages', body: PAGES });
+        const text = await buttonLook(page.locator('#text'));
+        const textPlain = await buttonLook(page.locator('#text-plain'));
+        expect(text, theme).toMatchObject({
+            ground: 'rgba(0, 0, 0, 0)',
+            color: await colorOf(page, 'var(--dk-fg)'),
+            weight: '600',
+            underline: 'underline',
+        });
+        // A zero-width edge takes the text color, so the text form's foot is held by its width.
+        expect(text.foot.split(' ')[0], theme).toBe(textPlain.foot.split(' ')[0]);
+        expect(await buttonLook(page.locator('#accent')), theme).toEqual(
+            await buttonLook(page.locator('#current'))
+        );
+        expect((await buttonLook(page.locator('#off'))).foot, theme).toBe(
+            `2px ${await colorOf(page, 'var(--dk-line)')}`
+        );
+    }
+});
+
 /** Each kind of chosen thing the kit draws in the selection's colors, beside one at rest. */
 const CHOSEN = `<main><h1>Chosen</h1>
 <ul class="dk-pills" role="list"><li><a class="dk-pill" href="#home" aria-current="page" id="pill">Home</a></li><li><a class="dk-pill" href="#about">About</a></li></ul>
 <div class="dk-tabs" role="tablist" aria-label="Code"><button type="button" class="dk-tab" role="tab" aria-selected="true" id="tab">Markup</button><button type="button" class="dk-tab" role="tab" aria-selected="false">React</button></div>
 <ul class="dk-tabs" role="list"><li><a class="dk-tab" href="#all" aria-current="page" id="tab-link">All</a></li></ul>
 <div class="dk-tabs"><button type="button" class="dk-tab" aria-pressed="true" id="tab-toggle">Open</button></div>
-<p><button type="button" class="dk-button" aria-pressed="true" id="toggle">Members only</button> <button type="button" class="dk-button" aria-expanded="true" id="open">Filters</button></p>
+<p><button type="button" class="dk-button" aria-pressed="true" id="toggle">Members only</button> <button type="button" class="dk-button" aria-expanded="true" id="open">Filters</button> <button type="button" class="dk-button" aria-current="page" id="current">Page 2</button></p>
 <div class="dk-theme-switch" role="radiogroup" aria-label="Theme"><label class="dk-theme-switch-choice"><input type="radio" name="theme" checked><span id="theme">System</span></label><label class="dk-theme-switch-choice"><input type="radio" name="theme"><span>Light</span></label></div>
 <div class="dk-button-grid"><button type="button" class="dk-button" aria-pressed="true" id="cell">Bid 3</button><button type="button" class="dk-button" aria-pressed="false">Bid 4</button></div>
 <nav class="dk-tabbar" aria-label="Sections"><ul><li><a href="#play" aria-current="page" id="bar">Play</a></li><li><a href="#history">History</a></li></ul></nav></main>`;
@@ -646,7 +753,18 @@ test(
         for (const [written, ids] of [
             [
                 { body: CHOSEN },
-                ['pill', 'tab', 'tab-link', 'tab-toggle', 'toggle', 'open', 'theme', 'cell', 'bar'],
+                [
+                    'pill',
+                    'tab',
+                    'tab-link',
+                    'tab-toggle',
+                    'toggle',
+                    'open',
+                    'current',
+                    'theme',
+                    'cell',
+                    'bar',
+                ],
             ],
             [COLLAPSED, ['theme-button']],
         ] as const) {
@@ -750,6 +868,7 @@ test(
                     ['#pill', '#pill', 'CanvasText'],
                     ['#toggle', '#toggle', 'CanvasText'],
                     ['#open', '#open', 'CanvasText'],
+                    ['#current', '#current', 'CanvasText'],
                     ['#cell', '#cell', 'CanvasText'],
                     ['#tab', '#tab', 'CanvasText'],
                     ['#tab-toggle', '#tab-toggle', 'CanvasText'],

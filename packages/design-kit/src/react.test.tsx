@@ -353,6 +353,24 @@ describe('the button', () => {
         expect(renderToStaticMarkup(<Button>Member</Button>)).not.toContain('aria-pressed');
     });
 
+    it('marks the current place by aria-current, false included, and leaves any other alone', () => {
+        expect(renderToStaticMarkup(<Button current="page">2</Button>)).toBe(
+            '<button type="button" class="dk-button" aria-current="page">2</button>'
+        );
+        expect(renderToStaticMarkup(<Button current>2</Button>)).toContain('aria-current="true"');
+        expect(
+            renderToStaticMarkup(
+                <Button text current="step">
+                    Delivery
+                </Button>
+            )
+        ).toContain('class="dk-button dk-button-text" aria-current="step"');
+        expect(renderToStaticMarkup(<Button current={false}>3</Button>)).toContain(
+            'aria-current="false"'
+        );
+        expect(renderToStaticMarkup(<Button>3</Button>)).not.toContain('aria-current');
+    });
+
     it('stays in the tab order when off, rather than dropping focus as disabled does', () => {
         const off = renderToStaticMarkup(<Button off>Previous</Button>);
         expect(off).toBe(
@@ -390,7 +408,7 @@ describe('the button', () => {
         expect(renderToStaticMarkup(<Opener />)).toContain('>Tour</button>');
     });
 
-    it('takes neither a style nor accent and pressed together', () => {
+    it('takes neither a style nor accent, pressed and current together', () => {
         // @ts-expect-error The kit draws markup alone, so a page styles a button by its classes.
         expect(renderToStaticMarkup(<Button style={{ color: 'red' }}>Go</Button>)).toBeTruthy();
         // @ts-expect-error The one action a view leads with is not a switch.
@@ -399,6 +417,15 @@ describe('the button', () => {
         // @ts-expect-error The one action a view leads with is not drawn as a link.
         const linked = <Button accent text children="Go" />;
         expect(renderToStaticMarkup(linked)).toBeTruthy();
+        // @ts-expect-error The current place is not a switch.
+        const placed = <Button current="page" pressed children="2" />;
+        expect(renderToStaticMarkup(placed)).toBeTruthy();
+        // @ts-expect-error The one action a view leads with is not a place.
+        const leading = <Button accent current="page" children="2" />;
+        expect(renderToStaticMarkup(leading)).toBeTruthy();
+        // @ts-expect-error A toggle says it is on by pressed, and the current place by current.
+        const marked = Button({ pressed: true, 'aria-current': 'page', children: '2' });
+        expect(renderToStaticMarkup(marked)).toBeTruthy();
         // @ts-expect-error A text button is not a toggle.
         const toggled = <Button text pressed children="Go" />;
         expect(renderToStaticMarkup(toggled)).toBeTruthy();

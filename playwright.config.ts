@@ -84,8 +84,8 @@ export default defineConfig({
                 // The clipboard, which Safari lets a press write to and refuses a read from.
                 'design-kit/e2e/attach.spec.tsx',
                 // How a pressing thumb and a pointer change the pieces, the focus rings Safari
-                // draws, and words measured in the Mac's system font. The theme switch collapsed in
-                // a strip runs in WebKit under attach.
+                // draws, words measured in the Mac's system font, and a current button drawn as a
+                // place. The theme switch collapsed in a strip runs in WebKit under attach.
                 'design-kit/e2e/pieces.spec.ts',
                 // A grid's columns, which rest on each engine's sums of a share and clamps.
                 'design-kit/e2e/buttongrid-columns.spec.ts',

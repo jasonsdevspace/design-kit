@@ -14,6 +14,7 @@ each piece live in both themes.
     - [Site header](#site-header)
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
+        - [A button for the current page](#a-button-for-the-current-page)
         - [A busy button](#a-busy-button)
     - [Fields](#fields)
         - [A field's width](#a-fields-width)
@@ -648,6 +649,28 @@ Say why a button is off in text beside it, such as a `.dk-field-hint` paragraph 
 `aria-describedby` names. A form's submit button is better left on while the form is incomplete, so
 a press shows the errors rather than doing nothing.
 
+#### A button for the current page
+
+<!-- example: currentButton -->
+
+```html
+<nav class="dk-actions" aria-label="Pages">
+    <button aria-label="Page 1" type="button" class="dk-button">1</button>
+    <button aria-label="Page 2" type="button" class="dk-button" aria-current="page">2</button>
+    <button aria-label="Page 3" type="button" class="dk-button">3</button>
+</nav>
+```
+
+A button for the place the visitor is in, such as the open page in a row of page numbers, carries
+`aria-current`, `"page"` or the kind of place it is, as `Button` writes it with `current`. It is
+drawn as a place rather than as a toggle, as a tab marks the chosen one: the page's text at the
+strong weight on the highlight, over an accent line at its foot in place of its edge there, and as
+tall as any other button. `aria-current="false"` or an empty value draws a plain button. A current
+text button keeps its link look, in the page's text at the strong weight, a current accent button
+is drawn without its fill, as a current place, and an off one draws its line in the line color. A
+current button is never a toggle and never the accent, so a place and a setting never look alike. In
+forced colors it stands on the system's `Highlight` with its foot line in `HighlightText`.
+
 #### A busy button
 
 <!-- example: busyButton -->
@@ -700,9 +723,10 @@ page whose own rule draws something in a kit button's `::after` resets those it 
 itself. A busy button is `position: relative`, as its dots are placed against it, so an element a
 page places absolutely inside it sits against the button while it is busy.
 
-Pressed, off and busy say different things. Pressed is a toggle that is on. Off is a button that
-can do nothing now, with the reason beside it. Busy is a button whose press is still being carried
-out, and it goes back to resting on its own once the work is done.
+Pressed, current, off and busy say different things. Pressed is a toggle that is on. Current is the
+place the visitor is in, such as the open page. Off is a button that can do nothing now, with the
+reason beside it. Busy is a button whose press is still being carried out, and it goes back to
+resting on its own once the work is done.
 
 ```tsx
 import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
@@ -737,15 +761,17 @@ color. Open, it keeps that thicker underline and nothing else. Off, it keeps its
 muted text and still with no edge. Where a pointer can hover, the edge turns to the focus color
 under it, and the accent button, or a link drawn as one, underlines its words instead, its one cue
 under a pointer since its edge is already the accent. Pressed is the highlight with an edge twice as
-thick in the accent, and its words in the page's text, an accent button's included. Off is the muted
-text on no ground with an edge in the line color, rather than a fade, so its words keep a ratio the
-palette measures. An off toggle that is on keeps the thicker edge, in the line color. In forced
-colors a pressed button takes the system's `Highlight`, and an off one takes `GrayText` on the
-page's ground, accent or not. An off toggle that is on keeps an edge in `Highlight`. A quiet button
-has no edge and no underline, in the muted text at rest and the page's text under a pointer and
-while held, open or off alike. It keeps a button's least width, so a × alone is as wide as the
-button is tall, and in forced colors its words take `ButtonText`, underlined under a pointer and
-while held.
+thick in the accent, and its words in the page's text, an accent button's included. Current is the
+highlight with the page's text at the strong weight, its edge in the control color and an accent
+line twice as thick at its foot, with its bottom padding a pixel less so it keeps its height. Off is
+the muted text on no ground with an edge in the line color, rather than a fade, so its words keep a
+ratio the palette measures. An off toggle that is on keeps the thicker edge, in the line color. In
+forced colors a pressed button takes the system's `Highlight`, and a current one the same, with its
+foot line in `HighlightText`, and an off one takes `GrayText` on the page's ground, accent or not.
+An off toggle that is on keeps an edge in `Highlight`. A quiet button has no edge and no underline,
+in the muted text at rest and the page's text under a pointer and while held, open or off alike. It
+keeps a button's least width, so a × alone is as wide as the button is tall, and in forced colors
+its words take `ButtonText`, underlined under a pointer and while held.
 
 A page with a look of its own for a button sets two custom properties and writes no rule over the
 kit's class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge
@@ -1900,23 +1926,24 @@ passes on a prop it might not have been given compiles under `exactOptionalPrope
 
 **`Button` props**
 
-| `Button`  | Default    | What it does                                                                                                                                  |
-| --------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accent`  | `false`    | Adds `dk-button-accent`. TypeScript refuses it with `pressed` or `text`                                                                       |
-| `large`   | `false`    | Adds `dk-button-large`. TypeScript refuses it with `text`                                                                                     |
-| `tall`    | `false`    | Adds `dk-button-tall`. TypeScript refuses it with `text`                                                                                      |
-| `icon`    | `false`    | Adds `dk-button-icon`, for a face that is an icon alone. TypeScript refuses it with `text`                                                    |
-| `text`    | `false`    | Adds `dk-button-text`. TypeScript refuses it with `accent`, `pressed`, `large`, `tall` or `icon`                                              |
-| `quiet`   | `false`    | Adds `dk-button-quiet`, and with no children draws a hidden × beside Close out of sight. TypeScript asks for `text` with it and refuses `off` |
-| `pressed` | none       | Writes `aria-pressed`, even when `false`. Leave it out for an action                                                                          |
-| `off`     | `false`    | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                  |
-| `busy`    | `false`    | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                 |
-| `type`    | `'button'` | The button's type                                                                                                                             |
+| `Button`  | Default    | What it does                                                                                                                                           |
+| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `accent`  | `false`    | Adds `dk-button-accent`. TypeScript refuses it with `pressed`, `current` or `text`                                                                     |
+| `large`   | `false`    | Adds `dk-button-large`. TypeScript refuses it with `text`                                                                                              |
+| `tall`    | `false`    | Adds `dk-button-tall`. TypeScript refuses it with `text`                                                                                               |
+| `icon`    | `false`    | Adds `dk-button-icon`, for a face that is an icon alone. TypeScript refuses it with `text`                                                             |
+| `text`    | `false`    | Adds `dk-button-text`. TypeScript refuses it with `accent`, `pressed`, `large`, `tall` or `icon`                                                       |
+| `quiet`   | `false`    | Adds `dk-button-quiet`, and with no children draws a hidden × beside Close out of sight. TypeScript asks for `text` with it and refuses `off`          |
+| `pressed` | none       | Writes `aria-pressed`, even when `false`. Leave it out for an action                                                                                   |
+| `current` | none       | Writes `aria-current`, true or the kind of place, such as `'page'`, and `'false'` for false. TypeScript refuses it with `accent`, `pressed` or `quiet` |
+| `off`     | `false`    | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                           |
+| `busy`    | `false`    | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                          |
+| `type`    | `'button'` | The button's type                                                                                                                                      |
 
 Every other prop goes to the `<button>`, `ref` and `className` included, except `style`, `disabled`,
-`aria-disabled` and `aria-pressed`. A click on an off button calls `preventDefault()`, so a submit
-button does not submit. Other handlers, for keys or a pointer, still run, so they must check `off`
-themselves.
+`aria-disabled`, `aria-pressed` and `aria-current`. A click on an off button calls
+`preventDefault()`, so a submit button does not submit. Other handlers, for keys or a pointer, still
+run, so they must check `off` themselves.
 
 **`InputField`, `SelectField`, `TextareaField` and `ValueField` props**
 

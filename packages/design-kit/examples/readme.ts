@@ -17,6 +17,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'stripWaiting',
     'buttons',
     'busyButton',
+    'currentButton',
     'fields',
     'readOnlyFields',
     'fieldAction',
