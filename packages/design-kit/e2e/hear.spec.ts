@@ -57,10 +57,32 @@ test('keeps each element added to a line once, and none again as another is adde
     await page.evaluate(hear, { line: '.line' });
     for (const words of ['Copied.', '26 results.'])
         await page.evaluate((said) => {
-            const node = document.createElement('div');
+            const node = document.createElement('span');
             node.textContent = said;
             document.querySelector('.line')?.append(node);
         }, words);
-    await page.evaluate(() => document.querySelector('.line > div')?.remove());
+    await page.evaluate(() => document.querySelector('.line > span')?.remove());
     await expect.poll(() => heard(page)).toEqual(['Copied.', '26 results.']);
+});
+
+test('keeps no words set over the same words, as text or as the text of a node', async ({
+    page,
+}) => {
+    await page.setContent(
+        '<!doctype html><html lang="en"><title>Line</title><p class="line" role="status"></p></html>'
+    );
+    await page.evaluate(hear, { line: '.line' });
+    await page.evaluate(() => {
+        const line = document.querySelector('.line');
+        if (!line) return;
+        line.textContent = 'Copied.';
+        line.textContent = 'Copied.';
+        const [text] = line.childNodes;
+        if (text instanceof Text) text.data = 'Copied.';
+    });
+    await page.evaluate(() => {
+        const line = document.querySelector('.line');
+        if (line) line.textContent = 'Saved.';
+    });
+    await expect.poll(() => heard(page)).toEqual(['Copied.', 'Saved.']);
 });

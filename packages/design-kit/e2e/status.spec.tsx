@@ -445,14 +445,14 @@ test("hears once the firm words an effect says again on React's second run, for 
     expect(await heardOn(page)).toEqual(['26 results.', 'Now showing member prices.']);
 });
 
-test('reads two messages on the line at once as two lines of text, in the order put in', async ({
+test('holds two messages on the line at once as two spans, in the order put in', async ({
     page,
 }) => {
     await drawParts(page, 'settle');
     // The notice is put in at once and the count once it settles, while the notice is still on.
     await page.clock.runFor(900);
-    expect(await page.locator(PARTS_LINE).evaluate((line) => (line as HTMLElement).innerText)).toBe(
-        'Now showing member prices.\n26 results.'
+    expect(await page.locator(PARTS_LINE).evaluate((line) => line.innerHTML)).toBe(
+        '<span>Now showing member prices.</span><span>26 results.</span>'
     );
 });
 
@@ -486,4 +486,68 @@ window.ready = true;`,
     });
     await page.clock.runFor(300);
     expect(await heardOn(page)).toEqual(['26 results.', 'Copied.']);
+});
+
+/**
+ * A page whose line is the markup given, attached, with a copy button speaking on it too, and a
+ * function that says the page's words and presses the button in one task.
+ */
+const twoPartsOn = async (page: Page, line: string) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Status',
+        body: `<main><pre id="code">npm run verify</pre>${renderToStaticMarkup(
+            <CopyButton name="command" />
+        )}${line}</main>`,
+        script: `import { attachCopyButton, attachStatus } from './controls.js';
+Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: () => Promise.resolve() },
+});
+const line = document.querySelector('#line');
+const say = attachStatus(line);
+attachCopyButton(document.querySelector('.dk-copy'), {
+    source: () => document.querySelector('#code'),
+    status: line,
+});
+window.speak = () => {
+    say('Ann moves to seat 2.');
+    document.querySelector('.dk-copy').click();
+};
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.evaluate(() => {
+        (window as unknown as { speak: () => void }).speak();
+    });
+    await page.clock.runFor(150);
+    return page.locator('#line').evaluate((element) => ({
+        role: element.getAttribute('role'),
+        atomic: element.getAttribute('aria-atomic'),
+        html: element.innerHTML,
+    }));
+};
+
+/** What two parts said in one moment leave on the line. */
+const BOTH = '<span>Ann moves to seat 2.</span><span>Copied.</span>';
+
+test('reads each message alone on a status line kept from before, its role as written', async ({
+    page,
+}) => {
+    expect(
+        await twoPartsOn(page, '<p id="line" class="dk-visually-hidden" role="status"></p>')
+    ).toEqual({ role: 'status', atomic: 'false', html: BOTH });
+});
+
+test('keeps the aria-atomic a page wrote on a status line kept from before', async ({ page }) => {
+    expect(
+        await twoPartsOn(
+            page,
+            '<p id="line" class="dk-visually-hidden" role="status" aria-atomic="true"></p>'
+        )
+    ).toEqual({ role: 'status', atomic: 'true', html: BOTH });
+});
+
+test('writes no aria-atomic on a log', async ({ page }) => {
+    expect(await twoPartsOn(page, LINE)).toEqual({ role: 'log', atomic: null, html: BOTH });
 });

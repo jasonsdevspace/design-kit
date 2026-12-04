@@ -656,7 +656,7 @@ export const APP: readonly Control[] = [
                                     role="log"
                                     aria-relevant="additions"
                                 >
-                                    <div>Round 3 saved. Undo is available.</div>
+                                    <span>Round 3 saved. Undo is available.</span>
                                 </div>
                                 <div className="dk-toast-buttons">
                                     <button

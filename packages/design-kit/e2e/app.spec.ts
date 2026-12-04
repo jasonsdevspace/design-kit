@@ -68,7 +68,7 @@ ${LINES}
 </main>
 ${
     toast
-        ? '<div class="dk-app-toast"><div class="dk-toast" data-shown id="toast"><p class="dk-toast-message" aria-hidden="true">Round saved.</p><div class="dk-visually-hidden dk-toast-status" role="log" aria-relevant="additions"><div>Round saved. Undo is available.</div></div><div class="dk-toast-buttons"><button type="button" class="dk-button dk-button-text dk-toast-action">Undo</button><button type="button" class="dk-button dk-button-text dk-button-quiet dk-toast-close" aria-label="Close">×</button></div></div></div>'
+        ? '<div class="dk-app-toast"><div class="dk-toast" data-shown id="toast"><p class="dk-toast-message" aria-hidden="true">Round saved.</p><div class="dk-visually-hidden dk-toast-status" role="log" aria-relevant="additions"><span>Round saved. Undo is available.</span></div><div class="dk-toast-buttons"><button type="button" class="dk-button dk-button-text dk-toast-action">Undo</button><button type="button" class="dk-button dk-button-text dk-button-quiet dk-toast-close" aria-label="Close">×</button></div></div></div>'
         : ''
 }
 ${

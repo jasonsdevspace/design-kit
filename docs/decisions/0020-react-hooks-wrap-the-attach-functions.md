@@ -6,9 +6,9 @@ that return their cleanup and the focus requests around an unmount, by record 23
 which the hooks take their part down at once and the kit keeps the control, and in 0.9.4 for a form
 React still draws, which refuses only through `useFormRefusal`, while an attached stepper in it
 keeps its own error and the observer that puts it back, the one exception to one owner for each node
-and attribute of a field, and in 0.9.5 for hooks and components in modules a bundler can leave out,
-and in 0.9.9 by record 15's section on two parts on one line, under which each component's
-`useStatus` function is a part of its own and held words are kept for each part
+and attribute of a field, in 0.9.5 for hooks and components in modules a bundler can leave out, and
+in 0.9.9 by record 15's section on two parts on one line, under which each component's `useStatus`
+function is a part of its own and held words are kept for each part
 
 ## Context
 

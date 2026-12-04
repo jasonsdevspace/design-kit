@@ -112,9 +112,13 @@ describe('a piece attached in a frame before the presses load', () => {
                 heard.set(type, listener),
         };
         inner.document = doc;
-        // A status line touches nothing of its element until it says a message.
+        // A status line reads only its role until it says a message, and listens to nothing.
         const { attachStatus } = await import('./status.js');
-        attachStatus({ ownerDocument: doc } as unknown as HTMLElement);
+        attachStatus({
+            ownerDocument: doc,
+            getAttribute: () => 'log',
+            hasAttribute: () => false,
+        } as unknown as HTMLElement);
         expect(heard.size).toBe(0);
         const presses = await import('./presses.js');
         const button = {

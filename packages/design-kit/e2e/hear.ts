@@ -19,7 +19,8 @@ export type Hearing = {
  * Keeps every set of words put in a status line from here on, in order, as an array on the window
  * under the name given. Each message the line takes is kept, as an element added to it or as text
  * set on it, so the same words said again are kept again, a message already on the line is not
- * kept again as another is added, and the line emptied is kept only where asked. It watches the
+ * kept again as another is added, words set over the same words are not kept, since a screen reader
+ * hears no change in them, and the line emptied is kept only where asked. It watches the
  * root rather than the line, matching each change to the line's selector, so a line drawn later, as
  * React draws one, is heard from its first words, and one put in already holding words is heard as
  * it arrives. It runs in the browser, by `page.evaluate` or `addInitScript`, or written into a
@@ -36,27 +37,38 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
         node instanceof Element
             ? [...(node.matches(line) ? [node] : []), ...node.querySelectorAll(line)]
             : [];
+    /** The words the nodes hold, together. */
+    const wordsOf = (nodes: NodeList) => [...nodes].map((node) => node.textContent).join('');
+    /** What a change to a line says: each node added with words, or text set anew. */
+    const wordsIn = (
+        { type, target, addedNodes, removedNodes, oldValue }: MutationRecord,
+        found: Element
+    ): string[] => {
+        if (type === 'characterData')
+            return target.textContent === oldValue ? [] : [target.textContent ?? ''];
+        // Words that take the place of the same words change nothing a screen reader hears.
+        if (removedNodes.length > 0 && wordsOf(removedNodes) === wordsOf(addedNodes)) return [];
+        const words = [...addedNodes].map((added) => added.textContent ?? '').filter(Boolean);
+        const emptied = empties && removedNodes.length > 0 && found.textContent === '';
+        return emptied ? [...words, ''] : words;
+    };
     new MutationObserver((records) => {
         // A line put in already holding words, alone or inside what holds it, says them as it
         // arrives, and what it holds is not kept again. One put in empty has said nothing.
         const arrived = new Set(
             records.flatMap(({ addedNodes }) => [...addedNodes].flatMap(linesIn))
         );
-        for (const { type, target, addedNodes, removedNodes } of records) {
-            const found = landedIn(target);
-            if (!found || arrived.has(found)) continue;
-            if (type === 'characterData') {
-                heard.push(target.textContent ?? '');
-                continue;
-            }
-            for (const added of addedNodes) {
-                const words = added.textContent ?? '';
-                if (words !== '') heard.push(words);
-            }
-            if (empties && removedNodes.length > 0 && found.textContent === '') heard.push('');
+        for (const record of records) {
+            const found = landedIn(record.target);
+            if (found && !arrived.has(found)) heard.push(...wordsIn(record, found));
         }
         for (const found of arrived) if (found.textContent !== '') heard.push(found.textContent);
-    }).observe(root, { childList: true, characterData: true, subtree: true });
+    }).observe(root, {
+        childList: true,
+        characterData: true,
+        characterDataOldValue: true,
+        subtree: true,
+    });
 };
 
 /**

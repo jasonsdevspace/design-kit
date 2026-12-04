@@ -75,6 +75,9 @@ const lines = new WeakMap<HTMLElement, Line>();
 export const lineOf = (status: HTMLElement): Line => {
     let line = lines.get(status);
     if (!line) {
+        // A status line kept from before 0.9.9 reads each message added alone, its role as written.
+        if (status.getAttribute('role') === 'status' && !status.hasAttribute('aria-atomic'))
+            status.setAttribute('aria-atomic', 'false');
         line = {
             said: [],
             settles: new Map(),
@@ -148,12 +151,14 @@ const admit = (line: Line, part: Part, message: Spoken): boolean => {
 };
 
 /**
- * Says what waits for a line once a message has left it and nothing settles: the polite words of
- * each part in the order held, and the notices once no words wait.
+ * Says what waits for a line once a message has left it: the polite words of each part in the order
+ * held, and the notices once no words wait. While firm words settle, or firm words were said in
+ * this moment, which polite words give way to, they stay held for the next message to leave, rather
+ * than being said only to be dropped.
  */
 const leave = (status: HTMLElement) => {
     const line = lineOf(status);
-    if (settling(line)) return;
+    if (settling(line) || line.firmNow) return;
     const kept = line.words.size > 0 ? line.words : line.notices;
     const next = [...kept];
     kept.clear();
@@ -188,8 +193,8 @@ const makeRoom = (line: Line, part: Part, polite: boolean) => {
  * uncaught one is, as a teardown reports an undo's. Polite words go, wait or give way as `admit` has
  * it. Words that go take the place of the part's own words, said or settling, and leave every other
  * part's words as they are, apart from what steps aside for them as `makeRoom` has it. A part's
- * polite words that go take the place of its polite words waiting. Returns the message, where it is
- * said.
+ * words that go take the place of its polite words waiting, and its firm words of its notice
+ * waiting. Returns the message, where it is said.
  */
 export const say = (
     status: HTMLElement,
@@ -201,7 +206,10 @@ export const say = (
     // A line let go of says nothing and sets no timer, until it is attached again.
     if (line.released) return;
     if (polite && !admit(line, part, message)) return;
-    if (polite) line.words.delete(part);
+    // Words that go take the place of the part's own polite words held, and firm words of its
+    // notice held too, so nothing the part said before them is said after.
+    line.words.delete(part);
+    if (!polite) line.notices.delete(part);
     unsettle(line, part);
     makeRoom(line, part, polite);
     const current: Said = { part, message, polite, put: false, now: true, node: null, timer: 0 };
@@ -211,11 +219,14 @@ export const say = (
         line.firms += 1;
     }
     const firms = line.firms;
-    // The moment ends with the task, whether the words are still on the line or have left it.
+    // The moment ends with the task, whether the words are still on the line or have left it. Where
+    // no firm words are left on the line by then, the polite words held through the moment are said.
     const moment = window.setTimeout(() => {
         line.moments.delete(moment);
         current.now = false;
-        if (!polite && line.firms === firms) line.firmNow = false;
+        if (polite || line.firms !== firms) return;
+        line.firmNow = false;
+        if (!line.said.some((said) => !said.polite)) leave(status);
     });
     line.moments.add(moment);
     const off = () => {
@@ -238,8 +249,8 @@ export const say = (
             off();
             return;
         }
-        // An element of the line's own kind, so a stepper's line, a span, holds phrasing alone.
-        const node = status.ownerDocument.createElement(status.tagName === 'SPAN' ? 'span' : 'div');
+        // A span, which any line holds, a `<p>` kept from before 0.9.9 included.
+        const node = status.ownerDocument.createElement('span');
         node.textContent = words;
         status.append(node);
         current.node = node;

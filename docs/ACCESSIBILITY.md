@@ -211,9 +211,10 @@ as with `npx vite --host`, so the phones reach it too.
             });
             document.querySelector('#long').addEventListener('click', () => {
                 say(
-                    'Your order of three ceramic mugs, two linen napkins and a walnut serving board is ' +
-                        'confirmed. It ships from the warehouse on Monday, and a tracking link will ' +
-                        'arrive by email as soon as the carrier scans the parcel.'
+                    'Your order of three ceramic mugs, two linen napkins and a walnut ' +
+                        'serving board is confirmed. It ships from the warehouse on Monday, ' +
+                        'and a tracking link will arrive by email as soon as the carrier ' +
+                        'scans the parcel.'
                 );
                 copy.click();
             });
@@ -232,6 +233,9 @@ as with `npx vite --host`, so the phones reach it too.
   said twice.
 - **NVDA, VoiceOver and TalkBack.** Walk the JAWS step with NVDA in Firefox and in Chrome on
   Windows, VoiceOver in Safari on macOS and on an iPhone, and TalkBack in Chrome on a Pixel.
+
+Run the step again with the screen's line written as `<p class="dk-visually-hidden" role="status">`.
+Each message is said once, and `Copied.` is not followed by the first message said again.
 
 ## Where it works
 

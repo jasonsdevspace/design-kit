@@ -2410,6 +2410,11 @@ empty state under [Rows](#rows).
 <div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div>
 ```
 
+A line written before 0.9.9, `<p class="dk-visually-hidden" role="status">`, still works. The kit
+sets `aria-atomic="false"` on a `role="status"` line that has no `aria-atomic` of its own, so each
+message added is read alone, and it leaves the role as the page wrote it. The markup above is the
+one to use.
+
 A status line is what a screen reader hears a message on without focus moving, such as a seat's new
 place in a list, a name saved or a copy button's result. It is out of sight, and it is on the page
 from the start, prerendered with the screen, since a line added at the moment it speaks may go
@@ -2426,26 +2431,26 @@ if (line) {
 ```
 
 `attachStatus(line)` returns the function that says a message on the line. It adds each message to
-the end of the line a tenth of a second later, as an element of its own, and takes it out two
+the end of the line a tenth of a second later, as a `<span>` of its own, and takes it out two
 seconds after, so a visitor reading line by line finds no old words. A screen reader reads each
 message as it is added, and reads nothing again as another is added or one is taken out. The same
 words said twice are added twice and heard twice. A part of the page is the function `attachStatus`
 returns, each piece that speaks on the line, such as a copy button, and in React each component's
 `useStatus` function. A part's words replace only its own earlier words, so of a quick run from one
-part only the last is heard, while a message from another part is heard as well.
-`attachStatus(line, { signal })` is taken down by its signal, as [Taking a control
-down](#taking-a-control-down) has it, and `StatusProvider` takes its line down the same way as it
-unmounts. Taken down, the line is let go: its timers are cleared and the words said or held for it
-are dropped, so nothing more is said there, by any piece given the line, until it is attached again.
-A toast's own line, which the toast lets go as it is taken down, is attached afresh by the page's
-next `attachStatus` where the page had attached it too, and that call takes the old attach down. The
-function an attach returned says nothing once that attach is taken down, while a piece given the
-line itself as its `status` speaks on the line's next attach, so a page that attaches a line again
-hands its pieces the new function, or the line. `useStatus` hands out a function that always speaks
-through the line's current attach. A piece's own timers, such as a busy button's wait,
-still come due, and say nothing there. A stepper, a form, a busy button or progress given the line
-speaks on it without attaching it, so none of them holds the line, and a line a page attaches with a
-signal is taken down once every signal holding it has aborted.
+part only the last is heard, while a message from another part is heard as well. `attachStatus(line,
+{ signal })` is taken down by its signal, as [Taking a control down](#taking-a-control-down) has it,
+and `StatusProvider` takes its line down the same way as it unmounts. Taken down, the line is let
+go: its timers are cleared and the words said or held for it are dropped, so nothing more is said
+there, by any piece given the line, until it is attached again. A toast's own line, which the toast
+lets go as it is taken down, is attached afresh by the page's next `attachStatus` where the page had
+attached it too, and that call takes the old attach down. The function an attach returned says
+nothing once that attach is taken down, while a piece given the line itself as its `status` speaks
+on the line's next attach, so a page that attaches a line again hands its pieces the new function,
+or the line. `useStatus` hands out a function that always speaks through the line's current attach.
+A piece's own timers, such as a busy button's wait, still come due, and say nothing there. A
+stepper, a form, a busy button or progress given the line speaks on it without attaching it, so none
+of them holds the line, and a line a page attaches with a signal is taken down once every signal
+holding it has aborted.
 
 Every piece that speaks on a line follows one policy. Words are said at once. Words that change with
 each press, such as a count still to enter, ask to settle, as `say(words, { settle: 700 })`, and
@@ -4994,7 +4999,7 @@ opens, at once for a visitor who asks for less motion.
             <span class="dk-visually-hidden">Close</span>
         </button>
     </form>
-    <p class="dk-visually-hidden" role="status"></p>
+    <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
     <div class="dk-field">
         <label class="dk-field-label" for="filter-sort" id="filter-sort-label">Sort by</label>
         <select class="dk-select" id="filter-sort">
@@ -5022,7 +5027,7 @@ import { attachDialog, attachStatus } from '@jasonsdevspace/design-kit/controls'
 
 const open = attachDialog(document.querySelector('#filters'));
 document.querySelector('#show-filters').addEventListener('click', open);
-const say = attachStatus(document.querySelector('#filters [role="status"]'));
+const say = attachStatus(document.querySelector('#filters [role="log"]'));
 // The count the page works out, said once a run of choices settles.
 document
     .querySelector('#filter-in-stock')

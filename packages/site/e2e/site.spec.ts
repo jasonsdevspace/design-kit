@@ -4728,17 +4728,22 @@ test.describe('the code of each state', () => {
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
         await expect(page.locator(STATUS)).toHaveText('Copied.');
-        // Put in afresh, as an element of its own or after the line is emptied, so a screen reader
-        // hears the same words again.
-        await page.evaluate(hear, { line: STATUS });
+        const log = (await page.locator(STATUS).getAttribute('role')) === 'log';
+        await page.evaluate(hear, { line: STATUS, empties: true });
         await page.getByRole('tab', { name: 'React' }).first().click();
         await page.getByRole('button', { name: 'Copy React, An action' }).click();
-        // The first words put in, since the line takes its words out again on its own timer.
-        await expect
-            .poll(() =>
-                page.evaluate(() => (window as unknown as { heard: string[] }).heard.slice(0, 1))
-            )
-            .toEqual(['Copied.']);
+        const heard = () =>
+            page.evaluate(() => (window as unknown as { heard: string[] }).heard.slice(0, 2));
+        if (log) {
+            // A second element added beside the first button's, so a screen reader hears the same
+            // words again, and the first is not emptied for it.
+            await expect(page.locator(`${STATUS} > *`)).toHaveText(['Copied.', 'Copied.']);
+            expect(await heard()).toEqual(['Copied.']);
+        } else {
+            // Emptied first, so a screen reader hears the same words again. The first two writes,
+            // since the line is emptied again on its own timer after them.
+            await expect.poll(heard).toEqual(['', 'Copied.']);
+        }
     });
 
     test('selects the block where the browser has no clipboard, and says how to copy it', async ({
@@ -6334,8 +6339,11 @@ test.describe('how each state is shown', () => {
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await page.clock.runFor(150);
         const said = 'This is only a preview of the dark theme. Try the light one.';
-        // Put in beside the copy's words, which another part said, or in their place.
-        await expect(page.locator(STATUS)).toContainText(said);
+        // On a log, put in beside the copy's words, which another part said, and on a line kept as a
+        // status, in their place.
+        if ((await page.locator(STATUS).getAttribute('role')) === 'log')
+            await expect(page.locator(`${STATUS} > *`)).toHaveText(['Copied.', said]);
+        else await expect(page.locator(STATUS)).toHaveText(said);
         // Past when the copy's words were due to leave, the note is still on the line.
         await page.clock.runFor(1900);
         await expect(page.locator(STATUS)).toHaveText(said);

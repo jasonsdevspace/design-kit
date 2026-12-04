@@ -117,10 +117,12 @@ part's words drop the first's, and a count still settling is never heard.
 
 The line therefore takes `role="log"` with `aria-relevant="additions"` and puts each message in as
 an element of its own, which leaves after two seconds. React Aria's `LiveAnnouncer` reads messages
-the same way, from `div` nodes added to a log. Joining or queuing messages on one `role="status"`
-line was rejected, since a replaced text loses a message a reader had not reached and every second
-message would wait up to two seconds. A line for each part was rejected too, since a line added as
-it speaks may go unheard.
+the same way, from nodes added to a log. The kit adds a `<span>`, which any line holds, and sets
+`aria-atomic="false"` on a `role="status"` line kept from before 0.9.9, rather than changing its
+role, since a role changed after load is the least supported path in screen readers and changes what
+a page's tests find. Joining or queuing messages on one `role="status"` line was rejected, since a
+replaced text loses a message a reader had not reached and every second message would wait up to two
+seconds. A line for each part was rejected too, since a line added as it speaks may go unheard.
 
 The function `useStatus` hands a component is a part, as is each attach of a piece that speaks and
 the function `attachStatus` returns to the page. A part's words replace only its own earlier words,
