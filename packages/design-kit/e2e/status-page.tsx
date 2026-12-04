@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { attachDialog, type OpenDialog } from '../src/controls.js';
 import { StatusProvider, useStatus } from '../src/react.js';
 
 /*
  * The page status.spec.tsx draws with React: a part that speaks in its first effect, a counter whose
- * words settle, a provider inside another, as a dialog's would be, and a button that takes the
- * outer provider away, for a call made after it has gone. The spec hears the outer line through
- * `hearing`.
+ * words settle, a provider inside another, as a dialog's would be, a side panel of filters that
+ * says its count on a line of its own while it is open and on the page's as it closes, and a button
+ * that takes the outer provider away, for a call made after it has gone. The spec hears the outer
+ * line through `hearing`.
  */
 
 type Page = {
@@ -55,6 +57,60 @@ const Inner = () => {
     );
 };
 
+/** A choice in the panel, which says the count of results it leaves once the choices settle. */
+const Choice = () => {
+    const say = useStatus();
+    return (
+        <button id="in-stock" type="button" onClick={() => say('3 results.', { settle: 400 })}>
+            In stock only
+        </button>
+    );
+};
+
+/** A list of filters from the side, attached by the kit, with its own line inside it. */
+const Filters = () => {
+    const sayOnPage = useStatus();
+    const panel = useRef<HTMLDialogElement>(null);
+    const open = useRef<OpenDialog>(undefined);
+    useEffect(() => {
+        if (panel.current) open.current = attachDialog(panel.current);
+    }, []);
+    return (
+        <>
+            <button
+                id="filters-button"
+                type="button"
+                onClick={(event: MouseEvent) => open.current?.(event)}
+            >
+                Filters
+            </button>
+            <dialog
+                ref={panel}
+                id="filters"
+                className="dk-dialog dk-dialog-side"
+                aria-labelledby="filters-title"
+            >
+                <h2 className="dk-dialog-title" id="filters-title" tabIndex={-1}>
+                    Filters
+                </h2>
+                <StatusProvider>
+                    <Choice />
+                </StatusProvider>
+                <form method="dialog" className="dk-dialog-actions">
+                    <button
+                        id="show-results"
+                        type="submit"
+                        className="dk-button dk-button-accent"
+                        onClick={() => sayOnPage('3 results.')}
+                    >
+                        Show results
+                    </button>
+                </form>
+            </dialog>
+        </>
+    );
+};
+
 const App = () => {
     const [shown, setShown] = useState(true);
     return (
@@ -64,6 +120,7 @@ const App = () => {
                     <StatusProvider>
                         <Early />
                         <Counter />
+                        <Filters />
                         <div id="dialog">
                             <StatusProvider>
                                 <Inner />

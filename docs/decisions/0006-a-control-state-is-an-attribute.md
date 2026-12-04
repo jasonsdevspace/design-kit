@@ -4,7 +4,8 @@
 number field's spin buttons or a dialog's `::backdrop`, and in 0.9.0 to let a component reach a
 progress bar's track and fill, `::-webkit-progress-bar`, `::-webkit-progress-value` and
 `::-moz-progress-bar`, which each engine names apart, and in 0.9.4 to let a busy button draw the
-dots that show it at work in its `::after`, as record 2 has it
+dots that show it at work in its `::after`, as record 2 has it, and in 0.9.9 to draw `aria-current`
+on a button as the place the visitor is in, apart from pressed
 
 ## Context
 
@@ -42,13 +43,16 @@ announced as a toggle in both states, and writes nothing when it is undefined, s
 action. `off` writes `aria-disabled="true"`, never `disabled`, and puts a click handler that calls
 `preventDefault()` and nothing else in place of the page's, which also stops a form's submit.
 `InputField` and `SelectField` write `aria-invalid="true"` only while an error is drawn. The accent
-is a class, `dk-button-accent`, since it is a kind of button rather than a state.
+is a class, `dk-button-accent`, since it is a kind of button rather than a state. `Button` writes
+`aria-current` from `current`, `false` included, which the sheet draws as a plain button, and
+refuses `current` beside `pressed` or `accent`, so a place and a toggle are never one button and the
+accent is never a place. A current button takes no class, since the state is the attribute.
 
 The resting look sits in `:where()` because a bare `.dk-button` would weigh a class, and outweigh
 every state written in `:where()` after it, so pressed and off would never show. With every rule at
 no weight, a state wins by its order in the sheet. A button runs at rest, pointed at, the accent,
-pressed and off, and a field's control runs at rest, invalid and off, so off comes last for each and
-wins over every other state.
+pressed, current and off, and a field's control runs at rest, invalid and off, so off comes last for
+each and wins over every other state.
 
 ## Consequences
 
@@ -74,8 +78,9 @@ The paths are in `packages/design-kit`.
 - `src/react.test.tsx` holds `Button` to `type="button"` unless a page gives another,
   `dk-button-accent` with a page's class after it, `aria-pressed` as `true`, as `false` and absent,
   `aria-disabled="true"` and no `disabled` when off, and an off press that calls `preventDefault()`
-  and not the page's `onClick`. It holds a field to `aria-invalid` only with an error, and the types
-  to refusing `style`, and `accent` with `pressed`.
+  and not the page's `onClick`. It holds `Button` to `aria-current` as given, `"false"` included,
+  a field to `aria-invalid` only with an error, and the types to refusing `style`, `accent` with
+  `pressed`, and `current` with `pressed` and with `accent`.
 - `e2e/controls.spec.tsx` draws every state with the kit's sheets in Chromium. The keyboard reaches
   an off button and skips a disabled one, the two are drawn alike, and the off button's words are in
   the muted text, which they would not be if the resting look outweighed the state. A button in a
@@ -86,6 +91,9 @@ The paths are in `packages/design-kit`.
   leaves an unpressed toggle's edge as it was, since the pointer rule applies only where a pointer
   can rest. Under the wider text spacing a visitor may set, a callout and a field cut no text off
   on a phone.
+- `e2e/pieces.spec.ts` draws a current button in both themes and forced colors in Chromium,
+  Firefox and WebKit, with its height held, apart from pressed, and in its text, accent and off
+  forms.
 - `e2e/ref.spec.ts` draws `Button` with React in Chromium and finds an off button swallowing Enter,
   Space and a click alike, with focus held on it and the page's handler never run.
 - `src/scope.test.ts` holds every selector in `components.css` to a kit class alone or one
@@ -93,5 +101,6 @@ The paths are in `packages/design-kit`.
   `::backdrop` or a progress bar's track and fill, or a busy button's `::after`, and allows a bare
   class only for the page chrome, so every rule for a button, a field or a callout sits in
   `:where()`.
-- `smoke/types.ts` fails to compile `accent` with `pressed` against the packed package, as Node and
-  as a bundler resolve it.
+- `smoke/types.ts` fails to compile `accent` with `pressed`, `current` with `pressed` and with
+  `accent`, and `aria-current` beside `pressed` against the packed package, as Node and as a bundler
+  resolve it.

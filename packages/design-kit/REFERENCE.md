@@ -14,6 +14,7 @@ each piece live in both themes.
     - [Site header](#site-header)
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
+        - [A button for the current page](#a-button-for-the-current-page)
         - [A busy button](#a-busy-button)
     - [Fields](#fields)
         - [A field's width](#a-fields-width)
@@ -84,6 +85,7 @@ each piece live in both themes.
     - [Tiles](#tiles)
         - [Tiles in columns](#tiles-in-columns)
 - [Dialog](#dialog)
+    - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
 - [What the package exports](#what-the-package-exports)
     - [`@jasonsdevspace/design-kit/tokens.css`](#jasonsdevspacedesign-kittokenscss)
@@ -117,9 +119,22 @@ cursor on a `<summary>`, and on a checkbox or radio and the label around it.
 where its words are, with no width and a pixel of height, so it widens and scrolls nothing in a page
 or a frame, whichever way the page and each part of it are written. An empty live callout is drawn
 the same way. Nothing a keyboard reaches goes inside it or wears it, since the clip hides the ring
-of whatever is focused there. A link kept out of sight until it is focused, such as a skip link, is
-`dk-skip`, which keeps a pixel of width, since Safari 17 does not let Tab reach a link with no
-width.
+of whatever is focused there. A skip link is `dk-skip`, which shows at the top of the page once it
+is focused. While hidden it keeps a pixel of width, since Safari 17 does not let the keyboard reach
+a link with no width. A link that should show where it stands once it is focused is
+`dk-hidden-until-focus`.
+
+`dk-hidden-until-focus` keeps a link out of sight until it takes focus, from the keyboard or from a
+script, and then shows it where it stands, on a line of its own with the kit's ring, at a field's
+height, and at a thumb's target on a phone and in an app. Showing it moves what follows down by that
+line, and hiding it again moves it back. Use it only for a link that repeats a way the page already
+shows, such as a link back to the contents at the end of a section, since a visitor with a mouse or
+a touch screen never sees it. Write it between blocks or as the only thing in its block, not in
+running text, so it has a line of its own. Do not make it the first thing the keyboard reaches in a
+dialog, since a dialog moves focus there as it opens and would show it to every visitor. While
+hidden it takes no width, as `dk-visually-hidden` does, so it scrolls nothing and a screen reader
+reads it in its place. Safari 17 does not let the keyboard reach it while it is hidden, and Safari
+18 and later do.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://jasonsdevspace.com/design-kit/tokens/).
@@ -648,6 +663,28 @@ Say why a button is off in text beside it, such as a `.dk-field-hint` paragraph 
 `aria-describedby` names. A form's submit button is better left on while the form is incomplete, so
 a press shows the errors rather than doing nothing.
 
+#### A button for the current page
+
+<!-- example: currentButton -->
+
+```html
+<nav class="dk-actions" aria-label="Pages">
+    <button aria-label="Page 1" type="button" class="dk-button">1</button>
+    <button aria-label="Page 2" type="button" class="dk-button" aria-current="page">2</button>
+    <button aria-label="Page 3" type="button" class="dk-button">3</button>
+</nav>
+```
+
+A button for the place the visitor is in, such as the open page in a row of page numbers, carries
+`aria-current`, `"page"` or the kind of place it is, as `Button` writes it with `current`. It is
+drawn as a place rather than as a toggle, as a tab marks the chosen one: the page's text at the
+strong weight on the highlight, over an accent line at its foot in place of its edge there, and as
+tall as any other button. `aria-current="false"` or an empty value draws a plain button. A current
+text button keeps its link look, in the page's text at the strong weight, a current accent button
+is drawn without its fill, as a current place, and an off one draws its line in the line color. A
+current button is never a toggle and never the accent, so a place and a setting never look alike. In
+forced colors it stands on the system's `Highlight` with its foot line in `HighlightText`.
+
 #### A busy button
 
 <!-- example: busyButton -->
@@ -700,9 +737,10 @@ page whose own rule draws something in a kit button's `::after` resets those it 
 itself. A busy button is `position: relative`, as its dots are placed against it, so an element a
 page places absolutely inside it sits against the button while it is busy.
 
-Pressed, off and busy say different things. Pressed is a toggle that is on. Off is a button that
-can do nothing now, with the reason beside it. Busy is a button whose press is still being carried
-out, and it goes back to resting on its own once the work is done.
+Pressed, current, off and busy say different things. Pressed is a toggle that is on. Current is the
+place the visitor is in, such as the open page. Off is a button that can do nothing now, with the
+reason beside it. Busy is a button whose press is still being carried out, and it goes back to
+resting on its own once the work is done.
 
 ```tsx
 import { Button, useBusy } from '@jasonsdevspace/design-kit/react';
@@ -737,15 +775,17 @@ color. Open, it keeps that thicker underline and nothing else. Off, it keeps its
 muted text and still with no edge. Where a pointer can hover, the edge turns to the focus color
 under it, and the accent button, or a link drawn as one, underlines its words instead, its one cue
 under a pointer since its edge is already the accent. Pressed is the highlight with an edge twice as
-thick in the accent, and its words in the page's text, an accent button's included. Off is the muted
-text on no ground with an edge in the line color, rather than a fade, so its words keep a ratio the
-palette measures. An off toggle that is on keeps the thicker edge, in the line color. In forced
-colors a pressed button takes the system's `Highlight`, and an off one takes `GrayText` on the
-page's ground, accent or not. An off toggle that is on keeps an edge in `Highlight`. A quiet button
-has no edge and no underline, in the muted text at rest and the page's text under a pointer and
-while held, open or off alike. It keeps a button's least width, so a × alone is as wide as the
-button is tall, and in forced colors its words take `ButtonText`, underlined under a pointer and
-while held.
+thick in the accent, and its words in the page's text, an accent button's included. Current is the
+highlight with the page's text at the strong weight, its edge in the control color and an accent
+line twice as thick at its foot, with its bottom padding a pixel less so it keeps its height. Off is
+the muted text on no ground with an edge in the line color, rather than a fade, so its words keep a
+ratio the palette measures. An off toggle that is on keeps the thicker edge, in the line color. In
+forced colors a pressed button takes the system's `Highlight`, and a current one the same, with its
+foot line in `HighlightText`, and an off one takes `GrayText` on the page's ground, accent or not.
+An off toggle that is on keeps an edge in `Highlight`. A quiet button has no edge and no underline,
+in the muted text at rest and the page's text under a pointer and while held, open or off alike. It
+keeps a button's least width, so a × alone is as wide as the button is tall, and in forced colors
+its words take `ButtonText`, underlined under a pointer and while held.
 
 A page with a look of its own for a button sets two custom properties and writes no rule over the
 kit's class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge
@@ -1915,23 +1955,24 @@ passes on a prop it might not have been given compiles under `exactOptionalPrope
 
 **`Button` props**
 
-| `Button`  | Default    | What it does                                                                                                                                  |
-| --------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accent`  | `false`    | Adds `dk-button-accent`. TypeScript refuses it with `pressed` or `text`                                                                       |
-| `large`   | `false`    | Adds `dk-button-large`. TypeScript refuses it with `text`                                                                                     |
-| `tall`    | `false`    | Adds `dk-button-tall`. TypeScript refuses it with `text`                                                                                      |
-| `icon`    | `false`    | Adds `dk-button-icon`, for a face that is an icon alone. TypeScript refuses it with `text`                                                    |
-| `text`    | `false`    | Adds `dk-button-text`. TypeScript refuses it with `accent`, `pressed`, `large`, `tall` or `icon`                                              |
-| `quiet`   | `false`    | Adds `dk-button-quiet`, and with no children draws a hidden × beside Close out of sight. TypeScript asks for `text` with it and refuses `off` |
-| `pressed` | none       | Writes `aria-pressed`, even when `false`. Leave it out for an action                                                                          |
-| `off`     | `false`    | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                  |
-| `busy`    | `false`    | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                 |
-| `type`    | `'button'` | The button's type                                                                                                                             |
+| `Button`  | Default    | What it does                                                                                                                                           |
+| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `accent`  | `false`    | Adds `dk-button-accent`. TypeScript refuses it with `pressed`, `current` or `text`                                                                     |
+| `large`   | `false`    | Adds `dk-button-large`. TypeScript refuses it with `text`                                                                                              |
+| `tall`    | `false`    | Adds `dk-button-tall`. TypeScript refuses it with `text`                                                                                               |
+| `icon`    | `false`    | Adds `dk-button-icon`, for a face that is an icon alone. TypeScript refuses it with `text`                                                             |
+| `text`    | `false`    | Adds `dk-button-text`. TypeScript refuses it with `accent`, `pressed`, `large`, `tall` or `icon`                                                       |
+| `quiet`   | `false`    | Adds `dk-button-quiet`, and with no children draws a hidden × beside Close out of sight. TypeScript asks for `text` with it and refuses `off`          |
+| `pressed` | none       | Writes `aria-pressed`, even when `false`. Leave it out for an action                                                                                   |
+| `current` | none       | Writes `aria-current`, true or the kind of place, such as `'page'`, and `'false'` for false. TypeScript refuses it with `accent`, `pressed` or `quiet` |
+| `off`     | `false`    | Writes `aria-disabled="true"`, and a click runs no `onClick`                                                                                           |
+| `busy`    | `false`    | Writes `aria-disabled="true"` and `data-busy`, its value the words to say where it is a string, and a click runs no `onClick`                          |
+| `type`    | `'button'` | The button's type                                                                                                                                      |
 
 Every other prop goes to the `<button>`, `ref` and `className` included, except `style`, `disabled`,
-`aria-disabled` and `aria-pressed`. A click on an off button calls `preventDefault()`, so a submit
-button does not submit. Other handlers, for keys or a pointer, still run, so they must check `off`
-themselves.
+`aria-disabled`, `aria-pressed` and `aria-current`. A click on an off button calls
+`preventDefault()`, so a submit button does not submit. Other handlers, for keys or a pointer, still
+run, so they must check `off` themselves.
 
 **`InputField`, `SelectField`, `TextareaField` and `ValueField` props**
 
@@ -4788,9 +4829,9 @@ system's.
 
 ## Dialog
 
-A dialog asks a question over the page, and its sheet form opens a panel from the bottom of a
-phone. Both are the native `dialog` element opened as a modal, so the browser holds focus inside,
-closes it on Escape and makes the page behind it inert.
+A dialog asks a question over the page, its sheet form opens a panel from the bottom of a phone, and
+its side form a full-height panel from the side. Each is the native `dialog` element opened as a
+modal, so the browser holds focus inside, closes it on Escape and makes the page behind it inert.
 
 <!-- example: dialog -->
 
@@ -4929,6 +4970,111 @@ tokens larger.
 A `dk-dialog-sheet` sits at the bottom edge, the app's column wide, with its top corners rounded and
 its last line clear of the home indicator. It rises into place over `--dk-duration-medium` as it
 opens, at once for a visitor who asks for less motion.
+
+</details>
+
+### A panel from the side
+
+<!-- example: sidePanel -->
+
+```html
+<button type="button" class="dk-button" id="show-filters">Filters</button>
+<dialog class="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
+    <h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus="">Filters</h2>
+    <form class="dk-close" method="dialog">
+        <button type="submit" class="dk-button dk-button-text dk-button-quiet" value="close">
+            <span aria-hidden="true">×</span>
+            <span class="dk-visually-hidden">Close</span>
+        </button>
+    </form>
+    <p class="dk-visually-hidden" role="status"></p>
+    <div class="dk-field">
+        <label class="dk-field-label" for="filter-sort" id="filter-sort-label">Sort by</label>
+        <select class="dk-select" id="filter-sort">
+            <option value="relevance">Relevance</option>
+            <option value="price">Price, low to high</option>
+        </select>
+    </div>
+    <div class="dk-field">
+        <div class="dk-choices">
+            <label class="dk-choice" for="filter-in-stock" id="filter-in-stock-label">
+                <input type="checkbox" id="filter-in-stock" name="in-stock" />
+                <span class="dk-choice-words">In stock only</span>
+            </label>
+        </div>
+    </div>
+    <form class="dk-dialog-actions" method="dialog">
+        <button type="button" class="dk-button">Clear</button>
+        <button type="submit" class="dk-button dk-button-accent" value="show">Show results</button>
+    </form>
+</dialog>
+```
+
+```js
+import { attachDialog, attachStatus } from '@jasonsdevspace/design-kit/controls';
+
+const open = attachDialog(document.querySelector('#filters'));
+document.querySelector('#show-filters').addEventListener('click', open);
+const say = attachStatus(document.querySelector('#filters [role="status"]'));
+// The count the page works out, said once a run of choices settles.
+document
+    .querySelector('#filter-in-stock')
+    .addEventListener('change', () => say(resultsLeft(), { settle: 700 }));
+```
+
+A list of filters, a site's navigation or a cart opens from the side in a `dk-dialog-side`, at the
+start of the line, or at its end with `dk-dialog-side-end`. It is a form of the dialog, written and
+attached as one, so `attachDialog` opens it, the browser holds focus inside and makes the page
+behind it inert, and Escape, its Close, an answer, a tap on the scrim that starts and ends there and
+a phone's Back each close it and hand focus back to what opened it. It has no swipe to close, since
+Safari on an iPhone takes a swipe in from the screen's edge as its own Back. Its side comes from the
+page's `dir` attribute, not the `direction` property, so a page read right to left sets `dir="rtl"`
+on the root or on an element around the dialog, and a `dk-dialog-side` then opens from the right. A
+page written top to bottom keeps the panel at the left or the right by the same `dir`, so a
+`dk-dialog-side` opens from the left where `dir` is `ltr`. That place is all the side form promises
+there. What the panel holds runs in the page's own writing, its foot scrolls with the rest rather
+than staying put, and its Close sits where a corner Close sits in any dialog on such a page.
+
+Its head holds its title and a Close in the corner. The title takes `tabindex="-1"` and `autofocus`,
+so focus lands on it as the panel opens and a screen reader says its name first, and Tab goes to the
+Close next. React writes `autofocus` only in the markup it renders on the server. A panel React
+draws in the browser opens on its title in Chrome, Edge and Safari, and in Firefox on the first
+field after the Close, as [A Close in the corner](#a-close-in-the-corner) has it.
+
+Its actions, a `dk-dialog-actions` at its end, follow what it holds, so on a panel shorter than the
+screen they sit right under it, as in a centered dialog. On a panel that holds more than the screen,
+where the screen is at least 30rem tall, a height that grows with the text size, they stay at its
+foot as what the panel holds scrolls under them, and the control focus moves to is scrolled clear of
+them. The room kept clear is two rows of actions, so a side panel keeps its foot to one or two
+actions whose labels fit on one line at twice the text size, and none of them a tall button, as
+Clear and Show results do. A third action, or a label that wraps inside its button, can leave the
+control in focus under the foot. On a shorter screen, such as a phone on its side or one at a large
+text size, the whole panel scrolls as one, so nothing stays over the control in focus.
+
+While the panel is open the page behind it is inert, and a status line there is not heard. A panel
+that says something while it is open, such as the count of results its filters leave, says it on a
+line inside it, an `attachStatus` line written in the panel or, in React, a `StatusProvider` inside
+the `dialog` element. A count that changes with each choice asks to settle, as [Status
+line](#status-line) sets out, so a quick run of choices is heard once. What is said as the panel
+closes, such as the count once Show results is pressed, goes on the page's own line, since the
+panel's line leaves with it.
+
+The kit writes no `aria-expanded` on the button that opens the panel, since that button is on the
+inert page behind the panel for as long as it is open.
+
+<details>
+<summary>How a side panel is drawn</summary>
+
+It is full height, `100dvh`, at every width, and never turns into a sheet, so a page that wants a
+sheet on a phone uses `dk-dialog-sheet`. It is `--dk-app-column` wide, 28rem, and leaves a strip of
+scrim 44px wide, or the target's width where that is less, so at 320px it is 276px wide at any text
+size. It is drawn on the raised ground with the raised shadow, square, over a scrim in `--dk-scrim`,
+with a 1px `--dk-line` edge on its inner side alone, which forced colors keep. It pads by the
+dialog's inset and the safe areas at its top, its bottom and its screen edge, so its title, its
+Close and its foot keep clear of a notch, the home indicator and the edges of a phone on its side.
+Where its foot stays over what scrolls, the foot stands on the raised ground with a 1px `--dk-line`
+edge above it. It slides in from its edge over `--dk-duration-medium` as it opens, mirrored right to
+left, and opens in place for a visitor who asks for less motion. It leaves with no motion.
 
 </details>
 

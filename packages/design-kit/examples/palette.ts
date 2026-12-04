@@ -150,8 +150,8 @@ export const PAIRS: readonly (readonly [string, string, number])[] = [
         ['focus', ground, 3] as const,
     ]),
     ['on-accent', 'accent', 4.5],
-    // A callout's own ground, and what is chosen, carry text, its quieter line, a link and the
-    // edge of a button or field drawn inside the callout.
+    // A callout's own ground, and what is chosen, carry text, its quieter line, a link, the edge of
+    // a button or field drawn inside the callout and a current button's foot line.
     ...['highlight', 'success-bg', 'danger-bg', 'warning-bg'].flatMap((ground) => [
         ['fg', ground, 4.5] as const,
         ['muted', ground, 4.5] as const,

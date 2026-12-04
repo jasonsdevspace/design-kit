@@ -71,6 +71,8 @@ export default defineConfig({
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
+                // A link hidden until focused, reached by the keyboard and shown in place.
+                'design-kit/e2e/hidden-until-focus.spec.ts',
                 // Every step a piece out of sight passes over, by each engine's margins of a
                 // paragraph, a heading and a block of code.
                 'design-kit/e2e/out-of-sight.spec.ts',
@@ -84,8 +86,8 @@ export default defineConfig({
                 // The clipboard, which Safari lets a press write to and refuses a read from.
                 'design-kit/e2e/attach.spec.tsx',
                 // How a pressing thumb and a pointer change the pieces, the focus rings Safari
-                // draws, and words measured in the Mac's system font. The theme switch collapsed in
-                // a strip runs in WebKit under attach.
+                // draws, words measured in the Mac's system font, and a current button drawn as a
+                // place. The theme switch collapsed in a strip runs in WebKit under attach.
                 'design-kit/e2e/pieces.spec.ts',
                 // A grid's columns, which rest on each engine's sums of a share and clamps.
                 'design-kit/e2e/buttongrid-columns.spec.ts',
@@ -204,6 +206,8 @@ export default defineConfig({
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
+                // A link hidden until focused, reached by the keyboard and shown in place.
+                'design-kit/e2e/hidden-until-focus.spec.ts',
                 // Every step a piece out of sight passes over, by each engine's margins of a
                 // paragraph, a heading and a block of code.
                 'design-kit/e2e/out-of-sight.spec.ts',

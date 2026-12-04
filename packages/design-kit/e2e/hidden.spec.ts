@@ -11,10 +11,10 @@ import { KIT, KIT_WITHOUT_HAS } from './page.js';
  * frame of the page's own with the writing on a narrow box inside it, on a box the frame's full
  * width or on the frame itself, a frame whose column runs from the bottom, a dialog, and a
  * positioned span of no width at an end of a line that fills its frame, with the box first and last
- * in it. Nothing scrolls, neither the page nor the frame, sideways or down, and a callout marked
- * empty stays out of sight as a browser without :has() reads the sheets. Hidden words still name a
- * row and start an error, and an empty live callout is still a status before and after its words
- * come, in every way of writing.
+ * in it. Nothing scrolls, neither the page nor the frame, sideways or down, a link hidden until
+ * focused is drawn as hidden words are, and a callout marked empty stays out of sight as a browser
+ * without :has() reads the sheets. Hidden words still name a row and start an error, and an empty
+ * live callout is still a status before and after its words come, in every way of writing.
  */
 
 const RULES = {
@@ -25,7 +25,14 @@ const RULES = {
     'an empty callout':
         '<div class="dk-callout"><div class="dk-callout-body" role="status"></div></div>',
     'a skip link': '<a class="dk-skip" href="#top">Skip to content</a>',
+    'a link hidden until focused':
+        '<a class="dk-hidden-until-focus" href="#top">Back to contents</a>',
 } as const;
+
+/** The rules whose box is also read, by the selector given, as drawn the way hidden words are. */
+const DRAWN_HIDDEN: Partial<Record<keyof typeof RULES, string>> = {
+    'a link hidden until focused': '.dk-hidden-until-focus',
+};
 
 const WRITINGS = {
     ltr: 'dir="ltr"',
@@ -120,7 +127,7 @@ const write = (page: Page, dir: 'ltr' | 'rtl', body: string, kit = KIT) =>
 const scrolls = (page: Page) =>
     page.evaluate(() => {
         const dialog = document.querySelector('dialog');
-        if (dialog instanceof HTMLDialogElement) dialog.showModal();
+        if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
         const root = document.documentElement;
         const frame = document.querySelector('.frame-under-test');
         return [
@@ -146,24 +153,39 @@ const SCROLLS = ['page sideways', 'page down', 'frame sideways', 'frame down'] a
 const setupsIn = (dir: (typeof DIRS)[number], holder: string) =>
     SETUPS.filter((setup) => setup.dir === dir && setup.holder === holder);
 
-/** Writes each setup given, and lists what scrolled. */
+/**
+ * Writes each setup given, and lists what scrolled, and where a box to read is named, each setup
+ * that draws it otherwise than as hidden words are drawn.
+ */
 const scrollsIn = async (
     page: Page,
     setups: typeof SETUPS,
     box: string,
-    kit = KIT
+    { kit = KIT, hidden }: { readonly kit?: string; readonly hidden?: string | undefined } = {}
 ): Promise<string[]> => {
     await page.setViewportSize({ width: 390, height: 700 });
     const failed: string[] = [];
     for (const { dir, writing, holder, last } of setups) {
         await write(page, dir, draw(box, writing, holder, last), kit);
         const where = `${dir} page, ${writing} ${holder}, ${last ? 'last' : 'first'}`;
-        (await scrolls(page)).forEach((past, at) => {
-            if (past) failed.push(`${where}: ${SCROLLS[at] ?? ''} ${String(past)}`);
+        const measure = async (when: string) => {
+            (await scrolls(page)).forEach((past, at) => {
+                if (past) failed.push(`${where}${when}: ${SCROLLS[at] ?? ''} ${String(past)}`);
+            });
+        };
+        await measure('');
+        if (!hidden) continue;
+        // A modal dialog moves focus to the first thing in it a keyboard reaches, which shows a link
+        // hidden until focused. What scrolls is measured with it shown, then again once focus
+        // leaves it and it is hidden, and its box is read hidden.
+        const shown = await page.locator(hidden).evaluate((element) => {
+            if (element !== document.activeElement) return false;
+            (element as HTMLElement).blur();
+            return true;
         });
-        if (kit === KIT) continue;
+        if (shown) await measure(', hidden again');
         // Drawn as hidden text is, with no width and a pixel of height.
-        const drawn = await page.locator('.dk-callout').boundingBox();
+        const drawn = await page.locator(hidden).boundingBox();
         if (drawn?.width !== 0 || drawn.height !== 1)
             failed.push(
                 `${where}: drawn ${drawn ? `${String(drawn.width)} by ${String(drawn.height)}` : 'not at all'}`
@@ -178,7 +200,11 @@ for (const [rule, box] of Object.entries({ 'no rule': '', ...RULES }))
             // A skip link opens the page, so it never sits in a span of the page's own.
             if (rule === 'a skip link' && holder === 'positioned words at a full line') continue;
             test(`scrolls nothing with ${rule}, ${dir} page, ${holder}`, async ({ page }) => {
-                expect(await scrollsIn(page, setupsIn(dir, holder), box)).toEqual([]);
+                expect(
+                    await scrollsIn(page, setupsIn(dir, holder), box, {
+                        hidden: DRAWN_HIDDEN[rule as keyof typeof RULES],
+                    })
+                ).toEqual([]);
             });
         }
 
@@ -188,12 +214,10 @@ for (const dir of DIRS)
             page,
         }) => {
             expect(
-                await scrollsIn(
-                    page,
-                    setupsIn(dir, holder),
-                    RULES['a callout marked empty'],
-                    KIT_WITHOUT_HAS
-                )
+                await scrollsIn(page, setupsIn(dir, holder), RULES['a callout marked empty'], {
+                    kit: KIT_WITHOUT_HAS,
+                    hidden: '.dk-callout',
+                })
             ).toEqual([]);
         });
 

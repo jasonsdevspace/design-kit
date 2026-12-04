@@ -60,6 +60,17 @@ export const busyButton: ReactElement = (
     </Button>
 );
 
+/** A row of page numbers, the open one current. */
+export const currentButton: ReactElement = (
+    <nav className="dk-actions" aria-label="Pages">
+        <Button aria-label="Page 1">1</Button>
+        <Button aria-label="Page 2" current="page">
+            2
+        </Button>
+        <Button aria-label="Page 3">3</Button>
+    </nav>
+);
+
 /**
  * An action, the one action a view leads with, a large button, a tall one, a text button, a toggle
  * that is on, and a button that is off, in a row of actions, with the text after it that says why
@@ -810,6 +821,47 @@ export const dialog: ReactElement = (
 );
 
 /**
+ * A list of filters that opens from the side of the screen, its title first and a Close in its
+ * corner, with a line of its own for what it says while it is open, and its actions at its foot.
+ */
+export const sidePanel: ReactElement = (
+    <>
+        <button type="button" className="dk-button" id="show-filters">
+            Filters
+        </button>
+        <dialog className="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
+            <h2 className="dk-dialog-title" id="filters-title" tabIndex={-1} autoFocus>
+                Filters
+            </h2>
+            <form className="dk-close" method="dialog">
+                <button
+                    type="submit"
+                    className="dk-button dk-button-text dk-button-quiet"
+                    value="close"
+                >
+                    <span aria-hidden="true">×</span>
+                    <span className="dk-visually-hidden">Close</span>
+                </button>
+            </form>
+            <StatusLine />
+            <SelectField id="filter-sort" label="Sort by">
+                <option value="relevance">Relevance</option>
+                <option value="price">Price, low to high</option>
+            </SelectField>
+            <CheckboxField id="filter-in-stock" name="in-stock" label="In stock only" />
+            <form method="dialog" className="dk-dialog-actions">
+                <button type="button" className="dk-button">
+                    Clear
+                </button>
+                <button type="submit" className="dk-button dk-button-accent" value="show">
+                    Show results
+                </button>
+            </form>
+        </dialog>
+    </>
+);
+
+/**
  * A dialog and a panel with a quiet Close in the top corner: the dialog's first answer takes focus
  * as it opens, and its Close closes it with no script, and the panel's Close names what it closes.
  */
@@ -1145,6 +1197,7 @@ export const EXAMPLES = {
     siteHeader,
     buttons,
     busyButton,
+    currentButton,
     fields,
     fieldMarks,
     readOnlyFields,
@@ -1191,6 +1244,7 @@ export const EXAMPLES = {
     tileColumns,
     tilePicturesBeside,
     dialog,
+    sidePanel,
     cornerClose,
 } as const satisfies Readonly<Record<string, ReactElement>>;
 

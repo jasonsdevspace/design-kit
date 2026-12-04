@@ -230,10 +230,10 @@ const draw = async (
 
 /**
  * The kit's tokens and components without its base, and the base's rule for words out of sight,
- * which a page that leaves the base out writes itself, so a stepper's buttons keep their names out
- * of sight.
+ * read with the rest of its selector list, which a page that leaves the base out writes itself, so
+ * a stepper's buttons keep their names out of sight.
  */
-const hidden = /\.dk-visually-hidden \{[^}]*\}/.exec(sheet('base.css'))?.[0];
+const hidden = /\.dk-visually-hidden[^{]*\{[^}]*\}/.exec(sheet('base.css'))?.[0];
 if (hidden === undefined) throw new Error("expected the base sheet's rule for words out of sight");
 const BARE = `${sheet('tokens.css')}${sheet('components.css')}${hidden}`;
 

@@ -410,6 +410,11 @@ step above it, 40.5 KB, leaves 229 to spare, over the median piece of 183 bytes,
 to it. The box then keeping its stacking inside the choice, and a piece out of sight after the words
 counting as nothing, took it to 41,336, with 136 to spare.
 
+A dialog that comes in from the side then took `components.css` from 41,370 bytes to 41,945, past
+40.5 KB. Its limit rose to 41.5 KB, with 551 to spare, one limit set for the side panel, a link
+hidden until it is focused and a button that marks the current page together, so each of the three
+lands under it whichever comes first.
+
 After 0.9.8 the presses moved out of the state into a module that only focus on arrival loads, and
 the entry came to only gather the parts. Every function went from 17,491 bytes to 17,729,
 `attachTable` alone from 2,180 to 1,202 and `attachForm` alone from 7,321 to 6,629, and their limits
@@ -447,6 +452,14 @@ letting go of what it was made on at the next input, Back and Forward heard thro
 API, and a Back control on the page keeping its own press, which took `useArrivalFocus` alone from
 3,771 bytes to 4,171, past 4 KB. The size and a tenth more, 4,589 bytes, rounded up to the next
 quarter of a kilobyte gives 4.5 KB, with 437 to spare.
+
+After 0.9.8 a button marked current came to be drawn as a place, with its forms, its busy dots and
+its place among the chosen in forced colors, as record 6 has it, which took `components.css` from
+41,370 bytes to 41,609, past 40.5 KB, with a comment over an app's places cut to its reason in one
+line, which saved 41. The next step above it, 40.75 KB, would leave 119 to spare, under the median
+piece of 183 bytes, and a link hidden until it is focused and a dialog that comes in from the side
+add to the same sheet beside it, so the limit rose once for the three, to 41.5 KB, with 887 to
+spare.
 
 After 0.9.8 a live callout came to hold back the words it mounts with, through a client component
 and a hook of its own, which took `Callout` alone from 643 bytes to 847. `./react` had held its

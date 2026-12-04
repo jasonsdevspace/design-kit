@@ -132,7 +132,8 @@
      * cannot be told from a landmark otherwise. A field for a date or a time draws the ring
      * whenever it holds focus, since Safari hands focus to a part inside it and never counts the
      * field itself as focused by the keyboard, and the other engines show focus on it however it
-     * came, as they do on any field a visitor types in.
+     * came, as they do on any field a visitor types in. A link hidden until it takes focus draws
+     * the ring whenever it shows, since it shows on focus from a script after a click as well.
      */
     :where([tabindex='-1']):focus {
         outline: none;
@@ -176,7 +177,8 @@
             [role='scrollbar']
         )
     ):focus-visible,
-    :where(input:is([type^='date'], [type='time'], [type='month'], [type='week'])):focus {
+    :where(input:is([type^='date'], [type='time'], [type='month'], [type='week'])):focus,
+    :where(.dk-hidden-until-focus:focus-within) {
         outline: var(--dk-ring-width) solid var(--dk-focus, var(--dk-accent));
         outline-offset: var(--dk-ring-offset);
     }
@@ -214,9 +216,11 @@
      * it in its place. It has no width, so it adds nothing a page or a frame can scroll to, in any
      * direction or way of writing. It keeps a pixel of height, so it is never a box of no size at
      * all, which a screen reader may skip. Nothing a keyboard reaches goes inside it, since the
-     * clip hides the ring of anything focused there.
+     * clip hides the ring of anything focused there. A link hidden until it takes focus is hidden
+     * the same way, and loses the clip once it has focus.
      */
-    .dk-visually-hidden {
+    .dk-visually-hidden,
+    :where(.dk-hidden-until-focus:not(:focus-within)) {
         position: absolute;
         width: 0;
         height: 1px;
