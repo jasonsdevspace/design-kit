@@ -6,7 +6,9 @@ that return their cleanup and the focus requests around an unmount, by record 23
 which the hooks take their part down at once and the kit keeps the control, and in 0.9.4 for a form
 React still draws, which refuses only through `useFormRefusal`, while an attached stepper in it
 keeps its own error and the observer that puts it back, the one exception to one owner for each node
-and attribute of a field, and in 0.9.5 for hooks and components in modules a bundler can leave out
+and attribute of a field, in 0.9.5 for hooks and components in modules a bundler can leave out, and
+in 0.9.9 by record 15's section on two parts on one line, under which each component's `useStatus`
+function is a part of its own and held words are kept for each part
 
 ## Context
 
@@ -143,13 +145,14 @@ Where a piece needs one line for a whole page, as the status line does, a provid
 hook finds it through context. `StatusProvider` attaches its line through a ref as the line lands,
 before the effects of the parts under it run, with the signal its ref makes, as every hook's ref
 does, and keeps no controller of its own. Words said before the line is in the page are held, the
-last firm and the last polite, and said once it is. The provider waits a microtask only to call off
-the moments it set to say held words, where no line is drawn by then. The function `useStatus` hands
-out is the provider's own, the same across renders, which says through whichever attach holds the
-line, so it keeps speaking after React's second run in development and says nothing once the
-provider has gone. `useFormRefusal`, `useBusy` and `useProgress` speak through the page's own `say`
-where it gives one, else through the provider's, whichever the latest render gave, kept current in a
-layout effect since a form's refusal is made in one.
+last firm and the last polite words of each part in the order said, and said once it is. The
+provider waits a microtask only to call off the moments it set to say held words, where no line is
+drawn by then. The function `useStatus` hands out is the component's own, made once and the same
+across renders, and says as that component's part through whichever attach holds the line, so it
+keeps speaking after React's second run in development and says nothing once the provider has gone.
+`useFormRefusal`, `useBusy` and `useProgress` speak through the page's own `say` where it gives one,
+as that function's part, else through the provider's as a part of their own, whichever the latest
+render gave, kept current in a layout effect since a form's refusal is made in one.
 
 A form React still draws refuses only through `useFormRefusal`, never through `attachForm` drawing
 errors of its own, so each node and attribute of a field has one owner. React draws a field's error,

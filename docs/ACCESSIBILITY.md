@@ -151,6 +151,92 @@ product.` while the line waits. With `--dk-wait` at 0s and the page loaded again
 - **NVDA, VoiceOver and TalkBack.** Walk the JAWS step with NVDA in Firefox and in Chrome on
   Windows, VoiceOver in Safari on macOS and on an iPhone, and TalkBack in Chrome on a Pixel.
 
+### Two parts on one status line
+
+The page draws a screen's status line, a copy button that speaks on it, and three buttons. Sort
+says `26 results.` through the page's own function with `{ settle: 750 }` and presses the copy
+button in the same handler, so two parts speak in one moment and one settles. Long first says a
+message of about forty words through the page's function and presses the copy button in the same
+handler, so `Copied.` waits more than two seconds behind it. Say twice says `Saved.` through the
+page's function twice, three seconds apart. It is served from a folder with the kit installed, such
+as with `npx vite --host`, so the phones reach it too.
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Two parts</title>
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main>
+            <h1>Results</h1>
+            <pre id="code">npm install @jasonsdevspace/design-kit</pre>
+            <button type="button" class="dk-button dk-copy" hidden>
+                <span class="dk-copy-words">
+                    <span>Copy</span>
+                    <span aria-hidden="true">Copied</span>
+                    <span aria-hidden="true">Selected</span>
+                </span>
+                <span class="dk-visually-hidden"> install command</span>
+            </button>
+            <button type="button" id="sort">Sort</button>
+            <button type="button" id="long">Long first</button>
+            <button type="button" id="twice">Say twice</button>
+            <div
+                class="dk-visually-hidden screen-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
+        </main>
+        <script type="module">
+            import { attachCopyButton, attachStatus } from '@jasonsdevspace/design-kit/controls';
+
+            // A page served over plain http, as the phones reach it, has no clipboard, so one that
+            // takes the words stands in and the button says Copied there too.
+            if (!navigator.clipboard) {
+                Object.defineProperty(navigator, 'clipboard', {
+                    value: { writeText: () => Promise.resolve() },
+                });
+            }
+            const line = document.querySelector('.screen-status');
+            const copy = document.querySelector('.dk-copy');
+            const say = attachStatus(line);
+            attachCopyButton(copy, { source: () => document.querySelector('#code'), status: line });
+            document.querySelector('#sort').addEventListener('click', () => {
+                say('26 results.', { settle: 750 });
+                copy.click();
+            });
+            document.querySelector('#long').addEventListener('click', () => {
+                say(
+                    'Your order of three ceramic mugs, two linen napkins and a walnut ' +
+                        'serving board is confirmed. It ships from the warehouse on Monday, ' +
+                        'and a tracking link will arrive by email as soon as the carrier ' +
+                        'scans the parcel.'
+                );
+                copy.click();
+            });
+            document.querySelector('#twice').addEventListener('click', () => {
+                say('Saved.');
+                setTimeout(() => say('Saved.'), 3000);
+            });
+        </script>
+    </body>
+</html>
+```
+
+- **JAWS.** Walk JAWS first. In Chrome on Windows, press Sort. JAWS says `Copied.`, then
+  `26 results.`, each once, with a pause between them, and nothing is said again as they leave.
+  Press Long first. The long message is said whole, then `Copied.`. Press Say twice. `Saved.` is
+  said twice.
+- **NVDA, VoiceOver and TalkBack.** Walk the JAWS step with NVDA in Firefox and in Chrome on
+  Windows, VoiceOver in Safari on macOS and on an iPhone, and TalkBack in Chrome on a Pixel.
+
+Run the step again with the screen's line written as `<p class="dk-visually-hidden" role="status">`.
+Each message is said once, and `Copied.` is not followed by the first message said again.
+
 ## Where it works
 
 The colors are written with `light-dark()`, which sets the floor: Chrome and Edge 123, Firefox 120
@@ -277,8 +363,8 @@ is its CSS transformer, as the package README shows.
   and the file gives the reason each runs there. What Firefox 120 lacks at the floor is known from
   its documented support rather than from a test here.
 - No test runs a screen reader. What one would announce is checked through the names, roles and
-  states the browser gives it, and a status line through the words put in it, the same words said
-  twice put in twice. The screen readers themselves were walked by hand, as [Checked by
+  states the browser gives it, and a status line through each message added to it, the same words
+  said twice put in twice. The screen readers themselves were walked by hand, as [Checked by
   hand](#checked-by-hand) records.
 - The criteria a tool cannot judge, such as whether a heading describes its section or a link's
   words say where it leads, are held by no test here.

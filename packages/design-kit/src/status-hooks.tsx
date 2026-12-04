@@ -7,10 +7,12 @@ import {
     useContext,
     useLayoutEffect,
     useRef,
+    useState,
 } from 'react';
 
 import { useLiveRef } from './hook-ref.js';
-import { attachStatus, type Say } from './status.js';
+import { type Part, sayOn, type Spoken } from './line.js';
+import { attachStatus, type Say, type SayOptions } from './status.js';
 
 /*
  * The status line the hooks that speak say their words on: the provider that draws it, the
@@ -18,8 +20,11 @@ import { attachStatus, type Say } from './status.js';
  * status line sends this module and the ref it attaches through, and none of the other hooks.
  */
 
+/** How a status provider says a message on its line for a part of the page under it. */
+type Speak = (part: Part, message: Spoken, options?: SayOptions) => void;
+
 /** What a status provider hands the parts of the page under it. */
-const Speaker = createContext<Say | null>(null);
+const Speaker = createContext<Speak | null>(null);
 
 /** The props of a status provider. */
 export type StatusProviderProps = {
@@ -29,22 +34,23 @@ export type StatusProviderProps = {
 
 /**
  * Draws a page's status line, out of sight and on the page from the first draw, and hands every
- * part of the page under it the function that says a message on it, through `useStatus`. The line
+ * part of the page under it a function that says a message on it, through `useStatus`. The line
  * is the markup `StatusLine` draws, attached by `attachStatus` as it lands, before the effects of
  * the parts under it run, so their first effects are heard. Words said before the line is in the
- * page are held, the last firm and the last polite, and said in order once it is, so polite words
- * wait behind firm words as they would on the line, and words said once it has gone are dropped. A
+ * page are held, the last firm and the last polite words of each part, and said in order once it
+ * is, so polite words wait behind firm words as they would on the line, and words said once it has
+ * gone are dropped. A
  * provider inside another, as inside a dialog, takes the calls of the parts under it on a line of
  * its own, so the provider sits inside the dialog element itself.
  */
 export const StatusProvider = ({ children }: StatusProviderProps) => {
     const handle = useRef<Say | null>(null);
-    const held = useRef<Parameters<Say>[]>([]);
+    const held = useRef<Parameters<Speak>[]>([]);
     const gone = useRef(false);
-    const drawn = useRef<HTMLParagraphElement | null>(null);
+    const drawn = useRef<HTMLDivElement | null>(null);
     // The moments set to say held words, called off if the line goes before they come.
     const later = useRef<number[]>([]);
-    const attachLine = useCallback((element: HTMLParagraphElement, signal: AbortSignal) => {
+    const attachLine = useCallback((element: HTMLDivElement, signal: AbortSignal) => {
         gone.current = false;
         drawn.current = element;
         // React's second run in development aborts the line's signal and attaches it again in one
@@ -53,14 +59,14 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
         handle.current = attachStatus(element, { signal });
         const [first, ...rest] = held.current;
         held.current = [];
-        if (first) handle.current(...first);
+        if (first) sayOn(element, ...first);
         // Each later message in a moment of its own, as each was said apart from the first, so
         // polite words wait behind firm words rather than giving way as to a result said with them.
         later.current = [
             ...later.current,
             ...rest.map((call) =>
                 window.setTimeout(() => {
-                    handle.current?.(...call);
+                    if (handle.current && drawn.current) sayOn(drawn.current, ...call);
                 })
             ),
         ];
@@ -80,52 +86,70 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
         };
     }, []);
     const [line] = useLiveRef(attachLine);
-    const speak = useCallback<Say>((message, options) => {
-        if (handle.current) handle.current(message, options);
+    // Said on the line the attach holds, as the part that speaks, while that attach is live, so a
+    // part's words reach the line through no function of the page's.
+    const speak = useCallback<Speak>((part, message, options) => {
+        if (handle.current && drawn.current) sayOn(drawn.current, part, message, options);
         else if (!gone.current) {
-            // The last firm and the last polite words alone, in the order said, since each takes
-            // the place of the one before it of its kind as it would on the line.
+            // The last firm and the last polite words of each part alone, in the order said, since
+            // each takes the place of the part's own before it of its kind as it would on the line.
             const polite = Boolean(options?.polite);
             held.current = [
-                ...held.current.filter(([, given]) => Boolean(given?.polite) !== polite),
-                [message, options],
+                ...held.current.filter(
+                    ([own, , given]) => own !== part || Boolean(given?.polite) !== polite
+                ),
+                [part, message, options],
             ];
         }
     }, []);
     return (
         <Speaker.Provider value={speak}>
-            <p ref={line} className="dk-visually-hidden" role="status" />
+            <div ref={line} className="dk-visually-hidden" role="log" aria-relevant="additions" />
             {children}
         </Speaker.Provider>
     );
 };
 
 /**
- * The function that says a message on the status line of the nearest `StatusProvider` above, the
- * same across renders. A part of a page with no provider above it throws, since its words would
- * reach no one.
+ * A function of the component's own, the same across renders, that says a message on the status
+ * line of the nearest `StatusProvider` above as a part of the page, so its words replace only its
+ * own earlier words. A part of a page with no provider above it throws, since its words would reach
+ * no one.
  */
 export const useStatus = (): Say => {
     const speak = useContext(Speaker);
+    const [part] = useState<Part>({});
     if (!speak) throw new Error('useStatus needs a StatusProvider above it');
-    return speak;
+    return useCallback<Say>(
+        (message, options) => {
+            speak(part, message, options);
+        },
+        [speak, part]
+    );
 };
 
 /**
  * The function a hook that speaks hands its attach, the same across renders, which says through the
- * page's `say` where it gives one, else on the status line of the nearest `StatusProvider`. Both
- * are kept current in a layout effect, since a form's refusal is made in one and speaks through the
- * latest. A hook with neither throws, naming itself, since its words would reach no one.
+ * page's `say` where it gives one, as that function's part, else on the status line of the nearest
+ * `StatusProvider` as a part of the hook's own. Both are kept current in a layout effect, since a
+ * form's refusal is made in one and speaks through the latest. A hook with neither throws, naming
+ * itself, since its words would reach no one.
  */
 export const useSpeaker = (name: string, say: Say | undefined): Say => {
     const speaker = useContext(Speaker);
     if (!speaker && !say)
         throw new Error(`${name} needs a StatusProvider above it, or a say of its own`);
-    const latest = useRef(say ?? speaker);
+    const [part] = useState<Part>({});
+    const latest = useRef({ say, speaker });
     useLayoutEffect(() => {
-        latest.current = say ?? speaker;
+        latest.current = { say, speaker };
     });
-    return useCallback<Say>((words, how) => {
-        latest.current?.(words, how);
-    }, []);
+    return useCallback<Say>(
+        (words, how) => {
+            const { say: own, speaker: line } = latest.current;
+            if (own) own(words, how);
+            else line?.(part, words, how);
+        },
+        [part]
+    );
 };

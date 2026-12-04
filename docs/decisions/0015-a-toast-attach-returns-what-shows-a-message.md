@@ -7,7 +7,8 @@ settle and polite words, in 0.9.2 for a line let go of as `StatusProvider` unmou
 toast are taken down once every signal that holds them has aborted, by record 27 in 0.9.4, for the
 mark a shown toast writes on its app's frame, by record 13 in 0.9.4, under which the toast's
 behavior is a part of its own behind the controls entry, and by record 29 in 0.9.4, for the listener
-for F8 a toast keeps on its document while a message with an action shows
+for F8 a toast keeps on its document while a message with an action shows, and in 0.9.9 for two
+parts on one line
 
 ## Context
 
@@ -88,24 +89,52 @@ own, and a stepper speaking on a page's line leaves it as any message there does
 pieces, the copy button, the stepper, the form, a busy button and progress, speak on a page's line
 without attaching it, so none of them holds it.
 
-A message is said at once, or once it settles where it asks to wait for its words to stop
-changing, and words said in the meantime take its place. A message said politely, as progress and a
-busy button's notice are, gives way to firm words said in the same moment or still settling, so a
-page's own result said with it is heard in its place, and waits for firm words being said, so it
-is said once they leave, however many follow. A polite message given as a function waits for any
+A message is said at once, or once it settles where it asks to wait for its words to stop changing,
+and words the same part says in the meantime take its place. A message said politely, as progress
+and a busy button's notice are, gives way to firm words said in the same moment or still settling,
+so a page's own result said with it is heard in its place, and waits for firm words being said, so
+it is said once they leave, however many follow. A polite message given as a function waits for any
 words there, and is read as it is put in, so it says nothing once it is no longer true.
 
 A line is let go of as its attach is taken down, a microtask after every `signal` that holds it has
 aborted unless it is attached again by then, and as `StatusProvider` unmounts. Letting it go clears
-its timers, those that end the moment words were said in among them, drops its words and empties
-it, so no piece says anything on it until it is attached again, and a piece's own timers, such as a
-busy button's wait, come due saying nothing. A line let go of while still attached, as a toast's
-own line is when the toast is taken down, and attached afresh takes its old attach down, so the old
-attach's signal holds nothing of it. The function an attach returned says nothing once that attach
-is taken down, as record 22 has calls after teardown do, while a piece given the line itself speaks
-on its next attach. `StatusProvider` hands its parts a function of its own that calls the line's
-current attach, so they keep speaking across React's second run in development, as record 20 has
-it.
+its timers, those that end the moment words were said in among them, drops its words and empties it,
+so no piece says anything on it until it is attached again, and a piece's own timers, such as a busy
+button's wait, come due saying nothing. A line let go of while still attached, as a toast's own line
+is when the toast is taken down, and attached afresh takes its old attach down, so the old attach's
+signal holds nothing of it. The function an attach returned says nothing once that attach is taken
+down, as record 22 has calls after teardown do, while a piece given the line itself speaks on its
+next attach. `StatusProvider` hands each component a function of its own that says through the
+line's current attach, so it keeps speaking across React's second run in development, as record 20
+has it.
+
+## Two parts on one line
+
+A screen's line is shared. A results page says its count once the sort settles while another part
+says in the same answer that the visitor now sees a member's prices, and each part is written
+without knowing the other. A line that keeps one message, emptied before each, lets the second
+part's words drop the first's, and a count still settling is never heard.
+
+The line therefore takes `role="log"` with `aria-relevant="additions"` and puts each message in as
+an element of its own, which leaves after two seconds. React Aria's `LiveAnnouncer` reads messages
+the same way, from nodes added to a log. The kit adds a `<span>`, which any line holds, and sets
+`aria-atomic="false"` on a `role="status"` line kept from before 0.9.9, rather than changing its
+role, since a role changed after load is the least supported path in screen readers and changes what
+a page's tests find. Joining or queuing messages on one `role="status"` line was rejected, since a
+replaced text loses a message a reader had not reached and every second message would wait up to two
+seconds. A line for each part was rejected too, since a line added as it speaks may go unheard.
+
+The function `useStatus` hands a component is a part, as is each attach of a piece that speaks and
+the function `attachStatus` returns to the page. A part's words replace only its own earlier words,
+so a count still changing is said once as it ends up, and a stepper's presses replace each other.
+Two parts speaking in one moment are both put in, in the order said, and words that settle are said
+when they settle, after anything another part said meanwhile. Polite words still give way to firm
+words of any part, and wait for them, as the section above has it. Words said before the line is
+attached are kept for each part. A piece given the page's own `say` speaks as that function's part.
+
+It costs a node for each message, which the line takes out as it leaves and a release clears with
+its timers, and bytes in the status hooks for a part for each component. A page's hand-written line
+changes its role. Every line the kit draws is a log, the toast's too, since a page may speak on it.
 
 ## Consequences
 
@@ -140,16 +169,23 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
   and `scripts/controls.test.ts` holds what a page's bundler sends of it to its budget.
 - `e2e/toast.spec.tsx` serves the toast's markup and the module from an origin of its own, in
   Chromium, WebKit and Firefox, and finds a message drawn and said with its action's name without
-  focus moving and with no element added, the same words said again, a toast with an action staying
-  and one without leaving on a stand-in clock, that wait held while hovered or focused, focus
-  returned where it was, each dismiss kept to its own message, its place above an app's dock and at
-  the foot of a page, and no audit findings in either theme.
-- `e2e/attach.spec.tsx` serves a screen's own status line and finds each message said on it with no
-  element added, the same words said twice reaching it twice, and the line empty once a message has
-  been held its time.
+  focus moving and with no element added outside its line, the same words said again, a toast with
+  an action staying and one without leaving on a stand-in clock, that wait held while hovered or
+  focused, focus returned where it was, each dismiss kept to its own message, its place above an
+  app's dock and at the foot of a page, and no audit findings in either theme.
+- `e2e/attach.spec.tsx` serves a screen's own status line and finds each message said on it on an
+  element of its own, taken out once the message has been held its time, the same words said twice
+  reaching it twice, and another part's message added beside one already on the line, which is not
+  heard again.
 - `e2e/status.spec.tsx` and `e2e/shared-line.spec.tsx` say words on a line at once, once they
   settle and politely, and share one line between a busy button, a stepper and progress with
   nothing a visitor must hear lost.
+- `e2e/status.spec.tsx` says words from two parts on one line, a count that settles and a notice
+  said at once, two firm messages in one moment, a part's words said twice within the moment, words
+  held before the provider's line is attached and words an effect says again on React's second run,
+  and finds each part's last words heard once, in the order said, and two messages on the line read
+  as two lines of text. A copy button and the page's own function speaking in one task are both
+  heard.
 - `src/controls.test.ts` also finds a line let go of and attached afresh take its old attach down,
   leaving nothing on that attach's signal, and a toast missing a part refused whatever its signal.
 - `e2e/teardown.spec.tsx`, in Chromium, WebKit and Firefox, attaches a status line and a toast with
@@ -160,4 +196,5 @@ The paths are in `packages/design-kit`, and that of the budget in the repository
   set since kept, and a line and a toast kept speaking and showing while a later signal holds them
   and silent once that one aborts. It finds the window's size listened to once for two messages
   shown, and `e2e/leaks.spec.tsx` finds the timers, observers and listeners a line and a toast set
-  going all gone after an abort.
+  going all gone after an abort, a line with a part's words still settling and another part's words
+  on it among them.

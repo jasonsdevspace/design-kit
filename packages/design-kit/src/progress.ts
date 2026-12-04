@@ -70,6 +70,8 @@ export const attachProgress = (
     if (already) return already;
     const down = teardown(options?.signal, options);
     let chosen: ProgressOptions = options ?? {};
+    // The bar speaks on a line as a part of its own, so its steps replace only its own.
+    const part = {};
     const known = () => progress.hasAttribute('value');
     const stepOf = () => {
         const steps = countOf(chosen);
@@ -87,10 +89,8 @@ export const attachProgress = (
         const said = name ? `${name}, ${amount}` : amount;
         return /[.!?]$/.test(said) ? said : `${said}.`;
     };
-    let last = '';
     const speak = (message: string) => {
-        last = message;
-        speakOn(chosen, message, { polite: true });
+        speakOn(chosen, part, message, { polite: true });
     };
     const check = () => {
         if (!known()) {
@@ -124,10 +124,10 @@ export const attachProgress = (
     kept.observe(progress, { attributeFilter: ['value', 'max'] });
     down.add(() => {
         kept.disconnect();
-        // The last step said is taken off the bar's line, or out of its wait there, so a step
-        // still to be heard is never said once the bar is let go. A page's own `say` keeps what
-        // it was handed.
-        if (!chosen.say && chosen.status) unsay(chosen.status, last);
+        // The bar's own words are taken off its line, or out of their wait there, so a step still
+        // to be heard is never said once the bar is let go. A page's own `say` keeps what it was
+        // handed.
+        if (!chosen.say && chosen.status) unsay(chosen.status, part);
     });
     down.set = (next) => {
         const moved = countOf(next) !== countOf(chosen);

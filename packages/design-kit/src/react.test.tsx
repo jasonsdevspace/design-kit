@@ -1109,21 +1109,21 @@ describe('the switch, the copy button and the status line', () => {
         expect(
             renderToStaticMarkup(<CopyButton name="email address" ref={button} className="wide" />)
         ).toContain('<button type="button" class="dk-button dk-copy wide" hidden="">');
-        const line = createRef<HTMLParagraphElement>();
+        const line = createRef<HTMLDivElement>();
         expect(renderToStaticMarkup(<CopyStatus ref={line} className="site" />)).toBe(
-            '<p class="dk-visually-hidden site" role="status"></p>'
+            '<div class="dk-visually-hidden site" role="log" aria-relevant="additions"></div>'
         );
         expect(renderToStaticMarkup(<CopyStatus />)).toBe(
-            '<p class="dk-visually-hidden" role="status"></p>'
+            '<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>'
         );
     });
 
-    it('draws a status line out of sight as a status, in the prerendered markup, and keeps the copy line its name', () => {
+    it('draws a status line out of sight as a log, in the prerendered markup, and keeps the copy line its name', () => {
         expect(renderToStaticMarkup(<StatusLine />)).toBe(
-            '<p class="dk-visually-hidden" role="status"></p>'
+            '<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>'
         );
         expect(renderToStaticMarkup(<StatusLine className="screen" />)).toBe(
-            '<p class="dk-visually-hidden screen" role="status"></p>'
+            '<div class="dk-visually-hidden screen" role="log" aria-relevant="additions"></div>'
         );
         expect(CopyStatus).toBe(StatusLine);
     });
@@ -1278,9 +1278,11 @@ describe('the status provider', () => {
                     <p>Seats</p>
                 </StatusProvider>
             )
-        ).toBe('<p class="dk-visually-hidden" role="status"></p><p>Seats</p>');
+        ).toBe(
+            '<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div><p>Seats</p>'
+        );
         expect(renderToStaticMarkup(<StatusLine />)).toBe(
-            '<p class="dk-visually-hidden" role="status"></p>'
+            '<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>'
         );
     });
 
@@ -1305,7 +1307,7 @@ describe('the status provider', () => {
                     <Refused />
                 </StatusProvider>
             )
-        ).toBe('<p class="dk-visually-hidden" role="status"></p>');
+        ).toBe('<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>');
     });
 });
 

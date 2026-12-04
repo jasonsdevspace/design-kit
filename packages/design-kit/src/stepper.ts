@@ -166,6 +166,8 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     let chosen: StepperOptions = options ?? {};
     // A read-only stepper is drawn with no buttons, so there is nothing for a press to change.
     if (!parts) return () => undefined;
+    // The stepper speaks on a line as a part of its own, so a press replaces only its own words.
+    const part = {};
     const torn = teardown(options?.signal, options);
     const { signal } = torn;
     const { input, down, up } = parts;
@@ -184,7 +186,6 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
      * the stepper's own, kept there alone, since focus stays on the button.
      */
     const tell = (message: Spoken) => {
-        lastSaid = message;
         if (chosen.say) {
             // Said through the page's own function, which keeps no record to take it back from,
             // so it leaves when the line's time for it is up.
@@ -194,7 +195,7 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         }
         const to = line();
         saidOn = to === status ? null : to;
-        if (to) say(to, message, to === status);
+        if (to) say(to, part, message, { keep: to === status });
     };
     const locked = () => input.disabled || input.readOnly;
     // Read as the teardown runs too, once its signal is aborted, so the buttons and the words go.
@@ -279,16 +280,15 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
      */
     const drawnWrong = () => !locked() && outOfRange() && !pageError();
     // Each press counts, so a message still waiting when the value is typed over, the form is reset
-    // or the stepper is taken away is left unsaid, and the message a press last gave a page's line
-    // is known, so only that is cleared there and the page's own words are left alone.
+    // or the stepper is taken away is left unsaid, and only the stepper's own words are cleared
+    // from a page's line, so the page's own words are left alone.
     let presses = 0;
-    let lastSaid: Spoken | null = null;
     // The page's line the stepper last said something on, so only what it said there is cleared.
     let saidOn: HTMLElement | null = null;
     const quiet = () => {
         presses += 1;
         if (status) hush(status);
-        if (saidOn) unsay(saidOn, lastSaid);
+        if (saidOn) unsay(saidOn, part);
     };
     /**
      * Settles the stepper as its form refuses it or is reset: its waiting words go, and its error
@@ -516,7 +516,7 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         // A page that takes the stepper's words to its own line leaves none on the stepper's,
         // and words left on a line the page no longer gives are taken back from it.
         if ((next.status || next.say) && status) hush(status);
-        if (saidOn && saidOn !== next.status) unsay(saidOn, lastSaid);
+        if (saidOn && saidOn !== next.status) unsay(saidOn, part);
         chosen = next;
     };
     return keep(attachedSteppers, stepper, torn, torn.stop);

@@ -63,6 +63,8 @@ export const attachCopyButton = (button: HTMLButtonElement, options: CopyOptions
     if (already) return already;
     const down = teardown(options.signal, options);
     let { source, status } = options;
+    // The button speaks on a line as a part of its own, so its words replace only its own.
+    const part = {};
     const words = [...button.querySelectorAll<HTMLElement>('.dk-copy-words > *')];
     let timer = 0;
     // The element the word shown was copied from, while one is shown.
@@ -80,13 +82,13 @@ export const attachCopyButton = (button: HTMLButtonElement, options: CopyOptions
             // A source changed while the clipboard answered is not selected, and the button is left
             // as the change left it, but the status line still says what happened.
             if (source() !== pressed) {
-                say(status, done ? 'Copied.' : 'Not copied. Press Copy again.');
+                say(status, part, done ? 'Copied.' : 'Not copied. Press Copy again.');
                 return;
             }
             if (!done) select(pressed);
             copiedFrom = pressed;
             showWord(done ? 1 : 2);
-            say(status, done ? 'Copied.' : howToCopy());
+            say(status, part, done ? 'Copied.' : howToCopy());
             window.clearTimeout(timer);
             timer = window.setTimeout(() => {
                 copiedFrom = null;

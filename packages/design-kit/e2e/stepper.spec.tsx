@@ -1599,8 +1599,8 @@ test("clears only its own words from a page's line, and says nothing once typed 
             ?.click();
         (window as unknown as { detach: (id: string) => void }).detach('bid');
     });
-    // The press empties the line at once, as every line is emptied before its next words, and the
-    // words it would have said are never put in.
+    // The press leaves the page's own words on the line, since words replace only words from the
+    // same part, and the words it would have said are never put in.
     await page.clock.runFor(300);
-    await expect(own).toHaveText('');
+    await expect(own).toHaveText('Ann leads.');
 });

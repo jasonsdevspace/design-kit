@@ -434,6 +434,8 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
     if (already) return already;
     const down = teardown(options?.signal, options);
     let chosen: FormOptions = options ?? {};
+    // The form speaks on a line as a part of its own, so its refusal replaces only its own.
+    const part = {};
     let pending: (() => void) | null = null;
     // The failures of the last submit the kit refused, said where a page that draws its own errors
     // marks none, so the refusal is still heard.
@@ -483,7 +485,7 @@ export const attachForm = (form: HTMLElement, options?: FormOptions): Refuse => 
         });
     };
     const speak = (words: string) => {
-        if (words !== '') speakOn(chosen, words);
+        if (words !== '') speakOn(chosen, part, words);
     };
     /**
      * Refuses in a part of the page: the part attached where the page refuses, with its summary,

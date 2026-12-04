@@ -302,7 +302,7 @@ test('names a bar by its own label, and says hundredths where it has no words', 
         title: 'Upload',
         body:
             '<main><h1>Upload</h1><progress class="dk-progress" aria-label="Uploading" max="40" value="0"></progress>' +
-            '<p class="screen-status" role="status"></p></main>',
+            '<div class="screen-status" role="log" aria-relevant="additions"></div></main>',
         script: `import { attachProgress } from './controls.js';
 const line = document.querySelector('.screen-status');
 ${hearing('.screen-status')}attachProgress(document.querySelector('progress'), { status: line });
@@ -321,7 +321,7 @@ test.describe('in React', () => {
 
     test.beforeAll(async () => {
         test.setTimeout(120_000);
-        app = hearing('#root > p[role="status"]') + (await bundle('progress-page.tsx'));
+        app = hearing('#root > [role="log"]') + (await bundle('progress-page.tsx'));
     });
 
     test('says each quarter and the done words through useProgress', async ({ page }) => {
