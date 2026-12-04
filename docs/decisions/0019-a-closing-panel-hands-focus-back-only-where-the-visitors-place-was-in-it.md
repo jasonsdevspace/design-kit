@@ -274,43 +274,45 @@ frame's body is focused without scrolling whatever a request asks, since it scro
 
 A view's arrival answers the visitor's last press, which the kit keeps with the control pressed, the
 button or the link a click on something inside it activates, or for a submit the field focus is on
-inside the form, else the button that sent it, else the form, so a view that replaces it reads the
-control as where focus was, where focus was as it was made, read into a closed shadow root around
-that control, and the count of inputs once it was counted. A later input only counts on, and lets go
-of the control and of where focus was, so a frame or a view gone from the page is not held, so no
-input since the press reads the same in every engine, a checkbox Safari gives no focus among them. A
-view, first drawn or with a key that changed, takes focus only where no input has come since and
-focus is still free against where it was at the press, by the check a request lands by, with frames,
-closed roots, a dialog's handback and the kit's handbacks since the press: on the control pressed,
-on the body, or where the kit handed it back. Focus the visitor or a script moved stays where it is,
-as React Aria's `FocusScope` restores focus on unmount only where it is still inside the scope or on
-the body, and `focusSafely` checks again that focus has not moved before it lands. Focus on a
-control stands for five seconds, since only VoiceOver on macOS moves focus with its cursor by
-default, while NVDA since 2025.1, JAWS, VoiceOver on iOS and TalkBack leave it where it was, so for
-their users time is the only guard. Focus fallen to the body stands at any delay for a view drawn in
-place of the control pressed, one that began with that control still on the page and removes it,
-since the visitor's place left with it, as WCAG 2.4.3 asks, while a press in Safari on a button that
-stays, which leaves focus on the body, keeps the five seconds. The kit cannot tell a view drawn in
-the control's stead from one a poll draws after a Delete removed its row by anything it sees at the
-ask, since in both the control is gone, focus is on the body and no input came, so it tells them by
-whether the control was still on the page as the view began. `useArrivalFocus` reads where focus was
-as it renders, before the commit that removes the control, and where that read gives the body, a
-frame's body or nothing while the control pressed is still on the page, as Safari leaves it after a
-press, it takes that control as where focus was. A control that leaves first, as a button a status
-line replaces at once, keeps the five seconds. A page without React that removes the control before
-it asks gives that control as `from`. A key change needs a press still standing, so a poll or a
-timer that changes the key moves nothing.
+inside the form, but for a file field, else the button that sent it, else the form, so a view that
+replaces it reads the control as where focus was, where focus was as it was made, read into a closed
+shadow root around that control, and the count of inputs once it was counted. A later input only
+counts on, and lets go of the control and of where focus was, so a frame or a view gone from the
+page is not held, so no input since the press reads the same in every engine, a checkbox Safari
+gives no focus among them. A view, first drawn or with a key that changed, takes focus only where no
+input has come since and focus is still free against where it was at the press, by the check a
+request lands by, with frames, closed roots, a dialog's handback and the kit's handbacks since the
+press: on the control pressed, on the body, or where the kit handed it back. Focus the visitor or a
+script moved stays where it is, as React Aria's `FocusScope` restores focus on unmount only where it
+is still inside the scope or on the body, and `focusSafely` checks again that focus has not moved
+before it lands. Focus on a control stands for five seconds, since only VoiceOver on macOS moves
+focus with its cursor by default, while NVDA since 2025.1, JAWS, VoiceOver on iOS and TalkBack leave
+it where it was, so for their users time is the only guard. Focus fallen to the body stands at any
+delay for a view drawn in place of the control pressed, one that began with that control still on
+the page and removes it, since the visitor's place left with it, as WCAG 2.4.3 asks, while a press
+in Safari on a button that stays, which leaves focus on the body, keeps the five seconds. The kit
+cannot tell a view drawn in the control's stead from one a poll draws after a Delete removed its row
+by anything it sees at the ask, since in both the control is gone, focus is on the body and no input
+came, so it tells them by whether the control was still on the page as the view began.
+`useArrivalFocus` reads where focus was as it renders, before the commit that removes the control,
+and where that read gives the body, a frame's body or nothing while the control pressed is still on
+the page, as Safari leaves it after a press, it takes that control as where focus was. A control
+that leaves first, as a button a status line replaces at once, keeps the five seconds. A page
+without React that removes the control before it asks gives that control as `from`. A key change
+needs a press still standing, so a poll or a timer that changes the key moves nothing.
 
 A file chosen in a file field and a drop whose `dataTransfer` carries files count as presses, unless
 the field, the zone or anything around the drop's target is off or in a row of tabs, as for any
-press, or the drop goes into a text field or an editable area, which is typing and leaves no press,
-as a key that types does, heard on the page's document, in each closed shadow root the kit hears
-and, for a file chosen, whose `change` does not leave its root, in each open root the kit hears. A
-file chosen in a field that stays brings no focus, since WCAG 3.2.2 treats it as a setting, as it
-treats a select, and the view it brings takes focus at any delay only where its drawing removes the
-field and focus fell to the body. Any other change or drop counts for nothing, since the click or
-the keys that made it were counted. A drop zone also offers a file field or a button, as WCAG 2.1.1
-and 2.5.7 ask, which the kit cannot check, so the reference says it.
+press, or the drop goes into a text field or an editable area, which is typing, an input that leaves
+no press, as a key that types is, heard on the page's document, in each closed shadow root the kit
+hears and, for a file chosen, whose `change` does not leave its root, in each open root the kit
+hears. A file chosen in a field that stays brings no focus, since WCAG 3.2.2 treats it as a setting,
+as it treats a select, and the view it brings takes focus at any delay only where its drawing
+removes the field and focus fell to the body. Any other change or drop counts for nothing, since the
+click or the keys that made it were counted. Inside a closed shadow root the kit hears, the root's
+target decides, so a drop the page saw only on the root's host is no press where that target is off
+or editable. A drop zone also offers a file field or a button, as WCAG 2.1.1 and 2.5.7 ask, which
+the kit cannot check, so the reference says it.
 
 Back and Forward between entries of the page's document count as a press in a browser with the
 Navigation API, heard as `currententrychange` on `navigation` where its `navigationType` is
@@ -758,16 +760,21 @@ The path is in `packages/design-kit`.
   after a press that drew nothing takes none. A form sent by Enter from its text field and a press
   on the icon inside a button bring focus past five seconds to the view that replaces them, and
   files dropped on the words of a drop zone that is off, or a picture dropped into an editable area,
-  bring none. `e2e/leaks.spec.tsx`, in Chromium, whose tools alone can collect what nothing holds,
-  finds a frame the page removes once the last piece in it is let go after a press there collected.
-  A view a poll draws long after a press by key or by click removed its control takes no focus from
-  the body, and the view a press brings after its control left for a status line takes focus a
-  second later and none six seconds later. The view a file chosen in a frame brings as it removes
-  the field takes focus from the frame's body. Results take focus in place of a loading view that a
-  Continue in an overlay frame drew as it removed the frame, since a view that takes a press lets go
-  of its control, so the frame let go of after clears nothing. A file chosen in a field that is off,
-  or files dropped on a drop zone that is off, bring no focus. `e2e/shadow.spec.ts` finds a file
-  field and a drop zone inside an open shadow root doing the same.
+  bring none. A picture dropped into an editable area while the view a press asked for loads counts
+  as an input, so neither the view the drop draws nor the one the press asked for takes focus, and a
+  form a file chosen in its field sends brings focus to the summary drawn beside it.
+  `e2e/leaks.spec.tsx`, in Chromium, whose tools alone can collect what nothing holds, finds a frame
+  the page removes once the last piece in it is let go after a press there collected. A view a poll
+  draws long after a press by key or by click removed its control takes no focus from the body, and
+  the view a press brings after its control left for a status line takes focus a second later and
+  none six seconds later. The view a file chosen in a frame brings as it removes the field takes
+  focus from the frame's body. Results take focus in place of a loading view that a Continue in an
+  overlay frame drew as it removed the frame, since a view that takes a press lets go of its
+  control, so the frame let go of after clears nothing. A file chosen in a field that is off, or
+  files dropped on a drop zone that is off, bring no focus. `e2e/shadow.spec.ts` finds a file field
+  and a drop zone inside an open shadow root doing the same, and focus left in an editable area
+  inside a closed shadow root as a picture dropped into it, or on a drop zone that is off there,
+  changes a view.
 - `e2e/focus.spec.tsx`, in the three engines, finds a fallback and the main content focused far
   above the target without scrolling the page where asked, and the same fallback scrolled into view
   where not, read after the same wait, a target below the fold focused in place with `true` and

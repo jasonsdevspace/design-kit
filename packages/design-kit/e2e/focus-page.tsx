@@ -1297,8 +1297,9 @@ const go = (change: (params: URLSearchParams) => void) => {
 };
 
 // A place whose heading takes focus as a press, Back or Forward changes it, a view only the
-// address shows, Back controls of its own that go back as they are pressed or a while after, and a view whose key changes a second after each Back or Forward, or as long as
-// the page sets, as one that fetches for the place does.
+// address shows, Back controls of its own that go back as they are pressed or a while after, and
+// a view whose key changes a second after each Back or Forward, or as long as the page sets, as
+// one that fetches for the place does.
 const Place = () => {
     const place = useSyncExternalStore(hearPlace, () => placeParam('place') ?? '1');
     const shown = useSyncExternalStore(hearPlace, () => placeParam('shown'));
@@ -1790,6 +1791,30 @@ const Sent = () => {
     );
 };
 
+// A form a file chosen in its field sends, beside which the summary it brings is drawn, as long
+// after as the page sets.
+const FileSent = () => {
+    const [sent, setSent] = useState(false);
+    return (
+        <section>
+            <form
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    later(() => setSent(true));
+                }}
+            >
+                <input
+                    id="sent-file"
+                    type="file"
+                    aria-label="Photo"
+                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                />
+            </form>
+            {sent ? <Chosen id="file-sent" /> : null}
+        </section>
+    );
+};
+
 // An editable area that takes a dropped picture, beside a view the drop draws.
 const EditorDrop = () => {
     const [dropped, setDropped] = useState(false);
@@ -1867,6 +1892,7 @@ if (root)
             <TransitionPlace />
             <DataPlace />
             <Sent />
+            <FileSent />
             <EditorDrop />
         </main>
     );

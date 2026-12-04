@@ -445,8 +445,8 @@ After 0.9.8 a view that loads after a press came to compare focus with where it 
 record 19 has it, with the control a press activates kept rather than what it landed on, a press
 letting go of what it was made on at the next input, Back and Forward heard through the Navigation
 API, and a Back control on the page keeping its own press, which took `useArrivalFocus` alone from
-3,771 bytes to 4,148, past 4 KB. The size and a tenth more, 4,563 bytes, rounded up to the next
-quarter of a kilobyte gives 4.5 KB, with 460 to spare.
+3,771 bytes to 4,171, past 4 KB. The size and a tenth more, 4,589 bytes, rounded up to the next
+quarter of a kilobyte gives 4.5 KB, with 437 to spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 

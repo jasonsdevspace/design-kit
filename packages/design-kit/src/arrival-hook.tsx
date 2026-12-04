@@ -26,9 +26,9 @@ export type ArrivalKey = string | number | boolean | null | undefined;
  * time does not. It never moves focus as the page first draws, nor as a visitor moves along a row
  * of tabs with the arrow keys or Tabs past, nor from focus the view placed itself as it drew, as a
  * field with autofocus does, nor from where a visitor or a script has moved it since the press, nor
- * for a key a poll or a timer changes after the visitor's next input or more than five seconds
- * after the press, unless focus fell to the body as the view's own drawing removed the control
- * pressed, and a view gone in the frame it arrived in moves nothing. The key is a string, a number
+ * for a key a poll or a timer changes more than five seconds after the press, unless focus fell to
+ * the body as the view's own drawing removed the control pressed, or after the visitor's next
+ * input, and a view gone in the frame it arrived in moves nothing. The key is a string, a number
  * or a boolean, compared by value, so a key drawn again with the same value moves nothing. A
  * heading, or any element that cannot take focus by itself, takes a tabindex of -1 where it has
  * none, so it can take focus at all, and a button, a link or a field keeps its place in the Tab

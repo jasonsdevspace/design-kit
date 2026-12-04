@@ -1196,6 +1196,43 @@ test.describe('the page of hooks inside shadow roots', () => {
             root
         );
 
+    for (const [on, where] of [
+        ['root-editor', 'an editable area'],
+        ['root-off-drop', 'a drop zone that is off'],
+    ] as const)
+        test(`leaves focus in an editable area inside a closed shadow root as a picture dropped on ${where} there changes a view`, async ({
+            page,
+        }) => {
+            await openClosedHooks(page);
+            await page.evaluate((given) => {
+                const { closedRoot } = window as unknown as { closedRoot: ShadowRoot };
+                closedRoot.getElementById('root-editor')?.focus();
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(new File(['GIF89a'], 'photo.gif', { type: 'image/gif' }));
+                closedRoot.getElementById(given)?.dispatchEvent(
+                    new DragEvent('drop', {
+                        dataTransfer,
+                        bubbles: true,
+                        cancelable: true,
+                        composed: true,
+                    })
+                );
+            }, on);
+            await page.waitForFunction(
+                () =>
+                    (window as unknown as { closedRoot: ShadowRoot }).closedRoot.getElementById(
+                        'drop-heading'
+                    )?.textContent === 'Drops 1'
+            );
+            await page.evaluate(
+                () =>
+                    new Promise((done) => {
+                        requestAnimationFrame(() => requestAnimationFrame(done));
+                    })
+            );
+            expect(await focusedInRoot(page)).toBe('root-editor');
+        });
+
     test('lands a useFocusAfterDraw request inside a closed shadow root, and leaves focus where it moved there before the request lands', async ({
         page,
     }) => {

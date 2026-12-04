@@ -50,13 +50,17 @@ const keyPresses = ({ key }: KeyboardEvent, target: Element): Element | null => 
         : null;
 };
 
+/** Whether a drop carries files, as a drop of text or of a link does not. */
+const dropsFiles = (event: Event): boolean =>
+    !!(event as DragEvent).dataTransfer?.types.includes('Files');
+
 /**
  * The control an event presses, a button or a link that is not off and is not in a row of tabs,
  * told by its type and its target's node type rather than the page's classes, which a frame's are
- * not, or none. A submit presses the field focus is on inside its form, else the button that sent
- * it, else the form. A file chosen in a file field and a drop that carries files press too, on the
- * same terms, but for a drop into a field or an editable area, which is typing, while any other
- * change or drop, as a select's or a radio's, presses nothing.
+ * not, or none. A submit presses the field focus is on inside its form, but for a file field, else
+ * the button that sent it, else the form. A file chosen in a file field and a drop that carries
+ * files press too, on the same terms, but for a drop into a field or an editable area, which is
+ * typing, while any other change or drop, as a select's or a radio's, presses nothing.
  */
 const presses = (event: Event): Element | null => {
     // The control itself, inside a shadow root too, where the document hears its host instead.
@@ -65,7 +69,9 @@ const presses = (event: Event): Element | null => {
     if (!isElement(target)) return null;
     if (type === 'submit') {
         const at = deepFrom(target);
-        return at && target.contains(at) ? at : ((event as SubmitEvent).submitter ?? target);
+        return at && target.contains(at) && !at.matches('input[type="file"]')
+            ? at
+            : ((event as SubmitEvent).submitter ?? target);
     }
     if (target.closest('[role="tablist"], [aria-disabled="true"]')) return null;
     if (type === 'keydown') return keyPresses(event as KeyboardEvent, target);
@@ -73,7 +79,7 @@ const presses = (event: Event): Element | null => {
         return target.closest(type === 'change' ? 'input[type="file"]' : ACTIVATOR);
     return (target as HTMLElement).isContentEditable ||
         target.matches('input, textarea') ||
-        !(event as DragEvent).dataTransfer?.types.includes('Files')
+        !dropsFiles(event)
         ? null
         : target;
 };
@@ -124,9 +130,10 @@ const heard = (event: Event) => {
     const { key } = event as Partial<KeyboardEvent>;
     if (event.type === 'keydown' && typeof key !== 'string') return;
     const pressed = presses(event);
-    // A change or a drop that presses nothing was counted by the click or the keys that made it,
-    // or was sent by the page.
-    if ((event.type === 'change' || event.type === 'drop') && !pressed) return;
+    // A change that presses nothing, or a drop that carries no files, was counted by the click or
+    // the keys that made it, or was sent by the page. A drop of files into a field or an editable
+    // area is typing, which counts.
+    if (event.type === 'change' ? !pressed : event.type === 'drop' && !dropsFiles(event)) return;
     // A key that neither presses, types nor moves counts nothing.
     if (typeof key === 'string' && !pressed && key.length !== 1 && !MOVES.includes(key)) return;
     // Kept only once a closed root is heard, since only a root's listener asks.
@@ -153,7 +160,12 @@ const heardInRoot = (event: Event): void => {
     // An open root inside this one is heard from here, since the page never sees into this root.
     if (event.type !== 'submit') hearOpen(event);
     const pressed = presses(event);
-    if (!pressed) return;
+    // What the page took as a press on the host, as a drop into an editable area in the root, is
+    // only the input it counted.
+    if (!pressed) {
+        if (counted.has(event)) press.at = null;
+        return;
+    }
     if (!counted.has(event)) {
         counted.add(event);
         clear();

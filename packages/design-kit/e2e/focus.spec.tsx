@@ -1365,6 +1365,48 @@ test.describe('in React', () => {
         await expect(page.locator('#editor')).toBeFocused();
     });
 
+    test('leaves focus on the control pressed as a picture dropped into an editable area meanwhile draws a view, and as the view the press asked for loads', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await page.evaluate(() => {
+            (window as unknown as { searchDelay: number }).searchDelay = 2000;
+        });
+        await press(page, '#load');
+        // Sent by the page, so focus stays on the control pressed as the picture is dropped.
+        await page.locator('#editor').evaluate((editor) => {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(new File(['GIF89a'], 'photo.gif', { type: 'image/gif' }));
+            editor.dispatchEvent(
+                new DragEvent('drop', {
+                    dataTransfer,
+                    bubbles: true,
+                    cancelable: true,
+                    composed: true,
+                })
+            );
+        });
+        await arrive(page, '#editor-dropped-view', 'editor-dropped', 0);
+        await arrive(page, '#loads', '1', 2000);
+        await expect(page.locator('#answer')).not.toBeFocused();
+        await expect(page.locator('#load')).toBeFocused();
+    });
+
+    test('focuses the summary a form sent by a file chosen in its field brings beside the form', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await page.locator('#sent-file').focus();
+        await page.locator('#sent-file').setInputFiles({
+            name: 'photo.gif',
+            mimeType: 'image/gif',
+            buffer: Buffer.from('GIF89a'),
+        });
+        await arrive(page, '#file-sent-view', 'file-sent');
+        await expect(page.locator('#sent-file')).toBeAttached();
+        await expect(page.locator('#file-sent')).toBeFocused();
+    });
+
     test('focuses the view a form sent by Enter from its text field brings as it replaces the form, past five seconds', async ({
         page,
     }) => {

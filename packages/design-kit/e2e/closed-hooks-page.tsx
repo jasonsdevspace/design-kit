@@ -19,7 +19,9 @@ import { useArrivalFocus, useFocusAfterDraw, useFormRefusal } from '../src/react
  * widget's field takes focus as it draws and sends its form itself once a code is filled in, as a
  * phone fills one, a root the page wrote has a field focused before the kit loaded, a frame the page
  * wrote has one too, and a fifth widget's heading, which the kit reads focus through, sits beside a
- * form a script submits. The closed widget holds two refusal forms side by side.
+ * form a script submits. The closed widget holds two refusal forms side by side, and an editable
+ * area that takes a dropped picture beside a drop zone that is off, either of whose drops changes
+ * a heading.
  */
 
 const Ask = () => {
@@ -346,6 +348,42 @@ const CodeOpener = () => {
     );
 };
 
+/**
+ * An editable area that takes a dropped picture and a drop zone that is off, either of whose drops
+ * changes a heading that takes focus as its key changes.
+ */
+const Drops = () => {
+    const [dropped, setDropped] = useState(0);
+    const heading = useArrivalFocus<HTMLHeadingElement>(dropped);
+    return (
+        <>
+            <div
+                id="root-editor"
+                contentEditable
+                suppressContentEditableWarning
+                aria-label="Note"
+                onDrop={() => setDropped((count) => count + 1)}
+            >
+                A note
+            </div>
+            <div
+                id="root-off-drop"
+                aria-disabled="true"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                    event.preventDefault();
+                    setDropped((count) => count + 1);
+                }}
+            >
+                Drop a list here
+            </div>
+            <h2 id="drop-heading" ref={heading}>
+                Drops {dropped}
+            </h2>
+        </>
+    );
+};
+
 /** Draws a component into a new open shadow root on the host given, and hands back the root. */
 const drawOpen = (host: Element, element: ReactNode): ShadowRoot => {
     const shadow = host.attachShadow({ mode: 'open' });
@@ -368,6 +406,7 @@ createRoot(holder).render(
         <Seat />
         <Score />
         <Rows />
+        <Drops />
     </>
 );
 // An open root inside the closed one, holding the form, which the page never sees into.
