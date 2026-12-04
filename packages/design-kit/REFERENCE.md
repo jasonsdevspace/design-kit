@@ -2731,6 +2731,34 @@ const load = () => {
 A region that loads as the page opens says nothing, since a visitor arriving finds it as they read.
 A button that starts the wait is busy, not loading, and a wait with a known amount is progress.
 
+A part that focus lands on while it waits, such as a product view a link has just opened, is named,
+since its line is out of the tree for the wait and some screen readers hold back a busy part's
+content. A heading names it where the title is known, as in the section's first example. Where
+nothing better is known, an article may be named by its loading line with `aria-labelledby`, since
+a name may come from a hidden element pointed to directly:
+
+<!-- example: loadingByLine -->
+
+```html
+<article aria-labelledby="product-loading" aria-busy="true">
+    <p id="product-loading" class="dk-loading">Loading the product.</p>
+</article>
+```
+
+A section is named by its line only where it is already a [named
+band](#bands-and-groups-of-sections), so a part that would otherwise be a plain section is an
+article for the wait, and no landmark called Loading comes and goes.
+
+The part takes its new name in the same change that takes the line out, or it is left with no name,
+and a section loses its region. A screen reader does not always say a new name on the element that
+has focus, so where focus is still on the part, the page moves it to the drawn part's heading in
+that same change.
+
+Where an engine does not keep a name from the hidden line, the part is named by a heading instead.
+An `aria-label` with the same words keeps a name too, in place of `aria-labelledby`, but a browser
+translating the page leaves an `aria-label` set by script in the page's own language. Put beside
+`aria-labelledby`, it would keep the Loading name once the line goes.
+
 ### Progress
 
 Something that works through a known amount, such as an import through a file or an upload, shows

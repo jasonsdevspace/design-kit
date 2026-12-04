@@ -31,6 +31,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'copyButton',
     'statusLine',
     'loading',
+    'loadingByLine',
     'progress',
     'stacks',
     'codeHead',

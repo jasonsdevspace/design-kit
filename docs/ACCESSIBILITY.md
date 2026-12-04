@@ -79,6 +79,27 @@ hand on the system and browser versions current on the day each was walked, and 
 - **Screen readers on phones with 0.9.4.** On November 25, 2026, every component and control on
   the site was walked with VoiceOver on an iPhone and TalkBack on a Pixel phone.
 
+## Steps to check by hand
+
+These steps are walked by hand, and a walk is recorded under [Checked by hand](#checked-by-hand)
+with the system and browser versions and the date.
+
+### A part named by its loading line
+
+The page holds the reference's article named by its loading line, `aria-busy="true"` on it, with
+`--dk-wait` set to 60s on its root, so the line stays out of sight while the tree is read.
+
+- **Firefox.** In Firefox's Accessibility Inspector, the article is named `Loading the product.`
+  while the line waits, and keeps that name once the line shows, with `--dk-wait` at 0s.
+- **Safari.** In Xcode's Accessibility Inspector pointed at Safari, the article reads the same name
+  while the line waits and once it shows.
+- **JAWS.** Walked first. In Chrome on Windows, focus moves to the busy article, as a link that
+  opens a view moves it, and JAWS says the article's name. The page then takes the line out, names
+  the article by the heading it draws and moves focus to that heading in the same change, and JAWS
+  says the heading.
+- **NVDA, VoiceOver and TalkBack.** The JAWS step, with NVDA in Firefox and in Chrome on Windows,
+  VoiceOver in Safari on macOS and on an iPhone, and TalkBack in Chrome on a Pixel.
+
 ## Where it works
 
 The colors are written with `light-dark()`, which sets the floor: Chrome and Edge 123, Firefox 120
