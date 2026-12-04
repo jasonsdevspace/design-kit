@@ -1,6 +1,6 @@
 import { drawnBefore } from './find.js';
 import { type FocusTarget, liftedFor, type MoveFocusOptions, seen, seenNow } from './focus.js';
-import { inputs, press } from './presses.js';
+import { inputs, press, traversing } from './presses.js';
 import { type Asked, askedNow, focusWas, freeFor, land, live, placeOf } from './request.js';
 import { docIn } from './state.js';
 import { teardown } from './teardown.js';
@@ -29,45 +29,52 @@ const fallenFrom = (from: Element | null): boolean => {
     const { on } = press;
     const doc = from?.ownerDocument ?? document;
     return (
-        !seenNow() &&
+        !seenNow(on?.ownerDocument) &&
         !on?.isConnected &&
         (!!press.was || (!!from && seen(liftedFor(on, from), doc) === seen(from, doc)))
     );
 };
 
 /**
- * Whether the visitor's last press still stands for a view asked with focus where it was given:
- * made in a document whose window shows no other, so a press in a frame that has since gone on to
- * another page brings no focus, as the visitor is on that page now, while one in a frame the press
- * took from the page still does, with no input since, and with focus still free, as a request
- * judges it, against where focus was at the press. Back or Forward stands only for a view whose key
- * changed. Focus on a control stands for five seconds, and focus fallen to the page's body at any
- * delay. A file chosen stands only once focus has fallen from its field, since a field that stays
- * is a setting, as a select is.
+ * The control the visitor's standing press was made on, inside a closed shadow root the kit hears
+ * too, or none, so a view that press draws for the first time reads where focus was through it
+ * before anything in the view can take focus. A press stands while no input has come since, made in
+ * a document whose window shows no other, so a press in a frame that has since gone on to another
+ * page brings no focus, as the visitor is on that page now, while one in a frame the press took
+ * from the page still does.
  */
-const pressStands = (from: Element | null, changed?: boolean): boolean => {
-    const { at, on } = press;
+export const pressedNear = (): Element | null => {
+    const { on } = press;
     const view = on?.ownerDocument.defaultView;
-    const fallen = fallenFrom(from);
-    return (
-        at !== null &&
+    return press.at !== null &&
         inputs === press.inputs &&
-        (!press.back || !!changed) &&
-        (!view || docIn(view) === on.ownerDocument) &&
-        (on?.matches('input[type="file"]')
-            ? fallen
-            : fallen || performance.now() - at <= PRESS_LIVES) &&
-        !!freeFor({ ...focusWas(press.was), at })
-    );
+        (!view || docIn(view) === on.ownerDocument)
+        ? on
+        : null;
 };
 
 /**
- * The control the visitor's standing press was made on, inside a closed shadow root the kit hears
- * too, or none, so a view that press draws for the first time reads where focus was through it
- * before anything in the view can take focus.
+ * Whether the visitor's last press still stands for a view asked with focus where it was given,
+ * with focus still free, as a request judges it, against where focus was at the press. Back or
+ * Forward stands only for a view whose key changed. Focus on a control stands for five seconds, and
+ * focus fallen to the page's body at any delay. A file chosen stands only once focus has fallen
+ * from its field, since a field that stays is a setting, as a select is, and a press handed on to
+ * where focus landed only once focus has fallen from there.
  */
-export const pressedNear = (): Element | null =>
-    press.at !== null && inputs === press.inputs ? press.on : null;
+const pressStands = (from: Element | null, changed?: boolean): boolean => {
+    const on = pressedNear();
+    const { at, was } = press;
+    const fallen = fallenFrom(from);
+    return (
+        !!on &&
+        at !== null &&
+        (!press.back || !!changed) &&
+        (on.matches('input[type="file"]') || !was
+            ? fallen
+            : fallen || performance.now() - at <= PRESS_LIVES) &&
+        !!freeFor({ ...focusWas(was), at })
+    );
+};
 
 /**
  * How a view asks to take focus as it arrives. An arrival always scrolls to where it puts focus,
@@ -168,7 +175,8 @@ export const focusOnArrival = (
             }
         });
         arriving = { views, frame, at, press: pressed };
-    }
+        // A view first drawn joins Back or Forward's views no more than it opens them.
+    } else if (arriving.press.back && !options.changed) return () => undefined;
     const batch = arriving;
     const down = teardown(options.signal);
     const view: Arrival = {
@@ -183,7 +191,9 @@ export const focusOnArrival = (
         if (batch.views.size > 0 || arriving !== batch) return;
         window.cancelAnimationFrame(batch.frame);
         arriving = null;
-        if (inputs === batch.at) Object.assign(press, batch.press);
+        // Back or Forward is handed back only before its frame.
+        if (inputs === batch.at && (!batch.press.back || traversing))
+            Object.assign(press, batch.press);
     });
     return down.stop;
 };

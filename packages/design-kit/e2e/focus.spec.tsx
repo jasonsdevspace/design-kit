@@ -44,7 +44,11 @@ import { box, frames, ORIGIN, servePage, stillClock, tabKey } from './page.js';
  * a field it removes and for files dropped, but not for a field that stays, a select or radios, in
  * place of a loading view that took focus, but not beside one, in a section of a panel or long
  * after an error replaced the loading view. A place kept in the address takes it as Back and
- * Forward change it, but a view Back first draws and what Back fetches after take none.
+ * Forward change it, but a view Back first draws and what Back fetches after take none. A hash
+ * router's view takes focus by a link and by a button that sets the fragment, while a view first
+ * drawn above a heading Back changes takes none, nor a view asked after a Back whose view was
+ * called off after its frame. A file field a view removes inside a frame brings that view focus,
+ * and a view first drawn soon after a loading view left with nothing in its place takes none.
  *
  * A browser run headless cannot be sent out of sight, nor made to order its frames and its
  * visibility events as a real one does in each engine, so the tests that need the page out of sight
@@ -547,6 +551,75 @@ for (const preventScroll of [undefined, true])
         expect(await body.evaluate((element) => element.scrollTop)).toBe(scrolled);
         expect(await page.evaluate(() => window.scrollY)).toBe(before);
     });
+
+test('takes nothing for a Back a view called off after its frame hands back, for a view asked later', async ({
+    page,
+}) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Focus',
+        body: BODY + '<h2 id="afterwards" tabindex="-1">Afterwards</h2>',
+        script: `import { focusOnArrival } from './controls.js';
+// An entry pushed by a press, since Firefox passes over one pushed with no activation on Back.
+document.querySelector('#other').addEventListener('click', () => {
+    history.pushState(null, '', '?step=2');
+});
+window.addEventListener('popstate', () => {
+    let stop = () => undefined;
+    // A frame asked before the view's, which calls the view off once Back's frame has passed.
+    requestAnimationFrame(() => stop());
+    stop = focusOnArrival('heading', { changed: true });
+    setTimeout(() => focusOnArrival('afterwards', { changed: true }), 1000);
+});
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await press(page, '#other');
+    // Time passes between the press and Back, as a visitor's does.
+    await page.clock.runFor(100);
+    await page.goBack();
+    await page.clock.runFor(100);
+    await expect(page.locator('#heading')).not.toBeFocused();
+    await page.clock.runFor(1000);
+    await page.clock.runFor(100);
+    await expect(page.locator('#afterwards')).not.toBeFocused();
+    await expect(page.locator('#other')).toBeFocused();
+});
+
+test("focuses the view a file chosen in a frame holding a piece brings as it removes the frame's field", async ({
+    page,
+}) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Focus',
+        body:
+            '<h2 id="imported" tabindex="-1" hidden>Imported</h2>' +
+            '<iframe title="Upload" srcdoc="<input type=file id=list aria-label=List><button type=button id=help>Help</button>"></iframe>',
+        script: `import { attachBusy, focusOnArrival } from './controls.js';
+const frame = document.querySelector('iframe');
+if (frame.contentDocument?.readyState !== 'complete' || !frame.contentDocument.querySelector('#list'))
+    await new Promise((loaded) => frame.addEventListener('load', loaded, { once: true }));
+const inner = frame.contentDocument;
+attachBusy(inner.querySelector('#help'));
+const list = inner.querySelector('#list');
+list.addEventListener('change', () => {
+    list.remove();
+    const imported = document.querySelector('#imported');
+    imported.hidden = false;
+    focusOnArrival(imported);
+});
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const chooser = page.waitForEvent('filechooser');
+    await page.frameLocator('iframe').locator('#list').click();
+    await (
+        await chooser
+    ).setFiles({ name: 'list.csv', mimeType: 'text/csv', buffer: Buffer.from('Ana,12\n') });
+    await expect(page.locator('#imported')).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page.locator('#imported')).toBeFocused();
+});
 
 test.describe('in React', () => {
     let app = '';
@@ -1377,6 +1450,53 @@ test.describe('in React', () => {
         await arrive(page, '#fetched-view', '1');
         await expect(page.locator('#fetched')).not.toBeFocused();
         await expect(page.locator(moved)).toBeFocused();
+    });
+
+    test('takes nothing for a view first drawn within five seconds after the loading view that took focus left with nothing in its place', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#search-gone');
+        await expect(page.locator('#loading-gone')).toBeVisible();
+        await page.clock.runFor(100);
+        await expect(page.locator('#loading-gone')).toBeFocused();
+        await page.clock.runFor(1000);
+        await expect(page.locator('#loading-gone')).toHaveCount(0);
+        await run(page, 'showAfterGone');
+        await arrive(page, '#after-gone-view', 'after-gone', 0);
+        await expect(page.locator('#after-gone')).not.toBeFocused();
+        expect(await focused(page)).toBe('body');
+    });
+
+    for (const how of ['a link', 'a button that sets it'] as const)
+        test(`focuses the view a router in the address's fragment draws as ${how} goes to its route`, async ({
+            page,
+        }) => {
+            await openStill(page);
+            const [control, view] =
+                how === 'a link' ? ['#hash-link', 'hash-second'] : ['#hash-button', 'hash-third'];
+            await press(page, control);
+            await arrive(page, `#${view}-view`, view, 0);
+            await expect(page.locator(`#${view}`)).toBeFocused();
+        });
+
+    test('focuses the heading whose key Back changes, over a view Back draws for the first time above it', async ({
+        page,
+        browserName,
+    }) => {
+        await openStill(page);
+        await expect(page.locator('#pair-above')).toBeAttached();
+        await press(page, '#next-pair');
+        await arrive(page, '#pair-view', '1', 0);
+        await expect(page.locator('#pair')).toBeFocused();
+        await expect(page.locator('#pair-above')).toHaveCount(0);
+        await page.keyboard.press(tabKey(browserName));
+        await expect(page.locator('#pair')).not.toBeFocused();
+        await page.goBack();
+        await arrive(page, '#pair-view', '0', 0);
+        await expect(page.locator('#pair-above')).toBeAttached();
+        await expect(page.locator('#pair-above')).not.toBeFocused();
+        await expect(page.locator('#pair')).toBeFocused();
     });
 
     test('adds no listener however often a view is drawn before any press', async ({ page }) => {

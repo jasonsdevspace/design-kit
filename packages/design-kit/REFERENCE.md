@@ -2669,7 +2669,9 @@ changes only for a press still standing, so a poll or a timer that changes the k
 Back and Forward count as a press until the next frame, for a view whose key changes, so a view
 keyed on the address takes focus as the visitor goes back to it, while a view Back draws for the
 first time leaves focus where the browser put it, and a view keyed on what the page fetches after
-takes nothing. A loading view that took focus hands it to the view drawn in its place. One that
+takes nothing. A link or a button that changes the address's fragment as it is pressed stays a
+press, so the view a hash router draws for it takes focus, while Back and Forward between fragments
+count as Back. A loading view that took focus hands it to the view drawn in its place. One that
 stays on the page keeps it, so draw the results in its place, or keep the heading and say the result
 on the status line.
 

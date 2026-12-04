@@ -28,6 +28,11 @@ const ACTIVATOR = [
     'summary',
     ROLE_ACTIVATOR,
 ].join(', ');
+/**
+ * How long after a press, in milliseconds, a fragment navigation is taken for the press's own,
+ * far less than a pointer takes to reach the browser's Back.
+ */
+const MOMENT = 50;
 /** Keys that move rather than press. */
 const MOVES = [
     'Tab',
@@ -90,6 +95,10 @@ export const press: {
     back: boolean;
 } = { at: null, on: null, was: null, inputs: 0, back: false };
 export let inputs = 0;
+/**
+ * Whether Back or Forward's frame is still to come, so a view called off before it hands it back.
+ */
+export let traversing = false;
 /**
  * Notes a press made now on the event's first target as this listener sees it, given that the event
  * presses, once the input is counted.
@@ -156,15 +165,21 @@ const clear = () => {
  * Notes Back or Forward between the entries of the page's document as a press, with focus where it
  * is, since the key or the browser's button that went back sent no press the page heard. It stands
  * only until the next frame or the batch it brings lands, so a view drawn by what the page fetches
- * after takes nothing.
+ * after takes nothing. A fragment navigation fires the same event in the task of the press that
+ * made it, by a link or by a script that sets the fragment as the press is handled, so one with no
+ * input and no more than a moment since a press leaves that press as it is, while Back and Forward
+ * come in a task of their own, after a key that counts as an input or a pointer that takes longer.
  */
 const traversed = () => {
+    if (press.at !== null && inputs === press.inputs && performance.now() - press.at < MOMENT)
+        return;
     inputs += 1;
     const at = (press.at = performance.now());
     press.on = press.was = deepActive();
     press.inputs = inputs;
-    press.back = true;
+    press.back = traversing = true;
     window.requestAnimationFrame(() => {
+        traversing = false;
         if (press.at === at) press.at = null;
     });
 };

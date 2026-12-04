@@ -33,6 +33,7 @@ type Page = {
     answerNow?: () => void;
     answerLater?: () => void;
     searchDelay?: number;
+    showAfterGone?: () => void;
 };
 const page = window as unknown as Page;
 
@@ -63,7 +64,9 @@ const page = window as unknown as Page;
  * then results in its place, results drawn anew in its place, or an error, a panel whose section
  * loads after it, a loading view that stays beside the results, and a place kept in the address
  * whose heading takes focus as Back and Forward change it, with a view only the address shows and
- * one that loads after each Back or Forward.
+ * one that loads after each Back or Forward, a loading view the answer removes with nothing in its
+ * place, a router kept in the address's fragment, by a link and by a button that sets it, and a
+ * view the address draws above a heading whose key it changes.
  */
 
 /** A save's answer, in a task of its own as a store's is, so React draws what it sets later. */
@@ -1355,6 +1358,98 @@ const Fetched = () => {
     );
 };
 
+// A search whose answer removes the loading view and draws nothing in its place, beside a view the
+// page draws later.
+const SearchGone = () => {
+    const [phase, start] = useSearch();
+    const [late, setLate] = useState(false);
+    useEffect(() => {
+        page.showAfterGone = () => {
+            setLate(true);
+        };
+    }, []);
+    return (
+        <section>
+            <button id="search-gone" type="button" onClick={start}>
+                Search
+            </button>
+            {phase === 'loading' ? <Loading id="loading-gone" /> : null}
+            {late ? <Chosen id="after-gone" /> : null}
+        </section>
+    );
+};
+
+/** The route a router keeps in the address's fragment, told of each change by `hashchange`. */
+const hearHash = (heard: () => void) => {
+    window.addEventListener('hashchange', heard);
+    return () => {
+        window.removeEventListener('hashchange', heard);
+    };
+};
+
+// A router kept in the address's fragment, whose routes each draw a view, gone to by a link and by
+// a button that sets the fragment as it is pressed.
+const HashRoutes = () => {
+    const route = useSyncExternalStore(hearHash, () => window.location.hash);
+    return (
+        <section>
+            <a id="hash-link" href="#/second">
+                Second
+            </a>
+            <button
+                id="hash-button"
+                type="button"
+                onClick={() => {
+                    window.location.hash = '#/third';
+                }}
+            >
+                Third
+            </button>
+            {route === '#/second' ? <Chosen id="hash-second" /> : null}
+            {route === '#/third' ? <Chosen id="hash-third" /> : null}
+        </section>
+    );
+};
+
+// A heading whose key the address's pair changes, asked before the view below, which the page
+// draws above it, where the address holds no pair.
+const PairHeading = ({ pair }: { readonly pair: string }) => {
+    const heading = useArrivalFocus<HTMLHeadingElement>(pair);
+    const asked = useAsked<HTMLElement>(pair);
+    return (
+        <section ref={asked} id="pair-view">
+            <h2 id="pair" ref={heading}>
+                Pair {pair}
+            </h2>
+            <button
+                id="next-pair"
+                type="button"
+                onClick={() => go((params) => params.set('pair', '1'))}
+            >
+                Next pair
+            </button>
+            <button id="after-pair" type="button">
+                After
+            </button>
+        </section>
+    );
+};
+
+const PairAbove = ({ pair, above }: { readonly pair: string; readonly above: Element | null }) =>
+    above && pair === '0' ? createPortal(<Chosen id="pair-above" />, above) : null;
+
+const Pair = () => {
+    const pair = useSyncExternalStore(hearPlace, () => placeParam('pair') ?? '0');
+    const [above, setAbove] = useState<Element | null>(null);
+    return (
+        <section>
+            <div ref={setAbove} />
+            <PairHeading pair={pair} />
+            <PairAbove pair={pair} above={above} />
+        </section>
+    );
+};
+
 const root = document.getElementById('root');
 if (root)
     createRoot(root).render(
@@ -1400,5 +1495,8 @@ if (root)
             <SearchBeside />
             <Product />
             <Place />
+            <SearchGone />
+            <HashRoutes />
+            <Pair />
         </main>
     );

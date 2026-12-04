@@ -247,20 +247,30 @@ focus where it is taken as where focus was. The key the browser goes back by is 
 move, and the toolbar's button, a mouse's back button and a swipe send nothing the page hears before
 `popstate`. The press stands only for a view whose key changed, so a view Back draws for the first
 time leaves the browser's scroll restoration alone, and only until the next frame or until the
-views it brings land, so a view keyed on what the page fetches after takes nothing. A fragment
-navigation a script makes counts too, as a script's `click()` does. The Navigation API's `navigate`
-event tells a traversal from a fragment navigation, but Firefox and Safari shipped it only in late
-2025 and early 2026, far above the kit's floor, and nothing found needs the difference.
+views it brings land, so a view keyed on what the page fetches after takes nothing. A view first
+drawn neither opens nor joins the views Back brings, and a view called off after Back's frame
+hands nothing back. A fragment navigation fires the same event, but in the task of the press that
+made it, by a link or by a script that sets the fragment as the press is handled, so a `popstate`
+with no input and no more than a moment, fifty milliseconds, since a press leaves that press as it
+is, and the view a hash router draws for it takes focus. Back and Forward come in a task of their
+own, after the key the browser goes back by, which counts as an input, or a pointer's move to the
+browser's button, which takes far longer. A timer that marked the end of the press's task was
+turned down, since it leaves work running after every press. A script that sets the fragment later,
+as after a slow await, still counts as Back. The Navigation API's `navigate`
+event tells a traversal from a fragment navigation by its `navigationType`, but Firefox and Safari
+shipped it only in late 2025 and early 2026, far above the kit's floor, and the rule by task covers
+a hash router's links and buttons without it.
 
 Where the views a press brings land with no input since, the press goes on to the place focus
 landed, with nothing kept as where focus was, so it stands only where focus fell to the body from
-that place, for a view that began while focus was still there. Results drawn in place of a loading
-view that took focus then take it, at any delay, whether drawn anew or with a key that changed, as
-`changed` reached them before, while a section that loads into a panel finds focus on the panel's
-heading and takes nothing. The rule tells a view drawn in place of another from one drawn beside it
-by where focus is, not by a guess at which view replaced which, so a loading view that stays on the
-page keeps focus as the results arrive beside it, and the reference tells a page to draw the results
-in its place or say them on the status line. Back and Forward hand nothing on.
+that place, for a view that began while focus was still there, and never by the five seconds.
+Results drawn in place of a loading view that took focus then take it, at any delay, whether drawn
+anew or with a key that changed, as `changed` reached them before, while a section that loads into a
+panel finds focus on the panel's heading and takes nothing. The rule tells a view drawn in place of
+another from one drawn beside it by where focus is, not by a guess at which view replaced which, so
+a loading view that stays on the page keeps focus as the results arrive beside it, and the reference
+tells a page to draw the results in its place or say them on the status line. Back and Forward hand
+nothing on.
 
 The kit writes `tabindex="0"` on an attached button as it is attached, `tabindex="0"` on a panel's
 corner Close and `tabindex="-1"` on the panel as the panel opens or closes and as a press in it
