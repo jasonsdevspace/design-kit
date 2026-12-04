@@ -4,7 +4,8 @@
 declares only for its own sums, once a grid of buttons put its working values in the tokens sheet,
 where the tokens page listed them as tokens, and by record 24 in 0.9.4, under which the kit spaces
 only its own blocks in a form with no class attribute and leaves a page's own markup there where the
-browser and the page place it
+browser and the page place it, and in 0.9.9, under which a page states a fact about where a piece
+sits through a class the kit names
 
 ## Context
 
@@ -54,6 +55,11 @@ read or set, so any release, a patch included, may rename or drop it, and the si
 leaves it out. It beat filtering the grid's names on the tokens page alone, which would leave the
 next piece's working values to look like tokens the same way.
 
+Since 0.9.9 a page states a fact the kit cannot read from the page, such as that its own column pads
+its content or that a dialog belongs to an app's frame, through a class the kit names, `dk-padded`
+or `dk-dialog-app`. Such a class says where a piece sits, not how it looks, so a choice of how a
+piece looks still goes through a property.
+
 ## Consequences
 
 - A page reaches a piece without a rule over a kit class, so a page's look survives the kit's
@@ -67,6 +73,9 @@ next piece's working values to look like tokens the same way.
   choice, rather than a token or a class a page writes over.
 - A new piece that works a value out for itself names it with `--_dk-`, so renaming or dropping it
   later asks nothing of a page.
+- A class that states a fact hands the page a duty the reference states, such as the padding of at
+  least the ring's room a `dk-padded` column keeps, which no test of the kit's can check on the
+  page's element.
 
 ## How it is tested
 
