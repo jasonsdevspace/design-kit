@@ -77,7 +77,9 @@ button and a swipe that go back reach the page only as the traversal itself. `po
 for a traversal, fires as well for a fragment a link or a script sets, so it cannot tell Back from a
 link to a fragment, a handler that sets the fragment or a scroll spy's hash. A router that draws
 Back in a transition commits a frame or more later, and a data router only once its data loads, and
-no event says when.
+no event says when. A Back control on the page starts its traversal a task or more after its press,
+measured at under ten milliseconds in every engine, and nothing on the traversal marks it as the
+control's.
 
 ## Options
 
@@ -219,6 +221,18 @@ loses them, and half a second is a number chosen rather than measured, which a s
 loader outlasts. Ending the press at Back's first views ties it to what the page drew for Back
 rather than to a clock.
 
+**Q. A flag set as a press is heard and read as the traversal starts.** Rejected by measurement.
+`navigate` never fires inside the call to `history.back()`, `navigation.back()` or `history.go(-1)`,
+nor in the press's task, in any engine, and no task queued at the press orders reliably against it.
+`userInitiated` and `navigator.userActivation` tell nothing either, since they disagree across
+engines and a click's activation outlasts the browser's Back.
+
+**R. Any standing press keeps a traversal that follows it.** Rejected. A press that drew no view
+that asks stands for five seconds, so the browser's Back within them, after a disclosure or a copy
+button, would bring focus to a view Back draws for the first time and scroll to its heading, against
+the browser's scroll restoration, and a data router's Back after an older press would stand by that
+press's clock rather than Back's.
+
 ## Decision
 
 Option C. When a panel closes, however it closes, the kit hands focus to its button where focus is
@@ -258,41 +272,45 @@ no such option, since an arrival is a new view, and focus landed out of sight th
 keyboard user, and a magnifier that follows focus, with no focus to see, against WCAG 2.4.7. An app
 frame's body is focused without scrolling whatever a request asks, since it scrolls itself.
 
-A view's arrival answers the visitor's last press, which the kit keeps with the control pressed,
-where focus was as it was made, read into a closed shadow root around that control, and the count of
-inputs once it was counted. A later input only counts on, so no input since the press reads the same
-in every engine, a checkbox Safari gives no focus among them. A view, first drawn or with a key that
-changed, takes focus only where no input has come since and focus is still free against where it was
-at the press, by the check a request lands by, with frames, closed roots, a dialog's handback and
-the kit's handbacks since the press: on the control pressed, on the body, or where the kit handed it
-back. Focus the visitor or a script moved stays where it is, as React Aria's `FocusScope` restores
-focus on unmount only where it is still inside the scope or on the body, and `focusSafely` checks
-again that focus has not moved before it lands. Focus on a control stands for five seconds, since
-only VoiceOver on macOS moves focus with its cursor by default, while NVDA since 2025.1, JAWS,
-VoiceOver on iOS and TalkBack leave it where it was, so for their users time is the only guard.
-Focus fallen to the body stands at any delay for a view drawn in place of the control pressed, one
-that began with that control still on the page and removes it, since the visitor's place left with
-it, as WCAG 2.4.3 asks, while a press in Safari on a button that stays, which leaves focus on the
-body, keeps the five seconds. The kit cannot tell a view drawn in the control's stead from one a
-poll draws after a Delete removed its row by anything it sees at the ask, since in both the control
-is gone, focus is on the body and no input came, so it tells them by whether the control was still
-on the page as the view began. `useArrivalFocus` reads where focus was as it renders, before the
-commit that removes the control, and where that read gives the body, a frame's body or nothing while
-the control pressed is still on the page, as Safari leaves it after a press, it takes that control
-as where focus was. A control that leaves first, as a button a status line replaces at once, keeps
-the five seconds. A page without React that removes the control before it asks gives that control as
-`from`. A key change needs a press still standing, so a poll or a timer that changes the key moves
-nothing.
+A view's arrival answers the visitor's last press, which the kit keeps with the control pressed, the
+button or the link a click on something inside it activates, or for a submit the field focus is on
+inside the form, else the button that sent it, else the form, so a view that replaces it reads the
+control as where focus was, where focus was as it was made, read into a closed shadow root around
+that control, and the count of inputs once it was counted. A later input only counts on, and lets go
+of the control and of where focus was, so a frame or a view gone from the page is not held, so no
+input since the press reads the same in every engine, a checkbox Safari gives no focus among them. A
+view, first drawn or with a key that changed, takes focus only where no input has come since and
+focus is still free against where it was at the press, by the check a request lands by, with frames,
+closed roots, a dialog's handback and the kit's handbacks since the press: on the control pressed,
+on the body, or where the kit handed it back. Focus the visitor or a script moved stays where it is,
+as React Aria's `FocusScope` restores focus on unmount only where it is still inside the scope or on
+the body, and `focusSafely` checks again that focus has not moved before it lands. Focus on a
+control stands for five seconds, since only VoiceOver on macOS moves focus with its cursor by
+default, while NVDA since 2025.1, JAWS, VoiceOver on iOS and TalkBack leave it where it was, so for
+their users time is the only guard. Focus fallen to the body stands at any delay for a view drawn in
+place of the control pressed, one that began with that control still on the page and removes it,
+since the visitor's place left with it, as WCAG 2.4.3 asks, while a press in Safari on a button that
+stays, which leaves focus on the body, keeps the five seconds. The kit cannot tell a view drawn in
+the control's stead from one a poll draws after a Delete removed its row by anything it sees at the
+ask, since in both the control is gone, focus is on the body and no input came, so it tells them by
+whether the control was still on the page as the view began. `useArrivalFocus` reads where focus was
+as it renders, before the commit that removes the control, and where that read gives the body, a
+frame's body or nothing while the control pressed is still on the page, as Safari leaves it after a
+press, it takes that control as where focus was. A control that leaves first, as a button a status
+line replaces at once, keeps the five seconds. A page without React that removes the control before
+it asks gives that control as `from`. A key change needs a press still standing, so a poll or a
+timer that changes the key moves nothing.
 
 A file chosen in a file field and a drop whose `dataTransfer` carries files count as presses, unless
-the field or the zone is off or in a row of tabs, as for any press, heard on the page's document, in
-each closed shadow root the kit hears and, for a file chosen, whose `change` does not leave its
-root, in each open root the kit hears. A file chosen in a field that stays brings no focus, since
-WCAG 3.2.2 treats it as a setting, as it treats a select, and the view it brings takes focus at any
-delay only where its drawing removes the field and focus fell to the body. Any other change or drop
-counts for nothing, since the click or the keys that made it were counted. A drop zone also offers a
-file field or a button, as WCAG 2.1.1 and 2.5.7 ask, which the kit cannot check, so the reference
-says it.
+the field, the zone or anything around the drop's target is off or in a row of tabs, as for any
+press, or the drop goes into a text field or an editable area, which is typing and leaves no press,
+as a key that types does, heard on the page's document, in each closed shadow root the kit hears
+and, for a file chosen, whose `change` does not leave its root, in each open root the kit hears. A
+file chosen in a field that stays brings no focus, since WCAG 3.2.2 treats it as a setting, as it
+treats a select, and the view it brings takes focus at any delay only where its drawing removes the
+field and focus fell to the body. Any other change or drop counts for nothing, since the click or
+the keys that made it were counted. A drop zone also offers a file field or a button, as WCAG 2.1.1
+and 2.5.7 ask, which the kit cannot check, so the reference says it.
 
 Back and Forward between entries of the page's document count as a press in a browser with the
 Navigation API, heard as `currententrychange` on `navigation` where its `navigationType` is
@@ -309,7 +327,13 @@ before it lands hands the press back, as any press is handed back, so React's se
 development still takes focus. A transition or a data router that commits within five seconds takes
 focus, and one whose drawing removes the control focus was on takes it at any delay, as any press's
 view does. A browser without the Navigation API notes no traversal and adds no listener for one, so
-Back and Forward bring no focus there.
+Back and Forward bring no focus there. A traversal that follows a standing press within a tenth of a
+second, with no input since, keeps that press, since a Back control on the page that goes back as it
+is pressed brings its traversal within a few milliseconds, while the browser's Back sends the page
+nothing and needs the visitor to reach the browser first. Keyboard Back sends a key the kit counts
+as a move, which clears the press before the traversal. So the control's views follow a press's
+rules, a view it draws for the first time taking focus, and a control that goes back later, as after
+a save or an animation, gets the browser's Back.
 
 Where the views a press brings land with no input since, the press goes on to the place focus
 landed, with nothing kept as where focus was, so it stands only where focus fell to the body from
@@ -494,6 +518,10 @@ draws beside the content takes focus was not probed, and no test holds it.
   and the accessibility notes give it as a known limit.
 - Where Back draws no view that asks, a key a fetch changes within five seconds, with focus still
   where it was, takes focus, as a press's slow view does.
+- A Back control on the page that goes back more than a tenth of a second after its press brings no
+  focus to a view drawn for the first time, as the browser's Back does not, and the accessibility
+  notes give it as a known limit. A mouse's back button pressed within a tenth of a second of a
+  click on the page counts as that click.
 
 Nearly every gap left in the frames a focus request hears fails safe, losing a press rather than
 leaving one standing. Two do not:
@@ -724,14 +752,20 @@ The path is in `packages/design-kit`.
   asked a second later takes focus and one asked six seconds later none. Without the Navigation API,
   Back takes no focus and raises no error. A button slow to set the fragment keeps its press, a
   fragment a page script sets with no input takes no focus, and a press stands through a fragment a
-  script sets as its view loads. A view a poll draws long after a press by key or by click removed
-  its control takes no focus from the body, and the view a press brings after its control left for a
-  status line takes focus a second later and none six seconds later. The view a file chosen in a
-  frame brings as it removes the field takes focus from the frame's body. Results take focus in
-  place of a loading view that a Continue in an overlay frame drew as it removed the frame, since a
-  view that takes a press lets go of its control, so the frame let go of after clears nothing. A
-  file chosen in a field that is off, or files dropped on a drop zone that is off, bring no focus.
-  `e2e/shadow.spec.ts` finds a file field and a drop zone inside an open shadow root doing the same.
+  script sets as its view loads. A view a page's own Back control draws for the first time takes
+  focus where the control goes back by `history.back()` or `navigation.back()` as it is pressed, and
+  none where it goes back 300 milliseconds later, and a view Back draws for the first time a second
+  after a press that drew nothing takes none. A form sent by Enter from its text field and a press
+  on the icon inside a button bring focus past five seconds to the view that replaces them, and
+  files dropped on the words of a drop zone that is off, or a picture dropped into an editable area,
+  bring none. A view a poll draws long after a press by key or by click removed its control takes no
+  focus from the body, and the view a press brings after its control left for a status line takes
+  focus a second later and none six seconds later. The view a file chosen in a frame brings as it
+  removes the field takes focus from the frame's body. Results take focus in place of a loading view
+  that a Continue in an overlay frame drew as it removed the frame, since a view that takes a press
+  lets go of its control, so the frame let go of after clears nothing. A file chosen in a field that
+  is off, or files dropped on a drop zone that is off, bring no focus. `e2e/shadow.spec.ts` finds a
+  file field and a drop zone inside an open shadow root doing the same.
 - `e2e/focus.spec.tsx`, in the three engines, finds a fallback and the main content focused far
   above the target without scrolling the page where asked, and the same fallback scrolled into view
   where not, read after the same wait, a target below the fold focused in place with `true` and

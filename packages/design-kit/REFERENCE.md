@@ -2680,8 +2680,11 @@ either. Where Back draws no view that asks, the press stands as any press does, 
 next input or for five seconds with focus still where it was, so a view whose key changes in that
 time takes focus. A link or a button that changes the fragment stays its own press, so the view a
 hash router draws for it takes focus, and Back and Forward between fragments count as Back and
-Forward. A fragment or an address a script sets with no input brings no focus. In a browser without
-the Navigation API, Back and Forward bring no focus, as the accessibility notes say.
+Forward. A fragment or an address a script sets with no input brings no focus. A Back control on the
+page that goes back as it is pressed stays its own press, so the view it draws takes focus as for
+any press, while one that goes back after a moment, as after a save, brings no focus to a view drawn
+for the first time, so the page moves focus itself there. In a browser without the Navigation API,
+Back and Forward bring no focus, as the accessibility notes say.
 
 Focus that fell to the page's body is taken past five seconds only by a view whose own drawing
 removes the control pressed, or the heading that took focus for that press. A control that leaves
@@ -2698,7 +2701,8 @@ heading that took focus for that press.
 Choosing a file brings focus only where the view it brings removes the field, since a field that
 stays is a setting, as a select is. A file chosen through a button that opens a hidden file field
 brings no focus, since the field stays. Say the result on the status line, or call `moveFocus` once
-the result is drawn. A drop that carries files counts as a press, and a drop zone also offers a file
+the result is drawn. A drop that carries files counts as a press, but not one into a text field or
+an editable area, which is typing, nor one on a zone that is off, and a drop zone also offers a file
 field or a button.
 
 Views first drawn by one press land together, and the first in the page takes focus, so a view's

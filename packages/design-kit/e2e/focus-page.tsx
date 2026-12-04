@@ -74,7 +74,9 @@ const page = window as unknown as Page;
  * frame, left with focus on the frame's body, that the view a file brings removes, an overlay frame
  * whose Continue draws a loading view in its stead, a file field and a drop zone that are off, a
  * heading keyed on a fragment a page script sets, a button slow to set the fragment, a place a
- * router draws in a transition after Back, and a place whose data loads before it is drawn.
+ * router draws in a transition after Back, a place whose data loads before it is drawn, a form sent
+ * from its text field and a button pressed on its icon, each replaced by the view it brings, and an
+ * editable area that takes a dropped picture.
  */
 
 /** A save's answer, in a task of its own as a store's is, so React draws what it sets later. */
@@ -1295,7 +1297,7 @@ const go = (change: (params: URLSearchParams) => void) => {
 };
 
 // A place whose heading takes focus as a press, Back or Forward changes it, a view only the
-// address shows, and a view whose key changes a second after each Back or Forward, or as long as
+// address shows, Back controls of its own that go back as they are pressed or a while after, and a view whose key changes a second after each Back or Forward, or as long as
 // the page sets, as one that fetches for the place does.
 const Place = () => {
     const place = useSyncExternalStore(hearPlace, () => placeParam('place') ?? '1');
@@ -1330,6 +1332,23 @@ const Place = () => {
                 onClick={() => go((params) => params.delete('shown'))}
             >
                 Hide
+            </button>
+            <button id="back-place" type="button" onClick={() => window.history.back()}>
+                Back
+            </button>
+            <button
+                id="late-back-place"
+                type="button"
+                onClick={() => window.setTimeout(() => window.history.back(), 300)}
+            >
+                Back later
+            </button>
+            <button
+                id="navigation-back-place"
+                type="button"
+                onClick={() => void window.navigation.back()}
+            >
+                Back by the Navigation API
             </button>
             <button
                 id="quiet-place"
@@ -1731,9 +1750,61 @@ const OffFiles = () => {
                         setDropped(true);
                     }}
                 >
-                    Drop a list here
+                    Drop <span id="off-drop-words">a list here</span>
                 </div>
             )}
+        </section>
+    );
+};
+
+// A form sent by Enter from its one text field, and a button whose press is on an icon inside it,
+// each of which the view it brings, as long after as the page sets, replaces.
+const Sent = () => {
+    const [sent, setSent] = useState(false);
+    const [iconed, setIconed] = useState(false);
+    return (
+        <section>
+            {sent ? (
+                <Chosen id="form-sent" />
+            ) : (
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        later(() => setSent(true));
+                    }}
+                >
+                    <input id="sent-name" aria-label="Name" />
+                </form>
+            )}
+            {iconed ? (
+                <Chosen id="icon-sent" />
+            ) : (
+                <button id="icon-send" type="button" onClick={() => later(() => setIconed(true))}>
+                    <svg width="24" height="24" aria-hidden="true">
+                        <rect width="24" height="24" />
+                    </svg>
+                    Send
+                </button>
+            )}
+        </section>
+    );
+};
+
+// An editable area that takes a dropped picture, beside a view the drop draws.
+const EditorDrop = () => {
+    const [dropped, setDropped] = useState(false);
+    return (
+        <section>
+            <div
+                id="editor"
+                contentEditable
+                suppressContentEditableWarning
+                aria-label="Note"
+                onDrop={() => setDropped(true)}
+            >
+                A note
+            </div>
+            {dropped ? <Chosen id="editor-dropped" /> : null}
         </section>
     );
 };
@@ -1795,5 +1866,7 @@ if (root)
             <SlowHash />
             <TransitionPlace />
             <DataPlace />
+            <Sent />
+            <EditorDrop />
         </main>
     );

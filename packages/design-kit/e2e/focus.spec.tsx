@@ -580,7 +580,7 @@ window.ready = true;`,
         await page.waitForFunction(() => 'ready' in window);
         await press(page, '#other');
         // Time passes between the press and Back, as a visitor's does.
-        await page.clock.runFor(100);
+        await page.clock.runFor(1000);
         await page.goBack();
         await page.clock.runFor(100);
         await expect(page.locator('#heading')).not.toBeFocused();
@@ -1322,14 +1322,37 @@ test.describe('in React', () => {
         expect(await focused(page)).not.toBe('#off-file');
     });
 
-    test('moves no focus for the view files dropped on a drop zone that is off bring', async ({
+    for (const [on, where] of [
+        ['#off-drop', 'a drop zone that is off'],
+        ['#off-drop-words', 'the words of a drop zone that is off'],
+    ] as const)
+        test(`moves no focus for the view files dropped on ${where} bring`, async ({ page }) => {
+            await openStill(page);
+            await page.locator(on).evaluate((zone) => {
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(new File(['Ana,12\n'], 'list.csv', { type: 'text/csv' }));
+                zone.dispatchEvent(
+                    new DragEvent('drop', {
+                        dataTransfer,
+                        bubbles: true,
+                        cancelable: true,
+                        composed: true,
+                    })
+                );
+            });
+            await arrive(page, '#off-dropped-view', 'off-dropped', 0);
+            expect(await focused(page)).not.toBe('#off-dropped');
+        });
+
+    test('leaves focus in an editable area a picture is dropped into as the view the drop draws arrives', async ({
         page,
     }) => {
         await openStill(page);
-        await page.locator('#off-drop').evaluate((zone) => {
+        await page.locator('#editor').focus();
+        await page.locator('#editor').evaluate((editor) => {
             const dataTransfer = new DataTransfer();
-            dataTransfer.items.add(new File(['Ana,12\n'], 'list.csv', { type: 'text/csv' }));
-            zone.dispatchEvent(
+            dataTransfer.items.add(new File(['GIF89a'], 'photo.gif', { type: 'image/gif' }));
+            editor.dispatchEvent(
                 new DragEvent('drop', {
                     dataTransfer,
                     bubbles: true,
@@ -1338,8 +1361,34 @@ test.describe('in React', () => {
                 })
             );
         });
-        await arrive(page, '#off-dropped-view', 'off-dropped', 0);
-        expect(await focused(page)).not.toBe('#off-dropped');
+        await arrive(page, '#editor-dropped-view', 'editor-dropped', 0);
+        await expect(page.locator('#editor')).toBeFocused();
+    });
+
+    test('focuses the view a form sent by Enter from its text field brings as it replaces the form, past five seconds', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await page.evaluate(() => {
+            (window as unknown as { searchDelay: number }).searchDelay = 6000;
+        });
+        await press(page, '#sent-name');
+        await arrive(page, '#form-sent-view', 'form-sent', 6000);
+        await expect(page.locator('#sent-name')).toHaveCount(0);
+        await expect(page.locator('#form-sent')).toBeFocused();
+    });
+
+    test('focuses the view a press on the icon inside a button brings as it replaces the button, past five seconds', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await page.evaluate(() => {
+            (window as unknown as { searchDelay: number }).searchDelay = 6000;
+        });
+        await page.locator('#icon-send svg').click();
+        await arrive(page, '#icon-sent-view', 'icon-sent', 6000);
+        await expect(page.locator('#icon-send')).toHaveCount(0);
+        await expect(page.locator('#icon-sent')).toBeFocused();
     });
 
     test('moves no focus for the view a file chosen in a field that stays brings', async ({
@@ -1545,6 +1594,53 @@ test.describe('in React', () => {
         await arrive(page, '#shown-view', 'shown', 0);
         await expect(page.locator('#shown')).not.toBeFocused();
         await expect(page.locator(moved)).toBeFocused();
+    });
+
+    for (const [control, how] of [
+        ['#back-place', 'history.back()'],
+        ['#navigation-back-place', 'navigation.back()'],
+    ] as const)
+        test(`focuses a view a page's own Back control draws for the first time, going back by ${how}`, async ({
+            page,
+        }) => {
+            await openStill(page);
+            await press(page, '#show-place');
+            await arrive(page, '#shown-view', 'shown', 0);
+            await press(page, '#hide-place');
+            await expect(page.locator('#shown')).toHaveCount(0);
+            await press(page, control);
+            await arrive(page, '#shown-view', 'shown', 0);
+            await expect(page.locator('#shown')).toBeFocused();
+        });
+
+    test("moves no focus for a view a page's own Back control draws for the first time where it goes back after a moment", async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#show-place');
+        await arrive(page, '#shown-view', 'shown', 0);
+        await press(page, '#hide-place');
+        await expect(page.locator('#shown')).toHaveCount(0);
+        await press(page, '#late-back-place');
+        await page.clock.runFor(300);
+        await arrive(page, '#shown-view', 'shown', 0);
+        await expect(page.locator('#shown')).not.toBeFocused();
+        await expect(page.locator('#late-back-place')).toBeFocused();
+    });
+
+    test('moves no focus for a view Back draws for the first time a second after a press that drew nothing', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#show-place');
+        await arrive(page, '#shown-view', 'shown', 0);
+        await press(page, '#hide-place');
+        await expect(page.locator('#shown')).toHaveCount(0);
+        await page.clock.runFor(1000);
+        await page.goBack();
+        await arrive(page, '#shown-view', 'shown', 0);
+        await expect(page.locator('#shown')).not.toBeFocused();
+        await expect(page.locator('#hide-place')).toBeFocused();
     });
 
     for (const [wait, lands] of [

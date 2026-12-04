@@ -239,6 +239,10 @@ is its CSS transformer, as the package README shows.
   of them brings focus on Back. There focus stays where the browser leaves it, which after a router
   swaps the view is usually the page's body, and a screen reader says nothing of the change. A page
   that serves those browsers can say the new view on its status line.
+- A Back control on the page that goes back more than a tenth of a second after its press, as after
+  a save or an animation, brings no focus to a view drawn for the first time, since the kit cannot
+  tell that Back from the browser's own. There focus stays where the browser leaves it, so a page
+  whose control goes back late moves focus itself, with `moveFocus` once the view is drawn.
 - A screen reader follows `aria-controls` within one root only, so a panel the page keeps in a root
   around its button's, rather than in the same root, still opens, but a screen reader hears only the
   button's expanded state, and an accessibility check reports the id as missing while it is open.

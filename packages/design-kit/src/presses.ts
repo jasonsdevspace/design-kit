@@ -1,4 +1,4 @@
-import { frameOf, isElement, isOff } from './find.js';
+import { frameOf, isElement } from './find.js';
 import { deepActive as deepFrom } from './focus.js';
 import { hearHeld } from './frames-held.js';
 import { deepActive } from './state.js';
@@ -41,31 +41,41 @@ const MOVES = [
     'PageDown',
 ];
 
+/** The control Enter or Space presses with focus on it, a button or a link by its role, or none. */
+const keyPresses = ({ key }: KeyboardEvent, target: Element): Element | null => {
+    const own = target.closest(ROLE_ACTIVATOR);
+    return own === target &&
+        (key === 'Enter' || (key === ' ' && own.getAttribute('role') !== 'link'))
+        ? own
+        : null;
+};
+
 /**
- * Whether an event presses a button or a link that is not off and is not in a row of tabs, told by
- * its type and its target's node type rather than the page's classes, which a frame's are not. A
- * file chosen in a file field and a drop that carries files press too, on the same terms, while any
- * other change or drop, as a select's or a radio's, presses nothing.
+ * The control an event presses, a button or a link that is not off and is not in a row of tabs,
+ * told by its type and its target's node type rather than the page's classes, which a frame's are
+ * not, or none. A submit presses the field focus is on inside its form, else the button that sent
+ * it, else the form. A file chosen in a file field and a drop that carries files press too, on the
+ * same terms, but for a drop into a field or an editable area, which is typing, while any other
+ * change or drop, as a select's or a radio's, presses nothing.
  */
-const presses = (event: Event): boolean => {
-    if (event.type === 'submit') return true;
+const presses = (event: Event): Element | null => {
     // The control itself, inside a shadow root too, where the document hears its host instead.
     const [target] = event.composedPath();
-    if (!isElement(target) || target.closest('[role="tablist"]')) return false;
-    if (event.type === 'drop')
-        return !isOff(target) && !!(event as DragEvent).dataTransfer?.types.includes('Files');
-    if (event.type === 'change') return !isOff(target) && target.matches('input[type="file"]');
-    if (event.type === 'keydown') {
-        const { key } = event as KeyboardEvent;
-        const own = target.closest(ROLE_ACTIVATOR);
-        return (
-            own === target &&
-            !isOff(own) &&
-            (key === 'Enter' || (key === ' ' && own.getAttribute('role') !== 'link'))
-        );
+    const { type } = event;
+    if (!isElement(target)) return null;
+    if (type === 'submit') {
+        const at = deepFrom(target);
+        return at && target.contains(at) ? at : ((event as SubmitEvent).submitter ?? target);
     }
-    const control = target.closest(ACTIVATOR);
-    return control !== null && !isOff(control);
+    if (target.closest('[role="tablist"], [aria-disabled="true"]')) return null;
+    if (type === 'keydown') return keyPresses(event as KeyboardEvent, target);
+    if (type !== 'drop')
+        return target.closest(type === 'change' ? 'input[type="file"]' : ACTIVATOR);
+    return (target as HTMLElement).isContentEditable ||
+        target.matches('input, textarea') ||
+        !(event as DragEvent).dataTransfer?.types.includes('Files')
+        ? null
+        : target;
 };
 
 /**
@@ -92,15 +102,19 @@ export const press: {
 } = { at: null, on: null, was: null, inputs: 0, back: false };
 export let inputs = 0;
 /**
- * Notes a press made now on the event's first target as this listener sees it, given that the event
- * presses, once the input is counted.
+ * Counts an input, one the kit cannot hear among them, as a key that moves focus counts, so a
+ * standing press no longer stands and a focus request called off does not hand it back, and lets go
+ * of what it was made on, so a frame or a view gone from the page is not held.
  */
-const pressFor = (event: Event): void => {
-    const [target] = event.composedPath();
-    if (!isElement(target)) return;
+const clear = () => {
+    inputs += 1;
+    press.on = press.was = null;
+};
+/** Notes a press made now on the control given, once the input is counted. */
+const pressFor = (on: Element): void => {
     press.at = performance.now();
-    press.on = target;
-    press.was = deepFrom(target);
+    press.on = on;
+    press.was = deepFrom(on);
     press.inputs = inputs;
     press.back = false;
 };
@@ -117,8 +131,8 @@ const heard = (event: Event) => {
     if (typeof key === 'string' && !pressed && key.length !== 1 && !MOVES.includes(key)) return;
     // Kept only once a closed root is heard, since only a root's listener asks.
     if (closedHeard) counted.add(event);
-    inputs += 1;
-    if (pressed) pressFor(event);
+    clear();
+    if (pressed) pressFor(pressed);
 };
 
 /** The inputs already counted, so one heard on the page and again inside a root counts once. */
@@ -138,20 +152,17 @@ let closedHeard = false;
 const heardInRoot = (event: Event): void => {
     // An open root inside this one is heard from here, since the page never sees into this root.
     if (event.type !== 'submit') hearOpen(event);
-    if (!presses(event)) return;
+    const pressed = presses(event);
+    if (!pressed) return;
     if (!counted.has(event)) {
         counted.add(event);
-        inputs += 1;
+        clear();
     }
-    pressFor(event);
+    pressFor(pressed);
 };
-/**
- * Counts an input the kit cannot hear, as a key that moves focus counts, so a standing press no
- * longer stands and a focus request called off does not hand it back.
- */
-const clear = () => {
-    inputs += 1;
-};
+
+/** How soon after a press, in milliseconds, a traversal is taken as that press's own. */
+const OWN_BACK = 100;
 
 /**
  * Notes Back or Forward between the entries of the page's document as a press, with focus where it
@@ -159,10 +170,16 @@ const clear = () => {
  * entry the browser names a traversal counts, as it becomes the current one, so a fragment, an
  * entry pushed or an address a script sets brings no press, however long the press that set it
  * took. It stands as any press does, until the first views it brings ask, the next input or five
- * seconds. A browser without the Navigation API notes none.
+ * seconds. A browser without the Navigation API notes none. One that follows a standing press
+ * within a tenth of a second, as a control that calls `history.back()` brings it, keeps that press,
+ * since the browser's Back sends the page nothing and cannot follow a press on the page so soon.
  */
 const traversed = (event: NavigationCurrentEntryChangeEvent) => {
-    if (event.navigationType !== 'traverse') return;
+    if (
+        event.navigationType !== 'traverse' ||
+        (press.at !== null && inputs === press.inputs && performance.now() - press.at < OWN_BACK)
+    )
+        return;
     inputs += 1;
     press.at = performance.now();
     press.on = press.was = deepActive();
