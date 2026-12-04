@@ -11,8 +11,10 @@ import { servePage } from './page.js';
  * `autofocus`, drew it under `StrictMode` in its development build, which attaches it twice, or
  * hydrated markup the server drew, which keeps the attribute. A title given no `tabIndex` opens on
  * the first field after the Close, and a question opens on its first answer given `autoFocus`,
- * however it is drawn. Each test first checks the page drew as it says, since a page that hydrates
- * badly is drawn again in the browser and drops what the server wrote.
+ * however it is drawn. A title given `tabIndex={-1}` takes focus before a field given `autoFocus`
+ * in a page React draws in the browser, where no attribute says the field asked for it. Each test
+ * first checks the page drew as it says, since a page that hydrates badly is drawn again in the
+ * browser and drops what the server wrote.
  */
 
 let production = '';
@@ -65,7 +67,7 @@ const draw = async (page: Page, render: Render): Promise<void> => {
     });
     await page.waitForFunction(
         (count) => (window as unknown as Partial<Drawn>).attached === count,
-        FORMS.length * 2 + 1
+        FORMS.length * 2 + 2
     );
     const seen = await read(page);
     expect(seen.titles, 'the dialogs drawn').toBe(true);
@@ -75,6 +77,7 @@ const draw = async (page: Page, render: Render): Promise<void> => {
         expect(seen.marked, 'autofocus the server wrote').toEqual([
             ...FORMS.map(([name]) => `${name}-held-title`),
             'question-keep',
+            'named-field',
         ]);
     } else {
         expect(seen.marked, 'autofocus written in the browser').toEqual([]);
@@ -125,3 +128,10 @@ for (const [render, how] of RENDERS) {
         await opensOn(page, 'question', page.locator('#question-keep'));
     });
 }
+
+test('opens on a title given tabIndex -1 before a field given autoFocus, as React draws it in the browser', async ({
+    page,
+}) => {
+    await draw(page, 'client');
+    await opensOn(page, 'named', page.locator('#named-title'));
+});

@@ -7,11 +7,12 @@ import { attachDialog, type OpenDialog } from '../src/controls.js';
  * The page dialog-react.spec.tsx draws with React: a centered dialog, a sheet and a side panel,
  * each with a corner Close and a select after it, once with a title given `tabIndex={-1}` and
  * `autoFocus` and once with a title given neither, and a question whose first answer takes
- * `autoFocus`, each opened by a button of its own and attached through an effect. The root's
- * `data-render` says how the page draws: in the browser, under `StrictMode` in React's development
- * build, or by hydrating markup the server drew, whose titles the page keeps first so the spec can
- * tell they are the same nodes after. A count keeps the dialogs attached, another the runs of one
- * effect, and a list the errors hydration recovered from.
+ * `autoFocus`, and a dialog whose title takes `tabIndex={-1}` before a field given `autoFocus`,
+ * each opened by a button of its own and attached through an effect. The root's `data-render` says
+ * how the page draws: in the browser, under `StrictMode` in React's development build, or by
+ * hydrating markup the server drew, whose titles the page keeps first so the spec can tell they are
+ * the same nodes after. A count keeps the dialogs attached, another the runs of one effect, and a
+ * list the errors hydration recovered from.
  */
 
 export type Drawn = {
@@ -130,6 +131,29 @@ const Question = () => {
     );
 };
 
+const Named = () => {
+    const { dialog, open } = useDialog();
+    return (
+        <>
+            <button
+                type="button"
+                className="dk-button"
+                id="named-opener"
+                onClick={(event) => open.current?.(event)}
+            >
+                Add a player
+            </button>
+            <dialog ref={dialog} className="dk-dialog" id="named" aria-labelledby="named-title">
+                <h2 className="dk-dialog-title" id="named-title" tabIndex={-1}>
+                    Add a player
+                </h2>
+                <Close />
+                <input className="dk-input" id="named-field" aria-label="Name" autoFocus />
+            </dialog>
+        </>
+    );
+};
+
 export const App = () => {
     useEffect(() => {
         drawn().effects += 1;
@@ -143,6 +167,7 @@ export const App = () => {
                 <Options key={`${name}-plain`} id={`${name}-plain`} form={form} held={false} />
             ))}
             <Question />
+            <Named />
         </main>
     );
 };

@@ -4925,10 +4925,12 @@ opens, so an answer that cannot be taken back comes last and the one that keeps 
 first, and a press of Enter as the dialog opens changes nothing. A sheet whose title and options
 come before its first control gives its title `tabindex="-1"`, so it opens at its top with its title
 said, rather than scrolled to a control further down. `attachDialog` focuses that title as the
-dialog opens wherever nothing in it carries `autofocus`, in every engine and whether React drew it
-on the server or in the browser. The title also takes `autofocus`, so it opens there before the
-page's script has run. A dialog that asks a question gives its first answer `autofocus` and its
-title no `tabindex`, so it opens on that answer however it is drawn.
+dialog opens unless focus landed on an element the page marked with `autofocus`, in every engine and
+whether React drew it on the server or in the browser. The title also takes `autofocus`, so it opens
+there before the page's script has run. A dialog that asks a question gives its first answer
+`autofocus` and its title no `tabindex`, so it opens on that answer however it is drawn. In a dialog
+React draws in the browser, `autoFocus` writes no attribute, so a title with `tabindex="-1"` takes
+focus first, and a dialog meant to open on a field gives its title no `tabindex`.
 
 `attachDialog(dialog, { stay, returnTo, signal })` returns the function that opens it, and focus
 goes back to what opened it when the dialog closes, however it is closed. Handed the event of the

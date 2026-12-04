@@ -52,7 +52,7 @@ const titleOf = (dialog: HTMLDialogElement): HTMLElement | undefined =>
         (title) => title.closest('dialog') === dialog
     );
 
-/** Whether the page asked for focus where it is, by autofocus on it or on a shadow host above it. */
+/** Whether the page asked for focus where it is, by autofocus on it or a shadow host above it. */
 const asked = (at: Element | null): boolean => {
     for (let node = at; node; node = (node.getRootNode() as Partial<ShadowRoot>).host ?? null)
         if (node.hasAttribute('autofocus')) return true;
@@ -63,7 +63,7 @@ const asked = (at: Element | null): boolean => {
  * Moves focus off a dialog's corner Close as it opens, to the first field or answer after it that
  * takes focus in the order, else to the title. A link or button among the dialog's words is passed
  * over, so a long dialog opens at its top rather than scrolled down to it. Gives the title where it
- * lent the title a place in the order, so the dialog can take it back as it closes.
+ * lent the title a place in the order, so the dialog can take it back.
  */
 const moveOffClose = (dialog: HTMLDialogElement, close: Element): HTMLElement | undefined => {
     for (const next of dialog.querySelectorAll<HTMLElement>(
@@ -84,16 +84,9 @@ const moveOffClose = (dialog: HTMLDialogElement, close: Element): HTMLElement | 
     }
     const title = titleOf(dialog);
     if (!title) return undefined;
-    // A title the page gave no place in the order borrows one, and gives it back as focus leaves.
+    // A title the page gave no place in the order borrows one.
     if (!title.hasAttribute('tabindex')) {
         title.tabIndex = -1;
-        title.addEventListener(
-            'blur',
-            () => {
-                if (title.getAttribute('tabindex') === '-1') title.removeAttribute('tabindex');
-            },
-            { once: true }
-        );
         title.focus();
         return title;
     }
@@ -174,9 +167,15 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
     // The frames the opener sits inside, from its own document out, the innermost first.
     let via: Element[] = [];
     let startedOutside = false;
-    // A title that borrowed a place in the order, given back as the dialog closes as well as on
-    // blur, since a dialog moved while open never fires it.
+    // A title that borrowed a place in the order, given back as focus leaves it, as the dialog
+    // closes and as it opens again, since a dialog moved while open fires no blur and its close
+    // event can come once it is open again. A blur that comes late finds nothing lent, so a place
+    // the page gives the title since stays.
     let lent: HTMLElement | undefined;
+    const giveBack = () => {
+        if (lent?.getAttribute('tabindex') === '-1') lent.removeAttribute('tabindex');
+        lent = undefined;
+    };
     const outside = (event: MouseEvent) => {
         if (event.target !== dialog) return false;
         const box = dialog.getBoundingClientRect();
@@ -236,8 +235,7 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
                 opener ? homeOf(opener) : null,
                 homeOf(dialog)
             );
-        if (lent?.getAttribute('tabindex') === '-1') lent.removeAttribute('tabindex');
-        lent = undefined;
+        giveBack();
         opener = null;
         via = [];
         restoring.delete(dialog);
@@ -245,6 +243,7 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
     dialog.addEventListener('close', () => onClose(handsBack()), { signal });
     const open: OpenDialog = (from) => {
         if (dialog.open || signal.aborted) return;
+        giveBack();
         opener = openerOf(from, dialog.ownerDocument, dialog);
         // Read as the dialog opens, since a frame that loads its next page leaves the opener's old
         // document with no window to find them by.
@@ -268,7 +267,10 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
         // A Close in the corner never takes focus as the dialog opens, which it would where nothing
         // in the dialog asks for focus, as when React's autoFocus writes no attribute.
         const close = dialog.querySelector(':scope > .dk-close');
-        if (close && holds(close, deepActive(dialog))) lent = moveOffClose(dialog, close);
+        if (close && holds(close, deepActive(dialog))) {
+            lent = moveOffClose(dialog, close);
+            lent?.addEventListener('blur', giveBack, { once: true });
+        }
     };
     // A dialog let go while open closes, so the page behind is no longer inert, and focus goes back
     // at once, open or closed in the same task, since the close event that would hand it back comes
