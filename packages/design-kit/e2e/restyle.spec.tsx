@@ -30,7 +30,7 @@ const many = (count: number, draw: (index: number) => string): string =>
  * few thousand elements in all.
  */
 const CONTENT =
-    `<p class="dk-status" role="status" id="line"></p><form id="form">${STEPPER}` +
+    `<div class="dk-status" role="log" aria-relevant="additions" id="line"></div><form id="form">${STEPPER}` +
     many(
         150,
         (index) =>

@@ -52,7 +52,7 @@ const openStill = async (page: Page, wait?: string) => {
 };
 
 const said = (page: Page) => page.evaluate(() => (window as unknown as Strict).said);
-const line = (page: Page) => page.locator('main').locator('..').locator('p[role="status"]');
+const line = (page: Page) => page.locator('main').locator('..').locator('[role="log"]');
 
 test(
     "keeps words said in a part's first effect on the provider's line through the second run",

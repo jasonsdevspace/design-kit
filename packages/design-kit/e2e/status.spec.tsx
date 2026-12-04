@@ -1,5 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
+import { CopyButton } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { hear, hearing, servePage, stillClock } from './page.js';
 
@@ -11,10 +13,15 @@ import { hear, hearing, servePage, stillClock } from './page.js';
  * part's first effect heard, the function the same across renders, a provider inside another taking
  * the calls under it, a call after the provider has gone saying nothing, a line let go of saying
  * nothing more and keeping no timer, for every piece given it until the page attaches it again, a
- * provider letting its line go as it unmounts, and a line built before it is on the page speaking.
+ * provider letting its line go as it unmounts, a line built before it is on the page speaking, and
+ * two parts on one line, each heard: words that settle said after another part's words rather than
+ * dropped, two parts' words in one moment both said, a part's words replacing only its own, words
+ * held before the line is attached kept for each part, and React's second run of an effect heard
+ * once.
  */
 
-const LINE = '<p id="line" class="dk-visually-hidden" role="status"></p>';
+const LINE =
+    '<div id="line" class="dk-visually-hidden" role="log" aria-relevant="additions"></div>';
 
 const VANILLA = `import { attachStatus } from './controls.js';
 const say = attachStatus(document.querySelector('#line'));
@@ -166,9 +173,10 @@ test('speaks on a line built before it is put on the page', async ({ page }) => 
         title: 'Status',
         body: '<main id="screen"></main>',
         script: `import { attachStatus } from './controls.js';
-const line = document.createElement('p');
+const line = document.createElement('div');
 line.id = 'line';
-line.setAttribute('role', 'status');
+line.setAttribute('role', 'log');
+line.setAttribute('aria-relevant', 'additions');
 attachStatus(line)('Saved.');
 document.querySelector('#screen').append(line);
 window.ready = true;`,
@@ -216,12 +224,12 @@ type Drawn = { functions: Set<unknown>; heard: string[]; late?: () => void };
 let app = '';
 test.beforeAll(async () => {
     test.setTimeout(120_000);
-    app = hearing('#outer > p[role="status"]') + (await bundle('status-page.tsx'));
+    app = hearing('#outer > [role="log"]') + (await bundle('status-page.tsx'));
 });
 
 const draw = async (page: import('@playwright/test').Page) => {
     await servePage(page, { title: 'Status', body: '<div id="root"></div>', script: app });
-    await expect(page.locator('#outer > p[role="status"]')).toHaveText('Loaded.');
+    await expect(page.locator('#outer > [role="log"]')).toHaveText('Loaded.');
 };
 
 /** The page drawn on a clock that stands still, stepped until its first words are put in. */
@@ -229,7 +237,7 @@ const drawStill = async (page: import('@playwright/test').Page) => {
     await stillClock(page.clock);
     await servePage(page, { title: 'Status', body: '<div id="root"></div>', script: app });
     await page.clock.runFor(150);
-    await expect(page.locator('#outer > p[role="status"]')).toHaveText('Loaded.');
+    await expect(page.locator('#outer > [role="log"]')).toHaveText('Loaded.');
 };
 
 test("says through a provider, a part's first effect included, with the same function each render", async ({
@@ -237,7 +245,7 @@ test("says through a provider, a part's first effect included, with the same fun
 }) => {
     await draw(page);
     for (let press = 0; press < 3; press += 1) await page.locator('#press').click();
-    await expect(page.locator('#outer > p[role="status"]')).toHaveText('3 pressed.');
+    await expect(page.locator('#outer > [role="log"]')).toHaveText('3 pressed.');
     // Settled, so the counts along the way were never said.
     expect(await page.evaluate(() => (window as unknown as Drawn).heard)).toEqual([
         'Loaded.',
@@ -249,8 +257,8 @@ test("says through a provider, a part's first effect included, with the same fun
 test('takes the calls under a provider inside another on its own line', async ({ page }) => {
     await draw(page);
     await page.locator('#inner').click();
-    await expect(page.locator('#dialog > p[role="status"]')).toHaveText('Inside.');
-    await expect(page.locator('#outer > p[role="status"]')).not.toHaveText('Inside.');
+    await expect(page.locator('#dialog > [role="log"]')).toHaveText('Inside.');
+    await expect(page.locator('#outer > [role="log"]')).not.toHaveText('Inside.');
 });
 
 test('lets its line go as the provider unmounts, so words said just before are never put in', async ({
@@ -258,7 +266,7 @@ test('lets its line go as the provider unmounts, so words said just before are n
 }) => {
     await drawStill(page);
     await page.evaluate(() => {
-        const line = document.querySelector('#dialog [role="status"]');
+        const line = document.querySelector('#dialog [role="log"]');
         (window as unknown as { kept: Element | null }).kept = line;
         // Words said, then the provider taken away before they are put in.
         document.querySelector<HTMLButtonElement>('#inner')?.click();
@@ -349,25 +357,197 @@ test('says a line inside an open side panel, where the page behind is inert, and
         Promise.all(element.getAnimations().map((animation) => animation.finished))
     );
     expect(await panel.boundingBox()).toMatchObject({ x: 0, y: 0, height: 700 });
-    await page.evaluate(hear, { line: '#filters > p[role="status"]', into: 'inside' });
+    await page.evaluate(hear, { line: '#filters > [role="log"]', into: 'inside' });
     await page.locator('#in-stock').click();
-    await expect(page.locator('#filters > p[role="status"]')).toHaveText('3 results.');
+    await expect(page.locator('#filters > [role="log"]')).toHaveText('3 results.');
     expect(await page.evaluate(() => (window as unknown as { inside: string[] }).inside)).toEqual([
         '3 results.',
     ]);
-    expect(await inTree(page, '#filters > p[role="status"]')).toEqual({
+    expect(await inTree(page, '#filters > [role="log"]')).toEqual({
         ignored: false,
         words: '3 results.',
     });
     // The page's own line is inert behind the panel.
-    expect((await inTree(page, '#outer > p[role="status"]')).ignored).toBe(true);
+    expect((await inTree(page, '#outer > [role="log"]')).ignored).toBe(true);
     // Show results says the count on the page's line as the panel closes, where it is heard.
     await page.locator('#show-results').click();
     await expect(panel).toBeHidden();
-    await expect(page.locator('#outer > p[role="status"]')).toHaveText('3 results.');
-    expect(await inTree(page, '#outer > p[role="status"]')).toEqual({
+    await expect(page.locator('#outer > [role="log"]')).toHaveText('3 results.');
+    expect(await inTree(page, '#outer > [role="log"]')).toEqual({
         ignored: false,
         words: '3 results.',
     });
     await expect(page.locator('#filters-button')).toBeFocused();
+});
+
+/** The page of two parts, bundled with React's development build so `StrictMode` runs twice. */
+let parts = '';
+test.beforeAll(async () => {
+    test.setTimeout(120_000);
+    parts = await bundle('parts-page.tsx', { development: true });
+});
+
+/** The line `StatusProvider` draws on the page of two parts. */
+const PARTS_LINE = '#root > .dk-visually-hidden';
+
+/** The page of two parts on a clock that stands still, its scenario set before React draws. */
+const drawParts = async (page: Page, scenario: string) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Status',
+        body: '<div id="root"></div>',
+        script: `window.scenario = ${JSON.stringify(scenario)};\n${hearing(PARTS_LINE)}${parts}`,
+    });
+};
+
+const heardOn = (page: Page): Promise<string[]> =>
+    page.evaluate(() => [...(window as unknown as { heard: string[] }).heard]);
+
+test("says words that settle after another part's words said at once, rather than dropping them", async ({
+    page,
+}) => {
+    await drawParts(page, 'settle');
+    // Past the count's settle and the moment after it.
+    await page.clock.runFor(1500);
+    expect(await heardOn(page)).toEqual(['Now showing member prices.', '26 results.']);
+});
+
+test('says the firm words of two parts said in one moment, both, in the order said', async ({
+    page,
+}) => {
+    await drawParts(page, 'firm');
+    await page.clock.runFor(300);
+    expect(await heardOn(page)).toEqual(['26 results.', 'Now showing member prices.']);
+});
+
+test("replaces a part's own words said again within the moment, and leaves another part's settling", async ({
+    page,
+}) => {
+    await drawParts(page, 'again');
+    await page.clock.runFor(1500);
+    // The notice's first words were never put in, and the count still settled.
+    expect(await heardOn(page)).toEqual(['Now showing member prices.', '26 results.']);
+});
+
+test('says the words of each part held before the line is attached, the last of each', async ({
+    page,
+}) => {
+    await drawParts(page, 'held');
+    await page.clock.runFor(300);
+    expect(await heardOn(page)).toEqual(['26 results.', 'Now showing member prices.']);
+});
+
+test("hears once the firm words an effect says again on React's second run, for each part", async ({
+    page,
+}) => {
+    await drawParts(page, 'strict');
+    await page.clock.runFor(300);
+    expect(await heardOn(page)).toEqual(['26 results.', 'Now showing member prices.']);
+});
+
+test('holds two messages on the line at once as two spans, in the order put in', async ({
+    page,
+}) => {
+    await drawParts(page, 'settle');
+    // The notice is put in at once and the count once it settles, while the notice is still on.
+    await page.clock.runFor(900);
+    expect(await page.locator(PARTS_LINE).evaluate((line) => line.innerHTML)).toBe(
+        '<span>Now showing member prices.</span><span>26 results.</span>'
+    );
+});
+
+test("says the page's words and a copy button's said on one line in the same task, both", async ({
+    page,
+}) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Status',
+        body: `<main><pre id="code">npm run verify</pre>${renderToStaticMarkup(
+            <CopyButton name="command" />
+        )}${LINE}</main>`,
+        script: `import { attachCopyButton, attachStatus } from './controls.js';
+Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: () => Promise.resolve() },
+});
+const line = document.querySelector('#line');
+${hearing('#line')}window.say = attachStatus(line);
+attachCopyButton(document.querySelector('.dk-copy'), {
+    source: () => document.querySelector('#code'),
+    status: line,
+});
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.evaluate(() => {
+        (window as unknown as Heard).say('26 results.');
+        // The button's words are said once the clipboard answers, in the same task.
+        document.querySelector<HTMLButtonElement>('.dk-copy')?.click();
+    });
+    await page.clock.runFor(300);
+    expect(await heardOn(page)).toEqual(['26 results.', 'Copied.']);
+});
+
+/**
+ * A page whose line is the markup given, attached, with a copy button speaking on it too, and a
+ * function that says the page's words and presses the button in one task.
+ */
+const twoPartsOn = async (page: Page, line: string) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Status',
+        body: `<main><pre id="code">npm run verify</pre>${renderToStaticMarkup(
+            <CopyButton name="command" />
+        )}${line}</main>`,
+        script: `import { attachCopyButton, attachStatus } from './controls.js';
+Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: () => Promise.resolve() },
+});
+const line = document.querySelector('#line');
+const say = attachStatus(line);
+attachCopyButton(document.querySelector('.dk-copy'), {
+    source: () => document.querySelector('#code'),
+    status: line,
+});
+window.speak = () => {
+    say('Ann moves to seat 2.');
+    document.querySelector('.dk-copy').click();
+};
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.evaluate(() => {
+        (window as unknown as { speak: () => void }).speak();
+    });
+    await page.clock.runFor(150);
+    return page.locator('#line').evaluate((element) => ({
+        role: element.getAttribute('role'),
+        atomic: element.getAttribute('aria-atomic'),
+        html: element.innerHTML,
+    }));
+};
+
+/** What two parts said in one moment leave on the line. */
+const BOTH = '<span>Ann moves to seat 2.</span><span>Copied.</span>';
+
+test('reads each message alone on a status line kept from before, its role as written', async ({
+    page,
+}) => {
+    expect(
+        await twoPartsOn(page, '<p id="line" class="dk-visually-hidden" role="status"></p>')
+    ).toEqual({ role: 'status', atomic: 'false', html: BOTH });
+});
+
+test('keeps the aria-atomic a page wrote on a status line kept from before', async ({ page }) => {
+    expect(
+        await twoPartsOn(
+            page,
+            '<p id="line" class="dk-visually-hidden" role="status" aria-atomic="true"></p>'
+        )
+    ).toEqual({ role: 'status', atomic: 'true', html: BOTH });
+});
+
+test('writes no aria-atomic on a log', async ({ page }) => {
+    expect(await twoPartsOn(page, LINE)).toEqual({ role: 'log', atomic: null, html: BOTH });
 });

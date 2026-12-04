@@ -42,7 +42,7 @@ const SCRIPT = `import {
     attachTable,
     attachThemeSwitch,
 } from './controls.js';
-const status = document.querySelector('[role="status"]');
+const status = document.querySelector('[role="log"]');
 const pieces = {
     switch: [document.querySelector('.dk-theme-switch'), (el) => attachThemeSwitch(el)],
     copy: [

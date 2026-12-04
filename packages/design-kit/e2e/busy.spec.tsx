@@ -433,7 +433,7 @@ test.describe('in React', () => {
     let app = '';
     test.beforeAll(async () => {
         test.setTimeout(120_000);
-        app = hearing('#root > p[role="status"]') + (await bundle('busy-page.tsx'));
+        app = hearing('#root > [role="log"]') + (await bundle('busy-page.tsx'));
     });
 
     test('saves once for a double press, and says it is saving only while it is', async ({
@@ -443,7 +443,7 @@ test.describe('in React', () => {
         const button = page.getByRole('button', { name: 'Save the round' });
         await button.dblclick({ force: true });
         await expect(button).toHaveAttribute('data-busy', 'Saving the round.');
-        await expect(page.locator('#root p[role="status"]')).toHaveText('Saving the round.');
+        await expect(page.locator('#root [role="log"]')).toHaveText('Saving the round.');
         await expect(page.locator('#saves')).toHaveText('1');
         await expect(button).not.toHaveAttribute('data-busy');
     });

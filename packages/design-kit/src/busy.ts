@@ -55,6 +55,8 @@ export const attachBusy = (button: HTMLElement, options?: BusyOptions): (() => v
     if (already) return already;
     const down = teardown(options?.signal, options);
     let chosen: BusyOptions = options ?? {};
+    // The button speaks on a line as a part of its own, so its notice replaces only its own.
+    const part = {};
     let timer = 0;
     let marked = false;
     // Each busy run counts, so a notice waiting from a run that ended says nothing in another.
@@ -68,7 +70,7 @@ export const attachBusy = (button: HTMLElement, options?: BusyOptions): (() => v
         const still = () => (busy() && run === runs ? words : null);
         // Polite, as a notice that work goes on, so it gives way to a result, and the end of a
         // progress said beside it, which is polite too, takes its place rather than being dropped.
-        speakOn(chosen, still, { polite: true });
+        speakOn(chosen, part, still, { polite: true });
     };
     const start = () => {
         runs += 1;

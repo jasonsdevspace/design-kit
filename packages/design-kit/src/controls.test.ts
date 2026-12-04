@@ -66,6 +66,13 @@ const reactValuesOf = (file: string): string[] =>
             .filter((name) => name !== '' && !name.startsWith('type '));
     });
 
+/**
+ * A status line as attaching reads it before a message is said, by its role alone, so an object
+ * with a role stands in.
+ */
+const line = (): HTMLElement =>
+    ({ getAttribute: () => 'log', hasAttribute: () => false }) as unknown as HTMLElement;
+
 describe('the controls', () => {
     it('load in plain Node without reaching for the browser', async () => {
         const controls = await import('./controls.js');
@@ -166,11 +173,10 @@ describe('the controls', () => {
 
     it('returns the function a status line was first attached with when it is attached again', async () => {
         const { attachStatus } = await import('./controls.js');
-        // Attaching touches nothing on the line until a message is said, so any object stands in.
-        const line = {} as HTMLElement;
-        const say = attachStatus(line);
-        expect(attachStatus(line)).toBe(say);
-        expect(attachStatus({} as HTMLElement)).not.toBe(say);
+        const kept = line();
+        const say = attachStatus(kept);
+        expect(attachStatus(kept)).toBe(say);
+        expect(attachStatus(line())).not.toBe(say);
     });
 
     it('takes down the old attach of a line let go of and attached afresh', async () => {
@@ -179,19 +185,19 @@ describe('the controls', () => {
         // Letting a line go clears its timers, which Node keeps on the global object.
         vi.stubGlobal('window', globalThis);
         try {
-            const line = {} as HTMLElement;
+            const kept = line();
             const page = new AbortController();
-            const first = attachStatus(line, { signal: page.signal });
+            const first = attachStatus(kept, { signal: page.signal });
             expect(getEventListeners(page.signal, 'abort')).toHaveLength(1);
             // As a toast's teardown lets its own line go and a later attach takes it.
-            releaseLine(line);
-            const again = attachStatus(line);
+            releaseLine(kept);
+            const again = attachStatus(kept);
             expect(again).not.toBe(first);
             // The old attach is taken down, so the page's signal holds nothing of it, and its
             // abort leaves the newer attach in place.
             expect(getEventListeners(page.signal, 'abort')).toHaveLength(0);
             page.abort();
-            expect(attachStatus(line)).toBe(again);
+            expect(attachStatus(kept)).toBe(again);
         } finally {
             vi.unstubAllGlobals();
         }

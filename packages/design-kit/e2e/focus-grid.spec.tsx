@@ -44,7 +44,7 @@ const TOAST = renderToStaticMarkup(<Toast />);
 const BODY =
     '<main tabindex="-1" data-name="main"><h1>Focus</h1><button type="button" id="go" data-name="go">Go</button>' +
     '<h2 id="view" tabindex="-1" data-name="view">The view</h2>' +
-    '<div id="place"></div><p class="line" role="status"></p></main>' +
+    '<div id="place"></div><div class="line" role="log" aria-relevant="additions"></div></main>' +
     TOAST +
     '<dialog class="dk-dialog" id="ask" aria-labelledby="ask-title"><h2 class="dk-dialog-title" id="ask-title">Save the notes?</h2>' +
     '<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button">Keep editing</button></form></dialog>';

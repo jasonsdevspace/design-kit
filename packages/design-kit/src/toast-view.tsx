@@ -25,7 +25,7 @@ export type ToastProps = {
 export const Toast = ({ className, ref }: ToastProps = {}) => (
     <div ref={ref} className={spaced('dk-toast', className)}>
         <p className="dk-toast-message" aria-hidden="true" />
-        <p className="dk-visually-hidden dk-toast-status" role="status" />
+        <div className="dk-visually-hidden dk-toast-status" role="log" aria-relevant="additions" />
         <div className="dk-toast-buttons">
             {/* A tabindex of their own lets Safari focus them on a press, so focus can go back. */}
             <button

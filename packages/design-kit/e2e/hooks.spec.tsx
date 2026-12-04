@@ -35,7 +35,7 @@ const move = (page: Page, done: number) =>
         (window as unknown as Controls).move(to);
     }, done);
 
-const line = (page: Page) => page.locator('main').locator('..').locator('p[role="status"]');
+const line = (page: Page) => page.locator('main').locator('..').locator('[role="log"]');
 
 test('attaches each swapped element in place of the one before', async ({ page }) => {
     await open(page);

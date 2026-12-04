@@ -116,7 +116,11 @@ export const StepperField = (props: StepperFieldProps) => {
                 </button>
                 {/* Its range in words, which the attach writes and adds to the field's description. */}
                 <span className="dk-visually-hidden dk-stepper-limits" id={`${field.id}-limits`} />
-                <span className="dk-visually-hidden dk-stepper-status" role="status" />
+                <span
+                    className="dk-visually-hidden dk-stepper-status"
+                    role="log"
+                    aria-relevant="additions"
+                />
             </div>
         </Field>
     );
