@@ -516,11 +516,13 @@ CI runs the checks `npm run verify` runs, a check that the lockfile matches the 
 build in one job. Another packs the package, checks its manifest with publint, and installs it into
 an empty project on the lowest Node its engines field admits, with install scripts off and no Vite,
 where each sheet must resolve and each module load by the name a demo imports it by, then
-type-checks a page's use of it as Node and as a bundler resolve it. The browser tests run in
-Chromium in jobs that split them, and in WebKit, on a Mac, and in Firefox in more of them, as many
-as each job's matrix lists. The site's tests run again over each commit's own packed kit in a job of
-their own, so a change that would break the site fails before it is released. A gate named Browser
-tests, the check the ruleset requires, passes only where the Chromium jobs and that run all passed.
+type-checks a page's use of it as Node and as a bundler resolve it. The kit's browser tests run in
+Chromium in jobs that split them, and the site's tests run over the pinned kit in a job of their
+own. The browser tests run in WebKit, on a Mac, and in Firefox in more jobs that split them, as many
+as each job's matrix lists. The site's tests run again over each commit's own packed kit in another
+job, so a change that would break the site fails before it is released. A gate named Browser tests,
+the check the ruleset requires, passes only where the Chromium jobs and both runs of the site's
+tests all passed.
 The Lighthouse audit runs in a job of its own. A push to main runs the same checks from a deploy
 workflow of its own, and once every job passes, a job with read access alone builds the site, and a
 job that runs only GitHub's Pages actions deploys it, so a release that runs CI grants its checks

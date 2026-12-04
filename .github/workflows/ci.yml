@@ -118,10 +118,10 @@ jobs:
             - name: Size limits
               run: npm run size
 
-    # The kit's and the site's tests in Chromium, in shards on runners of their own, since the whole
-    # run came close to the time limit. The matrix's list alone sets how many, which each shard
-    # reads as the strategy's total. The required check is the gate below, so the shards can be
-    # named for what they run.
+    # The kit's tests in Chromium, in shards on runners of their own, since the whole run came close
+    # to the time limit. The matrix's list alone sets how many, which each shard reads as the
+    # strategy's total. The required check is the gate below, so the shards can be named for what
+    # they run.
     chromium:
         name: Browser tests in Chromium, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: ubuntu-26.04
@@ -154,13 +154,49 @@ jobs:
               env:
                   SHARD: ${{ matrix.shard }}
                   SHARDS: ${{ strategy.job-total }}
-              run: npm run e2e -- --project chromium --shard "$SHARD/$SHARDS"
+              run: npm run e2e -- packages/design-kit --project chromium --shard "$SHARD/$SHARDS"
 
             - name: Keep the report of a failed run
               if: failure()
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: playwright-report-chromium-${{ matrix.shard }}
+                  path: playwright-report
+                  retention-days: 7
+
+    # The site's tests in Chromium over the release of the kit the site pins, as the deployed site
+    # draws it. In a job of their own, since they are the slow ones, and split among the kit's
+    # tests by count they all landed in the last shard and brought it close to its time limit.
+    site:
+        name: Site tests over the pinned kit
+        runs-on: ubuntu-26.04
+        timeout-minutes: 10
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
+
+            # Only the browser is downloaded, not the system libraries, within a time of its own,
+            # and started once so a library the runner image lacks fails this step rather than a
+            # test.
+            - name: Install Chromium
+              timeout-minutes: 3
+              run: |
+                  npx --no-install playwright install chromium
+                  node -e "require('@playwright/test').chromium.launch({ timeout: 30_000 }).then((b) => b.close())"
+
+            - name: Site tests over the pinned kit
+              run: npx --no-install playwright test packages/site --project chromium
+
+            - name: Keep the report of a failed run
+              if: failure()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: playwright-report-site
                   path: playwright-report
                   retention-days: 7
 
@@ -225,7 +261,7 @@ jobs:
     # that failed, was canceled or was skipped fails it, as does a needed job it heard nothing from.
     browser:
         name: Browser tests
-        needs: [chromium, site-kit]
+        needs: [chromium, site, site-kit]
         if: always()
         runs-on: ubuntu-26.04
         timeout-minutes: 2
