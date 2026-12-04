@@ -321,7 +321,7 @@ export const cancelOf = (heading: HTMLElement): (() => void) =>
 export const arrivalOf = (heading: HTMLElement, from: Element | null): (() => void) =>
     focusOnArrival(() => heading, { from });
 
-// A view drawn before that changed on a press takes focus whatever the last input was.
+// A view drawn before whose key changed takes focus for a press still standing, Back or Forward.
 export const changedOf = (heading: HTMLElement): (() => void) =>
     focusOnArrival(heading, { changed: true, fallbacks: [null] });
 

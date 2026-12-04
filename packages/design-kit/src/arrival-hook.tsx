@@ -3,7 +3,7 @@
 import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 
 import { focusOnArrival, pressedNear } from './arrival.js';
-import { hearClosed } from './focus.js';
+import { hearClosed, isBlank } from './focus.js';
 import { useLiveRef } from './hook-ref.js';
 import { hearIn } from './presses.js';
 import { focusWas } from './request.js';
@@ -21,16 +21,21 @@ export type ArrivalKey = string | number | boolean | null | undefined;
  * A ref for what a view's arrival focuses, such as its heading, which takes focus when a visitor's
  * press or submit brings the view, so a screen reader says where they are: when the key given
  * changes, such as the round on screen, and when a view is drawn by a press, as a tab bar's view
- * is, by `focusOnArrival`. It never moves focus as the page first draws, nor as a visitor moves
- * along a row of tabs with the arrow keys or Tabs past, nor from focus the view placed itself as it
- * drew, as a field with autofocus does, nor from where a visitor has moved it, and a view gone in
- * the frame it arrived in moves nothing. The key is a string, a number or a boolean, compared by
- * value, so a key drawn again with the same value moves nothing. A heading, or any element that
- * cannot take focus by itself, takes a tabindex of -1 where it has none, so it can take focus at
- * all, and a button, a link or a field keeps its place in the Tab order. The key changes on a
- * visitor's press or submit, never as they choose in a list or a set of radios, which would move
- * them as they choose. Inside a closed shadow root the kit has read focus in, a view a press there
- * draws for the first time reads where focus was through the control pressed.
+ * is, by `focusOnArrival`. In a browser with the Navigation API, a key that changes as Back or
+ * Forward goes to another entry of the page takes focus too, while a view they draw for the first
+ * time does not. It never moves focus as the page first draws, nor as a visitor moves along a row
+ * of tabs with the arrow keys or Tabs past, nor from focus the view placed itself as it drew, as a
+ * field with autofocus does, nor from where a visitor or a script has moved it since the press, nor
+ * for a key a poll or a timer changes more than five seconds after the press, unless focus fell to
+ * the body as the view's own drawing removed the control pressed, or after the visitor's next
+ * input, and a view gone in the frame it arrived in moves nothing. The key is a string, a number
+ * or a boolean, compared by value, so a key drawn again with the same value moves nothing. A
+ * heading, or any element that cannot take focus by itself, takes a tabindex of -1 where it has
+ * none, so it can take focus at all, and a button, a link or a field keeps its place in the Tab
+ * order. The key changes on a visitor's press or submit, never as they choose in a list or a set of
+ * radios, which would move them as they choose. Inside a closed shadow root the kit has read focus
+ * in, a view a press there draws for the first time reads where focus was through the control
+ * pressed.
  */
 export const useArrivalFocus = <Heading extends HTMLElement>(
     key: ArrivalKey
@@ -47,13 +52,18 @@ export const useArrivalFocus = <Heading extends HTMLElement>(
     if (
         (seen.current === null || !Object.is(seen.current.key, key)) &&
         typeof document !== 'undefined'
-    )
-        from.current = focusWas(undefined, heading.current ?? pressedNear()).from;
+    ) {
+        // Focus on nothing, a frame's body among it, with the control pressed still on the page, as
+        // Safari leaves it after a press, is read as on that control, so a view drawn in its place
+        // takes focus at any delay.
+        const near = pressedNear();
+        const was = focusWas(undefined, heading.current ?? near).from;
+        from.current = (!was || isBlank(was)) && near?.isConnected ? near : was;
+    }
     // Asks once for each key, since the effect runs again only when the key changes: as the view
-    // first draws, by whether a press brought it, and as its key changes, whatever the last input,
-    // since the page changes it on a press. The request is called off as the effect is cleaned up,
-    // so React's second run in development asks again and a view gone before its frame moves
-    // nothing.
+    // first draws, and as its key changes, which answers a press, Back or Forward, each by whether
+    // that press still stands. The request is called off as the effect is cleaned up, so React's
+    // second run in development asks again and a view gone before its frame moves nothing.
     useEffect(() => {
         // Run again with the same key, as React runs a new effect twice in development, a first
         // draw is still one.
@@ -61,7 +71,8 @@ export const useArrivalFocus = <Heading extends HTMLElement>(
             seen.current === null || (seen.current.first && Object.is(seen.current.key, key));
         seen.current = { key, first };
         // A key that changes joins the views a press draws, so the first in the page still takes
-        // focus, and spends the press, so no view drawn later takes it again.
+        // focus, and the press goes on to where focus landed, so only a view drawn in that place
+        // takes it again.
         return focusOnArrival(() => heading.current, { from: from.current, changed: !first });
     }, [key]);
     const attachHeading = useCallback((element: Heading) => {

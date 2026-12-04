@@ -358,6 +358,62 @@ test('refuses to count where the stand-in clock is missing or came after the cou
     expect((await leaksOf(page)).timers).toBe(0);
 });
 
+test('keeps nothing of a frame the page removes once the last piece in it is let go after a press there', async ({
+    page,
+    browserName,
+}) => {
+    // Only Chromium's tools can ask the engine to collect what nothing holds.
+    test.skip(browserName !== 'chromium', 'collected only through Chromium tools');
+    await servePage(page, {
+        title: 'Leaks',
+        body: '<iframe title="Card" srcdoc="<button type=button id=go>Go</button>"></iframe>',
+        script: `import { attachBusy, focusOnArrival } from './controls.js';
+// Loaded so the presses are heard.
+window.arrival = focusOnArrival;
+const held = () => {
+    const off = new AbortController();
+    attachBusy(document.querySelector('iframe').contentDocument.querySelector('#go'), {
+        signal: off.signal,
+    });
+    window.letGo = () => {
+        off.abort();
+    };
+    window.ready = true;
+};
+const frame = document.querySelector('iframe');
+if (frame.contentDocument?.readyState === 'complete' && frame.contentDocument.querySelector('#go'))
+    held();
+else frame.addEventListener('load', held, { once: true });`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.frameLocator('iframe[title="Card"]').locator('#go').click();
+    await page.evaluate(async () => {
+        (window as unknown as { letGo: () => void }).letGo();
+        // The piece lets the frame go a microtask after its signal aborts.
+        await new Promise((done) => setTimeout(done, 0));
+        const frame = document.querySelector('iframe');
+        (window as unknown as { gone: WeakRef<Document> }).gone = new WeakRef(
+            frame?.contentDocument as Document
+        );
+        frame?.remove();
+    });
+    // Chromium keeps the frame last under the mouse until the pointer moves, so the press's own
+    // pointer is moved off before the collection.
+    await page.mouse.move(0, 0);
+    const session = await page.context().newCDPSession(page);
+    try {
+        await session.send('HeapProfiler.collectGarbage');
+        await session.send('HeapProfiler.collectGarbage');
+    } finally {
+        await session.detach();
+    }
+    expect(
+        await page.evaluate(
+            () => (window as unknown as { gone: WeakRef<Document> }).gone.deref() === undefined
+        )
+    ).toBe(true);
+});
+
 test.describe('the hooks', () => {
     /*
      * React keeps a listener of its own on each field it draws, which it never takes off, so one

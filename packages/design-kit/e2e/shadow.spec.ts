@@ -17,7 +17,8 @@ import { frames, hearing, servePage, stillClock, tabKey } from './page.js';
  * a shadow root takes focus off a button slotted into it from the light DOM, and a panel leaves an
  * Escape that clears a search field inside a shadow tree within it to that field and stays open, as
  * it does on an Escape in a component whose shadow tree shares its id and in one in it that marks
- * its host as an open combobox.
+ * its host as an open combobox. A file chosen in a field inside an open shadow root that the view
+ * it brings removes, and files dropped on a drop zone there, bring that view focus.
  */
 
 const BODY = `<main><h1>Shop</h1><h2 id="title" tabindex="-1">The host's own title</h2>
@@ -1039,6 +1040,79 @@ window.ready = true;`,
     expect(errors).toEqual([]);
 });
 
+/**
+ * A widget whose open shadow root holds a file field, which a file chosen removes six seconds
+ * later, a drop zone, and the heading of the view either brings.
+ */
+const openFiles = async (page: Page) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Shop',
+        body: '<main><h1>Shop</h1><div id="widget"></div></main>',
+        script: `import { focusOnArrival } from './controls.js';
+const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
+root.innerHTML = '<input type="file" id="list" aria-label="List">' +
+    '<div id="drop">Drop a list here</div><h2 id="imported" tabindex="-1" hidden>Imported</h2>';
+const imported = root.querySelector('#imported');
+const show = (from) => {
+    imported.hidden = false;
+    focusOnArrival(imported, { from });
+};
+const list = root.querySelector('#list');
+list.addEventListener('change', () => {
+    setTimeout(() => {
+        list.remove();
+        // The field pressed, since the request is asked once the change that removed it is made.
+        show(list);
+    }, 6000);
+});
+const drop = root.querySelector('#drop');
+drop.addEventListener('dragover', (event) => event.preventDefault());
+drop.addEventListener('drop', (event) => {
+    event.preventDefault();
+    show();
+});
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+test('focuses the view a file chosen in a field inside an open shadow root brings as it removes the field, past five seconds', async ({
+    page,
+}) => {
+    await openFiles(page);
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('#list').click();
+    await (
+        await chooser
+    ).setFiles({
+        name: 'list.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('Ana,12\n'),
+    });
+    await page.clock.runFor(6000);
+    await expect(page.locator('#imported')).toBeVisible();
+    await expect(page.locator('#list')).toHaveCount(0);
+    await page.clock.runFor(100);
+    await expect(page.locator('#imported')).toBeFocused();
+});
+
+test('focuses the view files dropped on a drop zone inside an open shadow root bring', async ({
+    page,
+}) => {
+    await openFiles(page);
+    await page.locator('#drop').evaluate((zone) => {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File(['Ana,12\n'], 'list.csv', { type: 'text/csv' }));
+        zone.dispatchEvent(
+            new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true, composed: true })
+        );
+    });
+    await expect(page.locator('#imported')).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page.locator('#imported')).toBeFocused();
+});
+
 test.describe('the page of hooks inside shadow roots', () => {
     let hooksPage = '';
 
@@ -1121,6 +1195,43 @@ test.describe('the page of hooks inside shadow roots', () => {
                 (window as unknown as Record<string, ShadowRoot>)[which]?.activeElement?.id ?? null,
             root
         );
+
+    for (const [on, where] of [
+        ['root-editor', 'an editable area'],
+        ['root-off-drop', 'a drop zone that is off'],
+    ] as const)
+        test(`leaves focus in an editable area inside a closed shadow root as a picture dropped on ${where} there changes a view`, async ({
+            page,
+        }) => {
+            await openClosedHooks(page);
+            await page.evaluate((given) => {
+                const { closedRoot } = window as unknown as { closedRoot: ShadowRoot };
+                closedRoot.getElementById('root-editor')?.focus();
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(new File(['GIF89a'], 'photo.gif', { type: 'image/gif' }));
+                closedRoot.getElementById(given)?.dispatchEvent(
+                    new DragEvent('drop', {
+                        dataTransfer,
+                        bubbles: true,
+                        cancelable: true,
+                        composed: true,
+                    })
+                );
+            }, on);
+            await page.waitForFunction(
+                () =>
+                    (window as unknown as { closedRoot: ShadowRoot }).closedRoot.getElementById(
+                        'drop-heading'
+                    )?.textContent === 'Drops 1'
+            );
+            await page.evaluate(
+                () =>
+                    new Promise((done) => {
+                        requestAnimationFrame(() => requestAnimationFrame(done));
+                    })
+            );
+            expect(await focusedInRoot(page)).toBe('root-editor');
+        });
 
     test('lands a useFocusAfterDraw request inside a closed shadow root, and leaves focus where it moved there before the request lands', async ({
         page,

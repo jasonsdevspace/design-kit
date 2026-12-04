@@ -16,8 +16,11 @@ through it, or once the kit reads focus through a node in it, an open root insid
 kit hears among them, since a submit never leaves the root its form is in, and in 0.9.6 for a frame
 of the page's origin heard only while a piece is attached in it, with focus in such a frame inside a
 frame of another origin read as that outer frame, as the page reads it, and after 0.9.8 for the
-presses heard only once a page loads what asks for focus on arrival, and for a focus request a page
-asks to land without scrolling, and for a scroll to the place focus goes that WebKit no longer drops
+presses heard only once a page loads what asks for focus on arrival, for a focus request a page
+asks to land without scrolling, for a scroll to the place focus goes that WebKit no longer drops,
+and for a view that loads after a press, which compares focus with where it was at the press, with
+Back and Forward, a file chosen and files dropped heard as presses, and a press handed on to the
+place focus landed
 
 ## Context
 
@@ -68,6 +71,15 @@ took no focus. A focus request looked its id up only in the root where focus was
 button in a shadow root that asked for a heading in the page's markup found nothing and focus fell
 to the page's main content, and a request asked with focus in a frame inside a shadow root looked
 only in that root.
+
+Back and Forward send no press the page hears, since the key, the toolbar's button, a mouse's back
+button and a swipe that go back reach the page only as the traversal itself. `popstate`, which fires
+for a traversal, fires as well for a fragment a link or a script sets, so it cannot tell Back from a
+link to a fragment, a handler that sets the fragment or a scroll spy's hash. A router that draws
+Back in a transition commits a frame or more later, and a data router only once its data loads, and
+no event says when. A Back control on the page starts its traversal a task or more after its press,
+measured at under ten milliseconds in every engine, and nothing on the traversal marks it as the
+control's.
 
 ## Options
 
@@ -157,6 +169,70 @@ of the page that shares it, where the request fell back before. A late request f
 ends at the root that is no shadow root, told by its node type, since a document's named elements
 answer for `'host' in` it, so a page with a form named host held the walk forever.
 
+**H. Compare focus alone, at the press or as the view draws, for a view that loads after a press.**
+Rejected. Safari gives a clicked checkbox no focus, so focus reads the same before and after a
+visitor ticks one while results load, and the view took focus from the choice they made. The count
+of inputs since the press tells that the visitor acted, and focus is compared as well, for a move no
+input shows, a script's or VoiceOver's on macOS.
+
+**I. A key change that lands with no press standing while focus is where the kit put it.** Rejected.
+Focus stays on a heading the kit placed while a visitor reads, since NVDA, JAWS, VoiceOver on iOS
+and TalkBack leave focus where it is as their cursor moves, so a poll that changed another view's
+key minutes later took focus, and so did a section that loaded into a panel, from the panel's
+heading.
+
+**J. A press no view spends, judged only against where focus was at the press.** Rejected. Results
+drawn behind a loading view more than five seconds after a press on a button that stays took no
+focus, where they took it before, and a button given the ref whose press changes its own key held
+focus where it was at the press, so any view drawn in the next five seconds took it.
+
+**K. A longer limit for focus fallen to the body.** Rejected. Upload time has no ceiling, so any
+limit cuts a slow upload at an arbitrary place, and a poll inside the limit still takes focus from
+the body, so the poll case is narrowed but not closed. No number is both longer than the slowest
+upload and shorter than the soonest poll.
+
+**L. Only the first views after focus falls to the body take the press.** Rejected. The browser
+sends no event as focus falls, since removing a focused element sends no blur in most engines and a
+WebKit file field never had focus to lose, so it needs an observer over the document while a press
+stands, and a notice a poll draws is the first view after a Delete, so it still takes focus unless a
+limit spends the press first, which is option K with more to keep.
+
+**M. `popstate`, with a fragment navigation within a moment of a press taken for the press's own.**
+Rejected once built. A handler that takes longer than the moment to set the fragment, as on a slow
+phone, outlasts any moment and counts as Back, so the press it made is replaced and its view takes
+no focus, and a fragment or an address a page script sets with no input counts as Back and takes
+focus.
+
+**N. A flag a press sets and a microtask clears, read at `popstate`.** Rejected by measurement. In
+all three engines the microtask checkpoint runs as each listener of a visitor's click returns, so
+the flag is gone before a button's own handler sets the fragment and before a link's default action
+navigates. Only a script's `click()` keeps it.
+
+**O. The Navigation API, with `popstate` and its moment where the API is missing.** Rejected. It
+keeps both faults of option M in the browsers it serves, since nothing `popstate` carries, nor the
+history's length, tells a traversal from a page's own entry, it is a second path no engine the tests
+run takes unless a test strips the API, and it costs `useArrivalFocus` 50 bytes over the Navigation
+API alone, past its limit. In those browsers the fallback moves focus with no input for a fragment a
+script sets, while no focus on Back is the browser's own behavior, which a visitor can recover from.
+
+**P. A traversal's press that stands half a second where no view asks, or one frame.** Rejected. A
+transition commits a frame or more after Back and a data router only once its data loads, so a frame
+loses them, and half a second is a number chosen rather than measured, which a slow transition or
+loader outlasts. Ending the press at Back's first views ties it to what the page drew for Back
+rather than to a clock.
+
+**Q. A flag set as a press is heard and read as the traversal starts.** Rejected by measurement.
+`navigate` never fires inside the call to `history.back()`, `navigation.back()` or `history.go(-1)`,
+nor in the press's task, in any engine, and no task queued at the press orders reliably against it.
+`userInitiated` and `navigator.userActivation` tell nothing either, since they disagree across
+engines and a click's activation outlasts the browser's Back.
+
+**R. Any standing press keeps a traversal that follows it.** Rejected. A press that drew no view
+that asks stands for five seconds, so the browser's Back within them, after a disclosure or a copy
+button, would bring focus to a view Back draws for the first time and scroll to its heading, against
+the browser's scroll restoration, and a data router's Back after an older press would stand by that
+press's clock rather than Back's.
+
 ## Decision
 
 Option C. When a panel closes, however it closes, the kit hands focus to its button where focus is
@@ -195,6 +271,82 @@ the toast, the panel, the dialog and the stepper hand focus back as they did. `f
 no such option, since an arrival is a new view, and focus landed out of sight there leaves a sighted
 keyboard user, and a magnifier that follows focus, with no focus to see, against WCAG 2.4.7. An app
 frame's body is focused without scrolling whatever a request asks, since it scrolls itself.
+
+A view's arrival answers the visitor's last press, which the kit keeps with the control pressed, the
+button or the link a click on something inside it activates, or for a submit the field focus is on
+inside the form, but for a file field, else the button that sent it, else the form, so a view that
+replaces it reads the control as where focus was, where focus was as it was made, read into a closed
+shadow root around that control, and the count of inputs once it was counted. A later input only
+counts on, and lets go of the control and of where focus was, so a frame or a view gone from the
+page is not held, so no input since the press reads the same in every engine, a checkbox Safari
+gives no focus among them. A view, first drawn or with a key that changed, takes focus only where no
+input has come since and focus is still free against where it was at the press, by the check a
+request lands by, with frames, closed roots, a dialog's handback and the kit's handbacks since the
+press: on the control pressed, on the body, or where the kit handed it back. Focus the visitor or a
+script moved stays where it is, as React Aria's `FocusScope` restores focus on unmount only where it
+is still inside the scope or on the body, and `focusSafely` checks again that focus has not moved
+before it lands. Focus on a control stands for five seconds, since only VoiceOver on macOS moves
+focus with its cursor by default, while NVDA since 2025.1, JAWS, VoiceOver on iOS and TalkBack leave
+it where it was, so for their users time is the only guard. Focus fallen to the body stands at any
+delay for a view drawn in place of the control pressed, one that began with that control still on
+the page and removes it, since the visitor's place left with it, as WCAG 2.4.3 asks, while a press
+in Safari on a button that stays, which leaves focus on the body, keeps the five seconds. The kit
+cannot tell a view drawn in the control's stead from one a poll draws after a Delete removed its row
+by anything it sees at the ask, since in both the control is gone, focus is on the body and no input
+came, so it tells them by whether the control was still on the page as the view began.
+`useArrivalFocus` reads where focus was as it renders, before the commit that removes the control,
+and where that read gives the body, a frame's body or nothing while the control pressed is still on
+the page, as Safari leaves it after a press, it takes that control as where focus was. A control
+that leaves first, as a button a status line replaces at once, keeps the five seconds. A page
+without React that removes the control before it asks gives that control as `from`. A key change
+needs a press still standing, so a poll or a timer that changes the key moves nothing.
+
+A file chosen in a file field and a drop whose `dataTransfer` carries files count as presses, unless
+the field, the zone or anything around the drop's target is off or in a row of tabs, as for any
+press, or the drop goes into a text field or an editable area, which is typing, an input that leaves
+no press, as a key that types is, heard on the page's document, in each closed shadow root the kit
+hears and, for a file chosen, whose `change` does not leave its root, in each open root the kit
+hears. A file chosen in a field that stays brings no focus, since WCAG 3.2.2 treats it as a setting,
+as it treats a select, and the view it brings takes focus at any delay only where its drawing
+removes the field and focus fell to the body. Any other change or drop counts for nothing, since the
+click or the keys that made it were counted. Inside a closed shadow root the kit hears, the root's
+target decides, so a drop the page saw only on the root's host is no press where that target is off
+or editable. A drop zone also offers a file field or a button, as WCAG 2.1.1 and 2.5.7 ask, which
+the kit cannot check, so the reference says it.
+
+Back and Forward between entries of the page's document count as a press in a browser with the
+Navigation API, heard as `currententrychange` on `navigation` where its `navigationType` is
+`traverse`, with focus where it is taken as where focus was. It fires once the entry has changed in
+this document and before `popstate`, so the press is noted before a router's own listener reads its
+new key, and a fragment a link or a handler sets, an entry pushed and an address replaced are `push`
+or `replace`, so none displaces a press or counts as one, however long the handler takes. `navigate`
+gives the same types, but fires as a traversal starts, while a page may still stop it. The press
+stands as any press does, until the next input or for five seconds with focus on a control, and the
+first views that ask after it spend it. It stands only for a view whose key changed, so a view Back
+draws for the first time spends the press but never joins Back's views, and leaves the browser's
+scroll restoration alone, and whatever loads after Back's views takes nothing. A view called off
+before it lands hands the press back, as any press is handed back, so React's second run in
+development still takes focus. A transition or a data router that commits within five seconds takes
+focus, and one whose drawing removes the control focus was on takes it at any delay, as any press's
+view does. A browser without the Navigation API notes no traversal and adds no listener for one, so
+Back and Forward bring no focus there. A traversal that follows a standing press within a tenth of a
+second, with no input since, keeps that press, since a Back control on the page that goes back as it
+is pressed brings its traversal within a few milliseconds, while the browser's Back sends the page
+nothing and needs the visitor to reach the browser first. Keyboard Back sends a key the kit counts
+as a move, which clears the press before the traversal. So the control's views follow a press's
+rules, a view it draws for the first time taking focus, and a control that goes back later, as after
+a save or an animation, gets the browser's Back.
+
+Where the views a press brings land with no input since, the press goes on to the place focus
+landed, with nothing kept as where focus was, so it stands only where focus fell to the body from
+that place, for a view that began while focus was still there, and never by the five seconds.
+Results drawn in place of a loading view that took focus then take it, at any delay, whether drawn
+anew or with a key that changed, as `changed` reached them before, while a section that loads into a
+panel finds focus on the panel's heading and takes nothing. The rule tells a view drawn in place of
+another from one drawn beside it by where focus is, not by a guess at which view replaced which, so
+a loading view that stays on the page keeps focus as the results arrive beside it, and the reference
+tells a page to draw the results in its place or say them on the status line. Back and Forward hand
+nothing on.
 
 Where a place is focused with a scroll, the walk lays the page out first, by reading the box of the
 document's root element. WebKit runs the scroll a `focus()` asks for a task later, where HTML's
@@ -319,25 +471,26 @@ switches to another app or a sheet for a payment, a passkey or a file opens over
 element of the page other than its body, as the host of a closed shadow root a frame sits in, clears
 the press, while the body, or focus that has left the browser window, clears nothing. Focus a page
 script moves into a frame that holds a piece leaves the press standing, since the next input there
-is heard, and so does a press made there with no pause between down and up, as a tap in Firefox on
-Android or a screen reader's default action makes it. A press made in a frame that has since gone on
-to another page, as a card form sent to a bank's check, counts for nothing once that frame's window
-shows another document, told as a view asks, with no listener on the frame's window, so a view the
-press brings leaves focus on the frame the visitor is in. A press in a frame the press itself takes
-from the page, whose document then has no window, still counts, as an overlay's Continue makes it.
-Once the last piece in a frame is taken down, a press made there, or standing while focus is there,
-is cleared, since an input there goes unheard from then on. A frame newly held has each open shadow
-root around its focus heard, as the page's are as the kit loads. A document a piece holds whose
-frame left the page without a takedown is let go as the next piece is attached or focus is next
-followed. A document whose frames do not reach the page, as one inside a frame of another origin, is
-neither read nor heard, even with a piece attached in it. A piece's element moved into another
-document after its attach is taken down and attached again, as record 29 has it for the toast, since
-the documents it is heard in are those it sat in as it was attached. A mousedown on the scrollbar of
-a frame of another origin leaves focus on the page in Chromium and WebKit, measured with a scrollbar
-drawn beside the content and held by a test, so a press stands through a scroll there as through a
-scroll on the page. Firefox draws its scrollbars over the content in a run with no screen, where a
-press at a frame's edge lands in the frame, focuses it and clears the press, so whether a scrollbar
-Firefox draws beside the content takes focus was not probed, and no test holds it.
+is heard, though the view then leaves focus where the script put it, and so does a press made there
+with no pause between down and up, as a tap in Firefox on Android or a screen reader's default
+action makes it. A press made in a frame that has since gone on to another page, as a card form sent
+to a bank's check, counts for nothing once that frame's window shows another document, told as a
+view asks, with no listener on the frame's window, so a view the press brings leaves focus on the
+frame the visitor is in. A press in a frame the press itself takes from the page, whose document
+then has no window, still counts, as an overlay's Continue makes it. Once the last piece in a frame
+is taken down, a press made there, or standing while focus is there, is cleared, since an input
+there goes unheard from then on. A frame newly held has each open shadow root around its focus
+heard, as the page's are as the kit loads. A document a piece holds whose frame left the page
+without a takedown is let go as the next piece is attached or focus is next followed. A document
+whose frames do not reach the page, as one inside a frame of another origin, is neither read nor
+heard, even with a piece attached in it. A piece's element moved into another document after its
+attach is taken down and attached again, as record 29 has it for the toast, since the documents it
+is heard in are those it sat in as it was attached. A mousedown on the scrollbar of a frame of
+another origin leaves focus on the page in Chromium and WebKit, measured with a scrollbar drawn
+beside the content and held by a test, so a press stands through a scroll there as through a scroll
+on the page. Firefox draws its scrollbars over the content in a run with no screen, where a press at
+a frame's edge lands in the frame, focuses it and clears the press, so whether a scrollbar Firefox
+draws beside the content takes focus was not probed, and no test holds it.
 
 ## Consequences
 
@@ -362,6 +515,15 @@ Firefox draws beside the content takes focus was not probed, and no test holds i
   searches nothing.
 - TalkBack and VoiceOver on iOS are walked on a device before a release that changes this, since a
   focusable panel may be read as one stop, which no browser test shows.
+- Back and Forward bring no focus in Safari before 26.2, every browser on iOS 18, and Firefox before
+  147, where 0.9.8 brought it through `changed`, so there focus stays where the browser leaves it,
+  and the accessibility notes give it as a known limit.
+- Where Back draws no view that asks, a key a fetch changes within five seconds, with focus still
+  where it was, takes focus, as a press's slow view does.
+- A Back control on the page that goes back more than a tenth of a second after its press brings no
+  focus to a view drawn for the first time, as the browser's Back does not, and the accessibility
+  notes give it as a known limit. A mouse's back button pressed within a tenth of a second of a
+  click on the page counts as that click.
 
 Nearly every gap left in the frames a focus request hears fails safe, losing a press rather than
 leaving one standing. Two do not:
@@ -416,6 +578,10 @@ What no fix reaches, each failing safe:
 - A page script, or the frame itself, focusing a frame that shows no document clears the press.
 - A screen reader's virtual cursor moving anywhere, on the page or in a frame, fires nothing, so a
   press stands while the visitor reads on, as on the page.
+- A file chosen through a button that opens a hidden file field brings no focus, since the field
+  stays, so the page says the result on the status line or calls `moveFocus` once it is drawn.
+- A loading view that stays on the page keeps focus as the results arrive beside it, as a panel's
+  heading does as a section loads into the panel, since nothing tells the two apart.
 - Focus leaving the browser window cannot be shown in a run with no screen, so it rests on the
   standard.
 
@@ -569,6 +735,46 @@ The path is in `packages/design-kit`.
 - `scripts/controls.test.ts` holds the controls to their budget.
 - `e2e/focus.spec.tsx` moves focus to a target, an id or a fallback once a change is drawn, by the
   walk a closing panel hands focus back by.
+- `e2e/focus.spec.tsx`, in the three engines, finds focus left where the visitor moved it by click
+  or by key, or a script moved it, while the view a press asked for loaded, and the view's heading
+  focused with no move and where the load removed the control pressed. It finds no focus moved for a
+  key that changes past five seconds after a press, from the body after a press on a control that
+  stays, or from a timer with no press standing. The view a file brings takes focus only where it
+  removes the field, past five seconds too, files dropped focus the view they bring, and a select
+  and a set of radios bring none. Results take focus in place of a loading view a second and six
+  seconds after the press and drawn anew, and leave focus where the visitor moved it after the
+  loading view took it, on a panel's heading as a section loads, on a loading view that stays, and
+  on the body long after an error replaced the loading view. A place kept in the address takes focus
+  as Back and Forward change it, while a view Back draws for the first time takes none. A heading
+  Back changes in a transition that commits after a frame takes focus, and so does a data router's
+  place drawn past five seconds after Back, whose drawing removes the link focus was on. What Back
+  fetches takes none once the heading Back changed took focus or after a view Back drew for the
+  first time, and where Back drew no view that asks, a key what Back fetches changes takes focus a
+  second after and none six seconds after. Where Back's view was called off before it landed, a view
+  asked a second later takes focus and one asked six seconds later none. Without the Navigation API,
+  Back takes no focus and raises no error. A button slow to set the fragment keeps its press, a
+  fragment a page script sets with no input takes no focus, and a press stands through a fragment a
+  script sets as its view loads. A view a page's own Back control draws for the first time takes
+  focus where the control goes back by `history.back()` or `navigation.back()` as it is pressed, and
+  none where it goes back 300 milliseconds later, and a view Back draws for the first time a second
+  after a press that drew nothing takes none. A form sent by Enter from its text field and a press
+  on the icon inside a button bring focus past five seconds to the view that replaces them, and
+  files dropped on the words of a drop zone that is off, or a picture dropped into an editable area,
+  bring none. A picture dropped into an editable area while the view a press asked for loads counts
+  as an input, so neither the view the drop draws nor the one the press asked for takes focus, and a
+  form a file chosen in its field sends brings focus to the summary drawn beside it.
+  `e2e/leaks.spec.tsx`, in Chromium, whose tools alone can collect what nothing holds, finds a frame
+  the page removes once the last piece in it is let go after a press there collected. A view a poll
+  draws long after a press by key or by click removed its control takes no focus from the body, and
+  the view a press brings after its control left for a status line takes focus a second later and
+  none six seconds later. The view a file chosen in a frame brings as it removes the field takes
+  focus from the frame's body. Results take focus in place of a loading view that a Continue in an
+  overlay frame drew as it removed the frame, since a view that takes a press lets go of its
+  control, so the frame let go of after clears nothing. A file chosen in a field that is off, or
+  files dropped on a drop zone that is off, bring no focus. `e2e/shadow.spec.ts` finds a file field
+  and a drop zone inside an open shadow root doing the same, and focus left in an editable area
+  inside a closed shadow root as a picture dropped into it, or on a drop zone that is off there,
+  changes a view.
 - `e2e/focus.spec.tsx`, in the three engines, finds a fallback and the main content focused far
   above the target without scrolling the page where asked, and the same fallback scrolled into view
   where not, read after the same wait, a target below the fold focused in place with `true` and

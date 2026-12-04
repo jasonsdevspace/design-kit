@@ -273,12 +273,12 @@ window.pieces = {
         use: () => undefined,
         after: (cancel) => cancel(),
     },
-    // Asked as a view that changed on a press asks, so it waits for its frame whatever the last
-    // input was.
+    // Asked for a press on the control focused, so it waits for its frame.
     'a view taking focus as it arrives': {
         attach: (signal) => {
             $('#start').focus();
-            return kit.focusOnArrival('target', { signal, changed: true });
+            $('#start').click();
+            return kit.focusOnArrival('target', { signal });
         },
         use: () => undefined,
         after: (cancel) => cancel(),

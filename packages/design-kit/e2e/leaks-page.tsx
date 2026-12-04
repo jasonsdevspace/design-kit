@@ -56,13 +56,14 @@ const Pieces = () => {
             setBusy(true);
             setDone(30);
         });
-        // A press that brings the next round, whose heading takes focus a frame later.
-        document.getElementById('next')?.click();
         document.getElementById('make')?.click();
         const cell = document.getElementById('cell-one');
         cell?.focus();
         cell?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
         focusNext('cell-one');
+        // A press that brings the next round, whose heading takes focus a frame later, made last,
+        // so no input comes after it before the round is drawn.
+        document.getElementById('next')?.click();
     };
     return (
         <>

@@ -74,18 +74,22 @@ afterEach(() => {
 });
 
 describe('a press as focus enters a frame of another origin', () => {
-    /** Makes a press, then moves focus onto a frame the page holds, showing the window given. */
+    /**
+     * Makes a press, then moves focus onto a frame the page holds, showing the window given, and
+     * gives the inputs counted since the press, so one or more leaves the press no longer standing.
+     */
     const enter = async (inside: Window) => {
         const { state, win, doc, listeners } = await load([inside]);
         state.press.at = 1;
+        state.press.inputs = state.inputs;
         doc.activeElement = { contentWindow: inside, ownerDocument: doc };
         listeners.get('blur')?.({ currentTarget: win });
         await new Promise((resolve) => setTimeout(resolve));
-        return state.press.at;
+        return state.inputs - state.press.inputs;
     };
 
     it('is cleared where the frame holds nothing the page can hear', async () => {
-        expect(await enter(foreign([foreign([])]))).toBeNull();
+        expect(await enter(foreign([foreign([])]))).toBe(1);
     });
 });
 
@@ -116,6 +120,7 @@ describe('a piece attached in a frame before the presses load', () => {
         const button = {
             nodeType: 1,
             ownerDocument: doc,
+            getRootNode: () => doc,
             closest: (selector: string) => (selector.includes('tablist') ? null : button),
             getAttribute: () => null,
         };

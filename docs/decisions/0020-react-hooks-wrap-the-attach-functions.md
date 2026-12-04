@@ -131,13 +131,13 @@ dependencies, never as the component renders nor in an effect that runs on every
 asking renders the component again. A hook that acts when a view arrives, as `useArrivalFocus` does,
 keeps the key it last drew and whether that was its first draw, so it reads where focus was as each
 arrival begins and asks once for each key, since its effect runs again only when the key changes. A
-key that changes asks through `focusOnArrival` with `changed`, so it takes focus whatever the last
-input was, lands with any view first drawn for the same press and spends the press. Whether a press
-brought a view's first draw, rather than a key that moves or typing, is decided by `focusOnArrival`
-in `./controls`, which notes on the document whether the visitor's last input was a recent press, so
-a page without React gets the same arrival from the same function. A request the effect calls off as
-it is cleaned up hands its press back, so React's second run in development asks again, as a first
-draw still.
+key that changes asks through `focusOnArrival` with `changed`, so Back and Forward bring it focus as
+a press does, and it lands with any view first drawn for the same press and spends the press.
+Whether a press stands for a view, rather than a key that moves or typing, is decided by
+`focusOnArrival` in `./controls`, which notes on the document the visitor's last press and the
+inputs since, so a page without React gets the same arrival from the same function. A request the
+effect calls off as it is cleaned up hands its press back, so React's second run in development
+asks again, as a first draw still.
 
 Where a piece needs one line for a whole page, as the status line does, a provider draws it and a
 hook finds it through context. `StatusProvider` attaches its line through a ref as the line lands,

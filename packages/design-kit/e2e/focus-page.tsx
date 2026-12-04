@@ -6,12 +6,15 @@ import {
     useCallback,
     useEffect,
     useLayoutEffect,
+    useRef,
     useState,
+    useSyncExternalStore,
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
-import { useArrivalFocus, useFocusAfterDraw, useRoving } from '../src/react.js';
+import { attachBusy } from '../src/controls.js';
+import { type ArrivalKey, useArrivalFocus, useFocusAfterDraw, useRoving } from '../src/react.js';
 
 type Page = {
     focusTwice?: () => void;
@@ -27,6 +30,13 @@ type Page = {
     askHidden?: () => void;
     askFromFrame?: () => void;
     nextFrameRound?: () => void;
+    answerNow?: () => void;
+    answerLater?: () => void;
+    searchDelay?: number;
+    showAfterGone?: () => void;
+    noticeLater?: () => void;
+    spyHash?: () => void;
+    markHash?: () => void;
 };
 const page = window as unknown as Page;
 
@@ -50,7 +60,23 @@ const page = window as unknown as Page;
  * then unmounts or an `Activity` hides, a request asked as an `Activity` hides its owner in the
  * same press, one asked while it hides it, one made in a commit whose owner the next commit takes
  * away, a request and a view's arrival asked with focus on a control in a frame, and a row far
- * below its list's heading that asks as it goes for focus there without scrolling the page.
+ * below its list's heading that asks as it goes for focus there without scrolling the page. Then
+ * views that load: an answer that comes a second after a press beside a filter, one whose button
+ * the answer removes, a file field that stays, one the view it brings removes, a drop zone, a
+ * select and radios that each draw a view as they change, searches that draw a loading view and
+ * then results in its place, results drawn anew in its place, or an error, a panel whose section
+ * loads after it, a loading view that stays beside the results, and a place kept in the address
+ * whose heading takes focus as Back and Forward change it, with a view only the address shows and
+ * one that loads after each Back or Forward, a loading view the answer removes with nothing in its
+ * place, a router kept in the address's fragment, by a link and by a button that sets it, a view
+ * the address draws above a heading whose key it changes, a row whose Delete removes it beside a
+ * notice a poll draws later, a send whose button a status line replaces at once, a file field in a
+ * frame, left with focus on the frame's body, that the view a file brings removes, an overlay frame
+ * whose Continue draws a loading view in its stead, a file field and a drop zone that are off, a
+ * heading keyed on a fragment a page script sets, a button slow to set the fragment, a place a
+ * router draws in a transition after Back, a place whose data loads before it is drawn, a form sent
+ * from its text field and a button pressed on its icon, each replaced by the view it brings, and an
+ * editable area that takes a dropped picture.
  */
 
 /** A save's answer, in a task of its own as a store's is, so React draws what it sets later. */
@@ -884,7 +910,8 @@ const Brisks = () => {
 };
 
 // A request and a round's heading asked for with focus on a control in a frame of the page's own
-// origin, as the test asks them, before the visitor moves on to the frame's other control.
+// origin, as the test asks them, before the visitor moves on to the frame's other control. A piece
+// is attached on the frame's first control, so a press there is heard.
 const FrameAsks = () => {
     const focusNext = useFocusAfterDraw();
     const [round, setRound] = useState(1);
@@ -901,6 +928,11 @@ const FrameAsks = () => {
         <section>
             <iframe
                 title="Moves"
+                onLoad={(event) => {
+                    const first = event.currentTarget.contentDocument?.querySelector('#frame-a');
+                    if (first) attachBusy(first as HTMLElement);
+                    event.currentTarget.dataset['held'] = '';
+                }}
                 srcDoc='<button type="button" id="frame-a">A</button><button type="button" id="frame-b">B</button>'
             />
             <button id="frame-target" type="button">
@@ -946,6 +978,862 @@ const FarRows = () => {
     );
 };
 
+/**
+ * Marks the key a view asked for on the element it gives, in an effect run after the arrival
+ * hook's, so a test whose clock is still knows the view has asked before it runs the arrival's
+ * frame.
+ */
+const useAsked = <Marked extends HTMLElement>(key: ArrivalKey) => {
+    const marked = useRef<Marked>(null);
+    useEffect(() => {
+        marked.current?.setAttribute('data-asked', String(key));
+    }, [key]);
+    return marked;
+};
+
+/** A later answer, a second away unless the page sets another wait. */
+const later = (answer: () => void) => {
+    setTimeout(answer, page.searchDelay ?? 1000);
+};
+
+// An answer that comes a second after its button's press, beside a filter the visitor may tick
+// meanwhile and a button whose press brings nothing, and that the page may change itself.
+const Loads = () => {
+    const [answer, setAnswer] = useState(0);
+    const heading = useArrivalFocus<HTMLHeadingElement>(answer);
+    const asked = useAsked<HTMLElement>(answer);
+    const next = () => {
+        setAnswer((now) => now + 1);
+    };
+    useEffect(() => {
+        page.answerNow = next;
+        page.answerLater = () => {
+            later(next);
+        };
+    }, []);
+    return (
+        <section ref={asked} id="loads">
+            <h2 id="answer" ref={heading}>
+                Answer {answer}
+            </h2>
+            <button id="load" type="button" onClick={() => later(next)}>
+                Load
+            </button>
+            <input id="filter" type="checkbox" aria-label="In stock only" />
+            <button id="hold" type="button">
+                Hold
+            </button>
+        </section>
+    );
+};
+
+// An answer whose button the answer removes.
+const GoneLoads = () => {
+    const [answer, setAnswer] = useState(0);
+    const heading = useArrivalFocus<HTMLHeadingElement>(answer);
+    const asked = useAsked<HTMLElement>(answer);
+    return (
+        <section ref={asked} id="gone-loads">
+            <h2 id="gone-answer" ref={heading}>
+                Answer {answer}
+            </h2>
+            {answer ? null : (
+                <button id="load-gone" type="button" onClick={() => later(() => setAnswer(1))}>
+                    Load
+                </button>
+            )}
+        </section>
+    );
+};
+
+// A view drawn by a choice, a file or a load, whose heading takes focus on arrival.
+const Chosen = ({ id }: { readonly id: string }) => {
+    const heading = useArrivalFocus<HTMLHeadingElement>(id);
+    const asked = useAsked<HTMLElement>(id);
+    return (
+        <section ref={asked} id={`${id}-view`}>
+            <h2 id={id} ref={heading}>
+                Chosen
+            </h2>
+        </section>
+    );
+};
+
+// A file field that stays as the file chosen draws a view, one the view a file brings removes,
+// six seconds after the choice, and a drop zone whose files draw a view.
+const Files = () => {
+    const [stayed, setStayed] = useState(false);
+    const [gone, setGone] = useState(false);
+    const [dropped, setDropped] = useState(false);
+    return (
+        <section>
+            <input id="file-stay" type="file" aria-label="Photo" onChange={() => setStayed(true)} />
+            {stayed ? <Chosen id="file-stayed" /> : null}
+            {gone ? (
+                <Chosen id="file-gone" />
+            ) : (
+                <input
+                    id="file-leave"
+                    type="file"
+                    aria-label="List"
+                    onChange={() => setTimeout(() => setGone(true), 6000)}
+                />
+            )}
+            <div
+                id="drop"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                    event.preventDefault();
+                    setDropped(true);
+                }}
+            >
+                Drop a list here
+            </div>
+            {dropped ? <Chosen id="dropped" /> : null}
+        </section>
+    );
+};
+
+// A select and a set of radios that each draw a view as they change, after a press that brings
+// nothing.
+const Choices = () => {
+    const [fruit, setFruit] = useState('apples');
+    const [size, setSize] = useState('small');
+    return (
+        <section>
+            <button id="choose-first" type="button">
+                Choose
+            </button>
+            <select
+                id="fruit"
+                aria-label="Fruit"
+                onChange={(event) => setFruit(event.target.value)}
+            >
+                <option value="apples">Apples</option>
+                <option value="bananas">Bananas</option>
+            </select>
+            {fruit === 'bananas' ? <Chosen id="fruit-chosen" /> : null}
+            <fieldset>
+                <legend>Size</legend>
+                {['small', 'large'].map((one) => (
+                    <label key={one}>
+                        <input
+                            id={`size-${one}`}
+                            type="radio"
+                            name="size"
+                            value={one}
+                            checked={size === one}
+                            onChange={() => setSize(one)}
+                        />
+                        {one}
+                    </label>
+                ))}
+            </fieldset>
+            {size === 'large' ? <Chosen id="size-chosen" /> : null}
+        </section>
+    );
+};
+
+type Phase = 'idle' | 'loading' | 'done';
+
+/** A search's phase and what starts it, which draws a loading view until the answer comes. */
+const useSearch = (): [Phase, () => void] => {
+    const [phase, setPhase] = useState<Phase>('idle');
+    return [
+        phase,
+        () => {
+            setPhase('loading');
+            later(() => setPhase('done'));
+        },
+    ];
+};
+
+// A loading view, whose heading takes focus as the press that starts a search draws it.
+const Loading = ({ id }: { readonly id: string }) => {
+    const heading = useArrivalFocus<HTMLHeadingElement>(id);
+    return (
+        <h2 id={id} ref={heading}>
+            Loading
+        </h2>
+    );
+};
+
+// A search whose results, drawn before, are hidden while it loads and drawn again in the loading
+// view's place with a new key.
+const SearchResults = () => {
+    const [phase, start] = useSearch();
+    const heading = useArrivalFocus<HTMLHeadingElement>(phase === 'done');
+    const asked = useAsked<HTMLElement>(phase === 'done');
+    return (
+        <section ref={asked} id="search-results">
+            <button id="search" type="button" onClick={start}>
+                Search
+            </button>
+            <input id="search-filter" type="checkbox" aria-label="In stock only" />
+            {phase === 'loading' ? <Loading id="loading" /> : null}
+            <h2 id="results" ref={heading} hidden={phase === 'loading'}>
+                Results {phase}
+            </h2>
+        </section>
+    );
+};
+
+// A search whose results are drawn for the first time in the loading view's place.
+const SearchFresh = () => {
+    const [phase, start] = useSearch();
+    return (
+        <section>
+            <button id="search-fresh" type="button" onClick={start}>
+                Search
+            </button>
+            {phase === 'loading' ? <Loading id="loading-fresh" /> : null}
+            {phase === 'done' ? <Chosen id="results-fresh" /> : null}
+        </section>
+    );
+};
+
+// A search whose answer is an error, drawn with no heading in the loading view's place.
+const SearchError = () => {
+    const [phase, start] = useSearch();
+    return (
+        <section>
+            <button id="search-error" type="button" onClick={start}>
+                Search
+            </button>
+            {phase === 'loading' ? <Loading id="loading-error" /> : null}
+            {phase === 'done' ? <p id="search-failed">No answer came.</p> : null}
+        </section>
+    );
+};
+
+// A search whose loading view stays as the results come beside it.
+const SearchBeside = () => {
+    const [loading, setLoading] = useState(false);
+    const [answer, setAnswer] = useState(0);
+    const heading = useArrivalFocus<HTMLHeadingElement>(answer);
+    const asked = useAsked<HTMLElement>(answer);
+    return (
+        <section ref={asked} id="search-beside">
+            <button
+                id="search-stays"
+                type="button"
+                onClick={() => {
+                    setLoading(true);
+                    later(() => setAnswer(1));
+                }}
+            >
+                Search
+            </button>
+            {loading ? <Loading id="loading-stays" /> : null}
+            <h2 id="results-beside" ref={heading}>
+                Results {answer}
+            </h2>
+        </section>
+    );
+};
+
+// A section of a panel whose stock loads a second after the panel is drawn.
+const Stock = ({ count }: { readonly count: number }) => {
+    const heading = useArrivalFocus<HTMLHeadingElement>(count);
+    const asked = useAsked<HTMLElement>(count);
+    return (
+        <section ref={asked} id="stock">
+            <h3 id="stock-heading" ref={heading}>
+                In stock {count}
+            </h3>
+        </section>
+    );
+};
+
+const StockPanel = ({ count }: { readonly count: number }) => {
+    const heading = useArrivalFocus<HTMLHeadingElement>('stock-panel');
+    return (
+        <section>
+            <h2 id="stock-panel" ref={heading}>
+                Product
+            </h2>
+            <Stock count={count} />
+        </section>
+    );
+};
+
+const Product = () => {
+    const [open, setOpen] = useState(false);
+    const [count, setCount] = useState(0);
+    return (
+        <section>
+            <button
+                id="open-product"
+                type="button"
+                onClick={() => {
+                    setOpen(true);
+                    later(() => setCount(3));
+                }}
+            >
+                Product
+            </button>
+            {open ? <StockPanel count={count} /> : null}
+        </section>
+    );
+};
+
+/** The page's place, kept in its address, as a router reads it and tells each view of a change. */
+const places = new Set<() => void>();
+const hearPlace = (heard: () => void) => {
+    places.add(heard);
+    window.addEventListener('popstate', heard);
+    return () => {
+        places.delete(heard);
+        window.removeEventListener('popstate', heard);
+    };
+};
+const placeParam = (name: string) => new URLSearchParams(window.location.search).get(name);
+/** Pushes a new entry with the change given to the address, as a router going on to a place. */
+const go = (change: (params: URLSearchParams) => void) => {
+    const params = new URLSearchParams(window.location.search);
+    change(params);
+    window.history.pushState(null, '', `?${params.toString()}`);
+    for (const heard of places) heard();
+};
+
+// A place whose heading takes focus as a press, Back or Forward changes it, a view only the
+// address shows, Back controls of its own that go back as they are pressed or a while after, and
+// a view whose key changes a second after each Back or Forward, or as long as the page sets, as
+// one that fetches for the place does.
+const Place = () => {
+    const place = useSyncExternalStore(hearPlace, () => placeParam('place') ?? '1');
+    const shown = useSyncExternalStore(hearPlace, () => placeParam('shown'));
+    const heading = useArrivalFocus<HTMLHeadingElement>(place);
+    const asked = useAsked<HTMLElement>(place);
+    return (
+        <section ref={asked} id="place-view">
+            <h2 id="place" ref={heading}>
+                Place {place}
+            </h2>
+            <button
+                id="next-place"
+                type="button"
+                onClick={() => go((params) => params.set('place', String(Number(place) + 1)))}
+            >
+                Next place
+            </button>
+            <button id="after-place" type="button">
+                After
+            </button>
+            <button
+                id="show-place"
+                type="button"
+                onClick={() => go((params) => params.set('shown', '1'))}
+            >
+                Show
+            </button>
+            <button
+                id="hide-place"
+                type="button"
+                onClick={() => go((params) => params.delete('shown'))}
+            >
+                Hide
+            </button>
+            <button id="back-place" type="button" onClick={() => window.history.back()}>
+                Back
+            </button>
+            <button
+                id="late-back-place"
+                type="button"
+                onClick={() => window.setTimeout(() => window.history.back(), 300)}
+            >
+                Back later
+            </button>
+            <button
+                id="navigation-back-place"
+                type="button"
+                onClick={() => void window.navigation.back()}
+            >
+                Back by the Navigation API
+            </button>
+            <button
+                id="quiet-place"
+                type="button"
+                onClick={() => go((params) => params.set('quiet', '1'))}
+            >
+                Quiet
+            </button>
+            {shown ? <Chosen id="shown" /> : null}
+            <Fetched />
+        </section>
+    );
+};
+
+const Fetched = () => {
+    const [count, setCount] = useState(0);
+    const heading = useArrivalFocus<HTMLHeadingElement>(count);
+    const asked = useAsked<HTMLElement>(count);
+    useEffect(() => {
+        // Not for a data router's place, which loads its own.
+        const fetched = () => {
+            if (placeParam('dplace') === null) later(() => setCount((now) => now + 1));
+        };
+        window.addEventListener('popstate', fetched);
+        return () => {
+            window.removeEventListener('popstate', fetched);
+        };
+    }, []);
+    return (
+        <section ref={asked} id="fetched-view">
+            <h3 id="fetched" ref={heading}>
+                Fetched {count}
+            </h3>
+        </section>
+    );
+};
+
+// A search whose answer removes the loading view and draws nothing in its place, beside a view the
+// page draws later.
+const SearchGone = () => {
+    const [phase, start] = useSearch();
+    const [late, setLate] = useState(false);
+    useEffect(() => {
+        page.showAfterGone = () => {
+            setLate(true);
+        };
+    }, []);
+    return (
+        <section>
+            <button id="search-gone" type="button" onClick={start}>
+                Search
+            </button>
+            {phase === 'loading' ? <Loading id="loading-gone" /> : null}
+            {late ? <Chosen id="after-gone" /> : null}
+        </section>
+    );
+};
+
+/** The route a router keeps in the address's fragment, told of each change by `hashchange`. */
+const hearHash = (heard: () => void) => {
+    window.addEventListener('hashchange', heard);
+    return () => {
+        window.removeEventListener('hashchange', heard);
+    };
+};
+
+// A router kept in the address's fragment, whose routes each draw a view, gone to by a link and by
+// a button that sets the fragment as it is pressed.
+const HashRoutes = () => {
+    const route = useSyncExternalStore(hearHash, () => window.location.hash);
+    return (
+        <section>
+            <a id="hash-link" href="#/second">
+                Second
+            </a>
+            <button
+                id="hash-button"
+                type="button"
+                onClick={() => {
+                    window.location.hash = '#/third';
+                }}
+            >
+                Third
+            </button>
+            {route === '#/second' ? <Chosen id="hash-second" /> : null}
+            {route === '#/third' ? <Chosen id="hash-third" /> : null}
+        </section>
+    );
+};
+
+// A heading keyed on a fragment a page script sets with no input, as a scroll spy does, beside a
+// button whose answer draws a view a second later.
+const SpyHash = () => {
+    const hash = useSyncExternalStore(hearHash, () => window.location.hash);
+    const key = hash.startsWith('#/spy') ? hash : '';
+    const heading = useArrivalFocus<HTMLHeadingElement>(key);
+    const asked = useAsked<HTMLElement>(key);
+    const [loaded, setLoaded] = useState(false);
+    useEffect(() => {
+        page.spyHash = () => {
+            window.location.hash = '#/spy';
+        };
+        page.markHash = () => {
+            window.location.hash = '#mark';
+        };
+    }, []);
+    return (
+        <section ref={asked} id="spy-view">
+            <h2 id="spy" ref={heading}>
+                Spy {key}
+            </h2>
+            <button id="spy-other" type="button">
+                Other
+            </button>
+            <button id="spy-load" type="button" onClick={() => later(() => setLoaded(true))}>
+                Load
+            </button>
+            {loaded ? <Chosen id="spy-loaded" /> : null}
+        </section>
+    );
+};
+
+// A button that takes a while before it sets the fragment, as a handler on a slow phone does.
+const SlowHash = () => {
+    const route = useSyncExternalStore(hearHash, () => window.location.hash);
+    return (
+        <section>
+            <button
+                id="slow-hash"
+                type="button"
+                onClick={() => {
+                    const start = performance.now();
+                    while (performance.now() - start < 80);
+                    window.location.hash = '#/slow';
+                }}
+            >
+                Slow
+            </button>
+            {route === '#/slow' ? <Chosen id="hash-slow" /> : null}
+        </section>
+    );
+};
+
+// A place a router draws in a transition that commits a while after Back, past the next frame.
+const TransitionPlace = () => {
+    const [place, setPlace] = useState(() => placeParam('tplace') ?? '1');
+    useEffect(() => {
+        const heard = () => {
+            setTimeout(() => {
+                startTransition(() => setPlace(placeParam('tplace') ?? '1'));
+            }, 50);
+        };
+        window.addEventListener('popstate', heard);
+        return () => {
+            window.removeEventListener('popstate', heard);
+        };
+    }, []);
+    const heading = useArrivalFocus<HTMLHeadingElement>(place);
+    const asked = useAsked<HTMLElement>(place);
+    return (
+        <section ref={asked} id="tplace-view">
+            <h2 id="tplace" ref={heading}>
+                Place {place}
+            </h2>
+            <button
+                id="next-tplace"
+                type="button"
+                onClick={() => {
+                    const next = String(Number(place) + 1);
+                    window.history.pushState(null, '', `?tplace=${next}`);
+                    startTransition(() => setPlace(next));
+                }}
+            >
+                Next
+            </button>
+        </section>
+    );
+};
+
+// A place a data router draws only once its data loads, as long as the page sets after a link or
+// Back goes to it, whose own link the next place's drawing removes.
+const DataPlace = () => {
+    const [place, setPlace] = useState(() => placeParam('dplace') ?? '1');
+    useEffect(() => {
+        const heard = () => {
+            later(() => setPlace(placeParam('dplace') ?? '1'));
+        };
+        window.addEventListener('popstate', heard);
+        return () => {
+            window.removeEventListener('popstate', heard);
+        };
+    }, []);
+    const heading = useArrivalFocus<HTMLHeadingElement>(place);
+    const asked = useAsked<HTMLElement>(place);
+    const next = String(Number(place) + 1);
+    return (
+        <section ref={asked} id="dplace-view">
+            <h2 id="dplace" ref={heading}>
+                Place {place}
+            </h2>
+            <a
+                key={place}
+                id="dplace-link"
+                href={`?dplace=${next}`}
+                onClick={(event) => {
+                    event.preventDefault();
+                    window.history.pushState(null, '', `?dplace=${next}`);
+                    later(() => setPlace(next));
+                }}
+            >
+                Place {next}
+            </a>
+        </section>
+    );
+};
+
+// A heading whose key the address's pair changes, asked before the view below, which the page
+// draws above it, where the address holds no pair.
+const PairHeading = ({ pair }: { readonly pair: string }) => {
+    const heading = useArrivalFocus<HTMLHeadingElement>(pair);
+    const asked = useAsked<HTMLElement>(pair);
+    return (
+        <section ref={asked} id="pair-view">
+            <h2 id="pair" ref={heading}>
+                Pair {pair}
+            </h2>
+            <button
+                id="next-pair"
+                type="button"
+                onClick={() => go((params) => params.set('pair', '1'))}
+            >
+                Next pair
+            </button>
+            <button id="after-pair" type="button">
+                After
+            </button>
+        </section>
+    );
+};
+
+const PairAbove = ({ pair, above }: { readonly pair: string; readonly above: Element | null }) =>
+    above && pair === '0' ? createPortal(<Chosen id="pair-above" />, above) : null;
+
+const Pair = () => {
+    const pair = useSyncExternalStore(hearPlace, () => placeParam('pair') ?? '0');
+    const [above, setAbove] = useState<Element | null>(null);
+    return (
+        <section>
+            <div ref={setAbove} />
+            <PairHeading pair={pair} />
+            <PairAbove pair={pair} above={above} />
+        </section>
+    );
+};
+
+// A row whose Delete removes it at once and brings no view, beside a notice a poll draws later.
+const Polled = () => {
+    const [row, setRow] = useState(true);
+    const [notice, setNotice] = useState(false);
+    useEffect(() => {
+        page.noticeLater = () => {
+            setTimeout(() => setNotice(true), 1000);
+        };
+    }, []);
+    return (
+        <section>
+            {row ? (
+                <button id="delete-row" type="button" onClick={() => setRow(false)}>
+                    Delete
+                </button>
+            ) : null}
+            {notice ? <Chosen id="notice" /> : null}
+        </section>
+    );
+};
+
+// A send whose button a status line replaces at once, and whose view comes a second or six later.
+const Sends = () => {
+    const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+    return (
+        <section>
+            {state === 'idle' ? (
+                <button
+                    id="send"
+                    type="button"
+                    onClick={() => {
+                        setState('sending');
+                        later(() => setState('sent'));
+                    }}
+                >
+                    Send
+                </button>
+            ) : null}
+            {state === 'sending' ? <p>Sending</p> : null}
+            {state === 'sent' ? <Chosen id="sent" /> : null}
+        </section>
+    );
+};
+
+// A file field in a frame holding a piece, which leaves focus on the frame's body once a file is
+// chosen, and which the view the file brings six seconds later removes as it draws.
+const FrameFile = () => {
+    const [field, setField] = useState<HTMLInputElement | null>(null);
+    const [gone, setGone] = useState(false);
+    useLayoutEffect(() => {
+        if (gone) field?.remove();
+    }, [gone, field]);
+    return (
+        <section>
+            <iframe
+                title="Upload"
+                onLoad={(event) => {
+                    const inner = event.currentTarget.contentDocument;
+                    const list = inner?.querySelector<HTMLInputElement>('#frame-list');
+                    const help = inner?.querySelector<HTMLElement>('#frame-help');
+                    if (!list || !help) return;
+                    attachBusy(help);
+                    list.addEventListener('change', () => {
+                        list.blur();
+                        setTimeout(() => setGone(true), 6000);
+                    });
+                    setField(list);
+                    event.currentTarget.dataset['held'] = '';
+                }}
+                srcDoc='<input type="file" id="frame-list" aria-label="List"><button type="button" id="frame-help">Help</button>'
+            />
+            {gone ? <Chosen id="frame-file" /> : null}
+        </section>
+    );
+};
+
+// An overlay frame whose Continue holds a piece for as long as the frame is drawn, let go by its
+// signal as the frame goes.
+const OverlayFrame = ({ onContinue }: { readonly onContinue: () => void }) => {
+    const [go, setGo] = useState<HTMLElement | null>(null);
+    useEffect(() => {
+        if (!go) return undefined;
+        const off = new AbortController();
+        attachBusy(go, { signal: off.signal });
+        go.addEventListener('click', onContinue, { signal: off.signal });
+        return () => {
+            off.abort();
+        };
+    }, [go, onContinue]);
+    return (
+        <iframe
+            title="Overlay"
+            onLoad={(event) => {
+                setGo(
+                    event.currentTarget.contentDocument?.querySelector<HTMLElement>('#continue') ??
+                        null
+                );
+                event.currentTarget.dataset['held'] = '';
+            }}
+            srcDoc='<button type="button" id="continue">Continue</button>'
+        />
+    );
+};
+
+// An overlay frame whose Continue removes it and draws a loading view in the same commit, and
+// results in the loading view's place a second later.
+const Overlay = () => {
+    const [phase, start] = useSearch();
+    return (
+        <section>
+            {phase === 'idle' ? <OverlayFrame onContinue={start} /> : null}
+            {phase === 'loading' ? <Loading id="loading-overlay" /> : null}
+            {phase === 'done' ? <Chosen id="results-overlay" /> : null}
+        </section>
+    );
+};
+
+// A file field and a drop zone that are off, each of which still draws a view.
+const OffFiles = () => {
+    const [chosen, setChosen] = useState(false);
+    const [dropped, setDropped] = useState(false);
+    return (
+        <section>
+            {chosen ? (
+                <Chosen id="off-file" />
+            ) : (
+                <input
+                    id="off-field"
+                    type="file"
+                    aria-label="List"
+                    aria-disabled="true"
+                    onChange={() => setChosen(true)}
+                />
+            )}
+            {dropped ? (
+                <Chosen id="off-dropped" />
+            ) : (
+                <div
+                    id="off-drop"
+                    aria-disabled="true"
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                        event.preventDefault();
+                        setDropped(true);
+                    }}
+                >
+                    Drop <span id="off-drop-words">a list here</span>
+                </div>
+            )}
+        </section>
+    );
+};
+
+// A form sent by Enter from its one text field, and a button whose press is on an icon inside it,
+// each of which the view it brings, as long after as the page sets, replaces.
+const Sent = () => {
+    const [sent, setSent] = useState(false);
+    const [iconed, setIconed] = useState(false);
+    return (
+        <section>
+            {sent ? (
+                <Chosen id="form-sent" />
+            ) : (
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        later(() => setSent(true));
+                    }}
+                >
+                    <input id="sent-name" aria-label="Name" />
+                </form>
+            )}
+            {iconed ? (
+                <Chosen id="icon-sent" />
+            ) : (
+                <button id="icon-send" type="button" onClick={() => later(() => setIconed(true))}>
+                    <svg width="24" height="24" aria-hidden="true">
+                        <rect width="24" height="24" />
+                    </svg>
+                    Send
+                </button>
+            )}
+        </section>
+    );
+};
+
+// A form a file chosen in its field sends, beside which the summary it brings is drawn, as long
+// after as the page sets.
+const FileSent = () => {
+    const [sent, setSent] = useState(false);
+    return (
+        <section>
+            <form
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    later(() => setSent(true));
+                }}
+            >
+                <input
+                    id="sent-file"
+                    type="file"
+                    aria-label="Photo"
+                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                />
+            </form>
+            {sent ? <Chosen id="file-sent" /> : null}
+        </section>
+    );
+};
+
+// An editable area that takes a dropped picture, beside a view the drop draws.
+const EditorDrop = () => {
+    const [dropped, setDropped] = useState(false);
+    return (
+        <section>
+            <div
+                id="editor"
+                contentEditable
+                suppressContentEditableWarning
+                aria-label="Note"
+                onDrop={() => setDropped(true)}
+            >
+                A note
+            </div>
+            {dropped ? <Chosen id="editor-dropped" /> : null}
+        </section>
+    );
+};
+
 const root = document.getElementById('root');
 if (root)
     createRoot(root).render(
@@ -981,5 +1869,30 @@ if (root)
             <Brisks />
             <FrameAsks />
             <FarRows />
+            <Loads />
+            <GoneLoads />
+            <Files />
+            <Choices />
+            <SearchResults />
+            <SearchFresh />
+            <SearchError />
+            <SearchBeside />
+            <Product />
+            <Place />
+            <SearchGone />
+            <HashRoutes />
+            <Pair />
+            <Polled />
+            <Sends />
+            <FrameFile />
+            <Overlay />
+            <OffFiles />
+            <SpyHash />
+            <SlowHash />
+            <TransitionPlace />
+            <DataPlace />
+            <Sent />
+            <FileSent />
+            <EditorDrop />
         </main>
     );

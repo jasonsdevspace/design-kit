@@ -1,7 +1,7 @@
 import { drawnBefore } from './find.js';
-import type { FocusTarget, MoveFocusOptions } from './focus.js';
+import { type FocusTarget, liftedFor, type MoveFocusOptions, seen, seenNow } from './focus.js';
 import { inputs, press } from './presses.js';
-import { type Asked, askedNow, land, live, placeOf } from './request.js';
+import { type Asked, askedNow, focusWas, freeFor, land, live, placeOf } from './request.js';
 import { docIn } from './state.js';
 import { teardown } from './teardown.js';
 
@@ -14,30 +14,69 @@ import { teardown } from './teardown.js';
  * module, so a page imports it only through `./controls` or a hook.
  */
 
-/** How long a press may wait for the view it brings, in milliseconds, as one a slow load brings. */
+/**
+ * How long a press may wait for the view it brings with focus still on a control, in milliseconds,
+ * as one a slow load brings, since a screen reader's cursor may have moved on without moving focus.
+ */
 const PRESS_LIVES = 5000;
 
 /**
- * Whether the visitor's last press still waits for the view it brings, made in a document whose
- * window shows no other, so a press in a frame that has since gone on to another page brings no
- * focus, as the visitor is on that page now, while one in a frame the press took from the page
- * still does.
+ * Whether focus has fallen to the page's body, in the press's own document, from the place the
+ * visitor's last press left it, the control pressed or the place a press handed on to focused, as
+ * the view drawn in its place: one that began with that place still on the page, read as `from`,
+ * and that place gone now, compared as a request compares it.
  */
-const pressFresh = (): boolean => {
-    const view = press.on?.ownerDocument.defaultView;
+const fallenFrom = (from: Element | null): boolean => {
+    const { on } = press;
+    const doc = from?.ownerDocument ?? document;
     return (
-        press.at !== null &&
-        performance.now() - press.at <= PRESS_LIVES &&
-        (!view || docIn(view) === press.on?.ownerDocument)
+        !seenNow(on?.ownerDocument) &&
+        !on?.isConnected &&
+        !!from &&
+        seen(liftedFor(on, from), doc) === seen(from, doc)
     );
 };
 
 /**
- * The control the visitor's waiting press was made on, inside a closed shadow root the kit hears
+ * The control the visitor's standing press was made on, inside a closed shadow root the kit hears
  * too, or none, so a view that press draws for the first time reads where focus was through it
- * before anything in the view can take focus.
+ * before anything in the view can take focus. A press stands while no input has come since, made in
+ * a document whose window shows no other, so a press in a frame that has since gone on to another
+ * page brings no focus, as the visitor is on that page now, while one in a frame the press took
+ * from the page still does.
  */
-export const pressedNear = (): Element | null => (pressFresh() ? press.on : null);
+export const pressedNear = (): Element | null => {
+    const { on } = press;
+    const view = on?.ownerDocument.defaultView;
+    return press.at !== null &&
+        inputs === press.inputs &&
+        (!view || docIn(view) === on.ownerDocument)
+        ? on
+        : null;
+};
+
+/**
+ * Whether the visitor's last press still stands for a view asked with focus where it was given,
+ * with focus still free, as a request judges it, against where focus was at the press. Back or
+ * Forward, which a browser with the Navigation API names, stands as any press does, for a view
+ * whose key changed. Focus on a control stands for five seconds, and focus fallen to the page's
+ * body at any delay for a view drawn in place of the control pressed. A file chosen stands only
+ * once focus has fallen from its field, since a field that stays is a setting, as a select is, and
+ * a press handed on to where focus landed only once focus has fallen from there.
+ */
+const pressStands = (from: Element | null): boolean => {
+    const on = pressedNear();
+    const { at, was } = press;
+    const fallen = fallenFrom(from);
+    return (
+        !!on &&
+        at !== null &&
+        (on.matches('input[type="file"]') || !was
+            ? fallen
+            : fallen || performance.now() - at <= PRESS_LIVES) &&
+        !!freeFor({ ...focusWas(was), at })
+    );
+};
 
 /**
  * How a view asks to take focus as it arrives. An arrival always scrolls to where it puts focus,
@@ -45,8 +84,8 @@ export const pressedNear = (): Element | null => (pressFresh() ? press.on : null
  */
 export type ArrivalOptions = Omit<MoveFocusOptions, 'preventScroll'> & {
     /**
-     * Whether the view was drawn before and changed on a press of the page's, as a round that moves
-     * on, so it takes focus whatever the visitor's last input was, and spends the press.
+     * Whether the view was drawn before and its key changed, as a round that moves on, which a
+     * press brings, or Back or Forward, which bring focus to no view they draw for the first time.
      */
     readonly changed?: boolean | undefined;
 };
@@ -68,25 +107,35 @@ let arriving: {
     readonly views: Set<Arrival>;
     readonly frame: number;
     readonly at: number;
-    readonly press: { readonly at: number | null; readonly on: Element | null };
+    readonly press: typeof press;
 } | null = null;
 
 /**
- * Moves focus to a view's heading as it is first drawn, as `moveFocus` does, where the visitor's
- * last input, on the page or inside a frame of its own origin, was a press on a button or a link,
- * or a submit, in the last five seconds that no view has taken focus for, and returns what calls it
- * off. A view drawn as the page first draws takes nothing, nor one drawn after a key that moves or
- * types, such as Tab or an arrow along a row of tabs, after a press on nothing, on a control that
- * is off or in a row of tabs, or long after the press, as one a poll brings. Views first drawn for
- * the same press land together in one frame, and the one first in the page takes focus, so a view's
- * title is heard before a section of it. A request called off before it lands hands its press back
- * where no input has come since, so a view asked for again, as React asks again in development,
- * takes focus. A view already drawn that changed on a press asks with `changed`, so it takes focus
- * whatever the last input was, lands with the views first drawn for the same press, and spends the
- * press. Its `signal` calls the request off as the function it returns does, a microtask after it
- * aborts, as `moveFocus` has it, and a signal already aborted asks for nothing and leaves the press
- * for another view. A view is dropped as a request to `moveFocus` is, and one asked once the page
- * is back in sight lands without the views asked before it went.
+ * Moves focus to a view's heading as it arrives, as `moveFocus` does, for the visitor's last press,
+ * on the page or inside a frame of its own origin, on a button or a link, a submit, a file chosen
+ * in a field the view removes or files dropped, that no view has taken focus for, and returns what
+ * calls it off. The press stands while no input has come since and focus is still free against
+ * where it was at the press: on the control pressed, on the page's body, or where the kit handed it
+ * back, so focus the visitor or a script moved while the view loaded stays where it is. It stands
+ * for five seconds with focus on a control, as a reading cursor moves without moving focus, and at
+ * any delay with focus fallen to the body for a view drawn in place of the control pressed, one
+ * that began with it still on the page. A view drawn as the page first draws takes nothing, nor one
+ * drawn after a key that moves or types, such as Tab or an arrow along a row of tabs, after a press
+ * on nothing, on a control that is off or in a row of tabs, or long after the press, as one a poll
+ * brings. Views drawn for the same press land together in one frame, and the one first in the page
+ * takes focus, so a view's title is heard before a section of it. The press then goes on to where
+ * focus landed, so a view drawn in place of one that took focus, as results drawn in place of a
+ * loading view, takes focus once focus falls from there to the body, at any delay, where it began
+ * with that place still on the page, while one drawn beside it, as a section that loads into a
+ * panel, leaves focus on the panel's heading. A request called off before it lands hands its press
+ * back where no input has come since, so a view asked for again, as React asks again in
+ * development, takes focus. A view already drawn whose key changed asks with `changed`, so Back and
+ * Forward, which count as a press, in a browser with the Navigation API, until the first views they
+ * bring ask, or else for as long as any press stands, bring it focus too. Its `signal` calls the
+ * request off as the function it returns does, a microtask after it aborts, as `moveFocus` has it,
+ * and a signal already aborted asks for nothing and leaves the press for another view. A view is
+ * dropped as a request to `moveFocus` is, and one asked once the page is back in sight lands
+ * without the views asked before it went.
  */
 export const focusOnArrival = (
     heading: FocusTarget,
@@ -94,11 +143,13 @@ export const focusOnArrival = (
 ): (() => void) => {
     // Read before the press, so a signal already aborted spends none.
     if (options.signal?.aborted) return () => undefined;
+    const asked = askedNow(options.from);
     if (!arriving) {
-        if (!pressFresh() && !options.changed) return () => undefined;
-        const pressed = { at: press.at, on: press.on };
-        press.at = null;
-        press.on = null;
+        if (!pressStands(asked.from)) return () => undefined;
+        const pressed = { ...press };
+        const at = inputs;
+        // Spent, and its control let go, so a frame let go of later clears nothing it was made in.
+        press.at = press.on = null;
         const views = new Set<Arrival>();
         const frame = window.requestAnimationFrame(() => {
             arriving = null;
@@ -115,21 +166,29 @@ export const focusOnArrival = (
             // of different trees as it chooses.
             places.sort((one, other) => (drawnBefore(one.place, other.place) ? -1 : 1));
             const [first] = places;
-            if (first) land(first.place, first.view.fallbacks, first.view.asked);
-            else {
-                // No heading is there to take focus, so the first view asked goes by its fallbacks.
-                const [view] = asking;
-                if (view) land(view.heading, view.fallbacks, view.asked);
+            // No heading is there to take focus, so the first view asked goes by its fallbacks.
+            const [view] = asking;
+            const took = first
+                ? land(first.place, first.view.fallbacks, first.view.asked)
+                : !!view && land(view.heading, view.fallbacks, view.asked);
+            // Where no input has come since, the press goes on to where focus landed, read into a
+            // closed shadow root there, for a view drawn in its place, but for Back or Forward.
+            if (took && inputs === at && !pressed.back) {
+                press.at = pressed.at;
+                press.on = focusWas(undefined, first?.place).from;
+                press.was = null;
             }
         });
-        arriving = { views, frame, at: inputs, press: pressed };
+        arriving = { views, frame, at, press: pressed };
     }
+    // A view first drawn opens Back or Forward's views, so it spends them, but never joins them.
+    if (arriving.press.back && !options.changed) return () => undefined;
     const batch = arriving;
     const down = teardown(options.signal);
     const view: Arrival = {
         heading,
         fallbacks: options.fallbacks,
-        asked: askedNow(options.from),
+        asked,
         stop: down.stop,
     };
     batch.views.add(view);
@@ -138,10 +197,7 @@ export const focusOnArrival = (
         if (batch.views.size > 0 || arriving !== batch) return;
         window.cancelAnimationFrame(batch.frame);
         arriving = null;
-        if (inputs === batch.at) {
-            press.at = batch.press.at;
-            press.on = batch.press.on;
-        }
+        if (inputs === batch.at) Object.assign(press, batch.press);
     });
     return down.stop;
 };

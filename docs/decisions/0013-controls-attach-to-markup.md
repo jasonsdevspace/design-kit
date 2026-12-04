@@ -441,6 +441,13 @@ the list once less, but the sheet already says Safari does not count again as a 
 goes. The next step above it, 7.5 KB, would leave 82 to spare, under the median piece of 183 bytes,
 so the limit rose to the step after, 7.75 KB, with 338 to spare.
 
+After 0.9.8 a view that loads after a press came to compare focus with where it was at the press, as
+record 19 has it, with the control a press activates kept rather than what it landed on, a press
+letting go of what it was made on at the next input, Back and Forward heard through the Navigation
+API, and a Back control on the page keeping its own press, which took `useArrivalFocus` alone from
+3,771 bytes to 4,171, past 4 KB. The size and a tenth more, 4,589 bytes, rounded up to the next
+quarter of a kilobyte gives 4.5 KB, with 437 to spare.
+
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems
