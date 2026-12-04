@@ -896,6 +896,9 @@ for (const [where, body, scroller] of [
         expect(Math.abs((await at()) - before)).toBeLessThanOrEqual(1);
     });
 
+// On a page only, since the fault needs the page's own scroll to move as the toast leaves, and in
+// an app's frame the body scrolls itself, where focus going back is in view in WebKit without the
+// read.
 test('scrolls the control focus goes back to into view as the toast leaves a page scrolled to its end', async ({
     page,
 }) => {

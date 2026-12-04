@@ -1124,6 +1124,7 @@ test.describe('with a scrollbar beside the content', () => {
 
     test('scrolls the opener into view as it hands focus back with the page scrolled away from it', async ({
         page,
+        browserName,
     }) => {
         await page.setViewportSize({ width: 390, height: 700 });
         await servePage(page, {
@@ -1153,13 +1154,23 @@ window.ready = true;`,
                 return top >= 0 && bottom <= window.innerHeight;
             });
         await page.locator('#far').focus();
+        const scrollbar = (): Promise<number> =>
+            page.evaluate(() => window.innerWidth - document.documentElement.clientWidth);
+        // WebKit draws the styled scrollbar beside the content. Chromium, with Playwright's flag
+        // that hides scrollbars, and Firefox, which draws them over the content, give it no room.
+        const besideContent = browserName === 'webkit';
+        if (besideContent) expect(await scrollbar()).toBeGreaterThan(0);
         expect(await inView()).toBe(false);
         await page.evaluate(() => {
             (window as unknown as { openFromEnd: () => void }).openFromEnd();
         });
         await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused();
+        // The page's scrollbar is gone while the modal holds its overflow, and comes back as it
+        // closes, which moves the page's layout in the task that hands focus back.
+        if (besideContent) expect(await scrollbar()).toBe(0);
         await page.keyboard.press('Escape');
         await expect(endGame(page)).toBeHidden();
+        if (besideContent) expect(await scrollbar()).toBeGreaterThan(0);
         await expect(opener).toBeFocused();
         await expect.poll(inView).toBe(true);
         await frames(page);

@@ -412,6 +412,10 @@ test.describe("the page's code", () => {
             window.scrollTo({ top: innerHeight * 2, behavior: 'instant' });
             document.querySelector<HTMLElement>('#deal')?.focus({ preventScroll: true });
         }, style);
+        if (style)
+            expect(
+                await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)
+            ).toBe('smooth');
         await expect(page.locator('#deal')).toBeFocused();
         expect(
             await button(page).evaluate((element) => element.getBoundingClientRect().bottom)
