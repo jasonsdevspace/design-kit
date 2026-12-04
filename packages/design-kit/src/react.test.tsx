@@ -1059,8 +1059,11 @@ describe('the callout', () => {
 
     it('hands a ref to the callout it draws, for a page that moves focus to it', () => {
         const ref = createRef<HTMLDivElement>();
+        // Every callout is drawn inside the component that holds a live one's words, which is
+        // handed the callout's markup to show.
         const callout = Callout({ ref, title: 'Two problems' });
-        expect((callout.props as { ref?: unknown }).ref).toBe(ref);
+        const drawn = (callout.props as { children: { props: { ref?: unknown } } }).children;
+        expect(drawn.props.ref).toBe(ref);
         // A page that hands on a ref it may not have been given, as a wrapper does, compiles too.
         const Summary = ({ ref: handed }: { readonly ref?: Ref<HTMLDivElement> | undefined }) => (
             <Callout ref={handed} title="Two problems" />

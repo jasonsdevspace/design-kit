@@ -1,3 +1,4 @@
+import { PUT_IN_AFTER } from './put-in.js';
 import type { Say, SayOptions } from './status.js';
 
 /*
@@ -12,12 +13,6 @@ import type { Say, SayOptions } from './status.js';
  * again, in milliseconds.
  */
 export const SAID_FOR = 2000;
-
-/**
- * How long after a status line is emptied the words said on it are put in, in milliseconds, so the
- * same words twice are heard twice.
- */
-export const PUT_IN_AFTER = 100;
 
 /** A message a status line says: words, or a function that gives them as they are put in. */
 export type Spoken = Parameters<Say>[0];

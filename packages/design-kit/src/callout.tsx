@@ -1,5 +1,6 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { Children, type ComponentPropsWithRef, isValidElement, type ReactNode } from 'react';
 
+import { LiveCallout } from './live-callout.js';
 import { filled, spaced } from './react-parts.js';
 
 /*
@@ -35,8 +36,10 @@ const titleOf = (level: CalloutProps['headingLevel']) =>
 
 /**
  * A callout's own props, beside a `<div>`'s own, its `id`, a page's class, drawn after the kit's,
- * and its `ref` among them, which holds the callout drawn for a page that moves focus to it, such
- * as a summary of what went wrong in a form. Its `title` is the callout's, not the attribute.
+ * and its `ref` among them. The ref holds the callout drawn, for a page that moves focus to a
+ * callout without `live`, such as a summary of what went wrong in a form. Never move focus to a
+ * live callout, since it is empty and out of sight for a moment after it mounts. Its `title` is the
+ * callout's, not the attribute.
  */
 export type CalloutProps = Omit<
     ComponentPropsWithRef<'div'>,
@@ -54,7 +57,10 @@ export type CalloutProps = Omit<
     readonly title?: ReactNode;
     /** The title's heading level, where the callout is a section a visitor would jump to. */
     readonly headingLevel?: 2 | 3 | 4 | 5 | 6 | undefined;
-    /** A message a screen reader reads when it changes, politely or at once. */
+    /**
+     * A message a screen reader reads when it changes, politely or at once. Mounted on the client
+     * with words, it draws them a moment after it mounts, so they are a change.
+     */
     readonly live?: 'status' | 'alert' | undefined;
     /** The word read before the title or the message, the tone's own unless given. */
     readonly prefix?: string | undefined;
@@ -63,36 +69,48 @@ export type CalloutProps = Omit<
     readonly children?: ReactNode;
 };
 
+/**
+ * The words a slot reads as, its strings and numbers through every element in it, so a callout can
+ * tell words it showed from new ones when it is given `live`, however often the page draws them
+ * afresh.
+ */
+const textOf = (node: ReactNode): string =>
+    Children.toArray(node)
+        .map((child) => {
+            if (isValidElement<{ readonly children?: ReactNode }>(child))
+                return textOf(child.props.children);
+            return typeof child === 'string' || typeof child === 'number' ? String(child) : '';
+        })
+        .join('');
+
 /** Whether a callout is live with nothing to say yet: no title, no message and no actions. */
 const waitingFor = (live: CalloutProps['live'], holds: readonly boolean[]): boolean =>
     live !== undefined && !holds.includes(true);
 
 /**
- * A message set apart from the page, with an optional title before it and actions after it. It has
- * no role unless the page gives `live`, whatever its tone, since a message on the page when it
- * loads is read in its place. A live message is drawn even when empty, so the page can mount it
- * first and fill it after, which is when a screen reader reads it. The role sits on the message,
- * which holds the title and the tone's word too, so they are read with it, and the actions are
- * not.
+ * Draws a callout, with its title, message and actions left out while `held`, so a live callout
+ * that holds its words draws as one with nothing to say yet.
  */
-export const Callout = ({
-    tone = 'info',
-    title,
-    headingLevel,
-    live,
-    prefix,
-    actions,
-    className,
-    children,
-    ...native
-}: CalloutProps) => {
+const drawCallout = (
+    held: boolean,
+    {
+        tone = 'info',
+        title,
+        headingLevel,
+        live,
+        prefix,
+        actions,
+        className,
+        children,
+        ...native
+    }: CalloutProps
+) => {
     const kind = toneOf(tone);
     const spoken = prefix ?? TONE_WORDS[kind];
     const Title = titleOf(headingLevel);
-    const titled = filled(title);
-    const said = filled(children);
+    const given = [filled(title), filled(children), filled(actions)] as const;
+    const [titled, said, acting] = held ? [false, false, false] : given;
     const word = spoken === '' ? null : <span className="dk-visually-hidden">{spoken}</span>;
-    const acting = filled(actions);
     const waiting = waitingFor(live, [titled, said, acting]);
     return (
         // The page's own props first and the kit's after, as a button's are, so a role, a style,
@@ -128,3 +146,25 @@ export const Callout = ({
         </div>
     );
 };
+
+/**
+ * A message set apart from the page, with an optional title before it and actions after it. It has
+ * no role unless the page gives `live`, whatever its tone, since a message on the page when it
+ * loads is read in its place. A live message is drawn even when empty, so the page can mount it
+ * first and fill it after, which is when a screen reader reads it, and a live callout mounted on
+ * the client with words draws empty first and puts them in a moment later. The role sits on the
+ * message, which holds the title and the tone's word too, so they are read with it, and the
+ * actions are not. Every callout is drawn through the client component that holds, so giving
+ * `live`, taking it away or changing it changes only the message's role, and the callout stays the
+ * same element.
+ */
+export const Callout = (props: CalloutProps) => (
+    <LiveCallout
+        live={props.live !== undefined}
+        words={[props.title, props.children, props.actions].some(filled)}
+        text={textOf([props.title, props.children])}
+        empty={props.live === undefined ? null : drawCallout(true, props)}
+    >
+        {drawCallout(false, props)}
+    </LiveCallout>
+);

@@ -22,6 +22,7 @@ const SHARED = [
     'marks.js',
     'out-of-sight.js',
     'presses.js',
+    'put-in.js',
     'request.js',
     'state.js',
     'teardown.js',
