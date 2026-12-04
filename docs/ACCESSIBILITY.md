@@ -78,6 +78,11 @@ hand on the system and browser versions current on the day each was walked, and 
   rule each showed.
 - **Screen readers on phones with 0.9.4.** On November 25, 2026, every component and control on
   the site was walked with VoiceOver on an iPhone and TalkBack on a Pixel phone.
+- **A part named by its loading line.** On December 3, 2026, the page under [A part named by its
+  loading line](#a-part-named-by-its-loading-line) was walked on macOS 26.6.2 in Firefox 161.0.1,
+  Safari 27.0 and Chrome 158. Before the press, the article was named `Loading the product.` in
+  each. Five seconds after it, the article was named `Ceramic mug` and focus was on the heading. No
+  screen reader was walked on it.
 
 ## Steps to check by hand
 
