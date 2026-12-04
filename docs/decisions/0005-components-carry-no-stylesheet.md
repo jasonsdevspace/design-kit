@@ -5,7 +5,9 @@
 hooks in `./react` attach some of the controls while the components still draw markup alone, and in
 0.9.0 to let a component reach a progress bar's track and fill, `::-webkit-progress-bar`,
 `::-webkit-progress-value` and `::-moz-progress-bar`, which each engine names apart, and in 0.9.4
-to let a busy button draw the dots that show it at work in its `::after`, as record 2 has it
+to let a busy button draw the dots that show it at work in its `::after`, as record 2 has it, and in
+0.9.9 for a live `Callout`, whose words a client component of its own holds back as it mounts, the
+one hold of state among the components, as record 20 has it
 
 ## Context
 

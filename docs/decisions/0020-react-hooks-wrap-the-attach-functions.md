@@ -7,8 +7,8 @@ which the hooks take their part down at once and the kit keeps the control, and 
 React still draws, which refuses only through `useFormRefusal`, while an attached stepper in it
 keeps its own error and the observer that puts it back, the one exception to one owner for each node
 and attribute of a field, and in 0.9.5 for hooks and components in modules a bundler can leave out,
-and in 0.9.9 for `Callout`, whose live branch holds its words back for a moment as it mounts, a
-React timing concern beside the focus hooks
+and in 0.9.9 for a live `Callout`, which holds its words back as it mounts through a client
+component of its own, since when React draws is a React matter, as it is for the focus hooks
 
 ## Context
 
@@ -189,21 +189,22 @@ value the browser refuses keeps its error.
 A live callout holds its words back for a moment where it mounts on the client with them, which
 makes `Callout` the one markup component with state. A live region added to the page with its words
 already in it is often never read. Patrick Lauke's tests for TetraLogical in April 2024 found a
-`role="status"` inserted with its message unread by NVDA, JAWS and VoiceOver on macOS in every
-desktop browser tested, while one created empty and filled 150 ms later was read. Radix's toast and
-React Aria's toast and announcer each hold their words back in state for the same reason. Whether
-the region is in the page before its words is a matter of when React draws, which a page without
-React does not have, as with the focus hooks: a page writing the markup by hand mounts the callout
-empty and fills it later, so the hold is written once, for React. A callout without `live` stays
-markup alone. With `live`, `Callout` renders `LiveCallout`, a client component in a module of its
-own that starts with `'use client'`, hands it the callout drawn with its words and drawn empty, both
-by the callout's own markup, and the client component shows the empty one for the status line's
-put-in wait of 100 ms from the commit that draws it. The wait is `useHeld`, a hook in a module of
-its own that no entry exports and `hooks.tsx` does not gather, which imports only React and the
-wait's length and reads whether it renders on the server or in hydration through
-`useSyncExternalStore`, so a callout the server drew keeps its words and its markup. Its bytes are
-held to a size limit of their own, `Callout` alone, so they do not grow out of sight, the cost
-option B was rejected for.
+`role="status"` inserted with its message unread by NVDA, JAWS and VoiceOver on macOS in the desktop
+browsers tested, while one inserted empty and filled 150 ms later was read. Radix's toast puts its
+announced words in a frame after it mounts, React Aria's toast holds its words back in state, and
+React Aria's announcer waits 100 ms before it puts words in, each for the same reason. Whether the
+region is in the page before its words is a matter of when React draws, which a page without React
+does not have, as with the focus hooks: a page writing the markup by hand mounts the callout empty
+and fills it later, so the hold is written once, for React. A callout without `live` stays markup
+alone. With `live`, `Callout` renders `LiveCallout`, a client component in a module of its own that
+starts with `'use client'`, hands it the callout drawn with its words and drawn empty, both by the
+callout's own markup, and the client component shows the empty one for 100 ms from the commit that
+draws it. That is the status line's put-in wait, which React Aria's announcer keeps since it found
+shorter waits unreliable in Safari. The wait is `useHeld`, a hook in a module of its own that no
+entry exports and `hooks.tsx` does not gather, which imports only React and the wait's length and
+reads whether it renders on the server or in hydration through `useSyncExternalStore`, so a callout
+the server drew keeps its words and its markup. Its bytes are held to a size limit of their own,
+`Callout` alone, so they do not grow out of sight, the other cost option B was rejected for.
 
 The hooks import `./controls`, and the markup components, in the modules `react.tsx` gathers beside
 `hooks.tsx`, import no effect from React and no hook's module but the live callout's one import of

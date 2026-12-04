@@ -1587,13 +1587,14 @@ explains. A message that arrives after the page has loaded is made live in three
    reader is next idle, or `role="alert"`, read at once. The title and the tone's word are read with
    the message, and the actions are not.
 2. Leave the message empty at first, and mark the callout `data-empty`, as `Callout` does for a live
-   callout with no title, message or actions, and for one mounted with them until it puts them in. A marked callout leaves the flow, drawn as visually
-   hidden text is, so it takes no room and opens no gap, the flow's step and the room kept for a
-   toast pass over it, and it stays in the tree a screen reader reads. The mark needs no `:has()`,
-   so the oldest browsers the kit supports draw no empty box. A callout with an empty message and no
-   actions is also taken out of sight where `:has()` works, so one written without the mark is never
-   drawn empty in a current browser, though [a plain form](#a-plain-form) still counts it as a block
-   and stands the block after it a step below, so a page marks it there too.
+   callout with no title, message or actions, and for one mounted on the client with them until it
+   puts them in. A marked callout leaves the flow, drawn as visually hidden text is, so it takes no
+   room and opens no gap, the flow's step and the room kept for a toast pass over it, and it stays
+   in the tree a screen reader reads. The mark needs no `:has()`, so the oldest browsers the kit
+   supports draw no empty box. A callout with an empty message and no actions is also taken out of
+   sight where `:has()` works, so one written without the mark is never drawn empty in a current
+   browser, though [a plain form](#a-plain-form) still counts it as a block and stands the block
+   after it a step below, so a page marks it there too.
 3. Fill the message when there is something to say, which is when a screen reader reads it, and take
    the mark away in the same step, as a page does when it gives the callout actions, since a callout
    left marked keeps its words out of sight. A page that empties the message again, with no actions,
@@ -1602,7 +1603,7 @@ explains. A message that arrives after the page has loaded is made live in three
 
 In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
 `{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
-title, a message or actions, it draws its message empty and marks it `data-empty`, then puts the
+title, a message or actions, it draws its message empty and marks itself `data-empty`, then puts the
 words and the actions in 100 ms later, so a screen reader reads them, and a callout mounted again
 with the same words is read again. One the server drew keeps its words through hydration, since it
 was on the page when it loaded. A callout without `live` never waits. Giving `live` to a callout
@@ -2037,8 +2038,8 @@ to the hidden field. An `aria-describedby` of the page's own is listed after the
 | `actions`      | none            | Drawn after the message, outside it                                                  |
 
 A live callout's message is drawn even when it is empty, so the page can fill it later, and the
-callout marks itself `data-empty` until it has words or actions. One mounted with them holds them
-back for 100 ms first, as [Callouts](#callouts) explains. Every other prop goes to the
+callout marks itself `data-empty` until it has words or actions. One mounted on the client with them
+holds them back for 100 ms first, as [Callouts](#callouts) explains. Every other prop goes to the
 callout's `<div>`, `id`, `ref` and `className` included, except `style`, `role`, the `title`
 attribute, `dangerouslySetInnerHTML` and the live attributes, since the message takes its role from
 `live` alone.
