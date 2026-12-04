@@ -11,14 +11,16 @@ import { frames, hearing, servePage, stillClock, tabKey } from './page.js';
  * form whose field's error is found and said there, focus moved by an id there, and progress named
  * by a label there, with elements of the host page sharing those ids never reached, a toast that
  * hands focus back to a control there that focus came into it from, a dialog and a panel that hand
- * focus back from a button inside a shadow tree within them, and a toast that takes focus off one
- * where nothing on its list takes it, holds past its wait while focus is on one, and keeps where
- * focus was before its first message as a second comes while focus is on one. A toast drawn inside
- * a shadow root takes focus off a button slotted into it from the light DOM, and a panel leaves an
- * Escape that clears a search field inside a shadow tree within it to that field and stays open, as
- * it does on an Escape in a component whose shadow tree shares its id and in one in it that marks
- * its host as an open combobox. A file chosen in a field inside an open shadow root that the view
- * it brings removes, and files dropped on a drop zone there, bring that view focus.
+ * focus back from a button inside a shadow tree within them, a dialog that keeps focus where
+ * autofocus in a shadow tree within it took it, and opens on its title where it took none, and a
+ * toast that takes focus off one where nothing on its list takes it, holds past its wait while
+ * focus is on one, and keeps where focus was before its first message as a second comes while focus
+ * is on one. A toast drawn inside a shadow root takes focus off a button slotted into it from the
+ * light DOM, and a panel leaves an Escape that clears a search field inside a shadow tree within it
+ * to that field and stays open, as it does on an Escape in a component whose shadow tree shares its
+ * id and in one in it that marks its host as an open combobox. A file chosen in a field inside an
+ * open shadow root that the view it brings removes, and files dropped on a drop zone there, bring
+ * that view focus.
  */
 
 const BODY = `<main><h1>Shop</h1><h2 id="title" tabindex="-1">The host's own title</h2>
@@ -983,6 +985,65 @@ root.getElementById('opener').addEventListener('click', ask);`
     });
     await page.keyboard.press('Enter');
     await expect.poll(() => closedActive(page)).toBe('first');
+});
+
+/**
+ * A dialog whose title has `tabindex="-1"` and a corner Close, holding the host given after a
+ * field, attached as the page loads with the host's open shadow root drawn as the script gives.
+ */
+const openAsked = async (page: Page, host: string, shadow: string) => {
+    await servePage(page, {
+        title: 'Shop',
+        body: `<main><h1>Shop</h1><button type="button" id="opener">Edit</button></main>
+<dialog class="dk-dialog" id="edit" aria-labelledby="edit-title"><h2 class="dk-dialog-title" id="edit-title" tabindex="-1">Edit the round</h2>
+<form class="dk-close" method="dialog"><button type="submit" class="dk-button" id="close">Close</button></form>
+<input id="before" aria-label="Before">${host}</dialog>`,
+        script: `import { attachDialog } from './controls.js';
+${shadow}
+document.querySelector('#opener').addEventListener('click', attachDialog(document.querySelector('#edit')));
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.locator('#opener').click();
+    await expect(page.locator('#edit')).toBeVisible();
+};
+
+/** What has focus, by its id, read down through open shadow roots. */
+const deepFocus = (page: Page) =>
+    page.evaluate(() => {
+        let active = document.activeElement;
+        while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+        return active?.id ?? null;
+    });
+
+test('keeps focus on a field inside a shadow root in a dialog that took its autofocus, and opens on the title where the engine did not', async ({
+    page,
+    browserName,
+}) => {
+    await openAsked(
+        page,
+        '<span id="host"></span>',
+        `document.querySelector('#host').attachShadow({ mode: 'open' }).innerHTML = '<input id="inside" aria-label="Inside" autofocus>';`
+    );
+    // Only Chromium looks inside a shadow root for autofocus as a dialog opens.
+    await expect
+        .poll(() => deepFocus(page))
+        .toBe(browserName === 'chromium' ? 'inside' : 'edit-title');
+});
+
+test('keeps focus inside a host that delegates focus and carries autofocus in a dialog that took it, and opens on the title where the engine did not', async ({
+    page,
+    browserName,
+}) => {
+    await openAsked(
+        page,
+        '<span id="host" autofocus></span>',
+        `document.querySelector('#host').attachShadow({ mode: 'open', delegatesFocus: true }).innerHTML = '<input id="inside" aria-label="Inside">';`
+    );
+    // WebKit and Firefox take autofocus on a host that delegates focus as a dialog opens.
+    await expect
+        .poll(() => deepFocus(page))
+        .toBe(browserName === 'chromium' ? 'edit-title' : 'inside');
 });
 
 test("lands a page's request after a panel in a closed shadow root hands focus back to its button", async ({

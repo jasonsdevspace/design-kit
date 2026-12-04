@@ -46,12 +46,26 @@ export type DialogOptions = AttachOptions & {
 
 const attachedDialogs = new WeakMap<HTMLDialogElement, Kept<OpenDialog, DialogOptions>>();
 
+/** The dialog's own title, passing over one in a dialog nested inside it. */
+const titleOf = (dialog: HTMLDialogElement): HTMLElement | undefined =>
+    [...dialog.querySelectorAll<HTMLElement>('.dk-dialog-title')].find(
+        (title) => title.closest('dialog') === dialog
+    );
+
+/** Whether the page asked for focus where it is, by autofocus on it or on a shadow host above it. */
+const asked = (at: Element | null): boolean => {
+    for (let node = at; node; node = (node.getRootNode() as Partial<ShadowRoot>).host ?? null)
+        if (node.hasAttribute('autofocus')) return true;
+    return false;
+};
+
 /**
  * Moves focus off a dialog's corner Close as it opens, to the first field or answer after it that
  * takes focus in the order, else to the title. A link or button among the dialog's words is passed
- * over, so a long dialog opens at its top rather than scrolled down to it.
+ * over, so a long dialog opens at its top rather than scrolled down to it. Gives the title where it
+ * lent the title a place in the order, so the dialog can take it back as it closes.
  */
-const moveOffClose = (dialog: HTMLDialogElement, close: Element): void => {
+const moveOffClose = (dialog: HTMLDialogElement, close: Element): HTMLElement | undefined => {
     for (const next of dialog.querySelectorAll<HTMLElement>(
         ':is(input, select, textarea):not([tabindex="-1"]), .dk-dialog-actions > *'
     )) {
@@ -66,10 +80,10 @@ const moveOffClose = (dialog: HTMLDialogElement, close: Element): void => {
             continue;
         }
         next.focus();
-        if (deepActive(dialog) === next) return;
+        if (deepActive(dialog) === next) return undefined;
     }
-    const title = dialog.querySelector<HTMLElement>('.dk-dialog-title');
-    if (!title) return;
+    const title = titleOf(dialog);
+    if (!title) return undefined;
     // A title the page gave no place in the order borrows one, and gives it back as focus leaves.
     if (!title.hasAttribute('tabindex')) {
         title.tabIndex = -1;
@@ -80,8 +94,11 @@ const moveOffClose = (dialog: HTMLDialogElement, close: Element): void => {
             },
             { once: true }
         );
+        title.focus();
+        return title;
     }
     title.focus();
+    return undefined;
 };
 
 /**
@@ -105,20 +122,22 @@ const openerOf = (from: DialogOpener | undefined, doc: Document, near: Node): El
  * Makes a dialog do what the native element does not do alone, and returns the function that opens
  * it. The element holds focus inside, closes on Escape and makes the document behind it inert, only
  * the frame's for a dialog inside a frame, so a page that needs the whole view held opens the
- * dialog on the page. This closes it on a tap on the scrim around it, one that starts and ends
- * there so a drag out of the dialog closes nothing, and on close returns focus to what opened it.
- * That is the element the press that opened it landed on, found from the event a page's listener or
- * React's hands over, since a browser that gives a pressed button no focus leaves nothing else, or
- * else what had focus. Where nothing had focus, or that no longer takes focus, focus goes where
- * `returnTo` says, and then to each frame the opener sat inside as the dialog opened, the innermost
- * first, so an opener that went with the page its frame left hands focus to that frame, and last to
- * the app frame's body or the main content, the opener's document's before the dialog's, where
- * nothing nearer takes focus. A `moveFocus` request asked in the task that closes it, takes it away
- * or takes it down lands in place of the opener, since a request takes focus the kit, or the
- * browser as the dialog closes, hands back after it was asked as free. Focus the page moves
- * elsewhere in that task stays, while focus it puts back on what had focus as the dialog opened
- * counts as the browser's handback. One asked in an earlier task lands only where its frame comes
- * after the close, so a page that awaits before closing asks again just before it closes.
+ * dialog on the page. It opens on a title given `tabindex="-1"`, unless the page asked for focus
+ * elsewhere by `autofocus`. This closes it on a tap on the scrim around it, one that starts and
+ * ends there so a drag out of the dialog closes nothing, and on close returns focus to what opened
+ * it. That is the element the press that opened it landed on, found from the event a page's
+ * listener or React's hands over, since a browser that gives a pressed button no focus leaves
+ * nothing else, or else what had focus. Where nothing had focus, or that no longer takes focus,
+ * focus goes where `returnTo` says, and then to each frame the opener sat inside as the dialog
+ * opened, the innermost first, so an opener that went with the page its frame left hands focus to
+ * that frame, and last to the app frame's body or the main content, the opener's document's before
+ * the dialog's, where nothing nearer takes focus. A `moveFocus` request asked in the task that
+ * closes it, takes it away or takes it down lands in place of the opener, since a request takes
+ * focus the kit, or the browser as the dialog closes, hands back after it was asked as free. Focus
+ * the page moves elsewhere in that task stays, while focus it puts back on what had focus as the
+ * dialog opened counts as the browser's handback. One asked in an earlier task lands only where its
+ * frame comes after the close, so a page that awaits before closing asks again just before it
+ * closes.
  *
  * A dialog that must be answered is attached to stay, and then stays open on Escape, a phone's Back
  * and the scrim, by the closedby attribute where the browser reads it, since one that limits how
@@ -155,6 +174,9 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
     // The frames the opener sits inside, from its own document out, the innermost first.
     let via: Element[] = [];
     let startedOutside = false;
+    // A title that borrowed a place in the order, given back as the dialog closes as well as on
+    // blur, since a dialog moved while open never fires it.
+    let lent: HTMLElement | undefined;
     const outside = (event: MouseEvent) => {
         if (event.target !== dialog) return false;
         const box = dialog.getBoundingClientRect();
@@ -214,6 +236,8 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
                 opener ? homeOf(opener) : null,
                 homeOf(dialog)
             );
+        if (lent?.getAttribute('tabindex') === '-1') lent.removeAttribute('tabindex');
+        lent = undefined;
         opener = null;
         via = [];
         restoring.delete(dialog);
@@ -236,10 +260,15 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
         if (before && !isBlank(before)) restoring.set(dialog, before);
         else restoring.delete(dialog);
         dialog.showModal();
+        // A title the page gave tabindex="-1" is where the dialog opens, unless the page asked for
+        // focus where it landed, since React writes no autofocus in the browser and Firefox opens
+        // on the first control the Tab key reaches, passing over the title.
+        const title = titleOf(dialog);
+        if (title?.getAttribute('tabindex') === '-1' && !asked(deepActive(dialog))) title.focus();
         // A Close in the corner never takes focus as the dialog opens, which it would where nothing
         // in the dialog asks for focus, as when React's autoFocus writes no attribute.
         const close = dialog.querySelector(':scope > .dk-close');
-        if (close && holds(close, deepActive(dialog))) moveOffClose(dialog, close);
+        if (close && holds(close, deepActive(dialog))) lent = moveOffClose(dialog, close);
     };
     // A dialog let go while open closes, so the page behind is no longer inert, and focus goes back
     // at once, open or closed in the same task, since the close event that would hand it back comes

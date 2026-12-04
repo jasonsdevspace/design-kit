@@ -4918,13 +4918,17 @@ document.querySelector('#finish').addEventListener('click', open);
 ```
 
 A dialog is named by its heading, a `dk-dialog-title` its `aria-labelledby` points to. A short
-question is also described by its text, through `aria-describedby`, so a screen reader says what
-an answer leads to before the answers. Its answers sit in a `form method="dialog"`, so a press of
-one closes it and leaves the answer in the dialog's `returnValue`. The first of them takes focus as
-it opens, so an answer that cannot be taken back comes last and the one that keeps things as they
-are first, and a press of Enter as the dialog opens changes nothing. A sheet whose title and
-options come before its first control gives its title `tabindex="-1"` and `autofocus`, so it opens
-at its top with its title said, rather than scrolled to a control further down.
+question is also described by its text, through `aria-describedby`, so a screen reader says what an
+answer leads to before the answers. Its answers sit in a `form method="dialog"`, so a press of one
+closes it and leaves the answer in the dialog's `returnValue`. The first of them takes focus as it
+opens, so an answer that cannot be taken back comes last and the one that keeps things as they are
+first, and a press of Enter as the dialog opens changes nothing. A sheet whose title and options
+come before its first control gives its title `tabindex="-1"`, so it opens at its top with its title
+said, rather than scrolled to a control further down. `attachDialog` focuses that title as the
+dialog opens wherever nothing in it carries `autofocus`, in every engine and whether React drew it
+on the server or in the browser. The title also takes `autofocus`, so it opens there before the
+page's script has run. A dialog that asks a question gives its first answer `autofocus` and its
+title no `tabindex`, so it opens on that answer however it is drawn.
 
 `attachDialog(dialog, { stay, returnTo, signal })` returns the function that opens it, and focus
 goes back to what opened it when the dialog closes, however it is closed. Handed the event of the
@@ -5080,9 +5084,8 @@ than staying put, and its Close sits where a corner Close sits in any dialog on 
 
 Its head holds its title and a Close in the corner. The title takes `tabindex="-1"` and `autofocus`,
 so focus lands on it as the panel opens and a screen reader says its name first, and Tab goes to the
-Close next. React writes `autofocus` only in the markup it renders on the server. A panel React
-draws in the browser opens on its title in Chrome, Edge and Safari, and in Firefox on the first
-field after the Close, as [A Close in the corner](#a-close-in-the-corner) has it.
+Close next. React writes `autofocus` only in the markup it renders on the server, and `attachDialog`
+opens a panel React draws in the browser on its title all the same, in every engine.
 
 Its actions, a `dk-dialog-actions` at its end, follow what it holds, so on a panel shorter than the
 screen they sit right under it, as in a centered dialog. On a panel that holds more than the screen,
@@ -5164,16 +5167,17 @@ method="dialog"`, so a press closes the dialog with no script and leaves `close`
 `returnValue`, apart from an answer. The Close comes after the title, so the keyboard and a screen
 reader meet the dialog's name first, and it never takes focus as the dialog opens: a dialog that
 asks a question gives its first answer `autofocus`, and a sheet its title, as above. Where nothing
-asks for focus, as when React's `autoFocus` writes no attribute, `attachDialog` moves it off the
-Close to the first field or answer after it that takes focus, or to the title where nothing can. It
-keeps the ×, with Close out of sight beside it, and is the target at every width, centered on the
-title's first line wherever the padding leaves it room. At a large text size, where a dialog's or a
-phone's panel padding is held at no more than 16px, it keeps its ring inside instead and sits a
-little below that line. It is placed in the corner rather than laid out, so what the dialog or panel
-holds stays in its order and at its own width, and what comes before the Close keeps free the room
-it takes, so a title or an eyebrow wraps beside it. Its ring stays inside the dialog and clear of
-what follows the title. A dialog has one Close, in the corner or among its actions, never both, and
-a dialog attached to stay, which must be answered, has none.
+asks for focus, as when React's `autoFocus` writes no attribute, `attachDialog` opens the dialog on
+a title given `tabindex="-1"`, and otherwise moves focus off the Close to the first field or answer
+after it that takes focus, or to the title where nothing can. It keeps the ×, with Close out of
+sight beside it, and is the target at every width, centered on the title's first line wherever the
+padding leaves it room. At a large text size, where a dialog's or a phone's panel padding is held at
+no more than 16px, it keeps its ring inside instead and sits a little below that line. It is placed
+in the corner rather than laid out, so what the dialog or panel holds stays in its order and at its
+own width, and what comes before the Close keeps free the room it takes, so a title or an eyebrow
+wraps beside it. Its ring stays inside the dialog and clear of what follows the title. A dialog has
+one Close, in the corner or among its actions, never both, and a dialog attached to stay, which must
+be answered, has none.
 
 A page's own sheet, such as a guided tour's, can end a row of its own with the Close instead, after
 the words that head it, and marks it with `dk-button-end`:
