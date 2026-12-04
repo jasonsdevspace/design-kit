@@ -2,7 +2,7 @@
 
 import { type RefCallback, useCallback } from 'react';
 
-import { attachBusy, type BusyOptions } from './controls.js';
+import { attachBusy, type BusyOptions } from './busy.js';
 import { useLiveRef } from './hook-ref.js';
 import { useSpeaker } from './status-hooks.js';
 

@@ -85,6 +85,7 @@ export default defineConfig(
     {
         files: [
             `${sources}/dialog.ts`,
+            `${sources}/presses.ts`,
             `${sources}/request.ts`,
             `${sources}/state.ts`,
             `${sources}/toast.ts`,

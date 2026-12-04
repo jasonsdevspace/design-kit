@@ -1,5 +1,3 @@
-import './state.js';
-
 /*
  * What the kit's theme switch, copy button, stepper, toast, dialog, panel, table and status line
  * do, with moving focus after a change and on a view's arrival, the arrow keys in a group of cells,
@@ -12,17 +10,19 @@ import './state.js';
  * shows a message in it, `attachDialog` the function that opens it, `attachPanel` the functions
  * that open or close its panel and take its button down, `attachStatus` the function that says a
  * message, `attachForm` the function that refuses its form, and `moveFocus` and `focusOnArrival`
- * what call their request off. Nothing runs when the module is imported but listeners on the
- * document for keys, clicks and submits, in a page, which note whether the visitor's last input was
- * a press for `focusOnArrival`, and nothing here sets a style, so a page's policy can refuse every
- * style it did not serve.
+ * what call their request off. This module only gathers the others and runs nothing, and nothing
+ * here sets a style, so a page's policy can refuse every style it did not serve.
  *
  * Each piece's code is a module of its own, which this one gathers, so a page's bundler can send a
- * piece only to the pages that import it. The state two pieces share, the presses, the focus the
- * kit hands back and the checked forms, is held in one module, so every part on a page reads one
- * copy.
+ * piece only to the pages that import it. The state two pieces share, the focus the kit hands back,
+ * the page going out of sight and the checked forms, is held in one module, which adds its one
+ * listener, for the page going out of sight, once a piece that reads it loads. The presses
+ * `focusOnArrival` answers are held in a module of their own, whose listeners for keys, clicks and
+ * submits start only once `focusOnArrival` or `useArrivalFocus` loads, so a press made before then
+ * is not heard. Every part on a page reads one copy of each.
  */
 
+export { type ArrivalOptions, focusOnArrival } from './arrival.js';
 export { attachBusy, type BusyOptions } from './busy.js';
 export { attachCopyButton, type CopyOptions } from './copy.js';
 export { attachDialog, type DialogOpener, type DialogOptions, type OpenDialog } from './dialog.js';
@@ -36,7 +36,7 @@ export {
 } from './form.js';
 export { attachPanel, type PanelControl, type SetPanel } from './panel.js';
 export { attachProgress, type ProgressOptions } from './progress.js';
-export { type ArrivalOptions, focusOnArrival, moveFocus } from './request.js';
+export { moveFocus } from './request.js';
 export { attachRoving, type RovingOptions, type RovingOrientation } from './roving.js';
 export { attachStatus, type Say, type SayOptions } from './status.js';
 export { attachStepper, type StepperOptions } from './stepper.js';

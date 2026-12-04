@@ -1,4 +1,4 @@
-import { hearIn } from './state.js';
+import { holdFrame } from './frames-held.js';
 
 /*
  * How an attach takes itself down, kept in one place so each attach keeps record 22's contract,
@@ -186,9 +186,9 @@ export const join = <Key extends object, Handle, Options>(
 };
 
 /**
- * Keeps a control by its element until its teardown runs, and returns its handle, and hears the
- * frame of the page's origin the element sits in for as long. An attach whose options can change
- * gives the teardown its `set` first.
+ * Keeps a control by its element until its teardown runs, and returns its handle, and holds the
+ * frame of the page's origin the element sits in for as long, which the presses hear once a page
+ * asks for arrival focus. An attach whose options can change gives the teardown its `set` first.
  */
 export const keep = <Key extends object, Handle, Options>(
     registry: WeakMap<Key, Kept<Handle, Options>>,
@@ -197,7 +197,7 @@ export const keep = <Key extends object, Handle, Options>(
     handle: Handle
 ): Handle => {
     registry.set(element, { handle, down });
-    down.add(hearIn(element));
+    down.add(holdFrame(element));
     // Only this control's entry, so an attach made afresh from its own takedown keeps its own.
     down.add(() => {
         if (registry.get(element)?.down === down) registry.delete(element);

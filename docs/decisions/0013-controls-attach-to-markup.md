@@ -17,8 +17,10 @@ npm ships it, with one median, and a rule that lowers a budget, in 0.9.6 for eve
 controls measured minified, as a site's production build sends them, and in 0.9.6 for every budget
 held by size-limit and set with a fixed margin, by record 19 in 0.9.6, under which the module's
 listeners for presses sit on a frame's document only while a piece is attached in it, in 0.9.7 for
-the limit of `components.css`, and in 0.9.8 for the limits of `tokens.css`, `base.css` and
-`components.css`
+the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.css` and
+`components.css`, and after 0.9.8 for the presses heard only once a page loads what asks for focus
+on arrival, the entry that only gathers the parts, the hooks that import the modules they use, and
+the size entries of the status line, the focus hooks and the set a store page uses
 
 ## Context
 
@@ -30,6 +32,14 @@ with nothing holding them together. Both sites, and any demo, need the same two 
 renders statically with no React in the browser, as record 11 has it, while the portfolio hydrates,
 and both pages run under a policy that allows no inline style and scripts only from their own
 origin or by the theme script's hash.
+
+At 0.9.8 `StatusProvider` and `useStatus` alone sent 2,896 bytes gzipped, and `useFocusAfterDraw`
+with `moveFocus` 2,970, which put a store page's size budgets over. Most of it was not the status line or the request but the
+listeners for presses, their frames and their shadow roots, which only focus on arrival reads. They
+came two ways: the status hook imported its attach through the entry, which imported the shared
+state as a side effect, and every attach's teardown heard the frame its piece sat in, a status
+line's among them, through that state. React Aria keeps its announcer apart from its focus and
+interaction code for the same reason, so a page that only announces never loads focus management.
 
 ## Options
 
@@ -50,22 +60,36 @@ function for each control that finds its parts by their classes and makes it wor
 Option C. `ThemeSwitch`, `CopyButton` and `CopyStatus` draw the markup, and `attachThemeSwitch` and
 `attachCopyButton` make it work, each returning a function that takes it away again, and
 `chooseTheme` saves and draws a choice from anywhere on the page. The markup is hidden until it is
-attached, so a visitor without script meets no control that does nothing. Nothing runs when the
-module is imported but listeners for keys, clicks and submits, in a page, on its document, with
-one on its window for focus entering a frame, as record 19 has it, and on a frame's document only
-while a piece is attached there, which note whether the visitor's last input was a press for
-`focusOnArrival`, so the press that brings a page's first view is heard, and since 0.9.4 one for the
-page going out of sight or coming back, which drops a focus request made while the page is out of
-sight or before it goes. Since 0.9.4 the controls ship in parts: `dist/controls.js`, the file
-`./controls` resolves to, gathers an internal module for each piece, and the state two pieces share,
-the presses, the focus the kit hands back and the checked forms, sits in `dist/state.js`, the one
-module that adds listeners as it loads, so every part on a page reads one copy. The focus handback,
-the focus requests, the lookups and the marks are modules the parts share, and no piece's module
-imports another piece's, so a site that loads a piece on one page sends its module to that page
-alone, which a single module kept whole in the chunk every page shares could not. The package marks
-`dist/controls.js` and `dist/state.js` as having side effects in its `sideEffects`, so a bundler
-keeps the listeners wherever a page imports the controls, even bare, and the listeners wait for a
-document, so the module loads in Node. The functions set no style. The choices a switch saves,
+attached, so a visitor without script meets no control that does nothing. Since 0.9.4 the controls
+ship in parts: `dist/controls.js`, the file `./controls` resolves to, gathers an internal module for
+each piece, and the state two pieces share, the focus the kit hands back, the page going out of
+sight and the checked forms, sits in `dist/state.js`, so every part on a page reads one copy. The
+focus handback, the focus requests, the lookups and the marks are modules the parts share, and no
+piece's module imports another piece's, so a site that loads a piece on one page sends its module to
+that page alone, which a single module kept whole in the chunk every page shares could not.
+
+After 0.9.8 nothing runs when the entry is imported, which only gathers the parts, as React Aria's
+and Radix's entries do. The state adds one listener as it loads, for the page going out of sight or
+coming back, which drops a focus request made while the page is out of sight or before it goes. The
+listeners for keys, clicks and submits, which note whether the visitor's last input was a press for
+`focusOnArrival`, on the page's document, with one on its window for focus entering a frame, as
+record 19 has it, and on a frame's document only while a piece is attached there, sit in
+`dist/presses.js`, which only `dist/arrival.js`, the module of `focusOnArrival`, and the module of
+`useArrivalFocus` import. A piece's teardown and the focus module write the frames and shadow roots
+their pieces hold to `dist/frames-held.js`, a registry with no listener, which the presses read as
+they load and are handed after, so a status line or a focus request never loads them, and a frame
+held before them is still heard. Until then the registry keeps a count for each frame's document
+and the shadow roots, each held weakly, and nothing of a piece on the page itself, whose document
+the presses hear as they load, so a page that drops a piece without a takedown keeps none of it, as
+the pieces' own registry, keyed weakly by element, keeps none. Each React hook imports the modules it uses rather than the entry,
+so a page that keeps only a status line sends the line, its teardown and the provider. The package
+marks `dist/state.js` and `dist/presses.js` as having side effects in its `sideEffects`, so a
+bundler keeps their listeners wherever a page imports a module that imports them, and the listeners
+wait for a document, so the modules load in Node. Making frame and shadow root support a page's
+choice, as React Aria's `enableShadowDOM` is, was turned down, since it would break pages already
+drawn in roots and frames without a word. A press made before the presses load is not heard, so a
+page whose arrival views load in a later chunk imports `focusOnArrival` or `useArrivalFocus` in its
+first. The functions set no style. The choices a switch saves,
 `system` and the two themes, are `THEME_CHOICES` in `./theme`, beside the key the theme script
 reads, and the theme script itself does not change, so its hash holds.
 
@@ -386,7 +410,30 @@ step above it, 40.5 KB, leaves 229 to spare, over the median piece of 183 bytes,
 to it. The box then keeping its stacking inside the choice, and a piece out of sight after the words
 counting as nothing, took it to 41,336, with 136 to spare.
 
-A button grid then came to count only the keys in sight when it picks its columns, which took
+After 0.9.8 the presses moved out of the state into a module that only focus on arrival loads, and
+the entry came to only gather the parts. Every function went from 17,491 bytes to 17,729,
+`attachTable` alone from 2,180 to 1,202 and `attachForm` alone from 7,321 to 6,629, and their limits
+stay as they were. The module imported bare sends nothing now, so its entry is replaced by
+`focusOnArrival` alone, and entries for what a React page pays join it, each with React left out.
+Each new limit is set by the rule above, the size and a tenth more rounded up to the next quarter of
+a kilobyte.
+
+| Entry                                                                    | Before      | Sent        | Limit   |
+| ------------------------------------------------------------------------ | ----------- | ----------- | ------- |
+| `StatusProvider` and `useStatus` alone                                   | 2,896 bytes | 1,902 bytes | 2.25 KB |
+| `useFocusAfterDraw` and `moveFocus`                                      | 2,970 bytes | 2,251 bytes | 2.5 KB  |
+| `useArrivalFocus` alone                                                  | 3,549 bytes | 3,721 bytes | 4 KB    |
+| `focusOnArrival` alone                                                   | 3,073 bytes | 3,337 bytes | 3.75 KB |
+| The status hooks, `useFocusAfterDraw` and `moveFocus`                    | 4,341 bytes | 3,611 bytes | 4 KB    |
+| The status hooks, `useFocusAfterDraw`, `moveFocus` and `useArrivalFocus` | 5,080 bytes | 5,362 bytes | 6 KB    |
+
+The status hooks with the focus pair send 3,611 bytes together against 4,153 for the two apart,
+since what they share, the teardown and the registry of held frames, is counted once. The set a
+store page uses with focus on arrival as well sends 5,362 bytes, 282 more than before, which the
+registry and the imports and exports of the modules split apart cost, since it still sends the
+presses.
+
+After 0.9.8 a button grid came to count only the keys in sight when it picks its columns, which took
 `tokens.css` from 7,394 bytes to 7,598, past 7.25 KB. Each count names the list of what is out of
 sight, twice in each rule, once for the key at that place and once for none past it. The shorter
 form, a single `:has()` matching the key at that place that is also the last in sight, would name
@@ -439,16 +486,29 @@ ceiling, since the rule above sets the budget.
 The paths are in `packages/design-kit`, and those of the budgets in the repository's `scripts`.
 
 - `src/controls.test.ts` imports the module in plain Node and finds no export but its functions,
-  and finds the React modules reaching the controls only through `controls.js`, and the hooks
-  taking where focus was from `request.js`, the module `controls.js` gathers for the focus requests,
-  so a page holds one copy of the state.
+  and finds the React modules reaching the controls through the modules they use, never through
+  `controls.js` or the build's plugin, each module one file the entry and the hooks both import, so
+  a page holds one copy of the state, and only the arrival hook and the barrels reaching
+  `presses.js` or `arrival.js`.
+- `src/frames.test.ts` attaches a piece in a frame before the presses load, finds no listener added
+  to the frame, then loads them and finds a press in the frame noted. It attaches a piece on the
+  page and one in a frame with the presses not loaded, lets go of both and the frame's document
+  without a takedown, and finds each collected after the collector runs.
 - `scripts/chunks.test.ts` builds pages together over the package laid out as npm ships it and finds
   each page's chunks without another's piece: the form beside the table, the busy button beside the
-  toast and a focus request beside the dialog. It finds the shared state and its listeners kept on a
-  bare import, nothing sent for any other internal module imported bare, and the modules importing
-  in one direction, from the parts to the modules they share, with no cycle.
-- `.size-limit.json` at the repository's root holds every function, the module imported bare,
-  `attachTable` alone, `attachForm` alone and each sheet to their budgets, on the built package.
+  toast and a focus request beside the dialog. It finds nothing sent on a bare import, nothing sent
+  for any internal module imported bare but the state and the presses, the entry importing neither,
+  the presses held once, in a chunk two pages that ask for arrival focus share, and the modules
+  importing in one direction, from the parts to the modules they share, with no
+  cycle.
+- `scripts/react-entry.test.ts` finds no presses, by their selector `input[type="image"]`, and no
+  listener for the page going out of sight in a page that keeps only `StatusProvider` and
+  `useStatus`, no presses in one that keeps `useFocusAfterDraw` and `moveFocus`, and the presses in
+  one that keeps `useArrivalFocus` or `focusOnArrival`.
+- `.size-limit.json` at the repository's root holds every function, `attachTable` alone,
+  `attachForm` alone, `focusOnArrival` alone, the status hooks alone, `useFocusAfterDraw` with
+  `moveFocus`, `useArrivalFocus` alone, the status hooks with the focus pair, the same with
+  `useArrivalFocus`, and each sheet to their budgets, on the built package.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
   in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
   written in quotes as JSON writes it.

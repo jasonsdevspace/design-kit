@@ -1,13 +1,6 @@
 import { frameOf, isElement, rootOf } from './find.js';
-import {
-    closedHeard,
-    deepActive as readActive,
-    handed,
-    heardHosts,
-    heardInRoot,
-    hearOpen,
-    hearOpenRoot,
-} from './state.js';
+import { holdRoot } from './frames-held.js';
+import { deepActive as readActive, handed } from './state.js';
 import type { AttachOptions } from './teardown.js';
 
 /*
@@ -34,28 +27,13 @@ const closedAround = (near: Node | null | undefined): ShadowRoot[] => {
 };
 
 /**
- * Hears the shadow roots around a node the kit reads focus through. A closed root's presses and
- * keys, which the kit's listeners on the document hear only as made on the root's host, are heard
- * on the root itself, with focus entering an open root inside it and the keys and clicks passing
- * through one, so that open root's submits are heard too. An open root's submits are heard, which
- * never leave it. Only a closed root the kit has read focus through a node in is heard, as only such
- * a root is read into, so a press inside a widget the kit has never read focus in still reaches the
- * page as one on its host. It sits here rather than in the state module, since only a piece that
- * holds a node calls it, so a page that attaches nothing never loads it.
+ * Holds each shadow root around a node the kit reads focus through, for the presses to hear once a
+ * page asks for arrival focus: a closed root's presses, with the control each was made on, and an
+ * open root's submits. Only a root the kit has read focus through a node in is held, as only such a
+ * closed root is read into.
  */
 export const hearClosed = (near: Node | null | undefined): void => {
-    for (const root of closedAround(near)) {
-        if (root.mode === 'open') {
-            hearOpenRoot(root);
-            continue;
-        }
-        if (heardHosts.has(root.host)) continue;
-        heardHosts.add(root.host);
-        closedHeard.any = true;
-        for (const type of ['keydown', 'click', 'submit'])
-            root.addEventListener(type, heardInRoot, true);
-        root.addEventListener('focusin', hearOpen, true);
-    }
+    for (const root of closedAround(near)) holdRoot(root);
 };
 
 /**
@@ -81,7 +59,7 @@ export const liftedFor = (element: Element | null, near?: Node | null): Element 
  */
 export const deepActive = (near?: Node | null): Element | null => {
     if (!near) return readActive();
-    // A root a piece reads through is heard from here on, so the next press inside it counts.
+    // A root a piece reads through is held from here on, so the next press inside it counts.
     hearClosed(near);
     const closed = new Map<Element, ShadowRoot>();
     for (const root of closedAround(near)) closed.set(root.host, root);

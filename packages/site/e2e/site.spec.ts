@@ -433,9 +433,9 @@ test("the behavior page reads the one copy of the kit's shared state that every 
     const files = await Promise.all(
         scripts.map(async (response) => ({ url: response.url(), code: await response.text() }))
     );
-    // The selector the kit's shared state reads a press by, which no other module of the kit and
-    // nothing of the site's own writes.
-    const mark = '[role="button"], [role="link"], [role="menuitem"]';
+    // The event the kit's shared state counts the page going out of sight by, which no other
+    // module of the kit and nothing of the site's own names.
+    const mark = 'visibilitychange';
     const copies = (code: string) => code.split(mark).length - 1;
     const own = files.filter(({ url }) => url.includes('/assets/behavior/'));
     const shared = files.filter(({ url }) => !url.includes('/assets/behavior/'));

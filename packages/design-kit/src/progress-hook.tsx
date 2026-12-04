@@ -2,8 +2,8 @@
 
 import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 
-import { attachProgress, type ProgressOptions } from './controls.js';
 import { useLiveRef } from './hook-ref.js';
+import { attachProgress, type ProgressOptions } from './progress.js';
 import { useSpeaker } from './status-hooks.js';
 
 /*

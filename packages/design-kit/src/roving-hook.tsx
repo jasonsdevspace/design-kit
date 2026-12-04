@@ -2,8 +2,8 @@
 
 import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 
-import { attachRoving, type RovingOptions } from './controls.js';
 import { useLiveRef } from './hook-ref.js';
+import { attachRoving, type RovingOptions } from './roving.js';
 
 /*
  * The hook for a group of cells the arrow keys move through, apart from the others, so only a page
