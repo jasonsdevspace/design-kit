@@ -1111,6 +1111,18 @@ export const loading: ReactElement = (
     </article>
 );
 
+/**
+ * A part of the page waiting for content whose title is not yet known, an article named by its
+ * loading line for the wait, which a page can move focus to.
+ */
+export const loadingByLine: ReactElement = (
+    <article aria-labelledby="product-loading" aria-busy="true" tabIndex={-1}>
+        <p id="product-loading" className="dk-loading">
+            Loading the product.
+        </p>
+    </article>
+);
+
 /** An import working through a file, its label, its bar and the words that say how far it has come. */
 export const progress: ReactElement = (
     <Progress id="import" label="Importing products" value={12} max={40} words="12 of 40" />
@@ -1150,6 +1162,7 @@ export const EXAMPLES = {
     copyButton,
     statusLine,
     loading,
+    loadingByLine,
     progress,
     codeHead,
     contentPage,

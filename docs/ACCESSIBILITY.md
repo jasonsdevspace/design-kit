@@ -78,6 +78,77 @@ hand on the system and browser versions current on the day each was walked, and 
   rule each showed.
 - **Screen readers on phones with 0.9.4.** On November 25, 2026, every component and control on
   the site was walked with VoiceOver on an iPhone and TalkBack on a Pixel phone.
+- **A part named by its loading line.** On December 3, 2026, the page under [A part named by its
+  loading line](#a-part-named-by-its-loading-line) was walked on macOS 26.6.2 in Firefox 161.0.1,
+  Safari 27.0 and Chrome 158. Before the press, the article was named `Loading the product.` in
+  each. Five seconds after it, the article was named `Ceramic mug` and focus was on the heading. No
+  screen reader was walked on it.
+
+## Steps to check by hand
+
+These steps are walked by hand, and a walk is recorded under [Checked by hand](#checked-by-hand)
+with the system and browser versions and the date.
+
+### A part named by its loading line
+
+The page is the reference's article named by its loading line, with a button before it that moves
+focus to it, as a link that opens a view does. Five seconds after the press, its script takes the
+line out, names the article by the heading it draws, takes the mark away and moves focus to the
+heading, all in one change. `--dk-wait` is 60s, so the line stays out of sight while the tree is
+read. It is served from a folder with the kit installed, such as with `npx vite --host`, so the
+phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Loading</title>
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+        <style>
+            :root {
+                --dk-wait: 60s;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>Shop</h1>
+            <button type="button" id="open">Open the product</button>
+            <article aria-labelledby="product-loading" aria-busy="true" tabindex="-1">
+                <p id="product-loading" class="dk-loading">Loading the product.</p>
+            </article>
+        </main>
+        <script>
+            const part = document.querySelector('article');
+            document.querySelector('#open').addEventListener('click', () => {
+                part.focus();
+                setTimeout(() => {
+                    const heading = document.createElement('h2');
+                    heading.id = 'product';
+                    heading.tabIndex = -1;
+                    heading.textContent = 'Ceramic mug';
+                    part.querySelector('.dk-loading').replaceWith(heading);
+                    part.setAttribute('aria-labelledby', 'product');
+                    part.removeAttribute('aria-busy');
+                    heading.focus();
+                }, 5000);
+            });
+        </script>
+    </body>
+</html>
+```
+
+- **Firefox.** Before the press, Firefox's Accessibility Inspector names the article `Loading the
+product.` while the line waits. With `--dk-wait` at 0s and the page loaded again, it keeps that
+  name once the line shows.
+- **Safari.** Xcode's Accessibility Inspector, pointed at Safari, reads the same name while the line
+  waits and once it shows.
+- **JAWS.** Walk JAWS first. In Chrome on Windows, press Open the product. JAWS says the article's
+  name, then the heading's once the content is drawn.
+- **NVDA, VoiceOver and TalkBack.** Walk the JAWS step with NVDA in Firefox and in Chrome on
+  Windows, VoiceOver in Safari on macOS and on an iPhone, and TalkBack in Chrome on a Pixel.
 
 ## Where it works
 
