@@ -268,18 +268,25 @@ const placeMisses = (
                 `<button type="button" class="dk-button">${String(name)}</button>`;
             const keysOf = (count: number) =>
                 Array.from({ length: count }, (_, name) => key(name)).join('');
-            /** The row and column of each key in sight, by the order of where each row and column starts. */
+            /**
+             * The row and column of each key in sight, by the order of where each row and column
+             * starts among every child that takes a cell, the added one too where it does.
+             */
             const places = (grid: HTMLElement) => {
-                const cells = [...grid.children]
+                const boxed = [...grid.children].filter((cell) => {
+                    const { display, position } = getComputedStyle(cell);
+                    return display !== 'none' && position !== 'absolute';
+                });
+                const all = boxed.map((cell) => cell.getBoundingClientRect());
+                const lefts = [...new Set(all.map((cell) => Math.round(cell.left)))].sort(
+                    (a, b) => a - b
+                );
+                const tops = [...new Set(all.map((cell) => Math.round(cell.top)))].sort(
+                    (a, b) => a - b
+                );
+                return boxed
                     .filter((cell) => cell.getAttribute('data-extra') === null)
-                    .map((cell) => cell.getBoundingClientRect());
-                const lefts = [...new Set(cells.map((cell) => Math.round(cell.left)))].sort(
-                    (a, b) => a - b
-                );
-                const tops = [...new Set(cells.map((cell) => Math.round(cell.top)))].sort(
-                    (a, b) => a - b
-                );
-                return cells
+                    .map((cell) => cell.getBoundingClientRect())
                     .map(
                         (cell) =>
                             `${String(tops.indexOf(Math.round(cell.top)))}:${String(lefts.indexOf(Math.round(cell.left)))}`
@@ -298,7 +305,11 @@ const placeMisses = (
                         held.style.width = `${String(width)}px`;
                         plain.style.width = `${String(width)}px`;
                         const drawn = places(held);
-                        const wanted = places(plain).split(' ').slice(0, count).join(' ');
+                        // A key added first that takes a cell moves the keys in sight a cell on.
+                        const all = places(plain).split(' ');
+                        const wanted = (
+                            where === 'first' ? all.slice(all.length - count) : all.slice(0, count)
+                        ).join(' ');
                         if (drawn !== wanted)
                             found.push(
                                 `${String(count)} keys, ${String(columns)} asked, extra ${where}, ${String(width)}px: ${drawn} for ${wanted}`
@@ -331,13 +342,15 @@ const twoGrids = (page: Page) =>
 const SWEPT = Array.from({ length: 29 }, (_, step) => 120 + step * 10);
 
 for (const [name, extra] of [
-    ['hidden', '<button type="button" class="dk-button" data-extra hidden>Out</button>'],
+    ['a hidden key', '<button type="button" class="dk-button" data-extra hidden>Out</button>'],
     [
-        'visually hidden',
+        'a visually hidden key',
         '<button type="button" class="dk-button dk-visually-hidden" data-extra>Out</button>',
     ],
+    ['a closed dialog', '<dialog data-extra>Out</dialog>'],
+    ['an empty callout', '<div class="dk-callout" data-empty data-extra></div>'],
 ] as const) {
-    test(`lays out a grid holding a ${name} key as the same grid without it, at every width`, async ({
+    test(`lays out a grid holding ${name} as the same grid without it, at every width`, async ({
         page,
     }) => {
         await twoGrids(page);
@@ -351,15 +364,106 @@ for (const [name, extra] of [
     });
 }
 
+/*
+ * A browser that knows hidden until found, as the HTML standard has it and Safari from 26.2 does,
+ * draws such a key as a box, so it takes a cell and the grid counts it. An older browser hides it
+ * as any hidden element, so there the key takes no cell while the grid still counts it, as the list
+ * of what is out of sight has it, and this test is skipped.
+ */
 test('counts a key hidden until found as a key, since it can come into sight', async ({ page }) => {
     await twoGrids(page);
+    const { known, boxed } = await page.evaluate(() => {
+        const found = document.createElement('button');
+        found.className = 'dk-button';
+        found.setAttribute('hidden', 'until-found');
+        document.querySelector('.dk-button-grid')?.append(found);
+        const { width, height } = found.getBoundingClientRect();
+        found.remove();
+        return { known: 'onbeforematch' in document.body, boxed: width > 0 && height > 0 };
+    });
+    test.skip(!known, 'the browser hides it as any hidden element, so it takes no cell');
+    expect(boxed).toBe(true);
     const misses = await placeMisses(page, {
         extra: '<button type="button" class="dk-button" data-extra hidden="until-found">Found</button>',
         counts: [3, 5, 7, 8, 9, 11],
         asked: [4, 6],
         widths: SWEPT,
         matched: (count) => count + 1,
-        at: ['last'],
     });
     expect(misses).toEqual([]);
 });
+
+/**
+ * The row and column of each key a grid draws in a cell, by the order of where each row and
+ * column starts, leaving out a key that takes no cell.
+ */
+const cellsOf = (grid: Locator) =>
+    grid.evaluate((element) => {
+        const cells = [...element.children]
+            .filter((cell) => {
+                const { display, position } = getComputedStyle(cell);
+                return display !== 'none' && position !== 'absolute';
+            })
+            .map((cell) => cell.getBoundingClientRect());
+        const lefts = [...new Set(cells.map((cell) => Math.round(cell.left)))].sort(
+            (a, b) => a - b
+        );
+        const tops = [...new Set(cells.map((cell) => Math.round(cell.top)))].sort((a, b) => a - b);
+        return cells.map(
+            (cell) =>
+                `${String(tops.indexOf(Math.round(cell.top)))}:${String(lefts.indexOf(Math.round(cell.left)))}`
+        );
+    });
+
+for (const [name, change] of [
+    ['marked hidden', 'hidden'],
+    ['marked visually hidden', 'dk-visually-hidden'],
+] as const) {
+    test(`counts its keys again as a key drawn is ${name} and shown again`, async ({ page }) => {
+        await twoGrids(page);
+        const held = page.getByRole('group', { name: 'Held' });
+        const plain = page.getByRole('group', { name: 'Plain' });
+        /** Hides the grid's last key or shows it again, by its attribute or its class. */
+        const toggle = (hidden: boolean) =>
+            held.evaluate(
+                (element, { change, hidden }) => {
+                    const key = element.lastElementChild;
+                    if (!key) throw new Error('expected a key');
+                    if (change === 'hidden') key.toggleAttribute('hidden', hidden);
+                    else key.classList.toggle(change, hidden);
+                },
+                { change, hidden }
+            );
+        const write = (grid: Locator, count: number, columns: number, width: number) =>
+            grid.evaluate(
+                (element, { count, columns, width }) => {
+                    if (!(element instanceof HTMLElement)) throw new Error('expected a grid');
+                    element.style.setProperty('--dk-button-grid-columns', String(columns));
+                    element.style.width = `${String(width)}px`;
+                    element.innerHTML = Array.from(
+                        { length: count },
+                        (_, at) => `<button type="button" class="dk-button">${String(at)}</button>`
+                    ).join('');
+                },
+                { count, columns, width }
+            );
+        for (const [count, columns, width] of [
+            [6, 6, 240],
+            [6, 6, 280],
+            [5, 6, 240],
+            [3, 4, 170],
+            [8, 4, 170],
+        ] as const) {
+            const label = `${String(count)} keys in sight, ${String(columns)} asked, ${String(width)}px`;
+            await write(held, count + 1, columns, width);
+            await write(plain, count + 1, columns, width);
+            expect(await cellsOf(held), `${label}, drawn`).toEqual(await cellsOf(plain));
+            await toggle(true);
+            await write(plain, count, columns, width);
+            expect(await cellsOf(held), `${label}, hidden`).toEqual(await cellsOf(plain));
+            await toggle(false);
+            await write(plain, count + 1, columns, width);
+            expect(await cellsOf(held), `${label}, shown again`).toEqual(await cellsOf(plain));
+        }
+    });
+}
