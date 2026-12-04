@@ -77,6 +77,14 @@
         "limit": "6 KiB"
     },
     {
+        "name": "Callout alone",
+        "path": "packages/design-kit/dist/react.js",
+        "import": "{ Callout }",
+        "gzip": true,
+        "ignore": ["react"],
+        "limit": "1 KiB"
+    },
+    {
         "name": "tokens.css",
         "path": "packages/design-kit/dist/tokens.css",
         "rolldown": false,

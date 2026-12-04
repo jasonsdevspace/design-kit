@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { empty, rows } from '../examples/examples.js';
 import { SEARCH_SETTLE } from '../examples/games.js';
-import { PUT_IN_AFTER } from '../src/line.js';
+import { PUT_IN_AFTER } from '../src/put-in.js';
 import { bundle } from './bundle.js';
 import {
     box,

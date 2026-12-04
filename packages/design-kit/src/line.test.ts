@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PUT_IN_AFTER, SAID_FOR, say } from './line.js';
+import { SAID_FOR, say } from './line.js';
+import { PUT_IN_AFTER } from './put-in.js';
 
 /*
  * The status line's speech in plain Node, on a stand-in clock: a line is only an element whose

@@ -1,5 +1,6 @@
 import { getEventListeners } from 'node:events';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +15,12 @@ import * as controls from './controls.js';
 
 /** The modules that hold a hook, which the markup components never import. */
 const HOOK_MODULE = /(?:-hooks?|^after-commit|^hook-ref|^hooks)\.tsx$/;
+
+/**
+ * The one hook module a markup module imports: a live callout's hold, a module of its own that only
+ * the callout's live branch reaches, since when React draws is a React concern.
+ */
+const MARKUP_HOOK_EDGES = new Set(['live-callout.tsx imports ./hold-hook.js']);
 
 /** The modules that only gather others, the hooks' and the whole React entry's. */
 const BARRELS = new Set(['hooks.tsx', 'react.tsx']);
@@ -41,6 +48,22 @@ const importsOf = (file: string): { path: string; typeOnly: boolean }[] =>
                 .every((name) => name.startsWith('type ')) ??
                 false);
         return { path, typeOnly };
+    });
+
+/** Each name a file imports from React as a value, not a type, or `*` for the whole module. */
+const reactValuesOf = (file: string): string[] =>
+    [
+        ...readFileSync(new URL(`./${file}`, import.meta.url), 'utf8').matchAll(
+            /^import(\s+type)?\s+([^;]*?)\s+from\s+['"]react['"]/gms
+        ),
+    ].flatMap(([, whole, names = '']) => {
+        if (whole !== undefined) return [];
+        const inBraces = /^\{([^}]*)\}$/.exec(names.trim())?.[1];
+        if (inBraces === undefined) return ['*'];
+        return inBraces
+            .split(',')
+            .map((name) => name.trim())
+            .filter((name) => name !== '' && !name.startsWith('type '));
     });
 
 describe('the controls', () => {
@@ -92,12 +115,15 @@ describe('the controls', () => {
 
     // A markup component draws markup alone, so a module of components imports only other
     // modules of components, their shared parts and the theme's choices, and a type from anywhere,
-    // never a hook's module, which would bring its effects into markup a server draws.
-    it('keep the modules of markup components to markup, never a hook', () => {
+    // never a hook's module, which would bring its effects into markup a server draws. The one
+    // exception is a live callout's hold, whose module imports React and the wait alone.
+    it('keep the modules of markup components to markup, never a hook but the live callout hold', () => {
         const markup = reactModules().filter(
             (file) => !HOOK_MODULE.test(file) && !BARRELS.has(file)
         );
-        expect(markup).toEqual(expect.arrayContaining(['react-parts.tsx', 'stepper-field.tsx']));
+        expect(markup).toEqual(
+            expect.arrayContaining(['react-parts.tsx', 'stepper-field.tsx', 'live-callout.tsx'])
+        );
         const allowed = new Set([
             ...markup.map((file) => `./${file.replace(/\.tsx$/, '.js')}`),
             './theme.js',
@@ -107,7 +133,35 @@ describe('the controls', () => {
                 .filter(({ path, typeOnly }) => !typeOnly && !allowed.has(path))
                 .map(({ path }) => `${file} imports ${path}`)
         );
-        expect(reached).toEqual([]);
+        expect(reached).toEqual([...MARKUP_HOOK_EDGES]);
+        expect(importsOf('hold-hook.tsx')).toEqual([{ path: './put-in.js', typeOnly: false }]);
+        expect(reactValuesOf('hold-hook.tsx').every((name) => name.startsWith('use'))).toBe(true);
+    });
+
+    // A markup module renders in a server component, so all it takes from React, besides types,
+    // is what React's server build exports, which holds `useId` and `useMemo` but no state and no
+    // effect.
+    it('keep the modules of markup components to what React exports on a server', () => {
+        const require = createRequire(import.meta.url);
+        const server = Object.keys(
+            require(
+                require
+                    .resolve('react/package.json')
+                    .replace(/package\.json$/, 'react.react-server.js')
+            ) as object
+        );
+        expect(server).toContain('useId');
+        expect(server).not.toContain('useState');
+        const markup = reactModules().filter(
+            (file) => !HOOK_MODULE.test(file) && !BARRELS.has(file)
+        );
+        expect(markup.flatMap(reactValuesOf)).toContain('useId');
+        const beyond = markup.flatMap((file) =>
+            reactValuesOf(file)
+                .filter((name) => !server.includes(name))
+                .map((name) => `${file} imports ${name}`)
+        );
+        expect(beyond).toEqual([]);
     });
 
     it('returns the function a status line was first attached with when it is attached again', async () => {

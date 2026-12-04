@@ -448,6 +448,12 @@ API, and a Back control on the page keeping its own press, which took `useArriva
 3,771 bytes to 4,171, past 4 KB. The size and a tenth more, 4,589 bytes, rounded up to the next
 quarter of a kilobyte gives 4.5 KB, with 437 to spare.
 
+After 0.9.8 a live callout came to hold back the words it mounts with, through a client component
+and a hook of its own, which took `Callout` alone from 643 bytes to 847. `./react` had held its
+markup to no limit, so an entry for `Callout` alone joins the others, with React left out. The size
+and a tenth more, 932 bytes, rounded up to the next quarter of a kilobyte gives 1 KB, with 177 to
+spare.
+
 A limit rises only in a pull request that fails it, which gives the size before and after.
 
 ## The sheets beside other systems

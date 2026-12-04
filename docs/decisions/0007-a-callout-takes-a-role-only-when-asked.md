@@ -2,7 +2,8 @@
 
 **Status:** accepted, amended in 0.9.0 for `data-empty`, which marks an empty live callout so it
 leaves the flow in a browser without `:has()`, as `Callout` writes it and a page writing the markup
-by hand writes it too
+by hand writes it too, and in 0.9.9 for `Callout`, which holds back the words of a live callout
+mounted on the client with them, so a React page may mount one with its words
 
 ## Context
 
@@ -30,20 +31,26 @@ is about, not whether it just arrived.
 Option B. `Callout` draws no role in any tone unless the page passes `live`. The role goes on
 `.dk-callout-body`, the message, which holds the title too, so the title and the tone's word are
 read with it and the actions after it are not. A live callout is drawn even when it is empty, so a
-page mounts it first and fills it after, which is when a screen reader reads it. While its message
-holds nothing, not even a space, and it has no actions, it leaves the flow, drawn as visually hidden
-text is, so it takes no room and opens no gap in a grid or a column, and the page needs no holder of
-its own to hide it. The tone is told by a visually hidden "Success: " or
-"Error: " before the title, or before the message when there is no title, rather than by a role or
-by color alone. `prefix` gives another word, and an empty string drops it.
+page mounts it first and fills it after, which is when a screen reader reads it. `Callout` takes
+that step itself where a page mounts a live callout with its words on the client, after hydration:
+it draws the message empty and marked, and puts the words and the actions in 100 ms later, the wait
+the status line keeps. A callout the server drew keeps its words, since it was on the page when it
+loaded. While its message holds nothing, not even a space, and it has no actions, it leaves the
+flow, drawn as visually hidden text is, so it takes no room and opens no gap in a grid or a column,
+and the page needs no holder of its own to hide it. The tone is told by a visually hidden
+"Success: " or "Error: " before the title, or before the message when there is no title, rather than
+by a role or by color alone. `prefix` gives another word, and an empty string drops it.
 
 ## Consequences
 
 - A page decides for each callout whether its message arrives after the page has loaded, and a
   page that forgets `live` on one that does leaves a screen reader saying nothing until the visitor
   reaches it.
-- A page has to mount a live callout before it fills it. A live callout mounted with its message
-  already in it is the case option A was rejected for.
+- A page writing the markup by hand mounts a live callout before it fills it. A React page need
+  not, since `Callout` mounted with its words holds them back, and its words show 100 ms after the
+  mount.
+- A page never moves focus to a live callout, which is empty and out of sight while it waits, and
+  a live region that holds focus is read twice as its words arrive.
 - A page needs no holder of its own around a live callout that waits, since the empty callout
   leaves the flow by itself. A holder a page added to hide one, as ShelfLens's did, can go.
 - A field's error is not live either, for the same reason and one more: a form that fails in
@@ -71,3 +78,11 @@ The paths are in `packages/design-kit`.
 - `smoke/types.ts` fails to compile a tone outside the three against the packed package.
 - `e2e/controls.spec.tsx` finds a live callout marked `data-empty` out of sight and out of the flow
   until it has words, with no `:has()`.
+- `e2e/live-callout.spec.tsx` mounts a live callout with its words, as a status and as an alert,
+  and finds it committed empty, marked, a pixel high and with no control that takes focus, then its
+  words and its actions together at least 100 ms later. It finds the latest words shown once the
+  hold ends and nothing after an unmount in it, under `StrictMode`, a remount with the same words
+  held again, words given to a live callout mounted empty shown as they are given, and a callout
+  without `live` drawn with its words. It finds a callout the server drew keeping its words through
+  hydration with no mismatch, one mounted later in the same root held, and a callout without `live`
+  hydrated in one commit.

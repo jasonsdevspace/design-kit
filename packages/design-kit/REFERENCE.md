@@ -1547,7 +1547,7 @@ explains. A message that arrives after the page has loaded is made live in three
    reader is next idle, or `role="alert"`, read at once. The title and the tone's word are read with
    the message, and the actions are not.
 2. Leave the message empty at first, and mark the callout `data-empty`, as `Callout` does for a live
-   callout with no title, message or actions. A marked callout leaves the flow, drawn as visually
+   callout with no title, message or actions, and for one mounted with them until it puts them in. A marked callout leaves the flow, drawn as visually
    hidden text is, so it takes no room and opens no gap, the flow's step and the room kept for a
    toast pass over it, and it stays in the tree a screen reader reads. The mark needs no `:has()`,
    so the oldest browsers the kit supports draw no empty box. A callout with an empty message and no
@@ -1559,6 +1559,21 @@ explains. A message that arrives after the page has loaded is made live in three
    left marked keeps its words out of sight. A page that empties the message again, with no actions,
    marks it again. For success, warning or danger, put the hidden word in with it, as
    `<span class="dk-visually-hidden">Success: </span>Saved.`
+
+In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
+`{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
+title, a message or actions, it draws its message empty and marks it `data-empty`, then puts the
+words and the actions in 100 ms later, so a screen reader reads them, and a callout mounted again
+with the same words is read again. One the server drew keeps its words through hydration, since it
+was on the page when it loaded. A callout without `live` never waits. Giving `live` to a callout
+that had none, or taking it away, mounts it afresh, so one given `live` with its words waits as one
+just mounted, and a page's ref then holds the new element.
+
+Never move focus to a live callout. While it waits it is empty and out of sight, so focus would land
+on nothing a visitor can see, and a live region that holds focus is read twice as its words arrive,
+once for the focus and once for the change. A summary of what went wrong that a page moves
+focus to, as a form does after a failed submit, is a callout without `live`, read because focus
+reaches it.
 
 #### A failure with Try again
 
@@ -1981,7 +1996,8 @@ to the hidden field. An `aria-describedby` of the page's own is listed after the
 | `actions`      | none            | Drawn after the message, outside it                                                  |
 
 A live callout's message is drawn even when it is empty, so the page can fill it later, and the
-callout marks itself `data-empty` until it has words or actions. Every other prop goes to the
+callout marks itself `data-empty` until it has words or actions. One mounted with them holds them
+back for 100 ms first, as [Callouts](#callouts) explains. Every other prop goes to the
 callout's `<div>`, `id`, `ref` and `className` included, except `style`, `role`, the `title`
 attribute, `dangerouslySetInnerHTML` and the live attributes, since the message takes its role from
 `live` alone.
