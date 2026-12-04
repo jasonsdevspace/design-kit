@@ -89,9 +89,8 @@ it.
   left as it was, since nothing reaches it without the class.
 - A content page lines its text up with the strip and the footer, and keeps clear of a phone's
   sides, with no padding of its own.
-- A callout written before the first field, with no form, is told by a `:has()`, so in a browser
-  without it, Firefox 120 at the floor, it runs the column while the fields after it hold to the
-  measure.
+- A callout written before the first field, with no form, is told by a `:has()`, which every
+  browser at the floor reads, so it ends where the fields after it end.
 - The explainer and the content page share the flow's rules, so a change to the flow's step changes
   both, which is what a reader moving between them expects.
 

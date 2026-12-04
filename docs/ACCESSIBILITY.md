@@ -239,35 +239,24 @@ Each message is said once, and `Copied.` is not followed by the first message sa
 
 ## Where it works
 
-The colors are written with `light-dark()`, which sets the floor: Chrome and Edge 123, Firefox 120
-and Safari 17.5. A page built with Vite keeps each color as written when it takes its build target
-from the kit's `browserFloor()`, and its Lightning CSS targets from `lightningcssFloor()` where that
-is its CSS transformer, as the package README shows.
+Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox 126 and
+Safari 17.5. It covers the `light-dark()` the colors are written with. A page built with Vite keeps
+each color as written when it takes its build target from the kit's `browserFloor()`, and its
+Lightning CSS targets from `lightningcssFloor()` where that is its CSS transformer, as the package
+README shows.
 
 ## Known limitations
 
-- In Firefox 120, which lacks `:has()`, a label that holds a checkbox or a radio shows no pointer,
-  though the box or the dot does. In a choice field there, a choice the keyboard lands on lights no
-  word, so the ring on the control is the one cue, and a disabled choice keeps its word in the text
-  color, with only the control drawn off.
-- In Firefox 120, the room a page that ends in a tab bar keeps for it, the room a page keeps for a
-  toast shown over it, and the room a table's frame keeps for its pinned column all rest on
-  `:has()`, so there the keyboard can bring a control to rest under the bar, the toast or the pinned
-  column, and a toast with an action covers the page's last line until it is dismissed. In an app's
-  frame there, the body keeps its room for a toast floating over its foot, by the mark the toast's
-  attach function writes on the frame, a picture of a frame aside. A toast that would take its row
-  above the dock, where the body is too short for it, still floats there with no room kept, so it
-  covers the body's last lines until it is dismissed, and the frame keeps clear of the tab bar,
-  which has a row of its own. A dialog written before an app's frame, rather than inside or after
-  it, is drawn there at a content page's sizes on a wide screen unless it carries `dk-dialog-app`.
-  The page behind an open dialog still scrolls there too.
+- In Firefox before 139 and Safari before 26.2, every browser on iOS and iPadOS before 26.2 among
+  them, `hidden="until-found"` is read as `hidden`, so finding in the page cannot open what it
+  hides. A kit piece that sets its own display, such as a panel, a callout, a list of rows or a
+  button, is drawn there in full, as if the attribute were absent. An element the kit gives no
+  display, such as a paragraph, is hidden, and the kit still counts it in sight, so the piece after
+  it takes the step it would take after a drawn piece. A page that hides words this way also gives
+  a control that shows them.
 - Before Firefox 128, which reads no empty alternative for generated content, the name of a radio
   or a checkbox in a choice that marks its words, as the kit's components do, starts with the space
   of no width the choice draws to hold its box beside the words' first line.
-- In Firefox 120, which lacks `:has()`, a list of tiles draws its tiles touching, with no gap, and
-  in one column where a page asks for columns, a row with a picture sets the picture in the column
-  its words would take, and a footer at the page's end pads its foot by its own step alone rather
-  than past what a phone keeps there.
 - In Chromium, which draws a picker's icon at the end of a dated field and cuts the field's words
   short at it, a 320 pixel screen at twice the text size leaves a dated field less room than its
   words take. A date as typed fits there in the system typeface, and the empty date pattern, a
@@ -285,14 +274,6 @@ is its CSS transformer, as the package README shows.
 - In Firefox before 152 and Safari before 26.2, which cannot size a field to its content, a
   `ValueField` and a read-only select are one field tall, and a long value scrolls inside it, and
   on a desktop browser it can be dragged taller by its handle.
-- In Firefox 120, which lacks `:has()`, a callout written before the first field with no form runs
-  the column's width.
-- In Firefox 120, which lacks `:has()`, a stepper's field with its label above, in a page's own row,
-  can still get narrower than its stepper. In a `dk-fields` row there, a stepper wider than the
-  row's 10rem runs past its field on a screen 368 pixels wide and up, up to 7 pixels into the gap
-  until 381 for a stepper of three figures or a tall one of two, and up to 25 pixels until 417 for a
-  tall one of three, over the field beside it until 385, unless the page sets `--dk-fields-least` as
-  the reference says, 10.5rem, 12rem or 13.25rem.
 - On a page that scrolls whole and is 18rem wide or more, the room kept for a tab bar holds a label
   on two lines. A label that wraps further can leave what the keyboard reaches partly under the bar.
   CSS cannot read its height, so the reference asks for short labels. An app's frame keeps clear of
@@ -355,12 +336,12 @@ is its CSS transformer, as the package README shows.
   keyboard. That leaves Macs kept on macOS 12, whose last Safari is 17.6, and iPads kept on
   iPadOS 17. The class is for a link that repeats a way the page already shows, so nothing on the
   page goes out of reach.
-- Chrome 123 to 133 lets a page refuse a dialog's close only once, so a dialog attached to stay
+- Chrome 125 to 133 lets a page refuse a dialog's close only once, so a dialog attached to stay
   closes on a second Escape or Back there. Chrome 134 and later keep it open by its `closedby`
   attribute.
 - The browser tests run in Chromium, and the specs listed in
   [`playwright.config.ts`](../playwright.config.ts) run in WebKit and the current Firefox as well,
-  and the file gives the reason each runs there. What Firefox 120 lacks at the floor is known from
+  and the file gives the reason each runs there. What Firefox 126 lacks at the floor is known from
   its documented support rather than from a test here.
 - No test runs a screen reader. What one would announce is checked through the names, roles and
   states the browser gives it, and a status line through each message added to it, the same words

@@ -99,8 +99,9 @@ note, and `attachThemeSwitch` wires the button it finds. In a demo's strip on a 
 20rem, a media query in rem that follows the browser's text size, the sheet shows the button, which
 names the choice shown and opens the group under itself, over the page, with the choices one to a
 row at a thumb's target. The group is not in the top layer, since the popover attribute that puts it
-there is above Firefox 120, the kit's floor, so it is positioned under the button with a stacking
-order of its own. Elsewhere the button stays hidden and the group is the row of choices.
+there was above Firefox 120, the kit's floor when this was written, so it is positioned under the
+button with a stacking order of its own. Firefox 126, the floor after 0.9.8, reads the attribute.
+Elsewhere the button stays hidden and the group is the row of choices.
 
 Every attach function follows one rule for being called again: it attaches the element once and
 returns what it returned the first time. Where it takes options, options given replace the last,

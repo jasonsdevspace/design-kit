@@ -117,14 +117,14 @@ rules goes.
 
 ## Browser support
 
-The color roles are written with `light-dark()`, which sets the floor: Chrome and Edge 123, Firefox
-120 and Safari 17.5. Cascade layers and `:where()` are older than that. A Vite build takes the
-floor from the kit with `browserFloor()`, so its sheets keep each `light-dark()` as written. A page
-that compiles its CSS with Lightning CSS passes `lightningcssFloor()` to it as well, since Vite
-otherwise gives that transformer lower targets of its own, as
-[the package README](packages/design-kit/README.md#browser-support) shows. What falls short at the
-floor, and what no test here covers, is under
-[known limitations](docs/ACCESSIBILITY.md#known-limitations).
+Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox 126 and
+Safari 17.5. It covers the `light-dark()` the color roles are written with, and `:has()`, cascade
+layers and `:where()` are older than that. A Vite build takes the floor from the kit with
+`browserFloor()`, so its sheets keep each `light-dark()` as written. A page that compiles its CSS
+with Lightning CSS passes `lightningcssFloor()` to it as well, since Vite otherwise gives that
+transformer lower targets of its own, as [the package
+README](packages/design-kit/README.md#browser-support) shows. What falls short at the floor, and
+what no test here covers, is under [known limitations](docs/ACCESSIBILITY.md#known-limitations).
 
 ## The gotchas, and the test behind each
 
@@ -165,19 +165,19 @@ under `packages/design-kit/`.
 <details>
 <summary>The theme script and the Vite plugin</summary>
 
-| Gotcha                                                                                       | Where it is tested                                               |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Nothing saved, `system`, an unknown value and refused storage follow the system              | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A browser that cannot report its scheme draws light or the saved theme, and hears other tabs | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| The theme follows the system as it changes, while nothing is saved                           | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A choice saved in another tab, or storage cleared there, reaches the page                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A page restored by Back draws the theme saved while it was away                              | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A page in the dark theme prints the light values                                             | [`e2e/chrome.spec.tsx`](packages/design-kit/e2e/chrome.spec.tsx) |
-| The key and themes are the portfolio's, and the tokens have a rule for each                  | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
-| The script holds nothing that would end its element, and compiles                            | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
-| A page with no placeholder, or with two, fails the build                                     | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
-| The hash is of the script exactly as the plugin writes it                                    | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
-| The floor both READMEs and the accessibility statement give is the one the kit gives a build | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| Gotcha                                                                                                             | Where it is tested                                               |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Nothing saved, `system`, an unknown value and refused storage follow the system                                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A browser that cannot report its scheme draws light or the saved theme, and hears other tabs                       | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| The theme follows the system as it changes, while nothing is saved                                                 | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A choice saved in another tab, or storage cleared there, reaches the page                                          | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A page restored by Back draws the theme saved while it was away                                                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A page in the dark theme prints the light values                                                                   | [`e2e/chrome.spec.tsx`](packages/design-kit/e2e/chrome.spec.tsx) |
+| The key and themes are the portfolio's, and the tokens have a rule for each                                        | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
+| The script holds nothing that would end its element, and compiles                                                  | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
+| A page with no placeholder, or with two, fails the build                                                           | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| The hash is of the script exactly as the plugin writes it                                                          | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| The floor both READMEs, the accessibility statement and the site's explainer give is the one the kit gives a build | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
 
 </details>
 

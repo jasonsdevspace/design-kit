@@ -1447,23 +1447,23 @@ the first line's baseline, each a gap past the last however wide a field stretch
 mark taller than a line keeps the words and the box on its line. Such a choice's `::before` is the
 kit's, where it draws a space of no width that holds the box on the words' first line, so a page
 sets no content there, and its display is the kit's, so a page sets none of its own on it. A choice
-written without `.dk-choice-words`, and every choice in Firefox 120, which lacks `:has()`, keeps the
-box in the middle of everything it holds, and holds its words in the span right after its control. A
-word with no place to break, such as a column name from a spreadsheet, breaks inside the choice
-where it reaches the choice's edge, in a row of choices or a column of them, without `:has()` too,
-so the choice never reaches past its field. A frame that sizes the field by its content still makes
-the choice as wide as its longest word, so a short word stays whole there, and a count a page adds
-after the words keeps its own size, though a choice with a count or another piece after its words
-may then break a short word there, as below. A mark a page draws as the choice's own `::after`
-stands after the words too, but the kit cannot see it to have the words give way, so a word too long
-for the choice runs past it by the mark's width, and a page whose words may hold one writes the mark
-as an element after the words. The highlight reaches past the control by the choice's own padding,
-so the control stays in line with the legend, into the room around the field, which a container that
-clips must leave. A gloss is in the muted text at the caption size, and a choice whose control is
-disabled is in the muted text with no highlight. Every control of an invalid set draws a thin line
-in the danger color around it, and a dashed line in `CanvasText` in forced colors, each giving way
-to the ring. The theme switch's choice is the same label of a radio and its word, drawn by rules of
-its own as a pill word with the radio under it, as the Theme switch section says.
+written without `.dk-choice-words` keeps the box in the middle of everything it holds, and holds its
+words in the span right after its control. A word with no place to break, such as a column name from
+a spreadsheet, breaks inside the choice where it reaches the choice's edge, in a row of choices or a
+column of them, so the choice never reaches past its field. A frame that sizes the field by its
+content still makes the choice as wide as its longest word, so a short word stays whole there, and a
+count a page adds after the words keeps its own size, though a choice with a count or another piece
+after its words may then break a short word there, as below. A mark a page draws as the choice's own
+`::after` stands after the words too, but the kit cannot see it to have the words give way, so a
+word too long for the choice runs past it by the mark's width, and a page whose words may hold one
+writes the mark as an element after the words. The highlight reaches past the control by the
+choice's own padding, so the control stays in line with the legend, into the room around the field,
+which a container that clips must leave. A gloss is in the muted text at the caption size, and a
+choice whose control is disabled is in the muted text with no highlight. Every control of an invalid
+set draws a thin line in the danger color around it, and a dashed line in `CanvasText` in forced
+colors, each giving way to the ring. The theme switch's choice is the same label of a radio and its
+word, drawn by rules of its own as a pill word with the radio under it, as the Theme switch section
+says.
 
 </details>
 
@@ -1598,11 +1598,11 @@ explains. A message that arrives after the page has loaded is made live in three
    callout with no title, message or actions, and for one mounted on the client with them until it
    puts them in. A marked callout leaves the flow, drawn as visually hidden text is, so it takes no
    room and opens no gap, the flow's step and the room kept for a toast pass over it, and it stays
-   in the tree a screen reader reads. The mark needs no `:has()`, so the oldest browsers the kit
-   supports draw no empty box. A callout with an empty message and no actions is also taken out of
-   sight where `:has()` works, so one written without the mark is never drawn empty in a current
-   browser, though [a plain form](#a-plain-form) still counts it as a block and stands the block
-   after it a step below, so a page marks it there too.
+   in the tree a screen reader reads. The mark holds whatever the message holds, a space left in it
+   for one. A callout with an empty message and no actions is also taken out of sight unmarked, so
+   one written without the mark is not drawn while its message is empty, though [a plain
+   form](#a-plain-form) still counts it as a block and stands the block after it a step below, so a
+   page marks it there too.
 3. Fill the message when there is something to say, which is when a screen reader reads it, and take
    the mark away in the same step, as a page does when it gives the callout actions, since a callout
    left marked keeps its words out of sight. A page that empties the message again, with no actions,
@@ -3718,22 +3718,22 @@ scrolls as it does under the bar, and the body leaves room for the toast after i
 many rows as its attach function measured it at, up to five, so its last line scrolls clear of the
 toast and what the keyboard reaches in it stops short of the toast. The attach function marks the
 frame with those rows, as `data-toast-rows`, while the toast floats over the body, and the sheet
-keeps the room by that mark, with or without `:has()` and through a body the page draws afresh. A
-page that writes a toast already shown into a live frame writes the mark too, as [Toast](#toast)
-shows. The toast floats, and the room is kept, where the body is the frame's own child, and where it
-sits deeper, inside a form for one, the toast takes its row above the dock. Where the body would
-keep less than a row and a half above that room, as on a phone on its side or at a large text size,
-the toast takes its row above the dock instead, so nothing in the body is covered by it or the bar,
-and the attach function scrolls the page by as much as the dock moved, so the dock stays under the
-thumb. The toast is measured again while it stays, as the screen turns or the text size changes. The
-room is that element's margin, so the body ends in a block, such as a paragraph or a list, as its
-content does. On a screen too short for the frame the toast takes its row above the dock, and the
-page keeps the dock in place as the toast comes and goes, in a browser that keeps a scroll position
-by what is on screen, as Chrome and Firefox do. Each row but the body's is never shorter than what
-it holds, and the body keeps `--dk-app-body`, 8rem, a few lines, so where the rows come to more than
-the screen the page scrolls and no row covers its neighbor or squeezes the body to nothing. What the
-body holds out of sight, such as a row's words for a screen reader, scrolls with it and never
-lengthens the page.
+keeps the room by that mark, through a body the page draws afresh too. A page that writes a toast
+already shown into a live frame writes the mark too, as [Toast](#toast) shows. The toast floats, and
+the room is kept, where the body is the frame's own child, and where it sits deeper, inside a form
+for one, the toast takes its row above the dock. Where the body would keep less than a row and a
+half above that room, as on a phone on its side or at a large text size, the toast takes its row
+above the dock instead, so nothing in the body is covered by it or the bar, and the attach function
+scrolls the page by as much as the dock moved, so the dock stays under the thumb. The toast is
+measured again while it stays, as the screen turns or the text size changes. The room is that
+element's margin, so the body ends in a block, such as a paragraph or a list, as its content does.
+On a screen too short for the frame the toast takes its row above the dock, and the page keeps the
+dock in place as the toast comes and goes, in a browser that keeps a scroll position by what is on
+screen, as Chrome and Firefox do. Each row but the body's is never shorter than what it holds, and
+the body keeps `--dk-app-body`, 8rem, a few lines, so where the rows come to more than the screen
+the page scrolls and no row covers its neighbor or squeezes the body to nothing. What the body holds
+out of sight, such as a row's words for a screen reader, scrolls with it and never lengthens the
+page.
 
 The frame's height is `100dvh`, the dynamic height, so a phone browser's own bars coming and going
 do not push the dock out of view. A pictured frame is as tall as what it holds instead, as the app
@@ -4957,7 +4957,7 @@ the whole view held opens the dialog on the page.
 
 A dialog that must be answered is attached with `{ stay: true }`, and then stays open on Escape, a
 phone's Back and the scrim. That is held by the dialog's `closedby` attribute, which Chrome reads
-from version 134. Chrome 123 to 133, at the kit's floor, lets a page refuse a close once and closes
+from version 134. Chrome 125 to 133, at the kit's floor, lets a page refuse a close once and closes
 the dialog on a second Escape or Back, so a page there treats a dialog that must be answered as one
 that can be dismissed too. Attaching a dialog again with options replaces them, by the rule for
 whose options apply that the section linked below sets out, and attaching it again with none leaves

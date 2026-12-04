@@ -146,10 +146,11 @@ it. A body that ends in a tab bar keeps the padding, as it did before.
   dialog of forty fields, since the dialog's own `:has()` reads its siblings.
 - A picture of a frame with a shown toast, drawn inside a live frame, leaves the live frame's body
   as it is, where before it gave that body the room of a toast of its own.
-- The room in a frame holds for a floating toast in a browser with no `:has()`, Firefox 120 among
-  them, where none was kept before. A toast that takes its row above the dock still floats there,
-  with no room under it, since the rule that gives it the row is a `:has()` on its own place. So
-  does a dialog inside a frame or after one.
+- The room in a frame for a floating toast is kept by the mark, which asks for no `:has()`. In a
+  browser without `:has()`, Firefox 120 at the floor when this was written, that room was kept where
+  none was before, while a toast that takes its row above the dock still floated there with no room
+  under it, since the rule that gives it the row is a `:has()` on its own place, and so did a dialog
+  inside a frame or after one. Every browser at the floor after 0.9.8 reads `:has()`.
 - The sheets came to 13,061 bytes, within their budget, and the controls to 21,112, as the budget
   tests measure them, which left less room under the controls' budget than one more function of the
   usual size, so record 13's rule set it again, as its table gives.
@@ -191,6 +192,5 @@ The paths are in `packages/design-kit`.
   beside a wrapper that holds one and beside a picture of one, and at an app's again in a wrapper
   with `dk-dialog-app`. `e2e/dialog.spec.ts`, in Chromium, WebKit and Firefox, finds a dialog beside
   a wrapper that holds a frame at an app's sizes with the class and at a content page's without.
-  `e2e/controls.spec.tsx`, in Chromium and Firefox, finds the room under a list kept by the mark
-  with every selector that asks for a `:has()` taken out of its rule's list, as a browser without it
-  drops it.
+  `e2e/controls.spec.tsx`, in Chromium and Firefox, finds the room under a list kept by the mark,
+  with an empty live callout after the list.

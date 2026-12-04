@@ -97,12 +97,12 @@ const { browserFloor, lightningcssFloor, THEME_PLACEHOLDER, themeScriptHash, the
     await import('@jasonsdevspace/design-kit/vite');
 assert.deepEqual(
     browserFloor(),
-    ['chrome123', 'edge123', 'firefox120', 'safari17.5'],
+    ['chrome125', 'edge125', 'firefox126', 'safari17.5'],
     'the floor is a build target'
 );
 assert.deepEqual(
     lightningcssFloor(),
-    { chrome: 123 << 16, edge: 123 << 16, firefox: 120 << 16, safari: (17 << 16) | (5 << 8) },
+    { chrome: 125 << 16, edge: 125 << 16, firefox: 126 << 16, safari: (17 << 16) | (5 << 8) },
     'the floor is targets Lightning CSS reads'
 );
 const hook = themeScriptPlugin().transformIndexHtml;
