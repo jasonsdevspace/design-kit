@@ -9,8 +9,8 @@ import {
     useRef,
 } from 'react';
 
-import { attachStatus, type Say } from './controls.js';
 import { useLiveRef } from './hook-ref.js';
+import { attachStatus, type Say } from './status.js';
 
 /*
  * The status line the hooks that speak say their words on: the provider that draws it, the

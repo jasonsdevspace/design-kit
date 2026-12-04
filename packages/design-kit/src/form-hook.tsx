@@ -3,10 +3,11 @@
 import { type RefCallback, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useAfterCommit } from './after-commit.js';
-import { attachForm, type Failure, type FormOptions, type Refuse } from './controls.js';
+import { attachForm, type FormOptions, type Refuse } from './form.js';
 import { useLiveRef } from './hook-ref.js';
 import { focusWas } from './request.js';
 import { useSpeaker } from './status-hooks.js';
+import type { Failure } from './words.js';
 
 /*
  * The hook that refuses a form's submit, apart from the others, so only a page that refuses a form

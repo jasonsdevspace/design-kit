@@ -2143,13 +2143,17 @@ and a button that copies a block's text. Each is markup the components draw, or 
 hand, and a function from `@jasonsdevspace/design-kit/controls` that a page calls on it, which
 returns a function that takes it down again. The markup is hidden until it is attached, so a visitor
 without script meets no control that does nothing, and the functions set no style, so a page's
-policy can refuse every style it did not serve. Nothing runs when the module is imported but
-listeners for keys, clicks and submits on the document and on that of each frame of the page's own
-origin it can reach, which note the visitor's last press for `focusOnArrival`, one on each of those
-documents for a frame's load, one on the window of each for focus entering a frame and, on a
-frame's, one for its page going, which find each frame's page, and one for the page going out of
-sight or coming back, which drops a focus request made while the page is out of sight or before it
-goes.
+policy can refuse every style it did not serve. Nothing runs when the module is imported. One
+listener, for the page going out of sight or coming back, which drops a focus request made while the
+page is out of sight or before it goes, starts once a piece or a request that reads it loads. The
+listeners that note the visitor's last press for `focusOnArrival`, for keys, clicks and submits on
+the document and on that of each frame of the page's own origin a piece is attached in, and on the
+window for focus entering a frame, start only once `focusOnArrival` or `useArrivalFocus` loads, and
+then hear the frames the pieces attached before them sit in. A press made before then is not heard,
+so a page whose arrival views load in a later chunk, as a lazy route's do, imports `focusOnArrival`
+or `useArrivalFocus` in its first chunk, or the press that loads them brings no focus. A
+development server, and a bundler that keeps every module an entry gathers, as Parcel does, load
+them on any import, so check focus on arrival in a production build.
 
 ### Theme switch
 

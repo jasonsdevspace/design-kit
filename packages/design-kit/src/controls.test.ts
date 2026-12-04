@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as controls from './controls.js';
 
 /*
- * The controls as a page's bundler takes them: a module that runs nothing when it is imported but a
- * listener on a page's document, so it loads in Node and in a page that never attaches a control.
+ * The controls as a page's bundler takes them: a module that only gathers the others and runs
+ * nothing when it is imported, so it loads in Node and in a page that never attaches a control.
  * Its budget is held beside the sheets' in the repository's own tests, which measure it as a page's
  * bundler sends it.
  */
@@ -52,19 +52,24 @@ describe('the controls', () => {
         for (const value of Object.values(controls)) expect(typeof value).toBe('function');
     });
 
-    // The hooks take where focus was and the walk an id is found by from the focus requests' own
-    // module, the one the entry gathers, so the same file and the same state serve both. Every
-    // React module is read: the hooks and the barrels may import each other, the entry, the focus
-    // requests' module and the theme, and nothing else of the kit's.
-    it('reach the React modules only through the entry, so a page holds one copy of the state', () => {
-        const imported = reactModules().flatMap((file) => importsOf(file).map(({ path }) => path));
-        expect(imported).toContain('./controls.js');
-        const react = reactModules().map((file) => `./${file.replace(/\.tsx$/, '.js')}`);
+    // Each hook imports the modules of the controls it uses directly, never the entry, which
+    // gathers every part, so a page sends only what its hooks reach, and a hook that never asks
+    // for arrival focus never reaches the presses. Each module is one file, which the entry and the
+    // hooks both import, so a page holds one copy of the state however it reaches it. Every React
+    // module is read: the hooks and the barrels may import each other and any module of the
+    // package but the entry and the build's plugin.
+    it('reach the controls from the React modules by each module itself, so a page holds one copy of the state', () => {
+        const imported = new Set(
+            reactModules().flatMap((file) => importsOf(file).map(({ path }) => path))
+        );
+        expect(imported).toContain('./request.js');
+        const modules = readdirSync(new URL('.', import.meta.url))
+            .filter((file) => /^[^.]+\.tsx?$/.test(file))
+            .map((file) => `./${file.replace(/\.tsx?$/, '.js')}`);
+        expect(modules).toEqual(expect.arrayContaining(['./status.js', './status-hooks.js']));
         expect(
-            [...new Set(imported)].filter(
-                (path) =>
-                    !react.includes(path) &&
-                    !['./controls.js', './request.js', './theme.js'].includes(path)
+            [...imported].filter(
+                (path) => ['./controls.js', './vite.js'].includes(path) || !modules.includes(path)
             )
         ).toEqual([]);
     });

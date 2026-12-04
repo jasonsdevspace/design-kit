@@ -7,13 +7,6 @@
         "limit": "18.25 KiB"
     },
     {
-        "name": "The controls imported bare",
-        "path": "packages/design-kit/dist/controls.js",
-        "import": "{}",
-        "gzip": true,
-        "limit": "1.25 KiB"
-    },
-    {
         "name": "attachTable alone",
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ attachTable }",
@@ -26,6 +19,62 @@
         "import": "{ attachForm }",
         "gzip": true,
         "limit": "8 KiB"
+    },
+    {
+        "name": "The status hooks alone",
+        "path": "packages/design-kit/dist/react.js",
+        "import": "{ StatusProvider, useStatus }",
+        "gzip": true,
+        "ignore": ["react"],
+        "limit": "2 KiB"
+    },
+    {
+        "name": "useFocusAfterDraw and moveFocus",
+        "path": ["packages/design-kit/dist/react.js", "packages/design-kit/dist/controls.js"],
+        "import": {
+            "packages/design-kit/dist/react.js": "{ useFocusAfterDraw }",
+            "packages/design-kit/dist/controls.js": "{ moveFocus }"
+        },
+        "gzip": true,
+        "ignore": ["react"],
+        "limit": "2.5 KiB"
+    },
+    {
+        "name": "useArrivalFocus alone",
+        "path": "packages/design-kit/dist/react.js",
+        "import": "{ useArrivalFocus }",
+        "gzip": true,
+        "ignore": ["react"],
+        "limit": "4 KiB"
+    },
+    {
+        "name": "focusOnArrival alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ focusOnArrival }",
+        "gzip": true,
+        "limit": "3.75 KiB"
+    },
+    {
+        "name": "The status hooks, useFocusAfterDraw and moveFocus",
+        "path": ["packages/design-kit/dist/react.js", "packages/design-kit/dist/controls.js"],
+        "import": {
+            "packages/design-kit/dist/react.js": "{ StatusProvider, useStatus, useFocusAfterDraw }",
+            "packages/design-kit/dist/controls.js": "{ moveFocus }"
+        },
+        "gzip": true,
+        "ignore": ["react"],
+        "limit": "4 KiB"
+    },
+    {
+        "name": "The status hooks, useFocusAfterDraw, moveFocus and useArrivalFocus",
+        "path": ["packages/design-kit/dist/react.js", "packages/design-kit/dist/controls.js"],
+        "import": {
+            "packages/design-kit/dist/react.js": "{ StatusProvider, useStatus, useFocusAfterDraw, useArrivalFocus }",
+            "packages/design-kit/dist/controls.js": "{ moveFocus }"
+        },
+        "gzip": true,
+        "ignore": ["react"],
+        "limit": "5.75 KiB"
     },
     {
         "name": "tokens.css",

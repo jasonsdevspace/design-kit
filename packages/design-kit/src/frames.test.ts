@@ -27,10 +27,10 @@ const foreign = (children: Window[]): Window => {
 };
 
 /**
- * Loads the state module afresh into a fake page whose window holds the windows given, as it loads
- * in a browser, with the listeners it adds to the page's window.
+ * A fake page whose window holds the windows given, with the listeners added to the page's window,
+ * and every module of the kit to be loaded afresh into it.
  */
-const load = async (children: Window[]) => {
+const page = (children: Window[]) => {
     const listeners = new Map<string, (event: object) => void>();
     const win = {
         ...children,
@@ -52,9 +52,17 @@ const load = async (children: Window[]) => {
     vi.stubGlobal('window', win);
     vi.stubGlobal('document', doc);
     vi.resetModules();
-    const state = await import('./state.js');
-    return { state, win, doc, listeners };
+    return { win, doc, listeners };
 };
+
+/**
+ * Loads the module that hears presses afresh into a fake page whose window holds the windows given,
+ * as it loads in a browser.
+ */
+const load = async (children: Window[]) => ({
+    ...page(children),
+    state: await import('./presses.js'),
+});
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -73,5 +81,40 @@ describe('a press as focus enters a frame of another origin', () => {
 
     it('is cleared where the frame holds nothing the page can hear', async () => {
         expect(await enter(foreign([foreign([])]))).toBeNull();
+    });
+});
+
+describe('a piece attached in a frame before the presses load', () => {
+    it('has its frame heard once they load, so a press there is noted', async () => {
+        const { doc: top, win } = page([]);
+        // A frame of the page's own origin, whose document notes the listeners added to it.
+        const heard = new Map<string, (event: object) => void>();
+        const frame = { ownerDocument: top };
+        const inner = {
+            parent: win,
+            frameElement: frame,
+            addEventListener: () => undefined,
+            document: {} as object,
+        };
+        const doc = {
+            activeElement: null,
+            defaultView: inner,
+            addEventListener: (type: string, listener: (event: object) => void) =>
+                heard.set(type, listener),
+        };
+        inner.document = doc;
+        // A status line touches nothing of its element until it says a message.
+        const { attachStatus } = await import('./status.js');
+        attachStatus({ ownerDocument: doc } as unknown as HTMLElement);
+        expect(heard.size).toBe(0);
+        const presses = await import('./presses.js');
+        const button = {
+            nodeType: 1,
+            ownerDocument: doc,
+            closest: (selector: string) => (selector.includes('tablist') ? null : button),
+            getAttribute: () => null,
+        };
+        heard.get('click')?.({ type: 'click', composedPath: () => [button] });
+        expect(presses.press.on).toBe(button);
     });
 });

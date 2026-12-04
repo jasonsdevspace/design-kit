@@ -9,7 +9,7 @@ import { bundledOf, chunksOf, packagedOf } from './parts.mjs';
 /*
  * The controls in parts a site's bundler can split, as record 13 has them: a site that loads one
  * piece's code on one page sends it to that page alone, while every page shares one copy of the
- * kit's state. Each check reads the package laid out as npm ships it, so a bundler reads the
+ * kit's state, and a page that imports the entry bare is sent nothing. Each check reads the package laid out as npm ships it, so a bundler reads the
  * manifest's `sideEffects` as it does in a page's install.
  */
 
@@ -17,15 +17,20 @@ import { bundledOf, chunksOf, packagedOf } from './parts.mjs';
 const SHARED = [
     'find.js',
     'focus.js',
+    'frames-held.js',
     'line.js',
     'marks.js',
     'out-of-sight.js',
+    'presses.js',
     'request.js',
     'state.js',
     'teardown.js',
     'theme.js',
     'words.js',
 ];
+
+/** The modules that add listeners as they load, which the package names in `sideEffects`. */
+const LISTENING = ['state.js', 'presses.js'];
 
 /** The modules that are not internal: the entry that gathers the parts, and the build's plugin. */
 const OUTSIDE = ['controls.js', 'vite.js'];
@@ -121,22 +126,26 @@ describe('the controls in parts', () => {
         60_000
     );
 
-    it('keep the shared state and its listeners on a bare import', async () => {
+    // The entry only gathers the parts, so a page that imports it bare adds no listener, and the
+    // presses start only once a page imports what asks for focus on arrival.
+    it('send nothing on a bare import', async () => {
         const [bare] = await chunksOf(join(packaged, 'dist', 'controls.js'), [[]]);
-        expect(bare?.modules).toContain('dist/state.js');
-        expect(bare?.code).toContain('visibilitychange');
+        expect(bare?.modules).toEqual([]);
+        expect(bare?.code).toBe('');
     }, 60_000);
 
     it('send nothing for any other internal module imported bare', async () => {
         const internal = readdirSync(join(packaged, 'dist')).filter(
-            (file) => file.endsWith('.js') && !OUTSIDE.includes(file) && file !== 'state.js'
+            (file) => file.endsWith('.js') && !OUTSIDE.includes(file) && !LISTENING.includes(file)
         );
-        // The parts are there to read, and the state sends its listeners, so the check cannot
-        // pass on a package without the parts or with a measure that finds nothing anywhere.
+        // The parts are there to read, and the state and the presses send their listeners, so the
+        // check cannot pass on a package without the parts or with a measure that finds nothing
+        // anywhere.
         expect(internal).toContain('form.js');
         expect(await bundledOf(join(packaged, 'dist', 'state.js'), [])).toContain(
             'visibilitychange'
         );
+        expect(await bundledOf(join(packaged, 'dist', 'presses.js'), [])).toContain('focusout');
         for (const file of internal)
             expect(
                 (await bundledOf(join(packaged, 'dist', file), [])).replace(
@@ -159,8 +168,10 @@ describe('the controls in parts', () => {
                 (imports.get(file) ?? []).filter((imported) => !SHARED.includes(imported)),
                 file
             ).toEqual([]);
-        // The entry gathers every part and the state.
-        expect(imports.get('controls.js')).toEqual(expect.arrayContaining([...parts, 'state.js']));
+        // The entry gathers every part, and nothing that adds a listener as it loads.
+        expect(imports.get('controls.js')).toEqual(expect.arrayContaining(parts));
+        for (const listening of LISTENING)
+            expect(imports.get('controls.js')).not.toContain(listening);
     });
 
     it('find a cycle and the modules it passes through', () => {
