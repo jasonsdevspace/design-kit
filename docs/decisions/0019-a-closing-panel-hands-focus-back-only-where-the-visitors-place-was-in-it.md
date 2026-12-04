@@ -17,9 +17,10 @@ kit hears among them, since a submit never leaves the root its form is in, and i
 of the page's origin heard only while a piece is attached in it, with focus in such a frame inside a
 frame of another origin read as that outer frame, as the page reads it, and after 0.9.8 for the
 presses heard only once a page loads what asks for focus on arrival, for a focus request a page
-asks to land without scrolling, and for a view that loads after a press, which compares focus with
-where it was at the press, with Back and Forward, a file chosen and files dropped heard as presses,
-and a press handed on to the place focus landed
+asks to land without scrolling, for a scroll to the place focus goes that WebKit no longer drops,
+and for a view that loads after a press, which compares focus with where it was at the press, with
+Back and Forward, a file chosen and files dropped heard as presses, and a press handed on to the
+place focus landed
 
 ## Context
 
@@ -321,6 +322,22 @@ a loading view that stays on the page keeps focus as the results arrive beside i
 tells a page to draw the results in its place or say them on the status line. Back and Forward hand
 nothing on.
 
+Where a place is focused with a scroll, the walk lays the page out first, by reading the box of the
+document's root element. WebKit runs the scroll a `focus()` asks for a task later, where HTML's
+`focus()` scrolls inside the call, and drops it where the page's scroll position changes before
+then, whatever changes it. A panel closing above the view changes it by scroll anchoring, and a
+toast leaving a page scrolled to its end changes it as the page gives back the room the toast took,
+so in WebKit both handed focus to a control left out of sight. Laid out first, the page settles
+before the focus asks its scroll. The read is on the root, since a panel just hidden has no box and
+reading its box lays nothing out in WebKit, and it is made in the walk every handback and focus
+request focuses by, so one place covers every piece, and only where the focus scrolls. A dialog
+does not share the fault, since it hands focus back in its close event, a later task, and a modal
+sits in the top layer, so closing it moves the page only where the page's scrollbar takes room and
+comes back as the page's `overflow: hidden` comes off. A scroller inside the page, an app frame's
+body among them, and a frame do not share it either, measured. WebKit's [bug 318168: Focus-scroll
+paints an incorrect frame when scroll-anchoring adjusts scrollTop before the focus-scroll timer
+fires](https://bugs.webkit.org/show_bug.cgi?id=318168), read 2026-12-03, describes the late scroll.
+
 The kit writes `tabindex="0"` on an attached button as it is attached, `tabindex="0"` on a panel's
 corner Close and `tabindex="-1"` on the panel as the panel opens or closes and as a press in it
 begins, and `tabindex="-1"` on the place a link sends focus to, each where it has none of its own.
@@ -461,6 +478,10 @@ draws beside the content takes focus was not probed, and no test holds it.
   UI's popover restore focus without scrolling, since a panel sits in the page's flow and its
   button may be off screen. A page's own focus request may ask not to scroll, and a handback never
   does.
+- A focus that scrolls lays out the page once before it, which the browser's scroll would do
+  anyway. The read comes before the focus, so a layout after it still drops the scroll in WebKit:
+  a page's own `focus` listener that changes the page's flow above the control, and a change to the
+  flow later in the task that hands focus back.
 - The fallback after the buttons passes over anything with a tabindex of -1, so an open panel
   after the one closing does not take focus in its place. It is the one step that reads every
   element of the page that takes focus, so it is looked for only once the place a link went to and
@@ -716,6 +737,12 @@ The path is in `packages/design-kit`.
   where not, read after the same wait, a target below the fold focused in place with `true` and
   scrolled into view with `'fallbacks'`, a row removed through `useFocusAfterDraw` handing focus to
   its list's heading in place, and an app frame's body focused without scrolling it or the page,
-  asked or not. `e2e/panel.spec.ts`, in Chromium and Firefox, finds a closing panel still scrolling
-  its button into view. WebKit leaves the page where it is when focus moves in the same task that
-  hides the control that had it, as the close does, so that test does not run there.
+  asked or not.
+- `e2e/panel.spec.ts`, in Chromium, WebKit and Firefox, finds a panel closing with the page
+  scrolled past it scrolling its button into view, on a page that scrolls smoothly too.
+  `e2e/toast.spec.tsx`, in the same engines, finds a toast leaving a page scrolled to its end
+  scrolling the control focus goes back to into view. Each reads again two frames later, so a
+  scroll dropped after it lands would show, and each fails in WebKit without the read.
+  `e2e/dialog.spec.ts`, in the same engines, finds a dialog opened far down the page scrolling its
+  opener into view as it closes, where the page styles its scrollbar so WebKit draws it beside the
+  content.

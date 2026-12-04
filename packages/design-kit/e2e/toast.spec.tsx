@@ -28,14 +28,14 @@ import { textSize } from './text-size.js';
  * svg, focus left on the page's body where nothing else takes it, left where a page's listener
  * moves it as it leaves the toast, with the walk stopping there and a focus request asked before it
  * leaving it be, a host that delegates focus taken as handed back, the scroll left where it was as
- * focus goes back to a control in view, a control that has focus as a message shows kept clear of
- * the toast, inside a tall frame of the page's own origin too, past the frame's border and padding,
- * in a frame drawn smaller, wider or by zoom, where WebKit lays a zoomed frame's document out
- * either at the size it draws it or larger, past what the frame shows, on a given load, and where
- * the toast covers it by less than the rise it enters on, and left where it is where the toast
- * leaves it alone, where the frame has scrolled it out of sight or behind its scrollbar, where the
- * zoomed frame's larger layout puts it past what the frame shows, where it is taller than the room
- * above the toast, or
+ * focus goes back to a control in view, the control scrolled into view as the toast leaves a page
+ * scrolled to its end, a control that has focus as a message shows kept clear of the toast, inside
+ * a tall frame of the page's own origin too, past the frame's border and padding, in a frame drawn
+ * smaller, wider or by zoom, where WebKit lays a zoomed frame's document out either at the size it
+ * draws it or larger, past what the frame shows, on a given load, and where the toast covers it by
+ * less than the rise it enters on, and left where it is where the toast leaves it alone, where the
+ * frame has scrolled it out of sight or behind its scrollbar, where the zoomed frame's larger
+ * layout puts it past what the frame shows, where it is taller than the room above the toast, or
  * where it sits beside a narrow toast, focus sent on to the control inside a frame of the page's
  * own origin that had focus as the message came and left on the frame where that control is marked
  * off, gone or on a page since loaded, left in the frame where a page's listener moves it there in
@@ -895,6 +895,43 @@ for (const [where, body, scroller] of [
         await expect(b).toBeFocused();
         expect(Math.abs((await at()) - before)).toBeLessThanOrEqual(1);
     });
+
+// On a page only, since the fault needs the page's own scroll to move as the toast leaves, and in
+// an app's frame the body scrolls itself, where focus going back is in view in WebKit without the
+// read.
+test('scrolls the control focus goes back to into view as the toast leaves a page scrolled to its end', async ({
+    page,
+}) => {
+    await open(page);
+    const save = page.locator('#save');
+    await save.focus();
+    await page.keyboard.press('Enter');
+    await settled(page);
+    await page.keyboard.press('F8');
+    await expect(undo(page)).toBeFocused();
+    // At the page's end, the room the sheet keeps under a shown toast is what the page gives back
+    // as the toast leaves.
+    await page.evaluate(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    });
+    expect(
+        await page.evaluate(
+            () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+        )
+    ).toBe(true);
+    const inView = (): Promise<boolean> =>
+        save.evaluate((element) => {
+            const { top, bottom } = element.getBoundingClientRect();
+            return top >= 0 && bottom <= window.innerHeight;
+        });
+    expect(await inView()).toBe(false);
+    await page.keyboard.press('Enter');
+    await expect(message(page)).toHaveText('');
+    await expect(save).toBeFocused();
+    await expect.poll(inView).toBe(true);
+    await frames(page);
+    expect(await inView()).toBe(true);
+});
 
 /** The page with a frame after Save holding buttons, from the page's origin or the one given. */
 const framed = (

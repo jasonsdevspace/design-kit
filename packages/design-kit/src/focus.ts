@@ -175,7 +175,12 @@ const tryFocus = (place: Element | null | undefined, still: boolean): boolean | 
     )
         return undefined;
     const before = deepActive(place);
-    (place as HTMLElement).focus({ preventScroll: still || place.matches('.dk-app-body') });
+    const preventScroll = still || place.matches('.dk-app-body');
+    // WebKit runs the scroll a focus asks for a task later, and drops it where the page's scroll
+    // has moved by then, as it does where a piece closing above the view or leaving the page's end
+    // moves it, so the page is laid out first and the move lands before the focus.
+    if (!preventScroll) place.ownerDocument.documentElement.getBoundingClientRect();
+    (place as HTMLElement).focus({ preventScroll });
     const now = deepActive(place);
     const at = (element: Element | null) => seen(element, place.ownerDocument);
     if (holds(place, now) && (at(now) !== at(before) || place === at(before))) {

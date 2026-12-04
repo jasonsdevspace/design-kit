@@ -439,6 +439,7 @@
      * sheet holds it to the grid's width, so the grid draws one column. Any other count, such as
      * thirteen, draws as many as fit. A count is matched by a cell at that place and none past it,
      * which Safari counts again as cells come and go, where a last cell at that place it does not.
+     * A count takes only the keys in sight, so a key out of sight leaves the columns as they were.
      * The widths are the grid's own properties, so they are worked out here and the components
      * sheet reads them. Each name starts with `--_dk-`, which marks a working value of the kit's
      * own that no page reads or sets and the tokens page leaves out, as record 16 sets out.
@@ -507,7 +508,33 @@
         --_dk-button-grid-even: 0px;
     }
 
-    :where(.dk-button-grid:has(> :nth-child(4)):not(:has(> :nth-child(5)))) {
+    :where(
+        .dk-button-grid:has(
+                > :nth-child(
+                    4
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            dialog
+                        )
+                )
+            ):not(
+                :has(
+                    > :nth-child(
+                        5
+                            of
+                            :not(
+                                .dk-visually-hidden,
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                dialog
+                            )
+                    )
+                )
+            )
+    ) {
         --_dk-button-grid-even: calc(
             min(
                     var(--_dk-button-grid-4) - (100% - 3 * var(--dk-space-2)) / 4 + 1px +
@@ -518,7 +545,33 @@
         );
     }
 
-    :where(.dk-button-grid:has(> :nth-child(6)):not(:has(> :nth-child(7)))) {
+    :where(
+        .dk-button-grid:has(
+                > :nth-child(
+                    6
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            dialog
+                        )
+                )
+            ):not(
+                :has(
+                    > :nth-child(
+                        7
+                            of
+                            :not(
+                                .dk-visually-hidden,
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                dialog
+                            )
+                    )
+                )
+            )
+    ) {
         --_dk-button-grid-even: calc(
             min(
                     var(--_dk-button-grid-6) - (100% - 5 * var(--dk-space-2)) / 6 + 1px +
@@ -530,25 +583,129 @@
         );
     }
 
-    :where(.dk-button-grid:has(> :nth-child(8)):not(:has(> :nth-child(9)))) {
+    :where(
+        .dk-button-grid:has(
+                > :nth-child(
+                    8
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            dialog
+                        )
+                )
+            ):not(
+                :has(
+                    > :nth-child(
+                        9
+                            of
+                            :not(
+                                .dk-visually-hidden,
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                dialog
+                            )
+                    )
+                )
+            )
+    ) {
         --_dk-button-grid-even: calc(
             min(var(--_dk-button-grid-4), var(--_dk-button-grid-2)) + var(--_dk-button-grid-asked)
         );
     }
 
-    :where(.dk-button-grid:has(> :nth-child(9)):not(:has(> :nth-child(10)))) {
+    :where(
+        .dk-button-grid:has(
+                > :nth-child(
+                    9
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            dialog
+                        )
+                )
+            ):not(
+                :has(
+                    > :nth-child(
+                        10
+                            of
+                            :not(
+                                .dk-visually-hidden,
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                dialog
+                            )
+                    )
+                )
+            )
+    ) {
         --_dk-button-grid-even: calc(
             min(var(--_dk-button-grid-3), var(--_dk-button-grid-2)) + var(--_dk-button-grid-asked)
         );
     }
 
-    :where(.dk-button-grid:has(> :nth-child(10)):not(:has(> :nth-child(11)))) {
+    :where(
+        .dk-button-grid:has(
+                > :nth-child(
+                    10
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            dialog
+                        )
+                )
+            ):not(
+                :has(
+                    > :nth-child(
+                        11
+                            of
+                            :not(
+                                .dk-visually-hidden,
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                dialog
+                            )
+                    )
+                )
+            )
+    ) {
         --_dk-button-grid-even: calc(
             min(var(--_dk-button-grid-5), var(--_dk-button-grid-2)) + var(--_dk-button-grid-asked)
         );
     }
 
-    :where(.dk-button-grid:has(> :nth-child(12)):not(:has(> :nth-child(13)))) {
+    :where(
+        .dk-button-grid:has(
+                > :nth-child(
+                    12
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            dialog
+                        )
+                )
+            ):not(
+                :has(
+                    > :nth-child(
+                        13
+                            of
+                            :not(
+                                .dk-visually-hidden,
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                dialog
+                            )
+                    )
+                )
+            )
+    ) {
         --_dk-button-grid-even: calc(
             min(
                     var(--_dk-button-grid-6),
