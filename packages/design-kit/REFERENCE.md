@@ -4470,12 +4470,16 @@ Each row is at least `--dk-target` tall, and at least `--dk-target-large` in a l
 are `dk-rows dk-rows-tall`. A row pads each side by the room a focus ring takes. In an explainer, a
 content page, a band, a panel, a callout, an app's body, a dialog or a column marked `dk-padded` it
 reaches past the column by as much, as the pills and the choices do, so its words start on the
-column's line, while a list at a page's bare edge keeps its rows inside it, so nothing scrolls
-sideways. A button at its end sits in the middle of its height. The rule between rows is in the line
-color, which forced colors keep as an edge, and a row takes no ground of its own, so a list sits on
-a page or a panel alike. The end sits on the line of the title's first line, so a long title wraps
-and the row grows with its end still beside where the title starts, and a row of one line sits in
-the middle of its height.
+column's line, while a list at a page's bare edge or in a table's cell keeps its rows inside it, so
+nothing scrolls sideways. In a table's frame an inner cell's padding holds the ring, so the words
+there stay on the column's line, while the first cell in sight keeps a row's start inside it and the
+last keeps its end, so the words in the first cell stand in from the header's by the room the ring
+takes. A block of the page's own that scrolls sideways is the page's to pad by that room, since the
+kit cannot tell it from the column. A button at its end sits in the middle of its height. The rule
+between rows is in the line color, which forced colors keep as an edge, and a row takes no ground of
+its own, so a list sits on a page or a panel alike. The end sits on the line of the title's first
+line, so a long title wraps and the row grows with its end still beside where the title starts, and
+a row of one line sits in the middle of its height.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face
