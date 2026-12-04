@@ -44,6 +44,7 @@ describe('the kit and CI', () => {
         const gate = jobs['browser'];
         expect(browserJobs).toContain('chromium');
         expect(browserJobs).toContain('site-kit');
+        expect(browserJobs).toContain('site');
         expect([...(gate?.needs ?? [])].sort()).toEqual(browserJobs.sort());
         // Without it a failed job skips the gate, and GitHub counts a skipped required check as
         // passed.
