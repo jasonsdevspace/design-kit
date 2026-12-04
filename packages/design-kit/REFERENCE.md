@@ -4341,9 +4341,12 @@ A page whose own column pads its content, such as a store's results in its own `
 column `dk-padded`, so the rows, an empty state and a theme switch in it start on the column's line
 as they do in the kit's containers. The class draws nothing, no padding, margin or ground, so the
 page pads the column in its own sheet, on each side and at every width, by at least the ring's room,
-`--dk-ring-width` and `--dk-ring-offset` together, 4px. The rows reach past it at any depth, so the
-page marks the column whose padding stands beside them, and a box of its own between them that
-scrolls or clips its overflow keeps the same room at its sides.
+`--dk-ring-width` and `--dk-ring-offset` together, 4px. The rows and an empty state reach past the
+column at any depth, so the page marks the column whose padding stands beside them. They reach past
+the sides of any box of the page's own between that column and them as well, such as an unpadded
+aside in a grid, so that box keeps the ring's room at each side, as its own padding or as a gap of
+at least 4px to what stands beside it. A box that scrolls or clips its overflow keeps that room as
+its own padding, since it cuts the row and its ring at its edge.
 
 ```css
 .results {

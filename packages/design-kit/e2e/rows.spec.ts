@@ -750,8 +750,17 @@ test("starts a row's words and an empty state's on the line of a page's own colu
         }, dir);
         await doubled(page, browserName);
         const parts = await alongColumn(page);
-        for (const part of ['heading', 'title', 'sign', 'nothing', 'button', 'tileStart'] as const)
+        for (const part of [
+            'heading',
+            'title',
+            'sign',
+            'nothing',
+            'button',
+            'tileStart',
+            'tileEnd',
+        ] as const)
             expect.soft(parts[part], `${part}, ${dir} at twice the text size`).toBeCloseTo(0, 0);
+        expect.soft(parts.figure, `the figure, ${dir} at twice the text size`).toBeGreaterThan(0);
         expect(await sideways(page), dir).toBe(0);
     }
 });
@@ -777,12 +786,13 @@ test("keeps a row's whole ring and target in a page's own column marked dk-padde
         // The row as tall as anywhere else, and wider by the room it reaches into on each side.
         const row = await box(page.locator('a[href="#game-12"]'), 'the row');
         expect(row.height, name).toBeCloseTo(unmarked.height, 0);
-        expect(row.height, name).toBeGreaterThanOrEqual(44);
-        expect(row.width, name).toBeCloseTo(unmarked.width + 8, 0);
+        expect(row.height, name).toBeGreaterThanOrEqual(await lengthOf(page, 'var(--dk-target)'));
+        const room = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
+        expect(row.width, name).toBeCloseTo(unmarked.width + 2 * room, 0);
         for (const selector of ['a[href="#game-12"]', 'a[href="#home"]', '.dk-empty .dk-button']) {
             const control = page.locator(selector);
             await ringByKeyboard(control, browserName);
-            // The ring's outer edge, past the control's by its offset and width, inside the padding.
+            // The ring's outer edge, past the control's by its offset and width, in the padding.
             const ring = await control.evaluate((element) => {
                 const kept = getComputedStyle(element);
                 const past = parseFloat(kept.outlineOffset) + parseFloat(kept.outlineWidth);
@@ -803,6 +813,28 @@ test("keeps a row's whole ring and target in a page's own column marked dk-padde
             expect(ring.right, where).toBeGreaterThanOrEqual(-0.5);
         }
         expect(await sideways(page), name).toBe(0);
+    }
+});
+
+test("reaches a row past a plain box of the page's own inside a column marked dk-padded, as far as past the column", async ({
+    page,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, {
+            width: 390,
+            title: 'Results',
+            css: `${COLUMN_CSS} .side { display: block; }`,
+            body: `<main class="results dk-padded"><aside class="side" aria-label="Recent"><ul class="dk-rows" role="list" aria-label="Games">${gameRows}</ul></aside></main>`,
+        });
+        await page.evaluate((way) => {
+            document.documentElement.dir = way;
+        }, dir);
+        const room = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
+        const side = await box(page.locator('.side'), 'the box');
+        const row = await box(page.locator('a[href="#game-12"]'), 'the row');
+        // The row reaches past the box's edges by the ring's room, into what stands beside it.
+        expect(row.x, dir).toBeCloseTo(side.x - room, 0);
+        expect(row.x + row.width, dir).toBeCloseTo(side.x + side.width + room, 0);
     }
 });
 
