@@ -606,7 +606,8 @@ list.addEventListener('change', () => {
     list.remove();
     const imported = document.querySelector('#imported');
     imported.hidden = false;
-    focusOnArrival(imported);
+    // The field pressed, since the request is asked once the change that removed it is made.
+    focusOnArrival(imported, { from: list });
 });
 window.ready = true;`,
     });
@@ -1231,6 +1232,57 @@ test.describe('in React', () => {
         await arrive(page, '#loads', '1');
         await expect(page.locator('#answer')).not.toBeFocused();
         expect(await focused(page)).toBe('body');
+    });
+
+    for (const how of ['key', 'click'] as const)
+        test(`moves no focus from the body for a view a poll draws long after a press by ${how} removed its control`, async ({
+            page,
+        }) => {
+            await openStill(page);
+            if (how === 'key') await press(page, '#delete-row');
+            else await page.locator('#delete-row').click();
+            await expect(page.locator('#delete-row')).toHaveCount(0);
+            expect(await focused(page)).toBe('body');
+            await page.clock.runFor(6000);
+            await run(page, 'noticeLater');
+            await arrive(page, '#notice-view', 'notice');
+            await expect(page.locator('#notice')).not.toBeFocused();
+            expect(await focused(page)).toBe('body');
+            await run(page, 'answerLater');
+            await arrive(page, '#loads', '1');
+            await expect(page.locator('#answer')).not.toBeFocused();
+            expect(await focused(page)).toBe('body');
+        });
+
+    for (const [wait, lands] of [
+        [1000, true],
+        [6000, false],
+    ] as const)
+        test(`${lands ? 'focuses' : 'moves no focus to'} the view a press brings ${String(wait / 1000)} seconds after its control left for a status line`, async ({
+            page,
+        }) => {
+            await openStill(page);
+            await page.evaluate((delay) => {
+                (window as unknown as { searchDelay: number }).searchDelay = delay;
+            }, wait);
+            await press(page, '#send');
+            await expect(page.locator('#send')).toHaveCount(0);
+            await arrive(page, '#sent-view', 'sent', wait);
+            if (lands) await expect(page.locator('#sent')).toBeFocused();
+            else expect(await focused(page)).toBe('body');
+        });
+
+    test("focuses the view a file chosen in a frame brings as it removes the field, with focus left on the frame's body", async ({
+        page,
+    }) => {
+        await openStill(page);
+        await expect(page.locator('iframe[title="Upload"]')).toHaveAttribute('data-held', '');
+        await choose(page, 'iframe[title="Upload"] >> internal:control=enter-frame >> #frame-list');
+        await arrive(page, '#frame-file-view', 'frame-file', 6000);
+        await expect(
+            page.frameLocator('iframe[title="Upload"]').locator('#frame-list')
+        ).toHaveCount(0);
+        await expect(page.locator('#frame-file')).toBeFocused();
     });
 
     test('moves no focus for the view a file chosen in a field that stays brings', async ({

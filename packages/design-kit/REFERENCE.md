@@ -2675,9 +2675,17 @@ count as Back. A loading view that took focus hands it to the view drawn in its 
 stays on the page keeps it, so draw the results in its place, or keep the heading and say the result
 on the status line.
 
+Focus that fell to the page's body is taken past five seconds only by a view drawn in place of the
+control pressed, or of the heading that took focus for that press, one whose drawing removes it. A
+control that leaves first, as a button a status line replaces at once, keeps the five-second limit,
+since a view a poll draws later looks the same to the kit. Give that status line a heading with
+`useArrivalFocus`, so the view drawn in its place takes focus at any delay, or say the result on the
+status line. A page without React that removes the control before it calls `focusOnArrival` gives
+that control as `from`.
+
 A view that can take longer than five seconds to arrive also says its arrival on the status line,
-since after that it takes focus only once the control pressed, or the heading that took focus for
-that press, has left the page.
+since after that it takes focus only where its own drawing removes the control pressed, or the
+heading that took focus for that press.
 
 Choosing a file brings focus only where the view it brings removes the field, since a field that
 stays is a setting, as a select is. A file chosen through a button that opens a hidden file field

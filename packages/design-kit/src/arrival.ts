@@ -21,9 +21,10 @@ import { teardown } from './teardown.js';
 const PRESS_LIVES = 5000;
 
 /**
- * Whether focus has fallen to the page's body from where the visitor's last press left it, once
- * that place has left the page: the control pressed, or the place a press handed on to focused,
- * for a view that began with focus still on that place, compared as a request compares it.
+ * Whether focus has fallen to the page's body, in the press's own document, from the place the
+ * visitor's last press left it, the control pressed or the place a press handed on to focused, as
+ * the view drawn in its place: one that began with that place still on the page, read as `from`,
+ * and that place gone now, compared as a request compares it.
  */
 const fallenFrom = (from: Element | null): boolean => {
     const { on } = press;
@@ -31,7 +32,8 @@ const fallenFrom = (from: Element | null): boolean => {
     return (
         !seenNow(on?.ownerDocument) &&
         !on?.isConnected &&
-        (!!press.was || (!!from && seen(liftedFor(on, from), doc) === seen(from, doc)))
+        !!from &&
+        seen(liftedFor(on, from), doc) === seen(from, doc)
     );
 };
 
@@ -116,7 +118,8 @@ let arriving: {
  * where it was at the press: on the control pressed, on the page's body, or where the kit handed it
  * back, so focus the visitor or a script moved while the view loaded stays where it is. It stands
  * for five seconds with focus on a control, as a reading cursor moves without moving focus, and at
- * any delay with focus fallen to the body once the control pressed has left the page. A view drawn
+ * any delay with focus fallen to the body for a view drawn in place of the control pressed, one
+ * that began with it still on the page. A view drawn
  * as the page first draws takes nothing, nor one drawn after a key that moves or types, such as Tab
  * or an arrow along a row of tabs, after a press on nothing, on a control that is off or in a row
  * of tabs, or long after the press, as one a poll brings. Views drawn for the same press land

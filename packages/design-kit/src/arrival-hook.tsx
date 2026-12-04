@@ -3,7 +3,7 @@
 import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 
 import { focusOnArrival, pressedNear } from './arrival.js';
-import { hearClosed } from './focus.js';
+import { hearClosed, isBlank } from './focus.js';
 import { useLiveRef } from './hook-ref.js';
 import { hearIn } from './presses.js';
 import { focusWas } from './request.js';
@@ -49,8 +49,14 @@ export const useArrivalFocus = <Heading extends HTMLElement>(
     if (
         (seen.current === null || !Object.is(seen.current.key, key)) &&
         typeof document !== 'undefined'
-    )
-        from.current = focusWas(undefined, heading.current ?? pressedNear()).from;
+    ) {
+        // Focus on nothing, a frame's body among it, with the control pressed still on the page, as
+        // Safari leaves it after a press, is read as on that control, so a view drawn in its place
+        // takes focus at any delay.
+        const near = pressedNear();
+        const was = focusWas(undefined, heading.current ?? near).from;
+        from.current = (!was || isBlank(was)) && near?.isConnected ? near : was;
+    }
     // Asks once for each key, since the effect runs again only when the key changes: as the view
     // first draws, and as its key changes, which answers a press, Back or Forward, each by whether
     // that press still stands. The request is called off as the effect is cleaned up, so React's

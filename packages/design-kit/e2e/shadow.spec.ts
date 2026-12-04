@@ -1054,15 +1054,16 @@ const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
 root.innerHTML = '<input type="file" id="list" aria-label="List">' +
     '<div id="drop">Drop a list here</div><h2 id="imported" tabindex="-1" hidden>Imported</h2>';
 const imported = root.querySelector('#imported');
-const show = () => {
+const show = (from) => {
     imported.hidden = false;
-    focusOnArrival(imported);
+    focusOnArrival(imported, { from });
 };
 const list = root.querySelector('#list');
 list.addEventListener('change', () => {
     setTimeout(() => {
         list.remove();
-        show();
+        // The field pressed, since the request is asked once the change that removed it is made.
+        show(list);
     }, 6000);
 });
 const drop = root.querySelector('#drop');

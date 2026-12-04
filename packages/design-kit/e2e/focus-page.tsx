@@ -34,6 +34,7 @@ type Page = {
     answerLater?: () => void;
     searchDelay?: number;
     showAfterGone?: () => void;
+    noticeLater?: () => void;
 };
 const page = window as unknown as Page;
 
@@ -65,8 +66,10 @@ const page = window as unknown as Page;
  * loads after it, a loading view that stays beside the results, and a place kept in the address
  * whose heading takes focus as Back and Forward change it, with a view only the address shows and
  * one that loads after each Back or Forward, a loading view the answer removes with nothing in its
- * place, a router kept in the address's fragment, by a link and by a button that sets it, and a
- * view the address draws above a heading whose key it changes.
+ * place, a router kept in the address's fragment, by a link and by a button that sets it, a view
+ * the address draws above a heading whose key it changes, a row whose Delete removes it beside a
+ * notice a poll draws later, a send whose button a status line replaces at once, and a file field in
+ * a frame, left with focus on the frame's body, that the view a file brings removes.
  */
 
 /** A save's answer, in a task of its own as a store's is, so React draws what it sets later. */
@@ -1450,6 +1453,82 @@ const Pair = () => {
     );
 };
 
+// A row whose Delete removes it at once and brings no view, beside a notice a poll draws later.
+const Polled = () => {
+    const [row, setRow] = useState(true);
+    const [notice, setNotice] = useState(false);
+    useEffect(() => {
+        page.noticeLater = () => {
+            setTimeout(() => setNotice(true), 1000);
+        };
+    }, []);
+    return (
+        <section>
+            {row ? (
+                <button id="delete-row" type="button" onClick={() => setRow(false)}>
+                    Delete
+                </button>
+            ) : null}
+            {notice ? <Chosen id="notice" /> : null}
+        </section>
+    );
+};
+
+// A send whose button a status line replaces at once, and whose view comes a second or six later.
+const Sends = () => {
+    const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+    return (
+        <section>
+            {state === 'idle' ? (
+                <button
+                    id="send"
+                    type="button"
+                    onClick={() => {
+                        setState('sending');
+                        later(() => setState('sent'));
+                    }}
+                >
+                    Send
+                </button>
+            ) : null}
+            {state === 'sending' ? <p>Sending</p> : null}
+            {state === 'sent' ? <Chosen id="sent" /> : null}
+        </section>
+    );
+};
+
+// A file field in a frame holding a piece, which leaves focus on the frame's body once a file is
+// chosen, and which the view the file brings six seconds later removes as it draws.
+const FrameFile = () => {
+    const [field, setField] = useState<HTMLInputElement | null>(null);
+    const [gone, setGone] = useState(false);
+    useLayoutEffect(() => {
+        if (gone) field?.remove();
+    }, [gone, field]);
+    return (
+        <section>
+            <iframe
+                title="Upload"
+                onLoad={(event) => {
+                    const inner = event.currentTarget.contentDocument;
+                    const list = inner?.querySelector<HTMLInputElement>('#frame-list');
+                    const help = inner?.querySelector<HTMLElement>('#frame-help');
+                    if (!list || !help) return;
+                    attachBusy(help);
+                    list.addEventListener('change', () => {
+                        list.blur();
+                        setTimeout(() => setGone(true), 6000);
+                    });
+                    setField(list);
+                    event.currentTarget.dataset['held'] = '';
+                }}
+                srcDoc='<input type="file" id="frame-list" aria-label="List"><button type="button" id="frame-help">Help</button>'
+            />
+            {gone ? <Chosen id="frame-file" /> : null}
+        </section>
+    );
+};
+
 const root = document.getElementById('root');
 if (root)
     createRoot(root).render(
@@ -1498,5 +1577,8 @@ if (root)
             <SearchGone />
             <HashRoutes />
             <Pair />
+            <Polled />
+            <Sends />
+            <FrameFile />
         </main>
     );
