@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CopyButton } from '../src/react.js';
 import { bundle } from './bundle.js';
-import { hearing, servePage, stillClock } from './page.js';
+import { hear, hearing, servePage, stillClock } from './page.js';
 
 /*
  * A status line said on at once or once its words stop changing, by `attachStatus` and through
@@ -293,6 +293,91 @@ test('says nothing and throws nothing for a call made after its provider has gon
     });
     await page.clock.runFor(300);
     expect(errors).toEqual([]);
+});
+
+/**
+ * Whether Chromium's own accessibility tree, which leaves out what is inert as a screen reader
+ * does, where Playwright's role queries count it, keeps the line the selector finds on the page,
+ * and the words it holds there.
+ */
+const inTree = async (
+    page: import('@playwright/test').Page,
+    selector: string
+): Promise<{ ignored: boolean; words: string }> => {
+    const session = await page.context().newCDPSession(page);
+    try {
+        const { root } = (await session.send('DOM.getDocument', { depth: 0 })) as {
+            root: { nodeId: number };
+        };
+        const { nodeId } = await session.send('DOM.querySelector', {
+            nodeId: root.nodeId,
+            selector,
+        });
+        if (!nodeId) throw new Error(`expected ${selector} on the page`);
+        const { node } = await session.send('DOM.describeNode', { nodeId });
+        const { nodes } = (await session.send('Accessibility.getFullAXTree')) as {
+            nodes: {
+                nodeId: string;
+                ignored: boolean;
+                backendDOMNodeId?: number;
+                childIds?: string[];
+                role?: { value?: string };
+                name?: { value?: string };
+            }[];
+        };
+        const byId = new Map(nodes.map((each) => [each.nodeId, each]));
+        const line = nodes.find((each) => each.backendDOMNodeId === node.backendNodeId);
+        // A line on the page that the tree leaves out, as it leaves out what is inert, is not heard.
+        if (!line) return { ignored: true, words: '' };
+        /** The words of the text the tree keeps under a node. */
+        const wordsUnder = (id: string): string[] => {
+            const each = byId.get(id);
+            if (!each || each.ignored) return [];
+            if (each.role?.value === 'StaticText') return [each.name?.value ?? ''];
+            return (each.childIds ?? []).flatMap(wordsUnder);
+        };
+        return { ignored: line.ignored, words: wordsUnder(line.nodeId).join('') };
+    } finally {
+        await session.detach();
+    }
+};
+
+test('says a line inside an open side panel, where the page behind is inert, and on the page as it closes', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'the tree is read through Chromium');
+    await page.setViewportSize({ width: 390, height: 700 });
+    await draw(page);
+    await page.locator('#filters-button').click();
+    const panel = page.getByRole('dialog', { name: 'Filters' });
+    await expect(panel).toBeVisible();
+    // Flush on the left, full height, so the line is checked in a panel at its side.
+    await panel.evaluate((element) =>
+        Promise.all(element.getAnimations().map((animation) => animation.finished))
+    );
+    expect(await panel.boundingBox()).toMatchObject({ x: 0, y: 0, height: 700 });
+    await page.evaluate(hear, { line: '#filters > [role="log"]', into: 'inside' });
+    await page.locator('#in-stock').click();
+    await expect(page.locator('#filters > [role="log"]')).toHaveText('3 results.');
+    expect(await page.evaluate(() => (window as unknown as { inside: string[] }).inside)).toEqual([
+        '3 results.',
+    ]);
+    expect(await inTree(page, '#filters > [role="log"]')).toEqual({
+        ignored: false,
+        words: '3 results.',
+    });
+    // The page's own line is inert behind the panel.
+    expect((await inTree(page, '#outer > [role="log"]')).ignored).toBe(true);
+    // Show results says the count on the page's line as the panel closes, where it is heard.
+    await page.locator('#show-results').click();
+    await expect(panel).toBeHidden();
+    await expect(page.locator('#outer > [role="log"]')).toHaveText('3 results.');
+    expect(await inTree(page, '#outer > [role="log"]')).toEqual({
+        ignored: false,
+        words: '3 results.',
+    });
+    await expect(page.locator('#filters-button')).toBeFocused();
 });
 
 /** The page of two parts, bundled with React's development build so `StrictMode` runs twice. */

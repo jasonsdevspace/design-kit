@@ -86,13 +86,24 @@ every rule that clips a box away, holds them to a fixed list, and holds each cop
 skip link keeps a rule of its own, placed at the page's top and shown on focus, with a pixel of
 width, since Safari 17 does not let Tab reach a link with no width.
 
+After 0.9.8 `dk-hidden-until-focus` came for a link shown in its own place once it is focused. It is
+hidden by the source's rule, named in the same selector list as `.dk-visually-hidden`, and loses it
+on focus. Drawn instead with the skip link's pixel of width where it stands, the grid gave it 28, 52
+and 24 entries in Chromium, Firefox and WebKit, the figures GOV.UK's form gave hidden words, each
+with the link last in a frame of the page's own or in a positioned span. A pull back by a pixel
+moved the entries to other setups, and a fixed box scrolled nothing but stayed where the page's top
+had put it, far from its words once the page scrolled. So it takes no width, and Safari 17 does not
+let Tab reach it while hidden. The keyboard then misses it only in Safari 17, on Macs kept on macOS
+12 and iPads kept on iPadOS 17, and the link repeats a way the page already shows.
+
 ## Consequences
 
 - No rule scrolls a page or a frame in any setup the browser test draws, in Chromium, Firefox and
   WebKit, and a row's name, an error's "Error: " and a callout's status read as before.
 - The box sits where its words are, so a screen reader reads it in order and shows it in its place.
 - Nothing a keyboard reaches wears `dk-visually-hidden` or goes inside it, since the clip hides the
-  ring of anything focused there, and a link kept out of sight until focused is `dk-skip`.
+  ring of anything focused there. A skip link is `dk-skip`, and a link shown in its own place once
+  focused is `dk-hidden-until-focus`.
 - Live announcements come from changes to the accessibility tree, not from the box's size. A status
   that fills inside the box holds its words, as a live region, in Chromium's tree.
 - A new rule that clips a box away fails the unit test until it is listed, as the source, a copy or
@@ -107,7 +118,10 @@ The paths are in `packages/design-kit`.
 - `e2e/hidden.spec.ts` draws each rule in each setup and finds no scroll on the page or the frame,
   sideways or down, draws a callout marked empty in each setup as a browser without `:has()` reads
   the sheets, and reads a row's name, an error's description and a callout's status in every way of
-  writing, in all three engines.
+  writing, in all three engines. It also reads the box of a link hidden until focused at no width
+  and a pixel of height in each setup. `e2e/hidden-until-focus.spec.ts` shows that link in its place
+  on focus, by the keyboard and by a script, clear of its neighbors and at its target, in all three
+  engines.
 - `e2e/table.spec.ts` draws hidden words in rows on a page and in a section read either way, in a
   frame's caption and cells written the other way from the frame, and last in a page's own
   scrolling frame, and finds no scroll. `e2e/sheets.spec.ts` and `e2e/controls.spec.tsx` measure

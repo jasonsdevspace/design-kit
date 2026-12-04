@@ -10,17 +10,21 @@ import { spaced } from './react-parts.js';
 
 type NativeButton = Omit<
     ComponentPropsWithRef<'button'>,
-    'style' | 'disabled' | 'aria-disabled' | 'aria-pressed'
+    'style' | 'disabled' | 'aria-disabled' | 'aria-pressed' | 'aria-current'
 >;
+
+/** What a current button stands for, as `aria-current` names it, true for no kind in particular. */
+type Current = boolean | 'page' | 'step' | 'location' | 'date' | 'time';
 
 /**
  * A button's own props: the accent for the one action a view leads with, `large` for a bigger
  * target, `tall` for the larger target what a screen is for takes, `icon` for a face that is an
  * icon alone, `text` for a button drawn as a link, `quiet` beside it for a Close, `pressed` for a
- * toggle that stands alone, and `off`, beside a `<button>`'s own, its `ref` among them, which
- * holds the button drawn for a page that moves focus to it. The accent is never a toggle and never
- * a text button, a text button is never a toggle, never large, never tall and never an icon, and a
- * quiet one is never off, so none of those go together.
+ * toggle that stands alone, `current` for the place the visitor is in, and `off`, beside a
+ * `<button>`'s own, its `ref` among them, which holds the button drawn for a page that moves focus
+ * to it. The accent is never a toggle and never a text button, a text button is never a toggle,
+ * never large, never tall and never an icon, a quiet one is never off, and the current place is
+ * never a toggle and never the accent, so none of those go together.
  */
 export type ButtonProps = NativeButton & {
     /** Off, but still in the tab order, so a keyboard keeps its place and finds out why. */
@@ -36,6 +40,7 @@ export type ButtonProps = NativeButton & {
               /** The one action a view leads with, filled in the accent. */
               readonly accent?: boolean | undefined;
               readonly pressed?: undefined;
+              readonly current?: undefined;
               readonly text?: false | undefined;
               readonly quiet?: undefined;
               /**
@@ -58,6 +63,21 @@ export type ButtonProps = NativeButton & {
               readonly accent?: false | undefined;
               /** Whether the toggle is on. False still marks it a toggle, undefined an action. */
               readonly pressed?: boolean | undefined;
+              readonly current?: undefined;
+              readonly text?: false | undefined;
+              readonly quiet?: undefined;
+              readonly large?: boolean | undefined;
+              readonly tall?: boolean | undefined;
+              readonly icon?: boolean | undefined;
+          }
+        | {
+              readonly accent?: false | undefined;
+              readonly pressed?: undefined;
+              /**
+               * The place the visitor is in, such as the open page among page numbers, drawn as a
+               * place rather than a toggle. Written as `aria-current`, true or the kind of place.
+               */
+              readonly current?: Current | undefined;
               readonly text?: false | undefined;
               readonly quiet?: undefined;
               readonly large?: boolean | undefined;
@@ -70,6 +90,7 @@ export type ButtonProps = NativeButton & {
               /**
                * Drawn as a link, with no edge and no inline padding, in the accent and underlined.
                */
+              readonly current?: Current | undefined;
               readonly text: true;
               readonly quiet?: false | undefined;
               readonly large?: undefined;
@@ -79,6 +100,7 @@ export type ButtonProps = NativeButton & {
         | {
               readonly accent?: false | undefined;
               readonly pressed?: undefined;
+              readonly current?: undefined;
               readonly text: true;
               /**
                * Quiet, for a Close at a panel's corner: muted with no underline. With no children
@@ -94,8 +116,8 @@ export type ButtonProps = NativeButton & {
     );
 
 /** The words a busy button is said with, empty for the default, or nothing where it is not busy. */
-const busyWords = (busy: ButtonProps['busy']): string | null =>
-    busy === true ? '' : typeof busy === 'string' ? busy : null;
+const busyWords = (busy: ButtonProps['busy']): string | undefined =>
+    busy === true ? '' : typeof busy === 'string' ? busy : undefined;
 
 /**
  * A button, of type button unless a page gives another, so it never submits a form by surprise.
@@ -112,6 +134,7 @@ export const Button = ({
     text,
     quiet,
     pressed,
+    current,
     off = false,
     busy,
     type = 'button',
@@ -122,7 +145,7 @@ export const Button = ({
 }: ButtonProps) => {
     const words = busyWords(busy);
     // Off or busy, a press does nothing.
-    const stopped = off || words !== null;
+    const stopped = off || words !== undefined;
     return (
         <button
             {...native}
@@ -138,8 +161,12 @@ export const Button = ({
                 className
             )}
             aria-pressed={pressed}
+            // A page with no types may still hand on aria-current, which current replaces.
+            aria-current={
+                current ?? (native as { readonly 'aria-current'?: Current })['aria-current']
+            }
             aria-disabled={stopped ? true : undefined}
-            data-busy={words ?? undefined}
+            data-busy={words}
             onClick={
                 stopped
                     ? (event) => {
