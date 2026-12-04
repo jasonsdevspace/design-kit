@@ -163,9 +163,10 @@ let taken: Element | null = null;
  * told by its own `focus` rather than by a window's classes, so one of a frame's and one the page
  * made and moved into a frame both count, and one whose document has lost its window, as a frame's
  * that loaded its page again, is passed over. A frame that takes focus with nothing focused inside
- * it counts as taken.
+ * it counts as taken. It is focused without scrolling where `still` asks, and an app frame's body
+ * always is, since the body scrolls itself.
  */
-const tryFocus = (place: Element | null | undefined): boolean | undefined => {
+const tryFocus = (place: Element | null | undefined, still: boolean): boolean | undefined => {
     if (
         !place?.ownerDocument.defaultView ||
         typeof (place as Partial<HTMLElement>).focus !== 'function' ||
@@ -174,7 +175,7 @@ const tryFocus = (place: Element | null | undefined): boolean | undefined => {
     )
         return undefined;
     const before = deepActive(place);
-    (place as HTMLElement).focus({ preventScroll: place.matches('.dk-app-body') });
+    (place as HTMLElement).focus({ preventScroll: still || place.matches('.dk-app-body') });
     const now = deepActive(place);
     const at = (element: Element | null) => seen(element, place.ownerDocument);
     if (holds(place, now) && (at(now) !== at(before) || place === at(before))) {
@@ -199,14 +200,24 @@ const tryFocus = (place: Element | null | undefined): boolean | undefined => {
  * only once every place before it has refused focus, so places that cost a search of the page are
  * looked for only where they are needed, in the same walk.
  */
-export const focusFirst = (...places: readonly Place[]): boolean => {
-    for (const given of places)
+export const focusFirst = (...places: readonly Place[]): boolean => focusWalk(places);
+
+/**
+ * The walk `focusFirst` takes, with each place given from the one at `still` on, where given, and
+ * the places a function among them gives, focused without scrolling the page, so a focus request
+ * asked not to scroll is the only walk that leaves the page where it is.
+ */
+export const focusWalk = (places: readonly Place[], still = Infinity): boolean => {
+    let at = 0;
+    for (const given of places) {
         // An element is never called, though an object or an embed is a function to some
         // browsers.
         for (const place of typeof given === 'function' && !isElement(given) ? given() : [given]) {
-            const took = tryFocus(place);
+            const took = tryFocus(place, at >= still);
             if (took !== undefined) return took;
         }
+        at += 1;
+    }
     return false;
 };
 
@@ -306,6 +317,12 @@ export type MoveFocusOptions = AttachOptions & {
      * such as from an effect, so focus a view placed as it drew is not taken for the visitor's.
      */
     readonly from?: Element | null | undefined;
+    /**
+     * Whether focus lands without scrolling the page: `true` for the target and every fallback,
+     * `'fallbacks'` for every fallback and the walk to the app frame's body or the main content
+     * while the target still scrolls into view, and `false`, the default, for none.
+     */
+    readonly preventScroll?: boolean | 'fallbacks' | undefined;
 };
 
 /**
