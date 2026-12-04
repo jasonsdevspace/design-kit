@@ -1285,6 +1285,56 @@ test.describe('in React', () => {
         await expect(page.locator('#frame-file')).toBeFocused();
     });
 
+    test('focuses results drawn in place of a loading view that a Continue in an overlay frame drew as it removed the frame', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await expect(page.locator('iframe[title="Overlay"]')).toHaveAttribute('data-held', '');
+        await page.frameLocator('iframe[title="Overlay"]').locator('#continue').click();
+        await expect(page.locator('#loading-overlay')).toBeVisible();
+        await expect(page.locator('iframe[title="Overlay"]')).toHaveCount(0);
+        await page.clock.runFor(100);
+        await expect(page.locator('#loading-overlay')).toBeFocused();
+        await arrive(page, '#results-overlay-view', 'results-overlay');
+        await expect(page.locator('#results-overlay')).toBeFocused();
+    });
+
+    test('moves no focus for the view a file chosen in a field that is off brings as it removes the field', async ({
+        page,
+    }) => {
+        await openStill(page);
+        // Set by the page, since a pointer cannot press a control that is off.
+        await page.locator('#off-field').evaluate((field: HTMLInputElement) => {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(new File(['Ana,12\n'], 'list.csv', { type: 'text/csv' }));
+            field.files = dataTransfer.files;
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await arrive(page, '#off-file-view', 'off-file', 0);
+        await expect(page.locator('#off-field')).toHaveCount(0);
+        expect(await focused(page)).not.toBe('#off-file');
+    });
+
+    test('moves no focus for the view files dropped on a drop zone that is off bring', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await page.locator('#off-drop').evaluate((zone) => {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(new File(['Ana,12\n'], 'list.csv', { type: 'text/csv' }));
+            zone.dispatchEvent(
+                new DragEvent('drop', {
+                    dataTransfer,
+                    bubbles: true,
+                    cancelable: true,
+                    composed: true,
+                })
+            );
+        });
+        await arrive(page, '#off-dropped-view', 'off-dropped', 0);
+        expect(await focused(page)).not.toBe('#off-dropped');
+    });
+
     test('moves no focus for the view a file chosen in a field that stays brings', async ({
         page,
     }) => {

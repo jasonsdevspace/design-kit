@@ -68,8 +68,9 @@ const page = window as unknown as Page;
  * one that loads after each Back or Forward, a loading view the answer removes with nothing in its
  * place, a router kept in the address's fragment, by a link and by a button that sets it, a view
  * the address draws above a heading whose key it changes, a row whose Delete removes it beside a
- * notice a poll draws later, a send whose button a status line replaces at once, and a file field in
- * a frame, left with focus on the frame's body, that the view a file brings removes.
+ * notice a poll draws later, a send whose button a status line replaces at once, a file field in a
+ * frame, left with focus on the frame's body, that the view a file brings removes, an overlay frame
+ * whose Continue draws a loading view in its stead, and a file field and a drop zone that are off.
  */
 
 /** A save's answer, in a task of its own as a store's is, so React draws what it sets later. */
@@ -1529,6 +1530,83 @@ const FrameFile = () => {
     );
 };
 
+// An overlay frame whose Continue holds a piece for as long as the frame is drawn, let go by its
+// signal as the frame goes.
+const OverlayFrame = ({ onContinue }: { readonly onContinue: () => void }) => {
+    const [go, setGo] = useState<HTMLElement | null>(null);
+    useEffect(() => {
+        if (!go) return undefined;
+        const off = new AbortController();
+        attachBusy(go, { signal: off.signal });
+        go.addEventListener('click', onContinue, { signal: off.signal });
+        return () => {
+            off.abort();
+        };
+    }, [go, onContinue]);
+    return (
+        <iframe
+            title="Overlay"
+            onLoad={(event) => {
+                setGo(
+                    event.currentTarget.contentDocument?.querySelector<HTMLElement>('#continue') ??
+                        null
+                );
+                event.currentTarget.dataset['held'] = '';
+            }}
+            srcDoc='<button type="button" id="continue">Continue</button>'
+        />
+    );
+};
+
+// An overlay frame whose Continue removes it and draws a loading view in the same commit, and
+// results in the loading view's place a second later.
+const Overlay = () => {
+    const [phase, start] = useSearch();
+    return (
+        <section>
+            {phase === 'idle' ? <OverlayFrame onContinue={start} /> : null}
+            {phase === 'loading' ? <Loading id="loading-overlay" /> : null}
+            {phase === 'done' ? <Chosen id="results-overlay" /> : null}
+        </section>
+    );
+};
+
+// A file field and a drop zone that are off, each of which still draws a view.
+const OffFiles = () => {
+    const [chosen, setChosen] = useState(false);
+    const [dropped, setDropped] = useState(false);
+    return (
+        <section>
+            {chosen ? (
+                <Chosen id="off-file" />
+            ) : (
+                <input
+                    id="off-field"
+                    type="file"
+                    aria-label="List"
+                    aria-disabled="true"
+                    onChange={() => setChosen(true)}
+                />
+            )}
+            {dropped ? (
+                <Chosen id="off-dropped" />
+            ) : (
+                <div
+                    id="off-drop"
+                    aria-disabled="true"
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                        event.preventDefault();
+                        setDropped(true);
+                    }}
+                >
+                    Drop a list here
+                </div>
+            )}
+        </section>
+    );
+};
+
 const root = document.getElementById('root');
 if (root)
     createRoot(root).render(
@@ -1580,5 +1658,7 @@ if (root)
             <Polled />
             <Sends />
             <FrameFile />
+            <Overlay />
+            <OffFiles />
         </main>
     );

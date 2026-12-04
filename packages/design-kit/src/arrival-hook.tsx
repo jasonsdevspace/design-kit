@@ -25,14 +25,15 @@ export type ArrivalKey = string | number | boolean | null | undefined;
  * takes focus too, while a view they draw for the first time does not. It never moves focus as the
  * page first draws, nor as a visitor moves along a row of tabs with the arrow keys or Tabs past,
  * nor from focus the view placed itself as it drew, as a field with autofocus does, nor from where
- * a visitor or a script has moved it since the press, nor for a key a poll or a timer changes, and
- * a view gone in the frame it arrived in moves nothing. The key is a string, a number or a boolean,
- * compared by value, so a key drawn again with the same value moves nothing. A heading, or any
- * element that cannot take focus by itself, takes a tabindex of -1 where it has none, so it can
- * take focus at all, and a button, a link or a field keeps its place in the Tab order. The key
- * changes on a visitor's press or submit, never as they choose in a list or a set of radios, which
- * would move them as they choose. Inside a closed shadow root the kit has read focus in, a view a
- * press there draws for the first time reads where focus was through the control pressed.
+ * a visitor or a script has moved it since the press, nor for a key a poll or a timer changes after
+ * the visitor's next input or more than five seconds after the press, and a view gone in the frame
+ * it arrived in moves nothing. The key is a string, a number or a boolean, compared by value, so a
+ * key drawn again with the same value moves nothing. A heading, or any element that cannot take
+ * focus by itself, takes a tabindex of -1 where it has none, so it can take focus at all, and a
+ * button, a link or a field keeps its place in the Tab order. The key changes on a visitor's press
+ * or submit, never as they choose in a list or a set of radios, which would move them as they
+ * choose. Inside a closed shadow root the kit has read focus in, a view a press there draws for the
+ * first time reads where focus was through the control pressed.
  */
 export const useArrivalFocus = <Heading extends HTMLElement>(
     key: ArrivalKey
@@ -68,7 +69,8 @@ export const useArrivalFocus = <Heading extends HTMLElement>(
             seen.current === null || (seen.current.first && Object.is(seen.current.key, key));
         seen.current = { key, first };
         // A key that changes joins the views a press draws, so the first in the page still takes
-        // focus, and spends the press, so no view drawn later takes it again.
+        // focus, and the press goes on to where focus landed, so only a view drawn in that place
+        // takes it again.
         return focusOnArrival(() => heading.current, { from: from.current, changed: !first });
     }, [key]);
     const attachHeading = useCallback((element: Heading) => {

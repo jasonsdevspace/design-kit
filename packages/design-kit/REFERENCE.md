@@ -2654,34 +2654,37 @@ component shows, and is made then.
 
 `useArrivalFocus(key)` returns a ref for a view's heading, gives the heading a tabindex of -1 where
 it has none, and focuses it when the key changes, such as the round on screen, and when the view is
-first drawn, for a visitor's press on a button or a link, a submit, a file chosen or files dropped,
-as a tab bar's view is. A view takes nothing as the page first draws, after a key that moves or
-types, such as Tab or an arrow along a row of tabs, after a press on nothing or on a control that is
-off, or more than five seconds after the press with focus still on the control pressed, as a view a
-poll brings. A row of tabs' panels take no focus on arrival, since a tab keeps focus as its panel
-changes, so they leave the hook out.
+first drawn, for a visitor's press on a button or a link, a submit, a file chosen in a field the
+view removes or files dropped, as a tab bar's view is. A view takes nothing as the page first draws,
+after a key that moves or types, such as Tab or an arrow along a row of tabs, after a press on
+nothing or on a control that is off, or more than five seconds after the press with focus still on
+the control pressed, as a view a poll brings. A row of tabs' panels take no focus on arrival, since
+a tab keeps focus as its panel changes, so they leave the hook out.
 
 A view that loads after a press compares focus with where it was at the press. Focus still on the
 control pressed moves to the new view's heading, and so does focus that fell to the page's body as
-the heading the kit focused for that press left the page. Focus still on that heading, and focus the
+the heading that took focus for that press left the page. Focus still on that heading, and focus the
 visitor or a script moved since, stays where it is. A view already drawn takes focus as its key
-changes only for a press still standing, so a poll or a timer that changes the key moves nothing.
-Back and Forward count as a press until the next frame, for a view whose key changes, so a view
-keyed on the address takes focus as the visitor goes back to it, while a view Back draws for the
-first time leaves focus where the browser put it, and a view keyed on what the page fetches after
-takes nothing. A link or a button that changes the address's fragment as it is pressed stays a
-press, so the view a hash router draws for it takes focus, while Back and Forward between fragments
-count as Back. A loading view that took focus hands it to the view drawn in its place. One that
-stays on the page keeps it, so draw the results in its place, or keep the heading and say the result
+changes only for a press still standing, so a poll or a timer that changes the key after the
+visitor's next input, or more than five seconds after the press, moves nothing. A loading view that
+took focus hands it to the view drawn in its place. One that stays on the page keeps it as the
+results arrive beside it, so draw the results in its place, or keep the heading and say the result
 on the status line.
 
-Focus that fell to the page's body is taken past five seconds only by a view drawn in place of the
-control pressed, or of the heading that took focus for that press, one whose drawing removes it. A
-control that leaves first, as a button a status line replaces at once, keeps the five-second limit,
-since a view a poll draws later looks the same to the kit. Give that status line a heading with
-`useArrivalFocus`, so the view drawn in its place takes focus at any delay, or say the result on the
-status line. A page without React that removes the control before it calls `focusOnArrival` gives
-that control as `from`.
+Back and Forward count as a press until the next frame, for a view whose key changes only. A view
+keyed on the address takes focus as the visitor goes back to it. A view Back draws for the first
+time takes no focus, nor does a view whose key changes only once what the page fetches after Back
+arrives, so focus stays where the browser put it. A link or a button that changes the address's
+fragment as it is pressed stays a press, so the view a hash router draws for it takes focus. Back
+and Forward between fragments still count as Back and Forward.
+
+Focus that fell to the page's body is taken past five seconds only by a view whose own drawing
+removes the control pressed, or the heading that took focus for that press. A control that leaves
+first, as a button a status line replaces at once, keeps the five-second limit, since a view a poll
+draws later looks the same to the kit. Once that heading leaves with no view drawn in its place, no
+later view takes focus. Give the status line a heading with `useArrivalFocus`, so the view drawn in
+its place takes focus at any delay, or say the result on the status line. A page without React that
+removes the control before it calls `focusOnArrival` passes that control as `from`.
 
 A view that can take longer than five seconds to arrive also says its arrival on the status line,
 since after that it takes focus only where its own drawing removes the control pressed, or the
@@ -2703,13 +2706,13 @@ focus there, as [Where focus can be](#where-focus-can-be) has it.
 
 The presses and keys heard are the page's, those inside each closed shadow root the kit has read
 focus in, a submit or a file chosen inside each open shadow root focus has entered, a key or a click
-has passed through or the kit reads focus through a node in, and those inside each frame of the page's own
-origin that holds a piece, and each frame around it out to the page, for as long as the piece is
-attached, as React Aria hears a frame only once a component asks from it. A piece holds its frame by
-its attach, and `useArrivalFocus` by its heading while it is drawn. So a press on a control inside
-such a frame brings focus to the heading of the view it opens, and a key that moves or types inside
-one leaves no press standing, as on the page. Focus going on from such a frame into a frame of
-another origin or a frame holding no piece clears the press, and so does the frame going on to
+has passed through or the kit reads focus through a node in, and those inside each frame of the
+page's own origin that holds a piece, and each frame around it out to the page, for as long as the
+piece is attached, as React Aria hears a frame only once a component asks from it. A piece holds its
+frame by its attach, and `useArrivalFocus` by its heading while it is drawn. So a press on a control
+inside such a frame brings focus to the heading of the view it opens, and a key that moves or types
+inside one leaves no press standing, as on the page. Focus going on from such a frame into a frame
+of another origin or a frame holding no piece clears the press, and so does the frame going on to
 another page, since the visitor is there now. A frame of the page's origin inside a frame of another
 origin is not heard even with a piece attached in it. A piece's element moved into another document
 after its attach is taken down and attached again, since it is heard in the documents it sat in as
@@ -2726,11 +2729,11 @@ visitor stays where they were, and the view is there when they read on. A `moveF
 for a press inside such a frame still moves focus, since the page cannot see the visitor move inside
 it. Focus a page script moves into a frame that holds a piece leaves the press standing, since the
 next input there is heard, though the view leaves focus there, as it leaves focus a script moved
-anywhere. Once the last piece in a frame is taken down, a press made there, or
-standing while focus is there, is cleared, since an input there goes unheard from then on. A press
-in a frame the press itself takes from the page, as an overlay's Continue does, still brings focus
-to the view it opens. In Firefox, a page script that moves focus to the page just after focus enters
-a frame clears the press.
+anywhere. Once the last piece in a frame is taken down, a press made there, or standing while focus
+is there, is cleared, since an input there goes unheard from then on. A press in a frame the press
+itself takes from the page, as an overlay's Continue does, still brings focus to the view it opens.
+In Firefox, a page script that moves focus to the page just after focus enters a frame clears the
+press.
 
 A mousedown on the scrollbar of a frame of another origin leaves the press standing in Chromium and
 WebKit, as a scroll on the page does. Firefox, where scrollbars are drawn over the content, may take
@@ -2741,10 +2744,10 @@ line](#status-line) as well.
 What decides an arrival is `focusOnArrival(heading, { from })` from `./controls`, which a page
 without React calls as each view draws, and with `changed` as a view already drawn changes its key,
 which a press, Back or Forward brings, and which then lands with any view first drawn for that
-press, so the first in the page still takes focus. A view is dropped as a request to `moveFocus` is, and one asked once the page is back
-in sight lands without the views asked before it went. It takes a `signal` as `moveFocus` does: an
-abort calls off a request not yet landed, as the function it returns does, and a signal already
-aborted asks for nothing and leaves the press for another view.
+press, so the first in the page still takes focus. A view is dropped as a request to `moveFocus` is,
+and one asked once the page is back in sight lands without the views asked before it went. It takes
+a `signal` as `moveFocus` does: an abort calls off a request not yet landed, as the function it
+returns does, and a signal already aborted asks for nothing and leaves the press for another view.
 
 The hook's key is a string, a number or a boolean, compared by value, and changes on a press or a
 submit, never as a visitor chooses in a list or a set of radios, which would move them as they

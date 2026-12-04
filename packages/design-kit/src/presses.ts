@@ -49,16 +49,17 @@ const MOVES = [
 /**
  * Whether an event presses a button or a link that is not off and is not in a row of tabs, told by
  * its type and its target's node type rather than the page's classes, which a frame's are not. A
- * file chosen in a file field and a drop that carries files press too, while any other change or
- * drop, as a select's or a radio's, presses nothing.
+ * file chosen in a file field and a drop that carries files press too, on the same terms, while any
+ * other change or drop, as a select's or a radio's, presses nothing.
  */
 const presses = (event: Event): boolean => {
     if (event.type === 'submit') return true;
     // The control itself, inside a shadow root too, where the document hears its host instead.
     const [target] = event.composedPath();
-    if (event.type === 'drop') return !!(event as DragEvent).dataTransfer?.types.includes('Files');
-    if (event.type === 'change') return isElement(target) && target.matches('input[type="file"]');
     if (!isElement(target) || target.closest('[role="tablist"]')) return false;
+    if (event.type === 'drop')
+        return !isOff(target) && !!(event as DragEvent).dataTransfer?.types.includes('Files');
+    if (event.type === 'change') return !isOff(target) && target.matches('input[type="file"]');
     if (event.type === 'keydown') {
         const { key } = event as KeyboardEvent;
         const own = target.closest(ROLE_ACTIVATOR);
@@ -211,8 +212,7 @@ const hearOpenRoot = (node: EventTarget | null | undefined): void => {
  * passes through. Neither leaves the root its control is in, while focus entering the root and the
  * key or click that sends a form or opens a file field reach the page first, so the root is heard
  * in time for the submit or the choice that follows, a field a phone fills and that sends its own
- * form among them. Only a form a script submits inside
- * a root focus never entered is not heard.
+ * form among them. Only a form a script submits inside a root focus never entered is not heard.
  */
 const hearOpen = (event: Event): void => {
     for (const node of event.composedPath()) hearOpenRoot(node);

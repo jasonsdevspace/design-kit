@@ -59,9 +59,10 @@ export const pressedNear = (): Element | null => {
  * Whether the visitor's last press still stands for a view asked with focus where it was given,
  * with focus still free, as a request judges it, against where focus was at the press. Back or
  * Forward stands only for a view whose key changed. Focus on a control stands for five seconds, and
- * focus fallen to the page's body at any delay. A file chosen stands only once focus has fallen
- * from its field, since a field that stays is a setting, as a select is, and a press handed on to
- * where focus landed only once focus has fallen from there.
+ * focus fallen to the page's body at any delay for a view drawn in place of the control pressed. A
+ * file chosen stands only once focus has fallen from its field, since a field that stays is a
+ * setting, as a select is, and a press handed on to where focus landed only once focus has fallen
+ * from there.
  */
 const pressStands = (from: Element | null, changed?: boolean): boolean => {
     const on = pressedNear();
@@ -119,22 +120,22 @@ let arriving: {
  * back, so focus the visitor or a script moved while the view loaded stays where it is. It stands
  * for five seconds with focus on a control, as a reading cursor moves without moving focus, and at
  * any delay with focus fallen to the body for a view drawn in place of the control pressed, one
- * that began with it still on the page. A view drawn
- * as the page first draws takes nothing, nor one drawn after a key that moves or types, such as Tab
- * or an arrow along a row of tabs, after a press on nothing, on a control that is off or in a row
- * of tabs, or long after the press, as one a poll brings. Views drawn for the same press land
- * together in one frame, and the one first in the page takes focus, so a view's title is heard
- * before a section of it. The press then goes on to where focus landed, so a view drawn in place of
- * one that took focus, as results drawn in place of a loading view, takes focus once focus falls
- * from there to the body, at any delay, where it began with focus still there, while one drawn
- * beside it, as a section that loads into a panel, leaves focus on the panel's heading. A request
- * called off before it lands hands its press back where no input has come since, so a view asked
- * for again, as React asks again in development, takes focus. A view already drawn whose key
- * changed asks with `changed`, so Back and Forward, which count as a press until the next frame,
- * bring it focus too. Its `signal` calls the request off as the function it returns does, a
- * microtask after it aborts, as `moveFocus` has it, and a signal already aborted asks for nothing
- * and leaves the press for another view. A view is dropped as a request to `moveFocus` is, and one
- * asked once the page is back in sight lands without the views asked before it went.
+ * that began with it still on the page. A view drawn as the page first draws takes nothing, nor one
+ * drawn after a key that moves or types, such as Tab or an arrow along a row of tabs, after a press
+ * on nothing, on a control that is off or in a row of tabs, or long after the press, as one a poll
+ * brings. Views drawn for the same press land together in one frame, and the one first in the page
+ * takes focus, so a view's title is heard before a section of it. The press then goes on to where
+ * focus landed, so a view drawn in place of one that took focus, as results drawn in place of a
+ * loading view, takes focus once focus falls from there to the body, at any delay, where it began
+ * with that place still on the page, while one drawn beside it, as a section that loads into a
+ * panel, leaves focus on the panel's heading. A request called off before it lands hands its press
+ * back where no input has come since, so a view asked for again, as React asks again in
+ * development, takes focus. A view already drawn whose key changed asks with `changed`, so Back and
+ * Forward, which count as a press until the next frame, bring it focus too. Its `signal` calls the
+ * request off as the function it returns does, a microtask after it aborts, as `moveFocus` has it,
+ * and a signal already aborted asks for nothing and leaves the press for another view. A view is
+ * dropped as a request to `moveFocus` is, and one asked once the page is back in sight lands
+ * without the views asked before it went.
  */
 export const focusOnArrival = (
     heading: FocusTarget,
@@ -147,7 +148,8 @@ export const focusOnArrival = (
         if (!pressStands(asked.from, options.changed)) return () => undefined;
         const pressed = { ...press };
         const at = inputs;
-        press.at = null;
+        // Spent, and its control let go, so a frame let go of later clears nothing it was made in.
+        press.at = press.on = null;
         const views = new Set<Arrival>();
         const frame = window.requestAnimationFrame(() => {
             arriving = null;
