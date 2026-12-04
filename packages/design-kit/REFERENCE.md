@@ -4975,7 +4975,9 @@ Safari on an iPhone takes a swipe in from the screen's edge as its own Back. Its
 page's `dir` attribute, not the `direction` property, so a page read right to left sets `dir="rtl"`
 on the root or on an element around the dialog, and a `dk-dialog-side` then opens from the right. A
 page written top to bottom keeps the panel at the left or the right by the same `dir`, so a
-`dk-dialog-side` opens from the left where `dir` is `ltr`.
+`dk-dialog-side` opens from the left where `dir` is `ltr`. That place is all the side form promises
+there. What the panel holds runs in the page's own writing, its foot scrolls with the rest rather
+than staying put, and its Close sits where a corner Close sits in any dialog on such a page.
 
 Its head holds its title and a Close in the corner. The title takes `tabindex="-1"` and `autofocus`,
 so focus lands on it as the panel opens and a screen reader says its name first, and Tab goes to the
@@ -4983,14 +4985,15 @@ Close next. React writes `autofocus` only in the markup it renders on the server
 draws in the browser opens on its title in Chrome, Edge and Safari, and in Firefox on the first
 field after the Close, as [A Close in the corner](#a-close-in-the-corner) has it.
 
-Its actions, a `dk-dialog-actions` at its end, stand at its foot. Where the screen is at least 30rem
-tall, a height that grows with the text size, they stay there as what the panel holds scrolls under
-them, and the control focus moves to is scrolled clear of them. The room kept clear is two rows of
-actions, so a side panel keeps its foot to one or two actions whose labels fit on one line at twice
-the text size, as Clear and Show results do. A third action, or a label that wraps inside its
-button, can leave the control in focus under the foot. On a shorter screen, such as a phone on its
-side or one at a large text size, the whole panel scrolls as one, so nothing stays over the control
-in focus.
+Its actions, a `dk-dialog-actions` at its end, follow what it holds, so on a panel shorter than the
+screen they sit right under it, as in a centered dialog. On a panel that holds more than the screen,
+where the screen is at least 30rem tall, a height that grows with the text size, they stay at its
+foot as what the panel holds scrolls under them, and the control focus moves to is scrolled clear of
+them. The room kept clear is two rows of actions, so a side panel keeps its foot to one or two
+actions whose labels fit on one line at twice the text size, and none of them a tall button, as
+Clear and Show results do. A third action, or a label that wraps inside its button, can leave the
+control in focus under the foot. On a shorter screen, such as a phone on its side or one at a large
+text size, the whole panel scrolls as one, so nothing stays over the control in focus.
 
 While the panel is open the page behind it is inert, and a status line there is not heard. A panel
 that says something while it is open, such as the count of results its filters leave, says it on a

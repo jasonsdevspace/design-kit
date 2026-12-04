@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { box, forceColors, frames, servePage, settle, style, tabKey } from './page.js';
+import { box, forceColors, frames, lengthOf, servePage, settle, style, tabKey } from './page.js';
 import { footRoom } from './spacing.js';
 import { textSize } from './text-size.js';
 
@@ -1458,6 +1458,82 @@ test.describe('a side panel', () => {
         });
     });
 
+    test('scrolls a side panel as one around a table frame it holds, never shrinking the frame', async ({
+        page,
+    }) => {
+        await openSides(page);
+        await cart(page).evaluate((panel) => {
+            const rows = Array.from(
+                { length: 12 },
+                (_, index) =>
+                    `<tr><td>Item ${String(index + 1)}</td><td class="dk-table-number">${String(index + 2)}</td></tr>`
+            ).join('');
+            panel
+                .querySelector('p')
+                ?.insertAdjacentHTML(
+                    'afterend',
+                    '<p class="dk-table-title" id="items-title">Items in the cart</p>' +
+                        '<div class="dk-table-scroll" role="region" aria-labelledby="items-title" tabindex="0">' +
+                        '<table class="dk-table" aria-labelledby="items-title"><thead><tr><th scope="col">Item</th>' +
+                        `<th scope="col" class="dk-table-number">Price</th></tr></thead><tbody>${rows}</tbody></table></div>`
+                );
+        });
+        await page.locator('#cart-button').click();
+        await atItsSide(page, cart(page), 'right');
+        expect(
+            await cart(page).evaluate((panel) => panel.scrollHeight > panel.clientHeight),
+            'the panel scrolls'
+        ).toBe(true);
+        const frame = await cart(page)
+            .locator('.dk-table-scroll')
+            .evaluate((element) => ({
+                frame: element.getBoundingClientRect().height,
+                table: element.querySelector('table')?.getBoundingClientRect().height ?? 0,
+                scrolls: element.scrollHeight > element.clientHeight,
+            }));
+        expect(frame.scrolls, 'the frame scrolls on its own').toBe(false);
+        expect(frame.frame, 'the frame').toBeGreaterThanOrEqual(frame.table);
+    });
+
+    test('lays out links and a button written straight into a side panel as a centered dialog does', async ({
+        page,
+    }) => {
+        /** Where each sits from the first link, and how wide it is, in the dialog given. */
+        const laidOut = async (classes: string) => {
+            await openSides(page);
+            await cart(page).evaluate((panel, given) => {
+                panel.setAttribute('class', given);
+                panel
+                    .querySelector('p')
+                    ?.insertAdjacentHTML(
+                        'afterend',
+                        '<a href="#sizes" id="sizes">Sizes</a> <a href="#returns" id="returns">Returns</a> ' +
+                            '<button type="button" class="dk-button" id="help">Help</button>'
+                    );
+            }, classes);
+            await page.locator('#cart-button').click();
+            await expect(cart(page)).toBeVisible();
+            await settle(cart(page));
+            return cart(page).evaluate((panel) => {
+                const first = panel.querySelector('#sizes')?.getBoundingClientRect();
+                if (!first) throw new Error('no first link');
+                return ['#sizes', '#returns', '#help'].map((selector) => {
+                    const drawn = panel.querySelector(selector)?.getBoundingClientRect();
+                    if (!drawn) throw new Error(`no ${selector}`);
+                    return {
+                        x: Math.round(drawn.left - first.left),
+                        y: Math.round(drawn.bottom - first.bottom),
+                        width: Math.round(drawn.width),
+                    };
+                });
+            });
+        };
+        const centered = await laidOut('dk-dialog');
+        // On one line, each as wide as its words.
+        expect(centered[1]?.x).toBeGreaterThan(centered[0]?.width ?? 0);
+        expect(await laidOut('dk-dialog dk-dialog-side-end')).toEqual(centered);
+    });
+
     test('keeps the control in focus clear of a side panel at its foot, and scrolls the panel as one on a short screen', async ({
         page,
         browserName,
@@ -1465,19 +1541,21 @@ test.describe('a side panel', () => {
         const tab = tabKey(browserName);
         /** Tabs through every choice, and gives each one the foot covers. */
         const covered = async (): Promise<string[]> => {
+            // The ring drawn round a control in focus, which must clear the foot's edge too.
+            const ring = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
             const under: string[] = [];
             for (let stop = 0; stop < 26; stop += 1) {
                 await page.keyboard.press(tab);
-                const found = await page.evaluate(() => {
+                const found = await page.evaluate((around) => {
                     const focused = document.activeElement;
                     const foot = document.querySelector('#filters .dk-dialog-actions');
                     if (!(focused instanceof HTMLInputElement) || !foot) return '';
                     const drawn = focused.getBoundingClientRect();
                     const top = foot.getBoundingClientRect().top;
-                    return drawn.bottom > top + 0.5 || drawn.top < 0
-                        ? `${focused.id} ${String(drawn.bottom)} past ${String(top)}`
+                    return drawn.bottom + around > top || drawn.top - around < 0
+                        ? `${focused.id} ${String(drawn.bottom + around)} past ${String(top)}`
                         : '';
-                });
+                }, ring);
                 if (found) under.push(found);
             }
             return under;
@@ -1485,18 +1563,25 @@ test.describe('a side panel', () => {
         const foot = filters(page).locator('.dk-dialog-actions');
         // Tall enough for the foot to stay, or too short, where it scrolls with the rest, at once
         // and then in Chromium at twice the text size, where its two actions wrap to two rows at
-        // 320px.
-        for (const [width, height, scale, stays] of [
-            [390, 700, 1, true],
-            [390, 460, 1, false],
-            [320, 1000, 2, true],
-            [320, 640, 2, false],
+        // 320px. A foot whose two actions stand one above the other is two rows at once too.
+        for (const [width, height, scale, stays, stacked] of [
+            [390, 700, 1, true, false],
+            [390, 700, 1, true, true],
+            [390, 460, 1, false, false],
+            [320, 1000, 2, true, false],
+            [320, 640, 2, false, false],
         ] as const) {
-            await openSides(page, { width, height, css: ':root { --dk-safe-bottom: 34px; }' });
+            await openSides(page, {
+                width,
+                height,
+                css:
+                    ':root { --dk-safe-bottom: 34px; }' +
+                    (stacked ? ' #filters .dk-dialog-actions > * { flex-basis: 100%; }' : ''),
+            });
             await textSize(page, scale);
             await page.locator('#filters-button').click();
             await atItsSide(page, filters(page), 'left');
-            const at = `${String(width)} by ${String(height)} at ${String(scale)}`;
+            const at = `${String(width)} by ${String(height)} at ${String(scale)}${stacked ? ', stacked' : ''}`;
             expect((await style(foot, 'position'))['position'], at).toBe(
                 stays ? 'sticky' : 'static'
             );

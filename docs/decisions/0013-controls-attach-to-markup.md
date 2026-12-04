@@ -410,8 +410,8 @@ step above it, 40.5 KB, leaves 229 to spare, over the median piece of 183 bytes,
 to it. The box then keeping its stacking inside the choice, and a piece out of sight after the words
 counting as nothing, took it to 41,336, with 136 to spare.
 
-A dialog that comes in from the side then took `components.css` from 41,370 bytes to 41,896, past
-40.5 KB. Its limit rose to 41.5 KB, with 600 to spare, one limit set for the side panel, a link
+A dialog that comes in from the side then took `components.css` from 41,370 bytes to 41,945, past
+40.5 KB. Its limit rose to 41.5 KB, with 551 to spare, one limit set for the side panel, a link
 hidden until it is focused and a button that marks the current page together, so each of the three
 lands under it whichever comes first.
 

@@ -4365,7 +4365,8 @@
 
     /*
      * A side panel, square and edged on its inner side, sliding in from its screen edge. Its sides
-     * are left and right in every writing mode, so a page written top to bottom opens it from one.
+     * are left and right in every writing mode, so a page written top to bottom still places it at
+     * one, though what it holds follows the page's writing.
      */
     :where(.dk-dialog-side, .dk-dialog-side-end) {
         width: min(100% - min(var(--dk-target), 44px), var(--dk-app-column));
@@ -4377,8 +4378,6 @@
     }
 
     :where(:is(.dk-dialog-side, .dk-dialog-side-end)[open]) {
-        display: flex;
-        flex-direction: column;
         height: 100dvh;
         max-height: none;
     }
@@ -4793,8 +4792,9 @@
     }
 
     /*
-     * A side panel's actions stand at its foot, and stay there over what scrolls where the screen
-     * is tall enough, with the control in focus scrolled clear of a foot of one or two rows.
+     * A side panel's actions follow what it holds, as a dialog's do. Where it holds more than a
+     * screen tall enough, they stay at its foot over what scrolls, with the control in focus and
+     * its ring scrolled clear of a foot of one or two rows.
      */
     :where(:is(.dk-dialog-side, .dk-dialog-side-end) > .dk-close) {
         margin-top: var(--dk-safe-top);
@@ -4809,15 +4809,16 @@
     }
 
     :where(:is(.dk-dialog-side, .dk-dialog-side-end) > .dk-dialog-actions) {
-        margin-block-start: auto;
+        margin-block-start: 0;
         padding-block-start: var(--dk-space-5);
     }
 
     @media (height >= 30rem) {
-        :where(.dk-dialog-side, .dk-dialog-side-end) {
+        :where(:is(.dk-dialog-side, .dk-dialog-side-end):has(> .dk-dialog-actions)) {
             scroll-padding-bottom: calc(
                 var(--dk-space-5) + 2 * var(--dk-target) + var(--dk-space-2) +
-                    var(--dk-dialog-inset) + var(--dk-safe-bottom)
+                    var(--dk-dialog-inset) + var(--dk-safe-bottom) + 1px + var(--dk-ring-width) +
+                    var(--dk-ring-offset)
             );
         }
 
