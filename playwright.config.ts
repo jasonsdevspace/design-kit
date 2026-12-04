@@ -54,6 +54,8 @@ export default defineConfig({
                 'design-kit/e2e/toast.spec.tsx',
                 // The native dialog, its scrim and its sheet at the bottom edge.
                 'design-kit/e2e/dialog.spec.ts',
+                // Where a dialog React draws opens, by each engine's own first focus.
+                'design-kit/e2e/dialog-react.spec.tsx',
                 // A dialog's Close closing it with no script, in the native dialog, its ring on
                 // focus, and its place measured in the Mac's system font.
                 'design-kit/e2e/close.spec.ts',
@@ -244,6 +246,8 @@ export default defineConfig({
                 // Focus handed back to the dialog's opener, an SVG link too, by each engine's
                 // focus.
                 'design-kit/e2e/dialog.spec.ts',
+                // Where a dialog React draws opens, by each engine's own first focus.
+                'design-kit/e2e/dialog-react.spec.tsx',
                 // Focus handed back as the panel closes, to an SVG link too, by each engine's
                 // focus.
                 'design-kit/e2e/panel.spec.ts',

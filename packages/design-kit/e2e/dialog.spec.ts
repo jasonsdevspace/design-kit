@@ -7,15 +7,16 @@ import { textSize } from './text-size.js';
 
 /*
  * A dialog as a page attaches it, in Chromium, WebKit and Firefox: opened over a scrim in the kit's
- * scrim color on the raised ground, named by its heading, focus moved in on open and back to what
- * opened it on close however it closes, scrolled into view where the page has scrolled away from
- * it, a link inside an inline svg among what opens it, closed by Escape and by a tap on the scrim
- * but not by a drag out of it, kept open on both when asked to stay, the page behind it still, the
- * sheet at the bottom edge clear of the home indicator and scrolling inside itself, rising into
- * place unless less motion is asked for, a solid edge in forced colors outside WebKit, which draws
- * none, its actions stacked inside it on a 320px phone at twice the text size, no audit findings in
- * either theme, and a side panel full height at either side of the screen, by the page's direction,
- * its foot kept clear of the control in focus.
+ * scrim color on the raised ground, named by its heading, focus moved in on open, to a title given
+ * `tabindex="-1"` where nothing asks for it elsewhere, and back to what opened it on close however
+ * it closes, scrolled into view where the page has scrolled away from it, a link inside an inline
+ * svg among what opens it, closed by Escape and by a tap on the scrim but not by a drag out of it,
+ * kept open on both when asked to stay, the page behind it still, the sheet at the bottom edge
+ * clear of the home indicator and scrolling inside itself, rising into place unless less motion is
+ * asked for, a solid edge in forced colors outside WebKit, which draws none, its actions stacked
+ * inside it on a 320px phone at twice the text size, no audit findings in either theme, and a side
+ * panel full height at either side of the screen, by the page's direction, its foot kept clear of
+ * the control in focus.
  */
 
 const OPTIONS = Array.from(
@@ -1361,10 +1362,7 @@ test.describe('a side panel', () => {
         await opener.focus();
         await page.keyboard.press('Enter');
         await atItsSide(page, filters(page), 'left');
-        // The title, or the first field after the Close, as an engine starts.
-        expect(await page.evaluate(() => document.activeElement?.id), 'where focus lands').toMatch(
-            /^(filters-title|brand-1)$/
-        );
+        await expect(page.locator('#filters-title')).toBeFocused();
         await expect(filters(page).getByRole('button', { name: 'Close' })).not.toBeFocused();
     });
 
@@ -1670,4 +1668,161 @@ test.describe('a side panel', () => {
             }
         );
     }
+});
+
+/**
+ * Dialogs whose titles decide where they open, none with `autofocus` on its title, as React draws
+ * them in the browser: a sheet whose title has `tabindex="-1"` and no Close in its corner, a title
+ * with `tabindex="-1"` that cannot take focus, one past `autofocus` on a disabled field, a title
+ * with no `tabindex` before a section heading that carries its class and `tabindex="-1"`, one
+ * after a nested dialog's title, a title with no `tabindex` before a field that cannot take focus
+ * yet, and a title with no `tabindex` and nothing after its Close.
+ */
+const TITLED = `<main><h1>Round 3</h1><button type="button" class="dk-button" id="titled-opener">Open</button>
+<div id="elsewhere"></div></main>
+<dialog class="dk-dialog dk-dialog-sheet" id="bare" aria-labelledby="bare-title">
+<h2 class="dk-dialog-title" id="bare-title" tabindex="-1">Round options</h2>${OPTIONS}
+<select class="dk-select" id="bare-field" aria-label="Cards each"><option>Ten each</option></select>
+<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button">Done</button></form>
+</dialog>
+<dialog class="dk-dialog" id="hidden" aria-labelledby="hidden-title">
+<h2 class="dk-dialog-title" id="hidden-title" tabindex="-1" hidden>Name the new player</h2>${SIDE_CLOSE}
+<input class="dk-input" id="hidden-field" aria-label="Name">
+</dialog>
+<dialog class="dk-dialog" id="disabled" aria-labelledby="disabled-title">
+<h2 class="dk-dialog-title" id="disabled-title" tabindex="-1">Name the new player</h2>${SIDE_CLOSE}
+<input class="dk-input" id="disabled-field" aria-label="Team" disabled autofocus>
+<input class="dk-input" id="disabled-next" aria-label="Name">
+</dialog>
+<dialog class="dk-dialog" id="second" aria-labelledby="second-title">
+<h2 class="dk-dialog-title" id="second-title">Name the new player</h2>${SIDE_CLOSE}
+<input class="dk-input" id="second-field" aria-label="Name">
+<h3 class="dk-dialog-title" id="second-section" tabindex="-1">Seat</h3>
+</dialog>
+<dialog class="dk-dialog" id="nested" aria-labelledby="nested-title">
+<dialog class="dk-dialog"><h2 class="dk-dialog-title" id="nested-inner" tabindex="-1">Seat</h2></dialog>
+<h2 class="dk-dialog-title" id="nested-title">Name the new player</h2>${SIDE_CLOSE}
+<input class="dk-input" id="nested-field" aria-label="Name">
+</dialog>
+<dialog class="dk-dialog" id="late" aria-labelledby="late-title">
+<h2 class="dk-dialog-title" id="late-title">Name the new player</h2>${SIDE_CLOSE}
+<input class="dk-input" id="late-field" aria-label="Name" disabled>
+</dialog>
+<dialog class="dk-dialog" id="plain" aria-labelledby="plain-title">
+<h2 class="dk-dialog-title" id="plain-title">Notes on the round</h2>${SIDE_CLOSE}
+<p>Ana dealt.</p>
+</dialog>`;
+
+const ATTACH_TITLED = `import { attachDialog } from './controls.js';
+window.opens = {};
+for (const dialog of document.querySelectorAll('body > dialog'))
+    window.opens[dialog.id] = attachDialog(dialog);
+window.ready = true;`;
+
+/** The page of titled dialogs, and the one with the id given opened from its button. */
+const openTitled = async (page: Page, id: string): Promise<void> => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await servePage(page, { title: 'Round 3', body: TITLED, script: ATTACH_TITLED });
+    await page.waitForFunction(() => 'ready' in window);
+    await page.locator('#titled-opener').focus();
+    await page.evaluate((given) => {
+        (window as unknown as { opens: Record<string, () => void> }).opens[given]?.();
+    }, id);
+    await expect(page.locator(`#${id}`)).toBeVisible();
+};
+
+test('opens a sheet on its title where the title has tabindex and no autofocus is written, with no Close in its corner', async ({
+    page,
+}) => {
+    await openTitled(page, 'bare');
+    await expect(page.locator('#bare-title')).toBeFocused();
+});
+
+test('opens on the first field after its Close where its title given tabindex cannot take focus', async ({
+    page,
+}) => {
+    await openTitled(page, 'hidden');
+    await expect(page.locator('#hidden-field')).toBeFocused();
+});
+
+test('opens on its title past autofocus on a disabled field', async ({ page }) => {
+    await openTitled(page, 'disabled');
+    await expect(page.locator('#disabled-title')).toBeFocused();
+});
+
+test("opens by its own title alone, past a section heading with the title's class and a nested dialog's title", async ({
+    page,
+}) => {
+    await openTitled(page, 'second');
+    await expect(page.locator('#second-field')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#second')).toBeHidden();
+    await page.evaluate(() => {
+        (window as unknown as { opens: Record<string, () => void> }).opens['nested']?.();
+    });
+    await expect(page.locator('#nested-field')).toBeFocused();
+});
+
+test('gives back the place in the order its title borrowed as it closes, moved while open', async ({
+    page,
+}) => {
+    await openTitled(page, 'plain');
+    const title = page.locator('#plain-title');
+    await expect(title).toBeFocused();
+    await expect(title).toHaveAttribute('tabindex', '-1');
+    // Moved to another parent, which takes focus from the title with no blur in WebKit and Firefox.
+    await moveWhileOpen(page, 'plain');
+    await page.evaluate(() => {
+        document.querySelector<HTMLDialogElement>('#plain')?.close();
+    });
+    await expect(page.locator('#plain')).toBeHidden();
+    await expect(title).not.toHaveAttribute('tabindex');
+});
+
+/** Moves the open dialog with the id given to another parent. */
+const moveWhileOpen = (page: Page, id: string) =>
+    page.evaluate((given) => {
+        const dialog = document.querySelector(`#${given}`);
+        if (dialog) document.querySelector('#elsewhere')?.append(dialog);
+    }, id);
+
+test('leaves a tabindex the page gives its title after a dialog moved while open closes, as focus leaves the title', async ({
+    page,
+    browserName,
+}) => {
+    await openTitled(page, 'plain');
+    const title = page.locator('#plain-title');
+    await expect(title).toBeFocused();
+    await moveWhileOpen(page, 'plain');
+    await page.evaluate(() => {
+        document.querySelector<HTMLDialogElement>('#plain')?.close();
+    });
+    await expect(page.locator('#plain')).toBeHidden();
+    await expect(title).not.toHaveAttribute('tabindex');
+    // The page gives the title a place of its own, then opens the dialog again and tabs away.
+    await page.evaluate(() => {
+        document.querySelector('#plain-title')?.setAttribute('tabindex', '-1');
+        (window as unknown as { opens: Record<string, () => void> }).opens['plain']?.();
+    });
+    await expect(title).toBeFocused();
+    await page.keyboard.press(tabKey(browserName));
+    await expect(title).not.toBeFocused();
+    await expect(title).toHaveAttribute('tabindex', '-1');
+});
+
+test('opens on the first field after its Close, where a dialog moved while open is closed and opened again in one task', async ({
+    page,
+}) => {
+    await openTitled(page, 'late');
+    // Nothing after the Close takes focus yet, so the title borrows a place in the order.
+    await expect(page.locator('#late-title')).toBeFocused();
+    await moveWhileOpen(page, 'late');
+    // Its close event comes once it is open again.
+    await page.evaluate(() => {
+        document.querySelector<HTMLDialogElement>('#late')?.close();
+        document.querySelector<HTMLInputElement>('#late-field')?.removeAttribute('disabled');
+        (window as unknown as { opens: Record<string, () => void> }).opens['late']?.();
+    });
+    await expect(page.locator('#late-field')).toBeFocused();
+    await expect(page.locator('#late-title')).not.toHaveAttribute('tabindex');
 });
