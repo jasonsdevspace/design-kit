@@ -1,4 +1,9 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { Kept } from './teardown.js';
 
 /*
  * A press as focus enters a frame of another origin, on fake windows, since Node has none. A window
@@ -116,5 +121,37 @@ describe('a piece attached in a frame before the presses load', () => {
         };
         heard.get('click')?.({ type: 'click', composedPath: () => [button] });
         expect(presses.press.on).toBe(button);
+    });
+});
+
+/**
+ * The engine's collector, which V8 gives a new context once the flag is set, so a test can find
+ * whether anything still holds an object it let go of.
+ */
+const collect = (): (() => void) => {
+    setFlagsFromString('--expose-gc');
+    return runInNewContext('gc') as () => void;
+};
+
+describe('the frames held before the presses load', () => {
+    it('keep nothing a page dropped without a takedown, a piece on the page or in a frame', async () => {
+        const { doc: top, win } = page([]);
+        const { keep, teardown } = await import('./teardown.js');
+        // The pieces' own registry, which keeps a piece only while its element lives.
+        const registry = new WeakMap<object, Kept<null>>();
+        const attached = (() => {
+            const frame = { ownerDocument: top };
+            const inner = { parent: win, frameElement: frame, document: {} as object };
+            const doc = { defaultView: inner };
+            inner.document = doc;
+            const onPage = { ownerDocument: top };
+            const inFrame = { ownerDocument: doc };
+            for (const element of [onPage, inFrame]) keep(registry, element, teardown(), null);
+            return [onPage, inFrame, doc].map((held) => new WeakRef(held));
+        })();
+        // A weak reference holds its object until the task that made it ends.
+        await new Promise((resolve) => setTimeout(resolve));
+        collect()();
+        expect(attached.map((ref) => ref.deref() === undefined)).toEqual([true, true, true]);
     });
 });

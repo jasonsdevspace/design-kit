@@ -126,6 +126,23 @@ describe('the controls in parts', () => {
         60_000
     );
 
+    // Two pages that both ask for focus on arrival load one copy of the presses, in a chunk both
+    // share, so a press is heard once by one set of listeners however a site splits its pages.
+    it('hold the presses once in a chunk two pages that ask for arrival focus share', async () => {
+        const sent = await chunksOf(join(packaged, 'dist', 'controls.js'), [
+            ['focusOnArrival', 'attachTable'],
+            ['focusOnArrival', 'attachForm'],
+        ]);
+        const holding = sent.map(({ chunks }) =>
+            chunks.filter(({ modules }) => modules.includes('dist/presses.js'))
+        );
+        for (const chunks of holding) {
+            expect(chunks).toHaveLength(1);
+            expect(chunks[0]?.entry).toBe(false);
+        }
+        expect(holding[0]?.[0]?.file).toBe(holding[1]?.[0]?.file);
+    }, 60_000);
+
     // The entry only gathers the parts, so a page that imports it bare adds no listener, and the
     // presses start only once a page imports what asks for focus on arrival.
     it('send nothing on a bare import', async () => {

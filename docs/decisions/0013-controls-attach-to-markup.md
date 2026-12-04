@@ -78,7 +78,10 @@ record 19 has it, and on a frame's document only while a piece is attached there
 `useArrivalFocus` import. A piece's teardown and the focus module write the frames and shadow roots
 their pieces hold to `dist/frames-held.js`, a registry with no listener, which the presses read as
 they load and are handed after, so a status line or a focus request never loads them, and a frame
-held before them is still heard. Each React hook imports the modules it uses rather than the entry,
+held before them is still heard. Until then the registry keeps a count for each frame's document
+and the shadow roots, each held weakly, and nothing of a piece on the page itself, whose document
+the presses hear as they load, so a page that drops a piece without a takedown keeps none of it, as
+the pieces' own registry, keyed weakly by element, keeps none. Each React hook imports the modules it uses rather than the entry,
 so a page that keeps only a status line sends the line, its teardown and the provider. The package
 marks `dist/state.js` and `dist/presses.js` as having side effects in its `sideEffects`, so a
 bundler keeps their listeners wherever a page imports a module that imports them, and the listeners
@@ -408,8 +411,8 @@ to it. The box then keeping its stacking inside the choice, and a piece out of s
 counting as nothing, took it to 41,336, with 136 to spare.
 
 After 0.9.8 the presses moved out of the state into a module that only focus on arrival loads, and
-the entry came to only gather the parts. Every function went from 17,491 bytes to 17,623,
-`attachTable` alone from 2,180 to 1,103 and `attachForm` alone from 7,321 to 6,529, and their limits
+the entry came to only gather the parts. Every function went from 17,491 bytes to 17,729,
+`attachTable` alone from 2,180 to 1,202 and `attachForm` alone from 7,321 to 6,629, and their limits
 stay as they were. The module imported bare sends nothing now, so its entry is replaced by
 `focusOnArrival` alone, and entries for what a React page pays join it, each with React left out.
 Each new limit is set by the rule above, the size and a tenth more rounded up to the next quarter of
@@ -417,16 +420,16 @@ a kilobyte.
 
 | Entry                                                                    | Before      | Sent        | Limit   |
 | ------------------------------------------------------------------------ | ----------- | ----------- | ------- |
-| `StatusProvider` and `useStatus` alone                                   | 2,896 bytes | 1,799 bytes | 2 KB    |
-| `useFocusAfterDraw` and `moveFocus`                                      | 2,970 bytes | 2,233 bytes | 2.5 KB  |
-| `useArrivalFocus` alone                                                  | 3,549 bytes | 3,667 bytes | 4 KB    |
-| `focusOnArrival` alone                                                   | 3,073 bytes | 3,295 bytes | 3.75 KB |
-| The status hooks, `useFocusAfterDraw` and `moveFocus`                    | 4,341 bytes | 3,509 bytes | 4 KB    |
-| The status hooks, `useFocusAfterDraw`, `moveFocus` and `useArrivalFocus` | 5,080 bytes | 5,255 bytes | 5.75 KB |
+| `StatusProvider` and `useStatus` alone                                   | 2,896 bytes | 1,902 bytes | 2.25 KB |
+| `useFocusAfterDraw` and `moveFocus`                                      | 2,970 bytes | 2,251 bytes | 2.5 KB  |
+| `useArrivalFocus` alone                                                  | 3,549 bytes | 3,721 bytes | 4 KB    |
+| `focusOnArrival` alone                                                   | 3,073 bytes | 3,337 bytes | 3.75 KB |
+| The status hooks, `useFocusAfterDraw` and `moveFocus`                    | 4,341 bytes | 3,611 bytes | 4 KB    |
+| The status hooks, `useFocusAfterDraw`, `moveFocus` and `useArrivalFocus` | 5,080 bytes | 5,362 bytes | 6 KB    |
 
-The status hooks with the focus pair send 3,509 bytes together against 4,032 for the two apart,
+The status hooks with the focus pair send 3,611 bytes together against 4,153 for the two apart,
 since what they share, the teardown and the registry of held frames, is counted once. The set a
-store page uses with focus on arrival as well sends 5,255 bytes, 175 more than before, which the
+store page uses with focus on arrival as well sends 5,362 bytes, 282 more than before, which the
 registry and the imports and exports of the modules split apart cost, since it still sends the
 presses.
 
@@ -477,14 +480,18 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
 - `src/controls.test.ts` imports the module in plain Node and finds no export but its functions,
   and finds the React modules reaching the controls through the modules they use, never through
   `controls.js` or the build's plugin, each module one file the entry and the hooks both import, so
-  a page holds one copy of the state.
+  a page holds one copy of the state, and only the arrival hook and the barrels reaching
+  `presses.js` or `arrival.js`.
 - `src/frames.test.ts` attaches a piece in a frame before the presses load, finds no listener added
-  to the frame, then loads them and finds a press in the frame noted.
+  to the frame, then loads them and finds a press in the frame noted. It attaches a piece on the
+  page and one in a frame with the presses not loaded, lets go of both and the frame's document
+  without a takedown, and finds each collected after the collector runs.
 - `scripts/chunks.test.ts` builds pages together over the package laid out as npm ships it and finds
   each page's chunks without another's piece: the form beside the table, the busy button beside the
   toast and a focus request beside the dialog. It finds nothing sent on a bare import, nothing sent
   for any internal module imported bare but the state and the presses, the entry importing neither,
-  and the modules importing in one direction, from the parts to the modules they share, with no
+  the presses held once, in a chunk two pages that ask for arrival focus share, and the modules
+  importing in one direction, from the parts to the modules they share, with no
   cycle.
 - `scripts/react-entry.test.ts` finds no presses, by their selector `input[type="image"]`, and no
   listener for the page going out of sight in a page that keeps only `StatusProvider` and

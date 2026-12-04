@@ -236,10 +236,14 @@ const letGo = () => {
  * a document whose frame left the page without a takedown is let go as the next piece is attached
  * or focus is next followed, so it keeps nothing of the kit's.
  */
-export const hearIn = (node: unknown): (() => void) => {
+export const hearIn = (node: unknown): (() => void) =>
+    hearFrom((node as Partial<Node> | null | undefined)?.ownerDocument);
+
+/** Hears the document given and each document around it out to the page, as `hearIn` has it. */
+const hearFrom = (first: Document | null | undefined): (() => void) => {
     letGo();
     const docs: Document[] = [];
-    let doc = (node as Partial<Node> | null | undefined)?.ownerDocument;
+    let doc = first;
     for (; doc?.defaultView && doc !== document; doc = frameOf(doc)?.ownerDocument) docs.push(doc);
     // Read only once a document was found, since a module run with no page has no `document`.
     if (docs[0] && doc !== document) docs.length = 0;
@@ -310,4 +314,4 @@ if (typeof document !== 'undefined') {
     window.addEventListener('blur', entered);
     hearOpenFocused(document);
 }
-hearHeld({ hold: hearIn, root: hearRoot });
+hearHeld({ hold: hearFrom, root: hearRoot });

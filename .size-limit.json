@@ -26,7 +26,7 @@
         "import": "{ StatusProvider, useStatus }",
         "gzip": true,
         "ignore": ["react"],
-        "limit": "2 KiB"
+        "limit": "2.25 KiB"
     },
     {
         "name": "useFocusAfterDraw and moveFocus",
@@ -74,7 +74,7 @@
         },
         "gzip": true,
         "ignore": ["react"],
-        "limit": "5.75 KiB"
+        "limit": "6 KiB"
     },
     {
         "name": "tokens.css",

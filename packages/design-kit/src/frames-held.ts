@@ -3,14 +3,20 @@
  * which a page loads only where it asks for focus on a view's arrival. A piece's teardown and the
  * focus module write here as they hold a node, so a status line or a focus request never loads the
  * presses, and the presses module, once it loads, hears what was held before it and is handed what
- * is held after. It adds no listener and runs nothing as it loads. No entry of the package names
- * this module, so a page imports it only through `./controls` or a hook.
+ * is held after. Until then it keeps only a count for each frame's document and the roots, each
+ * held weakly, so a frame or a root a page drops without a takedown goes, and keeps nothing of a
+ * piece on the page itself, whose document the presses hear as they load. It adds no listener and
+ * runs nothing as it loads. No entry of the package names this module, so a page imports it only
+ * through `./controls` or a hook.
  */
 
-/** What the presses module does with a held node: hears it, and lets it go. */
+/** What the presses module does with what is held: hears it, and lets it go. */
 export type Hearing = {
-    /** Hears the frame a node sits in and each frame around it, and returns what lets them go. */
-    readonly hold: (node: object) => () => void;
+    /**
+     * Hears a frame's document and each document around it out to the page, and returns what lets
+     * them go.
+     */
+    readonly hold: (doc: Document | null | undefined) => () => void;
     /** Hears a shadow root the kit reads focus through. */
     readonly root: (root: ShadowRoot) => void;
 };
@@ -18,31 +24,45 @@ export type Hearing = {
 /** The presses module, once it has loaded. */
 let hearing: Hearing | null = null;
 
-/** A node held before the presses loaded, with what lets its frame go once they have. */
-type Held = { readonly node: object; release: (() => void) | null };
+/** How many pieces hold each frame's document while the presses have not loaded. */
+const counts = new WeakMap<Document, number>();
 
-/** The nodes held before the presses loaded and not let go since. */
-const waiting = new Set<Held>();
+/** The documents counted, kept weakly so a frame dropped from the page goes with its document. */
+let docsWaiting: WeakRef<Document>[] = [];
 
-/**
- * The shadow roots read through before the presses loaded, each once by its host, and kept weakly,
- * so a root dropped from the page before then goes with its host.
- */
-const rootsWaiting: WeakRef<ShadowRoot>[] = [];
+/** What lets go of each document heard as the presses loaded, one for each piece holding it. */
+const releases = new WeakMap<Document, (() => void)[]>();
+
+/** The shadow roots read through while the presses have not loaded, each once by its host. */
+let rootsWaiting: WeakRef<ShadowRoot>[] = [];
 const hostsWaiting = new WeakSet<Element>();
 
 /**
  * Holds the frame a node sits in while a piece holds the node, heard at once where the presses have
  * loaded and as they load where not, and returns what lets it go, which clears a press standing
- * there once the last piece in the frame goes, as the presses module has it.
+ * there once the last piece in the frame goes, as the presses module has it. A node on the page
+ * itself, or in a document with no window, holds nothing.
  */
 export const holdFrame = (node: object): (() => void) => {
-    if (hearing) return hearing.hold(node);
-    const held: Held = { node, release: null };
-    waiting.add(held);
+    const doc = (node as Partial<Node>).ownerDocument;
+    if (hearing) return hearing.hold(doc);
+    if (!doc?.defaultView || doc === globalThis.document) return () => undefined;
+    // Each document listed once, and the list kept to documents that live and are still held.
+    if (!counts.has(doc))
+        docsWaiting = [
+            ...docsWaiting.filter((ref) => counts.has(ref.deref() as Document)),
+            new WeakRef(doc),
+        ];
+    counts.set(doc, (counts.get(doc) ?? 0) + 1);
     return () => {
-        waiting.delete(held);
-        held.release?.();
+        const release = releases.get(doc)?.pop();
+        if (release) {
+            release();
+            return;
+        }
+        const left = (counts.get(doc) ?? 1) - 1;
+        if (left) counts.set(doc, left);
+        else counts.delete(doc);
     };
 };
 
@@ -51,7 +71,8 @@ export const holdRoot = (root: ShadowRoot): void => {
     if (hearing) hearing.root(root);
     else if (!hostsWaiting.has(root.host)) {
         hostsWaiting.add(root.host);
-        rootsWaiting.push(new WeakRef(root));
+        // The list kept to roots that live, so a page that never loads the presses keeps no more.
+        rootsWaiting = [...rootsWaiting.filter((ref) => ref.deref()), new WeakRef(root)];
     }
 };
 
@@ -61,10 +82,19 @@ export const holdRoot = (root: ShadowRoot): void => {
  */
 export const hearHeld = (given: Hearing): void => {
     hearing = given;
-    for (const held of waiting) held.release = given.hold(held.node);
-    waiting.clear();
-    for (const ref of rootsWaiting.splice(0)) {
+    for (const ref of docsWaiting) {
+        const doc = ref.deref();
+        const count = doc && counts.get(doc);
+        if (!doc || !count) continue;
+        releases.set(
+            doc,
+            Array.from({ length: count }, () => given.hold(doc))
+        );
+        counts.delete(doc);
+    }
+    for (const ref of rootsWaiting) {
         const root = ref.deref();
         if (root) given.root(root);
     }
+    docsWaiting = rootsWaiting = [];
 };

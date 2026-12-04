@@ -74,6 +74,22 @@ describe('the controls', () => {
         ).toEqual([]);
     });
 
+    // Only the arrival hook, and the barrels that gather it, import the presses or the module that
+    // reads them, so a page that keeps any other hook never adds their listeners.
+    it('reach the presses from the React modules only through the arrival hook', () => {
+        const reached = reactModules()
+            .filter((file) => file !== 'arrival-hook.tsx' && !BARRELS.has(file))
+            .flatMap((file) =>
+                importsOf(file)
+                    .filter(({ path }) => ['./presses.js', './arrival.js'].includes(path))
+                    .map(({ path }) => `${file} imports ${path}`)
+            );
+        expect(importsOf('arrival-hook.tsx').map(({ path }) => path)).toEqual(
+            expect.arrayContaining(['./presses.js', './arrival.js'])
+        );
+        expect(reached).toEqual([]);
+    });
+
     // A markup component draws markup alone, so a module of components imports only other
     // modules of components, their shared parts and the theme's choices, and a type from anywhere,
     // never a hook's module, which would bring its effects into markup a server draws.
