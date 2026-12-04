@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Locator, type Page, test } from '@playwright/test';
 
 import { box, forceColors, frames, lengthOf, servePage, settle, style, tabKey } from './page.js';
 import { footRoom } from './spacing.js';
@@ -10,13 +10,13 @@ import { textSize } from './text-size.js';
  * scrim color on the raised ground, named by its heading, focus moved in on open, to a title given
  * `tabindex="-1"` where nothing asks for it elsewhere, and back to what opened it on close however
  * it closes, scrolled into view where the page has scrolled away from it, a link inside an inline
- * svg among what opens it, closed by Escape and by a tap on the scrim but not by a drag out of it,
- * kept open on both when asked to stay, the page behind it still, the sheet at the bottom edge
- * clear of the home indicator and scrolling inside itself, rising into place unless less motion is
- * asked for, a solid edge in forced colors outside WebKit, which draws none, its actions stacked
- * inside it on a 320px phone at twice the text size, no audit findings in either theme, and a side
- * panel full height at either side of the screen, by the page's direction, its foot kept clear of
- * the control in focus.
+ * svg among what opens it, closed by Escape and by a tap on the scrim but not by a drag out of it
+ * nor by a tap that starts while it moves into place, kept open on both when asked to stay, the
+ * page behind it still, the sheet at the bottom edge clear of the home indicator and scrolling
+ * inside itself, rising into place unless less motion is asked for, a solid edge in forced colors
+ * outside WebKit, which draws none, its actions stacked inside it on a 320px phone at twice the
+ * text size, no audit findings in either theme, and a side panel full height at either side of the
+ * screen, by the page's direction, its foot kept clear of the control in focus.
  */
 
 const OPTIONS = Array.from(
@@ -576,6 +576,217 @@ test('rises the sheet into place, and opens it in place for less motion', async 
     expect(started?.slice(0, 2)).toEqual(['animationstart', 'dk-sheet-rise']);
     expect(ended?.slice(0, 2)).toEqual(['animationend', 'dk-sheet-rise']);
     expect(ended?.[2]).toBeLessThan(0.001);
+});
+
+/** Slows a sheet's rise and a side panel's slide so neither carries the dialog to a point at once. */
+const SLOW = ':root { --dk-duration-medium: 60s; }';
+
+/** Runs a check on a page that takes touch, as a phone's does, closing its context after. */
+const touching = async (browser: Browser, check: (page: Page) => Promise<void>): Promise<void> => {
+    const context = await browser.newContext({ hasTouch: true });
+    try {
+        await check(await context.newPage());
+    } finally {
+        await context.close();
+    }
+};
+
+/**
+ * Whether a point lands on the scrim around a dialog, outside its box as drawn at that moment,
+ * read in one task so the motion cannot move the box between the two.
+ */
+const onScrim = (dialog: Locator, x: number, y: number): Promise<boolean> =>
+    dialog.evaluate(
+        (element, [left, top]) => {
+            const drawn = element.getBoundingClientRect();
+            return (
+                document.elementFromPoint(left, top) === element &&
+                (left < drawn.left || left > drawn.right || top < drawn.top || top > drawn.bottom)
+            );
+        },
+        [x, y] as const
+    );
+
+/** Ends a dialog's own motion at once, so it stands where it comes to rest. */
+const finish = (dialog: Locator): Promise<void> =>
+    dialog.evaluate((element) => {
+        for (const motion of element.getAnimations()) motion.finish();
+    });
+
+test('keeps a sheet open on a tap on the scrim during its rise, by touch and by mouse, where the sheet has not yet reached', async ({
+    browser,
+}) => {
+    await touching(browser, async (page) => {
+        await open(page, { css: SLOW });
+        const opener = page.locator('#options');
+        const rising = page.locator('#round-options');
+        for (const how of ['touch', 'mouse'] as const) {
+            const tap = (x: number, y: number) =>
+                how === 'touch' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+            if (how === 'touch') await opener.tap();
+            else await opener.click();
+            expect(await onScrim(rising, 195, 650), `${how}, during the rise`).toBe(true);
+            await tap(195, 650);
+            await expect(sheet(page), how).toBeVisible();
+            // Once in place, it covers that point, and a tap on the scrim still closes it and
+            // hands focus back.
+            await finish(rising);
+            expect(await onScrim(rising, 195, 650), `${how}, covered in place`).toBe(false);
+            expect(await onScrim(rising, 195, 20), `${how}, in place`).toBe(true);
+            await tap(195, 20);
+            await expect(sheet(page), how).toBeHidden();
+            await expect(opener, how).toBeFocused();
+        }
+    });
+});
+
+test('keeps a sheet open on a press that starts in its rise and lifts after it', async ({
+    page,
+}) => {
+    await open(page, { css: SLOW });
+    await page.locator('#options').click();
+    const rising = page.locator('#round-options');
+    expect(await onScrim(rising, 195, 20)).toBe(true);
+    await page.mouse.move(195, 20);
+    await page.mouse.down();
+    await finish(rising);
+    await page.mouse.up();
+    await expect(sheet(page)).toBeVisible();
+});
+
+test('keeps a dialog open on a tap during an entrance the page writes with starting styles', async ({
+    browser,
+}) => {
+    await touching(browser, async (page) => {
+        await open(page, {
+            css: '#end-game { transition: translate 60s; } @starting-style { #end-game:modal { translate: 0 100vh; } }',
+        });
+        await page.locator('#end').tap();
+        expect(await onScrim(page.locator('#end-game'), 195, 300)).toBe(true);
+        await page.touchscreen.tap(195, 300);
+        await expect(endGame(page)).toBeVisible();
+    });
+});
+
+// WebKit keeps a sheet opened again in the task that closed it where it stood, so it has no motion
+// to guard.
+test(
+    'guards the rise of a sheet opened again in the task that closed it',
+    { tag: '@no-webkit' },
+    async ({ browser }) => {
+        await touching(browser, async (page) => {
+            await open(page, { css: SLOW });
+            const opener = page.locator('#options');
+            const rising = page.locator('#round-options');
+            await opener.tap();
+            await finish(rising);
+            await rising.evaluate((element: HTMLDialogElement) => {
+                const { kit } = window as unknown as {
+                    kit: { attachDialog: (dialog: HTMLDialogElement) => () => void };
+                };
+                element.close();
+                kit.attachDialog(element)();
+            });
+            expect(await onScrim(rising, 195, 650), 'during the rise').toBe(true);
+            await page.touchscreen.tap(195, 650);
+            await expect(sheet(page)).toBeVisible();
+            await finish(rising);
+            expect(await onScrim(rising, 195, 650), 'covered in place').toBe(false);
+            await page.touchscreen.tap(195, 20);
+            await expect(sheet(page)).toBeHidden();
+        });
+    }
+);
+
+test('closes a sheet on one tap on the scrim with less motion, past a rule of the page for a dialog under the pointer', async ({
+    browser,
+}) => {
+    await touching(browser, async (page) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await open(page, { css: 'dialog:hover { outline-color: red; }' });
+        const opener = page.locator('#options');
+        const resting = page.locator('#round-options');
+        for (const how of ['touch', 'mouse'] as const) {
+            if (how === 'touch') await opener.tap();
+            else await opener.click();
+            await settle(resting);
+            expect(await onScrim(resting, 195, 20), how).toBe(true);
+            if (how === 'touch') await page.touchscreen.tap(195, 20);
+            else await page.mouse.click(195, 20);
+            await expect(sheet(page), how).toBeHidden();
+            await expect(opener, how).toBeFocused();
+        }
+    });
+});
+
+test('closes a sheet on a tap on the scrim at once where its rise is canceled', async ({
+    browser,
+}) => {
+    await touching(browser, async (page) => {
+        await open(page, { css: SLOW });
+        await page.locator('#options').tap();
+        const rising = page.locator('#round-options');
+        await rising.evaluate((element) => {
+            for (const motion of element.getAnimations()) motion.cancel();
+        });
+        expect(await onScrim(rising, 195, 20)).toBe(true);
+        await page.touchscreen.tap(195, 20);
+        await expect(sheet(page)).toBeHidden();
+    });
+});
+
+test('closes a sheet on a tap on the scrim past an endless animation on what it holds or on itself', async ({
+    browser,
+}) => {
+    await touching(browser, async (page) => {
+        for (const on of ['#round-options p', '#round-options']) {
+            await open(page, {
+                css: `@keyframes pulse { to { opacity: 0.99; } } ${on} { animation: pulse 1s infinite; }`,
+            });
+            const resting = page.locator('#round-options');
+            await page.locator('#options').tap();
+            // Where the page's animation is on what the sheet holds, the rise still plays, so it
+            // ends first.
+            if (on !== '#round-options') await settle(resting);
+            expect(await onScrim(resting, 195, 20), on).toBe(true);
+            await page.touchscreen.tap(195, 20);
+            await expect(sheet(page), on).toBeHidden();
+        }
+    });
+});
+
+test('closes a centered dialog on its first tap on the scrim', async ({ browser }) => {
+    await touching(browser, async (page) => {
+        await open(page);
+        await page.locator('#end').tap();
+        expect(await onScrim(page.locator('#end-game'), 195, 20)).toBe(true);
+        await page.touchscreen.tap(195, 20);
+        await expect(endGame(page)).toBeHidden();
+    });
+});
+
+test('closes a sheet on Escape during a long rise', async ({ page }) => {
+    await open(page, { css: ':root { --dk-duration-medium: 2s; }' });
+    await page.locator('#options').click();
+    const rising = page.locator('#round-options');
+    expect(
+        await rising.evaluate((element) =>
+            element.getAnimations().some((motion) => motion.playState === 'running')
+        )
+    ).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(sheet(page)).toBeHidden();
+});
+
+test('keeps a sheet open on a click with no press before it during its rise, as a screen reader or a switch gives', async ({
+    page,
+}) => {
+    await open(page, { css: SLOW });
+    await page.locator('#options').click();
+    await page.locator('#round-options').evaluate((element: HTMLDialogElement) => {
+        element.click();
+    });
+    await expect(sheet(page)).toBeVisible();
 });
 
 for (const theme of ['light', 'dark'] as const) {
@@ -1402,6 +1613,55 @@ test.describe('a side panel', () => {
         } finally {
             await context.close();
         }
+    });
+
+    test('keeps a side panel open on a tap on the scrim during its slide, at either side', async ({
+        browser,
+    }) => {
+        await touching(browser, async (page) => {
+            for (const [dir, during, after] of [
+                ['ltr', 120, 370],
+                ['rtl', 270, 20],
+            ] as const) {
+                await openSides(page, { dir, css: SLOW });
+                const opener = page.locator('#filters-button');
+                await opener.tap();
+                expect(await onScrim(filters(page), during, 350), `${dir}, during the slide`).toBe(
+                    true
+                );
+                await page.touchscreen.tap(during, 350);
+                await expect(filters(page), dir).toBeVisible();
+                await finish(filters(page));
+                expect(await onScrim(filters(page), after, 350), `${dir}, in place`).toBe(true);
+                await page.touchscreen.tap(after, 350);
+                await expect(filters(page), dir).toBeHidden();
+                await expect(opener, dir).toBeFocused();
+            }
+        });
+    });
+
+    test('keeps a side panel open on a tap on what it holds with less motion, and closes it on a tap on the scrim after, at either side', async ({
+        browser,
+    }) => {
+        await touching(browser, async (page) => {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            for (const [dir, scrim] of [
+                ['ltr', 370],
+                ['rtl', 20],
+            ] as const) {
+                await openSides(page, { dir, css: 'dialog:focus-within { outline-color: red; }' });
+                const opener = page.locator('#filters-button');
+                await opener.tap();
+                await settle(filters(page));
+                await filters(page).locator('legend').tap();
+                await settle(filters(page));
+                await expect(filters(page), dir).toBeVisible();
+                expect(await onScrim(filters(page), scrim, 350), dir).toBe(true);
+                await page.touchscreen.tap(scrim, 350);
+                await expect(filters(page), dir).toBeHidden();
+                await expect(opener, dir).toBeFocused();
+            }
+        });
     });
 
     test('keeps a side panel open on a drag that starts inside it and ends on the strip of scrim', async ({
