@@ -392,39 +392,53 @@ test.describe("the page's code", () => {
         await expect(button(page)).toBeFocused();
     });
 
-    // WebKit leaves the page where it is when focus moves in the same task that hides the control
-    // that had it, as the close does, whoever moves it, so this runs in Chromium and Firefox.
-    test(
-        'scrolls the button into view as it hands focus back with the page scrolled away from it',
-        { tag: '@no-webkit' },
-        async ({ page }) => {
-            await open(page);
-            await button(page).click();
-            await expect(panel(page)).toBeVisible();
-            // Room after the page, so it scrolls past the button whether the panel shows or not.
-            await page.evaluate(() => {
-                const room = document.createElement('div');
-                room.style.blockSize = '300vh';
-                document.body.append(room);
-                window.scrollTo(0, innerHeight * 2);
-                document.querySelector<HTMLElement>('#deal')?.focus({ preventScroll: true });
+    /**
+     * Opens the tips, scrolls the page well past their button with focus on the link in them and
+     * closes them, finding the button focused and in view once the page settles, and still in view
+     * two frames on, so a scroll the browser drops after it lands would show.
+     */
+    const handBackScrolledAway = async (page: Page, style = '') => {
+        await open(page);
+        await button(page).click();
+        await expect(panel(page)).toBeVisible();
+        // Room after the page, so it scrolls past the button whether the panel shows or not.
+        await page.evaluate((css) => {
+            const sheet = document.createElement('style');
+            sheet.textContent = css;
+            document.head.append(sheet);
+            const room = document.createElement('div');
+            room.style.blockSize = '300vh';
+            document.body.append(room);
+            window.scrollTo({ top: innerHeight * 2, behavior: 'instant' });
+            document.querySelector<HTMLElement>('#deal')?.focus({ preventScroll: true });
+        }, style);
+        await expect(page.locator('#deal')).toBeFocused();
+        expect(
+            await button(page).evaluate((element) => element.getBoundingClientRect().bottom)
+        ).toBeLessThan(0);
+        await closeTips(page);
+        await expect(button(page)).toBeFocused();
+        const inView = () =>
+            button(page).evaluate((element) => {
+                const { top, bottom } = element.getBoundingClientRect();
+                return top >= 0 && bottom <= innerHeight;
             });
-            await expect(page.locator('#deal')).toBeFocused();
-            expect(
-                await button(page).evaluate((element) => element.getBoundingClientRect().bottom)
-            ).toBeLessThan(0);
-            await closeTips(page);
-            await expect(button(page)).toBeFocused();
-            await expect
-                .poll(() =>
-                    button(page).evaluate((element) => {
-                        const { top, bottom } = element.getBoundingClientRect();
-                        return top >= 0 && bottom <= innerHeight;
-                    })
-                )
-                .toBe(true);
-        }
-    );
+        await expect.poll(inView).toBe(true);
+        await twoFrames(page);
+        expect(await inView()).toBe(true);
+    };
+
+    test('scrolls the button into view as it hands focus back with the page scrolled away from it', async ({
+        page,
+    }) => {
+        await handBackScrolledAway(page);
+    });
+
+    test('scrolls the button into view as it hands focus back on a page that scrolls smoothly', async ({
+        page,
+    }) => {
+        await handBackScrolledAway(page, 'html { scroll-behavior: smooth; }');
+    });
 
     test('leaves focus where the keyboard took it when the page closes the panel', async ({
         page,
