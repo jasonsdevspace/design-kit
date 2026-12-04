@@ -1619,7 +1619,9 @@ hydrating a part of the page and draws it again on the client, after a mismatch 
 reaches it first, a live callout there waits as one mounted on the client does. Giving `live` or
 taking it away, or a different `live`, while a callout shows its words changes only the message's
 role, so the callout stays the same element, focus stays where it was, and the words stay in sight.
-A callout without `live` never waits.
+Given `live` with words it did not show, as `Saving` becomes `Saved.`, it waits as one just mounted
+does, its actions out of the page for the wait too, so focus on one of them falls to the page, and
+taking `live` away ends a wait. A callout without `live` never waits.
 
 The wait runs for every live callout the client mounts with words, after a client-side navigation
 too, since the callout cannot tell a new screen from a message that arrived on the one in sight. A

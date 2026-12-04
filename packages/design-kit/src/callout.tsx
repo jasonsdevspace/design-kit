@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ReactNode } from 'react';
+import { Children, type ComponentPropsWithRef, isValidElement, type ReactNode } from 'react';
 
 import { LiveCallout } from './live-callout.js';
 import { filled, spaced } from './react-parts.js';
@@ -37,8 +37,8 @@ const titleOf = (level: CalloutProps['headingLevel']) =>
 /**
  * A callout's own props, beside a `<div>`'s own, its `id`, a page's class, drawn after the kit's,
  * and its `ref` among them. The ref holds the callout drawn, for a page that moves focus to a
- * callout without `live`, such as a summary of what went wrong in a form. A live callout never
- * takes focus, since it is empty and out of sight for a moment after it mounts. Its `title` is the
+ * callout without `live`, such as a summary of what went wrong in a form. Never move focus to a
+ * live callout, since it is empty and out of sight for a moment after it mounts. Its `title` is the
  * callout's, not the attribute.
  */
 export type CalloutProps = Omit<
@@ -68,6 +68,20 @@ export type CalloutProps = Omit<
     readonly actions?: ReactNode;
     readonly children?: ReactNode;
 };
+
+/**
+ * The words a slot reads as, its strings and numbers through every element in it, so a callout can
+ * tell words it showed from new ones when it is given `live`, however often the page draws them
+ * afresh.
+ */
+const textOf = (node: ReactNode): string =>
+    Children.toArray(node)
+        .map((child) => {
+            if (isValidElement<{ readonly children?: ReactNode }>(child))
+                return textOf(child.props.children);
+            return typeof child === 'string' || typeof child === 'number' ? String(child) : '';
+        })
+        .join('');
 
 /** Whether a callout is live with nothing to say yet: no title, no message and no actions. */
 const waitingFor = (live: CalloutProps['live'], holds: readonly boolean[]): boolean =>
@@ -148,6 +162,7 @@ export const Callout = (props: CalloutProps) => (
     <LiveCallout
         live={props.live !== undefined}
         words={[props.title, props.children, props.actions].some(filled)}
+        text={textOf([props.title, props.children])}
         empty={props.live === undefined ? null : drawCallout(true, props)}
     >
         {drawCallout(false, props)}

@@ -202,20 +202,21 @@ and fills it later, so the hold is written once, for React. Every callout render
 `LiveCallout`, a client component in a module of its own that starts with `'use client'`. `Callout`
 hands it the callout drawn with its words and, where it is live, drawn empty, both by the callout's
 own markup, and the client component shows the empty one for 100 ms from the commit that draws it,
-where the message would arrive with its words. That is the status line's put-in wait, which React
-Aria's announcer keeps since it found shorter waits unreliable in Safari. The exception covers every
-callout, not only a live one, so that giving `live`, taking it away or changing it changes only the
-message's role, and the callout stays the same element with focus inside it kept, as WCAG 2.4.3
-asks. A live branch of its own was rejected, since switching `live` changed the component at the
-callout's root, so React removed the callout and drew it again, a focused Try again in it was lost
-to the page's body, and the callout went empty for the wait. The wait is `useHeld`, a hook in a
-module of its own that no entry exports and `hooks.tsx` does not gather, which imports only React
-and the wait's length and reads whether React hydrates through `useSyncExternalStore`, so a callout
-the server drew keeps its words and its markup. It holds wherever React draws a live callout with
-words on the client, server markup React draws again after a mismatch or after an update that
-reaches its part of the page before it hydrates included, and never for markup the server drew that
-hydrates, a part of the page streamed in late included. Its bytes are held to a size limit of their
-own, `Callout` alone, so they do not grow out of sight, the other cost option B was rejected for.
+where its words were not on screen before that commit, as it mounts or as it is given `live` with
+words it did not show. That is the status line's put-in wait, which React Aria's announcer keeps
+since it found shorter waits unreliable in Safari. The exception covers every callout, not only a
+live one, so that giving `live`, taking it away or changing it changes only the message's role, and
+the callout stays the same element with focus inside it kept, as WCAG 2.4.3 asks. A live branch of
+its own was rejected, since switching `live` changed the component at the callout's root, so React
+removed the callout and drew it again, a focused Try again in it was lost to the page's body, and
+the callout went empty for the wait. The wait is `useHeld`, a hook in a module of its own that no
+entry exports and `hooks.tsx` does not gather, which imports only React and the wait's length and
+reads whether React hydrates through `useSyncExternalStore`, so a callout the server drew keeps its
+words and its markup. It holds wherever React draws a live callout with words on the client, server
+markup React draws again after a mismatch or after an update that reaches its part of the page
+before it hydrates included, and never for markup the server drew that hydrates, a part of the page
+streamed in late included. Its bytes are held to a size limit of their own, `Callout` alone, so they
+do not grow out of sight, the other cost option B was rejected for.
 
 The hooks import `./controls`, and the markup components, in the modules `react.tsx` gathers beside
 `hooks.tsx`, import no effect from React and no hook's module but the callout's one import of its

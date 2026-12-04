@@ -465,7 +465,8 @@ After 0.9.8 every callout came to be drawn through a client component and a hook
 hold back the words a live callout mounts with. That took `Callout` alone from 643 bytes to 924.
 `./react` had held its markup to no limit, so an entry for `Callout` alone joins the others, with
 React left out. The size and a tenth more, 1,017 bytes, rounded up to the next quarter of a kilobyte
-gives 1 KB, with 100 to spare.
+gives 1 KB, with 100 to spare. The callout then came to tell words it showed from new ones as it is
+given `live`, which took it to 1,003, with 21 to spare.
 
 A limit rises only in a pull request that fails it, which gives the size before and after.
 

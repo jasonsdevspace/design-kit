@@ -9,7 +9,8 @@ import { Button, Callout } from '../src/react.js';
  * effect twice: a danger callout the page shows or takes away, live or not, with words and a Try
  * again or without, mounted afresh or hydrated over markup the server drew, under a profiler that
  * counts the commits. The page mounts and sets what it shows at once, each drawn before the call
- * returns, and a set gives back what the callout shows then. A log keeps each change to the callout
+ * returns, and a set gives back what the callout shows then and the moment it was asked for, as
+ * hydrating does. A log keeps each change to the callout
  * as it lands in the page, with the moment it landed: whether it is there and marked empty, its
  * message's words and role, how many controls in it take focus, how tall it is drawn, and whether
  * the page's ref holds it. A count keeps the elements taken out of the page.
@@ -33,6 +34,9 @@ export type Seen = {
     readonly reffed: boolean;
 };
 
+/** What the callout shows once a set is drawn, and the moment the set was asked for. */
+export type Drawn = Seen & { readonly started: number };
+
 export type Lab = {
     seen: Seen[];
     errors: string[];
@@ -40,8 +44,8 @@ export type Lab = {
     removed: number;
     ref: Element | null;
     mount: (state: Shown, strict: boolean) => void;
-    hydrate: (state: Shown) => void;
-    set: (state: Shown) => Seen;
+    hydrate: (state: Shown) => number;
+    set: (state: Shown) => Drawn;
 };
 
 const lab = window as unknown as Lab;
@@ -96,10 +100,12 @@ lab.mount = (state, strict) => {
 };
 
 lab.hydrate = (state) => {
-    if (!root) return;
-    hydrateRoot(root, counted(state), {
-        onRecoverableError: (error) => lab.errors.push(String(error)),
-    });
+    const started = performance.now();
+    if (root)
+        hydrateRoot(root, counted(state), {
+            onRecoverableError: (error) => lab.errors.push(String(error)),
+        });
+    return started;
 };
 
 /** What the callout shows now. */
@@ -119,10 +125,11 @@ const look = (): Seen => {
 };
 
 lab.set = (state) => {
+    const started = performance.now();
     flushSync(() => {
         setState(state);
     });
-    return look();
+    return { ...look(), started };
 };
 
 /** What the log compares between one change and the next. */

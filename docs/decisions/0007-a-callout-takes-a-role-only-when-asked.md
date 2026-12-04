@@ -38,11 +38,12 @@ the status line keeps. A callout the server drew keeps its words through hydrati
 page streamed in late included, while one React draws again on the client after a mismatch or an
 update that reaches its part of the page before it hydrates waits as one mounted there. A change of
 `live` on a callout that shows its words changes only the role, so the callout keeps its element and
-focus. While its message holds nothing, not even a space, and it has no actions, it leaves the flow,
-drawn as visually hidden text is, so it takes no room and opens no gap in a grid or a column, and
-the page needs no holder of its own to hide it. The tone is told by a visually hidden "Success: " or
-"Error: " before the title, or before the message when there is no title, rather than by a role or
-by color alone. `prefix` gives another word, and an empty string drops it.
+focus, while `live` given with words it did not show waits as a mount does. While its message holds
+nothing, not even a space, and it has no actions, it leaves the flow, drawn as visually hidden text
+is, so it takes no room and opens no gap in a grid or a column, and the page needs no holder of its
+own to hide it. The tone is told by a visually hidden "Success: " or "Error: " before the title, or
+before the message when there is no title, rather than by a role or by color alone. `prefix` gives
+another word, and an empty string drops it.
 
 ## Consequences
 
@@ -94,4 +95,5 @@ The paths are in `packages/design-kit`.
   hydration with no mismatch, one mounted later in the same root held, one React draws again after a
   mismatch held, and a callout without `live` hydrated in one commit. It finds a callout keeping its
   element, and focus on its Try again, as `live` is given or taken away, and one that drew nothing,
-  given `live` and words at once, held.
+  given `live` and words at once, held. It finds a callout given `live` with words it did not show
+  held, its actions too, and `live` taken away during a hold ending it.
