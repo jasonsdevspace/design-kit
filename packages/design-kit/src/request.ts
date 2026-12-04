@@ -179,16 +179,14 @@ export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): 
     if (options.signal?.aborted) return () => undefined;
     const down = teardown(options.signal);
     const asked = askedNow(options.from);
+    // Read as the request is asked, so options the page changes before the frame do not change
+    // it. Any value but 'fallbacks' is read as focus's own preventScroll reads it.
+    const { fallbacks, preventScroll } = options;
+    const still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : undefined;
     const frame = window.requestAnimationFrame(() => {
         // Stopped as it lands, so a signal the page keeps for longer holds nothing of the request.
         down.stop();
-        const { preventScroll } = options;
-        land(
-            target,
-            options.fallbacks,
-            asked,
-            preventScroll === true ? 0 : preventScroll === 'fallbacks' ? 1 : undefined
-        );
+        land(target, fallbacks, asked, still);
     });
     down.add(() => {
         window.cancelAnimationFrame(frame);

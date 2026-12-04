@@ -24,6 +24,7 @@ export const Results = ({
         if (!closed) return;
         // The row comes into view, and the heading, which may sit far above where the visitor
         // was reading, takes focus where the page is, so the next Tab starts from the results.
+        // Focus on the heading is then out of view until that Tab, which scrolls to the next stop.
         focusNext(`${heading}-${closed.id}`, { fallbacks: [heading], preventScroll: 'fallbacks' });
     }, [closed, focusNext, heading]);
     return (

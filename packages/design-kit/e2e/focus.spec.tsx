@@ -395,6 +395,59 @@ test('focuses a target below the fold without scrolling the page, where asked to
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
+test('scrolls a target below the fold into view, where not asked otherwise', async ({ page }) => {
+    await openTall(page);
+    await page.locator('#heading').focus();
+    expect(await placed(page, '#target')).toBe('below');
+    await page.evaluate(() => {
+        (window as unknown as Mover).moveFocus('target');
+    });
+    await expect(page.locator('#target')).toBeFocused();
+    await settled(page);
+    expect(await placed(page, '#target')).toBe('inside');
+});
+
+test('reads any other value that is true as asking for every place, as focus does', async ({
+    page,
+}) => {
+    await openTall(page);
+    const before = await atTarget(page);
+    await page.evaluate(() => {
+        const target = document.querySelector('#target');
+        target?.remove();
+        // A page without types may pass any value, which focus's own option reads as true or not.
+        const any = 'yes' as unknown as boolean;
+        (window as unknown as Mover).moveFocus(target, {
+            fallbacks: ['heading'],
+            preventScroll: any,
+        });
+    });
+    await expect(page.locator('#heading')).toBeFocused();
+    await settled(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+test('keeps the options a request was asked with, though the page changes them before it lands', async ({
+    page,
+}) => {
+    await openTall(page);
+    const before = await atTarget(page);
+    await page.evaluate(() => {
+        const target = document.querySelector('#target');
+        target?.remove();
+        const options: { fallbacks: string[]; preventScroll: boolean } = {
+            fallbacks: ['heading'],
+            preventScroll: true,
+        };
+        (window as unknown as Mover).moveFocus(target, options);
+        options.fallbacks = ['gone'];
+        options.preventScroll = false;
+    });
+    await expect(page.locator('#heading')).toBeFocused();
+    await settled(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
 test('scrolls a target below the fold into view where asked to spare only the fallbacks', async ({
     page,
 }) => {

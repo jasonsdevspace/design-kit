@@ -2495,10 +2495,11 @@ arrival is a new view, and focus landed out of view there leaves a keyboard visi
 Pass `preventScroll: 'fallbacks'` where the target is where the visitor is working but a fallback
 may sit far from it, as a closed product hands focus back to its row, or else to the results
 heading. The row comes into view, and the heading takes focus without moving the page, so the next
-Tab starts from the results. Pass `true` only where the target is in view already or the page
-scrolls to it itself, since focus out of view shows a keyboard visitor no focus at all, and a
-magnifier that follows focus has nothing on screen to follow. Name the nearer places first, the next
-item, then the previous, then the heading, as the players above do, so a fallback taken without
+Tab starts from the results. The trade is that focus on a far fallback sits out of view until that
+Tab, which then scrolls to the next stop. Pass `true` only where the target is in view already or
+the page scrolls to it itself, since focus out of view shows a keyboard visitor no focus at all, and
+a magnifier that follows focus has nothing on screen to follow. Name the nearer places first, the
+next item, then the previous, then the heading, as the players above do, so a fallback taken without
 scrolling is most often in view anyway:
 
 <!-- source: results -->
@@ -2530,6 +2531,7 @@ export const Results = ({
         if (!closed) return;
         // The row comes into view, and the heading, which may sit far above where the visitor
         // was reading, takes focus where the page is, so the next Tab starts from the results.
+        // Focus on the heading is then out of view until that Tab, which scrolls to the next stop.
         focusNext(`${heading}-${closed.id}`, { fallbacks: [heading], preventScroll: 'fallbacks' });
     }, [closed, focusNext, heading]);
     return (
