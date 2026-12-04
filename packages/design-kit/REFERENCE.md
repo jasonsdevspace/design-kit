@@ -1447,23 +1447,23 @@ the first line's baseline, each a gap past the last however wide a field stretch
 mark taller than a line keeps the words and the box on its line. Such a choice's `::before` is the
 kit's, where it draws a space of no width that holds the box on the words' first line, so a page
 sets no content there, and its display is the kit's, so a page sets none of its own on it. A choice
-written without `.dk-choice-words`, and every choice in Firefox 120, which lacks `:has()`, keeps the
-box in the middle of everything it holds, and holds its words in the span right after its control. A
-word with no place to break, such as a column name from a spreadsheet, breaks inside the choice
-where it reaches the choice's edge, in a row of choices or a column of them, without `:has()` too,
-so the choice never reaches past its field. A frame that sizes the field by its content still makes
-the choice as wide as its longest word, so a short word stays whole there, and a count a page adds
-after the words keeps its own size, though a choice with a count or another piece after its words
-may then break a short word there, as below. A mark a page draws as the choice's own `::after`
-stands after the words too, but the kit cannot see it to have the words give way, so a word too long
-for the choice runs past it by the mark's width, and a page whose words may hold one writes the mark
-as an element after the words. The highlight reaches past the control by the choice's own padding,
-so the control stays in line with the legend, into the room around the field, which a container that
-clips must leave. A gloss is in the muted text at the caption size, and a choice whose control is
-disabled is in the muted text with no highlight. Every control of an invalid set draws a thin line
-in the danger color around it, and a dashed line in `CanvasText` in forced colors, each giving way
-to the ring. The theme switch's choice is the same label of a radio and its word, drawn by rules of
-its own as a pill word with the radio under it, as the Theme switch section says.
+written without `.dk-choice-words` keeps the box in the middle of everything it holds, and holds its
+words in the span right after its control. A word with no place to break, such as a column name from
+a spreadsheet, breaks inside the choice where it reaches the choice's edge, in a row of choices or a
+column of them, without `:has()` too, so the choice never reaches past its field. A frame that sizes
+the field by its content still makes the choice as wide as its longest word, so a short word stays
+whole there, and a count a page adds after the words keeps its own size, though a choice with a
+count or another piece after its words may then break a short word there, as below. A mark a page
+draws as the choice's own `::after` stands after the words too, but the kit cannot see it to have
+the words give way, so a word too long for the choice runs past it by the mark's width, and a page
+whose words may hold one writes the mark as an element after the words. The highlight reaches past
+the control by the choice's own padding, so the control stays in line with the legend, into the room
+around the field, which a container that clips must leave. A gloss is in the muted text at the
+caption size, and a choice whose control is disabled is in the muted text with no highlight. Every
+control of an invalid set draws a thin line in the danger color around it, and a dashed line in
+`CanvasText` in forced colors, each giving way to the ring. The theme switch's choice is the same
+label of a radio and its word, drawn by rules of its own as a pill word with the radio under it, as
+the Theme switch section says.
 
 </details>
 
@@ -1598,11 +1598,11 @@ explains. A message that arrives after the page has loaded is made live in three
    callout with no title, message or actions, and for one mounted on the client with them until it
    puts them in. A marked callout leaves the flow, drawn as visually hidden text is, so it takes no
    room and opens no gap, the flow's step and the room kept for a toast pass over it, and it stays
-   in the tree a screen reader reads. The mark needs no `:has()`, so the oldest browsers the kit
-   supports draw no empty box. A callout with an empty message and no actions is also taken out of
-   sight where `:has()` works, so one written without the mark is never drawn empty in a current
-   browser, though [a plain form](#a-plain-form) still counts it as a block and stands the block
-   after it a step below, so a page marks it there too.
+   in the tree a screen reader reads. The mark holds whatever the message holds, a space left in it
+   for one. A callout with an empty message and no actions is also taken out of sight unmarked, so
+   one written without the mark is not drawn while its message is empty, though [a plain
+   form](#a-plain-form) still counts it as a block and stands the block after it a step below, so a
+   page marks it there too.
 3. Fill the message when there is something to say, which is when a screen reader reads it, and take
    the mark away in the same step, as a page does when it gives the callout actions, since a callout
    left marked keeps its words out of sight. A page that empties the message again, with no actions,
@@ -4957,7 +4957,7 @@ the whole view held opens the dialog on the page.
 
 A dialog that must be answered is attached with `{ stay: true }`, and then stays open on Escape, a
 phone's Back and the scrim. That is held by the dialog's `closedby` attribute, which Chrome reads
-from version 134. Chrome 123 to 133, at the kit's floor, lets a page refuse a close once and closes
+from version 134. Chrome 125 to 133, at the kit's floor, lets a page refuse a close once and closes
 the dialog on a second Escape or Back, so a page there treats a dialog that must be answered as one
 that can be dismissed too. Attaching a dialog again with options replaces them, by the rule for
 whose options apply that the section linked below sets out, and attaching it again with none leaves

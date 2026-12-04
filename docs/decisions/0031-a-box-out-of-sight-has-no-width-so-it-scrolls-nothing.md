@@ -80,11 +80,13 @@ margin and the clip. Chosen.
 Option D. The rule is `position: absolute`, `width: 0`, `height: 1px`, `margin: 0`, `padding: 0`,
 `overflow: hidden`, `clip-path: inset(50%)`, `white-space: nowrap` and `border: 0`, with no inset.
 `.dk-visually-hidden` in the base is the single source. Each of the empty callout's two forms
-carries exactly its declarations and `background: none`. They stay two rules, so the rule for a
-callout marked empty names no `:has()` and hides it in a browser that lacks it. A unit test finds
-every rule that clips a box away, holds them to a fixed list, and holds each copy to the source. The
-skip link keeps a rule of its own, placed at the page's top and shown on focus, with a pixel of
-width, since Safari 17 does not let Tab reach a link with no width.
+carries exactly its declarations and `background: none`. They stay two rules. The rule for a callout
+marked empty names no `:has()`, so it hid the callout in a browser that lacked it, Firefox 120 at
+the floor when this was written. Every browser at the floor after 0.9.8 reads `:has()`, and the mark
+still takes out of sight a callout whose message holds a space, which the rule for an empty message
+passes over. A unit test finds every rule that clips a box away, holds them to a fixed list, and
+holds each copy to the source. The skip link keeps a rule of its own, placed at the page's top and
+shown on focus, with a pixel of width, since Safari 17 does not let Tab reach a link with no width.
 
 After 0.9.8 `dk-hidden-until-focus` came for a link shown in its own place once it is focused. It is
 hidden by the source's rule, named in the same selector list as `.dk-visually-hidden`, and loses it
@@ -116,12 +118,12 @@ let Tab reach it while hidden. The keyboard then misses it only in Safari 17, on
 The paths are in `packages/design-kit`.
 
 - `e2e/hidden.spec.ts` draws each rule in each setup and finds no scroll on the page or the frame,
-  sideways or down, draws a callout marked empty in each setup as a browser without `:has()` reads
-  the sheets, and reads a row's name, an error's description and a callout's status in every way of
-  writing, in all three engines. It also reads the box of a link hidden until focused at no width
-  and a pixel of height in each setup. `e2e/hidden-until-focus.spec.ts` shows that link in its place
-  on focus, by the keyboard and by a script, clear of its neighbors and at its target, in all three
-  engines.
+  sideways or down, draws a callout marked empty whose message holds a space in each setup, which
+  only the rule for the mark takes out of sight, and reads a row's name, an error's description and
+  a callout's status in every way of writing, in all three engines. It also reads the box of a link
+  hidden until focused at no width and a pixel of height in each setup.
+  `e2e/hidden-until-focus.spec.ts` shows that link in its place on focus, by the keyboard and by a
+  script, clear of its neighbors and at its target, in all three engines.
 - `e2e/table.spec.ts` draws hidden words in rows on a page and in a section read either way, in a
   frame's caption and cells written the other way from the frame, and last in a page's own
   scrolling frame, and finds no scroll. `e2e/sheets.spec.ts` and `e2e/controls.spec.tsx` measure

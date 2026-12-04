@@ -2,7 +2,9 @@
 
 **Status:** accepted, amended in 0.5.0, under which the browser tests also run in WebKit, and in
 0.6.0, under which they run in Firefox too, each for the specs that engine's project in
-`playwright.config.ts` lists
+`playwright.config.ts` lists, and after 0.9.8, under which the floor is Baseline widely available,
+read from `baseline-browser-mapping` on 2026-12-04 and read again at each release batch: Chrome and
+Edge 125, Firefox 126 and Safari 17.5
 
 ## Context
 
@@ -31,8 +33,10 @@ choose.
 
 ## Consequences
 
-- `light-dark()` sets the browser floor: Chrome and Edge 123, Firefox 120 and Safari 17.5. The
-  browser tests run in Chromium alone.
+- `light-dark()` set the browser floor: Chrome and Edge 123, Firefox 120 and Safari 17.5, and the
+  browser tests ran in Chromium alone. After 0.9.8 the floor is Baseline widely available on the day
+  it was read, 2026-12-04: Chrome and Edge 125, Firefox 126 and Safari 17.5, which covers
+  `light-dark()` and `:has()`.
 - The contrast test reads each role it lists as a `light-dark()` of two six-digit hex colors. A
   listed role written any other way, as `rgb()` or a short hex, fails the test, so a new way of
   writing a color is a change to the test as well. The scrim, written in `rgb()`, is not among the

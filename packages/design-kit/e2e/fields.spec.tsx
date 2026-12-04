@@ -21,7 +21,7 @@ import { doubled } from './text-size.js';
  * apart as the fields around it, in a panel, a dialog, a stack and a plain form alike, and in a
  * stack nothing holds, where neither has a step. A tall stepper in a row left at the length a
  * field starts from keeps its buttons at the target or more inside its field, a stepper wider than
- * that length runs past its field without :has() no further than the accessibility notes say, and
+ * that length runs past its field without :has() no further than record 25 says, and
  * the row keeps its labels, its values and its fields whole under the wider text spacing a reader
  * may set.
  */
@@ -515,11 +515,11 @@ for (const digits of [2, 3] as const) {
 
 /*
  * How far a stepper wider than 10rem runs past its field in a row left at that length, with the
- * sheet's :has() rules taken out, at the widths the accessibility notes name and a pixel past each
+ * sheet's :has() rules taken out, at the widths record 25 names and a pixel past each
  * end they give: up to 7 pixels, into the gap, from 368 until 381 for a stepper of three figures
  * or a tall one of two, and none from 382, and for a tall one of three up to 25 pixels from 368,
  * over the field beside it until 385, inside the gap until 417, and none from 418. Each is
- * measured to the pixel, as the notes give it, the last width of each stretch held to the pixel
+ * measured to the pixel, as record 25 gives it, the last width of each stretch held to the pixel
  * or so measured there, and each found running past at 368, so the figures are not held by a
  * stepper that never left its field.
  */

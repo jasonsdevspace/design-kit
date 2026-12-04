@@ -50,8 +50,8 @@ built:
   in Chromium and in WebKit, and only a quarter of a pixel added by hand stopped it.
 - The control's width of 1rem was written again in the column's sum by hand, so a change to the
   control's size would leave the column wrong with nothing to say so.
-- The column for words alone rested on `:has()`, which Firefox 120 at the kit's floor lacks, and a
-  button holding an icon or a count kept its row, so a long word still ran past it.
+- The column for words alone rested on `:has()`, which Firefox 120, the kit's floor then, lacked,
+  and a button holding an icon or a count kept its row, so a long word still ran past it.
 
 **B. A label element in the markup.** Wrap a button's, a pill's or a tab's words in an element of
 their own that takes the piece's width as a grid's or a flex row's item. Rejected for this change,

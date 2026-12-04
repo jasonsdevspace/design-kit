@@ -117,14 +117,14 @@ rules goes.
 
 ## Browser support
 
-The color roles are written with `light-dark()`, which sets the floor: Chrome and Edge 123, Firefox
-120 and Safari 17.5. Cascade layers and `:where()` are older than that. A Vite build takes the
-floor from the kit with `browserFloor()`, so its sheets keep each `light-dark()` as written. A page
-that compiles its CSS with Lightning CSS passes `lightningcssFloor()` to it as well, since Vite
-otherwise gives that transformer lower targets of its own, as
-[the package README](packages/design-kit/README.md#browser-support) shows. What falls short at the
-floor, and what no test here covers, is under
-[known limitations](docs/ACCESSIBILITY.md#known-limitations).
+Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox 126 and
+Safari 17.5. It covers the `light-dark()` the color roles are written with and `:has()`, and cascade
+layers and `:where()` are older than either. A Vite build takes the floor from the kit with
+`browserFloor()`, so its sheets keep each `light-dark()` as written. A page that compiles its CSS
+with Lightning CSS passes `lightningcssFloor()` to it as well, since Vite otherwise gives that
+transformer lower targets of its own, as [the package
+README](packages/design-kit/README.md#browser-support) shows. What falls short at the floor, and
+what no test here covers, is under [known limitations](docs/ACCESSIBILITY.md#known-limitations).
 
 ## The gotchas, and the test behind each
 

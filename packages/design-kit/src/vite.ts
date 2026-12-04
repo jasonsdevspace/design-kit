@@ -5,15 +5,17 @@ import type { Plugin } from 'vite';
 import { themeScript } from './theme.js';
 
 /**
- * The oldest browser of each engine the kit draws in, by name, major version and minor. The colors
- * are written with `light-dark()`, which sets the floor. A build aimed lower rewrites each one into
- * switches set once on the root, so any part of a page set to the other scheme keeps the page's
- * colors. A build that takes the floor from here moves with the kit when the kit raises it.
+ * The oldest browser of each engine the kit draws in, by name, major version and minor. Baseline
+ * widely available sets the floor, read from baseline-browser-mapping on 2026-12-04 and read again
+ * at each release batch. It covers the `light-dark()` the colors are written with. A build aimed
+ * lower rewrites each one into switches set once on the root, so any part of a page set to the
+ * other scheme keeps the page's colors. A build that takes the floor from here moves with the kit
+ * when the kit raises it.
  */
 const FLOOR = [
-    ['chrome', 123, 0],
-    ['edge', 123, 0],
-    ['firefox', 120, 0],
+    ['chrome', 125, 0],
+    ['edge', 125, 0],
+    ['firefox', 126, 0],
     ['safari', 17, 5],
 ] as const;
 
@@ -22,7 +24,7 @@ type Engine = (typeof FLOOR)[number][0];
 
 /**
  * The floor as a build target for Vite's `build.target`, which `build.cssTarget` follows unless a
- * page sets it, each browser written as Vite reads it, such as `'chrome123'` or `'safari17.5'`.
+ * page sets it, each browser written as Vite reads it, such as `'chrome125'` or `'safari17.5'`.
  * Each call gives a new array, so a page may change its own without changing another's.
  */
 export const browserFloor = (): string[] =>

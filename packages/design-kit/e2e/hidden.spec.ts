@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { KIT, KIT_WITHOUT_HAS } from './page.js';
+import { KIT } from './page.js';
 
 /*
  * Every rule of the kit's that clips a box away, drawn in every setup a page gives it. The page
@@ -12,9 +12,9 @@ import { KIT, KIT_WITHOUT_HAS } from './page.js';
  * width or on the frame itself, a frame whose column runs from the bottom, a dialog, and a
  * positioned span of no width at an end of a line that fills its frame, with the box first and last
  * in it. Nothing scrolls, neither the page nor the frame, sideways or down, a link hidden until
- * focused is drawn as hidden words are, and a callout marked empty stays out of sight as a browser
- * without :has() reads the sheets. Hidden words still name a row and start an error, and an empty
- * live callout is still a status before and after its words come, in every way of writing.
+ * focused is drawn as hidden words are, and a callout marked empty stays out of sight by its mark
+ * alone. Hidden words still name a row and start an error, and an empty live callout is still a
+ * status before and after its words come, in every way of writing.
  */
 
 const RULES = {
@@ -117,10 +117,10 @@ const draw = (box: string, writing: Writing, holder: Holder, last: boolean): str
 };
 
 /** A page reading the way given, with the kit, the page's rules above and the body given. */
-const write = (page: Page, dir: 'ltr' | 'rtl', body: string, kit = KIT) =>
+const write = (page: Page, dir: 'ltr' | 'rtl', body: string) =>
     page.setContent(
         `<!doctype html><html lang="en" dir="${dir}" data-theme="light"><head><title>Players</title>` +
-            `<style>${kit}${CSS}</style></head><body>${body}</body></html>`
+            `<style>${KIT}${CSS}</style></head><body>${body}</body></html>`
     );
 
 /** How far the page, and the frame where there is one, scroll sideways and down. */
@@ -161,12 +161,12 @@ const scrollsIn = async (
     page: Page,
     setups: typeof SETUPS,
     box: string,
-    { kit = KIT, hidden }: { readonly kit?: string; readonly hidden?: string | undefined } = {}
+    { hidden }: { readonly hidden?: string | undefined } = {}
 ): Promise<string[]> => {
     await page.setViewportSize({ width: 390, height: 700 });
     const failed: string[] = [];
     for (const { dir, writing, holder, last } of setups) {
-        await write(page, dir, draw(box, writing, holder, last), kit);
+        await write(page, dir, draw(box, writing, holder, last));
         const where = `${dir} page, ${writing} ${holder}, ${last ? 'last' : 'first'}`;
         const measure = async (when: string) => {
             (await scrolls(page)).forEach((past, at) => {
@@ -208,14 +208,29 @@ for (const [rule, box] of Object.entries({ 'no rule': '', ...RULES }))
             });
         }
 
+/**
+ * A callout marked empty whose message holds a space, which is not empty to the selector that finds
+ * an empty message, so only the rule for the mark takes it out of sight.
+ */
+const MARKED_WITH_A_SPACE =
+    '<div class="dk-callout" data-empty><div class="dk-callout-body" role="status"> </div></div>';
+
 for (const dir of DIRS)
     for (const holder of HOLDERS)
-        test(`keeps a callout marked empty out of sight and scrolls nothing without :has(), ${dir} page, ${holder}`, async ({
+        test(`keeps a callout marked empty out of sight by its mark alone and scrolls nothing, ${dir} page, ${holder}`, async ({
             page,
         }) => {
+            // Unmarked, the same callout is drawn, so the rule for an empty message passes it over.
+            await write(
+                page,
+                dir,
+                `<main>${MARKED_WITH_A_SPACE.replace(' data-empty', '')}</main>`
+            );
+            const unmarked = await page.locator('.dk-callout').boundingBox();
+            expect(unmarked?.width, 'unmarked width').toBeGreaterThan(1);
+            expect(unmarked?.height, 'unmarked height').toBeGreaterThan(1);
             expect(
-                await scrollsIn(page, setupsIn(dir, holder), RULES['a callout marked empty'], {
-                    kit: KIT_WITHOUT_HAS,
+                await scrollsIn(page, setupsIn(dir, holder), MARKED_WITH_A_SPACE, {
                     hidden: '.dk-callout',
                 })
             ).toEqual([]);
