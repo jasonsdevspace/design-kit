@@ -1001,12 +1001,14 @@ describe('what the sheets style', () => {
 });
 
 /**
- * The rules that take a box out of sight by clipping it away: the source every other copies, the
- * empty callout's two forms that copy it, and the skip link, placed at the page's top and shown
- * again on focus, which keeps a place of its own.
+ * The rules that take a box out of sight by clipping it away: the source every other copies, which
+ * also hides a link until it takes focus, the empty callout's two forms that copy it, and the skip
+ * link, placed at the page's top and shown again on focus, which keeps a place of its own.
  */
+const SOURCE = '.dk-visually-hidden, :where(.dk-hidden-until-focus:not(:focus-within))';
+
 const OUT_OF_SIGHT = {
-    '.dk-visually-hidden': 'source',
+    [SOURCE]: 'source',
     ':where(.dk-callout[data-empty])': 'copy',
     ':where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions)))': 'copy',
     '.dk-skip': 'placed reveal',
@@ -1143,7 +1145,7 @@ describe('out of sight', () => {
     });
 
     it("gives each copy the source's declarations, and only `background: none` besides", () => {
-        const source = clipped.filter(({ selector }) => selector === '.dk-visually-hidden');
+        const source = clipped.filter(({ selector }) => selector === SOURCE);
         expect(source).toHaveLength(1);
         const declarations = declarationsOf(source[0]?.body ?? '');
         for (const [selector, kind] of Object.entries(OUT_OF_SIGHT)) {

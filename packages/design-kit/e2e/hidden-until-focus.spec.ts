@@ -1,0 +1,182 @@
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+import { forceColors, ringByKeyboard, tabKey, writePage } from './page.js';
+import { SPACED } from './spacing.js';
+import { doubled } from './text-size.js';
+
+/*
+ * A link hidden until it takes focus: out of sight and taking no room while hidden, still in the
+ * accessibility tree, and once focused, by the keyboard or a script, shown where it stands on a
+ * line of its own, with the kit's ring, at a field's height, at a thumb's target on a phone and in
+ * an app, clear of its neighbors and inside the column at a narrow width and a large text size.
+ */
+
+const LINK = '<a class="dk-hidden-until-focus" href="#contents">Back to contents</a>';
+const LONG =
+    '<a class="dk-hidden-until-focus" href="#contents">Back to the list of every section on this page</a>';
+
+/** A page with a button in the paragraph before the link and a paragraph after it. */
+const body = (dir: 'ltr' | 'rtl', link = LINK) =>
+    `<main class="dk-page" dir="${dir}"><h1>Players</h1>` +
+    '<p id="before">Ana and Ben keep the score. <button type="button" id="start">Start</button></p>' +
+    `${link}<p id="after">The next round starts here.</p></main>`;
+
+const rect = (locator: Locator) =>
+    locator.evaluate((element) => {
+        const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+        return { left, right, top, bottom, width, height };
+    });
+
+/** How far the kit's ring reaches past the element's box. */
+const ringOf = (locator: Locator) =>
+    locator.evaluate((element) => {
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(element);
+        return {
+            outlineStyle,
+            reach: Number.parseFloat(outlineWidth) + Number.parseFloat(outlineOffset),
+        };
+    });
+
+/** Out of sight, as hidden words are: no width and a pixel of height at most. */
+const outOfSight = async (link: Locator) => {
+    const box = await rect(link);
+    expect(box.width, 'hidden width').toBe(0);
+    expect(box.height, 'hidden height').toBeLessThanOrEqual(1);
+};
+
+const sideways = (page: Page) =>
+    page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+
+test('keeps a link hidden until focused out of sight, taking no room, and in the accessibility tree', async ({
+    page,
+}) => {
+    await writePage(page, { title: 'Players', body: body('ltr') });
+    const link = page.getByRole('link', { name: 'Back to contents' });
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAccessibleName('Back to contents');
+    await outOfSight(link);
+    const withLink = (await rect(page.locator('#after'))).top;
+    await link.evaluate((element) => {
+        element.remove();
+    });
+    expect((await rect(page.locator('#after'))).top, 'what follows, with the link gone').toBe(
+        withLink
+    );
+});
+
+for (const dir of ['ltr', 'rtl'] as const)
+    test(`shows a link hidden until focused where it stands, on a line of its own with the ring, ${dir}`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, { title: 'Players', body: body(dir) });
+        const link = page.getByRole('link', { name: 'Back to contents' });
+        await outOfSight(link);
+        await page.locator('#start').focus();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(link).toBeFocused();
+        const [shown, before, after, ring] = await Promise.all([
+            rect(link),
+            rect(page.locator('#before')),
+            rect(page.locator('#after')),
+            ringOf(link),
+        ]);
+        expect(ring.outlineStyle, 'the ring').toBe('solid');
+        // A line of its own, below the paragraph before it and above the one after, ring included.
+        expect(shown.top - ring.reach).toBeGreaterThanOrEqual(before.bottom - 0.5);
+        expect(shown.bottom + ring.reach).toBeLessThanOrEqual(after.top + 0.5);
+        expect(await link.evaluate((element) => getComputedStyle(element).position)).toBe('static');
+        // Scrolled to at an edge of the view, it keeps its ring in sight.
+        const margins = await link.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return [style.scrollMarginBlockStart, style.scrollMarginBlockEnd].map(
+                Number.parseFloat
+            );
+        });
+        expect(margins, 'the room kept when scrolled to').toEqual([ring.reach, ring.reach]);
+    });
+
+test('shows a link hidden until focused on focus from a script', async ({ page }) => {
+    await writePage(page, { title: 'Players', body: body('ltr') });
+    const link = page.getByRole('link', { name: 'Back to contents' });
+    await outOfSight(link);
+    await link.evaluate((element) => {
+        element.focus();
+    });
+    await expect(link).toBeFocused();
+    const shown = await rect(link);
+    expect(shown.width).toBeGreaterThan(24);
+    expect(shown.height).toBeGreaterThanOrEqual(24);
+});
+
+for (const dir of ['ltr', 'rtl'] as const)
+    test(`keeps a shown link hidden until focused clear of its neighbors and inside the column at 320 wide, twice the text size and wider text spacing, ${dir}`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, { width: 320, title: 'Players', body: body(dir, LONG), css: SPACED });
+        await doubled(page, browserName);
+        const link = page.locator('.dk-hidden-until-focus');
+        await outOfSight(link);
+        await ringByKeyboard(link, browserName);
+        const [shown, before, after] = await Promise.all([
+            rect(link),
+            rect(page.locator('#before')),
+            rect(page.locator('#after')),
+        ]);
+        expect(shown.top).toBeGreaterThanOrEqual(before.bottom - 0.5);
+        expect(shown.bottom).toBeLessThanOrEqual(after.top + 0.5);
+        expect(shown.left).toBeGreaterThanOrEqual(0);
+        expect(shown.right).toBeLessThanOrEqual(320);
+        expect(await sideways(page), 'the page scrolled sideways').toBe(0);
+        // It wraps rather than running past the column.
+        const line = await link.evaluate((element) =>
+            Number.parseFloat(getComputedStyle(element).lineHeight)
+        );
+        expect(shown.height, 'more than one line').toBeGreaterThan(1.9 * line);
+    });
+
+test("draws a shown link hidden until focused at a field's height, and at a thumb's target on a phone and in an app", async ({
+    page,
+}) => {
+    for (const [width, around, least] of [
+        [1280, '', 24],
+        [390, '', 44],
+        [1280, ' class="dk-app"', 44],
+    ] as const) {
+        await writePage(page, {
+            width,
+            title: 'Players',
+            body: `<div${around}>${body('ltr')}</div>`,
+        });
+        const link = page.locator('.dk-hidden-until-focus');
+        await outOfSight(link);
+        await link.focus();
+        const shown = await rect(link);
+        const where = `${String(width)} wide${around}`;
+        expect(shown.width, where).toBeGreaterThanOrEqual(24);
+        expect(shown.height, where).toBeGreaterThanOrEqual(least);
+    }
+});
+
+test('draws a shown link hidden until focused in the link color with its ring in forced colors', async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, {
+        title: 'Players',
+        body: `${body('ltr')}<a id="probe" href="#x">Probe</a>`,
+    });
+    await forceColors(page);
+    const link = page.locator('.dk-hidden-until-focus');
+    await outOfSight(link);
+    await ringByKeyboard(link, browserName);
+    const [own, probe] = await Promise.all([
+        link.evaluate((element) => getComputedStyle(element).color),
+        page.locator('#probe').evaluate((element) => getComputedStyle(element).color),
+    ]);
+    expect(own, 'the link color').toBe(probe);
+    expect((await ringOf(link)).outlineStyle, 'the ring').toBe('solid');
+});

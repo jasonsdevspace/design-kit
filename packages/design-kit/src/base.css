@@ -214,9 +214,11 @@
      * it in its place. It has no width, so it adds nothing a page or a frame can scroll to, in any
      * direction or way of writing. It keeps a pixel of height, so it is never a box of no size at
      * all, which a screen reader may skip. Nothing a keyboard reaches goes inside it, since the
-     * clip hides the ring of anything focused there.
+     * clip hides the ring of anything focused there. A link hidden until it takes focus is hidden
+     * the same way, and loses the clip once it has focus.
      */
-    .dk-visually-hidden {
+    .dk-visually-hidden,
+    :where(.dk-hidden-until-focus:not(:focus-within)) {
         position: absolute;
         width: 0;
         height: 1px;

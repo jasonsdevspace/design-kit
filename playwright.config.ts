@@ -71,6 +71,8 @@ export default defineConfig({
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
+                // A link hidden until focused, reached by the keyboard and shown in place.
+                'design-kit/e2e/hidden-until-focus.spec.ts',
                 // Every step a piece out of sight passes over, by each engine's margins of a
                 // paragraph, a heading and a block of code.
                 'design-kit/e2e/out-of-sight.spec.ts',
@@ -204,6 +206,8 @@ export default defineConfig({
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
+                // A link hidden until focused, reached by the keyboard and shown in place.
+                'design-kit/e2e/hidden-until-focus.spec.ts',
                 // Every step a piece out of sight passes over, by each engine's margins of a
                 // paragraph, a heading and a block of code.
                 'design-kit/e2e/out-of-sight.spec.ts',

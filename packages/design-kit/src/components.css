@@ -7,7 +7,7 @@
  * pseudo-element reaches, or by the ::after a busy button draws its dots of work in. So only the
  * classes, the focus rules and those pseudo-elements carry weight.
  *
- * The page chrome comes first, then the buttons and a row of them, the fields, a field with a
+ * The page chrome comes first, then a link hidden until focused, then the buttons and a row of them, the fields, a field with a
  * button beside it, the sets of choices, the callouts and a loading line, then the explainer page
  * and the steps, panel, table and code block it holds, then the theme switch, the eyebrow, the
  * pills, the tabs and the copy button's words, and then the pieces an app is made of: its frame,
@@ -60,6 +60,17 @@
         line-height: max(var(--dk-strip) - 2 * var(--dk-space-2) - 2px, 1.2em);
         border: 1px solid transparent;
         clip-path: none;
+    }
+
+    /*
+     * A link hidden until it takes focus, which then shows where it stands, on its own line. It is
+     * hidden as hidden words are, in the base.
+     */
+    :where(.dk-hidden-until-focus:focus-within) {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--dk-field-height);
+        scroll-margin-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
     }
 
     /*
@@ -1123,7 +1134,7 @@
     }
 
     @media (width <= 48rem) {
-        :where(.dk-input, .dk-select, .dk-textarea) {
+        :where(.dk-input, .dk-select, .dk-textarea, .dk-hidden-until-focus:focus-within) {
             min-height: var(--dk-target);
         }
 
@@ -1140,7 +1151,7 @@
                 .dk-dialog:has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)),
                 .dk-dialog-app
             )
-            :is(.dk-input, .dk-select, .dk-textarea)
+            :is(.dk-input, .dk-select, .dk-textarea, .dk-hidden-until-focus:focus-within)
     ) {
         min-height: var(--dk-target);
     }

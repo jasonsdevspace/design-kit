@@ -262,6 +262,12 @@ is its CSS transformer, as the package README shows.
   buttons are then stops for Tab where the page's other buttons are not, as with the libraries that
   give their buttons a tabindex. TalkBack and VoiceOver on iOS are walked on a device before a
   release that changes a panel, since a panel that takes focus may be read as one stop.
+- Safari 17 does not let the keyboard reach a link with no width, so Option+Tab, or Tab with
+  Safari's setting to reach each item, passes a `dk-hidden-until-focus` link while it is hidden. A
+  screen reader still reads it in its place and follows it, and Safari 18 and later reach it by the
+  keyboard. That leaves Macs kept on macOS 12, whose last Safari is 17.6, and iPads kept on
+  iPadOS 17. The class is for a link that repeats a way the page already shows, so nothing on the
+  page goes out of reach.
 - Chrome 123 to 133 lets a page refuse a dialog's close only once, so a dialog attached to stay
   closes on a second Escape or Back there. Chrome 134 and later keep it open by its `closedby`
   attribute.
