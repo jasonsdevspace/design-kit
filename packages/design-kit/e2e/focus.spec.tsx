@@ -21,22 +21,30 @@ import { box, frames, ORIGIN, servePage, stillClock, tabKey } from './page.js';
  * load, in its next page before that page's load, written by the page or inside a shadow root among
  * them, or inside an object, leaves focus where it is as the view it opens arrives, focus entering
  * such a frame, a frame of another origin or a frame that went on to one leaves no press of the
- * page's standing, with no page error, while focus a page moves into a frame holding a piece leaves
- * the press for the view, a keydown with no key counts for nothing, a frame's document is heard
- * once however many pieces are attached in it, and an id asked for from a widget's shadow root, or
- * from a frame inside one, is found in that root first and then in each root around it out to the
- * page, an id asked from a closed root is looked for from its host, and a page with an element
- * named host neither holds the walk nor throws. A request still waiting as its component unmounts
- * lands, from a row removed at once, after an await, from a timer or in a transition, from a
- * transition an urgent update overtook, on its fallback where the transition draws its target, and
- * from a component an `Activity` hides, unless the visitor moved focus first. One made in a commit
- * before its component goes lands, one asked from a ref as its component first draws lands, one
- * whose target an `Activity` hides with its component is held until it shows, one asked after an
- * await by a component that has gone lands, one asked late by a component in a shadow root since
- * gone finds an id only the page holds, and one asked once the visitor is on the next screen leaves
- * focus there, whatever place it names. A request asked not to scroll focuses a fallback, the main
- * content or its target with the page still, or its fallbacks alone while its target scrolls into
- * view, from React too, and an app frame's body is focused in place either way.
+ * page's standing, with no page error, while focus a page moves into a frame holding a piece and
+ * back leaves the press for the view, and focus it leaves there stays, a keydown with no key counts
+ * for nothing, a frame's document is heard once however many pieces are attached in it, and an id
+ * asked for from a widget's shadow root, or from a frame inside one, is found in that root first
+ * and then in each root around it out to the page, an id asked from a closed root is looked for
+ * from its host, and a page with an element named host neither holds the walk nor throws. A request
+ * still waiting as its component unmounts lands, from a row removed at once, after an await, from a
+ * timer or in a transition, from a transition an urgent update overtook, on its fallback where the
+ * transition draws its target, and from a component an `Activity` hides, unless the visitor moved
+ * focus first. One made in a commit before its component goes lands, one asked from a ref as its
+ * component first draws lands, one whose target an `Activity` hides with its component is held
+ * until it shows, one asked after an await by a component that has gone lands, one asked late by a
+ * component in a shadow root since gone finds an id only the page holds, and one asked once the
+ * visitor is on the next screen leaves focus there, whatever place it names. A request asked not to
+ * scroll focuses a fallback, the main content or its target with the page still, or its fallbacks
+ * alone while its target scrolls into view, from React too, and an app frame's body is focused in
+ * place either way. A view that loads after a press leaves focus where the visitor moved it by
+ * click or by key, or a script moved it, and takes it with no move or where the load removed the
+ * control pressed. It takes none for a key that changes past five seconds after a press, from the
+ * body after a press on a control that stays, or from a timer. It takes focus for a file chosen in
+ * a field it removes and for files dropped, but not for a field that stays, a select or radios, in
+ * place of a loading view that took focus, but not beside one, in a section of a panel or long
+ * after an error replaced the loading view. A place kept in the address takes it as Back and
+ * Forward change it, but a view Back first draws and what Back fetches after take none.
  *
  * A browser run headless cannot be sent out of sight, nor made to order its frames and its
  * visibility events as a real one does in each engine, so the tests that need the page out of sight
@@ -251,6 +259,8 @@ test('lands a view that joins views asked before the page went out of sight and 
     page,
 }) => {
     await open(page);
+    // A press, so the views asked answer one.
+    await press(page, '#pressed');
     await page.evaluate(() => {
         const mover = window as unknown as Mover;
         mover.focusOnArrival('other', { changed: true });
@@ -993,6 +1003,15 @@ test.describe('in React', () => {
             const inner = page.frameLocator('iframe[title="Moves"]');
             await expect(inner.locator('#frame-b')).toBeAttached();
             await inner.locator('#frame-a').focus();
+            // A press on the first control, heard since a piece is attached in the frame, so the
+            // view's arrival asks and only the landing's own check can leave focus where it moves.
+            if (asking === "a view's arrival") {
+                await expect(page.locator('iframe[title="Moves"]')).toHaveAttribute(
+                    'data-held',
+                    ''
+                );
+                await page.keyboard.press('Enter');
+            }
             await page.evaluate((how) => {
                 const asks = window as unknown as {
                     askFromFrame: () => void;
@@ -1013,6 +1032,352 @@ test.describe('in React', () => {
             await expect(page.locator('#frame-round')).not.toBeFocused();
             await expect(inner.locator('#frame-b')).toBeFocused();
         });
+
+    /** Draws the page with the clock still, so a load's wait and the arrival's frame run on it. */
+    const openStill = async (page: Page) => {
+        await stillClock(page.clock);
+        await servePage(page, { title: 'Focus', body: '<div id="root"></div>', script: app });
+    };
+
+    /**
+     * Runs a load's wait on the still clock, waits for the view given to mark the key it asked
+     * for, since React draws on its own scheduler, then runs the arrival's frame.
+     */
+    const arrive = async (page: Page, view: string, key: string, wait = 1000) => {
+        await page.clock.runFor(wait);
+        await expect(page.locator(view)).toHaveAttribute('data-asked', key);
+        await page.clock.runFor(100);
+    };
+
+    /** The element that has focus, as a selector, the page's body where nothing has. */
+    const focused = (page: Page) =>
+        page.evaluate(() => {
+            const { activeElement } = document;
+            return activeElement?.id ? `#${activeElement.id}` : 'body';
+        });
+
+    /** A file to choose, by the chooser a press on a file field opens. */
+    const choose = async (page: Page, field: string) => {
+        const chooser = page.waitForEvent('filechooser');
+        await page.locator(field).click();
+        await (
+            await chooser
+        ).setFiles({
+            name: 'list.csv',
+            mimeType: 'text/csv',
+            buffer: Buffer.from('Ana,12\n'),
+        });
+    };
+
+    for (const how of ['click', 'key'] as const)
+        test(`leaves focus where the visitor moved it by ${how} while the view a press asked for loaded`, async ({
+            page,
+            browserName,
+        }) => {
+            await openStill(page);
+            await press(page, '#load');
+            let moved = '#filter';
+            if (how === 'click') {
+                await page.locator('#filter').click();
+                // Safari gives a clicked checkbox no focus, so focus stays where the click left it.
+                moved = await focused(page);
+            } else {
+                await page.keyboard.press(tabKey(browserName));
+                await expect(page.locator('#filter')).toBeFocused();
+                await page.keyboard.press(' ');
+            }
+            await expect(page.locator('#filter')).toBeChecked();
+            await arrive(page, '#loads', '1');
+            await expect(page.locator('#answer')).not.toBeFocused();
+            await expect(page.locator(moved)).toBeFocused();
+        });
+
+    test('focuses the heading of the view a press asked for once it loads, with focus still on the control pressed', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#load');
+        await arrive(page, '#loads', '1');
+        await expect(page.locator('#answer')).toBeFocused();
+    });
+
+    test('leaves focus where a script moved it with no input while the view a press asked for loaded', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#load');
+        await page.evaluate(() => {
+            document.querySelector<HTMLElement>('#filter')?.focus();
+        });
+        await arrive(page, '#loads', '1');
+        await expect(page.locator('#answer')).not.toBeFocused();
+        await expect(page.locator('#filter')).toBeFocused();
+    });
+
+    test('focuses the heading of the view a press asked for once it loads, where the load removed the control pressed', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#load-gone');
+        await arrive(page, '#gone-loads', '1');
+        await expect(page.locator('#load-gone')).toHaveCount(0);
+        await expect(page.locator('#gone-answer')).toBeFocused();
+    });
+
+    test('leaves focus on the control pressed for a key that changes past five seconds after the press', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#hold');
+        await page.clock.runFor(6000);
+        await run(page, 'answerNow');
+        await arrive(page, '#loads', '1', 0);
+        await expect(page.locator('#answer')).not.toBeFocused();
+        await expect(page.locator('#hold')).toBeFocused();
+    });
+
+    test('moves no focus from the body for a key that changes past five seconds after a press on a control still on the page', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#hold');
+        await page.evaluate(() => {
+            document.querySelector<HTMLElement>('#hold')?.blur();
+        });
+        await page.clock.runFor(6000);
+        await run(page, 'answerNow');
+        await arrive(page, '#loads', '1', 0);
+        await expect(page.locator('#answer')).not.toBeFocused();
+        expect(await focused(page)).toBe('body');
+    });
+
+    test('moves no focus for a key a timer changes with no press standing', async ({ page }) => {
+        await openStill(page);
+        await expect(page.locator('#answer')).toBeAttached();
+        await run(page, 'answerLater');
+        await arrive(page, '#loads', '1');
+        await expect(page.locator('#answer')).not.toBeFocused();
+        expect(await focused(page)).toBe('body');
+    });
+
+    test('moves no focus for the view a file chosen in a field that stays brings', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await choose(page, '#file-stay');
+        await arrive(page, '#file-stayed-view', 'file-stayed', 0);
+        await expect(page.locator('#file-stayed')).not.toBeFocused();
+        await expect(page.locator('#file-stay')).toBeAttached();
+    });
+
+    test('focuses the heading of the view a file chosen brings as it removes the field, past five seconds', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await choose(page, '#file-leave');
+        await arrive(page, '#file-gone-view', 'file-gone', 6000);
+        await expect(page.locator('#file-leave')).toHaveCount(0);
+        await expect(page.locator('#file-gone')).toBeFocused();
+    });
+
+    test('focuses the heading of the view files dropped on a drop zone bring', async ({ page }) => {
+        await openStill(page);
+        await page.locator('#drop').evaluate((zone) => {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(new File(['Ana,12\n'], 'list.csv', { type: 'text/csv' }));
+            zone.dispatchEvent(
+                new DragEvent('drop', {
+                    dataTransfer,
+                    bubbles: true,
+                    cancelable: true,
+                    composed: true,
+                })
+            );
+        });
+        await arrive(page, '#dropped-view', 'dropped', 0);
+        await expect(page.locator('#dropped')).toBeFocused();
+    });
+
+    test('moves no focus for the view a choice in a select brings, by key or by pointer, after a press', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#choose-first');
+        await page.locator('#fruit').focus();
+        await page.keyboard.press('b');
+        await expect(page.locator('#fruit')).toHaveValue('bananas');
+        await arrive(page, '#fruit-chosen-view', 'fruit-chosen', 0);
+        await expect(page.locator('#fruit-chosen')).not.toBeFocused();
+        await expect(page.locator('#fruit')).toBeFocused();
+        await openStill(page);
+        await press(page, '#choose-first');
+        await page.locator('#fruit').click();
+        await page.locator('#fruit').selectOption('bananas');
+        await arrive(page, '#fruit-chosen-view', 'fruit-chosen', 0);
+        await expect(page.locator('#fruit-chosen')).not.toBeFocused();
+    });
+
+    test('moves no focus for the view a choice in a set of radios brings by the arrow keys, after a press', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#choose-first');
+        await page.locator('#size-small').focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(page.locator('#size-large')).toBeChecked();
+        await arrive(page, '#size-chosen-view', 'size-chosen', 0);
+        await expect(page.locator('#size-chosen')).not.toBeFocused();
+        await expect(page.locator('#size-large')).toBeFocused();
+    });
+
+    for (const wait of [1000, 6000])
+        test(`focuses the results drawn again in place of the loading view a press drew, ${String(wait / 1000)} seconds after`, async ({
+            page,
+        }) => {
+            await openStill(page);
+            await page.evaluate((delay) => {
+                (window as unknown as { searchDelay: number }).searchDelay = delay;
+            }, wait);
+            await press(page, '#search');
+            await expect(page.locator('#loading')).toBeVisible();
+            await page.clock.runFor(100);
+            await expect(page.locator('#loading')).toBeFocused();
+            await arrive(page, '#search-results', 'true', wait);
+            await expect(page.locator('#results')).toBeFocused();
+        });
+
+    test('focuses results drawn for the first time in place of the loading view a press drew', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#search-fresh');
+        await expect(page.locator('#loading-fresh')).toBeVisible();
+        await page.clock.runFor(100);
+        await expect(page.locator('#loading-fresh')).toBeFocused();
+        await arrive(page, '#results-fresh-view', 'results-fresh');
+        await expect(page.locator('#results-fresh')).toBeFocused();
+    });
+
+    for (const how of ['click', 'key'] as const)
+        test(`leaves focus where the visitor moved it by ${how} after the loading view took it, as the results arrive`, async ({
+            page,
+            browserName,
+        }) => {
+            await openStill(page);
+            await press(page, '#search');
+            await expect(page.locator('#loading')).toBeVisible();
+            await page.clock.runFor(100);
+            await expect(page.locator('#loading')).toBeFocused();
+            if (how === 'click') await page.locator('#search-filter').click();
+            else await page.keyboard.press(tabKey(browserName));
+            const moved = await focused(page);
+            await arrive(page, '#search-results', 'true');
+            await expect(page.locator('#results')).not.toBeFocused();
+            await expect(page.locator(moved)).toBeFocused();
+        });
+
+    test("leaves focus on a panel's heading as a section in it loads and changes its key", async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#open-product');
+        await expect(page.locator('#stock-panel')).toBeVisible();
+        await page.clock.runFor(100);
+        await expect(page.locator('#stock-panel')).toBeFocused();
+        await arrive(page, '#stock', '3');
+        await expect(page.locator('#stock-heading')).not.toBeFocused();
+        await expect(page.locator('#stock-panel')).toBeFocused();
+    });
+
+    test('leaves focus on a loading view that stays on the page as results arrive beside it', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#search-stays');
+        await expect(page.locator('#loading-stays')).toBeVisible();
+        await page.clock.runFor(100);
+        await expect(page.locator('#loading-stays')).toBeFocused();
+        await arrive(page, '#search-beside', '1');
+        await expect(page.locator('#results-beside')).not.toBeFocused();
+        await expect(page.locator('#loading-stays')).toBeFocused();
+    });
+
+    test('moves no focus from the body for a key a timer changes long after an error replaced the loading view', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#search-error');
+        await expect(page.locator('#loading-error')).toBeVisible();
+        await page.clock.runFor(100);
+        await expect(page.locator('#loading-error')).toBeFocused();
+        await page.clock.runFor(1000);
+        await expect(page.locator('#search-failed')).toBeVisible();
+        expect(await focused(page)).toBe('body');
+        await page.clock.runFor(6000);
+        await run(page, 'answerLater');
+        await arrive(page, '#loads', '1');
+        await expect(page.locator('#answer')).not.toBeFocused();
+        expect(await focused(page)).toBe('body');
+    });
+
+    test('focuses the heading of a place kept in the address as Back and then Forward change it', async ({
+        page,
+        browserName,
+    }) => {
+        await openStill(page);
+        await press(page, '#next-place');
+        await arrive(page, '#place-view', '2', 0);
+        await expect(page.locator('#place')).toBeFocused();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(page.locator('#place')).not.toBeFocused();
+        // The key the browser goes back by, which the page hears before the traversal.
+        await page.evaluate(() => {
+            const at = document.activeElement ?? document.body;
+            at.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true })
+            );
+        });
+        await page.goBack();
+        await arrive(page, '#place-view', '1', 0);
+        await expect(page.locator('#place')).toBeFocused();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(page.locator('#place')).not.toBeFocused();
+        await page.goForward();
+        await arrive(page, '#place-view', '2', 0);
+        await expect(page.locator('#place')).toBeFocused();
+    });
+
+    test('moves no focus for a view Back draws for the first time', async ({
+        page,
+        browserName,
+    }) => {
+        await openStill(page);
+        await press(page, '#show-place');
+        await arrive(page, '#shown-view', 'shown', 0);
+        await expect(page.locator('#shown')).toBeFocused();
+        await press(page, '#hide-place');
+        await expect(page.locator('#shown')).toHaveCount(0);
+        await page.keyboard.press(tabKey(browserName));
+        const moved = await focused(page);
+        await page.goBack();
+        await arrive(page, '#shown-view', 'shown', 0);
+        await expect(page.locator('#shown')).not.toBeFocused();
+        await expect(page.locator(moved)).toBeFocused();
+    });
+
+    test('moves no focus for a key that changes as what Back fetches arrives, a second after', async ({
+        page,
+        browserName,
+    }) => {
+        await openStill(page);
+        await press(page, '#quiet-place');
+        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+        const moved = await focused(page);
+        await page.goBack();
+        await arrive(page, '#fetched-view', '1');
+        await expect(page.locator('#fetched')).not.toBeFocused();
+        await expect(page.locator(moved)).toBeFocused();
+    });
 
     test('adds no listener however often a view is drawn before any press', async ({ page }) => {
         await openCounted(page, {
@@ -1053,8 +1418,8 @@ window.ready = true;`,
         });
         await page.waitForFunction(() => 'ready' in window);
         await page.locator('#start').focus();
-        // The visitor goes on to type in the frame's editor, and a request asked with focus where it
-        // was before lands after.
+        // The visitor goes on to type in the frame's editor, and a request asked with focus where
+        // it was before lands after.
         await page.frameLocator('iframe').locator('body').click();
         await page.evaluate(() => {
             (window as unknown as Mover).moveFocus('target', {
@@ -1301,7 +1666,8 @@ for (const named of ['<form name="host"></form>', '<iframe name="host" title="No
     test(`finds an id on a page holding ${named}, past an id it lacks, with no page error`, async ({
         page,
     }) => {
-        // A walk that never ends holds the page, so the test fails at its own time rather than hang.
+        // A walk that never ends holds the page, so the test fails at its own time rather than
+        // hang.
         test.setTimeout(15_000);
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
@@ -1408,16 +1774,35 @@ test('leaves focus in a frame holding no piece that the page moved focus into af
     await expect(inner.locator('#first')).toBeFocused();
 });
 
-test('focuses the view a press brought where the page moved focus into a frame holding a piece, which the kit hears', async ({
+test('focuses the view a press brought where the page moved focus into a frame holding a piece and back, which the kit hears', async ({
     page,
 }) => {
     await openWithArrival(page, true);
     await press(page, '#bring');
     await expect(page.frameLocator('iframe').locator('#first')).toBeFocused();
+    // Back on the control pressed, so the view finds focus where it was at the press, and takes it
+    // only where focus entering the frame left the press standing.
+    await page.evaluate(() => {
+        document.querySelector<HTMLElement>('#bring')?.focus();
+    });
     await page.clock.runFor(1100);
     await expect(page.locator('#scores')).toBeVisible();
     await page.clock.runFor(100);
     await expect(page.locator('#scores')).toBeFocused();
+});
+
+test('leaves focus in a frame holding a piece that the page moved focus into after a press, as the view the press brought arrives', async ({
+    page,
+}) => {
+    await openWithArrival(page, true);
+    await press(page, '#bring');
+    const inner = page.frameLocator('iframe');
+    await expect(inner.locator('#first')).toBeFocused();
+    await page.clock.runFor(1100);
+    await expect(page.locator('#scores')).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page.locator('#scores')).not.toBeFocused();
+    await expect(inner.locator('#first')).toBeFocused();
 });
 
 test('leaves focus on a control pressed inside a frame holding no piece, as the view the press brought arrives', async ({
@@ -1714,8 +2099,8 @@ const FAR = '<!doctype html><title>Check</title><input id="code" aria-label="Cod
  * field and a button that brings the view, as a widget drawn in a shadow root holds a frame, and
  * one with a closed root holding another, which the page keeps a hold of for the test to reach. The
  * view names its heading by the element, since an id is looked for where focus was, which in that
- * frame is the shadow root. Where a frame shows notes.html, the page's own load waits on the picture
- * it holds back, so the test goes to the page without waiting for its load.
+ * frame is the shadow root. Where a frame shows notes.html, the page's own load waits on the
+ * picture it holds back, so the test goes to the page without waiting for its load.
  */
 const openWithFrames = async (page: Page, frames = '') => {
     await stillClock(page.clock);
@@ -2012,7 +2397,8 @@ test('still leaves focus, as before, in a frame the page holds whose form went o
 const hold = (page: Page, title: string, control: string) =>
     page.evaluate(
         async ([frameTitle, name]) => {
-            // A path held in a value, so the page's own module is imported, not one the test resolves.
+            // A path held in a value, so the page's own module is imported, not one the test
+            // resolves.
             const kit = '/controls.js';
             const { attachBusy } = (await import(kit)) as {
                 attachBusy: (button: HTMLElement) => unknown;
@@ -2210,7 +2596,8 @@ test('raises no error as the page is left and gone back to', async ({ page }) =>
     await expect(page.frameLocator('iframe[title="Card"]').locator('#card')).toBeAttached();
     // The page left goes at the commit, but Chromium is still attaching the next page then, and a
     // goBack asked before it is attached fails with no active page. Its document is parsed only
-    // after its scripts come through the test's routes, by which time Chromium has long attached it.
+    // after its scripts come through the test's routes, by which time Chromium has long attached
+    // it.
     await page.goto(`${ORIGIN}/away`, { waitUntil: 'domcontentloaded' });
     await page.goBack({ waitUntil: 'commit' });
     await page.waitForFunction(() => 'ready' in window);

@@ -1,4 +1,5 @@
 import { frameOf, isElement, isOff } from './find.js';
+import { deepActive as deepFrom } from './focus.js';
 import { hearHeld } from './frames-held.js';
 import { deepActive } from './state.js';
 
@@ -42,12 +43,16 @@ const MOVES = [
 
 /**
  * Whether an event presses a button or a link that is not off and is not in a row of tabs, told by
- * its type and its target's node type rather than the page's classes, which a frame's are not.
+ * its type and its target's node type rather than the page's classes, which a frame's are not. A
+ * file chosen in a file field and a drop that carries files press too, while any other change or
+ * drop, as a select's or a radio's, presses nothing.
  */
 const presses = (event: Event): boolean => {
     if (event.type === 'submit') return true;
     // The control itself, inside a shadow root too, where the document hears its host instead.
     const [target] = event.composedPath();
+    if (event.type === 'drop') return !!(event as DragEvent).dataTransfer?.types.includes('Files');
+    if (event.type === 'change') return isElement(target) && target.matches('input[type="file"]');
     if (!isElement(target) || target.closest('[role="tablist"]')) return false;
     if (event.type === 'keydown') {
         const { key } = event as KeyboardEvent;
@@ -63,30 +68,40 @@ const presses = (event: Event): boolean => {
 };
 
 /**
- * When the visitor's last input was a press on a button or a link, or a submit, that no view has
- * taken focus for, and how many inputs they have made, on the page or inside a frame of its own
- * origin that holds a piece, so a press handed back is not handed back over a later one. A press is
- * any click or submit, a script's among them, so a page's own `click()` and a test's count. A key
- * that moves or types clears it, so a Tab, an arrow along a row of tabs or typing in a field leaves
- * none, as a click on nothing does, while a pointer going down to scroll leaves it. A press on a
- * control that is off or in a row of tabs counts for nothing, since an off control only says why it
+ * The visitor's last press on a button or a link, a submit, a file chosen or files dropped, on the
+ * page or inside a frame of its own origin that holds a piece: when it was made, while no view has
+ * taken focus for it, the control it was made on, where focus was as it was made, how many inputs
+ * the visitor had made once it was counted, and whether it was Back or Forward. A press is any
+ * click or submit, a script's among them, so a page's own `click()` and a test's count. Each later
+ * input only counts on from it, so a Tab, an arrow along a row of tabs, typing in a field or a
+ * click on nothing leaves an input since the press, in every engine, a click on a checkbox Safari
+ * gives no focus among them, while a pointer going down to scroll counts nothing. A press on a
+ * control that is off or in a row of tabs is only an input, since an off control only says why it
  * is off and a tab keeps focus as its panel changes, and Enter or Space on a control a page makes a
- * button or a link by its role counts, since no click follows them. The press keeps the control it
- * was made on, inside a closed shadow root the kit hears too, so a view it brings reads where focus
- * was through it.
+ * button or a link by its role is a press, since no click follows them. The control and where focus
+ * was are read inside a closed shadow root the kit hears too, so a view the press brings reads
+ * where focus was through it.
  */
-export const press: { at: number | null; on: Element | null } = { at: null, on: null };
+export const press: {
+    at: number | null;
+    on: Element | null;
+    was: Element | null;
+    inputs: number;
+    back: boolean;
+} = { at: null, on: null, was: null, inputs: 0, back: false };
 export let inputs = 0;
 /**
- * Notes a press made now on the event's first target as this listener sees it, or clears it, given
- * whether the event presses.
+ * Notes a press made now on the event's first target as this listener sees it, given that the event
+ * presses, once the input is counted.
  */
-const pressFor = (event: Event, pressed: boolean): void => {
+const pressFor = (event: Event): void => {
     const [target] = event.composedPath();
-    if (pressed && isElement(target)) {
-        press.at = performance.now();
-        press.on = target;
-    } else press.at = press.on = null;
+    if (!isElement(target)) return;
+    press.at = performance.now();
+    press.on = target;
+    press.was = deepFrom(target);
+    press.inputs = inputs;
+    press.back = false;
 };
 const heard = (event: Event) => {
     if (event.type !== 'submit') hearOpen(event);
@@ -94,12 +109,15 @@ const heard = (event: Event) => {
     const { key } = event as Partial<KeyboardEvent>;
     if (event.type === 'keydown' && typeof key !== 'string') return;
     const pressed = presses(event);
-    // A key that neither presses, types nor moves leaves the press as it is.
+    // A change or a drop that presses nothing was counted by the click or the keys that made it,
+    // or was sent by the page.
+    if ((event.type === 'change' || event.type === 'drop') && !pressed) return;
+    // A key that neither presses, types nor moves counts nothing.
     if (typeof key === 'string' && !pressed && key.length !== 1 && !MOVES.includes(key)) return;
-    pressFor(event, pressed);
     // Kept only once a closed root is heard, since only a root's listener asks.
     if (closedHeard) counted.add(event);
     inputs += 1;
+    if (pressed) pressFor(event);
 };
 
 /** The inputs already counted, so one heard on the page and again inside a root counts once. */
@@ -111,27 +129,44 @@ let closedHeard = false;
 /**
  * Hears an input inside a shadow root the kit hears, after the kit's listener on the document. In a
  * closed root the page saw the input only as made on the root's host, and in an open one it never
- * saw a submit, which does not leave the root. A press on a control in the root is taken as a
- * press, with the control it was made on, and counted where the page did not count it, as for
- * Enter, which is no input on a closed root's host, or a submit. Anything else was heard on the
- * page already, and an input aimed at the host itself never reaches the root.
+ * saw a submit or a file chosen, which do not leave the root. A press on a control in the root is
+ * taken as a press, with the control it was made on, and counted where the page did not count it,
+ * as for Enter, which is no input on a closed root's host, a submit or a file chosen. Anything else
+ * was heard on the page already, and an input aimed at the host itself never reaches the root.
  */
 const heardInRoot = (event: Event): void => {
     // An open root inside this one is heard from here, since the page never sees into this root.
     if (event.type !== 'submit') hearOpen(event);
     if (!presses(event)) return;
-    pressFor(event, true);
-    if (counted.has(event)) return;
-    counted.add(event);
-    inputs += 1;
+    if (!counted.has(event)) {
+        counted.add(event);
+        inputs += 1;
+    }
+    pressFor(event);
 };
 /**
- * Clears a standing press as a key that moves focus does, counted as an input so a focus request
- * called off does not hand the press back.
+ * Counts an input the kit cannot hear, as a key that moves focus counts, so a standing press no
+ * longer stands and a focus request called off does not hand it back.
  */
 const clear = () => {
-    press.at = press.on = null;
     inputs += 1;
+};
+
+/**
+ * Notes Back or Forward between the entries of the page's document as a press, with focus where it
+ * is, since the key or the browser's button that went back sent no press the page heard. It stands
+ * only until the next frame or the batch it brings lands, so a view drawn by what the page fetches
+ * after takes nothing.
+ */
+const traversed = () => {
+    inputs += 1;
+    const at = (press.at = performance.now());
+    press.on = press.was = deepActive();
+    press.inputs = inputs;
+    press.back = true;
+    window.requestAnimationFrame(() => {
+        if (press.at === at) press.at = null;
+    });
 };
 
 /**
@@ -141,7 +176,7 @@ const clear = () => {
  */
 const heardHosts = new WeakSet<Element>();
 
-/** Hears a submit inside an open shadow root, once for each root. */
+/** Hears a submit and a file chosen inside an open shadow root, once for each root. */
 const hearOpenRoot = (node: EventTarget | null | undefined): void => {
     const root = node as Partial<ShadowRoot> | null | undefined;
     if (
@@ -152,14 +187,16 @@ const hearOpenRoot = (node: EventTarget | null | undefined): void => {
     )
         return;
     heardHosts.add(root.host);
-    (root as ShadowRoot).addEventListener('submit', heardInRoot, true);
+    for (const type of ['submit', 'change'])
+        (root as ShadowRoot).addEventListener(type, heardInRoot, true);
 };
 
 /**
- * Hears a submit inside each open shadow root that focus enters or an input passes through. A
- * submit never leaves the root its form is in, while focus entering the root and the key or click
- * that sends a form reach the page first, so the root is heard in time for the submit that follows,
- * a field a phone fills and that sends its own form among them. Only a form a script submits inside
+ * Hears a submit and a file chosen inside each open shadow root that focus enters or an input
+ * passes through. Neither leaves the root its control is in, while focus entering the root and the
+ * key or click that sends a form or opens a file field reach the page first, so the root is heard
+ * in time for the submit or the choice that follows, a field a phone fills and that sends its own
+ * form among them. Only a form a script submits inside
  * a root focus never entered is not heard.
  */
 const hearOpen = (event: Event): void => {
@@ -170,10 +207,10 @@ const hearOpen = (event: Event): void => {
  * Hears a shadow root the kit reads focus through. A closed root's presses and keys, which the
  * kit's listeners on the document hear only as made on the root's host, are heard on the root
  * itself, with focus entering an open root inside it and the keys and clicks passing through one,
- * so that open root's submits are heard too. An open root's submits are heard, which never leave
- * it. Only a closed root the kit has read focus through a node in is heard, as only such a root is
- * read into, so a press inside a widget the kit has never read focus in still reaches the page as
- * one on its host.
+ * so that open root's submits and files chosen are heard too. An open root's submits and files
+ * chosen are heard, which never leave it. Only a closed root the kit has read focus through a node
+ * in is heard, as only such a root is read into, so a press inside a widget the kit has never read
+ * focus in still reaches the page as one on its host.
  */
 const hearRoot = (root: ShadowRoot): void => {
     if (root.mode === 'open') {
@@ -183,7 +220,7 @@ const hearRoot = (root: ShadowRoot): void => {
     if (heardHosts.has(root.host)) return;
     heardHosts.add(root.host);
     closedHeard = true;
-    for (const type of ['keydown', 'click', 'submit'])
+    for (const type of ['keydown', 'click', 'submit', 'change', 'drop'])
         root.addEventListener(type, heardInRoot, true);
     root.addEventListener('focusin', hearOpen, true);
 };
@@ -193,14 +230,15 @@ const holders = new Map<Document, number>();
 
 /**
  * Hears the inputs made in a document, or stops, so a press or a key inside it counts as one on the
- * page does, and focus entering an open shadow root in it hears the root's submits. A frame's
- * document hears focus leaving a control in it too, and its window its blur, which the page's window
- * never sees when focus goes on from the frame into a frame inside it, the window's blur where the
- * frame's body had focus, as Safari leaves it after a press on a button.
+ * page does, and focus entering an open shadow root in it hears the root's submits and files
+ * chosen. A frame's document hears focus leaving a control in it too, and its window its blur,
+ * which the page's window never sees when focus goes on from the frame into a frame inside it, the
+ * window's blur where the frame's body had focus, as Safari leaves it after a press on a button.
  */
 const hear = (doc: Document, on = true) => {
     const how = on ? 'addEventListener' : 'removeEventListener';
-    for (const type of ['keydown', 'click', 'submit']) doc[how](type, heard, true);
+    for (const type of ['keydown', 'click', 'submit', 'change', 'drop'])
+        doc[how](type, heard, true);
     doc[how]('focusin', hearOpen, true);
     if (doc === document) return;
     doc[how]('focusout', entered, true);
@@ -305,13 +343,15 @@ const entered = (event: Event) => {
 };
 
 // The one thing the module does as it loads, in a page, so the press that brings a view is heard
-// from then on. It notes inputs on the page and focus entering a frame, focus entering an open
-// shadow root, by a listener for focus coming in, so the root's submits are heard, and the open
-// shadow roots focus was already in as the module loaded, since focus that entered one before sent
-// no event the kit could hear. Then it hears the frames and the shadow roots the pieces hold.
+// from then on. It notes inputs on the page, focus entering a frame, Back and Forward, focus
+// entering an open shadow root, by a listener for focus coming in, so the root's submits and files
+// chosen are heard, and the open shadow roots focus was already in as the module loaded, since
+// focus that entered one before sent no event the kit could hear. Then it hears the frames and the
+// shadow roots the pieces hold.
 if (typeof document !== 'undefined') {
     hear(document);
     window.addEventListener('blur', entered);
+    window.addEventListener('popstate', traversed, true);
     hearOpenFocused(document);
 }
 hearHeld({ hold: hearFrom, root: hearRoot });

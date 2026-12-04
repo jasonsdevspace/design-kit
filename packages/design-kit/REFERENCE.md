@@ -2654,11 +2654,34 @@ component shows, and is made then.
 
 `useArrivalFocus(key)` returns a ref for a view's heading, gives the heading a tabindex of -1 where
 it has none, and focuses it when the key changes, such as the round on screen, and when the view is
-first drawn by a visitor's press on a button or a link, or a submit, as a tab bar's view is. A first
-draw takes nothing as the page first draws, after a key that moves or types, such as Tab or an arrow
-along a row of tabs, after a press on nothing or on a control that is off, or more than five seconds
-after the press, as a view a poll brings. A row of tabs' panels take no focus on arrival, since a
-tab keeps focus as its panel changes, so they leave the hook out.
+first drawn, for a visitor's press on a button or a link, a submit, a file chosen or files dropped,
+as a tab bar's view is. A view takes nothing as the page first draws, after a key that moves or
+types, such as Tab or an arrow along a row of tabs, after a press on nothing or on a control that is
+off, or more than five seconds after the press with focus still on the control pressed, as a view a
+poll brings. A row of tabs' panels take no focus on arrival, since a tab keeps focus as its panel
+changes, so they leave the hook out.
+
+A view that loads after a press compares focus with where it was at the press. Focus still on the
+control pressed moves to the new view's heading, and so does focus that fell to the page's body as
+the heading the kit focused for that press left the page. Focus still on that heading, and focus the
+visitor or a script moved since, stays where it is. A view already drawn takes focus as its key
+changes only for a press still standing, so a poll or a timer that changes the key moves nothing.
+Back and Forward count as a press until the next frame, for a view whose key changes, so a view
+keyed on the address takes focus as the visitor goes back to it, while a view Back draws for the
+first time leaves focus where the browser put it, and a view keyed on what the page fetches after
+takes nothing. A loading view that took focus hands it to the view drawn in its place. One that
+stays on the page keeps it, so draw the results in its place, or keep the heading and say the result
+on the status line.
+
+A view that can take longer than five seconds to arrive also says its arrival on the status line,
+since after that it takes focus only once the control pressed, or the heading that took focus for
+that press, has left the page.
+
+Choosing a file brings focus only where the view it brings removes the field, since a field that
+stays is a setting, as a select is. A file chosen through a button that opens a hidden file field
+brings no focus, since the field stays. Say the result on the status line, or call `moveFocus` once
+the result is drawn. A drop that carries files counts as a press, and a drop zone also offers a file
+field or a button.
 
 Views first drawn by one press land together, and the first in the page takes focus, so a view's
 title is heard before a section of it. They are ordered as the page draws them, through shadow
@@ -2669,8 +2692,8 @@ button there brings focus to the heading, and a press inside a closed one does o
 focus there, as [Where focus can be](#where-focus-can-be) has it.
 
 The presses and keys heard are the page's, those inside each closed shadow root the kit has read
-focus in, a submit inside each open shadow root focus has entered, a key or a click has passed
-through or the kit reads focus through a node in, and those inside each frame of the page's own
+focus in, a submit or a file chosen inside each open shadow root focus has entered, a key or a click
+has passed through or the kit reads focus through a node in, and those inside each frame of the page's own
 origin that holds a piece, and each frame around it out to the page, for as long as the piece is
 attached, as React Aria hears a frame only once a component asks from it. A piece holds its frame by
 its attach, and `useArrivalFocus` by its heading while it is drawn. So a press on a control inside
@@ -2692,7 +2715,8 @@ frame brings no focus to the view it opens, as a click in an iframe editor's con
 visitor stays where they were, and the view is there when they read on. A `moveFocus` the page calls
 for a press inside such a frame still moves focus, since the page cannot see the visitor move inside
 it. Focus a page script moves into a frame that holds a piece leaves the press standing, since the
-next input there is heard. Once the last piece in a frame is taken down, a press made there, or
+next input there is heard, though the view leaves focus there, as it leaves focus a script moved
+anywhere. Once the last piece in a frame is taken down, a press made there, or
 standing while focus is there, is cleared, since an input there goes unheard from then on. A press
 in a frame the press itself takes from the page, as an overlay's Continue does, still brings focus
 to the view it opens. In Firefox, a page script that moves focus to the page just after focus enters
@@ -2704,10 +2728,10 @@ it as a click in the frame and clear the press. Since a heading that takes no fo
 a page whose views can arrive while focus is in a frame says each view's arrival on the [status
 line](#status-line) as well.
 
-What decides a first draw is `focusOnArrival(heading, { from })` from `./controls`, which a page
-without React calls as each view draws, and with `changed` as a view already drawn changes on a
-press, which then lands with any view first drawn for that press, so the first in the page still
-takes focus. A view is dropped as a request to `moveFocus` is, and one asked once the page is back
+What decides an arrival is `focusOnArrival(heading, { from })` from `./controls`, which a page
+without React calls as each view draws, and with `changed` as a view already drawn changes its key,
+which a press, Back or Forward brings, and which then lands with any view first drawn for that
+press, so the first in the page still takes focus. A view is dropped as a request to `moveFocus` is, and one asked once the page is back
 in sight lands without the views asked before it went. It takes a `signal` as `moveFocus` does: an
 abort calls off a request not yet landed, as the function it returns does, and a signal already
 aborted asks for nothing and leaves the press for another view.

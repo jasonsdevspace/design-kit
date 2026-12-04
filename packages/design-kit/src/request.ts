@@ -112,19 +112,15 @@ const comparedOf = ({ from, page }: FocusWas): Element | null =>
     docIn(from?.ownerDocument.defaultView) === from?.ownerDocument ? from : page;
 
 /**
- * Focuses a request's target or a fallback, where focus is still where it was, or where the kit has
- * handed it back since the request was asked, and the request is live. Each place from the one at
- * `still` on, where given, is focused without scrolling the page, so 0 spares the target and every
- * fallback, and 1 the fallbacks alone.
+ * Whether focus is still free for a request asked with focus where it was and at the time given, as
+ * `isFree` has it, or on what the browser handed it to as a dialog closed, until the dialog's close
+ * is handled: the dialogs whose place it takes where it is free, else nothing. An arrival judges
+ * the press it answers by it too, so the two compare focus alike.
  */
-export const land = (
-    target: FocusTarget,
-    fallbacks: readonly FocusTarget[] | undefined,
-    asked: Asked,
-    still?: number
-) => {
-    if (!live(asked)) return;
-    const { from, page } = asked;
+export const freeFor = (
+    asked: FocusWas & { readonly at: number }
+): [HTMLDialogElement, Element][] | null => {
+    const { from } = asked;
     const was = comparedOf(asked);
     const doc = was?.ownerDocument ?? document;
     const now = seenNow(doc, from);
@@ -137,20 +133,36 @@ export const land = (
     // not yet handled, since the browser put it there as the dialog closed. A request that lands
     // takes that place from the dialog, so its close event leaves focus where the request put it.
     const restored = [...restoring].filter(([dialog, to]) => view(to) === now && !dialog.open);
-    if (!isFree(now, view, was, asked.at) && !restored[0]) return;
+    return isFree(now, view, was, asked.at) || restored[0] ? restored : null;
+};
+
+/**
+ * Focuses a request's target or a fallback, where focus is still where it was, or where the kit has
+ * handed it back since the request was asked, and the request is live, and returns whether it did.
+ * Each place from the one at `still` on, where given, is focused without scrolling the page, so 0
+ * spares the target and every fallback, and 1 the fallbacks alone.
+ */
+export const land = (
+    target: FocusTarget,
+    fallbacks: readonly FocusTarget[] | undefined,
+    asked: Asked,
+    still?: number
+): boolean => {
+    const restored = live(asked) && freeFor(asked);
+    if (!restored) return false;
+    const { from, page } = asked;
     const near = page ?? from;
     const place = placeOf(target, near);
-    if (
-        focusWalk(
-            [
-                place,
-                ...(fallbacks ?? []).map((fallback) => placeOf(fallback, near)),
-                homeOf(place ?? near ?? document.body),
-            ],
-            still
-        )
-    )
-        for (const [dialog] of restored) restoring.delete(dialog);
+    const took = focusWalk(
+        [
+            place,
+            ...(fallbacks ?? []).map((fallback) => placeOf(fallback, near)),
+            homeOf(place ?? near ?? document.body),
+        ],
+        still
+    );
+    if (took) for (const [dialog] of restored) restoring.delete(dialog);
+    return took;
 };
 
 /**

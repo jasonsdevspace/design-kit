@@ -17,7 +17,8 @@ import { frames, hearing, servePage, stillClock, tabKey } from './page.js';
  * a shadow root takes focus off a button slotted into it from the light DOM, and a panel leaves an
  * Escape that clears a search field inside a shadow tree within it to that field and stays open, as
  * it does on an Escape in a component whose shadow tree shares its id and in one in it that marks
- * its host as an open combobox.
+ * its host as an open combobox. A file chosen in a field inside an open shadow root that the view
+ * it brings removes, and files dropped on a drop zone there, bring that view focus.
  */
 
 const BODY = `<main><h1>Shop</h1><h2 id="title" tabindex="-1">The host's own title</h2>
@@ -1037,6 +1038,78 @@ window.ready = true;`,
     await page.waitForFunction(() => 'ready' in window);
     await expect(page.locator('#heading')).toBeFocused();
     expect(errors).toEqual([]);
+});
+
+/**
+ * A widget whose open shadow root holds a file field, which a file chosen removes six seconds
+ * later, a drop zone, and the heading of the view either brings.
+ */
+const openFiles = async (page: Page) => {
+    await stillClock(page.clock);
+    await servePage(page, {
+        title: 'Shop',
+        body: '<main><h1>Shop</h1><div id="widget"></div></main>',
+        script: `import { focusOnArrival } from './controls.js';
+const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
+root.innerHTML = '<input type="file" id="list" aria-label="List">' +
+    '<div id="drop">Drop a list here</div><h2 id="imported" tabindex="-1" hidden>Imported</h2>';
+const imported = root.querySelector('#imported');
+const show = () => {
+    imported.hidden = false;
+    focusOnArrival(imported);
+};
+const list = root.querySelector('#list');
+list.addEventListener('change', () => {
+    setTimeout(() => {
+        list.remove();
+        show();
+    }, 6000);
+});
+const drop = root.querySelector('#drop');
+drop.addEventListener('dragover', (event) => event.preventDefault());
+drop.addEventListener('drop', (event) => {
+    event.preventDefault();
+    show();
+});
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+};
+
+test('focuses the view a file chosen in a field inside an open shadow root brings as it removes the field, past five seconds', async ({
+    page,
+}) => {
+    await openFiles(page);
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('#list').click();
+    await (
+        await chooser
+    ).setFiles({
+        name: 'list.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('Ana,12\n'),
+    });
+    await page.clock.runFor(6000);
+    await expect(page.locator('#imported')).toBeVisible();
+    await expect(page.locator('#list')).toHaveCount(0);
+    await page.clock.runFor(100);
+    await expect(page.locator('#imported')).toBeFocused();
+});
+
+test('focuses the view files dropped on a drop zone inside an open shadow root bring', async ({
+    page,
+}) => {
+    await openFiles(page);
+    await page.locator('#drop').evaluate((zone) => {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File(['Ana,12\n'], 'list.csv', { type: 'text/csv' }));
+        zone.dispatchEvent(
+            new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true, composed: true })
+        );
+    });
+    await expect(page.locator('#imported')).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page.locator('#imported')).toBeFocused();
 });
 
 test.describe('the page of hooks inside shadow roots', () => {
