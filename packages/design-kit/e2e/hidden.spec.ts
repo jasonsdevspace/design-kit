@@ -220,6 +220,15 @@ for (const dir of DIRS)
         test(`keeps a callout marked empty out of sight by its mark alone and scrolls nothing, ${dir} page, ${holder}`, async ({
             page,
         }) => {
+            // Unmarked, the same callout is drawn, so the rule for an empty message passes it over.
+            await write(
+                page,
+                dir,
+                `<main>${MARKED_WITH_A_SPACE.replace(' data-empty', '')}</main>`
+            );
+            const unmarked = await page.locator('.dk-callout').boundingBox();
+            expect(unmarked?.width, 'unmarked width').toBeGreaterThan(1);
+            expect(unmarked?.height, 'unmarked height').toBeGreaterThan(1);
             expect(
                 await scrollsIn(page, setupsIn(dir, holder), MARKED_WITH_A_SPACE, {
                     hidden: '.dk-callout',

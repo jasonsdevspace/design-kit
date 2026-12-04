@@ -3,23 +3,23 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Callout, CheckboxField, ChoiceField } from '../src/react.js';
-import { lengthOf, servePage, sheet, sideways } from './page.js';
+import { lengthOf, servePage, sheet, sideways, withoutHas } from './page.js';
 import { doubled } from './text-size.js';
 
 /*
  * A word with no place to break, such as a column name from a spreadsheet, in a column of choices,
  * a row of choices, a checkbox field, a choice that does not mark its words and a callout, each
  * drawn alone at 320 wide and at once and twice the text size, left to right and right to left.
- * Every piece is drawn on a page that loads the components without the base sheet as well. The word
- * breaks inside its piece, so its words stay inside the piece and the box around it, a choice
- * reaches past its field by no more than its highlight's padding, and the page never scrolls
- * sideways. A short word stays whole in a callout in each frame or row that sizes it by its
- * content, and in a choice that does not mark its words in each frame that sizes its field by
- * content, as the field width spec has the kit's own choices. A count after a choice's words keeps
- * its size beside a long word, and a choice with a count, which may break a short word where a
- * frame sizes its field by content, keeps its words and its count inside the field there. A piece
- * out of sight after a choice's words leaves a short word whole, and a choice that scrolls under a
- * table's pinned column passes under the pinned cell.
+ * The choices are drawn without :has() as well, and every piece on a page that loads the
+ * components without the base sheet. The word breaks inside its piece, so its words stay inside
+ * the piece and the box around it, a choice reaches past its field by no more than its highlight's
+ * padding, and the page never scrolls sideways. A short word stays whole in a callout in each
+ * frame or row that sizes it by its content, and in a choice that does not mark its words in each
+ * frame that sizes its field by content, as the field width spec has the kit's own choices. A count
+ * after a choice's words keeps its size beside a long word, and a choice with a count, which may
+ * break a short word where a frame sizes its field by content, keeps its words and its count
+ * inside the field there. A piece out of sight after a choice's words leaves a short word whole,
+ * and a choice that scrolls under a table's pinned column passes under the pinned cell.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
@@ -80,14 +80,11 @@ const PIECES: readonly (readonly [string, ReactElement | string, string, string]
     ],
 ];
 
+/** The pieces a browser without :has() draws by the rules a choice keeps without it. */
+const CHOICES = ['a column of choices', 'a row of choices', 'a checkbox field'];
+
 /** The pieces that promise to draw on a page that loads the kit's components without its base. */
-const BARE = [
-    'a column of choices',
-    'a row of choices',
-    'a checkbox field',
-    'a choice that does not mark its words',
-    'a callout',
-];
+const BARE = [...CHOICES, 'a choice that does not mark its words', 'a callout'];
 
 /** The page around a piece, its sheets given whole where the kit's three are not wanted. */
 const draw = async (
@@ -184,6 +181,15 @@ for (const dir of ['ltr', 'rtl'] as const) {
                 await inside(page, holder, words);
             });
         }
+
+        if (CHOICES.includes(name))
+            test(`breaks a long word inside ${name} at 320 wide without :has(), ${way}, with nothing pushed sideways`, async ({
+                page,
+            }) => {
+                await draw(page, piece, { dir });
+                await withoutHas(page);
+                await inside(page, holder, words);
+            });
 
         if (BARE.includes(name))
             test(`breaks a long word inside ${name} at 320 wide on a page that loads the kit's components without its base, ${way}, with nothing pushed sideways`, async ({
@@ -407,6 +413,15 @@ for (const dir of ['ltr', 'rtl'] as const) {
             expect(await sideways(page)).toBe(0);
         });
     }
+
+    test(`keeps the size of a count after a long word in a choice at 320 wide without :has(), ${way}, with nothing pushed sideways`, async ({
+        page,
+    }) => {
+        await draw(page, handWritten(WORD, { after: COUNT, marked: true }), { dir });
+        await withoutHas(page);
+        await countInside(page, 'a choice without :has()');
+        expect(await sideways(page)).toBe(0);
+    });
 
     /*
      * A choice with a count after its words is left out of the promise to keep a short word whole

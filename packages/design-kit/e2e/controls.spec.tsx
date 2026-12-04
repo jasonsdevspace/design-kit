@@ -904,7 +904,7 @@ test('opens no gap around an empty live callout in a grid, and keeps it for a sc
     await expect(page.getByRole('alert')).toBeVisible();
 });
 
-test('passes over an empty live callout in the flow and the room kept for a toast', async ({
+test('passes over an empty live callout in the flow and the room kept for a toast, with no :has()', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -916,6 +916,20 @@ test('passes over an empty live callout in the flow and the room kept for a toas
                 '<ul id="list"><li>Ann</li></ul></main>' +
                 '<div class="dk-toast" data-shown data-rows="1"></div></div></body></html>'
         );
+        // Every rule that asks for :has() taken out, as a browser without it drops them.
+        await page.evaluate(() => {
+            const drop = (rules: CSSRuleList) => {
+                for (let at = rules.length - 1; at >= 0; at -= 1) {
+                    const rule = rules[at];
+                    if (rule instanceof CSSStyleRule && rule.selectorText.includes(':has(')) {
+                        const holder = rule.parentRule;
+                        if (holder instanceof CSSGroupingRule) holder.deleteRule(at);
+                        else rule.parentStyleSheet?.deleteRule(at);
+                    } else if (rule instanceof CSSGroupingRule) drop(rule.cssRules);
+                }
+            };
+            for (const sheet of document.styleSheets) drop(sheet.cssRules);
+        });
         return page.locator('#list').boundingBox();
     };
     const without = await listAt(false);
@@ -939,6 +953,49 @@ test('passes over an empty live callout in the flow and the room kept for a toas
         );
     const kept = await room();
     expect(kept).toBeGreaterThan(0);
+    // And so it does with no :has(): each selector that asks for one taken out of its rule's list,
+    // as a browser without it drops that selector from a :where() and keeps the rest.
+    const left = await page.evaluate(() => {
+        let asking = 0;
+        const membersOf = (list: string) => {
+            const parts = [''];
+            let depth = 0;
+            for (const sign of list) {
+                if (sign === '(' || sign === '[') depth += 1;
+                if (sign === ')' || sign === ']') depth -= 1;
+                if (sign === ',' && depth === 0) parts.push('');
+                else parts[parts.length - 1] += sign;
+            }
+            return parts.map((part) => part.trim());
+        };
+        const drop = (rules: CSSRuleList) => {
+            for (let at = rules.length - 1; at >= 0; at -= 1) {
+                const rule = rules[at];
+                if (rule instanceof CSSStyleRule && rule.selectorText.includes(':has(')) {
+                    const text = rule.selectorText;
+                    const whole = text.startsWith(':where(') && text.endsWith(')');
+                    const members = whole ? membersOf(text.slice(':where('.length, -1)) : [];
+                    const plain = members.filter((member) => !member.includes(':has('));
+                    if (plain.length > 0) rule.selectorText = `:where(${plain.join(', ')})`;
+                    else if (rule.parentRule instanceof CSSGroupingRule)
+                        rule.parentRule.deleteRule(at);
+                    else rule.parentStyleSheet?.deleteRule(at);
+                } else if (rule instanceof CSSGroupingRule) drop(rule.cssRules);
+            }
+        };
+        const count = (rules: CSSRuleList) => {
+            for (const rule of rules) {
+                if (rule instanceof CSSStyleRule && rule.selectorText.includes(':has('))
+                    asking += 1;
+                else if (rule instanceof CSSGroupingRule) count(rule.cssRules);
+            }
+        };
+        for (const sheet of document.styleSheets) drop(sheet.cssRules);
+        for (const sheet of document.styleSheets) count(sheet.cssRules);
+        return asking;
+    });
+    expect(left).toBe(0);
+    expect(await room()).toBe(kept);
 });
 
 test("draws nothing for an empty live callout, and the callout's look once it is filled", async ({

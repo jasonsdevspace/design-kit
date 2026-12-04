@@ -13,6 +13,7 @@ import {
     stillClock,
     style,
     tabKey,
+    withoutHas,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled, textSize } from './text-size.js';
@@ -36,11 +37,11 @@ import { doubled, textSize } from './text-size.js';
  * phone at twice the text size, alone and inside its field in a page's own row, the larger target
  * when asked, a read-only value starting where a read-only field's words start and standing at the
  * field's height, or at the larger target when tall, centered at an inline stepper's row's end, and
- * kept in place with a button holding focus, an inline stepper's error above it and its hint below
- * it, a field's control at its own height beside a taller field in a page's own row, an inline
- * stepper's label level with its neighbor's there, the keyboard, and no audit findings in either
- * theme. A stepper taken down with a button focused has a spec of its own,
- * stepper-takedown.spec.tsx.
+ * kept in place with a button holding focus, hidden pieces kept hidden by sheets read without
+ * :has(), an inline stepper's error above it and its hint below it, a field's control at its own
+ * height beside a taller field in a page's own row, an inline stepper's label level with its
+ * neighbor's there, the keyboard, and no audit findings in either theme. A stepper taken down with
+ * a button focused has a spec of its own, stepper-takedown.spec.tsx.
  */
 
 const FIELDS = renderToStaticMarkup(
@@ -1230,6 +1231,33 @@ test('keeps the value and a focused button where they stood as the field turns r
         expect.soft(value.width, at).toBeCloseTo(open.width, 0);
         expect.soft(value.height, at).toBeCloseTo(open.height, 0);
     }
+});
+
+test('keeps hidden pieces hidden and a value beside a focused button level with it, without :has()', async ({
+    page,
+}) => {
+    await openReadOnly(page, { width: 1280 });
+    // The kit's sheets as a browser without :has() reads them, the page's own rules after them kept.
+    await withoutHas(page);
+    // A read-only stepper's buttons, hidden by the stepper, drawn by the button's own display rule
+    // unless the kit's rule for hidden holds.
+    expect
+        .soft(
+            (await style(page.locator('.dk-field:has(#cards) .dk-stepper-up'), 'display'))[
+                'display'
+            ]
+        )
+        .toBe('none');
+    const raiseHeld = page.getByRole('button', { name: 'Raise Held' });
+    await raiseHeld.focus();
+    await page.locator('#held').evaluate((input: HTMLInputElement) => {
+        input.readOnly = true;
+    });
+    await expect(raiseHeld).toHaveAttribute('aria-disabled', 'true');
+    // Level with the focused button, as every value is where :has() cannot tell one shown alone.
+    expect
+        .soft((await box(page.locator('#held'))).height)
+        .toBeCloseTo((await box(raiseHeld)).height, 0);
 });
 
 test('keeps a focused button, marked off, when its field turns read only, and brings both back after', async ({

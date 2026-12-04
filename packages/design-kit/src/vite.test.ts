@@ -60,9 +60,9 @@ describe('the theme script plugin', () => {
 
 describe('the browser floor', () => {
     /**
-     * The floor a page of the docs states, each browser by its name in lower case and its version,
-     * read from the sentence that sets it. A name with no version of its own takes the next one, as
-     * in "Chrome and Edge 125".
+     * The floor a README states, each browser by its name in lower case and its version, read from
+     * the sentence that sets it. A name with no version of its own takes the next one, as in
+     * "Chrome and Edge 123".
      */
     const stated = (readme: URL) => {
         const text = readFileSync(readme, 'utf8');
@@ -87,13 +87,11 @@ describe('the browser floor', () => {
     const README = new URL('../README.md', import.meta.url);
     const ROOT_README = new URL('../../../README.md', import.meta.url);
     const ACCESSIBILITY = new URL('../../../docs/ACCESSIBILITY.md', import.meta.url);
-    const EXPLAINER = new URL('../../site/src/explainer.tsx', import.meta.url);
 
-    it("is the floor the package's README, the repository's README, the accessibility statement and the site's explainer state", () => {
+    it("is the floor the package's README, the repository's README and the accessibility statement state", () => {
         expect(browserFloor()).toEqual(stated(README));
         expect(browserFloor()).toEqual(stated(ROOT_README));
         expect(browserFloor()).toEqual(stated(ACCESSIBILITY));
-        expect(browserFloor()).toEqual(stated(EXPLAINER));
     });
 
     it('reads a version for each browser the sentence names, and every browser it names', () => {

@@ -181,12 +181,12 @@ export const HowItWorks = ({
                 <a href={NPM}>
                     <code>@jasonsdevspace/design-kit</code>
                 </a>
-                , and each version is staged from a tag and goes live when it is promoted. Baseline
-                widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox
-                126 and Safari 17.5. It covers the <code>light-dark()</code> the colors are written
-                with. This site is built with Vite and React&rsquo;s static render, and its only
-                scripts are the theme script and one of its own, which attaches the kit&rsquo;s
-                theme switch, copy buttons, steppers, dialogs and toast and runs the live examples.
+                , and each version is staged from a tag and goes live when it is promoted. It needs
+                Chrome or Edge 123, Firefox 120 or Safari 17.5, or later, the first versions that
+                draw <code>light-dark()</code>. This site is built with Vite and React&rsquo;s
+                static render, and its only scripts are the theme script and one of its own, which
+                attaches the kit&rsquo;s theme switch, copy buttons, steppers, dialogs and toast and
+                runs the live examples.
             </p>
             <p>
                 The <a href={`${builtAt(commit)}#readme`}>README</a> is the case study, and the{' '}

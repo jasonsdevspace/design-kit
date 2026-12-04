@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { stacks } from '../examples/examples.js';
-import { box, forceColors, KIT, lengthOf, sideways, style, writePage } from './page.js';
+import { box, forceColors, KIT, lengthOf, sideways, style, withoutHas, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
@@ -286,62 +286,70 @@ test(
     }
 );
 
-test(
-    'ends a callout beside a field with no form where the fields end, and runs one with no field beside it the column',
-    { tag: '@no-webkit' },
-    async ({ page }) => {
-        const callout = (id: string): string =>
-            `<div class="dk-callout dk-callout-danger" id="${id}"><div class="dk-callout-body">` +
-            '<p>Enter a name.</p></div></div>';
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await page.setContent(
-            '<!doctype html><html lang="en"><head><title>Fields</title>' +
-                `<style>${KIT}</style></head><body>` +
-                '<main class="dk-page"><div class="dk-stack" id="stack">' +
-                callout('before') +
-                field('first') +
-                callout('between') +
-                field('second') +
-                '</div><div class="dk-stack">' +
-                `<div class="dk-fields" id="row">${field('left')}${field('right')}</div>` +
-                callout('after-row') +
-                '</div><div class="dk-stack"><p>Round 3</p>' +
-                callout('alone') +
-                '<p>Ann leads.</p></div><div class="dk-stack">' +
-                field('tabled') +
-                '<p id="prose">Scores so far.</p>' +
-                '<table id="table" style="width: 100%"><tbody><tr><td>Ann</td><td>42</td></tr></tbody></table>' +
-                callout('after-table') +
-                '</div><dialog class="dk-dialog" id="dialog" open style="--dk-dialog-width: 48rem">' +
-                field('dialog-field') +
-                callout('in-dialog') +
-                '</dialog></main></body></html>'
-        );
-        const measure = await lengthOf(page, 'var(--dk-measure)');
-        const stack = await box(page.locator('#stack'));
-        expect(stack.width).toBeGreaterThan(measure);
-        const end = async (id: string) => {
-            const drawn = await box(page.locator(id));
-            return Math.round(drawn.x + drawn.width);
-        };
-        // Between two fields, and after a row of them, the callout ends at their right edge.
-        expect(await end('#between')).toBe(await end('#first'));
-        expect(await end('#between')).toBe(await end('#second'));
-        expect(await end('#between')).toBeLessThan(Math.round(stack.x + stack.width) - 100);
-        expect(await end('#after-row')).toBe(await end('#row'));
-        // Before the first field it ends there too.
-        expect(await end('#before')).toBe(await end('#first'));
-        // With no field beside it, it runs the column.
-        expect(Math.round((await box(page.locator('#alone'))).width)).toBe(Math.round(stack.width));
-        // After a field and a table that takes the column, it ends at the measure, as the prose
-        // there does, which is meant: among fields a callout reads as part of the column of them.
-        expect((await box(page.locator('#table'))).width).toBeGreaterThan(measure);
-        expect(await end('#after-table')).toBe(await end('#prose'));
-        expect(await end('#after-table')).toBe(await end('#tabled'));
-        // A dialog sets its own width, which a field and a callout in it both take.
-        expect(Math.round((await box(page.locator('#in-dialog'))).width)).toBe(
-            Math.round((await box(page.locator('#dialog-field'))).width)
-        );
-        expect((await box(page.locator('#in-dialog'))).width).toBeGreaterThan(measure);
-    }
-);
+for (const has of [true, false]) {
+    test(
+        `ends a callout beside a field with no form where the fields end, and runs one with no field beside it the column${has ? '' : ', without :has()'}`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            const callout = (id: string): string =>
+                `<div class="dk-callout dk-callout-danger" id="${id}"><div class="dk-callout-body">` +
+                '<p>Enter a name.</p></div></div>';
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await page.setContent(
+                '<!doctype html><html lang="en"><head><title>Fields</title>' +
+                    `<style>${KIT}</style></head><body>` +
+                    '<main class="dk-page"><div class="dk-stack" id="stack">' +
+                    callout('before') +
+                    field('first') +
+                    callout('between') +
+                    field('second') +
+                    '</div><div class="dk-stack">' +
+                    `<div class="dk-fields" id="row">${field('left')}${field('right')}</div>` +
+                    callout('after-row') +
+                    '</div><div class="dk-stack"><p>Round 3</p>' +
+                    callout('alone') +
+                    '<p>Ann leads.</p></div><div class="dk-stack">' +
+                    field('tabled') +
+                    '<p id="prose">Scores so far.</p>' +
+                    '<table id="table" style="width: 100%"><tbody><tr><td>Ann</td><td>42</td></tr></tbody></table>' +
+                    callout('after-table') +
+                    '</div><dialog class="dk-dialog" id="dialog" open style="--dk-dialog-width: 48rem">' +
+                    field('dialog-field') +
+                    callout('in-dialog') +
+                    '</dialog></main></body></html>'
+            );
+            // Without :has(), a selector naming it is left unknown, as an older browser reads it.
+            if (!has) await withoutHas(page);
+            const measure = await lengthOf(page, 'var(--dk-measure)');
+            const stack = await box(page.locator('#stack'));
+            expect(stack.width).toBeGreaterThan(measure);
+            const end = async (id: string) => {
+                const drawn = await box(page.locator(id));
+                return Math.round(drawn.x + drawn.width);
+            };
+            // Between two fields, and after a row of them, the callout ends at their right edge.
+            expect(await end('#between')).toBe(await end('#first'));
+            expect(await end('#between')).toBe(await end('#second'));
+            expect(await end('#between')).toBeLessThan(Math.round(stack.x + stack.width) - 100);
+            expect(await end('#after-row')).toBe(await end('#row'));
+            // Before the first field it ends there too, and runs the column without :has().
+            expect(await end('#before')).toBe(
+                has ? await end('#first') : Math.round(stack.x + stack.width)
+            );
+            // With no field beside it, it runs the column.
+            expect(Math.round((await box(page.locator('#alone'))).width)).toBe(
+                Math.round(stack.width)
+            );
+            // After a field and a table that takes the column, it ends at the measure, as the prose
+            // there does, which is meant: among fields a callout reads as part of the column of them.
+            expect((await box(page.locator('#table'))).width).toBeGreaterThan(measure);
+            expect(await end('#after-table')).toBe(await end('#prose'));
+            expect(await end('#after-table')).toBe(await end('#tabled'));
+            // A dialog sets its own width, which a field and a callout in it both take.
+            expect(Math.round((await box(page.locator('#in-dialog'))).width)).toBe(
+                Math.round((await box(page.locator('#dialog-field'))).width)
+            );
+            expect((await box(page.locator('#in-dialog'))).width).toBeGreaterThan(measure);
+        }
+    );
+}

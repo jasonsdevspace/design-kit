@@ -3,7 +3,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ChoiceField, InputField, StepperField } from '../src/react.js';
-import { pixels, servePage, sideways, style } from './page.js';
+import { pixels, servePage, sideways, style, withoutHas } from './page.js';
 import { cutOff, SPACED, tooShort } from './spacing.js';
 import { doubled } from './text-size.js';
 
@@ -11,17 +11,19 @@ import { doubled } from './text-size.js';
  * A row of fields set side by side, as a page writes it with no rules of its own, where every field
  * starts from one length and shares the rest: a stepper's field beside a text field at equal widths
  * a step apart with their controls level at 390 and 1280 wide, and each on its own line a step
- * apart at 320 and at twice the text size, every label on one line, every part inside its field and
- * the page never pushed sideways, a stepper never wider than the length a field starts from, a
- * range error or a long label moving neither field, a long address breaking inside its field, an
- * inline stepper and choices each on a line of their own, two text fields sharing a line only where
- * twice the length and the gap fit, three at 1280, a hint leaving the controls level, and a row in
- * a plain form a step from the fields around it, ending where they end, with a field in it narrowed
- * by --dk-field-measure, and a wrapped row's lines as far apart as the fields around it, in a
- * panel, a dialog, a stack and a plain form alike, and in a stack nothing holds, where neither has
- * a step. A tall stepper in a row left at the length a field starts from keeps its buttons at the
- * target or more inside its field, and the row keeps its labels, its values and its fields whole
- * under the wider text spacing a reader may set.
+ * apart at 320 and at twice the text size, every label on one line, every part inside its field
+ * and the page never pushed sideways, a stepper never wider than the length a field starts from,
+ * the same boxes drawn without :has(), a range error or a long label moving neither field, a long
+ * address breaking inside its field, an inline stepper and choices each on a line of their own,
+ * two text fields sharing a line only where twice the length and the gap fit, three at 1280, a hint
+ * leaving the controls level, and a row in a plain form a step from the fields around it, ending
+ * where they end, with a field in it narrowed by --dk-field-measure, and a wrapped row's lines as far
+ * apart as the fields around it, in a panel, a dialog, a stack and a plain form alike, and in a
+ * stack nothing holds, where neither has a step. A tall stepper in a row left at the length a
+ * field starts from keeps its buttons at the target or more inside its field, a stepper wider than
+ * that length runs past its field without :has() no further than record 25 says, and
+ * the row keeps its labels, its values and its fields whole under the wider text spacing a reader
+ * may set.
  */
 
 /** Attaches each stepper, which shows its buttons. */
@@ -158,6 +160,29 @@ for (const scale of [1, 2]) {
     });
 }
 
+/** Every box in the first row, rounded to a tenth of a pixel. */
+const boxes = (page: Page) =>
+    page
+        .locator('.dk-fields')
+        .first()
+        .evaluate((fields) =>
+            [fields, ...fields.querySelectorAll('*')].map((part) => {
+                const drawn = part.getBoundingClientRect();
+                return [drawn.left, drawn.top, drawn.width, drawn.height].map(
+                    (length) => Math.round(length * 10) / 10
+                );
+            })
+        );
+
+for (const width of [320, 390]) {
+    test(`draws the same boxes without :has() at ${String(width)} wide`, async ({ page }) => {
+        await open(page, width, bid());
+        const drawn = await boxes(page);
+        await withoutHas(page);
+        expect(await boxes(page)).toEqual(drawn);
+    });
+}
+
 /**
  * A stepper wider than the length a field starts from, a tall one or one of three figures, beside
  * a text field in a row, which sets --dk-fields-least where a length is given and is left at the
@@ -207,20 +232,23 @@ for (const [what, tall, digits, least, buttons, width] of [
     ['a tall stepper of three figures', true, 3, '13.25rem', 3.5, 480],
     ['a stepper of three figures', false, 3, '10.5rem', 2.75, 390],
 ] as const) {
-    for (const at of [width, 1280]) {
-        test(`keeps ${what} whole beside a text field in a row asking ${least} a field, at ${String(at)} wide`, async ({
-            page,
-        }) => {
-            await open(page, at, score(tall, digits, least));
-            const [stepper, text] = await pairOf(page);
-            expect(stepper.inside, "the stepper's parts inside its field").toBe(true);
-            expect(text.left - stepper.right).toBeCloseTo(16, 0);
-            expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
-            // Each button at its full target, not narrowed to fit.
-            for (const button of await buttonsOf(page))
-                expect(button.width).toBeGreaterThanOrEqual(buttons * 16 - 0.5);
-            expect(await sideways(page)).toBe(0);
-        });
+    for (const has of [true, false]) {
+        for (const at of [width, 1280]) {
+            test(`keeps ${what} whole beside a text field in a row asking ${least} a field, at ${String(at)} wide${has ? '' : ' without :has()'}`, async ({
+                page,
+            }) => {
+                await open(page, at, score(tall, digits, least));
+                if (!has) await withoutHas(page);
+                const [stepper, text] = await pairOf(page);
+                expect(stepper.inside, "the stepper's parts inside its field").toBe(true);
+                expect(text.left - stepper.right).toBeCloseTo(16, 0);
+                expect(Math.abs(text.foot - stepper.foot)).toBeLessThan(0.5);
+                // Each button at its full target, not narrowed to fit.
+                for (const button of await buttonsOf(page))
+                    expect(button.width).toBeGreaterThanOrEqual(buttons * 16 - 0.5);
+                expect(await sideways(page)).toBe(0);
+            });
+        }
     }
 }
 
@@ -485,7 +513,40 @@ for (const digits of [2, 3] as const) {
     }
 }
 
+/*
+ * How far a stepper wider than 10rem runs past its field in a row left at that length, with the
+ * sheet's :has() rules taken out, at the widths record 25 names and a pixel past each
+ * end they give: up to 7 pixels, into the gap, from 368 until 381 for a stepper of three figures
+ * or a tall one of two, and none from 382, and for a tall one of three up to 25 pixels from 368,
+ * over the field beside it until 385, inside the gap until 417, and none from 418. Each is
+ * measured to the pixel, as record 25 gives it, the last width of each stretch held to the pixel
+ * or so measured there, and each found running past at 368, so the figures are not held by a
+ * stepper that never left its field.
+ */
 const GAP = 16;
+for (const [what, tall, digits, most] of [
+    ['a stepper of three figures', false, 3, { 368: 7, 381: 1, 382: 0, 385: 0, 417: 0, 418: 0 }],
+    ['a tall stepper', true, 2, { 368: 7, 381: 1, 382: 0, 385: 0, 417: 0, 418: 0 }],
+    ['a tall stepper of three figures', true, 3, { 368: 25, 381: 25, 385: 17, 417: 1, 418: 0 }],
+] as const) {
+    for (const [width, pixels] of Object.entries(most)) {
+        test(`runs ${what} no more than ${String(pixels)}px past its field without :has() in a row left at 10rem, at ${width} wide`, async ({
+            page,
+        }) => {
+            await open(page, Number(width), score(tall, digits));
+            await withoutHas(page);
+            const [stepper, text] = await pairOf(page);
+            // Side by side, where there is a field beside it to run toward.
+            expect(text.left - stepper.right).toBeCloseTo(GAP, 0);
+            const past = await page
+                .locator('.dk-stepper-up')
+                .evaluate((up) => up.getBoundingClientRect().right);
+            expect(past - stepper.right).toBeLessThan(pixels + 0.5);
+            if (width === '368') expect(past - stepper.right).toBeGreaterThan(0.5);
+            expect(await sideways(page)).toBe(0);
+        });
+    }
+}
 
 for (const [width, beside] of [
     [320, false],

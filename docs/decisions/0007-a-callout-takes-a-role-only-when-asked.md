@@ -85,7 +85,7 @@ The paths are in `packages/design-kit`.
   3 to 1, on the highlight and on each callout's ground, in both themes.
 - `smoke/types.ts` fails to compile a tone outside the three against the packed package.
 - `e2e/controls.spec.tsx` finds a live callout marked `data-empty` out of sight and out of the flow
-  until it has words.
+  until it has words, with no `:has()`.
 - `e2e/live-callout.spec.tsx` mounts a live callout with its words, as a status and as an alert, and
   finds it committed empty, marked, a pixel high and with no control that takes focus, then its
   words and its actions together at least 100 ms later. It finds the latest words shown once the

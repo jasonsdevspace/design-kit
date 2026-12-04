@@ -192,5 +192,6 @@ The paths are in `packages/design-kit`.
   beside a wrapper that holds one and beside a picture of one, and at an app's again in a wrapper
   with `dk-dialog-app`. `e2e/dialog.spec.ts`, in Chromium, WebKit and Firefox, finds a dialog beside
   a wrapper that holds a frame at an app's sizes with the class and at a content page's without.
-  `e2e/controls.spec.tsx`, in Chromium and Firefox, finds the room under a list kept by the mark,
-  with an empty live callout after the list.
+  `e2e/controls.spec.tsx`, in Chromium and Firefox, finds the room under a list kept by the mark
+  with every selector that asks for a `:has()` taken out of its rule's list, as a browser without it
+  drops it.

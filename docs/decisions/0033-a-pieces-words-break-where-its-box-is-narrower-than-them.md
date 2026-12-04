@@ -150,17 +150,17 @@ The paths are in `packages/design-kit`.
 
 - `e2e/long-word.spec.tsx` draws a column of choices, a row of choices, a checkbox field, a choice
   that does not mark its words and a callout, each alone with a long word at 320 wide, at once and
-  twice the text size, left to right and right to left, and every piece on a page that loads the
-  components without the base sheet. It finds the words inside the piece and its box, a choice past
-  its field by no more than its highlight's padding, and no sideways scroll. It draws a callout with
-  a short word in each of the seven frames, at once and twice the text size and in both directions,
-  a choice that does not mark its words in each of the five that size it by content, at both sizes
-  and in both directions, and a marked choice with words for a screen reader alone or a hidden input
-  after its words in those five, and finds the word whole. It keeps a count after a long word its
-  own size at 320 wide, marked and not marked, and keeps a choice with a count inside its field in
-  each frame that sizes it by content. It scrolls a marked choice under a table's pinned column and
-  finds the pinned cell, not the box, at the box's middle, in both directions. It runs in Chromium,
-  Firefox and WebKit.
+  twice the text size, left to right and right to left, the choices without `:has()` as well and
+  every piece on a page that loads the components without the base sheet. It finds the words inside
+  the piece and its box, a choice past its field by no more than its highlight's padding, and no
+  sideways scroll. It draws a callout with a short word in each of the seven frames, at once and
+  twice the text size and in both directions, a choice that does not mark its words in each of the
+  five that size it by content, at both sizes and in both directions, and a marked choice with words
+  for a screen reader alone or a hidden input after its words in those five, and finds the word
+  whole. It keeps a count after a long word its own size at 320 wide, marked, not marked and without
+  `:has()`, and keeps a choice with a count inside its field in each frame that sizes it by content.
+  It scrolls a marked choice under a table's pinned column and finds the pinned cell, not the box,
+  at the box's middle, in both directions. It runs in Chromium, Firefox and WebKit.
 - `e2e/field-width.spec.tsx` keeps a short word whole in the kit's own choices in each frame that
   sizes them by content, sweeps the root size from 12 to 24px with no word broken and none wrapped
   with room to spare, and places each choice's box and words where main draws them.

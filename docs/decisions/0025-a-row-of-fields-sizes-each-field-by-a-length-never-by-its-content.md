@@ -88,11 +88,16 @@ length, and never reaches a field's own parts.
 - A row of choices takes a line of its own, as a column of them does, rather than sharing one.
 - A stepper of more figures, by `--dk-stepper-digits`, asks a page to set `--dk-fields-least` wider,
   10.5rem for three. Left at 10rem, a stepper of three figures keeps its field as wide as itself, so
-  the pair stacks on a screen up to 374 pixels wide and stands at unequal widths up to 381.
+  the pair stacks on a screen up to 374 pixels wide and stands at unequal widths up to 381. Without
+  `:has()`, as in Firefox 120, the floor when this was written, it runs up to 7 pixels past its
+  field into the gap on a screen 368 to 381 pixels wide.
 - A tall stepper, 191 pixels wide with its buttons at the larger target, asks for 12rem, and a tall
   one of three figures, 209 pixels wide, for 13.25rem, which hold each at its full size. Left at
   10rem, a tall stepper keeps its field as wide as its least, its buttons narrowed toward the target
-  but never under it, from a screen 375 pixels wide for two figures and 392 for three.
+  but never under it, from a screen 375 pixels wide for two figures and 392 for three. Without
+  `:has()` a tall stepper of two figures runs up to 7 pixels past its field into the gap on a screen
+  368 to 381 pixels wide, and one of three up to 25 pixels on a screen 368 to 417 pixels wide, over
+  the field beside it up to 385. Every browser at the floor after 0.9.8 reads `:has()`.
 - A field's own rules, a stepper's least width and a long word breaking inside a field's column
   among them, hold in the row as they do outside it.
 
@@ -103,17 +108,20 @@ The paths are in `packages/design-kit`.
 - `e2e/fields.spec.tsx`, in Chromium, WebKit and Firefox, finds a stepper's field and a text field
   at equal widths a step apart with their controls level at 390 and 1280 wide, and each on its own
   line at 320 wide and at twice the text size, every label on one line, every part inside its field
-  and no sideways scroll. It finds a stepper no wider than 10rem at either size, neither field moved
-  by a range error or a long label, a long address breaking inside its field, an inline stepper and
-  choices each on a line of their own, two text fields sharing a line only where twice the length
-  and the gap fit, three at 1280, both controls level beside a hint, and a row in a plain form a
-  step from the fields around it, ending at their edge, with a field in it narrowed by
-  `--dk-field-measure`. It finds a tall stepper at 12rem, a tall one of three figures at 13.25rem
-  and one of three at 10.5rem each inside its field with its buttons at full size, beside a text
-  field where the row is wide enough. In a row left at 10rem it finds a tall stepper of two figures
-  and of three inside its field at 375, 392 and 1280 wide, its buttons the target wide or more and
-  as tall as the same stepper's drawn alone. Under wider text spacing it finds the row's labels,
-  values and fields whole at 320 and 390 wide.
+  and no sideways scroll. It finds a stepper no wider than 10rem at either size, the same boxes
+  drawn with the sheet's `:has()` rules taken out, neither field moved by a range error or a long
+  label, a long address breaking inside its field, an inline stepper and choices each on a line of
+  their own, two text fields sharing a line only where twice the length and the gap fit, three at
+  1280, both controls level beside a hint, and a row in a plain form a step from the fields around
+  it, ending at their edge, with a field in it narrowed by `--dk-field-measure`. It finds a tall
+  stepper at 12rem, a tall one of three figures at 13.25rem and one of three at 10.5rem each inside
+  its field with its buttons at full size, beside a text field where the row is wide enough, with
+  and without `:has()`. In a row left at 10rem it finds a tall stepper of two figures and of three
+  inside its field at 375, 392 and 1280 wide, its buttons the target wide or more and as tall as the
+  same stepper's drawn alone. With the `:has()` rules taken out it measures how far each wider
+  stepper runs past its field at 368, 381, 385 and 417 wide, holds it to the figures above, and
+  finds none a pixel past each end they give, at 382 and 418. Under wider text spacing it finds the
+  row's labels, values and fields whole at 320 and 390 wide.
 - `src/fields.test.ts` searches the sheets for every place a row of fields is named, in a selector,
   a list, a nested rule or an at-rule, and holds the rules found to a list written in the test, each
   whole: the row's own rule, its lines' step in a column, the two rules for what it holds directly,
