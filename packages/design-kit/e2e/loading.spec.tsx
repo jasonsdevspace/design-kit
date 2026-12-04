@@ -12,8 +12,9 @@ import { textSize } from './text-size.js';
  * wait outlasts --dk-wait, so a fast answer shows nothing, the delay kept under reduced motion and
  * in forced colors, then shown in the muted text in both themes, whole under wider text spacing and
  * at 320px with twice the text size, with no audit findings. A part named by its line keeps that
- * name, read from Chromium's own tree, while the line waits out of the tree and once it shows, and
- * takes its heading's name, its role and focus in the one change that takes the line out.
+ * name, read from Chromium's own tree, while the line waits out of the tree and once it shows, with
+ * no audit findings, and takes its heading's name, its role and focus in the one change that takes
+ * the line out.
  */
 
 const BODY = `<main><h1>Shop</h1>${renderToStaticMarkup(loading)}</main>`;
@@ -121,7 +122,8 @@ interface Read {
 
 /**
  * Reads the element the selector finds from Chromium's own accessibility tree, through the
- * DevTools protocol, rather than from a name the test works out itself.
+ * DevTools protocol, rather than from a name the test works out itself. Chromium brings its style,
+ * layout and tree up to date before it answers, so a read straight after a change sees the change.
  */
 const tree = async (page: Page, selector: string): Promise<Read> => {
     const session = await page.context().newCDPSession(page);
@@ -176,6 +178,17 @@ test.describe('a part named by its loading line, in the tree Chromium builds', (
             expect((await tree(page, '.dk-loading')).ignored, 'the line').toBe(false);
             expect(await tree(page, selector)).toMatchObject({ ignored: false, role, name });
         });
+
+        test(`draws ${part} named by its line with no audit findings`, async ({ page }) => {
+            await drawNamed(page, body, '0s');
+            await expect.poll(() => shown(page)).toBe('visible');
+            // The part is no longer busy for the audit, as a page takes the mark away once drawn.
+            await page.locator('[aria-busy]').evaluate((region) => {
+                region.removeAttribute('aria-busy');
+            });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        });
     }
 
     test('leaves a band with no name and no region where the line goes and the name stays', async ({
@@ -198,7 +211,6 @@ test.describe('a part named by its loading line, in the tree Chromium builds', (
         await drawNamed(page, renderToStaticMarkup(loadingByLine), '10s');
         // Focus landed on the part while it waited, as on a view a link has just opened.
         await page.locator('article').evaluate((article: HTMLElement) => {
-            article.tabIndex = -1;
             article.focus();
         });
         expect(await tree(page, 'article')).toMatchObject({

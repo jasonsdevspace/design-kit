@@ -2735,29 +2735,35 @@ A part that focus lands on while it waits, such as a product view a link has jus
 since its line is out of the tree for the wait and some screen readers hold back a busy part's
 content. A heading names it where the title is known, as in the section's first example. Where
 nothing better is known, an article may be named by its loading line with `aria-labelledby`, since
-a name may come from a hidden element pointed to directly:
+a name may come from a hidden element pointed to directly, and takes `tabindex="-1"` so the page
+can move focus to it:
 
 <!-- example: loadingByLine -->
 
 ```html
-<article aria-labelledby="product-loading" aria-busy="true">
+<article aria-labelledby="product-loading" aria-busy="true" tabindex="-1">
     <p id="product-loading" class="dk-loading">Loading the product.</p>
 </article>
 ```
 
 A section is named by its line only where it is already a [named
 band](#bands-and-groups-of-sections), so a part that would otherwise be a plain section is an
-article for the wait, and no landmark called Loading comes and goes.
+article for the wait, and no landmark called Loading comes and goes. Each part's line has an id
+of its own, since two lines with one id name both parts by the first.
 
 The part takes its new name in the same change that takes the line out, or it is left with no name,
 and a section loses its region. A screen reader does not always say a new name on the element that
 has focus, so where focus is still on the part, the page moves it to the drawn part's heading in
 that same change.
 
-Where an engine does not keep a name from the hidden line, the part is named by a heading instead.
-An `aria-label` with the same words keeps a name too, in place of `aria-labelledby`, but a browser
-translating the page leaves an `aria-label` set by script in the page's own language. Put beside
-`aria-labelledby`, it would keep the Loading name once the line goes.
+Chrome, Firefox and Safari each pass the Web Platform Tests for a name taken from a hidden element
+`aria-labelledby` points to, in their stable runs of December 2 and 3, 2026. Those tests read the
+name the browser works out, not what a screen reader says, so a heading still names the part
+wherever the title is known. An `aria-label` with the same words names the part too, but a browser
+translating the page leaves an `aria-label` set by script in the page's own language. A part takes
+one or the other, never both, since once the line goes an `aria-labelledby` left pointing at it
+names nothing, and the name falls through to the `aria-label`, so the part keeps the Loading
+name.
 
 ### Progress
 

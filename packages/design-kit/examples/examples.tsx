@@ -1113,10 +1113,10 @@ export const loading: ReactElement = (
 
 /**
  * A part of the page waiting for content whose title is not yet known, an article named by its
- * loading line for the wait.
+ * loading line for the wait, which a page can move focus to.
  */
 export const loadingByLine: ReactElement = (
-    <article aria-labelledby="product-loading" aria-busy="true">
+    <article aria-labelledby="product-loading" aria-busy="true" tabIndex={-1}>
         <p id="product-loading" className="dk-loading">
             Loading the product.
         </p>
