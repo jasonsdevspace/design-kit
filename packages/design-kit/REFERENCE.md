@@ -2671,12 +2671,17 @@ took focus hands it to the view drawn in its place. One that stays on the page k
 results arrive beside it, so draw the results in its place, or keep the heading and say the result
 on the status line.
 
-Back and Forward count as a press until the next frame, for a view whose key changes only. A view
-keyed on the address takes focus as the visitor goes back to it. A view Back draws for the first
-time takes no focus, nor does a view whose key changes only once what the page fetches after Back
-arrives, so focus stays where the browser put it. A link or a button that changes the address's
-fragment as it is pressed stays a press, so the view a hash router draws for it takes focus. Back
-and Forward between fragments still count as Back and Forward.
+In a browser with the Navigation API, Back and Forward count as a press for a view whose key
+changes, so a view keyed on the address takes focus as the visitor goes back to it, including one a
+router draws in a transition or once its data loads. The first views Back or Forward draws spend
+that press. A view drawn for the first time takes no focus, so focus and scrolling stay where the
+browser put them, and a view whose key changes later, as what the page fetches arrives, takes none
+either. Where Back draws no view that asks, the press stands as any press does, until the visitor's
+next input or for five seconds with focus still where it was, so a view whose key changes in that
+time takes focus. A link or a button that changes the fragment stays its own press, so the view a
+hash router draws for it takes focus, and Back and Forward between fragments count as Back and
+Forward. A fragment or an address a script sets with no input brings no focus. In a browser without
+the Navigation API, Back and Forward bring no focus, as the accessibility notes say.
 
 Focus that fell to the page's body is taken past five seconds only by a view whose own drawing
 removes the control pressed, or the heading that took focus for that press. A control that leaves

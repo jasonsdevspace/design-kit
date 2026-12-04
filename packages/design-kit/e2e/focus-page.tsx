@@ -35,6 +35,8 @@ type Page = {
     searchDelay?: number;
     showAfterGone?: () => void;
     noticeLater?: () => void;
+    spyHash?: () => void;
+    markHash?: () => void;
 };
 const page = window as unknown as Page;
 
@@ -70,7 +72,9 @@ const page = window as unknown as Page;
  * the address draws above a heading whose key it changes, a row whose Delete removes it beside a
  * notice a poll draws later, a send whose button a status line replaces at once, a file field in a
  * frame, left with focus on the frame's body, that the view a file brings removes, an overlay frame
- * whose Continue draws a loading view in its stead, and a file field and a drop zone that are off.
+ * whose Continue draws a loading view in its stead, a file field and a drop zone that are off, a
+ * heading keyed on a fragment a page script sets, a button slow to set the fragment, a place a
+ * router draws in a transition after Back, and a place whose data loads before it is drawn.
  */
 
 /** A save's answer, in a task of its own as a store's is, so React draws what it sets later. */
@@ -1291,8 +1295,8 @@ const go = (change: (params: URLSearchParams) => void) => {
 };
 
 // A place whose heading takes focus as a press, Back or Forward changes it, a view only the
-// address shows, and a view whose key changes a second after each Back or Forward, as one that
-// fetches for the place does.
+// address shows, and a view whose key changes a second after each Back or Forward, or as long as
+// the page sets, as one that fetches for the place does.
 const Place = () => {
     const place = useSyncExternalStore(hearPlace, () => placeParam('place') ?? '1');
     const shown = useSyncExternalStore(hearPlace, () => placeParam('shown'));
@@ -1345,8 +1349,9 @@ const Fetched = () => {
     const heading = useArrivalFocus<HTMLHeadingElement>(count);
     const asked = useAsked<HTMLElement>(count);
     useEffect(() => {
+        // Not for a data router's place, which loads its own.
         const fetched = () => {
-            setTimeout(() => setCount((now) => now + 1), 1000);
+            if (placeParam('dplace') === null) later(() => setCount((now) => now + 1));
         };
         window.addEventListener('popstate', fetched);
         return () => {
@@ -1411,6 +1416,132 @@ const HashRoutes = () => {
             </button>
             {route === '#/second' ? <Chosen id="hash-second" /> : null}
             {route === '#/third' ? <Chosen id="hash-third" /> : null}
+        </section>
+    );
+};
+
+// A heading keyed on a fragment a page script sets with no input, as a scroll spy does, beside a
+// button whose answer draws a view a second later.
+const SpyHash = () => {
+    const hash = useSyncExternalStore(hearHash, () => window.location.hash);
+    const key = hash.startsWith('#/spy') ? hash : '';
+    const heading = useArrivalFocus<HTMLHeadingElement>(key);
+    const asked = useAsked<HTMLElement>(key);
+    const [loaded, setLoaded] = useState(false);
+    useEffect(() => {
+        page.spyHash = () => {
+            window.location.hash = '#/spy';
+        };
+        page.markHash = () => {
+            window.location.hash = '#mark';
+        };
+    }, []);
+    return (
+        <section ref={asked} id="spy-view">
+            <h2 id="spy" ref={heading}>
+                Spy {key}
+            </h2>
+            <button id="spy-other" type="button">
+                Other
+            </button>
+            <button id="spy-load" type="button" onClick={() => later(() => setLoaded(true))}>
+                Load
+            </button>
+            {loaded ? <Chosen id="spy-loaded" /> : null}
+        </section>
+    );
+};
+
+// A button that takes a while before it sets the fragment, as a handler on a slow phone does.
+const SlowHash = () => {
+    const route = useSyncExternalStore(hearHash, () => window.location.hash);
+    return (
+        <section>
+            <button
+                id="slow-hash"
+                type="button"
+                onClick={() => {
+                    const start = performance.now();
+                    while (performance.now() - start < 80);
+                    window.location.hash = '#/slow';
+                }}
+            >
+                Slow
+            </button>
+            {route === '#/slow' ? <Chosen id="hash-slow" /> : null}
+        </section>
+    );
+};
+
+// A place a router draws in a transition that commits a while after Back, past the next frame.
+const TransitionPlace = () => {
+    const [place, setPlace] = useState(() => placeParam('tplace') ?? '1');
+    useEffect(() => {
+        const heard = () => {
+            setTimeout(() => {
+                startTransition(() => setPlace(placeParam('tplace') ?? '1'));
+            }, 50);
+        };
+        window.addEventListener('popstate', heard);
+        return () => {
+            window.removeEventListener('popstate', heard);
+        };
+    }, []);
+    const heading = useArrivalFocus<HTMLHeadingElement>(place);
+    const asked = useAsked<HTMLElement>(place);
+    return (
+        <section ref={asked} id="tplace-view">
+            <h2 id="tplace" ref={heading}>
+                Place {place}
+            </h2>
+            <button
+                id="next-tplace"
+                type="button"
+                onClick={() => {
+                    const next = String(Number(place) + 1);
+                    window.history.pushState(null, '', `?tplace=${next}`);
+                    startTransition(() => setPlace(next));
+                }}
+            >
+                Next
+            </button>
+        </section>
+    );
+};
+
+// A place a data router draws only once its data loads, as long as the page sets after a link or
+// Back goes to it, whose own link the next place's drawing removes.
+const DataPlace = () => {
+    const [place, setPlace] = useState(() => placeParam('dplace') ?? '1');
+    useEffect(() => {
+        const heard = () => {
+            later(() => setPlace(placeParam('dplace') ?? '1'));
+        };
+        window.addEventListener('popstate', heard);
+        return () => {
+            window.removeEventListener('popstate', heard);
+        };
+    }, []);
+    const heading = useArrivalFocus<HTMLHeadingElement>(place);
+    const asked = useAsked<HTMLElement>(place);
+    const next = String(Number(place) + 1);
+    return (
+        <section ref={asked} id="dplace-view">
+            <h2 id="dplace" ref={heading}>
+                Place {place}
+            </h2>
+            <a
+                key={place}
+                id="dplace-link"
+                href={`?dplace=${next}`}
+                onClick={(event) => {
+                    event.preventDefault();
+                    window.history.pushState(null, '', `?dplace=${next}`);
+                    later(() => setPlace(next));
+                }}
+            >
+                Place {next}
+            </a>
         </section>
     );
 };
@@ -1660,5 +1791,9 @@ if (root)
             <FrameFile />
             <Overlay />
             <OffFiles />
+            <SpyHash />
+            <SlowHash />
+            <TransitionPlace />
+            <DataPlace />
         </main>
     );

@@ -21,19 +21,20 @@ export type ArrivalKey = string | number | boolean | null | undefined;
  * A ref for what a view's arrival focuses, such as its heading, which takes focus when a visitor's
  * press or submit brings the view, so a screen reader says where they are: when the key given
  * changes, such as the round on screen, and when a view is drawn by a press, as a tab bar's view
- * is, by `focusOnArrival`. A key that changes as Back or Forward goes to another entry of the page
- * takes focus too, while a view they draw for the first time does not. It never moves focus as the
- * page first draws, nor as a visitor moves along a row of tabs with the arrow keys or Tabs past,
- * nor from focus the view placed itself as it drew, as a field with autofocus does, nor from where
- * a visitor or a script has moved it since the press, nor for a key a poll or a timer changes after
- * the visitor's next input or more than five seconds after the press, and a view gone in the frame
- * it arrived in moves nothing. The key is a string, a number or a boolean, compared by value, so a
- * key drawn again with the same value moves nothing. A heading, or any element that cannot take
- * focus by itself, takes a tabindex of -1 where it has none, so it can take focus at all, and a
- * button, a link or a field keeps its place in the Tab order. The key changes on a visitor's press
- * or submit, never as they choose in a list or a set of radios, which would move them as they
- * choose. Inside a closed shadow root the kit has read focus in, a view a press there draws for the
- * first time reads where focus was through the control pressed.
+ * is, by `focusOnArrival`. In a browser with the Navigation API, a key that changes as Back or
+ * Forward goes to another entry of the page takes focus too, while a view they draw for the first
+ * time does not. It never moves focus as the page first draws, nor as a visitor moves along a row
+ * of tabs with the arrow keys or Tabs past, nor from focus the view placed itself as it drew, as a
+ * field with autofocus does, nor from where a visitor or a script has moved it since the press, nor
+ * for a key a poll or a timer changes after the visitor's next input or more than five seconds
+ * after the press, and a view gone in the frame it arrived in moves nothing. The key is a string, a
+ * number or a boolean, compared by value, so a key drawn again with the same value moves nothing. A
+ * heading, or any element that cannot take focus by itself, takes a tabindex of -1 where it has
+ * none, so it can take focus at all, and a button, a link or a field keeps its place in the Tab
+ * order. The key changes on a visitor's press or submit, never as they choose in a list or a set of
+ * radios, which would move them as they choose. Inside a closed shadow root the kit has read focus
+ * in, a view a press there draws for the first time reads where focus was through the control
+ * pressed.
  */
 export const useArrivalFocus = <Heading extends HTMLElement>(
     key: ArrivalKey

@@ -552,39 +552,46 @@ for (const preventScroll of [undefined, true])
         expect(await page.evaluate(() => window.scrollY)).toBe(before);
     });
 
-test('takes nothing for a Back a view called off after its frame hands back, for a view asked later', async ({
-    page,
-}) => {
-    await stillClock(page.clock);
-    await servePage(page, {
-        title: 'Focus',
-        body: BODY + '<h2 id="afterwards" tabindex="-1">Afterwards</h2>',
-        script: `import { focusOnArrival } from './controls.js';
+for (const [wait, lands] of [
+    [1000, true],
+    [6000, false],
+] as const)
+    test(`${lands ? 'hands' : 'takes nothing for'} a Back whose view was called off before it landed ${lands ? 'back to' : 'for'} a view asked ${wait === 1000 ? 'a second' : 'six seconds'} later`, async ({
+        page,
+    }) => {
+        await stillClock(page.clock);
+        await servePage(page, {
+            title: 'Focus',
+            body: BODY + '<h2 id="afterwards" tabindex="-1">Afterwards</h2>',
+            script: `import { focusOnArrival } from './controls.js';
 // An entry pushed by a press, since Firefox passes over one pushed with no activation on Back.
 document.querySelector('#other').addEventListener('click', () => {
     history.pushState(null, '', '?step=2');
 });
 window.addEventListener('popstate', () => {
     let stop = () => undefined;
-    // A frame asked before the view's, which calls the view off once Back's frame has passed.
+    // A frame asked before the view's, which calls the view off before it lands.
     requestAnimationFrame(() => stop());
     stop = focusOnArrival('heading', { changed: true });
-    setTimeout(() => focusOnArrival('afterwards', { changed: true }), 1000);
+    setTimeout(() => focusOnArrival('afterwards', { changed: true }), ${String(wait)});
 });
 window.ready = true;`,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        await press(page, '#other');
+        // Time passes between the press and Back, as a visitor's does.
+        await page.clock.runFor(100);
+        await page.goBack();
+        await page.clock.runFor(100);
+        await expect(page.locator('#heading')).not.toBeFocused();
+        await page.clock.runFor(wait);
+        await page.clock.runFor(100);
+        if (lands) await expect(page.locator('#afterwards')).toBeFocused();
+        else {
+            await expect(page.locator('#afterwards')).not.toBeFocused();
+            await expect(page.locator('#other')).toBeFocused();
+        }
     });
-    await page.waitForFunction(() => 'ready' in window);
-    await press(page, '#other');
-    // Time passes between the press and Back, as a visitor's does.
-    await page.clock.runFor(100);
-    await page.goBack();
-    await page.clock.runFor(100);
-    await expect(page.locator('#heading')).not.toBeFocused();
-    await page.clock.runFor(1000);
-    await page.clock.runFor(100);
-    await expect(page.locator('#afterwards')).not.toBeFocused();
-    await expect(page.locator('#other')).toBeFocused();
-});
 
 test("focuses the view a file chosen in a frame holding a piece brings as it removes the frame's field", async ({
     page,
@@ -1540,19 +1547,29 @@ test.describe('in React', () => {
         await expect(page.locator(moved)).toBeFocused();
     });
 
-    test('moves no focus for a key that changes as what Back fetches arrives, a second after', async ({
-        page,
-        browserName,
-    }) => {
-        await openStill(page);
-        await press(page, '#quiet-place');
-        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
-        const moved = await focused(page);
-        await page.goBack();
-        await arrive(page, '#fetched-view', '1');
-        await expect(page.locator('#fetched')).not.toBeFocused();
-        await expect(page.locator(moved)).toBeFocused();
-    });
+    for (const [wait, lands] of [
+        [1000, true],
+        [6000, false],
+    ] as const)
+        test(`${lands ? 'focuses' : 'moves no focus for'} a key what Back fetches changes ${wait === 1000 ? 'a second' : 'six seconds'} after a Back that drew no view that asks`, async ({
+            page,
+            browserName,
+        }) => {
+            await openStill(page);
+            await page.evaluate((delay) => {
+                (window as unknown as { searchDelay: number }).searchDelay = delay;
+            }, wait);
+            await press(page, '#quiet-place');
+            await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+            const moved = await focused(page);
+            await page.goBack();
+            await arrive(page, '#fetched-view', '1', wait);
+            if (lands) await expect(page.locator('#fetched')).toBeFocused();
+            else {
+                await expect(page.locator('#fetched')).not.toBeFocused();
+                await expect(page.locator(moved)).toBeFocused();
+            }
+        });
 
     test('takes nothing for a view first drawn within five seconds after the loading view that took focus left with nothing in its place', async ({
         page,
@@ -1599,6 +1616,118 @@ test.describe('in React', () => {
         await expect(page.locator('#pair-above')).toBeAttached();
         await expect(page.locator('#pair-above')).not.toBeFocused();
         await expect(page.locator('#pair')).toBeFocused();
+    });
+
+    test('keeps the press of a button that takes longer than a moment to set the fragment', async ({
+        page,
+    }) => {
+        await servePage(page, { title: 'Focus', body: '<div id="root"></div>', script: app });
+        await expect(page.locator('#slow-hash')).toBeAttached();
+        await press(page, '#slow-hash');
+        await expect(page.locator('#hash-slow')).toBeFocused();
+    });
+
+    test('moves no focus for a fragment a page script sets with no input', async ({ page }) => {
+        await openStill(page);
+        await page.locator('#spy-other').focus();
+        await run(page, 'spyHash');
+        await arrive(page, '#spy-view', '#/spy', 0);
+        await expect(page.locator('#spy-other')).toBeFocused();
+    });
+
+    test('keeps a press standing through a fragment a page script sets as its view loads', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#spy-load');
+        await page.clock.runFor(500);
+        await run(page, 'markHash');
+        await arrive(page, '#spy-loaded-view', 'spy-loaded', 500);
+        await expect(page.locator('#spy-loaded')).toBeFocused();
+    });
+
+    test('focuses the heading Back changes in a transition that commits after a frame', async ({
+        page,
+        browserName,
+    }) => {
+        await openStill(page);
+        await press(page, '#next-tplace');
+        await arrive(page, '#tplace-view', '2', 0);
+        await expect(page.locator('#tplace')).toBeFocused();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(page.locator('#tplace')).not.toBeFocused();
+        await page.goBack();
+        await arrive(page, '#tplace-view', '1', 100);
+        await expect(page.locator('#tplace')).toBeFocused();
+    });
+
+    test('focuses the place a data router draws past five seconds after Back, whose drawing removes the link focus was on', async ({
+        page,
+    }) => {
+        await openStill(page);
+        await press(page, '#dplace-link');
+        await arrive(page, '#dplace-view', '2');
+        await press(page, '#dplace-link');
+        await arrive(page, '#dplace-view', '3');
+        await expect(page.locator('#dplace')).toBeFocused();
+        await page.locator('#dplace-link').focus();
+        await page.evaluate(() => {
+            (window as unknown as { searchDelay: number }).searchDelay = 6000;
+        });
+        await page.goBack();
+        await arrive(page, '#dplace-view', '2', 6000);
+        await expect(page.locator('#dplace')).toBeFocused();
+    });
+
+    test('moves no focus for Back without the Navigation API, and raises no error', async ({
+        page,
+        browserName,
+    }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        await page.addInitScript(() => {
+            Object.defineProperty(window, 'navigation', { value: undefined });
+        });
+        await openStill(page);
+        await press(page, '#next-place');
+        await arrive(page, '#place-view', '2', 0);
+        await page.keyboard.press(tabKey(browserName));
+        const moved = await focused(page);
+        await page.goBack();
+        await arrive(page, '#place-view', '1', 0);
+        await expect(page.locator(moved)).toBeFocused();
+        expect(errors).toEqual([]);
+    });
+
+    test('moves no focus for what Back fetches once the heading Back changed took focus', async ({
+        page,
+        browserName,
+    }) => {
+        await openStill(page);
+        await press(page, '#next-place');
+        await arrive(page, '#place-view', '2', 0);
+        await page.keyboard.press(tabKey(browserName));
+        await page.goBack();
+        await arrive(page, '#place-view', '1', 0);
+        await expect(page.locator('#place')).toBeFocused();
+        await arrive(page, '#fetched-view', '1');
+        await expect(page.locator('#place')).toBeFocused();
+    });
+
+    test('moves no focus for what Back fetches after a view Back draws for the first time', async ({
+        page,
+        browserName,
+    }) => {
+        await openStill(page);
+        await press(page, '#show-place');
+        await arrive(page, '#shown-view', 'shown', 0);
+        await press(page, '#hide-place');
+        await page.keyboard.press(tabKey(browserName));
+        const moved = await focused(page);
+        await page.goBack();
+        await arrive(page, '#shown-view', 'shown', 0);
+        await arrive(page, '#fetched-view', '1');
+        await expect(page.locator(moved)).toBeFocused();
     });
 
     test('adds no listener however often a view is drawn before any press', async ({ page }) => {

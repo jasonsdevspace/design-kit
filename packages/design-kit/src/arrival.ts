@@ -1,6 +1,6 @@
 import { drawnBefore } from './find.js';
 import { type FocusTarget, liftedFor, type MoveFocusOptions, seen, seenNow } from './focus.js';
-import { inputs, press, traversing } from './presses.js';
+import { inputs, press } from './presses.js';
 import { type Asked, askedNow, focusWas, freeFor, land, live, placeOf } from './request.js';
 import { docIn } from './state.js';
 import { teardown } from './teardown.js';
@@ -58,20 +58,19 @@ export const pressedNear = (): Element | null => {
 /**
  * Whether the visitor's last press still stands for a view asked with focus where it was given,
  * with focus still free, as a request judges it, against where focus was at the press. Back or
- * Forward stands only for a view whose key changed. Focus on a control stands for five seconds, and
- * focus fallen to the page's body at any delay for a view drawn in place of the control pressed. A
- * file chosen stands only once focus has fallen from its field, since a field that stays is a
- * setting, as a select is, and a press handed on to where focus landed only once focus has fallen
- * from there.
+ * Forward, which a browser with the Navigation API names, stands as any press does, for a view
+ * whose key changed. Focus on a control stands for five seconds, and focus fallen to the page's
+ * body at any delay for a view drawn in place of the control pressed. A file chosen stands only
+ * once focus has fallen from its field, since a field that stays is a setting, as a select is, and
+ * a press handed on to where focus landed only once focus has fallen from there.
  */
-const pressStands = (from: Element | null, changed?: boolean): boolean => {
+const pressStands = (from: Element | null): boolean => {
     const on = pressedNear();
     const { at, was } = press;
     const fallen = fallenFrom(from);
     return (
         !!on &&
         at !== null &&
-        (!press.back || !!changed) &&
         (on.matches('input[type="file"]') || !was
             ? fallen
             : fallen || performance.now() - at <= PRESS_LIVES) &&
@@ -131,7 +130,8 @@ let arriving: {
  * panel, leaves focus on the panel's heading. A request called off before it lands hands its press
  * back where no input has come since, so a view asked for again, as React asks again in
  * development, takes focus. A view already drawn whose key changed asks with `changed`, so Back and
- * Forward, which count as a press until the next frame, bring it focus too. Its `signal` calls the
+ * Forward, which count as a press, in a browser with the Navigation API, until the first views they
+ * bring ask, or else for as long as any press stands, bring it focus too. Its `signal` calls the
  * request off as the function it returns does, a microtask after it aborts, as `moveFocus` has it,
  * and a signal already aborted asks for nothing and leaves the press for another view. A view is
  * dropped as a request to `moveFocus` is, and one asked once the page is back in sight lands
@@ -145,7 +145,7 @@ export const focusOnArrival = (
     if (options.signal?.aborted) return () => undefined;
     const asked = askedNow(options.from);
     if (!arriving) {
-        if (!pressStands(asked.from, options.changed)) return () => undefined;
+        if (!pressStands(asked.from)) return () => undefined;
         const pressed = { ...press };
         const at = inputs;
         // Spent, and its control let go, so a frame let go of later clears nothing it was made in.
@@ -180,8 +180,9 @@ export const focusOnArrival = (
             }
         });
         arriving = { views, frame, at, press: pressed };
-        // A view first drawn joins Back or Forward's views no more than it opens them.
-    } else if (arriving.press.back && !options.changed) return () => undefined;
+    }
+    // A view first drawn opens Back or Forward's views, so it spends them, but never joins them.
+    if (arriving.press.back && !options.changed) return () => undefined;
     const batch = arriving;
     const down = teardown(options.signal);
     const view: Arrival = {
@@ -196,9 +197,7 @@ export const focusOnArrival = (
         if (batch.views.size > 0 || arriving !== batch) return;
         window.cancelAnimationFrame(batch.frame);
         arriving = null;
-        // Back or Forward is handed back only before its frame.
-        if (inputs === batch.at && (!batch.press.back || traversing))
-            Object.assign(press, batch.press);
+        if (inputs === batch.at) Object.assign(press, batch.press);
     });
     return down.stop;
 };
