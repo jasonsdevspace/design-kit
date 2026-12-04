@@ -19,6 +19,12 @@ const FOLDER = fileURLToPath(new URL('../packages/design-kit/', import.meta.url)
 /** The attach functions of the pieces a page leaves out, each found in the code it is sent. */
 const PIECES = ['attachToast', 'attachStepper', 'attachTable', 'attachForm', 'attachRoving'];
 
+/**
+ * A string only the code that hears presses holds, the selector `input[type="image"]` of a control
+ * a press is made on, as a bundler prints it, with its inner quotes escaped or not.
+ */
+const PRESSES = /input\[type=\\?["']?image/;
+
 /** The package laid out as npm ships it: its manifest and the compiled `dist`. */
 let packaged = '';
 
@@ -47,12 +53,14 @@ afterAll(() => {
 
 /**
  * The code a bundler puts in a page's first chunk, the one every visit loads, for a page that
- * imports the names given from the React entry and loads the controls named in `later` from a
- * module of its own by `import()`, as an app loads its screens.
+ * imports the names given from the React entry, and those in `controls` from the controls, and
+ * loads the controls named in `later` from a module of its own by `import()`, as an app loads its
+ * screens.
  */
 const sentFor = async (
     names: readonly string[],
-    later: readonly string[] = []
+    later: readonly string[] = [],
+    controls: readonly string[] = []
 ): Promise<string> => {
     const { build } = await import('vite');
     const entries = mkdtempSync(join(tmpdir(), 'design-kit-react-page-'));
@@ -62,6 +70,9 @@ const sentFor = async (
         writeFileSync(
             entry,
             `export { ${names.join(', ')} } from ${dist('react.js')};\n` +
+                (controls.length > 0
+                    ? `export { ${controls.join(', ')} } from ${dist('controls.js')};\n`
+                    : '') +
                 (later.length > 0 ? "export const screen = () => import('./screen.js');\n" : '')
         );
         if (later.length > 0)
@@ -194,6 +205,32 @@ describe('the React entry, bundled for a page', () => {
         expect(sent).toContain('attachStatus');
         expect(PIECES.filter((piece) => sent.includes(piece))).toEqual([]);
     }, 120_000);
+
+    it('sends a page that keeps only a status line no presses and no listener for sight', async () => {
+        const sent = await sentFor(['StatusProvider', 'useStatus']);
+        expect(sent).toContain('attachStatus');
+        expect(sent).not.toMatch(PRESSES);
+        expect(sent).not.toContain('visibilitychange');
+    }, 120_000);
+
+    it('sends a page that moves focus after a draw no presses', async () => {
+        const sent = await sentFor(['useFocusAfterDraw'], [], ['moveFocus']);
+        // The request drops itself where the page went out of sight, so it keeps that listener.
+        expect(sent).toContain('visibilitychange');
+        expect(sent).not.toMatch(PRESSES);
+    }, 120_000);
+
+    it.each([
+        { asks: 'useArrivalFocus', names: ['useArrivalFocus'], controls: [] },
+        { asks: 'focusOnArrival', names: [], controls: ['focusOnArrival'] },
+    ])(
+        'sends a page that asks for focus on arrival by $asks the presses',
+        async ({ names, controls }) => {
+            const sent = await sentFor(names, [], controls);
+            expect(sent).toMatch(PRESSES);
+        },
+        120_000
+    );
 
     it('sends a page that keeps a busy button none of the other pieces', async () => {
         const sent = await sentFor(['Button', 'useBusy']);

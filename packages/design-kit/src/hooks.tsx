@@ -19,13 +19,9 @@
  * page of the site imports the rest.
  */
 
+export { type ArrivalKey, useArrivalFocus } from './arrival-hook.js';
 export { useBusy } from './busy-hook.js';
-export {
-    type ArrivalKey,
-    type FocusAfterDraw,
-    useArrivalFocus,
-    useFocusAfterDraw,
-} from './focus-hooks.js';
+export { type FocusAfterDraw, useFocusAfterDraw } from './focus-hook.js';
 export { useFormRefusal } from './form-hook.js';
 export { useProgress } from './progress-hook.js';
 export { useRoving } from './roving-hook.js';

@@ -69,11 +69,11 @@ export const bundledOf = async (module, names) => {
  * chunk they share, and a module only one page imports stays out of the other's chunks. For each
  * page it gives the modules of the package folder that its entry chunk and the chunks that entry
  * imports hold, by their paths in that folder, and their code, minified as a site's production
- * build minifies it.
+ * build minifies it, and each of those chunks by its file, with the modules of the folder it holds.
  *
  * @param {string} module the module's path inside a folder laid out as `packagedOf` lays it out
  * @param {readonly (readonly string[])[]} pages the names each page imports, none for a bare import
- * @returns {Promise<{ modules: string[], code: string }[]>}
+ * @returns {Promise<{ modules: string[], code: string, chunks: { file: string, entry: boolean, modules: string[] }[] }[]>}
  */
 export const chunksOf = async (module, pages) => {
     const { build } = await import('vite');
@@ -114,13 +114,20 @@ export const chunksOf = async (module, pages) => {
                     const imported = byFile.get(name);
                     if (imported) reached.add(imported);
                 }
-            const modules = [...reached]
-                .flatMap((chunk) => chunk.moduleIds)
-                .filter((id) => id.startsWith(folder))
-                .map((id) => relative(folder, id).split(sep).join('/'));
+            /** @param {readonly string[]} ids */
+            const inFolder = (ids) =>
+                ids
+                    .filter((id) => id.startsWith(folder))
+                    .map((id) => relative(folder, id).split(sep).join('/'));
+            const modules = inFolder([...reached].flatMap((chunk) => chunk.moduleIds));
             return {
                 modules: [...new Set(modules)].sort(),
                 code: [...reached].map((chunk) => chunk.code).join('\n'),
+                chunks: [...reached].map((chunk) => ({
+                    file: chunk.fileName,
+                    entry: chunk.isEntry,
+                    modules: inFolder(chunk.moduleIds),
+                })),
             };
         });
     } finally {
