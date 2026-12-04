@@ -758,14 +758,16 @@ The path is in `packages/design-kit`.
   after a press that drew nothing takes none. A form sent by Enter from its text field and a press
   on the icon inside a button bring focus past five seconds to the view that replaces them, and
   files dropped on the words of a drop zone that is off, or a picture dropped into an editable area,
-  bring none. A view a poll draws long after a press by key or by click removed its control takes no
-  focus from the body, and the view a press brings after its control left for a status line takes
-  focus a second later and none six seconds later. The view a file chosen in a frame brings as it
-  removes the field takes focus from the frame's body. Results take focus in place of a loading view
-  that a Continue in an overlay frame drew as it removed the frame, since a view that takes a press
-  lets go of its control, so the frame let go of after clears nothing. A file chosen in a field that
-  is off, or files dropped on a drop zone that is off, bring no focus. `e2e/shadow.spec.ts` finds a
-  file field and a drop zone inside an open shadow root doing the same.
+  bring none. `e2e/leaks.spec.tsx`, in Chromium, whose tools alone can collect what nothing holds,
+  finds a frame the page removes once the last piece in it is let go after a press there collected.
+  A view a poll draws long after a press by key or by click removed its control takes no focus from
+  the body, and the view a press brings after its control left for a status line takes focus a
+  second later and none six seconds later. The view a file chosen in a frame brings as it removes
+  the field takes focus from the frame's body. Results take focus in place of a loading view that a
+  Continue in an overlay frame drew as it removed the frame, since a view that takes a press lets go
+  of its control, so the frame let go of after clears nothing. A file chosen in a field that is off,
+  or files dropped on a drop zone that is off, bring no focus. `e2e/shadow.spec.ts` finds a file
+  field and a drop zone inside an open shadow root doing the same.
 - `e2e/focus.spec.tsx`, in the three engines, finds a fallback and the main content focused far
   above the target without scrolling the page where asked, and the same fallback scrolled into view
   where not, read after the same wait, a target below the fold focused in place with `true` and
