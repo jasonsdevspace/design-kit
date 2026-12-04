@@ -4395,6 +4395,55 @@
     }
 
     /*
+     * A side panel, square and edged on its inner side, sliding in from its screen edge. Its sides
+     * are left and right in every writing mode, so a page written top to bottom still places it at
+     * one, though what it holds follows the page's writing.
+     */
+    :where(.dk-dialog-side, .dk-dialog-side-end) {
+        width: min(100% - min(var(--dk-target), 44px), var(--dk-app-column));
+        margin: 0;
+        padding-top: calc(var(--dk-dialog-inset) + var(--dk-safe-top));
+        padding-bottom: calc(var(--dk-dialog-inset) + var(--dk-safe-bottom));
+        border-width: 0;
+        border-radius: 0;
+    }
+
+    :where(:is(.dk-dialog-side, .dk-dialog-side-end)[open]) {
+        height: 100dvh;
+        max-height: none;
+    }
+
+    :where(:is(.dk-dialog-side, .dk-dialog-side-end):modal) {
+        animation-duration: var(--dk-duration-medium);
+    }
+
+    :where(.dk-dialog-side:dir(ltr), .dk-dialog-side-end:dir(rtl)) {
+        margin-right: auto;
+        padding-left: calc(var(--dk-dialog-inset) + var(--dk-safe-left));
+        border-right-width: 1px;
+        animation-name: dk-side-left;
+    }
+
+    :where(.dk-dialog-side:dir(rtl), .dk-dialog-side-end:dir(ltr)) {
+        margin-left: auto;
+        padding-right: calc(var(--dk-dialog-inset) + var(--dk-safe-right));
+        border-left-width: 1px;
+        animation-name: dk-side-right;
+    }
+
+    @keyframes dk-side-left {
+        from {
+            translate: -100%;
+        }
+    }
+
+    @keyframes dk-side-right {
+        from {
+            translate: 100%;
+        }
+    }
+
+    /*
      * The flow in what holds a column of pieces, an explainer, a content page and each of their
      * sections, a band and its sections, a stack, a section in a group, a panel, an app's body and
      * a dialog: each piece stands its container's step, --dk-flow-step, from the one before it, and
@@ -4771,6 +4820,47 @@
     :where(:is(.dk-panel, .dk-dialog) > .dk-close > .dk-button) {
         min-width: var(--dk-target);
         min-height: var(--dk-target);
+    }
+
+    /*
+     * A side panel's actions follow what it holds, as a dialog's do. Where it holds more than a
+     * screen tall enough, they stay at its foot over what scrolls, with the control in focus and
+     * its ring scrolled clear of a foot of one or two rows.
+     */
+    :where(:is(.dk-dialog-side, .dk-dialog-side-end) > .dk-close) {
+        margin-top: var(--dk-safe-top);
+    }
+
+    :where(.dk-dialog-side-end:dir(ltr) > .dk-close) {
+        margin-right: var(--dk-safe-right);
+    }
+
+    :where(.dk-dialog-side-end:dir(rtl) > .dk-close) {
+        margin-left: var(--dk-safe-left);
+    }
+
+    :where(:is(.dk-dialog-side, .dk-dialog-side-end) > .dk-dialog-actions) {
+        margin-block-start: 0;
+        padding-block-start: var(--dk-space-5);
+    }
+
+    @media (height >= 30rem) {
+        :where(:is(.dk-dialog-side, .dk-dialog-side-end):has(> .dk-dialog-actions)) {
+            scroll-padding-bottom: calc(
+                var(--dk-space-5) + 2 * var(--dk-target) + var(--dk-space-2) +
+                    var(--dk-dialog-inset) + var(--dk-safe-bottom) + 1px + var(--dk-ring-width) +
+                    var(--dk-ring-offset)
+            );
+        }
+
+        :where(:is(.dk-dialog-side, .dk-dialog-side-end)[open] > .dk-dialog-actions) {
+            position: sticky;
+            bottom: calc(-1 * var(--dk-dialog-inset) - var(--dk-safe-bottom));
+            margin-bottom: calc(-1 * var(--dk-dialog-inset) - var(--dk-safe-bottom));
+            padding-bottom: calc(var(--dk-dialog-inset) + var(--dk-safe-bottom));
+            border-top: 1px solid var(--dk-line);
+            background: var(--dk-raised);
+        }
     }
 
     :where(

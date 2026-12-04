@@ -85,6 +85,7 @@ each piece live in both themes.
     - [Tiles](#tiles)
         - [Tiles in columns](#tiles-in-columns)
 - [Dialog](#dialog)
+    - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
 - [What the package exports](#what-the-package-exports)
     - [`@jasonsdevspace/design-kit/tokens.css`](#jasonsdevspacedesign-kittokenscss)
@@ -4799,9 +4800,9 @@ system's.
 
 ## Dialog
 
-A dialog asks a question over the page, and its sheet form opens a panel from the bottom of a
-phone. Both are the native `dialog` element opened as a modal, so the browser holds focus inside,
-closes it on Escape and makes the page behind it inert.
+A dialog asks a question over the page, its sheet form opens a panel from the bottom of a phone, and
+its side form a full-height panel from the side. Each is the native `dialog` element opened as a
+modal, so the browser holds focus inside, closes it on Escape and makes the page behind it inert.
 
 <!-- example: dialog -->
 
@@ -4940,6 +4941,111 @@ tokens larger.
 A `dk-dialog-sheet` sits at the bottom edge, the app's column wide, with its top corners rounded and
 its last line clear of the home indicator. It rises into place over `--dk-duration-medium` as it
 opens, at once for a visitor who asks for less motion.
+
+</details>
+
+### A panel from the side
+
+<!-- example: sidePanel -->
+
+```html
+<button type="button" class="dk-button" id="show-filters">Filters</button>
+<dialog class="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
+    <h2 class="dk-dialog-title" id="filters-title" tabindex="-1" autofocus="">Filters</h2>
+    <form class="dk-close" method="dialog">
+        <button type="submit" class="dk-button dk-button-text dk-button-quiet" value="close">
+            <span aria-hidden="true">×</span>
+            <span class="dk-visually-hidden">Close</span>
+        </button>
+    </form>
+    <p class="dk-visually-hidden" role="status"></p>
+    <div class="dk-field">
+        <label class="dk-field-label" for="filter-sort" id="filter-sort-label">Sort by</label>
+        <select class="dk-select" id="filter-sort">
+            <option value="relevance">Relevance</option>
+            <option value="price">Price, low to high</option>
+        </select>
+    </div>
+    <div class="dk-field">
+        <div class="dk-choices">
+            <label class="dk-choice" for="filter-in-stock" id="filter-in-stock-label">
+                <input type="checkbox" id="filter-in-stock" name="in-stock" />
+                <span class="dk-choice-words">In stock only</span>
+            </label>
+        </div>
+    </div>
+    <form class="dk-dialog-actions" method="dialog">
+        <button type="button" class="dk-button">Clear</button>
+        <button type="submit" class="dk-button dk-button-accent" value="show">Show results</button>
+    </form>
+</dialog>
+```
+
+```js
+import { attachDialog, attachStatus } from '@jasonsdevspace/design-kit/controls';
+
+const open = attachDialog(document.querySelector('#filters'));
+document.querySelector('#show-filters').addEventListener('click', open);
+const say = attachStatus(document.querySelector('#filters [role="status"]'));
+// The count the page works out, said once a run of choices settles.
+document
+    .querySelector('#filter-in-stock')
+    .addEventListener('change', () => say(resultsLeft(), { settle: 700 }));
+```
+
+A list of filters, a site's navigation or a cart opens from the side in a `dk-dialog-side`, at the
+start of the line, or at its end with `dk-dialog-side-end`. It is a form of the dialog, written and
+attached as one, so `attachDialog` opens it, the browser holds focus inside and makes the page
+behind it inert, and Escape, its Close, an answer, a tap on the scrim that starts and ends there and
+a phone's Back each close it and hand focus back to what opened it. It has no swipe to close, since
+Safari on an iPhone takes a swipe in from the screen's edge as its own Back. Its side comes from the
+page's `dir` attribute, not the `direction` property, so a page read right to left sets `dir="rtl"`
+on the root or on an element around the dialog, and a `dk-dialog-side` then opens from the right. A
+page written top to bottom keeps the panel at the left or the right by the same `dir`, so a
+`dk-dialog-side` opens from the left where `dir` is `ltr`. That place is all the side form promises
+there. What the panel holds runs in the page's own writing, its foot scrolls with the rest rather
+than staying put, and its Close sits where a corner Close sits in any dialog on such a page.
+
+Its head holds its title and a Close in the corner. The title takes `tabindex="-1"` and `autofocus`,
+so focus lands on it as the panel opens and a screen reader says its name first, and Tab goes to the
+Close next. React writes `autofocus` only in the markup it renders on the server. A panel React
+draws in the browser opens on its title in Chrome, Edge and Safari, and in Firefox on the first
+field after the Close, as [A Close in the corner](#a-close-in-the-corner) has it.
+
+Its actions, a `dk-dialog-actions` at its end, follow what it holds, so on a panel shorter than the
+screen they sit right under it, as in a centered dialog. On a panel that holds more than the screen,
+where the screen is at least 30rem tall, a height that grows with the text size, they stay at its
+foot as what the panel holds scrolls under them, and the control focus moves to is scrolled clear of
+them. The room kept clear is two rows of actions, so a side panel keeps its foot to one or two
+actions whose labels fit on one line at twice the text size, and none of them a tall button, as
+Clear and Show results do. A third action, or a label that wraps inside its button, can leave the
+control in focus under the foot. On a shorter screen, such as a phone on its side or one at a large
+text size, the whole panel scrolls as one, so nothing stays over the control in focus.
+
+While the panel is open the page behind it is inert, and a status line there is not heard. A panel
+that says something while it is open, such as the count of results its filters leave, says it on a
+line inside it, an `attachStatus` line written in the panel or, in React, a `StatusProvider` inside
+the `dialog` element. A count that changes with each choice asks to settle, as [Status
+line](#status-line) sets out, so a quick run of choices is heard once. What is said as the panel
+closes, such as the count once Show results is pressed, goes on the page's own line, since the
+panel's line leaves with it.
+
+The kit writes no `aria-expanded` on the button that opens the panel, since that button is on the
+inert page behind the panel for as long as it is open.
+
+<details>
+<summary>How a side panel is drawn</summary>
+
+It is full height, `100dvh`, at every width, and never turns into a sheet, so a page that wants a
+sheet on a phone uses `dk-dialog-sheet`. It is `--dk-app-column` wide, 28rem, and leaves a strip of
+scrim 44px wide, or the target's width where that is less, so at 320px it is 276px wide at any text
+size. It is drawn on the raised ground with the raised shadow, square, over a scrim in `--dk-scrim`,
+with a 1px `--dk-line` edge on its inner side alone, which forced colors keep. It pads by the
+dialog's inset and the safe areas at its top, its bottom and its screen edge, so its title, its
+Close and its foot keep clear of a notch, the home indicator and the edges of a phone on its side.
+Where its foot stays over what scrolls, the foot stands on the raised ground with a 1px `--dk-line`
+edge above it. It slides in from its edge over `--dk-duration-medium` as it opens, mirrored right to
+left, and opens in place for a visitor who asks for less motion. It leaves with no motion.
 
 </details>
 
