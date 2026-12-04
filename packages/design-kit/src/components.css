@@ -7,15 +7,15 @@
  * pseudo-element reaches, or by the ::after a busy button draws its dots of work in. So only the
  * classes, the focus rules and those pseudo-elements carry weight.
  *
- * The page chrome comes first, then a link hidden until focused, then the buttons and a row of them, the fields, a field with a
- * button beside it, the sets of choices, the callouts and a loading line, then the explainer page
- * and the steps, panel, table and code block it holds, then the theme switch, the eyebrow, the
- * pills, the tabs and the copy button's words, and then the pieces an app is made of: its frame,
- * the tab bar, the toast, the grid of buttons, the rows, the stepper and the dialog with its sheet.
- * Each piece keeps its rules together, at rest, under a pointer, in its states, on a phone and in
- * forced colors, in that order. The flow that spaces the pieces in a container follows them all,
- * then the print rules for every piece at once, and last the rule that hides a kit element a page
- * marks hidden.
+ * The page chrome comes first, then a link hidden until focused, then the buttons and a row of
+ * them, the fields, a field with a button beside it, the sets of choices, the callouts and a
+ * loading line, then the explainer page and the steps, panel, table and code block it holds, then
+ * the theme switch, the eyebrow, the pills, the tabs and the copy button's words, and then the
+ * pieces an app is made of: its frame, the tab bar, the toast, the grid of buttons, the rows, the
+ * stepper and the dialog with its sheet. Each piece keeps its rules together, at rest, under a
+ * pointer, in its states, on a phone and in forced colors, in that order. The flow that spaces the
+ * pieces in a container follows them all, then the print rules for every piece at once, and last
+ * the rule that hides a kit element a page marks hidden.
  *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
@@ -70,6 +70,8 @@
         display: inline-flex;
         align-items: center;
         min-height: var(--dk-field-height);
+        /* Its words are one box in the flex, so a word too long for the line breaks within it. */
+        overflow-wrap: anywhere;
         scroll-margin-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
     }
 

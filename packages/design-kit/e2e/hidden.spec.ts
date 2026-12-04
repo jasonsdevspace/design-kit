@@ -13,9 +13,8 @@ import { KIT, KIT_WITHOUT_HAS } from './page.js';
  * positioned span of no width at an end of a line that fills its frame, with the box first and last
  * in it. Nothing scrolls, neither the page nor the frame, sideways or down, a link hidden until
  * focused is drawn as hidden words are, and a callout marked empty stays out of sight as a browser
- * without :has() reads the sheets. Hidden words still name a
- * row and start an error, and an empty live callout is still a status before and after its words
- * come, in every way of writing.
+ * without :has() reads the sheets. Hidden words still name a row and start an error, and an empty
+ * live callout is still a status before and after its words come, in every way of writing.
  */
 
 const RULES = {

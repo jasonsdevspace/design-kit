@@ -138,6 +138,60 @@ for (const dir of ['ltr', 'rtl'] as const)
         expect(shown.height, 'more than one line').toBeGreaterThan(1.9 * line);
     });
 
+/** A link whose words are one word longer than the column at 320 wide and twice the text size. */
+const WORD =
+    '<a class="dk-hidden-until-focus" href="#contents">Backtotheroundbyroundscoreboard</a>';
+
+for (const dir of ['ltr', 'rtl'] as const)
+    test(`breaks a word too long for the column in a shown link hidden until focused at 320 wide and twice the text size, ${dir}`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, { width: 320, title: 'Players', body: body(dir, WORD) });
+        await doubled(page, browserName);
+        const link = page.locator('.dk-hidden-until-focus');
+        await outOfSight(link);
+        await ringByKeyboard(link, browserName);
+        const [column, shown, words] = await Promise.all([
+            rect(page.locator('#before')),
+            rect(link),
+            link.evaluate((element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                const { left, right } = range.getBoundingClientRect();
+                return { left, right };
+            }),
+        ]);
+        for (const [what, box] of [
+            ['the link', shown],
+            ['its words', words],
+        ] as const) {
+            expect(box.left, `${what} start inside the column`).toBeGreaterThanOrEqual(
+                column.left - 0.5
+            );
+            expect(box.right, `${what} end inside the column`).toBeLessThanOrEqual(
+                column.right + 0.5
+            );
+        }
+        expect(await sideways(page), 'the page scrolled sideways').toBe(0);
+    });
+
+test('draws the ring on a shown link hidden until focused when a script focuses it after a click', async ({
+    page,
+}) => {
+    await writePage(page, { title: 'Players', body: body('ltr') });
+    const link = page.getByRole('link', { name: 'Back to contents' });
+    // A press by the pointer, after which a browser draws no ring on focus a script moves.
+    await page.locator('#start').click();
+    await link.evaluate((element) => {
+        element.focus();
+    });
+    await expect(link).toBeFocused();
+    const ring = await ringOf(link);
+    expect(ring.outlineStyle, 'the ring').toBe('solid');
+    expect(ring.reach, "the ring's reach").toBeGreaterThan(0);
+});
+
 test("draws a shown link hidden until focused at a field's height, and at a thumb's target on a phone and in an app", async ({
     page,
 }) => {

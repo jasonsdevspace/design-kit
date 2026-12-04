@@ -128,9 +128,11 @@ height, and at a thumb's target on a phone and in an app. Showing it moves what 
 line, and hiding it again moves it back. Use it only for a link that repeats a way the page already
 shows, such as a link back to the contents at the end of a section, since a visitor with a mouse or
 a touch screen never sees it. Write it between blocks or as the only thing in its block, not in
-running text, so it has a line of its own. While hidden it takes no width, as `dk-visually-hidden`
-does, so it scrolls nothing and a screen reader reads it in its place. Safari 17 does not let the
-keyboard reach it while it is hidden, and Safari 18 and later do.
+running text, so it has a line of its own. Do not make it the first thing the keyboard reaches in a
+dialog, since a dialog moves focus there as it opens and would show it to every visitor. While
+hidden it takes no width, as `dk-visually-hidden` does, so it scrolls nothing and a screen reader
+reads it in its place. Safari 17 does not let the keyboard reach it while it is hidden, and Safari
+18 and later do.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://jasonsdevspace.com/design-kit/tokens/).
