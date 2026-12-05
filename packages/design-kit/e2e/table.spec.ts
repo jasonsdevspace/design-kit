@@ -13,7 +13,8 @@ import { doubled } from './text-size.js';
  * the other way from the page, and scroll no frame of the page's own down. A row and an empty state
  * in a table's outer cells stay inside the frame, ring and all, in every container that pads and
  * whichever way the cell, the list or the row reads, while a row in an inner cell keeps its words on
- * the column's line.
+ * the column's line. A theme switch there stays inside the frame as well, each choice's ring and
+ * all, and keeps its name on the column's line where a row keeps its words.
  */
 
 /** Each frame attached through itself and again through its table, which attaches it once. */
@@ -1003,6 +1004,26 @@ for (const [where, hold] of PADDED)
                 }
     });
 
+/** A theme switch as the reference writes it, shown, its first choice chosen. */
+const THEME_SWITCH =
+    '<div class="dk-theme-switch"><span class="dk-theme-switch-name" id="theme-name">Theme</span>' +
+    '<button type="button" class="dk-theme-switch-button" id="theme-button" aria-labelledby="theme-name theme-button" aria-expanded="false" aria-controls="theme-choices">System</button>' +
+    '<div class="dk-theme-switch-choices" id="theme-choices" role="radiogroup" aria-labelledby="theme-name">' +
+    ['System', 'Light', 'Dark']
+        .map(
+            (name, index) =>
+                `<label class="dk-theme-switch-choice"><input type="radio" name="theme" value="${name.toLowerCase()}"${index === 0 ? ' checked' : ''}><span>${name}</span></label>`
+        )
+        .join('') +
+    '</div></div>';
+
+/** The theme switch written for the place given, its ids and its choices' name its own. */
+const switchIn = (place: number): string =>
+    THEME_SWITCH.replace(/\btheme-(name|button|choices)\b/g, `theme-$1-${String(place)}`).replace(
+        'name="theme"',
+        `name="theme-${String(place)}"`
+    );
+
 /** Where the words of each element given start along the line, in from the page's start side. */
 const wordsStart = (page: Page, selectors: readonly string[]): Promise<number[]> =>
     page.evaluate((wanted) => {
@@ -1017,45 +1038,56 @@ const wordsStart = (page: Page, selectors: readonly string[]): Promise<number[]>
         });
     }, selectors);
 
-test("starts a row's words on its column's header line in a framed inner and last cell and every cell of a frameless table, and in by the ring's room in a framed first cell", async ({
+test("starts a row's words and a theme switch's name on its column's header line in a framed inner and last cell and every cell of a frameless table, and in by the ring's room in a framed first cell", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 390, height: 700 });
-    const cells = `<td>${listOf('Flip')}</td><td>${listOf('Skyjo')}</td><td>${listOf('Wizard')}</td>`;
-    const titles = [
-        'a[href="#Flip"] .dk-row-title',
-        'a[href="#Skyjo"] .dk-row-title',
-        'a[href="#Wizard"] .dk-row-title',
-    ];
+    const pieces = [
+        [
+            "a row's words",
+            `<td>${listOf('Flip')}</td><td>${listOf('Skyjo')}</td><td>${listOf('Wizard')}</td>`,
+            [
+                'a[href="#Flip"] .dk-row-title',
+                'a[href="#Skyjo"] .dk-row-title',
+                'a[href="#Wizard"] .dk-row-title',
+            ],
+        ],
+        [
+            "a theme switch's name",
+            [1, 2, 3].map((place) => `<td>${switchIn(place)}</td>`).join(''),
+            [1, 2, 3].map((place) => `td:nth-child(${String(place)}) .dk-theme-switch-name`),
+        ],
+    ] as const;
     for (const dir of ['ltr', 'rtl'] as const)
-        for (const frameless of [false, true]) {
-            const table = framed(cells);
-            await servePage(page, {
-                title: 'Games',
-                dir,
-                body: `<main class="dk-page"><h1>Games</h1>${
-                    frameless ? table.replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '') : table
-                }</main>`,
-            });
-            // The ring's room, its width and its offset, as a length the page draws.
-            const ring = await page.evaluate(() => {
-                const probe = document.createElement('div');
-                probe.style.width = 'calc(var(--dk-ring-width) + var(--dk-ring-offset))';
-                document.body.append(probe);
-                const found = probe.getBoundingClientRect().width;
-                probe.remove();
-                return found;
-            });
-            const heads = await wordsStart(page, ['#h1', '#h2', '#h3']);
-            const words = await wordsStart(page, titles);
-            const kind = frameless ? 'a frameless table' : 'a framed table';
-            const expected = frameless ? heads : [(heads[0] ?? 0) + ring, heads[1], heads[2]];
-            ['first', 'inner', 'last'].forEach((cell, index) => {
-                expect
-                    .soft(words[index], `the ${cell} cell's words in ${kind}, ${dir}`)
-                    .toBeCloseTo(expected[index] ?? 0, 0);
-            });
-        }
+        for (const frameless of [false, true])
+            for (const [piece, cells, titles] of pieces) {
+                const table = framed(cells);
+                await servePage(page, {
+                    title: 'Games',
+                    dir,
+                    body: `<main class="dk-page"><h1>Games</h1>${
+                        frameless ? table.replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '') : table
+                    }</main>`,
+                });
+                // The ring's room, its width and its offset, as a length the page draws.
+                const ring = await page.evaluate(() => {
+                    const probe = document.createElement('div');
+                    probe.style.width = 'calc(var(--dk-ring-width) + var(--dk-ring-offset))';
+                    document.body.append(probe);
+                    const found = probe.getBoundingClientRect().width;
+                    probe.remove();
+                    return found;
+                });
+                const heads = await wordsStart(page, ['#h1', '#h2', '#h3']);
+                const words = await wordsStart(page, titles);
+                const kind = frameless ? 'a frameless table' : 'a framed table';
+                const expected = frameless ? heads : [(heads[0] ?? 0) + ring, heads[1], heads[2]];
+                ['first', 'inner', 'last'].forEach((cell, index) => {
+                    expect
+                        .soft(words[index], `${piece} in the ${cell} cell of ${kind}, ${dir}`)
+                        .toBeCloseTo(expected[index] ?? 0, 0);
+                });
+            }
 });
 
 test('keeps an empty state spanning the table, a row in a pinned first cell and the cell after it, and a row in a header cell first in its row inside the frame', async ({
@@ -1217,19 +1249,6 @@ test("keeps a row and an empty state in a table's outer cells inside its frame w
     }
 });
 
-/** A theme switch as the reference writes it, shown, its first choice chosen. */
-const THEME_SWITCH =
-    '<div class="dk-theme-switch"><span class="dk-theme-switch-name" id="theme-name">Theme</span>' +
-    '<button type="button" class="dk-theme-switch-button" id="theme-button" aria-labelledby="theme-name theme-button" aria-expanded="false" aria-controls="theme-choices">System</button>' +
-    '<div class="dk-theme-switch-choices" id="theme-choices" role="radiogroup" aria-labelledby="theme-name">' +
-    ['System', 'Light', 'Dark']
-        .map(
-            (name, index) =>
-                `<label class="dk-theme-switch-choice"><input type="radio" name="theme" value="${name.toLowerCase()}"${index === 0 ? ' checked' : ''}><span>${name}</span></label>`
-        )
-        .join('') +
-    '</div></div>';
-
 /**
  * How far each element the selector finds, grown by its focus ring where one is drawn, reaches past
  * the frame's sides, the most of any, and how far the frame scrolls past its table.
@@ -1317,27 +1336,54 @@ for (const [where, hold] of PADDED)
                 [390, false],
                 [320, true],
             ] as const)
-                for (const [at, cells] of [
-                    ['first', `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`],
-                    ['last', `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`],
-                    ['spanning', `<td colspan="3">${THEME_SWITCH}</td>`],
+                for (const [at, cells, turned] of [
+                    ['first', `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`, false],
+                    ['last', `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`, false],
+                    ['spanning', `<td colspan="3">${THEME_SWITCH}</td>`, false],
                     [
                         'first, reading the other way',
                         `<td>${THEME_SWITCH.replace('class="dk-theme-switch"', `class="dk-theme-switch" dir="${other}"`)}</td><td>4</td><td>5</td>`,
+                        false,
                     ],
                     [
                         'first, in a cell reading the other way',
                         `<td dir="${other}">${THEME_SWITCH}</td><td>4</td><td>5</td>`,
+                        false,
+                    ],
+                    [
+                        'last, in a cell reading the other way',
+                        `<td>4</td><td>5</td><td dir="${other}">${THEME_SWITCH}</td>`,
+                        false,
+                    ],
+                    [
+                        'first, in a table reading the other way from the page',
+                        `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`,
+                        true,
+                    ],
+                    [
+                        'last, in a table reading the other way from the page',
+                        `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`,
+                        true,
                     ],
                 ] as const) {
                     await serveAt(page, browserName, {
                         width,
                         twice,
                         dir,
-                        body: hold(framed(cells)),
+                        body: hold(framed(cells, { table: turned ? ` dir="${other}"` : '' })),
                     });
                     const what = `${where}, ${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the switch in the ${at} cell`;
                     await expectRingsInside(page, '.dk-theme-switch', what);
+                    // The switch scrolls sideways itself, so a ring cut at its own edge would
+                    // pass the frame's check.
+                    expect
+                        .soft(
+                            await page
+                                .locator('.dk-theme-switch')
+                                .evaluate((found) => found.scrollWidth - found.clientWidth),
+                            `how far the switch scrolls, ${what}`
+                        )
+                        .toBeLessThanOrEqual(0);
                     await expectEachChoiceRingInside(page, browserName, what);
                 }
         });
