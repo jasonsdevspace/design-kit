@@ -13,8 +13,8 @@ A link can stay out of sight until it takes focus and then show where it stands,
 in from the side, full height, as a list of filters, a site's navigation or a cart is drawn, and a
 button marked `aria-current` is drawn as the current place, so a row of page numbers shows the open
 page with no rule of the page's own. A piece out of sight, a link hidden until focused among them,
-no longer adds a step or moves one, a code block, the titles of a code block and a table, and a list
-of steps carry no margin of their own, a section that opens with a subheading puts it where any
+no longer adds a step or moves one. A code block, the titles of a code block and a table, and a list
+of steps carry no margin of their own. A section that opens with a subheading puts it where any
 first piece sits, and a button grid counts only the keys in sight when it picks its columns. A field
 is as wide as its longest word in a frame that sizes itself by its content, and a choice or a
 callout with a long word no longer widens the page on a narrow screen. A page can mark its own
@@ -53,36 +53,39 @@ with `useArrivalFocus` within 6 KB, at 6,106, and `Callout` alone within 1 KB, a
   spaces what it holds no longer keep the browser's room above and below them. Write them in a
   `dk-stack`, or another container that spaces what it holds, to keep a step. A page that set their
   margins to nothing, or set the step under a hidden code head to nothing, can drop that rule. A
-  page that hides a piece with `hidden="until-found"` sees it take its step, since the browser draws
-  it as a box. Importing `./controls` bare, or attaching any piece, no longer adds the listeners
-  that note a visitor's presses. They start once `focusOnArrival` or `useArrivalFocus` loads, and a
-  press made before then is not heard, so a page whose arrival views load in a later chunk, as a
-  lazy route's do, misses the press that loads them, and a bare import in the entry no longer starts
-  them. Import `useArrivalFocus` or `focusOnArrival` in the entry chunk to hear the press that
-  brings the first lazy view. A development server, and Parcel, which keeps every module an entry
-  gathers, still load the listeners on any import, so test focus on arrival in a production build. A
-  screen's status line written by hand changes from a `<p>` with `role="status"` to a `<div>` with
-  `role="log"` and `aria-relevant="additions"`, and a test that finds it by the role `status` finds
-  it by `log`. A line kept as a `<p>` with `role="status"` still works, since the kit puts each
-  message in a `<span>` and sets `aria-atomic="false"` on a status line that has none, and a test
-  that reads the line's attributes finds that one added. The toast's line written by hand changes
-  the same way, and a stepper's line keeps its `<span>` and takes `role="log"` and
-  `aria-relevant="additions"`. A test that reads the whole line's text may find two messages there
-  at once. A live `Callout` mounted on the client with a title, a message or actions shows them 100
-  ms later, drawn empty and marked `data-empty` until then, so a test that looks for them just after
-  the mount waits for them, as `findByText` does. A page that held a live callout's words back
-  itself, mounting it empty and filling it a moment later, can drop that wait. A callout the server
-  drew keeps its words through hydration. A page that moves focus to a live callout as it mounts now
-  focuses it while it is empty and out of sight, so a callout the page focuses is drawn without
-  `live`, read as focus reaches it. Giving `live` to a callout that shows its words, or taking it
-  away, keeps the same element and focus inside it, and the callout is not read again. Giving `live`
-  with words it did not show, as a save's `Saving` becomes `Saved.`, waits as a mount does, its
-  actions out of the page for the wait. A message drawn as part of the screen a client-side
-  navigation shows takes no `live`, since a live callout mounted on the client with words is read.
-  Every `Callout` now draws through a client component, so a page using React Server Components
-  still renders `Callout` from a server component, with the client boundary at the `'use client'`
-  the kit's own module marks and nothing for the page to add. Focus stays where it is after any
-  input since the press, and where a script moved it, for a key change as for a first draw.
+  page that hides a piece with `hidden="until-found"` sees it take its step where the browser reads
+  the value and draws it as a box. Firefox before 139 and Safari before 26.2 hide an element marked
+  so that the kit gives no display, such as a paragraph, while the kit still counts it. Importing
+  `./controls` bare, or attaching any piece, no longer adds the listeners that note a visitor's
+  presses. They start once `focusOnArrival` or `useArrivalFocus` loads, and a press made before then
+  is not heard, so a page whose arrival views load in a later chunk, as a lazy route's do, misses
+  the press that loads them, and a bare import in the entry no longer starts them. Import
+  `useArrivalFocus` or `focusOnArrival` in the entry chunk to hear the press that brings the first
+  lazy view. A development server, and Parcel, which keeps every module an entry gathers, still load
+  the listeners on any import, so test focus on arrival in a production build. A screen's status
+  line written by hand changes from a `<p>` with `role="status"` to a `<div>` with `role="log"` and
+  `aria-relevant="additions"`, and a test that finds it by the role `status` finds it by `log`. A
+  line kept as a `<p>` with `role="status"` still works, since the kit puts each message in a
+  `<span>` and sets `aria-atomic="false"` on a status line that has none, and a test that reads the
+  line's attributes finds that one added. The toast's line written by hand changes the same way, and
+  a stepper's line keeps its `<span>` and takes `role="log"` and `aria-relevant="additions"`. A test
+  that reads the whole line's text may find two messages there at once. `StatusLine`'s `ref` takes
+  an `HTMLDivElement` where it took an `HTMLParagraphElement`, so a page that types the ref it
+  passes changes that type. A live `Callout` mounted on the client with a title, a message or
+  actions shows them 100 ms later, drawn empty and marked `data-empty` until then, so a test that
+  looks for them just after the mount waits for them, as `findByText` does. A page that held a live
+  callout's words back itself, mounting it empty and filling it a moment later, can drop that wait.
+  A callout the server drew keeps its words through hydration. A page that moves focus to a live
+  callout as it mounts now focuses it while it is empty and out of sight, so a callout the page
+  focuses is drawn without `live`, read as focus reaches it. Giving `live` to a callout that shows
+  its words, or taking it away, keeps the same element and focus inside it, and the callout is not
+  read again. Giving `live` with words it did not show, as a save's `Saving` becomes `Saved.`, waits
+  as a mount does, its actions out of the page for the wait. A message drawn as part of the screen a
+  client-side navigation shows takes no `live`, since a live callout mounted on the client with
+  words is read. Every `Callout` now draws through a client component, so a page using React Server
+  Components still renders `Callout` from a server component, with the client boundary at the `'use
+client'` the kit's own module marks and nothing for the page to add. Focus stays where it is after
+  any input since the press, and where a script moved it, for a key change as for a first draw.
   `changed` no longer lets a view take focus whatever the last input was. A key change takes focus
   only for a press still standing, which Back and Forward now count as, so a page whose key changes
   from a timer, a poll or only its own script, with no press standing, no longer moves focus, and
@@ -361,8 +364,9 @@ with `useArrivalFocus` within 6 KB, at 6,106, and `Callout` alone within 1 KB, a
   `hidden="until-found"` draws in Firefox before 139 and Safari before 26.2. The reference drops its
   Firefox 120 mentions. Record 3's status line and consequence give the new floor, and records 13,
   17, 25, 27, 31 and 33 bring their consequences to it. Record 13 gives the raises of `tokens.css`,
-  `components.css` and `useArrivalFocus` alone. The package README's links, and the reference's link
-  to the accessibility statement, point at the `design-kit-v0.9.9` tag.
+  `components.css` and `useArrivalFocus` alone, and its rule lets a batch's design set a limit once.
+  The package README's links to the reference and the accessibility statement, and the reference's
+  own link to that statement, point at the `design-kit-v0.9.9` tag.
 - **Tests.** Browser tests draw `dk-hidden-until-focus` in every setup of the hidden box grid in
   Chromium, Firefox and WebKit, and show it clear of its neighbors at 320 pixels wide, at twice the
   text size, under wider text spacing, in either direction and in forced colors. They write the link

@@ -252,8 +252,8 @@ Safari 17.5. It covers the `light-dark()` the colors are written with. With `bro
 build target, each `light-dark()` color stays as written, and the target rises when the kit raises
 its floor. A lower target rewrites each one into custom properties set once on the root, so a part
 of the page set to the other scheme keeps the page's colors. What falls short at the floor, such as
-finding in the page, is listed under
-[known limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/docs/ACCESSIBILITY.md#known-limitations).
+finding in the page opening what `hidden="until-found"` hides, is listed under [known
+limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/docs/ACCESSIBILITY.md#known-limitations).
 
 ## Going further
 

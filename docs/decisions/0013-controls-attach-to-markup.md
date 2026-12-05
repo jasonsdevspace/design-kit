@@ -18,10 +18,11 @@ controls measured minified, as a site's production build sends them, and in 0.9.
 held by size-limit and set with a fixed margin, by record 19 in 0.9.6, under which the module's
 listeners for presses sit on a frame's document only while a piece is attached in it, in 0.9.7 for
 the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.css` and
-`components.css`, and in 0.9.9 for the presses heard only once a page loads what asks for focus
-on arrival, the entry that only gathers the parts, the hooks that import the modules they use, the
-size entries of the status line, the focus hooks, the set a store page uses and `Callout` alone,
-and the limits of `tokens.css`, `useArrivalFocus` alone and `components.css`
+`components.css`, and in 0.9.9 for the presses heard only once a page loads what asks for focus on
+arrival, the entry that only gathers the parts, the hooks that import the modules they use, the size
+entries of the status line, the focus hooks, the set a store page uses and `Callout` alone, the
+limits of `tokens.css`, `useArrivalFocus` alone and `components.css`, and a limit a batch's design
+sets once
 
 ## Context
 
@@ -470,21 +471,22 @@ React left out. The size and a tenth more, 1,017 bytes, rounded up to the next q
 gives 1 KB, with 100 to spare. The callout then came to tell words it showed from new ones as it is
 given `live`, which took it to 1,003, with 21 to spare.
 
-Together on main, the button marked current, the dialog that comes in from the side and a link
-hidden until it is focused took `components.css` to 42,318 bytes, under 41.5 KB with 178 to spare,
-and the comments brought to the floor in 0.9.9 brought it back to 42,248. A row and an empty state
-kept inside a table's frame in its outer cells then took it to 42,391, still within 41.5 KB but
-with 105 to spare, under the median piece of 183 bytes, with more of the batch's table rules to
-come. The batch's design sized the sheet for them once, so the limit rose in that pull request, one
-step, to 41.75 KB, with 361 to spare. A link hidden until it is focused passed over as a piece out
-of sight, and a theme switch and a focused tile's ring kept inside a table's frame in its outer
-cells, then took it to 42,632.
+Together, the button marked current, the dialog that comes in from the side and a link hidden until
+it is focused took `components.css` to 42,318 bytes, under 41.5 KB with 178 to spare, and the
+comments rewritten for the new floor took it back to 42,248. A row and an empty state kept inside a
+table's frame in its outer cells then took it to 42,391, still within 41.5 KB but with 105 to spare,
+under the median piece of 183 bytes, with more of the batch's table rules to come. The batch's
+design sized the sheet for them once, so the limit rose in that pull request, one step, to 41.75 KB,
+with 361 to spare. A link hidden until it is focused passed over as a piece out of sight, and a
+theme switch and a focused tile's ring kept inside a table's frame in its outer cells, then took it
+to 42,632.
 
-In 0.9.9 a table's outer cells, its pinned column and its frame's room for that column came to
-be found by the table's `dir`, as record 35 has it, which took `components.css` from 42,632 bytes
-to 42,843, past 41.75 KB. The next step above it, 42 KB, would leave 165 to spare, under the median
-piece of 183 bytes, so the limit rose to the step after, 42.25 KB, with 421 to spare, two steps that
-leave room for the next batch. That is its size at 0.9.9.
+In 0.9.9 a table's outer cells, its pinned column and its frame's room for that column came to be
+found by the table's `dir`, as record 35 has it, which took `components.css` from 42,632 bytes to
+42,843, past 41.75 KB. The next step above it, 42 KB, would leave 165 to spare, under the median
+piece of 183 bytes, so the limit rose to the step after, 42.25 KB, with 421 to spare, its size and
+limit at 0.9.9. Size-limit gzips at the highest level, so the package record, which gzips at Node's
+default, shows each sheet a little larger.
 
 At 0.9.9 each entry size-limit holds sends the following, measured from the package as npm ships
 it, against 0.9.8 with the same entries.

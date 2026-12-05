@@ -105,16 +105,18 @@ export default defineConfig({
 Vite included, and [what each entry exports](packages/design-kit/README.md#what-it-exports).
 [The reference](packages/design-kit/REFERENCE.md) gives the markup, rules and React props for every
 piece, with [layers and palettes](packages/design-kit/REFERENCE.md#layers-and-palettes) for a page
-with layers of its own, and [the theme contract](packages/design-kit/REFERENCE.md#the-theme-contract).
+with layers of its own, and [the theme
+contract](packages/design-kit/REFERENCE.md#the-theme-contract).
 
 ## Browser support
 
 Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox 126 and
 Safari 17.5. It covers the `light-dark()` the color roles are written with and `:has()`, and cascade
-layers and `:where()` are older than either. A build that takes the floor from the kit keeps each
-`light-dark()` as written, as [the package README](packages/design-kit/README.md#browser-support)
-shows for Vite and for Lightning CSS. What falls short at the floor, and what no test here covers,
-is under [known limitations](docs/ACCESSIBILITY.md#known-limitations).
+layers and `:where()` are older than either. A build that takes the floor from the kit,
+`browserFloor()` as Vite's target and `lightningcssFloor()` for Lightning CSS, which Vite would
+otherwise give lower targets, keeps each `light-dark()` as written, as [the package
+README](packages/design-kit/README.md#browser-support) shows. What falls short at the floor, and
+what no test here covers, is under [known limitations](docs/ACCESSIBILITY.md#known-limitations).
 
 ## The gotchas, and the test behind each
 
@@ -302,10 +304,10 @@ under `packages/design-kit/`.
 
 ## What was measured
 
-**What the kit costs a page.** Each sheet, the controls and the React pieces are held to a gzipped
-limit in [`.size-limit.json`](.size-limit.json), and the theme script to 1 KB by
-`scripts/controls.test.ts`. [Record 13](docs/decisions/0013-controls-attach-to-markup.md#the-budgets)
-sets each budget and says why.
+**What the kit costs a page.** Each sheet, the controls, the React hooks a page pays for and
+`Callout` are held to a gzipped limit in [`.size-limit.json`](.size-limit.json), and the theme
+script to 1 KB by `scripts/controls.test.ts`. [Record
+13](docs/decisions/0013-controls-attach-to-markup.md#the-budgets) sets each budget and says why.
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
 sends a page only what it imports. The package npm publishes holds the sheets and modules a page
@@ -324,8 +326,8 @@ than 0.1, or sends script or sheets, gzipped, over the budgets in `packages/site
 ## Decisions
 
 Each choice with a real alternative is a record in [docs/decisions](docs/decisions), with the
-options rejected, what the choice costs, and the test behind it. These five shape every page that
-loads the kit.
+options rejected, what the choice costs, and the test behind it. These five shape most pages that
+load the kit.
 
 - [The kit's rules sit in dk layers, with a prefix and no weight](docs/decisions/0002-rules-sit-in-dk-layers.md).
   A page's own rule wins however plain it is, at the cost of a load order a page with layers of
@@ -410,13 +412,12 @@ own. The browser tests run in WebKit, on a Mac, and in Firefox in more jobs that
 as each job's matrix lists. The site's tests run again over each commit's own packed kit in another
 job, so a change that would break the site fails before it is released. A gate named Browser tests,
 the check the ruleset requires, passes only where the Chromium jobs and both runs of the site's
-tests all passed.
-The Lighthouse audit runs in a job of its own. A push to main runs the same checks from a deploy
-workflow of its own, and once every job passes, a job with read access alone builds the site, and a
-job that runs only GitHub's Pages actions deploys it, so a release that runs CI grants its checks
-read access alone. Each job runs on a named image, Ubuntu but for the WebKit jobs, within a time
-limit, which a test holds. Playwright's own reporter marks each failed browser test on the run's
-page on GitHub, and the package's size and the Lighthouse scores go to its summary from
+tests all passed. The Lighthouse audit runs in a job of its own. A push to main runs the same checks
+from a deploy workflow of its own, and once every job passes, a job with read access alone builds
+the site, and a job that runs only GitHub's Pages actions deploys it, so a release that runs CI
+grants its checks read access alone. Each job runs on a named image, Ubuntu but for the WebKit jobs,
+within a time limit, which a test holds. Playwright's own reporter marks each failed browser test on
+the run's page on GitHub, and the package's size and the Lighthouse scores go to its summary from
 `scripts/summary.mjs`.
 
 </details>
