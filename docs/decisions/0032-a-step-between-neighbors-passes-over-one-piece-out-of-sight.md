@@ -56,13 +56,15 @@ No library surveyed passes over a piece out of sight in a step between two neigh
 
 Every step between neighbors is taken from a piece in sight. Each rule that differs has two
 branches: the piece right after, and the piece after one piece out of sight. Every rule that names
-the pieces out of sight names all four, `.dk-visually-hidden, [hidden]:not([hidden='until-found'
-i]), .dk-callout[data-empty], dialog`, in that order. A piece hidden until found is in sight, since
-the browser draws it as a box, as the kit's own rule for hidden leaves it. No step lands on a
-dialog, since a margin there would replace the `auto` the browser centers a modal by. A first or
-last piece is the first or last in sight, by `:nth-child(1 of :not(...))` or `:nth-last-child(1 of
-:not(...))`. The table's script finds the pinned cell by the same list, from the module that holds
-its one spelling.
+the pieces out of sight names all five, `.dk-visually-hidden,
+.dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]),
+.dk-callout[data-empty], dialog`, in that order. A link hidden until focused is out of sight only
+while it has no focus, the form the kit hides it by, so once focused it takes its own line and its
+step. A piece hidden until found is in sight, since the browser draws it as a box, as the kit's own
+rule for hidden leaves it. No step lands on a dialog, since a margin there would replace the `auto`
+the browser centers a modal by. A first or last piece is the first or last in sight, by
+`:nth-child(1 of :not(...))` or `:nth-last-child(1 of :not(...))`. The table's script finds the
+pinned cell by the same list, from the module that holds its one spelling.
 
 A code block, its title, a table's title and a list of steps set their margins to nothing, as the
 eyebrow, the tabs and the rows do, so the step above each comes only from the flow or the title
