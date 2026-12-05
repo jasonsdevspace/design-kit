@@ -14,7 +14,7 @@ built with it.
 <img src="https://jasonsdevspace.com/design-kit/light-and-dark.png" alt="The kit's controls in the light theme on the left and the dark theme on the right: four buttons, one of them pressed and one off, an email field showing an error, a sort select, and a success callout and an error callout" width="720">
 
 **[See the pieces live, in both themes, with their code](https://jasonsdevspace.com/design-kit/)** ·
-[Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md) ·
+[Reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md) ·
 [Changelog](https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/CHANGELOG.md) ·
 [Source](https://github.com/jasonsdevspace/design-kit)
 
@@ -63,7 +63,7 @@ on the site says more about the security policy and the contrast.
   change, and a load that can fail and offer Try again, each saying what happened on one status
   line, on [Behavior](https://jasonsdevspace.com/design-kit/behavior/). The rules behind them are
   under
-  [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress)
+  [Status, focus, waits and progress](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#status-focus-waits-and-progress)
   in the reference.
 - **The pieces together.** Tabs, a raised panel and tiles stacked as an app's home page stacks
   them, on [The pieces together](https://jasonsdevspace.com/design-kit/together/).
@@ -211,7 +211,7 @@ page](https://jasonsdevspace.com/design-kit/controls/).
 
 Import each entry by the package name and the entry's own, such as
 `@jasonsdevspace/design-kit/controls`. [What the package
-exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#what-the-package-exports)
+exports](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#what-the-package-exports)
 in the reference names every function, hook, component and type each entry holds.
 
 ## Foundations
@@ -251,26 +251,26 @@ one taken from the page's address or a visitor's input, since that could send a 
 
 - [A page's own palette](https://jasonsdevspace.com/design-kit/own-palette/) shows a page in its
   own colors, column and layers. [Layers and
-  palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#layers-and-palettes)
+  palettes](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#layers-and-palettes)
   and [Properties a page
-  sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#properties-a-page-sets)
+  sets](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#properties-a-page-sets)
   give the rules and what each property must hold.
 - [The theme
-  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#the-theme-contract),
+  contract](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#the-theme-contract),
   for what the theme script sets for each saved value.
 - [React
-  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#react-components),
+  components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#react-components),
   for each component's props.
 - [A refused form](https://jasonsdevspace.com/design-kit/behavior/#a-refused-form) works on the
   site, and [its
-  reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#a-refused-form)
+  reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#a-refused-form)
   gives the words for each failure.
 - [App
-  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#app-frame),
+  frame](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#app-frame),
   [Page
-  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#page-chrome)
+  chrome](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#page-chrome)
   and [Explainer
-  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/packages/design-kit/REFERENCE.md#explainer-pages),
+  pages](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/packages/design-kit/REFERENCE.md#explainer-pages),
   for each piece's markup and rules.
 
 ## Browser support
@@ -279,7 +279,7 @@ Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 1
 Safari 17.5. It covers the `light-dark()` the colors are written with. What falls short at the
 floor, such as finding in the page, which cannot open what `hidden="until-found"` hides in Firefox
 before 139 and Safari before 26.2, is listed under
-[known limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/docs/ACCESSIBILITY.md#known-limitations).
+[known limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/docs/ACCESSIBILITY.md#known-limitations).
 With `browserFloor()` as the build target, each `light-dark()` color stays as written, and the
 target rises when the kit raises its floor. A lower target rewrites each one into custom properties
 set once on the root, so a part of the page set to the other scheme keeps the page's colors.

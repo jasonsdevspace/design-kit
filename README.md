@@ -313,19 +313,26 @@ under `packages/design-kit/`.
 ## What was measured
 
 **What the kit costs a page.** Each part a page can load is held to a limit, gzipped, by
-size-limit in CI, the sheets as the package ships them, comments included, and the controls
-minified, as a site's production build sends them. A test holds the theme script to its own.
+size-limit in CI, the sheets as the package ships them, comments included, and the controls and the
+React pieces minified, as a site's production build sends them, React left out. A test holds the
+theme script to its own.
 
-| What a page loads                                       | Held to  |
-| ------------------------------------------------------- | -------- |
-| `tokens.css`                                            | 7.25 KB  |
-| `base.css`                                              | 3.5 KB   |
-| `components.css`                                        | 38.75 KB |
-| The theme script, inline in the page's head             | 1 KB     |
-| Every function of the controls, as a bundler sends them | 18.25 KB |
-| The controls' entry imported with no names              | 1.25 KB  |
-| `attachTable` alone                                     | 2.25 KB  |
-| `attachForm` alone                                      | 8 KB     |
+| What a page loads                                                        | Held to  |
+| ------------------------------------------------------------------------ | -------- |
+| `tokens.css`                                                             | 7.75 KB  |
+| `base.css`                                                               | 3.5 KB   |
+| `components.css`                                                         | 42.25 KB |
+| The theme script, inline in the page's head                              | 1 KB     |
+| Every function of the controls, as a bundler sends them                  | 18.25 KB |
+| `attachTable` alone                                                      | 2.25 KB  |
+| `attachForm` alone                                                       | 8 KB     |
+| `focusOnArrival` alone                                                   | 3.75 KB  |
+| `StatusProvider` and `useStatus` alone                                   | 2.25 KB  |
+| `useFocusAfterDraw` and `moveFocus`                                      | 2.5 KB   |
+| `useArrivalFocus` alone                                                  | 4.5 KB   |
+| The status hooks, `useFocusAfterDraw` and `moveFocus`                    | 4 KB     |
+| The status hooks, `useFocusAfterDraw`, `moveFocus` and `useArrivalFocus` | 6 KB     |
+| `Callout` alone                                                          | 1 KB     |
 
 A page that attaches a control loads the controls as well, and they ship in parts, so a bundler
 sends a page only what it imports. The package npm publishes holds the sheets and modules a page
