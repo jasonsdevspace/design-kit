@@ -317,8 +317,8 @@ sheet without its comments.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and at least 99 for performance. Each
-shows its main content in under a second with nothing jumping as it loads, and downloads 36.1 to
-53.9 KB in four or five requests. CI fails any page that scores under 100 for accessibility or 90
+shows its main content in under a second with nothing jumping as it loads, and downloads 36.9 to
+55.7 KB in four or five requests. CI fails any page that scores under 100 for accessibility or 90
 for performance, takes longer than 2.5 seconds to show its main content, shifts its layout by more
 than 0.1, or sends script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`.
 [The record](docs/benchmarks/site-pages.md) gives each page.
