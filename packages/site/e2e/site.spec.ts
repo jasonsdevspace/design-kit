@@ -6912,16 +6912,16 @@ test.describe('the links back to the contents', () => {
         });
 
     /**
-     * The room between a section's tests and its end, which is the step before the link's wrapper
-     * where that step does not fold into the room after the section, as in a section that is a
-     * container of its own, and none where it does.
+     * The room between a section's tests and its end while the link is hidden, and whether the
+     * section is a container of its own, whose end the wrapper's step cannot fold through.
      */
     const roomAfterTests = (section: Locator) =>
-        section.evaluate(
-            (block) =>
+        section.evaluate((block) => ({
+            room:
                 block.getBoundingClientRect().bottom -
-                (block.querySelector(':scope > .site-held')?.getBoundingClientRect().bottom ?? 0)
-        );
+                (block.querySelector(':scope > .site-held')?.getBoundingClientRect().bottom ?? 0),
+            container: getComputedStyle(block).containerType !== 'normal',
+        }));
 
     /**
      * The link that ends a section, after its tests, which leads to the list of contents. The
@@ -6968,7 +6968,7 @@ test.describe('the links back to the contents', () => {
      */
     const reachBack = async (section: Locator, back: Locator, name: string, width: number) => {
         const before = await nextAfter(section);
-        const room = await roomAfterTests(section);
+        const { room, container } = await roomAfterTests(section);
         await section.locator('.site-held > summary').focus();
         await section.page().keyboard.press('Tab');
         await expect(back, name).toBeFocused();
@@ -6981,8 +6981,9 @@ test.describe('the links back to the contents', () => {
         if (width >= 1024) {
             // Its ring clear of the tests above it and of what comes after it, and what comes
             // after it moved down by its wrapper's line and the step before it, less the room the
-            // step already took while the link was hidden.
-            const [scrolled, ring, tests, line] = await back.evaluate((link) => {
+            // step already took while the link was hidden. That step stands while hidden only in
+            // a section that is a container of its own, and folds into the room after any other.
+            const [scrolled, ring, tests, line, step] = await back.evaluate((link) => {
                 const { outlineWidth, outlineOffset } = getComputedStyle(link);
                 const wrapper = link.parentElement;
                 return [
@@ -6996,13 +6997,12 @@ test.describe('the links back to the contents', () => {
                         ? wrapper.getBoundingClientRect().height +
                           parseFloat(getComputedStyle(wrapper).marginBlockStart)
                         : 0,
+                    wrapper ? parseFloat(getComputedStyle(wrapper).marginBlockStart) : 0,
                 ];
             });
             expect(line, name).toBeGreaterThanOrEqual(own.height);
-            expect(
-                [0, line - own.height].map((each) => Math.round(each)),
-                name
-            ).toContain(Math.round(room));
+            expect(step, name).toBeGreaterThan(0);
+            expect(room, `${name}, the room while hidden`).toBeCloseTo(container ? step : 0, 1);
             expect(after - before, name).toBeCloseTo(line - room, 1);
             expect(own.y - ring, name).toBeGreaterThanOrEqual(tests - 0.5);
             expect(own.y + own.height + ring + scrolled, name).toBeLessThanOrEqual(after + 0.5);
