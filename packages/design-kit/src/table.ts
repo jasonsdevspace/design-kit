@@ -29,11 +29,11 @@ const attachedTables = new WeakMap<HTMLElement, Kept<() => void>>();
  * since Chromium leaves a link or a button that is partly in view where it is, cut by the frame's
  * edge or under the pinned column, and Safari does once more than a target's width of it shows. The
  * pinned cell in the same row, or the frame's scroll padding where that is wider, marks where the
- * room starts, at the side the frame reads from, and the scroll padding at its end where it ends.
- * Wider than the room, its start meets the room's, so its first words show. Only focus the keyboard
- * brings is followed, so a press of a pointer never moves what it pressed. It takes the frame or
- * anything in it, attaches each frame once, and returns what takes it down again, as its `signal`
- * does.
+ * room starts, at the side the table starts from by its `dir`, and the scroll padding at its end
+ * where it ends. Wider than the room, its start meets the room's, so its first words show. Only
+ * focus the keyboard brings is followed, so a press of a pointer never moves what it pressed. It
+ * takes the frame or anything in it, attaches each frame once, and returns what takes it down
+ * again, as its `signal` does.
  */
 export const attachTable = (element: HTMLElement, options?: AttachOptions): (() => void) => {
     const frame = element.closest<HTMLElement>('.dk-table-scroll');
@@ -63,16 +63,15 @@ export const attachTable = (element: HTMLElement, options?: AttachOptions): (() 
         // not in a table turned by CSS alone.
         const pinned = pinnedBeside(frame, target);
         const [edge, inside] = pinned ? along(pinned.getBoundingClientRect()) : [inner, inner];
-        const from = Math.max(inner + ahead, edge - inner < 1 ? inside : inner);
+        const from = Math.max(inner + ahead, Math.abs(edge - inner) < 1 ? inside : inner);
         const to = outer - behind;
         const [start, end] = along(target.getBoundingClientRect());
-        // By whole pixels, rounded away from where it stands, since Safari drops a part of a pixel,
-        // which would leave a link that much under a pinned column.
-        const move = (by: number) => {
-            frame.scrollLeft += Math.sign(by) * Math.ceil(Math.abs(by)) * way;
-        };
-        if (start < from || end - start > to - from) move(start - from);
-        else if (end > to) move(end - to);
+        // By whole pixels, rounded toward showing the start, or the end where only the end is cut,
+        // since Safari drops a part of a pixel, which would leave a link that much under a pinned
+        // column.
+        if (start < from || end - start > to - from)
+            frame.scrollLeft += Math.floor(start - from) * way;
+        else if (end > to) frame.scrollLeft += Math.ceil(end - to) * way;
     };
     frame.addEventListener('focusin', onFocusIn, { signal: down.signal });
     return keep(attachedTables, frame, down, down.stop);

@@ -1,8 +1,8 @@
 # 35. A side a logical property cannot follow comes from `dir`
 
-**Status:** accepted, for every side a logical property cannot follow, those a table's cells take
-and its frame from the table and those drawn by a background or an animation, taking over from
-record 17 what a table turned by CSS `direction` alone costs
+**Status:** accepted, for every side a logical property cannot follow, those a table's cells and its
+frame take from the table and those drawn by a background or an animation, taking over from record
+17 what a table turned by CSS `direction` alone costs
 
 ## Context
 
@@ -10,9 +10,9 @@ Some pieces put something on one side and not the other. A frame shades the edge
 a side dialog opens from one edge, and a framed table's first and last cells in sight keep no room
 on the frame's side, so their padding, a row's reach, a theme switch's reach and the room a list of
 tiles keeps for its rings all fall on one side of the cell. A pinned column sticks to one side of
-its frame and draws its rule on the other. Its frame keeps room on that side, so what the keyboard
-reaches stops beside the column, and a target's room on the other, and `attachTable` measures from
-the same side. Which side is which follows the way the table or the page reads.
+its frame and draws its rule on the other. Its frame keeps the column's room on that side and a
+target's room on the other, so what the keyboard reaches stops beside the column, and `attachTable`
+measures from the same side. Which side is which follows the way the table or the page reads.
 
 In a table it follows the table, not the cell. HTML lays a row's cells out in the table's direction,
 so a cell that reads the other way, by its own `dir`, by `dir="auto"` and its words, or by its row's
