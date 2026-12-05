@@ -2037,9 +2037,10 @@
      * Its rows are ruled, its headers step back in the muted text, and its outer cells keep no
      * padding, so its text lines up with the prose around it. Figures sit to the right, never
      * wrapping, while the text in a row, their heads too, wraps and keeps each cell's first line
-     * level. The frame keeps a target's room at its end edge, so a link the keyboard reaches with
-     * no more than that showing is scrolled into view, which Chromium does for nothing that is
-     * partly in view, and `attachTable` brings the rest the whole way.
+     * level. The frame keeps a target's room at its end edge, or at the table's end where it pins a
+     * column, so a link the keyboard reaches with no more than that showing is scrolled into view,
+     * which Chromium does for nothing that is partly in view, and `attachTable` brings the rest the
+     * whole way.
      */
     :where(.dk-table-scroll) {
         max-width: 100%;
@@ -2050,14 +2051,15 @@
     /*
      * A frame that scrolls further shows a shade at the edge it scrolls toward, since a phone hides
      * its scroll bar and a cut that falls between two columns says nothing of the rest. A code
-     * block shows one too. Each shade grows from nothing as the frame's own scroll leaves that
-     * end, so it shows only where there is more, on any ground, and a frame that fits, which has
-     * no scroll to follow, shows none. The end's goes a pixel early, since a frame read right to
-     * left can stop short of its end, or halfway in a frame that scrolls less than two pixels. The
-     * shade is drawn behind the cells and reaches only the last few pixels of a cell the edge cuts,
-     * and under a pinned column the start's shade is hidden, where the column's own rule marks the
-     * edge. Only a browser that ties an animation to a scroll draws it, and only on screen, so a
-     * browser that cannot, forced colors in the system's own colors, and paper show none.
+     * block shows one too. Each shade grows from nothing as the frame's own scroll leaves that end,
+     * so it shows only where there is more, on any ground, and a frame that fits, which has no
+     * scroll to follow, shows none. The end's goes a pixel early, since a frame read right to left
+     * can stop short of its end, or halfway in a frame that scrolls less than two pixels. The shade
+     * is drawn behind the cells and reaches only the last few pixels of a cell the edge cuts, and
+     * under a pinned column the shade on the column's side is hidden, where the column's own rule
+     * marks the edge. Only a browser that ties an animation to a scroll draws it, and only on
+     * screen, so a browser that cannot, forced colors in the system's own colors, and paper show
+     * none.
      */
     @supports (animation-timeline: scroll()) {
         @media screen and (not (forced-colors: active)) {
@@ -2155,7 +2157,7 @@
     }
 
     :where(
-        .dk-table
+        .dk-table:dir(ltr)
             :is(th, td):nth-child(
                 1
                     of
@@ -2166,13 +2168,8 @@
                         .dk-callout[data-empty],
                         dialog
                     )
-            )
-    ) {
-        padding-inline-start: 0;
-    }
-
-    :where(
-        .dk-table
+            ),
+        .dk-table:dir(rtl)
             :is(th, td):nth-last-child(
                 1
                     of
@@ -2185,7 +2182,36 @@
                     )
             )
     ) {
-        padding-inline-end: 0;
+        padding-left: 0;
+    }
+
+    :where(
+        .dk-table:dir(ltr)
+            :is(th, td):nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            ),
+        .dk-table:dir(rtl)
+            :is(th, td):nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+    ) {
+        padding-right: 0;
     }
 
     :where(.dk-table thead th) {
@@ -2241,14 +2267,44 @@
             )
     ) {
         position: sticky;
-        inset-inline-start: 0;
         z-index: var(--dk-stack-pinned);
-        border-inline-end: 1px solid var(--dk-line);
         background: var(--dk-table-ground, var(--dk-ground, var(--dk-bg)));
     }
 
-    :where(.dk-table-scroll:has(> .dk-table-pinned)) {
-        scroll-padding-inline-start: var(--dk-table-pinned-size, 8rem);
+    :where(
+        .dk-table-pinned:dir(ltr)
+            :is(th, td):nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+    ) {
+        left: 0;
+        border-right: 1px solid var(--dk-line);
+    }
+
+    :where(
+        .dk-table-pinned:dir(rtl)
+            :is(th, td):nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+    ) {
+        right: 0;
+        border-left: 1px solid var(--dk-line);
     }
 
     /*
@@ -2275,9 +2331,21 @@
         ) {
             position: static;
         }
+    }
 
-        :where(.dk-table-scroll:has(> .dk-table-pinned)) {
-            scroll-padding-inline-start: 0;
+    /*
+     * Where the column stays pinned, the frame keeps its room at the table's start and a target's
+     * room at its end, each side found by the table's dir, as the column sticks.
+     */
+    @media (width >= 17.5rem) {
+        :where(.dk-table-scroll:has(> .dk-table-pinned:dir(ltr))) {
+            scroll-padding-left: var(--dk-table-pinned-size, 8rem);
+            scroll-padding-right: var(--dk-target);
+        }
+
+        :where(.dk-table-scroll:has(> .dk-table-pinned:dir(rtl))) {
+            scroll-padding-left: var(--dk-target);
+            scroll-padding-right: var(--dk-table-pinned-size, 8rem);
         }
     }
 

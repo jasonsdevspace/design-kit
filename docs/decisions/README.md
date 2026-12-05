@@ -184,3 +184,11 @@ costs, and the test behind it.
     or a popover and a long code inside the field, a field that still narrows in a row or a track
     that squeezes it, a checkbox field's label held in a list of choices, and why caps on each part,
     a `fit-content()` column and a checkbox field laid out as a flex column were turned down.
+35. [A side a logical property cannot follow comes from
+    `dir`](0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md): the frame's shade, the
+    side dialog, a framed table's outer cells and the rows, switch and tiles in them, a pinned
+    column, its frame's room and the side `attachTable` measures from, each finding its sides by
+    `dir` with physical properties, what a table turned by CSS `direction` alone and a turned table
+    nested in a cell cost, and why logical rules with physical ones for turned cells, taking the
+    table out of the outer cells' rules and forcing the table's direction on its cells were turned
+    down.

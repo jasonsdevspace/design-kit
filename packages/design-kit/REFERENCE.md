@@ -3497,7 +3497,8 @@ in view cut by the frame's edge, in a table the page attaches inside a frame of 
 Focus a pointer brings is left to the browser. A frame added later is attached on its own. The
 function `attachTable(element, { signal })` returns takes it down, and so does its `signal`, as
 [Taking a control down](#taking-a-control-down) has it. Without script the frame keeps a target's
-room at its end, so a link with no more than that showing still comes into view.
+room at its end, or at the table's end where the table pins its column, so a link with no more than
+that showing still comes into view.
 
 A column's header is `th scope="col"`, the cell that names a row is `th scope="row"`, and every cell
 of a numeric column, its header included, is `.dk-table-number`. A table is never stacked into cards
@@ -3511,20 +3512,26 @@ scrolls in its frame instead. A header gives its unit in words a screen reader s
 A frame holds to the measure as the prose does, so a table wider than 34rem scrolls on a wide screen
 too. A table is in the small text, with each row ruled in the line color. Its column headers are the
 muted text at medium weight, and a row's header is at medium weight too. The outer cells keep no
-padding on their outer side, so the table's text lines up with the prose around it. At 48rem wide or
-less the cells keep a step closer to each other, so a table of a word and four figures of up to
-three digits, with headers as long as "Average", fits a 320px phone at the usual text size, on a
-content page and in an app's frame. The step follows the screen's width, not the frame's, so a table
-in a narrow panel on a wide screen keeps the wider one, and paper takes the closer step. Figures sit
-to the right and on screen never wrap, while text in a cell wraps and keeps its first line level
-with the rest of its row. A figure column's header wraps as text does, so a table of a word and two
-figures under headers of two words fits a 320px phone. On screen code in a cell stays on one line,
-hyphens and spaces alike, so a token's name never breaks after `--dk-`, and a long expression
-scrolls the frame as a wide table does. On paper the table shows whole and its figures and code
-wrap. The frame's scroll padding keeps a target's room at its end edge, which a browser counts as
-out of view. Words in a cell hidden with `dk-visually-hidden` take no width where they sit, so they
-never widen the page. The frame holds no position of its own, so a page's piece placed
-absolutely in a cell, such as a menu, hangs over the page rather than being cut by the frame.
+padding on their outer side, so the table's text lines up with the prose around it. Which side is
+outer follows the table's `dir`, whichever way a cell, its row or its body reads. A table turned by
+CSS `direction` alone, with no `dir`, is not followed. It keeps its outer padding on the wrong side,
+its pinned column unpinned and its frame's room for that column where nothing covers it, as
+[Decision
+0035](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md)
+says. At 48rem wide or less the cells keep a step closer to each other, so a table of a word and
+four figures of up to three digits, with headers as long as "Average", fits a 320px phone at the
+usual text size, on a content page and in an app's frame. The step follows the screen's width, not
+the frame's, so a table in a narrow panel on a wide screen keeps the wider one, and paper takes the
+closer step. Figures sit to the right and on screen never wrap, while text in a cell wraps and keeps
+its first line level with the rest of its row. A figure column's header wraps as text does, so a
+table of a word and two figures under headers of two words fits a 320px phone. On screen code in a
+cell stays on one line, hyphens and spaces alike, so a token's name never breaks after `--dk-`, and
+a long expression scrolls the frame as a wide table does. On paper the table shows whole and its
+figures and code wrap. The frame's scroll padding keeps a target's room at its end edge, or at the
+table's end where the table pins its column, which a browser counts as out of view. Words in a cell
+hidden with `dk-visually-hidden` take no width where they sit, so they never widen the page. The
+frame holds no position of its own, so a page's piece placed absolutely in a cell, such as a menu,
+hangs over the page rather than being cut by the frame.
 
 A frame that scrolls further shows a shade at each edge it scrolls toward, since a phone hides its
 scroll bar, and none at an end that is in view, so a frame whose table fits shows none. Each shade
@@ -3572,19 +3579,22 @@ stays one table in its named frame, so a screen reader reads its heads as before
 The pinned cells take the page's ground, or a panel's, or a dialog's raised one, so the cells
 passing under them never show through, and a rule at their end says where the pinned column stops. A
 table on a ground of its own, such as a callout's, sets that ground in `--dk-table-ground`. The
-table draws its borders cell by cell, so a pinned cell's rule travels with it. Only the first column
-is pinned, and the header row scrolls with the table, since a table of a few rows needs no pinned
-header.
+table draws its borders cell by cell, so a pinned cell's rule travels with it. The pinned column
+sticks to the side of the frame the table starts from and draws its rule on its inner side, both by
+the table's `dir`, so a table that reads the other way from its frame pins its column at the frame's
+end. Only the first column is pinned, and the header row scrolls with the table, since a table of a
+few rows needs no pinned header.
 
 A table whose cells hold a link or a button sets `--dk-table-pinned-size` on its frame to the pinned
 column's width, 8rem unless it does, so what the browser scrolls into view stops beside the pinned
-column, and once `attachTable` is attached the column's own width counts wherever it is wider. On a
-phone at a large text size, under 17.5rem wide, the column scrolls with the rest and the frame keeps
-no room for it, since a column of names would leave no space for a figure beside it. At 17.5rem and
-wider, as on any phone at the usual text size, it stays pinned. Names in the pinned column are kept
-short all the same, since a long one widens the column wherever it stays pinned, and the wider text
-spacing a reader may set narrows what is left beside it. No cell in the first column spans rows,
-since the cell after it would be the one pinned.
+column, and once `attachTable` is attached the column's own width counts wherever it is wider. The
+frame keeps that room at the table's start and a target's room at its end, each found by the table's
+`dir` as the column is pinned. On a phone at a large text size, under 17.5rem wide, the column
+scrolls with the rest and the frame keeps no room for it, since a column of names would leave no
+space for a figure beside it. At 17.5rem and wider, as on any phone at the usual text size, it stays
+pinned. Names in the pinned column are kept short all the same, since a long one widens the column
+wherever it stays pinned, and the wider text spacing a reader may set narrows what is left beside
+it. No cell in the first column spans rows, since the cell after it would be the one pinned.
 
 ### Code blocks
 

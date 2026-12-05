@@ -16,7 +16,10 @@ import { doubled } from './text-size.js';
  * the column's line. A theme switch there stays inside the frame as well, each choice's ring and
  * all, and keeps its name on the column's line where a row keeps its words. A focused tile there
  * shows its whole ring inside the frame, and stands in from the column's line by that ring in a
- * first cell while keeping its edge on the line in an inner cell.
+ * first cell while keeping its edge on the line in an inner cell. The frame keeps its room for a
+ * pinned column, and brings a link out from under it, on the side the table's dir pins it, a table
+ * that reads the other way from its frame included, and a frame with no column pinned brings a
+ * link cut at either edge into view.
  */
 
 /** Each frame attached through itself and again through its table, which attaches it once. */
@@ -33,10 +36,11 @@ const ROUNDS = 12;
 const table = (
     player: string,
     wide: boolean,
-    first = ''
+    first = '',
+    turned = ''
 ): string => `<p class="dk-table-title" id="scores">Scores</p>
 <div class="dk-table-scroll" role="region" aria-labelledby="scores" tabindex="0">
-<table class="dk-table dk-table-pinned" aria-labelledby="scores">
+<table${turned ? ` dir="${turned}"` : ''} class="dk-table dk-table-pinned" aria-labelledby="scores">
 <thead><tr>${first}<th scope="col">Player</th>${Array.from(
     { length: ROUNDS },
     (_, round) => `<th scope="col">Round ${String(round + 1)}</th>`
@@ -57,6 +61,7 @@ const open = async (
         css = '',
         theme = 'light',
         first = '',
+        turned = '',
     }: {
         readonly attach?: boolean;
         readonly dir?: 'ltr' | 'rtl';
@@ -65,12 +70,13 @@ const open = async (
         readonly css?: string;
         readonly theme?: 'light' | 'dark';
         readonly first?: string;
+        readonly turned?: '' | 'ltr' | 'rtl';
     } = {}
 ): Promise<void> => {
     await page.setViewportSize({ width: 320, height: 700 });
     await servePage(page, {
         title: 'Scores',
-        body: `<main><h1>Scores</h1>${table(player, wide, first)}</main>`,
+        body: `<main><h1>Scores</h1>${table(player, wide, first, turned)}</main>`,
         script: attach ? ATTACH : undefined,
         theme,
         dir,
@@ -104,7 +110,8 @@ const cut = (page: Scope, round: number, shown: number, at: 'end' | 'start'): Pr
             const reached = document.getElementById(id);
             if (!scroller || !pinned || !reached) return;
             const drawn = reached.getBoundingClientRect();
-            const rtl = getComputedStyle(scroller).direction === 'rtl';
+            // The side the table reads from, where its pinned column stands.
+            const rtl = scroller.querySelector('table')?.matches(':dir(rtl)') ?? false;
             const end = rtl
                 ? scroller.getBoundingClientRect().left
                 : scroller.getBoundingClientRect().left + scroller.clientWidth;
@@ -350,6 +357,195 @@ test('moves the frame once a step, where the browser would leave it, under a nar
     // Chromium scrolls before focus lands, so only a second move after it counts.
     expect(drawn).toBe(landed);
     expect(await whole(page, 5)).toBe(true);
+});
+
+test('brings a link out from under a pinned column, and in from the end, in a table that reads the other way from its frame', async ({
+    page,
+    browserName,
+}) => {
+    for (const [dir, turned] of [
+        ['ltr', 'rtl'],
+        ['rtl', 'ltr'],
+    ] as const) {
+        const kind = `a table read ${turned} in a frame read ${dir}`;
+        // A pinned column wider than the room the frame keeps for it, and one narrower.
+        for (const player of ['Annabelle-Ruth', 'Ana']) {
+            await open(page, {
+                dir,
+                turned,
+                player,
+                css: `.dk-table-scroll { --dk-table-pinned-size: ${player === 'Ana' ? '8rem' : '3rem'}; }`,
+            });
+            for (const shown of [4, 12, 60]) {
+                const what = `${String(shown)}px showing beside ${player}, ${kind}`;
+                await cut(page, 5, shown, 'start');
+                expect(await whole(page, 5), `${what}, before`).toBe(false);
+                await link(page, 6).focus();
+                await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+                await expect(link(page, 5)).toBeFocused();
+                expect(await whole(page, 5), what).toBe(true);
+            }
+            await cut(page, 4, 60, 'end');
+            expect(await whole(page, 4), `60px showing at the end, ${kind}, before`).toBe(false);
+            await link(page, 3).focus();
+            await page.keyboard.press(tabKey(browserName));
+            await expect(link(page, 4)).toBeFocused();
+            expect(await whole(page, 4), `60px showing at the end, ${kind}`).toBe(true);
+        }
+    }
+});
+
+test('brings a link out from under a pinned cell or row that reads the other way from its table', async ({
+    page,
+    browserName,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const turn of ['tbody th', 'tbody tr']) {
+            await open(page, {
+                dir,
+                player: 'Annabelle-Ruth',
+                css: '.dk-table-scroll { --dk-table-pinned-size: 3rem; }',
+            });
+            await page.locator(turn).evaluate(
+                (held, other) => {
+                    held.setAttribute('dir', other);
+                },
+                dir === 'ltr' ? 'rtl' : 'ltr'
+            );
+            const what = `the ${turn === 'tbody th' ? 'cell' : 'row'} turned, in a table read ${dir}`;
+            await cut(page, 5, 12, 'start');
+            expect(await whole(page, 5), `${what}, before`).toBe(false);
+            await link(page, 6).focus();
+            await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+            await expect(link(page, 5)).toBeFocused();
+            expect(await whole(page, 5), what).toBe(true);
+        }
+});
+
+test("keeps the frame's room for a pinned column at the table's start and a target's room at its end, by the table's dir, so the browser brings a link into view clear of the column without script", async ({
+    page,
+    browserName,
+}) => {
+    for (const [dir, turned] of [
+        ['ltr', ''],
+        ['rtl', ''],
+        ['ltr', 'rtl'],
+        ['rtl', 'ltr'],
+    ] as const) {
+        const kind = turned
+            ? `a table read ${turned} in a frame read ${dir}`
+            : `a table read ${dir}`;
+        // A room as wide as the column, which a link narrower than it hides under whole.
+        await open(page, {
+            attach: false,
+            dir,
+            turned,
+            player: 'Annabelle-Ruth',
+            css: '.dk-table-scroll { --dk-table-pinned-size: 9rem; }',
+        });
+        await cut(page, 5, -2, 'start');
+        expect(await whole(page, 5), `hidden under the column, ${kind}, before`).toBe(false);
+        await link(page, 6).focus();
+        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+        await expect(link(page, 5)).toBeFocused();
+        // WebKit scrolls a focused control into view in a task after the focus, as above.
+        await expect
+            .poll(() => whole(page, 5), { message: `under the column, ${kind}` })
+            .toBe(true);
+        // And a target's room at the table's end, the way the keyboard goes.
+        await cut(page, 4, 8, 'end');
+        await link(page, 3).focus();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(link(page, 4)).toBeFocused();
+        await expect
+            .poll(() => whole(page, 4), { message: `8px showing at the end, ${kind}` })
+            .toBe(true);
+    }
+});
+
+test("keeps no room for a pinned column under 17.5rem wide, and a target's room at the frame's end, whichever way the table reads", async ({
+    page,
+}) => {
+    for (const [dir, turned] of [
+        ['ltr', ''],
+        ['rtl', ''],
+        ['ltr', 'rtl'],
+        ['rtl', 'ltr'],
+    ] as const) {
+        await open(page, { attach: false, dir, turned });
+        await page.setViewportSize({ width: 272, height: 700 });
+        const kept = await frame(page).evaluate((element) => {
+            const read = getComputedStyle(element);
+            return { left: read.scrollPaddingLeft, right: read.scrollPaddingRight };
+        });
+        const end = dir === 'ltr' ? 'right' : 'left';
+        expect(kept, turned ? `a table read ${turned} in a frame read ${dir}` : dir).toEqual({
+            left: end === 'left' ? '44px' : 'auto',
+            right: end === 'right' ? '44px' : 'auto',
+        });
+    }
+});
+
+/** Scrolls the frame so the link shows only so much of itself at the frame's start or end edge. */
+const atEdge = (page: Page, round: number, shown: number, at: 'end' | 'start'): Promise<void> =>
+    page.evaluate(
+        ([id, showing, side]) => {
+            const scroller = document.querySelector<HTMLElement>('.dk-table-scroll');
+            const reached = document.getElementById(id);
+            if (!scroller || !reached) return;
+            const left = scroller.getBoundingClientRect().left + scroller.clientLeft;
+            const drawn = reached.getBoundingClientRect();
+            // The side the cells are drawn from, which is the start.
+            const rtl = getComputedStyle(reached).direction === 'rtl';
+            scroller.scrollLeft +=
+                (side === 'start') === rtl
+                    ? drawn.left - (left + scroller.clientWidth - Number(showing))
+                    : drawn.right - (left + Number(showing));
+        },
+        [`r${String(round)}`, String(shown), at] as const
+    );
+
+/** Whether the link stands whole inside its frame, where no column is pinned. */
+const inFrame = async (page: Page, round: number): Promise<boolean> => {
+    const drawn = await box(frame(page), 'the frame');
+    const width = await frame(page).evaluate((element) => element.clientWidth);
+    const reached = await box(link(page, round), 'the link');
+    return reached.x >= drawn.x - 0.5 && reached.x + reached.width <= drawn.x + width + 0.5;
+};
+
+test("brings a link cut by the frame's start or end into view in a table with no column pinned, without the class, under 17.5rem wide or turned by CSS direction alone", async ({
+    page,
+    browserName,
+}) => {
+    for (const [what, options, width] of [
+        ['without the class, read ltr', {}, 320],
+        ['without the class, read rtl', { dir: 'rtl' }, 320],
+        ['under 17.5rem wide, read ltr', {}, 272],
+        ['under 17.5rem wide, read rtl', { dir: 'rtl' }, 272],
+        ['turned by CSS direction alone', { css: ':root { direction: rtl; }' }, 320],
+    ] as const) {
+        await open(page, options);
+        await page.setViewportSize({ width, height: 700 });
+        if (what.startsWith('without'))
+            await page
+                .locator('table')
+                .evaluate((held) => held.classList.remove('dk-table-pinned'));
+        // A link cut by the edge the keyboard reaches it toward, back to the start and on to the
+        // end.
+        for (const [round, before, key, at] of [
+            [1, 2, `Shift+${tabKey(browserName)}`, 'start'],
+            [6, 5, tabKey(browserName), 'end'],
+        ] as const)
+            for (const shown of [12, 60]) {
+                const kind = `${String(shown)}px of link ${String(round)} showing at the ${at}, ${what}`;
+                await atEdge(page, round, shown, at);
+                expect(await inFrame(page, round), `${kind}, before`).toBe(false);
+                await link(page, before).focus();
+                await page.keyboard.press(key);
+                await expect(link(page, round)).toBeFocused();
+                await expect.poll(() => inFrame(page, round), { message: kind }).toBe(true);
+            }
+    }
 });
 
 /** The pinned column scrolling with the rest, so the start's shade is in sight. */
@@ -1469,4 +1665,172 @@ test("starts a tile's edge on its column's header line in a framed inner cell, a
                 .soft(edge, `the tile's edge in the ${at} cell, ${dir}`)
                 .toBeCloseTo(at === 'first' ? head + room : head, 0);
         }
+});
+
+test("drops a table's outer cell padding on the table's outer side whichever way the cell reads, so its box keeps its header's and a row stays inside it, pinned or not", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const) {
+        const other = dir === 'ltr' ? 'rtl' : 'ltr';
+        // Words that read the other way from the table, so dir="auto" turns the cell.
+        const words = dir === 'ltr' ? '&#1513;&#1495;&#1502;&#1496;' : 'Skyjo';
+        const row = listOf(words);
+        for (const [what, cells, { pinned = false, tr = '', tbody = '' }] of [
+            [
+                'the first cell marked the other way',
+                `<td dir="${other}">${row}</td><td>4</td><td>${row}</td>`,
+                {},
+            ],
+            [
+                'the last cell marked the other way',
+                `<td>${row}</td><td>4</td><td dir="${other}">${row}</td>`,
+                {},
+            ],
+            [
+                'the first cell marked auto, by its words',
+                `<td dir="auto">${row}</td><td>4</td><td>${row}</td>`,
+                {},
+            ],
+            [
+                'a row marked the other way',
+                `<td>${row}</td><td>4</td><td>${row}</td>`,
+                { tr: other },
+            ],
+            [
+                'a body marked the other way',
+                `<td>${row}</td><td>4</td><td>${row}</td>`,
+                { tbody: other },
+            ],
+            [
+                'a pinned first cell marked the other way',
+                `<td dir="${other}">${row}</td><td>4</td><td>${row}</td>`,
+                { pinned: true },
+            ],
+            [
+                'a pinned row marked the other way',
+                `<td>${row}</td><td>4</td><td>${row}</td>`,
+                { pinned: true, tr: other },
+            ],
+        ] as const)
+            for (const frameless of [false, true]) {
+                let table = framed(cells, { pinned }).replace(
+                    '<tbody><tr>',
+                    `<tbody${tbody ? ` dir="${tbody}"` : ''}><tr${tr ? ` dir="${tr}"` : ''}>`
+                );
+                if (frameless) table = table.replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '');
+                await servePage(page, {
+                    title: 'Games',
+                    dir,
+                    body: `<main class="dk-page"><h1>Games</h1>${table}</main>`,
+                });
+                const found = await page.evaluate(() => {
+                    const inner = (cell: Element): { left: number; right: number } => {
+                        const drawn = cell.getBoundingClientRect();
+                        const kept = getComputedStyle(cell);
+                        return {
+                            left:
+                                drawn.left +
+                                Number.parseFloat(kept.borderLeftWidth) +
+                                Number.parseFloat(kept.paddingLeft),
+                            right:
+                                drawn.right -
+                                Number.parseFloat(kept.borderRightWidth) -
+                                Number.parseFloat(kept.paddingRight),
+                        };
+                    };
+                    const heads = [...document.querySelectorAll('thead th')];
+                    const probe = document.createElement('div');
+                    probe.style.width = 'calc(var(--dk-ring-width) + var(--dk-ring-offset))';
+                    document.body.append(probe);
+                    const room = probe.getBoundingClientRect().width;
+                    probe.remove();
+                    const cells = [...document.querySelectorAll('tbody td')].map((cell, index) => {
+                        const head = heads[index];
+                        if (!head) throw new Error('expected a header over each cell');
+                        const own = inner(cell);
+                        const over = inner(head);
+                        const drawn = cell.getBoundingClientRect();
+                        const listed = cell.querySelector('.dk-row')?.getBoundingClientRect();
+                        return {
+                            left: own.left - over.left,
+                            right: own.right - over.right,
+                            past: listed
+                                ? Math.max(drawn.left - listed.left, listed.right - drawn.right)
+                                : 0,
+                        };
+                    });
+                    return { room, cells };
+                });
+                const kind = `${what}, ${frameless ? 'frameless' : 'framed'}, in a table read ${dir}`;
+                found.cells.forEach(({ left, right, past }, index) => {
+                    const cell = `cell ${String(index + 1)}`;
+                    expect
+                        .soft(left, `${cell}'s box from its header's left, ${kind}`)
+                        .toBeCloseTo(0, 0);
+                    expect
+                        .soft(right, `${cell}'s box from its header's right, ${kind}`)
+                        .toBeCloseTo(0, 0);
+                    // A frameless table's outer row reaches into the page's padding by the ring's
+                    // room by design, so that room is not a tolerance. A turned cell's row
+                    // reaching past its inner side is caught by the box checks above.
+                    expect
+                        .soft(past, `how far ${cell}'s row reaches past it, ${kind}`)
+                        .toBeLessThan(frameless ? found.room + EDGE : EDGE);
+                });
+            }
+    }
+});
+
+test("keeps a pinned first cell that reads the other way from its table pinned at the frame's start, its rule on its inner side, as the header beside it", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const) {
+        const other = dir === 'ltr' ? 'rtl' : 'ltr';
+        const rounds = Array.from({ length: 10 }, (_, round) => `Round&nbsp;${String(round + 1)}`);
+        await servePage(page, {
+            title: 'Games',
+            dir,
+            body:
+                '<main class="dk-page"><h1>Games</h1><div class="dk-table-scroll" role="region" aria-label="Games" tabindex="0">' +
+                '<table class="dk-table dk-table-pinned"><thead><tr><th scope="col">Player</th>' +
+                rounds.map((round) => `<th scope="col">${round}</th>`).join('') +
+                `</tr></thead><tbody><tr><th scope="row" dir="${other}">Ana</th>` +
+                rounds.map((round) => `<td>${round}</td>`).join('') +
+                '</tr></tbody></table></div></main>',
+        });
+        const found = await page.evaluate(async (rtl) => {
+            const frame = document.querySelector<HTMLElement>('.dk-table-scroll');
+            if (!frame) throw new Error('expected a frame');
+            frame.scrollLeft = rtl ? -150 : 150;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const edge = frame.getBoundingClientRect();
+            return [
+                ['the turned cell', 'tbody th'],
+                ['the header beside it', 'thead th'],
+            ].map(([which, selector]) => {
+                const cell = document.querySelector(selector ?? '');
+                if (!cell) throw new Error(`expected ${String(which)}`);
+                const drawn = cell.getBoundingClientRect();
+                const kept = getComputedStyle(cell);
+                const framing = getComputedStyle(frame);
+                return {
+                    which: String(which),
+                    from: rtl
+                        ? edge.right - Number.parseFloat(framing.borderRightWidth) - drawn.right
+                        : drawn.left - edge.left - Number.parseFloat(framing.borderLeftWidth),
+                    rule: Number.parseFloat(rtl ? kept.borderLeftWidth : kept.borderRightWidth),
+                    outer: Number.parseFloat(rtl ? kept.borderRightWidth : kept.borderLeftWidth),
+                };
+            });
+        }, dir === 'rtl');
+        for (const { which, from, rule, outer } of found) {
+            expect
+                .soft(from, `how far ${which} stands from the frame's start, ${dir}`)
+                .toBeCloseTo(0, 0);
+            expect.soft(rule, `${which}'s rule on its inner side, ${dir}`).toBe(1);
+            expect.soft(outer, `${which}'s rule on the frame's side, ${dir}`).toBe(0);
+        }
+    }
 });
