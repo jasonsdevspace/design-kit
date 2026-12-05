@@ -470,6 +470,26 @@ options rejected, what the choice costs, and the test behind it.
     A screen reader's list of landmarks on a landing page holds the bands a visitor would jump to,
     with no region inside another, at the cost of each page deciding which of its bands are
     destinations, where an explainer's rule of no named section needs no such call.
+31. [A box out of sight has no width, so it scrolls nothing](docs/decisions/0031-a-box-out-of-sight-has-no-width-so-it-scrolls-nothing.md).
+    Words kept for a screen reader, an empty live callout and a link hidden until focused scroll
+    nothing in a page or a frame, whichever way it is written, at the cost of a link hidden until
+    focused that Safari 17's keyboard passes over.
+32. [A step between neighbors passes over one piece out of sight](docs/decisions/0032-a-step-between-neighbors-passes-over-one-piece-out-of-sight.md).
+    A hidden heading, an empty callout or a dialog adds no step and moves none, so a modal opens in
+    the middle of the screen wherever it is written, at the cost of a piece taking its usual step
+    after two pieces out of sight in a row.
+33. [A piece's words break where its box is narrower than them](docs/decisions/0033-a-pieces-words-break-where-its-box-is-narrower-than-them.md).
+    A long word breaks inside a choice or a callout at 320 pixels, so neither pushes the page
+    sideways, at the cost of a word too long for a button, a pill or a tab still running past it.
+34. [A field reports its longest word to a frame that sizes by content and gives way to a squeeze](docs/decisions/0034-a-field-reports-its-longest-word-to-a-frame-that-sizes-by-content-and-gives-way-to-a-squeeze.md).
+    A field in a table cell, a float or a popover keeps a short word whole and still narrows in a
+    row that squeezes it, at the cost of a page giving such a frame a width to narrow the field, and
+    of a choice with a count after its words breaking a short word there.
+35. [A side a logical property cannot follow comes from `dir`](docs/decisions/0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md).
+    A table's cells, its pinned column and the side panel find their sides from one source, so a
+    table turned by `dir` keeps its words on their headers' lines and its links clear of the column,
+    at the cost of a table turned by CSS `direction` alone keeping its padding on the wrong side and
+    pinning no column.
 
 </details>
 

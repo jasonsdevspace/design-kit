@@ -53,7 +53,7 @@ entries, a hidden block the same, and each callout form 22, 31 and 22. The skip 
   a box with no area, so a box of no width adds nothing a page or a frame can scroll to. CSS
   Overflow does not state this, which is why the grid is the guard.
 - **MDN's browser data.** `:where()` reads its list forgivingly from Chrome 88, Firefox 82 and
-  Safari 14, so Firefox 120 at the kit's floor, which lacks `:has()`, would keep the rest of a
+  Safari 14, so Firefox 120, the kit's floor then, which lacked `:has()`, would keep the rest of a
   merged list. Two rules keep the rule for a callout marked empty clear of `:has()` without resting
   on that.
 
@@ -82,13 +82,13 @@ Option D. The rule is `position: absolute`, `width: 0`, `height: 1px`, `margin: 
 `.dk-visually-hidden` in the base is the single source. Each of the empty callout's two forms
 carries exactly its declarations and `background: none`. They stay two rules. The rule for a callout
 marked empty names no `:has()`, so it hid the callout in a browser that lacked it, Firefox 120 at
-the floor when this was written. Every browser at the floor after 0.9.8 reads `:has()`, and the mark
+the floor when this was written. Every browser at the floor in 0.9.9 reads `:has()`, and the mark
 still takes out of sight a callout whose message holds a space, which the rule for an empty message
 passes over. A unit test finds every rule that clips a box away, holds them to a fixed list, and
 holds each copy to the source. The skip link keeps a rule of its own, placed at the page's top and
 shown on focus, with a pixel of width, since Safari 17 does not let Tab reach a link with no width.
 
-After 0.9.8 `dk-hidden-until-focus` came for a link shown in its own place once it is focused. It is
+In 0.9.9 `dk-hidden-until-focus` came for a link shown in its own place once it is focused. It is
 hidden by the source's rule, named in the same selector list as `.dk-visually-hidden`, and loses it
 on focus. Drawn instead with the skip link's pixel of width where it stands, the grid gave it 28, 52
 and 24 entries in Chromium, Firefox and WebKit, the figures GOV.UK's form gave hidden words, each

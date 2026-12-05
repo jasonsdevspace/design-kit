@@ -15,7 +15,7 @@ as the kit loads where focus already sits in it on the page, once a key or a cli
 through it, or once the kit reads focus through a node in it, an open root inside a closed one the
 kit hears among them, since a submit never leaves the root its form is in, and in 0.9.6 for a frame
 of the page's origin heard only while a piece is attached in it, with focus in such a frame inside a
-frame of another origin read as that outer frame, as the page reads it, and after 0.9.8 for the
+frame of another origin read as that outer frame, as the page reads it, and in 0.9.9 for the
 presses heard only once a page loads what asks for focus on arrival, for a focus request a page
 asks to land without scrolling, for a scroll to the place focus goes that WebKit no longer drops,
 and for a view that loads after a press, which compares focus with where it was at the press, with
@@ -437,7 +437,7 @@ document and on the document of each frame around it out to the page, as React A
 focus only once `addWindowFocusTracking` is called with an element inside it. Each document is held
 by a count of the pieces in it, so it is heard once however many pieces it holds, and its listeners
 come off with the last piece's takedown, or as the next piece is attached anywhere once its frame
-has left the page without a takedown, as a panel lets go of a frame's document. After 0.9.8 these
+has left the page without a takedown, as a panel lets go of a frame's document. In 0.9.9 these
 listeners start only once a page loads `focusOnArrival` or `useArrivalFocus`, which hear then each
 frame and shadow root a piece already holds, as record 13 has it, so a press made before then is
 not heard. The listeners are

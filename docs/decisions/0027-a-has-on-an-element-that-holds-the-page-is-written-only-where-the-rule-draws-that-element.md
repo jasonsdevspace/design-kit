@@ -42,8 +42,8 @@ by itself:
 
 Showing a toast restyled the whole page twice, on a content page and in a frame alike, and
 dismissing it once. WebKit and Firefox restyle only what a change touches under the same rules, so
-Chromium alone was affected. Firefox 120, the floor, has no `:has()`, so there none of this room was
-kept at all.
+Chromium alone was affected. Firefox 120, the floor then, had no `:has()`, so there none of this
+room was kept at all.
 
 What Chromium punishes is the shape of the rule, not the `:has()`. The page toast's rule with a
 class as its subject in place of `body` cost 0.12 ms, and the same rule ending `> body` cost 12 ms.
@@ -78,8 +78,9 @@ class as its subject in place of `body` cost 0.12 ms, and the same rule ending `
   needs no script. Rejected, since the later rule for a frame with no dock sets the body's
   `padding-bottom` and would take the room away unless five more rules followed it, an unmeasured
   toast on a short screen can grow the body past its row, which is why the room is the last
-  element's margin, and it rests on Firefox 120 and Safari 17.5 counting a scroll container's end
-  padding as room to scroll, which was not measured. Either browser shown to do so would reopen it.
+  element's margin, and it rests on Firefox 120, the floor then, and Safari 17.5 counting a scroll
+  container's end padding as room to scroll, which was not measured. Either browser shown to do so
+  would reopen it.
 - **D. The mark alone, with no rule for a picture.** Rejected, since every picture of a frame with
   a toast would draw the toast over the body's last lines until its markup wrote the mark.
 
@@ -150,7 +151,7 @@ it. A body that ends in a tab bar keeps the padding, as it did before.
   browser without `:has()`, Firefox 120 at the floor when this was written, that room was kept where
   none was before, while a toast that takes its row above the dock still floated there with no room
   under it, since the rule that gives it the row is a `:has()` on its own place, and so did a dialog
-  inside a frame or after one. Every browser at the floor after 0.9.8 reads `:has()`.
+  inside a frame or after one. Every browser at the floor in 0.9.9 reads `:has()`.
 - The sheets came to 13,061 bytes, within their budget, and the controls to 21,112, as the budget
   tests measure them, which left less room under the controls' budget than one more function of the
   usual size, so record 13's rule set it again, as its table gives.

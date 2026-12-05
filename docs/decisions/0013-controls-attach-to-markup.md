@@ -18,7 +18,7 @@ controls measured minified, as a site's production build sends them, and in 0.9.
 held by size-limit and set with a fixed margin, by record 19 in 0.9.6, under which the module's
 listeners for presses sit on a frame's document only while a piece is attached in it, in 0.9.7 for
 the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.css` and
-`components.css`, and after 0.9.8 for the presses heard only once a page loads what asks for focus
+`components.css`, and in 0.9.9 for the presses heard only once a page loads what asks for focus
 on arrival, the entry that only gathers the parts, the hooks that import the modules they use, the
 size entries of the status line, the focus hooks, the set a store page uses and `Callout` alone,
 and the limits of `tokens.css`, `useArrivalFocus` alone and `components.css`
@@ -69,7 +69,7 @@ focus handback, the focus requests, the lookups and the marks are modules the pa
 piece's module imports another piece's, so a site that loads a piece on one page sends its module to
 that page alone, which a single module kept whole in the chunk every page shares could not.
 
-After 0.9.8 nothing runs when the entry is imported, which only gathers the parts, as React Aria's
+In 0.9.9 nothing runs when the entry is imported, which only gathers the parts, as React Aria's
 and Radix's entries do. The state adds one listener as it loads, for the page going out of sight or
 coming back, which drops a focus request made while the page is out of sight or before it goes. The
 listeners for keys, clicks and submits, which note whether the visitor's last input was a press for
@@ -101,7 +101,7 @@ note, and `attachThemeSwitch` wires the button it finds. In a demo's strip on a 
 names the choice shown and opens the group under itself, over the page, with the choices one to a
 row at a thumb's target. The group is not in the top layer, since the popover attribute that puts it
 there was above Firefox 120, the kit's floor when this was written, so it is positioned under the
-button with a stacking order of its own. Firefox 126, the floor after 0.9.8, reads the attribute.
+button with a stacking order of its own. Firefox 126, the floor in 0.9.9, reads the attribute.
 Elsewhere the button stays hidden and the group is the row of choices.
 
 Every attach function follows one rule for being called again: it attaches the element once and
@@ -393,13 +393,13 @@ Its limit rose one step, to 7.25 KB, with 30 to spare.
 In 0.9.8 hidden text taking no width, with the comment that says why, took `base.css` from 3,304
 bytes to 3,369, past 3.25 KB. Its limit rose one step, to 3.5 KB, with 215 to spare.
 
-After 0.9.8 every step between neighbors passing over a piece out of sight, with a code block, the
+In 0.9.9 every step between neighbors passing over a piece out of sight, with a code block, the
 titles of a code block and a table and a list of steps carrying no margin of their own, took
 `components.css` from 39,652 bytes to 40,404, past 38.75 KB. The next step above it, 39.5 KB,
 would leave 44 to spare, under the median piece of 183 bytes the record last gave, so the limit rose
 to the step after, 39.75 KB, with 300 to spare.
 
-After 0.9.8 a field came to report its longest word to a frame that sizes it by its content, with a
+In 0.9.9 a field came to report its longest word to a frame that sizes it by its content, with a
 checkbox field's label in a list of choices, as record 34 has it, which took `components.css` from
 40,404 bytes to 40,914, past 39.75 KB. The next step above it, 40 KB, would leave 46 to spare,
 under the median piece of 183 bytes, so the limit rose to the step after, 40.25 KB, with 302 to
@@ -417,7 +417,7 @@ A dialog that comes in from the side then took `components.css` from 41,370 byte
 hidden until it is focused and a button that marks the current page together, so each of the three
 lands under it whichever comes first.
 
-After 0.9.8 the presses moved out of the state into a module that only focus on arrival loads, and
+In 0.9.9 the presses moved out of the state into a module that only focus on arrival loads, and
 the entry came to only gather the parts. Every function went from 17,491 bytes to 17,729,
 `attachTable` alone from 2,180 to 1,202 and `attachForm` alone from 7,321 to 6,629, and their limits
 stay as they were. The module imported bare sends nothing now, so its entry is replaced by
@@ -440,7 +440,7 @@ store page uses with focus on arrival as well sends 5,362 bytes, 282 more than b
 registry and the imports and exports of the modules split apart cost, since it still sends the
 presses.
 
-After 0.9.8 a button grid came to count only the keys in sight when it picks its columns, which took
+In 0.9.9 a button grid came to count only the keys in sight when it picks its columns, which took
 `tokens.css` from 7,394 bytes to 7,598, past 7.25 KB. Each count names the list of what is out of
 sight, twice in each rule, once for the key at that place and once for none past it. The shorter
 form, a single `:has()` matching the key at that place that is also the last in sight, would name
@@ -448,14 +448,14 @@ the list once less, but the sheet already says Safari does not count again as a 
 goes. The next step above it, 7.5 KB, would leave 82 to spare, under the median piece of 183 bytes,
 so the limit rose to the step after, 7.75 KB, with 338 to spare.
 
-After 0.9.8 a view that loads after a press came to compare focus with where it was at the press, as
+In 0.9.9 a view that loads after a press came to compare focus with where it was at the press, as
 record 19 has it, with the control a press activates kept rather than what it landed on, a press
 letting go of what it was made on at the next input, Back and Forward heard through the Navigation
 API, and a Back control on the page keeping its own press, which took `useArrivalFocus` alone from
 3,771 bytes to 4,171, past 4 KB. The size and a tenth more, 4,589 bytes, rounded up to the next
 quarter of a kilobyte gives 4.5 KB, with 437 to spare.
 
-After 0.9.8 a button marked current came to be drawn as a place, with its forms, its busy dots and
+In 0.9.9 a button marked current came to be drawn as a place, with its forms, its busy dots and
 its place among the chosen in forced colors, as record 6 has it, which took `components.css` from
 41,370 bytes to 41,609, past 40.5 KB, with a comment over an app's places cut to its reason in one
 line, which saved 41. The next step above it, 40.75 KB, would leave 119 to spare, under the median
@@ -463,7 +463,7 @@ piece of 183 bytes, and a link hidden until it is focused and a dialog that come
 add to the same sheet beside it, so the limit rose once for the three, to 41.5 KB, with 887 to
 spare.
 
-After 0.9.8 every callout came to be drawn through a client component and a hook of its own, which
+In 0.9.9 every callout came to be drawn through a client component and a hook of its own, which
 hold back the words a live callout mounts with. That took `Callout` alone from 643 bytes to 924.
 `./react` had held its markup to no limit, so an entry for `Callout` alone joins the others, with
 React left out. The size and a tenth more, 1,017 bytes, rounded up to the next quarter of a kilobyte
@@ -472,13 +472,15 @@ given `live`, which took it to 1,003, with 21 to spare.
 
 Together on main, the button marked current, the dialog that comes in from the side and a link
 hidden until it is focused took `components.css` to 42,318 bytes, under 41.5 KB with 178 to spare,
-and the comments brought to the floor after 0.9.8 brought it back to 42,248. A row and an empty
-state kept inside a table's frame in its outer cells then took it to 42,391, which left 105 to spare,
-under the median piece of 183 bytes, so its limit rose one step, to 41.75 KB, with 361 to spare. A
-link hidden until it is focused passed over as a piece out of sight, and a theme switch and a
-focused tile's ring kept inside a table's frame in its outer cells, then took it to 42,632.
+and the comments brought to the floor in 0.9.9 brought it back to 42,248. A row and an empty state
+kept inside a table's frame in its outer cells then took it to 42,391, still within 41.5 KB but
+with 105 to spare, under the median piece of 183 bytes, with more of the batch's table rules to
+come. The batch's design sized the sheet for them once, so the limit rose in that pull request, one
+step, to 41.75 KB, with 361 to spare. A link hidden until it is focused passed over as a piece out
+of sight, and a theme switch and a focused tile's ring kept inside a table's frame in its outer
+cells, then took it to 42,632.
 
-After 0.9.8 a table's outer cells, its pinned column and its frame's room for that column came to
+In 0.9.9 a table's outer cells, its pinned column and its frame's room for that column came to
 be found by the table's `dir`, as record 35 has it, which took `components.css` from 42,632 bytes
 to 42,843, past 41.75 KB. The next step above it, 42 KB, would leave 165 to spare, under the median
 piece of 183 bytes, so the limit rose to the step after, 42.25 KB, with 421 to spare, two steps that
@@ -503,7 +505,9 @@ it, against 0.9.8 with the same entries.
 | `base.css`                                                               | 3,369 bytes  | 3,470 bytes  | 3.5 KB   |
 | `components.css`                                                         | 39,652 bytes | 42,843 bytes | 42.25 KB |
 
-A limit rises only in a pull request that fails it, which gives the size before and after.
+A limit rises in a pull request that fails it, which gives the size before and after, or once in a
+batch, in the pull request where the batch's design sets the size, which gives the size it is set
+for.
 
 ## The sheets beside other systems
 
