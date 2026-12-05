@@ -72,10 +72,10 @@ it stands the flow's step below it, while a content page's sections keep their r
 headings, as before. The cost is that every container joins the same lists in the sheet, the flow's,
 the measure's and those a row and a switch use to reach past the column by their ring, so a new
 container is added to each, and those lists are written with `:is()` where that keeps them shorter.
-In a framed table's first and last cells in sight a row keeps no reach on the frame's side, found by
-the table's `dir`, so a table turned by CSS `direction` alone lets its rows reach past the frame by
-the ring's room. A table nested in a framed table's cell has its rows' outer reach dropped on both
-sides.
+In a framed table's first and last cells in sight a row and an empty state keep no reach on the
+frame's side, found by the table's `dir`, so a table turned by CSS `direction` alone lets its rows
+reach past the frame by the ring's room. A table nested in a framed table's cell has its rows' outer
+reach dropped on both sides.
 
 For fields, option G. A field anywhere in a page, a band or a stack, a form's included, and a row of
 fields take `--dk-field-measure` as their widest, `--dk-measure` until a page sets it, and so does a

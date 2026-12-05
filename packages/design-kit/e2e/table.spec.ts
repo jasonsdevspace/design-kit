@@ -876,9 +876,9 @@ const listOf = (title: string, { list = '', row = '' } = {}): string =>
     `<span class="dk-row-text"><span class="dk-row-title">${title}</span></span>` +
     '<span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>';
 
-/** An empty state with the words and the attributes given. */
-const emptyOf = (words = 'None yet.', attributes = ''): string =>
-    `<div class="dk-empty"${attributes}><p>${words}</p><button type="button" class="dk-button">Add</button></div>`;
+/** An empty state with the words given, and the attributes given on it and on its button. */
+const emptyOf = (words = 'None yet.', attributes = '', button = ''): string =>
+    `<div class="dk-empty"${attributes}><p>${words}</p><button type="button" class="dk-button"${button}>Add</button></div>`;
 
 const EMPTY = emptyOf();
 
@@ -886,12 +886,10 @@ const EMPTY = emptyOf();
  * A framed table of three columns with the cells given in its one body row, and the attributes
  * given on the table.
  */
-const framed = (cells: string, { pinned = false, head = true, table = '' } = {}): string =>
+const framed = (cells: string, { pinned = false, table = '' } = {}): string =>
     '<div class="dk-table-scroll" role="region" aria-label="Games" tabindex="0">' +
     `<table class="dk-table${pinned ? ' dk-table-pinned' : ''}"${table}>` +
-    (head
-        ? '<thead><tr><th scope="col" id="h1">Game</th><th scope="col" id="h2">Won</th><th scope="col" id="h3">Next</th></tr></thead>'
-        : '') +
+    '<thead><tr><th scope="col" id="h1">Game</th><th scope="col" id="h2">Won</th><th scope="col" id="h3">Next</th></tr></thead>' +
     `<tbody><tr>${cells}</tr></tbody></table></div>`;
 
 /** Opens the modal dialog where the page holds one, as a page opens it. */
@@ -1171,7 +1169,7 @@ test("keeps a row and an empty state in a table's outer cells inside its frame w
                     `the row ${turned}`,
                     '',
                     listOf(words, { row: ` dir="${value}"` }),
-                    emptyOf(words, ` dir="${value}"`),
+                    emptyOf(words, '', ` dir="${value}"`),
                 ],
             ] as const;
         });
