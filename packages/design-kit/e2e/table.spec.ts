@@ -16,7 +16,10 @@ import { doubled } from './text-size.js';
  * the column's line. A theme switch there stays inside the frame as well, each choice's ring and
  * all, and keeps its name on the column's line where a row keeps its words. A focused tile there
  * shows its whole ring inside the frame, and stands in from the column's line by that ring in a
- * first cell while keeping its edge on the line in an inner cell.
+ * first cell while keeping its edge on the line in an inner cell. The frame keeps its room for a
+ * pinned column, and brings a link out from under it, on the side the table's dir pins it, a table
+ * that reads the other way from its frame included, and a frame with no column pinned brings a
+ * link cut at either edge into view.
  */
 
 /** Each frame attached through itself and again through its table, which attaches it once. */
@@ -33,10 +36,11 @@ const ROUNDS = 12;
 const table = (
     player: string,
     wide: boolean,
-    first = ''
+    first = '',
+    turned = ''
 ): string => `<p class="dk-table-title" id="scores">Scores</p>
 <div class="dk-table-scroll" role="region" aria-labelledby="scores" tabindex="0">
-<table class="dk-table dk-table-pinned" aria-labelledby="scores">
+<table${turned ? ` dir="${turned}"` : ''} class="dk-table dk-table-pinned" aria-labelledby="scores">
 <thead><tr>${first}<th scope="col">Player</th>${Array.from(
     { length: ROUNDS },
     (_, round) => `<th scope="col">Round ${String(round + 1)}</th>`
@@ -57,6 +61,7 @@ const open = async (
         css = '',
         theme = 'light',
         first = '',
+        turned = '',
     }: {
         readonly attach?: boolean;
         readonly dir?: 'ltr' | 'rtl';
@@ -65,12 +70,13 @@ const open = async (
         readonly css?: string;
         readonly theme?: 'light' | 'dark';
         readonly first?: string;
+        readonly turned?: '' | 'ltr' | 'rtl';
     } = {}
 ): Promise<void> => {
     await page.setViewportSize({ width: 320, height: 700 });
     await servePage(page, {
         title: 'Scores',
-        body: `<main><h1>Scores</h1>${table(player, wide, first)}</main>`,
+        body: `<main><h1>Scores</h1>${table(player, wide, first, turned)}</main>`,
         script: attach ? ATTACH : undefined,
         theme,
         dir,
@@ -104,7 +110,8 @@ const cut = (page: Scope, round: number, shown: number, at: 'end' | 'start'): Pr
             const reached = document.getElementById(id);
             if (!scroller || !pinned || !reached) return;
             const drawn = reached.getBoundingClientRect();
-            const rtl = getComputedStyle(scroller).direction === 'rtl';
+            // The side the table reads from, where its pinned column stands.
+            const rtl = scroller.querySelector('table')?.matches(':dir(rtl)') ?? false;
             const end = rtl
                 ? scroller.getBoundingClientRect().left
                 : scroller.getBoundingClientRect().left + scroller.clientWidth;
@@ -350,6 +357,195 @@ test('moves the frame once a step, where the browser would leave it, under a nar
     // Chromium scrolls before focus lands, so only a second move after it counts.
     expect(drawn).toBe(landed);
     expect(await whole(page, 5)).toBe(true);
+});
+
+test('brings a link out from under a pinned column, and in from the end, in a table that reads the other way from its frame', async ({
+    page,
+    browserName,
+}) => {
+    for (const [dir, turned] of [
+        ['ltr', 'rtl'],
+        ['rtl', 'ltr'],
+    ] as const) {
+        const kind = `a table read ${turned} in a frame read ${dir}`;
+        // A pinned column wider than the room the frame keeps for it, and one narrower.
+        for (const player of ['Annabelle-Ruth', 'Ana']) {
+            await open(page, {
+                dir,
+                turned,
+                player,
+                css: `.dk-table-scroll { --dk-table-pinned-size: ${player === 'Ana' ? '8rem' : '3rem'}; }`,
+            });
+            for (const shown of [4, 12, 60]) {
+                const what = `${String(shown)}px showing beside ${player}, ${kind}`;
+                await cut(page, 5, shown, 'start');
+                expect(await whole(page, 5), `${what}, before`).toBe(false);
+                await link(page, 6).focus();
+                await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+                await expect(link(page, 5)).toBeFocused();
+                expect(await whole(page, 5), what).toBe(true);
+            }
+            await cut(page, 4, 60, 'end');
+            expect(await whole(page, 4), `60px showing at the end, ${kind}, before`).toBe(false);
+            await link(page, 3).focus();
+            await page.keyboard.press(tabKey(browserName));
+            await expect(link(page, 4)).toBeFocused();
+            expect(await whole(page, 4), `60px showing at the end, ${kind}`).toBe(true);
+        }
+    }
+});
+
+test('brings a link out from under a pinned cell or row that reads the other way from its table', async ({
+    page,
+    browserName,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const turn of ['tbody th', 'tbody tr']) {
+            await open(page, {
+                dir,
+                player: 'Annabelle-Ruth',
+                css: '.dk-table-scroll { --dk-table-pinned-size: 3rem; }',
+            });
+            await page.locator(turn).evaluate(
+                (held, other) => {
+                    held.setAttribute('dir', other);
+                },
+                dir === 'ltr' ? 'rtl' : 'ltr'
+            );
+            const what = `the ${turn === 'tbody th' ? 'cell' : 'row'} turned, in a table read ${dir}`;
+            await cut(page, 5, 12, 'start');
+            expect(await whole(page, 5), `${what}, before`).toBe(false);
+            await link(page, 6).focus();
+            await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+            await expect(link(page, 5)).toBeFocused();
+            expect(await whole(page, 5), what).toBe(true);
+        }
+});
+
+test("keeps the frame's room for a pinned column at the table's start and a target's room at its end, by the table's dir, so the browser brings a link into view clear of the column without script", async ({
+    page,
+    browserName,
+}) => {
+    for (const [dir, turned] of [
+        ['ltr', ''],
+        ['rtl', ''],
+        ['ltr', 'rtl'],
+        ['rtl', 'ltr'],
+    ] as const) {
+        const kind = turned
+            ? `a table read ${turned} in a frame read ${dir}`
+            : `a table read ${dir}`;
+        // A room as wide as the column, which a link narrower than it hides under whole.
+        await open(page, {
+            attach: false,
+            dir,
+            turned,
+            player: 'Annabelle-Ruth',
+            css: '.dk-table-scroll { --dk-table-pinned-size: 9rem; }',
+        });
+        await cut(page, 5, -2, 'start');
+        expect(await whole(page, 5), `hidden under the column, ${kind}, before`).toBe(false);
+        await link(page, 6).focus();
+        await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+        await expect(link(page, 5)).toBeFocused();
+        // WebKit scrolls a focused control into view in a task after the focus, as above.
+        await expect
+            .poll(() => whole(page, 5), { message: `under the column, ${kind}` })
+            .toBe(true);
+        // And a target's room at the table's end, the way the keyboard goes.
+        await cut(page, 4, 8, 'end');
+        await link(page, 3).focus();
+        await page.keyboard.press(tabKey(browserName));
+        await expect(link(page, 4)).toBeFocused();
+        await expect
+            .poll(() => whole(page, 4), { message: `8px showing at the end, ${kind}` })
+            .toBe(true);
+    }
+});
+
+test("keeps no room for a pinned column under 17.5rem wide, and a target's room at the frame's end, whichever way the table reads", async ({
+    page,
+}) => {
+    for (const [dir, turned] of [
+        ['ltr', ''],
+        ['rtl', ''],
+        ['ltr', 'rtl'],
+        ['rtl', 'ltr'],
+    ] as const) {
+        await open(page, { attach: false, dir, turned });
+        await page.setViewportSize({ width: 272, height: 700 });
+        const kept = await frame(page).evaluate((element) => {
+            const read = getComputedStyle(element);
+            return { left: read.scrollPaddingLeft, right: read.scrollPaddingRight };
+        });
+        const end = dir === 'ltr' ? 'right' : 'left';
+        expect(kept, turned ? `a table read ${turned} in a frame read ${dir}` : dir).toEqual({
+            left: end === 'left' ? '44px' : 'auto',
+            right: end === 'right' ? '44px' : 'auto',
+        });
+    }
+});
+
+/** Scrolls the frame so the link shows only so much of itself at the frame's start or end edge. */
+const atEdge = (page: Page, round: number, shown: number, at: 'end' | 'start'): Promise<void> =>
+    page.evaluate(
+        ([id, showing, side]) => {
+            const scroller = document.querySelector<HTMLElement>('.dk-table-scroll');
+            const reached = document.getElementById(id);
+            if (!scroller || !reached) return;
+            const left = scroller.getBoundingClientRect().left + scroller.clientLeft;
+            const drawn = reached.getBoundingClientRect();
+            // The side the cells are drawn from, which is the start.
+            const rtl = getComputedStyle(reached).direction === 'rtl';
+            scroller.scrollLeft +=
+                (side === 'start') === rtl
+                    ? drawn.left - (left + scroller.clientWidth - Number(showing))
+                    : drawn.right - (left + Number(showing));
+        },
+        [`r${String(round)}`, String(shown), at] as const
+    );
+
+/** Whether the link stands whole inside its frame, where no column is pinned. */
+const inFrame = async (page: Page, round: number): Promise<boolean> => {
+    const drawn = await box(frame(page), 'the frame');
+    const width = await frame(page).evaluate((element) => element.clientWidth);
+    const reached = await box(link(page, round), 'the link');
+    return reached.x >= drawn.x - 0.5 && reached.x + reached.width <= drawn.x + width + 0.5;
+};
+
+test("brings a link cut by the frame's start or end into view in a table with no column pinned, without the class, under 17.5rem wide or turned by CSS direction alone", async ({
+    page,
+    browserName,
+}) => {
+    for (const [what, options, width] of [
+        ['without the class, read ltr', {}, 320],
+        ['without the class, read rtl', { dir: 'rtl' }, 320],
+        ['under 17.5rem wide, read ltr', {}, 272],
+        ['under 17.5rem wide, read rtl', { dir: 'rtl' }, 272],
+        ['turned by CSS direction alone', { css: ':root { direction: rtl; }' }, 320],
+    ] as const) {
+        await open(page, options);
+        await page.setViewportSize({ width, height: 700 });
+        if (what.startsWith('without'))
+            await page
+                .locator('table')
+                .evaluate((held) => held.classList.remove('dk-table-pinned'));
+        // A link cut by the edge the keyboard reaches it toward, back to the start and on to the
+        // end.
+        for (const [round, before, key, at] of [
+            [1, 2, `Shift+${tabKey(browserName)}`, 'start'],
+            [6, 5, tabKey(browserName), 'end'],
+        ] as const)
+            for (const shown of [12, 60]) {
+                const kind = `${String(shown)}px of link ${String(round)} showing at the ${at}, ${what}`;
+                await atEdge(page, round, shown, at);
+                expect(await inFrame(page, round), `${kind}, before`).toBe(false);
+                await link(page, before).focus();
+                await page.keyboard.press(key);
+                await expect(link(page, round)).toBeFocused();
+                await expect.poll(() => inFrame(page, round), { message: kind }).toBe(true);
+            }
+    }
 });
 
 /** The pinned column scrolling with the rest, so the start's shade is in sight. */

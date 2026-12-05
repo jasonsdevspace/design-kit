@@ -1,8 +1,8 @@
 # 35. A side a logical property cannot follow comes from `dir`
 
 **Status:** accepted, for every side a logical property cannot follow, those a table's cells take
-from the table and those drawn by a background or an animation, taking over from record 17 what a
-table turned by CSS `direction` alone costs
+and its frame from the table and those drawn by a background or an animation, taking over from
+record 17 what a table turned by CSS `direction` alone costs
 
 ## Context
 
@@ -10,8 +10,9 @@ Some pieces put something on one side and not the other. A frame shades the edge
 a side dialog opens from one edge, and a framed table's first and last cells in sight keep no room
 on the frame's side, so their padding, a row's reach, a theme switch's reach and the room a list of
 tiles keeps for its rings all fall on one side of the cell. A pinned column sticks to one side of
-its frame and draws its rule on the other. Which side is which follows the way the table or the page
-reads.
+its frame and draws its rule on the other. Its frame keeps room on that side, so what the keyboard
+reaches stops beside the column, and a target's room on the other, and `attachTable` measures from
+the same side. Which side is which follows the way the table or the page reads.
 
 In a table it follows the table, not the cell. HTML lays a row's cells out in the table's direction,
 so a cell that reads the other way, by its own `dir`, by `dir="auto"` and its words, or by its row's
@@ -19,7 +20,11 @@ or its body's `dir`, is still drawn where the table puts it. A logical property 
 `padding-inline-start` resolves in the cell's own direction, so a rule written with one follows the
 cell. A turned first cell dropped its padding on its inner side and kept it on the frame's side, so
 its words stood 8px off its header's and a row in it reached into the next cell, and a turned pinned
-cell stuck by its far side, scrolled away with the rest and drew its rule against the frame.
+cell stuck by its far side, scrolled away with the rest and drew its rule against the frame. The
+frame's room for the column was logical as well, `scroll-padding-inline-start`, which resolves in
+the frame's direction, and `attachTable` measured from the side the frame's `direction` gave. In a
+table that reads the other way from its frame, both kept the room on the side away from the column,
+so a link the keyboard reached could stop under it.
 
 A rule asks the table's direction with `:dir()` on the table. It reads the direction the document
 gives, the `dir` attribute on the element or the nearest one above it, or the words of a
@@ -59,15 +64,17 @@ cell for its words. CSS also cannot hand the table's direction down without aski
 ## Decision
 
 Option D. A side that a logical property cannot follow, because it comes from the table rather than
-the cell or is drawn by a background or an animation, is found by `dir`, through `:dir()` on the
-piece that decides, and drawn with physical properties:
+the cell or the frame, or is drawn by a background or an animation, is found by `dir`, through
+`:dir()` on the piece that decides, and drawn with physical properties:
 
 - the frame's shade, by the frame's `dir`,
 - the side dialog's edge and its Close, by the dialog's `dir`,
 - the rows' reach in a framed table's first and last cells in sight, by the table's `dir`,
 - the outer cells' padding, dropped on the table's outer side by the table's `dir`,
-- the pinned column, which sticks to the frame's start and draws its rule on its inner side by the
-  table's `dir`,
+- the pinned column, which sticks to the side of the frame the table starts from and draws its rule
+  on its inner side, by the table's `dir`,
+- the frame's room for the pinned column at the table's start and a target's room at its end, and
+  the side `attachTable` measures from, by the table's `dir`,
 - the theme switch and the list of tiles in those outer cells, by the table's `dir`.
 
 A cell, a row or a body that reads the other way keeps its words reading its own way and is drawn
@@ -79,18 +86,25 @@ follows `dir` and CSS `direction` alike.
 
 - A table's cells keep their words on their headers' lines and their rows inside them whichever way
   a cell, its row or its body reads, and a turned pinned cell stays pinned with its rule on its
-  inner side.
+  inner side. A table that reads the other way from its frame pins its column at the frame's end,
+  with the frame's room for it there and a target's room at the frame's start, so what the keyboard
+  reaches comes out from under the column and in from the table's end.
 - A table turned by CSS `direction` alone, with no `dir` on it or above it, keeps its outer cells'
   padding on the frame's side and drops it on their inner side, so its text stands a cell's padding
   in from the prose around it, and its pinned column is not pinned, with its rule on the frame's
-  side. Its rows, its switch and its tiles stay inside the frame, held there by that padding. This
-  reaches every table whose direction comes from CSS, a whole page turned by CSS included. The
-  reference asks for `dir`.
+  side. Its frame keeps the column's room on the side the `dir` gives, where nothing covers it, so a
+  link the keyboard reaches toward that side stops that far from the edge. Its rows, its switch and
+  its tiles stay inside the frame, held there by that padding. This reaches every table whose
+  direction comes from CSS, a whole page turned by CSS included. The reference asks for `dir`.
+- Under 17.5rem wide, where the column scrolls with the rest, the frame keeps only its own target's
+  room at its end, as a frame whose table pins no column does, so a table that reads the other way
+  from its frame has that room at the frame's end rather than at its own.
 - A table that reads the other way, nested in a framed table's cell, has its outer cells' padding
   dropped on both sides, since the outer table's rules reach its cells as well as its own, and
   inside a pinned table its first cells take a pin and a rule on both sides.
-- The shade, the side dialog, the rows, the outer cells, the pinned column, the switch and the tiles
-  agree on one source of direction, so a page that turns a table by `dir` turns all of them.
+- The shade, the side dialog, the rows, the outer cells, the pinned column and its frame's room,
+  `attachTable`, the switch and the tiles agree on one source of direction, so a page that turns a
+  table by `dir` turns all of them.
 
 ## How it is tested
 
@@ -104,6 +118,15 @@ The paths are in `packages/design-kit`.
     - "keeps a pinned first cell that reads the other way from its table pinned at the frame's
       start, its rule on its inner side, as the header beside it" scrolls the frame in either
       direction.
+    - "brings a link out from under a pinned column, and in from the end, in a table that reads the
+      other way from its frame", "keeps the frame's room for a pinned column at the table's start
+      and a target's room at its end, by the table's dir, so the browser brings a link into view
+      clear of the column without script", "brings a link out from under a pinned cell or row that
+      reads the other way from its table" and "keeps no room for a pinned column under 17.5rem wide,
+      and a target's room at the frame's end, whichever way the table reads" hold the frame's room
+      and the side `attachTable` measures from, and "brings a link cut by the frame's start or end
+      into view in a table with no column pinned, without the class, under 17.5rem wide or turned by
+      CSS direction alone" holds a table turned by CSS `direction` alone.
     - "keeps a row and an empty state in a table's outer cells inside its frame, ring and all",
       "keeps a row and an empty state in a table's outer cells inside its frame when the cell, the
       list or the row reads the other way from the table", "starts a row's words and a theme

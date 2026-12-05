@@ -2305,10 +2305,6 @@
         border-left: 1px solid var(--dk-line);
     }
 
-    :where(.dk-table-scroll:has(> .dk-table-pinned)) {
-        scroll-padding-inline-start: var(--dk-table-pinned-size, 8rem);
-    }
-
     /*
      * On a phone at a large text size, under 17.5rem wide, a column of names would take most of
      * the frame and leave no space for a figure beside it, so there the column scrolls with the
@@ -2333,9 +2329,21 @@
         ) {
             position: static;
         }
+    }
 
-        :where(.dk-table-scroll:has(> .dk-table-pinned)) {
-            scroll-padding-inline-start: 0;
+    /*
+     * Where the column stays pinned, the frame keeps its room at the table's start and a target's
+     * room at its end, each side found by the table's dir, as the column sticks.
+     */
+    @media (width >= 17.5rem) {
+        :where(.dk-table-scroll:has(> .dk-table-pinned:dir(ltr))) {
+            scroll-padding-left: var(--dk-table-pinned-size, 8rem);
+            scroll-padding-right: var(--dk-target);
+        }
+
+        :where(.dk-table-scroll:has(> .dk-table-pinned:dir(rtl))) {
+            scroll-padding-left: var(--dk-target);
+            scroll-padding-right: var(--dk-table-pinned-size, 8rem);
         }
     }
 

@@ -44,25 +44,35 @@ export const attachTable = (element: HTMLElement, options?: AttachOptions): (() 
     const down = teardown(options?.signal);
     const onFocusIn = ({ target }: FocusEvent) => {
         if (!isElement(target) || !target.matches(':focus-visible')) return;
-        // Measured along the way the frame reads, so a start is the smaller figure either way.
+        // Measured along the way the table reads by its dir, as the sheet pins its column, so a
+        // start is the smaller figure either way.
         const read = getComputedStyle(frame);
-        const way = read.direction === 'rtl' ? -1 : 1;
+        const way = frame.querySelector(':scope > table:dir(rtl)') ? -1 : 1;
         const along = ({ left, right }: { left: number; right: number }): [number, number] =>
             way > 0 ? [left, right] : [-right, -left];
         const left = frame.getBoundingClientRect().left + frame.clientLeft;
         const [inner, outer] = along({ left, right: left + frame.clientWidth });
+        // The scroll padding at each end, which reads `auto` where the sheet keeps none.
+        const ahead =
+            Number.parseFloat(way > 0 ? read.scrollPaddingLeft : read.scrollPaddingRight) || 0;
+        const behind =
+            Number.parseFloat(way > 0 ? read.scrollPaddingRight : read.scrollPaddingLeft) || 0;
         // The room the frame's scroll padding keeps, where the browser itself would bring it, so
         // the browser finds nothing more to do, or the pinned cell's inner edge where that is
-        // further in.
+        // further in and the cell stands at the frame's edge the table starts from, which it does
+        // not in a table turned by CSS alone.
         const pinned = pinnedBeside(frame, target);
-        const from = Math.max(
-            inner + Number.parseFloat(read.scrollPaddingInlineStart),
-            pinned ? along(pinned.getBoundingClientRect())[1] : inner
-        );
-        const to = outer - Number.parseFloat(read.scrollPaddingInlineEnd);
+        const [edge, inside] = pinned ? along(pinned.getBoundingClientRect()) : [inner, inner];
+        const from = Math.max(inner + ahead, edge - inner < 1 ? inside : inner);
+        const to = outer - behind;
         const [start, end] = along(target.getBoundingClientRect());
-        if (start < from || end - start > to - from) frame.scrollLeft += (start - from) * way;
-        else if (end > to) frame.scrollLeft += (end - to) * way;
+        // By whole pixels, rounded away from where it stands, since Safari drops a part of a pixel,
+        // which would leave a link that much under a pinned column.
+        const move = (by: number) => {
+            frame.scrollLeft += Math.sign(by) * Math.ceil(Math.abs(by)) * way;
+        };
+        if (start < from || end - start > to - from) move(start - from);
+        else if (end > to) move(end - to);
     };
     frame.addEventListener('focusin', onFocusIn, { signal: down.signal });
     return keep(attachedTables, frame, down, down.stop);
