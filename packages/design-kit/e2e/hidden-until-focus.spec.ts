@@ -237,9 +237,10 @@ test('draws a shown link hidden until focused in the link color with its ring in
 
 /*
  * The one wrapper the reference allows around the link: a paragraph of a page's own holding only
- * the link, last in a section of a content page or an explainer. While the link is hidden the
- * paragraph is in sight with no height, so its step folds into the room before the next section,
- * or before what follows the page, and nothing moves.
+ * the link, last in a section written straight in a content page or an explainer, with another
+ * section after it, or the footer after the page. While the link is hidden the paragraph is in
+ * sight with no height, so its step folds into the room above the next section or the footer, and
+ * nothing moves.
  */
 const WRAPPED = `<p>${LINK}</p>`;
 const FOOTER = '<footer class="dk-footer" id="footer"><p>Built at commit abc1234.</p></footer>';
@@ -247,18 +248,42 @@ const NEXT = '<section id="next"><h2 id="next-heading">Scores</h2><p>Ben</p></se
 const ending = (block: string) =>
     '<section><h2>Rounds</h2><p id="before">Ana and Ben keep the score. ' +
     `<button type="button">Start</button></p>${block}</section>`;
-const LAST_IN: Readonly<Record<string, (block: string) => string>> = {
-    "a content page's section": (block) =>
-        `<main class="dk-page" id="held">${ending(block)}${NEXT}</main>${FOOTER}`,
-    "an explainer's section": (block) =>
-        `<main class="dk-explainer" id="held">${ending(block)}${NEXT}</main>${FOOTER}`,
-    "a content page's last section": (block) =>
-        `<main class="dk-page" id="held">${NEXT}${ending(block)}</main>${FOOTER}`,
-    "an explainer's last section": (block) =>
-        `<main class="dk-explainer" id="held">${NEXT}${ending(block)}</main>${FOOTER}`,
+
+/** Each place, with what follows the section there: what moves once the link shows, and its top. */
+const LAST_IN: Readonly<
+    Record<
+        string,
+        { readonly draw: (block: string) => string; readonly after: string; readonly top: string }
+    >
+> = {
+    "a content page's section": {
+        draw: (block) => `<main class="dk-page" id="held">${ending(block)}${NEXT}</main>${FOOTER}`,
+        after: '#next',
+        top: '#next-heading',
+    },
+    "an explainer's section": {
+        draw: (block) =>
+            `<main class="dk-explainer" id="held">${ending(block)}${NEXT}</main>${FOOTER}`,
+        after: '#next',
+        top: '#next-heading',
+    },
+    "a content page's last section": {
+        draw: (block) => `<main class="dk-page" id="held">${NEXT}${ending(block)}</main>${FOOTER}`,
+        after: '#footer',
+        top: '#footer',
+    },
+    "an explainer's last section": {
+        draw: (block) =>
+            `<main class="dk-explainer" id="held">${NEXT}${ending(block)}</main>${FOOTER}`,
+        after: '#footer',
+        top: '#footer',
+    },
 };
 
-/** Where the next section and the footer start, and the height of what holds the sections. */
+/**
+ * Where the next section and the footer start, the height of what holds the sections, and the
+ * height of the whole page, which takes a margin passing out of what holds them.
+ */
 const around = (page: Page) =>
     page.evaluate(() => {
         const top = (selector: string) =>
@@ -267,27 +292,27 @@ const around = (page: Page) =>
             next: top('#next'),
             footer: top('#footer'),
             held: document.querySelector('#held')?.getBoundingClientRect().height,
+            page: document.documentElement.scrollHeight,
         };
     });
 
-for (const [place, draw] of Object.entries(LAST_IN))
+for (const [place, { draw }] of Object.entries(LAST_IN))
     test(`moves nothing with a link hidden until focused alone in a paragraph last in ${place}, at 390 and 1280 wide`, async ({
         page,
     }) => {
         for (const width of [390, 1280]) {
-            await writePage(page, { width, title: 'Rounds', body: draw('') });
+            // A view shorter than the page, so the page's own height shows in its scroll height.
+            await writePage(page, { width, height: 100, title: 'Rounds', body: draw('') });
             const without = await around(page);
-            await writePage(page, { width, title: 'Rounds', body: draw(WRAPPED) });
+            await writePage(page, { width, height: 100, title: 'Rounds', body: draw(WRAPPED) });
             const link = page.locator('#held p > .dk-hidden-until-focus');
             await outOfSight(link);
             expect(await around(page), `${String(width)} wide`).toEqual(without);
         }
     });
 
-for (const [place, draw] of Object.entries(LAST_IN).filter(
-    ([name]) => !name.endsWith('last section')
-))
-    test(`shows a focused link hidden until focused in its paragraph last in ${place} on a line of its own, moving the next section down by its line and a step`, async ({
+for (const [place, { draw, after, top }] of Object.entries(LAST_IN))
+    test(`shows a focused link hidden until focused in its paragraph last in ${place} on a line of its own, moving what follows down by its line and a step`, async ({
         page,
         browserName,
     }) => {
@@ -297,24 +322,26 @@ for (const [place, draw] of Object.entries(LAST_IN).filter(
             const link = page.locator('#held p > .dk-hidden-until-focus');
             const block = page.locator('#held p:has(> .dk-hidden-until-focus)');
             await outOfSight(link);
-            const hidden = await rect(page.locator('#next'));
+            const hidden = await rect(page.locator(after));
             await ringByKeyboard(link, browserName);
-            const [shown, held, before, next, heading, ring, step] = await Promise.all([
+            const [shown, held, before, moved, edge, ring, step] = await Promise.all([
                 rect(link),
                 rect(block),
                 rect(page.locator('#before')),
-                rect(page.locator('#next')),
-                rect(page.locator('#next-heading')),
+                rect(page.locator(after)),
+                rect(page.locator(top)),
                 ringOf(link),
                 lengthOf(page, 'var(--dk-space-4)'),
             ]);
             expect(ring.outlineStyle, `${where}, the ring`).toBe('solid');
-            // In its paragraph, below the paragraph before it, with its ring clear of the heading.
+            // In its paragraph, below the paragraph before it, with its ring clear of what follows.
             expect(shown.top, where).toBeGreaterThanOrEqual(held.top - 0.5);
             expect(shown.bottom, where).toBeLessThanOrEqual(held.bottom + 0.5);
             expect(shown.top - ring.reach, where).toBeGreaterThanOrEqual(before.bottom - 0.5);
-            expect(shown.bottom + ring.reach, where).toBeLessThanOrEqual(heading.top + 0.5);
-            expect(next.top - hidden.top, `${where}, the next section's move`).toBeCloseTo(
+            expect(shown.bottom + ring.reach, `${where}, the ring`).toBeLessThanOrEqual(
+                edge.top + 0.5
+            );
+            expect(moved.top - hidden.top, `${where}, the move of what follows`).toBeCloseTo(
                 held.height + step,
                 1
             );
