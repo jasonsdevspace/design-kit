@@ -61,6 +61,11 @@ A page states a fact the kit cannot read from the page through a class the kit n
 adds `dk-padded`, for a page's own column that pads its content. Such a class says where a piece
 sits, not how it looks, so a choice of how a piece looks still goes through a property.
 
+A page may show or hide an element of its own that holds a piece, such as a wrapper it sets to
+`display: none` at one width, since that rule is over the page's markup and not over the kit's
+class. The kit's site keeps its link back to the contents shown on a phone this way, with a plain
+link in one wrapper and a `dk-hidden-until-focus` link in the other.
+
 ## Consequences
 
 - A page reaches a piece without a rule over a kit class, so a page's look survives the kit's

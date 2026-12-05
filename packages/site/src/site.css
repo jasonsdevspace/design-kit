@@ -587,7 +587,7 @@ body > .dk-strip {
  * a thumb reaches it as easily. Focus that brings it in from the edge of the screen leaves room for
  * its ring, which also keeps the whole link in sight where the browser stops a fraction short.
  */
-.site-back a {
+.site-back-narrow a {
     display: inline-flex;
     align-items: center;
     min-height: var(--dk-strip);
@@ -596,36 +596,21 @@ body > .dk-strip {
 }
 
 /*
- * A screen wide enough to hold the list beside the content keeps it in sight, so there the link
- * waits out of sight as a skip link does, taking no room, and the keyboard still reaches it, since
- * a keyboard far down a long page is many stops from the list. Its line keeps the flow's step and
- * no height, so its margins fold into the room before the next section, and once the link has
- * focus it shows over that room, up by the step to just under the tests with its ring clear of
- * them, so nothing below it moves. The last section keeps that room at its end, so the link stays
- * inside the content rather than over the footer.
+ * The link that is always in sight narrower, and on a wide screen, where the list stays in sight,
+ * the kit's link that waits out of sight until it has focus. The site hides its own wrapper, never
+ * the kit's class.
  */
+.site-back-wide {
+    display: none;
+}
+
 @media (min-width: 64rem) {
-    .site-back {
-        position: relative;
-        height: 0;
+    .site-back-narrow {
+        display: none;
     }
 
-    section:last-of-type > .site-back {
-        height: calc(var(--dk-strip) + var(--dk-space-2) - var(--dk-flow-step));
-    }
-
-    .site-back a {
-        position: absolute;
-        top: calc(var(--dk-space-1) - var(--dk-flow-step));
-    }
-
-    .site-back a:not(:focus) {
-        width: 1px;
-        height: 1px;
-        min-height: 0;
-        padding: 0;
-        overflow: hidden;
-        clip-path: inset(50%);
+    .site-back-wide {
+        display: block;
     }
 }
 
@@ -1479,7 +1464,7 @@ section:has(> .site-roles) {
 @media (max-width: 48rem) {
     .site-toc a,
     .site-state-links a,
-    .site-back a {
+    .site-back-narrow a {
         min-height: var(--dk-target);
     }
 

@@ -87,11 +87,13 @@ describe('the browser floor', () => {
     const README = new URL('../README.md', import.meta.url);
     const ROOT_README = new URL('../../../README.md', import.meta.url);
     const ACCESSIBILITY = new URL('../../../docs/ACCESSIBILITY.md', import.meta.url);
+    const EXPLAINER = new URL('../../site/src/explainer.tsx', import.meta.url);
 
-    it("is the floor the package's README, the repository's README and the accessibility statement state", () => {
+    it("is the floor the package's README, the repository's README, the accessibility statement and the site's explainer state", () => {
         expect(browserFloor()).toEqual(stated(README));
         expect(browserFloor()).toEqual(stated(ROOT_README));
         expect(browserFloor()).toEqual(stated(ACCESSIBILITY));
+        expect(browserFloor()).toEqual(stated(EXPLAINER));
     });
 
     it('reads a version for each browser the sentence names, and every browser it names', () => {
