@@ -1,6 +1,7 @@
 import { expect, type Frame, type Locator, type Page, test } from '@playwright/test';
 
-import { box, forceColors, servePage, tabKey } from './page.js';
+import { box, forceColors, ringByKeyboard, servePage, tabKey } from './page.js';
+import { doubled } from './text-size.js';
 
 /*
  * What the keyboard reaches in a table's frame, in Chromium and in WebKit: a link cut by the
@@ -9,7 +10,10 @@ import { box, forceColors, servePage, tabKey } from './page.js';
  * link cut by no more than a target's width brought into view by the frame's own room without any
  * script, the frame attached once and let go again, and a table in a frame of the page's own origin
  * the page attaches. Hidden words widen no page, in a frame, a code block or a section that reads
- * the other way from the page, and scroll no frame of the page's own down.
+ * the other way from the page, and scroll no frame of the page's own down. A row and an empty state
+ * in a table's outer cells stay inside the frame, ring and all, in every container that pads and
+ * whichever way the cell, the list or the row reads, while a row in an inner cell keeps its words on
+ * the column's line.
  */
 
 /** Each frame attached through itself and again through its table, which attaches it once. */
@@ -826,5 +830,389 @@ test('shades the edges a code block scrolls toward, either way it reads, on its 
             [1, Math.round(drawn.x + drawn.width / 2)]
         );
         expect(strays(ground, middle), `the block's own ground, ${dir}`).toBeGreaterThan(NONE);
+    }
+});
+
+/** A page's own column, padded in its own sheet and marked as padded. */
+const COLUMN_CSS = '.results { padding-inline: var(--dk-space-4); }';
+
+/** Each container that pads its content, written around what it holds. */
+const PADDED = [
+    ['an explainer', (held: string) => `<main class="dk-explainer"><h1>Games</h1>${held}</main>`],
+    ['a content page', (held: string) => `<main class="dk-page"><h1>Games</h1>${held}</main>`],
+    [
+        'a band',
+        (held: string) => `<main><section class="dk-band"><h1>Games</h1>${held}</section></main>`,
+    ],
+    ['a panel', (held: string) => `<main><h1>Games</h1><div class="dk-panel">${held}</div></main>`],
+    [
+        'a callout',
+        (held: string) =>
+            `<main><h1>Games</h1><div class="dk-callout"><div class="dk-callout-body">${held}</div></div></main>`,
+    ],
+    [
+        "an app's body",
+        (held: string) =>
+            `<div class="dk-app"><main class="dk-app-body"><h1>Games</h1>${held}</main></div>`,
+    ],
+    [
+        'a modal dialog',
+        (held: string) =>
+            '<main><h1>Games</h1></main><dialog class="dk-dialog" id="modal" aria-labelledby="modal-title">' +
+            `<h2 class="dk-dialog-title" id="modal-title">Games</h2>${held}</dialog>`,
+    ],
+    [
+        'a column marked dk-padded',
+        (held: string) => `<main class="results dk-padded"><h1>Games</h1>${held}</main>`,
+    ],
+] as const;
+
+/**
+ * A list of one link row, its title short so a narrow table still fits its frame, with the
+ * attributes given on the list and on the row.
+ */
+const listOf = (title: string, { list = '', row = '' } = {}): string =>
+    `<ul class="dk-rows" role="list" aria-label="${title} games"${list}><li><a class="dk-row" href="#${title}"${row}>` +
+    `<span class="dk-row-text"><span class="dk-row-title">${title}</span></span>` +
+    '<span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>';
+
+/** An empty state with the words given, and the attributes given on it and on its button. */
+const emptyOf = (words = 'None yet.', attributes = '', button = ''): string =>
+    `<div class="dk-empty"${attributes}><p>${words}</p><button type="button" class="dk-button"${button}>Add</button></div>`;
+
+const EMPTY = emptyOf();
+
+/**
+ * A framed table of three columns with the cells given in its one body row, and the attributes
+ * given on the table.
+ */
+const framed = (cells: string, { pinned = false, table = '' } = {}): string =>
+    '<div class="dk-table-scroll" role="region" aria-label="Games" tabindex="0">' +
+    `<table class="dk-table${pinned ? ' dk-table-pinned' : ''}"${table}>` +
+    '<thead><tr><th scope="col" id="h1">Game</th><th scope="col" id="h2">Won</th><th scope="col" id="h3">Next</th></tr></thead>' +
+    `<tbody><tr>${cells}</tr></tbody></table></div>`;
+
+/** Opens the modal dialog where the page holds one, as a page opens it. */
+const showModal = (page: Page): Promise<void> =>
+    page.evaluate(() => {
+        document.querySelector<HTMLDialogElement>('#modal')?.showModal();
+    });
+
+/**
+ * A twentieth of a pixel, within which a piece meets the frame's edge, since WebKit and Firefox
+ * place a box to a sixty-fourth of a pixel where the frame's width is a whole one.
+ */
+const EDGE = 0.05;
+
+/**
+ * How far the frame scrolls past the larger of its own width and its table's, how far a row, an
+ * empty state or the one in focus, grown by its ring, reaches past the frame's sides, or past its
+ * table's where the table is the wider, as at twice the text size on a phone, and for a row in
+ * focus whether its ring is drawn and how far it stands outside the row, which the sheet draws
+ * inside it.
+ */
+const reach = (
+    page: Page
+): Promise<{
+    scrolls: number;
+    past: number;
+    ring: { drawn: boolean; outside: number } | null;
+}> =>
+    page.evaluate(() => {
+        const frame = document.querySelector<HTMLElement>('.dk-table-scroll');
+        const table = frame?.querySelector('table');
+        if (!frame || !table) throw new Error('expected a framed table');
+        const drawn = table.getBoundingClientRect();
+        const left = frame.getBoundingClientRect().left + frame.clientLeft;
+        const start = Math.min(left, drawn.left);
+        const end = Math.max(left + frame.clientWidth, drawn.right);
+        const focused = document.activeElement;
+        const past = [...frame.querySelectorAll('.dk-row, .dk-empty, .dk-empty .dk-button')].map(
+            (piece) => {
+                const edge = piece.getBoundingClientRect();
+                const kept = getComputedStyle(piece);
+                const ring =
+                    piece === focused && kept.outlineStyle !== 'none'
+                        ? Math.max(
+                              0,
+                              Number.parseFloat(kept.outlineWidth) +
+                                  Number.parseFloat(kept.outlineOffset)
+                          )
+                        : 0;
+                return Math.max(0, start - (edge.left - ring), edge.right + ring - end);
+            }
+        );
+        const row = focused?.matches('.dk-row') ? getComputedStyle(focused) : null;
+        return {
+            scrolls: frame.scrollWidth - Math.max(frame.clientWidth, Math.ceil(drawn.width)),
+            past: Math.max(0, ...past),
+            ring: row && {
+                drawn: row.outlineStyle !== 'none',
+                outside: Number.parseFloat(row.outlineWidth) + Number.parseFloat(row.outlineOffset),
+            },
+        };
+    });
+
+/**
+ * Expects the frame to scroll no further than its table, each piece inside it, and a row in focus
+ * to draw its ring inside itself, so the ring is inside the frame as well.
+ */
+const expectInsideFrame = async (page: Page, what: string): Promise<void> => {
+    const { scrolls, past, ring } = await reach(page);
+    expect.soft(scrolls, `how far the frame scrolls, ${what}`).toBeLessThanOrEqual(0);
+    expect.soft(past, `how far a piece reaches past the frame, ${what}`).toBeLessThan(EDGE);
+    if (ring) {
+        expect.soft(ring.drawn, `a row's ring drawn, ${what}`).toBe(true);
+        expect
+            .soft(ring.outside, `how far a row's ring stands outside it, ${what}`)
+            .toBeLessThanOrEqual(0);
+    }
+};
+
+for (const [where, hold] of PADDED)
+    test(`keeps a row and an empty state in a table's outer cells inside its frame, ring and all, in ${where}`, async ({
+        page,
+        browserName,
+    }) => {
+        for (const dir of ['ltr', 'rtl'] as const)
+            for (const [width, twice] of [
+                [390, false],
+                [320, true],
+            ] as const)
+                for (const rowFirst of [true, false]) {
+                    const [first, last] = rowFirst
+                        ? [listOf('Skyjo'), EMPTY]
+                        : [EMPTY, listOf('Skyjo')];
+                    await page.setViewportSize({ width, height: 700 });
+                    await servePage(page, {
+                        title: 'Games',
+                        dir,
+                        css: COLUMN_CSS,
+                        body: hold(framed(`<td>${first}</td><td>4</td><td>${last}</td>`)),
+                    });
+                    await showModal(page);
+                    if (twice) await doubled(page, browserName);
+                    const what = `${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the ${rowFirst ? 'row' : 'empty state'} first`;
+                    for (const piece of [
+                        page.locator('.dk-row'),
+                        page.locator('.dk-empty .dk-button'),
+                    ]) {
+                        await ringByKeyboard(piece, browserName);
+                        await expectInsideFrame(page, what);
+                    }
+                }
+    });
+
+/** Where the words of each element given start along the line, in from the page's start side. */
+const wordsStart = (page: Page, selectors: readonly string[]): Promise<number[]> =>
+    page.evaluate((wanted) => {
+        const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+        return wanted.map((selector) => {
+            const found = document.querySelector(selector);
+            if (!found) throw new Error(`expected ${selector}`);
+            const range = document.createRange();
+            range.selectNodeContents(found);
+            const drawn = range.getBoundingClientRect();
+            return rtl ? -drawn.right : drawn.left;
+        });
+    }, selectors);
+
+test("starts a row's words on its column's header line in a framed inner and last cell and every cell of a frameless table, and in by the ring's room in a framed first cell", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    const cells = `<td>${listOf('Flip')}</td><td>${listOf('Skyjo')}</td><td>${listOf('Wizard')}</td>`;
+    const titles = [
+        'a[href="#Flip"] .dk-row-title',
+        'a[href="#Skyjo"] .dk-row-title',
+        'a[href="#Wizard"] .dk-row-title',
+    ];
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const frameless of [false, true]) {
+            const table = framed(cells);
+            await servePage(page, {
+                title: 'Games',
+                dir,
+                body: `<main class="dk-page"><h1>Games</h1>${
+                    frameless ? table.replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '') : table
+                }</main>`,
+            });
+            // The ring's room, its width and its offset, as a length the page draws.
+            const ring = await page.evaluate(() => {
+                const probe = document.createElement('div');
+                probe.style.width = 'calc(var(--dk-ring-width) + var(--dk-ring-offset))';
+                document.body.append(probe);
+                const found = probe.getBoundingClientRect().width;
+                probe.remove();
+                return found;
+            });
+            const heads = await wordsStart(page, ['#h1', '#h2', '#h3']);
+            const words = await wordsStart(page, titles);
+            const kind = frameless ? 'a frameless table' : 'a framed table';
+            const expected = frameless ? heads : [(heads[0] ?? 0) + ring, heads[1], heads[2]];
+            ['first', 'inner', 'last'].forEach((cell, index) => {
+                expect
+                    .soft(words[index], `the ${cell} cell's words in ${kind}, ${dir}`)
+                    .toBeCloseTo(expected[index] ?? 0, 0);
+            });
+        }
+});
+
+test('keeps an empty state spanning the table, a row in a pinned first cell and the cell after it, and a row in a header cell first in its row inside the frame', async ({
+    page,
+    browserName,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const [what, table] of [
+            ['an empty state spanning the table', framed(`<td colspan="3">${EMPTY}</td>`)],
+            [
+                'a row in a pinned first cell and the cell after it',
+                framed(`<td>${listOf('Flip')}</td><td>${listOf('Skyjo')}</td><td>4</td>`, {
+                    pinned: true,
+                }),
+            ],
+            [
+                'a row in a header cell first in its row',
+                framed(`<th scope="row">${listOf('Flip')}</th><td>4</td><td>5</td>`),
+            ],
+        ] as const) {
+            await servePage(page, {
+                title: 'Games',
+                dir,
+                body: `<main class="dk-page"><h1>Games</h1>${table}</main>`,
+            });
+            const pieces = page.locator('.dk-row, .dk-empty .dk-button');
+            for (let index = 0; index < (await pieces.count()); index += 1) {
+                await ringByKeyboard(pieces.nth(index), browserName);
+                await expectInsideFrame(page, `${what}, ${dir}`);
+            }
+        }
+});
+
+test("starts a row's words on the line of a modal dialog and of a callout written in a table's inner cell, either way the page reads", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const [what, held, line] of [
+            [
+                'a modal dialog',
+                '<dialog class="dk-dialog" id="modal" aria-labelledby="modal-title"><h2 class="dk-dialog-title" id="modal-title">Games</h2>LIST</dialog>',
+                '#modal',
+            ],
+            [
+                'a callout',
+                '<div class="dk-callout"><div class="dk-callout-body" id="body">LIST</div></div>',
+                '#body',
+            ],
+        ] as const) {
+            await servePage(page, {
+                title: 'Games',
+                dir,
+                body: `<main class="dk-page"><h1>Games</h1>${framed(
+                    `<td>4</td><td>${held.replace('LIST', listOf('Skyjo'))}</td><td>5</td>`
+                )}</main>`,
+            });
+            await showModal(page);
+            // Each measured in from the side the line starts on, the right where the page reads
+            // right to left.
+            const [title, start] = await page.evaluate((holder) => {
+                const found = document.querySelector('.dk-row-title');
+                const container = document.querySelector(holder);
+                if (!found || !container) throw new Error('expected a row in a container');
+                const range = document.createRange();
+                range.selectNodeContents(found);
+                const words = range.getBoundingClientRect();
+                const drawn = container.getBoundingClientRect();
+                const kept = getComputedStyle(container);
+                return kept.direction === 'rtl'
+                    ? ([
+                          -words.right,
+                          -(
+                              drawn.right -
+                              Number.parseFloat(kept.borderRightWidth) -
+                              Number.parseFloat(kept.paddingRight)
+                          ),
+                      ] as const)
+                    : ([
+                          words.left,
+                          drawn.left +
+                              Number.parseFloat(kept.borderLeftWidth) +
+                              Number.parseFloat(kept.paddingLeft),
+                      ] as const);
+            }, line);
+            expect.soft(title, `the row's words in ${what}, ${dir}`).toBeCloseTo(start, 0);
+        }
+});
+
+test("keeps a row and an empty state in a table's outer cells inside its frame when the cell, the list or the row reads the other way from the table", async ({
+    page,
+    browserName,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const) {
+        const other = dir === 'ltr' ? 'rtl' : 'ltr';
+        // Words that read the other way from the table, so dir="auto" turns what holds them.
+        const words = dir === 'ltr' ? '&#1513;&#1495;&#1502;&#1496;' : 'Skyjo';
+        const cases = [other, 'auto'].flatMap((value) => {
+            const turned = value === 'auto' ? 'marked auto, by its words' : `marked ${value}`;
+            return [
+                [`the cell ${turned}`, ` dir="${value}"`, listOf(words), emptyOf(words)],
+                [
+                    `the list ${turned}`,
+                    '',
+                    listOf(words, { list: ` dir="${value}"` }),
+                    emptyOf(words, ` dir="${value}"`),
+                ],
+                [
+                    `the row ${turned}`,
+                    '',
+                    listOf(words, { row: ` dir="${value}"` }),
+                    emptyOf(words, '', ` dir="${value}"`),
+                ],
+            ] as const;
+        });
+        for (const [what, cell, row, empty] of cases)
+            for (const rowFirst of [true, false]) {
+                const [first, last] = rowFirst ? [row, empty] : [empty, row];
+                await servePage(page, {
+                    title: 'Games',
+                    dir,
+                    body: `<main class="dk-page"><h1>Games</h1>${framed(
+                        `<td${cell}>${first}</td><td>4</td><td${cell}>${last}</td>`
+                    )}</main>`,
+                });
+                for (const piece of [
+                    page.locator('.dk-row'),
+                    page.locator('.dk-empty .dk-button'),
+                ]) {
+                    await ringByKeyboard(piece, browserName);
+                    await expectInsideFrame(
+                        page,
+                        `${what} in a table read ${dir}, the ${rowFirst ? 'row' : 'empty state'} first`
+                    );
+                }
+            }
+        // A table that reads the other way from the page, with nothing in it turned, takes its
+        // sides from the table.
+        for (const rowFirst of [true, false]) {
+            const [first, last] = rowFirst ? [listOf('Skyjo'), EMPTY] : [EMPTY, listOf('Skyjo')];
+            await servePage(page, {
+                title: 'Games',
+                dir,
+                body: `<main class="dk-page"><h1>Games</h1>${framed(
+                    `<td>${first}</td><td>4</td><td>${last}</td>`,
+                    { table: ` dir="${other}"` }
+                )}</main>`,
+            });
+            for (const piece of [page.locator('.dk-row'), page.locator('.dk-empty .dk-button')]) {
+                await ringByKeyboard(piece, browserName);
+                await expectInsideFrame(
+                    page,
+                    `a table marked ${other} in a page read ${dir}, the ${rowFirst ? 'row' : 'empty state'} first`
+                );
+            }
+        }
     }
 });

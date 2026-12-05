@@ -3887,8 +3887,8 @@
      * In what pads its content, an explainer, a content page, a band, a panel, a callout, an app's
      * body, a dialog or a page's column marked dk-padded, a row and an empty state reach past the
      * column by that room, as the pills and the choices do, so its words start on the column's line
-     * and the padding holds its ring. A list at a page's bare edge keeps its rows inside it, so the
-     * page never scrolls sideways and no part of a ring is cut off.
+     * and the padding holds its ring. A list at a page's bare edge, or at a framed table's outer
+     * edge, keeps its rows inside it, so nothing scrolls sideways and no part of a ring is cut off.
      */
     :where(
         :is(
@@ -3904,6 +3904,69 @@
             :is(.dk-row, .dk-empty)
     ) {
         margin-inline: calc(-1 * (var(--dk-ring-width) + var(--dk-ring-offset)));
+    }
+
+    /* Which cell is outer follows the table's direction, whichever way the row reads. */
+    :where(
+        .dk-table-scroll
+            .dk-table:dir(ltr)
+            :is(th, td):nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+            :is(.dk-row, .dk-empty),
+        .dk-table-scroll
+            .dk-table:dir(rtl)
+            :is(th, td):nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+            :is(.dk-row, .dk-empty)
+    ) {
+        margin-left: 0;
+    }
+
+    :where(
+        .dk-table-scroll
+            .dk-table:dir(ltr)
+            :is(th, td):nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+            :is(.dk-row, .dk-empty),
+        .dk-table-scroll
+            .dk-table:dir(rtl)
+            :is(th, td):nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+            :is(.dk-row, .dk-empty)
+    ) {
+        margin-right: 0;
     }
 
     :where(.dk-row > .dk-button) {
