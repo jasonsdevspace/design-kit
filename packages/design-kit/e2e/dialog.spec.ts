@@ -680,12 +680,10 @@ test(
             const rising = page.locator('#round-options');
             await opener.tap();
             await finish(rising);
+            // Opened again through the page's own button and its attachment.
             await rising.evaluate((element: HTMLDialogElement) => {
-                const { kit } = window as unknown as {
-                    kit: { attachDialog: (dialog: HTMLDialogElement) => () => void };
-                };
                 element.close();
-                kit.attachDialog(element)();
+                document.querySelector<HTMLButtonElement>('#options')?.click();
             });
             expect(await onScrim(rising, 195, 650), 'during the rise').toBe(true);
             await page.touchscreen.tap(195, 650);
@@ -1036,6 +1034,35 @@ for (const how of ['event', 'button', 'none'] as const) {
         await expect(opener).toBeFocused();
     });
 }
+
+test('closes a dialog inside a frame on one tap on the scrim with less motion, past a rule of the frame for a dialog under the pointer', async ({
+    browser,
+}) => {
+    await touching(browser, async (page) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await openFramed(page);
+        // The rule sits in the frame, so the transition it starts is one of the frame's own.
+        await page.evaluate(() => {
+            const { framedDialog } = window as unknown as { framedDialog: HTMLDialogElement };
+            const rule = framedDialog.ownerDocument.createElement('style');
+            rule.textContent = 'dialog:hover { outline-color: red; }';
+            framedDialog.ownerDocument.head.append(rule);
+        });
+        const frame = page.frameLocator('iframe');
+        const opener = frame.locator('#inner');
+        const resting = frame.locator('#end-game');
+        const at = await box(page.locator('iframe'), 'the frame');
+        for (const how of ['touch', 'mouse'] as const) {
+            if (how === 'touch') await opener.tap();
+            else await opener.click();
+            await settle(resting);
+            expect(await onScrim(resting, 5, 5), how).toBe(true);
+            if (how === 'touch') await page.touchscreen.tap(at.x + 5, at.y + 5);
+            else await page.mouse.click(at.x + 5, at.y + 5);
+            await expect(framedDialog(page), how).toBeHidden();
+        }
+    });
+});
 
 test('leaves focus on the page where a visitor moved it, as the page closes a dialog inside a frame', async ({
     page,

@@ -193,7 +193,8 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
             // there is where it comes to rest. Only the dialog's own animations count, not its
             // children's, one that never ends does not hold off a close, and of its transitions
             // only one that moves it does, since under less motion every property change starts
-            // one, a hover among them.
+            // one, a hover among them. A transition is known by what it carries rather than by its
+            // type, since one in a frame comes from the frame's own window.
             startedOutside =
                 outside(event) &&
                 !dialog
@@ -202,8 +203,10 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
                         (motion) =>
                             motion.playState === 'running' &&
                             motion.effect?.getComputedTiming().endTime !== Infinity &&
-                            (!(motion instanceof CSSTransition) ||
-                                /^(translate|transform|scale)$/.test(motion.transitionProperty))
+                            (!('transitionProperty' in motion) ||
+                                /^(translate|transform|scale)$/.test(
+                                    motion.transitionProperty as string
+                                ))
                     );
         },
         { signal }
