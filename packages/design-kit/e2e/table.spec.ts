@@ -1216,3 +1216,129 @@ test("keeps a row and an empty state in a table's outer cells inside its frame w
         }
     }
 });
+
+/** A theme switch as the reference writes it, shown, its first choice chosen. */
+const THEME_SWITCH =
+    '<div class="dk-theme-switch"><span class="dk-theme-switch-name" id="theme-name">Theme</span>' +
+    '<button type="button" class="dk-theme-switch-button" id="theme-button" aria-labelledby="theme-name theme-button" aria-expanded="false" aria-controls="theme-choices">System</button>' +
+    '<div class="dk-theme-switch-choices" id="theme-choices" role="radiogroup" aria-labelledby="theme-name">' +
+    ['System', 'Light', 'Dark']
+        .map(
+            (name, index) =>
+                `<label class="dk-theme-switch-choice"><input type="radio" name="theme" value="${name.toLowerCase()}"${index === 0 ? ' checked' : ''}><span>${name}</span></label>`
+        )
+        .join('') +
+    '</div></div>';
+
+/**
+ * How far each element the selector finds, grown by its focus ring where one is drawn, reaches past
+ * the frame's sides, the most of any, and how far the frame scrolls past its table.
+ */
+const ringReach = (page: Page, selector: string): Promise<{ scrolls: number; past: number }> =>
+    page.evaluate((wanted) => {
+        const frame = document.querySelector<HTMLElement>('.dk-table-scroll');
+        const table = frame?.querySelector('table');
+        if (!frame || !table) throw new Error('expected a framed table');
+        const drawn = table.getBoundingClientRect();
+        const left = frame.getBoundingClientRect().left + frame.clientLeft;
+        const start = Math.min(left, drawn.left);
+        const end = Math.max(left + frame.clientWidth, drawn.right);
+        const past = [...frame.querySelectorAll(wanted)].map((piece) => {
+            const edge = piece.getBoundingClientRect();
+            const kept = getComputedStyle(piece);
+            const ring =
+                kept.outlineStyle === 'none'
+                    ? 0
+                    : Math.max(
+                          0,
+                          Number.parseFloat(kept.outlineWidth) +
+                              Number.parseFloat(kept.outlineOffset)
+                      );
+            return Math.max(0, start - (edge.left - ring), edge.right + ring - end);
+        });
+        return {
+            scrolls: frame.scrollWidth - Math.max(frame.clientWidth, Math.ceil(drawn.width)),
+            past: Math.max(0, ...past),
+        };
+    }, selector);
+
+/** Expects the frame to scroll no further than its table, and each piece and its ring inside it. */
+const expectRingsInside = async (page: Page, selector: string, what: string): Promise<void> => {
+    const { scrolls, past } = await ringReach(page, selector);
+    expect.soft(scrolls, `how far the frame scrolls, ${what}`).toBeLessThanOrEqual(0);
+    expect
+        .soft(past, `how far a piece or its ring reaches past the frame, ${what}`)
+        .toBeLessThan(EDGE);
+};
+
+/**
+ * Serves the body given at the width given, the page reading the way given and its modal dialog
+ * open where it holds one, and at twice the text size where asked.
+ */
+const serveAt = async (
+    page: Page,
+    browserName: string,
+    { width, twice, dir, body }: { width: number; twice: boolean; dir: 'ltr' | 'rtl'; body: string }
+): Promise<void> => {
+    await page.setViewportSize({ width, height: 700 });
+    await servePage(page, { title: 'Games', dir, css: COLUMN_CSS, body });
+    await showModal(page);
+    if (twice) await doubled(page, browserName);
+};
+
+/**
+ * Brings each of the switch's choices into focus by keyboard in turn, since where the choices wrap
+ * each starts a line, and expects its ring inside the frame.
+ */
+const expectEachChoiceRingInside = async (
+    page: Page,
+    browserName: string,
+    what: string
+): Promise<void> => {
+    for (const value of ['system', 'light', 'dark']) {
+        await page.locator(`.dk-theme-switch input[value="${value}"]`).check();
+        await ringByKeyboard(page.locator('.dk-theme-switch input:checked'), browserName);
+        await expectRingsInside(
+            page,
+            '.dk-theme-switch-choice > span',
+            `${what}, ${value} in focus`
+        );
+    }
+};
+
+test("keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in every container that pads, whichever way the switch reads", async ({
+    page,
+    browserName,
+}) => {
+    for (const [where, hold] of PADDED)
+        for (const dir of ['ltr', 'rtl'] as const) {
+            const other = dir === 'ltr' ? 'rtl' : 'ltr';
+            for (const [width, twice] of [
+                [390, false],
+                [320, true],
+            ] as const)
+                for (const [at, cells] of [
+                    ['first', `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`],
+                    ['last', `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`],
+                    ['spanning', `<td colspan="3">${THEME_SWITCH}</td>`],
+                    [
+                        'first, reading the other way',
+                        `<td>${THEME_SWITCH.replace('class="dk-theme-switch"', `class="dk-theme-switch" dir="${other}"`)}</td><td>4</td><td>5</td>`,
+                    ],
+                    [
+                        'first, in a cell reading the other way',
+                        `<td dir="${other}">${THEME_SWITCH}</td><td>4</td><td>5</td>`,
+                    ],
+                ] as const) {
+                    await serveAt(page, browserName, {
+                        width,
+                        twice,
+                        dir,
+                        body: hold(framed(cells)),
+                    });
+                    const what = `${where}, ${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the switch in the ${at} cell`;
+                    await expectRingsInside(page, '.dk-theme-switch', what);
+                    await expectEachChoiceRingInside(page, browserName, what);
+                }
+        }
+});

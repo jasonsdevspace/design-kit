@@ -2364,7 +2364,8 @@
      * header, a content page, a band, a panel, a callout, an app's bar and body, a dialog or a
      * page's column marked dk-padded, the switch reaches past the column by the room it keeps for
      * its ring, as the pills and a row do, so its first word starts on the column's line and the
-     * padding holds the ring. Elsewhere it stays inside, so nothing scrolls sideways.
+     * padding holds the ring. Elsewhere, and at a framed table's outer edge, it stays inside, so
+     * nothing scrolls sideways.
      */
     :where(
         :is(
@@ -3928,7 +3929,7 @@
         margin-inline: calc(-1 * (var(--dk-ring-width) + var(--dk-ring-offset)));
     }
 
-    /* Which cell is outer follows the table's direction, whichever way the row reads. */
+    /* Which cell is outer follows the table's direction, whichever way the piece reads. */
     :where(
         .dk-table-scroll
             .dk-table:dir(ltr)
@@ -3943,7 +3944,7 @@
                         dialog
                     )
             )
-            :is(.dk-row, .dk-empty),
+            :is(.dk-row, .dk-empty, .dk-theme-switch),
         .dk-table-scroll
             .dk-table:dir(rtl)
             :is(th, td):nth-last-child(
@@ -3957,7 +3958,7 @@
                         dialog
                     )
             )
-            :is(.dk-row, .dk-empty)
+            :is(.dk-row, .dk-empty, .dk-theme-switch)
     ) {
         margin-left: 0;
     }
@@ -3976,7 +3977,7 @@
                         dialog
                     )
             )
-            :is(.dk-row, .dk-empty),
+            :is(.dk-row, .dk-empty, .dk-theme-switch),
         .dk-table-scroll
             .dk-table:dir(rtl)
             :is(th, td):nth-child(
@@ -3990,7 +3991,7 @@
                         dialog
                     )
             )
-            :is(.dk-row, .dk-empty)
+            :is(.dk-row, .dk-empty, .dk-theme-switch)
     ) {
         margin-right: 0;
     }
