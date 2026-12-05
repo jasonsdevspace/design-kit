@@ -515,6 +515,7 @@
                         of
                         :not(
                             .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
                             dialog
@@ -527,6 +528,7 @@
                             of
                             :not(
                                 .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
                                 [hidden]:not([hidden='until-found' i]),
                                 .dk-callout[data-empty],
                                 dialog
@@ -552,6 +554,7 @@
                         of
                         :not(
                             .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
                             dialog
@@ -564,6 +567,7 @@
                             of
                             :not(
                                 .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
                                 [hidden]:not([hidden='until-found' i]),
                                 .dk-callout[data-empty],
                                 dialog
@@ -590,6 +594,7 @@
                         of
                         :not(
                             .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
                             dialog
@@ -602,6 +607,7 @@
                             of
                             :not(
                                 .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
                                 [hidden]:not([hidden='until-found' i]),
                                 .dk-callout[data-empty],
                                 dialog
@@ -622,6 +628,7 @@
                         of
                         :not(
                             .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
                             dialog
@@ -634,6 +641,7 @@
                             of
                             :not(
                                 .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
                                 [hidden]:not([hidden='until-found' i]),
                                 .dk-callout[data-empty],
                                 dialog
@@ -654,6 +662,7 @@
                         of
                         :not(
                             .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
                             dialog
@@ -666,6 +675,7 @@
                             of
                             :not(
                                 .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
                                 [hidden]:not([hidden='until-found' i]),
                                 .dk-callout[data-empty],
                                 dialog
@@ -686,6 +696,7 @@
                         of
                         :not(
                             .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
                             dialog
@@ -698,6 +709,7 @@
                             of
                             :not(
                                 .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
                                 [hidden]:not([hidden='until-found' i]),
                                 .dk-callout[data-empty],
                                 dialog

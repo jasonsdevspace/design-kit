@@ -6,12 +6,13 @@ import { lengthOf, writePage } from './page.js';
  * Every rule of the kit's that steps a piece from the one before it, keeps room under the last one
  * or draws a first or last piece its own way, drawn with a piece out of sight before, between and
  * after the pieces it spaces, and with each of those pieces out of sight in turn. A piece out of
- * sight is one visually hidden, one hidden, a live callout marked empty while it waits for its
- * words, or a dialog, which the browser draws out of the flow. Each piece in sight stands where it
- * stands with the piece out of sight left out, and what holds them keeps its length, so a piece out
- * of sight never adds a step, takes one away or moves a step onto another piece. With nothing out
- * of sight, each rule's pieces stand the step the reference gives them, so a rule that stops
- * matching fails here rather than passing on both sides of the comparison.
+ * sight is one visually hidden, a link hidden until focused while it has no focus, one hidden, a
+ * live callout marked empty while it waits for its words, or a dialog, which the browser draws out
+ * of the flow. Each piece in sight stands where it stands with the piece out of sight left out, and
+ * what holds them keeps its length, so a piece out of sight never adds a step, takes one away or
+ * moves a step onto another piece. With nothing out of sight, each rule's pieces stand the step the
+ * reference gives them, so a rule that stops matching fails here rather than passing on both sides
+ * of the comparison.
  */
 
 const FIELD = (id: string) =>
@@ -23,6 +24,7 @@ const SECTION = '<section><p>Add it to the home screen.</p></section>';
 const GROUP =
     '<div class="dk-sections"><section><h3>On a phone</h3><p>Add it to the home screen.</p></section></div>';
 const TWO = '<p>Ana</p><p>Ben</p>';
+const LINK = '<a class="dk-hidden-until-focus" href="#contents">Back to contents</a>';
 /** A stack takes the step of what holds it, so each stack here sits in a content page. */
 const inPage = (inner: string) => `<main class="dk-page">${inner}</main>`;
 
@@ -250,6 +252,8 @@ const OUT_OF_SIGHT: Readonly<
         piece: (tag) => `<${tag} class="dk-visually-hidden">Unseen</${tag}>`,
         mark: 'class',
     },
+    // A link is no cell of a row or item of a list, and a link marked so is the piece itself.
+    'a link hidden until focused': { piece: (tag) => (tag === 'p' ? LINK : null), mark: null },
     hidden: { piece: (tag) => `<${tag} hidden>Gone</${tag}>`, mark: 'hidden' },
     // Only a callout is marked empty, and a callout of its own is the piece, so none is marked.
     // A callout or a dialog is no cell of a row or item of a list.
@@ -396,6 +400,99 @@ for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)
             expect(await misses(page, drawn, mark)).toEqual([]);
         });
     }
+
+/**
+ * Where each piece in sight held stands from the corner of what holds it, then where what holds
+ * them stands on the page and its length.
+ */
+const inSight = (page: Page) =>
+    page.locator('#held').evaluate((held) => {
+        const corner = held.getBoundingClientRect();
+        return [
+            ...[...held.querySelectorAll(':scope > :not(.dk-visually-hidden, a)')].map((child) => {
+                const { left, top, width, height } = child.getBoundingClientRect();
+                return [left - corner.left, top - corner.top, width, height].map(Math.round);
+            }),
+            [corner.top + window.scrollY, corner.height].map(Math.round),
+        ];
+    });
+
+for (const rule of Object.keys(RULES).filter((name) => name.startsWith('the flow in ')))
+    test(`passes over a link hidden until focused right after a piece visually hidden, both first, in ${rule}`, async ({
+        page,
+    }) => {
+        const { body, width = 1280 } = RULES[rule] ?? { body: '' };
+        const at = body.indexOf('>', body.indexOf('id="held"')) + 1;
+        const draw = (first: string) =>
+            writePage(page, {
+                title: 'Two out of sight',
+                width,
+                height: 800,
+                body: `${body.slice(0, at)}${first}${body.slice(at)}`,
+            });
+        await draw('');
+        const alone = await inSight(page);
+        await draw(`<p class="dk-visually-hidden">Unseen</p>${LINK}`);
+        expect(await inSight(page)).toEqual(alone);
+    });
+
+/**
+ * Each rule a focused link hidden until focused is drawn in, with the piece it is written after,
+ * none where it is the first piece: the flow of every container that steps its pieces, and the
+ * steps under a title, a heading and an eyebrow.
+ */
+const FOCUSED_IN: readonly (readonly [string, string])[] = [
+    ...Object.keys(RULES)
+        .filter((rule) => rule.startsWith('the flow in ') && rule !== 'the flow in a plain form')
+        .map((rule) => [rule, ''] as const),
+    ["the short step under a content page's title", '<h1>Players</h1>'],
+    ["the step under a section's heading", '<h2>Rounds</h2>'],
+    ['the smallest step under an eyebrow', '<p class="dk-eyebrow">Round 3</p>'],
+];
+
+/** Where the link held and the piece after it stand from the corner of what holds them. */
+const linkAndNext = (page: Page) =>
+    page.locator('#held').evaluate((held) => {
+        const corner = held.getBoundingClientRect();
+        const link = held.querySelector(':scope > a');
+        const next = link?.nextElementSibling;
+        if (!link || !next) throw new Error('expected a link and a piece after it');
+        return [link, next].map((element) => {
+            const { left, top, width, height } = element.getBoundingClientRect();
+            return [left - corner.left, top - corner.top, width, height].map(Math.round);
+        });
+    });
+
+for (const [rule, after] of FOCUSED_IN)
+    test(`stands a focused link hidden until focused as a link in sight of its box, in ${rule}`, async ({
+        page,
+    }) => {
+        const { body, width = 1280 } = RULES[rule] ?? { body: '' };
+        // The link goes right after what is held opens, and after the piece named.
+        const at = body.indexOf('>', body.indexOf('id="held"')) + 1 + after.length;
+        expect(body.slice(at - after.length, at)).toBe(after);
+        const draw = (link: string) =>
+            writePage(page, {
+                title: 'Focused',
+                width,
+                height: 800,
+                body: `${body.slice(0, at)}${link}${body.slice(at)}`,
+            });
+        await draw(LINK);
+        const link = page.locator('#held > .dk-hidden-until-focus');
+        // A key pressed first, so the browser takes focus a script moves as the keyboard's.
+        await page.keyboard.press('Shift');
+        await link.evaluate((element) => {
+            if (element instanceof HTMLElement) element.focus();
+        });
+        await expect(link).toBeFocused();
+        const height = await link.evaluate((element) => element.getBoundingClientRect().height);
+        const focused = await linkAndNext(page);
+        await draw(
+            `<a href="#contents" style="display: inline-flex; align-items: center; min-height: ${String(height)}px">Back to contents</a>`
+        );
+        expect(await linkAndNext(page)).toEqual(focused);
+    });
 
 /** How far the first piece of the kind given stands below the padding edge of what is held. */
 const belowPadding = (page: Page, piece: string) =>

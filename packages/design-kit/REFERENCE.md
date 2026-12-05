@@ -3230,16 +3230,17 @@ header's lines, and `dk-stack-heading` at `--dk-space-3`, for a heading over wha
 Each step sets `--dk-flow-step` on what the stack holds, and holds between all of it, under a title
 or a section's heading too, so a pair drawn as a page's section still spaces as a pair. A stack
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
-step: one hidden or visually hidden, an empty live callout marked `data-empty`, or a dialog, which
-the browser draws out of the flow. One marked `hidden="until-found"` is in sight, since the browser
-draws it as a box, and takes its step. A dialog takes no step either, so a modal opens in the middle
-of the screen wherever it is written. A title or a heading out of sight gives what follows it none
-of its own step. A step between two pieces passes over one piece out of sight between them. After two
-in a row a piece takes the step it would take after any other piece, since a rule names each piece
-it passes over and cannot pass over any number of them. The spacing is set between the pieces, never
-on a paragraph's own margin, so a reader's own sheet that adds room under a paragraph adds the room
-it asks for. A group with a heading needs no `section` of its own, since a named section is a
-landmark, and one for every round fills a screen reader's list of landmarks.
+step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
+empty live callout marked `data-empty`, or a dialog, which the browser draws out of the flow. One
+marked `hidden="until-found"` is in sight, since the browser draws it as a box, and takes its step.
+A dialog takes no step either, so a modal opens in the middle of the screen wherever it is written.
+A title or a heading out of sight gives what follows it none of its own step. A step between two
+pieces passes over one piece out of sight between them. After two in a row a piece takes the step it
+would take after any other piece, since a rule names each piece it passes over and cannot pass over
+any number of them. The spacing is set between the pieces, never on a paragraph's own margin, so a
+reader's own sheet that adds room under a paragraph adds the room it asks for. A group with a
+heading needs no `section` of its own, since a named section is a landmark, and one for every round
+fills a screen reader's list of landmarks.
 
 A stack on a `ul` or an `ol` drops the list's markers, its indent and its own room. Give it
 `role="list"`, since VoiceOver in Safari, on an iPhone most of all, stops calling a list a list once

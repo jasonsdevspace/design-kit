@@ -1313,6 +1313,7 @@ const hiddenListsOf = (selector: string): string[] => {
             members.some((member) =>
                 [
                     '.dk-visually-hidden',
+                    '.dk-hidden-until-focus:not(:focus-within)',
                     '[hidden]',
                     "[hidden]:not([hidden='until-found' i])",
                     '[data-empty]',
