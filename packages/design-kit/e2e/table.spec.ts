@@ -1470,3 +1470,162 @@ test("starts a tile's edge on its column's header line in a framed inner cell, a
                 .toBeCloseTo(at === 'first' ? head + room : head, 0);
         }
 });
+
+test("drops a table's outer cell padding on the table's outer side whichever way the cell reads, so its box keeps its header's and a row stays inside it, pinned or not", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const) {
+        const other = dir === 'ltr' ? 'rtl' : 'ltr';
+        // Words that read the other way from the table, so dir="auto" turns the cell.
+        const words = dir === 'ltr' ? '&#1513;&#1495;&#1502;&#1496;' : 'Skyjo';
+        const row = listOf(words);
+        for (const [what, cells, { pinned = false, tr = '', tbody = '' }] of [
+            [
+                'the first cell marked the other way',
+                `<td dir="${other}">${row}</td><td>4</td><td>${row}</td>`,
+                {},
+            ],
+            [
+                'the last cell marked the other way',
+                `<td>${row}</td><td>4</td><td dir="${other}">${row}</td>`,
+                {},
+            ],
+            [
+                'the first cell marked auto, by its words',
+                `<td dir="auto">${row}</td><td>4</td><td>${row}</td>`,
+                {},
+            ],
+            [
+                'a row marked the other way',
+                `<td>${row}</td><td>4</td><td>${row}</td>`,
+                { tr: other },
+            ],
+            [
+                'a body marked the other way',
+                `<td>${row}</td><td>4</td><td>${row}</td>`,
+                { tbody: other },
+            ],
+            [
+                'a pinned first cell marked the other way',
+                `<td dir="${other}">${row}</td><td>4</td><td>${row}</td>`,
+                { pinned: true },
+            ],
+            [
+                'a pinned row marked the other way',
+                `<td>${row}</td><td>4</td><td>${row}</td>`,
+                { pinned: true, tr: other },
+            ],
+        ] as const)
+            for (const frameless of [false, true]) {
+                let table = framed(cells, { pinned }).replace(
+                    '<tbody><tr>',
+                    `<tbody${tbody ? ` dir="${tbody}"` : ''}><tr${tr ? ` dir="${tr}"` : ''}>`
+                );
+                if (frameless) table = table.replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '');
+                await servePage(page, {
+                    title: 'Games',
+                    dir,
+                    body: `<main class="dk-page"><h1>Games</h1>${table}</main>`,
+                });
+                const found = await page.evaluate(() => {
+                    const inner = (cell: Element): { left: number; right: number } => {
+                        const drawn = cell.getBoundingClientRect();
+                        const kept = getComputedStyle(cell);
+                        return {
+                            left:
+                                drawn.left +
+                                Number.parseFloat(kept.borderLeftWidth) +
+                                Number.parseFloat(kept.paddingLeft),
+                            right:
+                                drawn.right -
+                                Number.parseFloat(kept.borderRightWidth) -
+                                Number.parseFloat(kept.paddingRight),
+                        };
+                    };
+                    const heads = [...document.querySelectorAll('thead th')];
+                    return [...document.querySelectorAll('tbody td')].map((cell, index) => {
+                        const head = heads[index];
+                        if (!head) throw new Error('expected a header over each cell');
+                        const own = inner(cell);
+                        const over = inner(head);
+                        const drawn = cell.getBoundingClientRect();
+                        const listed = cell.querySelector('.dk-row')?.getBoundingClientRect();
+                        return {
+                            left: own.left - over.left,
+                            right: own.right - over.right,
+                            past: listed
+                                ? Math.max(drawn.left - listed.left, listed.right - drawn.right)
+                                : 0,
+                        };
+                    });
+                });
+                const kind = `${what}, ${frameless ? 'frameless' : 'framed'}, in a table read ${dir}`;
+                found.forEach(({ left, right, past }, index) => {
+                    const cell = `cell ${String(index + 1)}`;
+                    expect
+                        .soft(left, `${cell}'s box from its header's left, ${kind}`)
+                        .toBeCloseTo(0, 0);
+                    expect
+                        .soft(right, `${cell}'s box from its header's right, ${kind}`)
+                        .toBeCloseTo(0, 0);
+                    // A frameless table's outer row reaches into the page's padding by the ring's
+                    // room by design, so that room is not a tolerance. A turned cell's row
+                    // reaching past its inner side is caught by the box checks above.
+                    expect
+                        .soft(past, `how far ${cell}'s row reaches past it, ${kind}`)
+                        .toBeLessThan(frameless ? 4 + EDGE : EDGE);
+                });
+            }
+    }
+});
+
+test("keeps a pinned first cell that reads the other way from its table pinned at the frame's start, its rule on its inner side, as the header beside it", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const) {
+        const other = dir === 'ltr' ? 'rtl' : 'ltr';
+        const rounds = Array.from({ length: 10 }, (_, round) => `Round&nbsp;${String(round + 1)}`);
+        await servePage(page, {
+            title: 'Games',
+            dir,
+            body:
+                '<main class="dk-page"><h1>Games</h1><div class="dk-table-scroll" role="region" aria-label="Games" tabindex="0">' +
+                '<table class="dk-table dk-table-pinned"><thead><tr><th scope="col">Player</th>' +
+                rounds.map((round) => `<th scope="col">${round}</th>`).join('') +
+                `</tr></thead><tbody><tr><th scope="row" dir="${other}">Ana</th>` +
+                rounds.map((round) => `<td>${round}</td>`).join('') +
+                '</tr></tbody></table></div></main>',
+        });
+        const found = await page.evaluate(async (rtl) => {
+            const frame = document.querySelector<HTMLElement>('.dk-table-scroll');
+            if (!frame) throw new Error('expected a frame');
+            frame.scrollLeft = rtl ? -150 : 150;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const edge = frame.getBoundingClientRect();
+            return [
+                ['the turned cell', 'tbody th'],
+                ['the header beside it', 'thead th'],
+            ].map(([which, selector]) => {
+                const cell = document.querySelector(selector ?? '');
+                if (!cell) throw new Error(`expected ${String(which)}`);
+                const drawn = cell.getBoundingClientRect();
+                const kept = getComputedStyle(cell);
+                return {
+                    which: String(which),
+                    from: rtl
+                        ? edge.right - frame.clientLeft - drawn.right
+                        : drawn.left - edge.left - frame.clientLeft,
+                    rule: Number.parseFloat(rtl ? kept.borderLeftWidth : kept.borderRightWidth),
+                };
+            });
+        }, dir === 'rtl');
+        for (const { which, from, rule } of found) {
+            expect
+                .soft(from, `how far ${which} stands from the frame's start, ${dir}`)
+                .toBeCloseTo(0, 0);
+            expect.soft(rule, `${which}'s rule on its inner side, ${dir}`).toBe(1);
+        }
+    }
+});

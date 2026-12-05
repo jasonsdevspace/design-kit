@@ -3511,7 +3511,12 @@ scrolls in its frame instead. A header gives its unit in words a screen reader s
 A frame holds to the measure as the prose does, so a table wider than 34rem scrolls on a wide screen
 too. A table is in the small text, with each row ruled in the line color. Its column headers are the
 muted text at medium weight, and a row's header is at medium weight too. The outer cells keep no
-padding on their outer side, so the table's text lines up with the prose around it. At 48rem wide or
+padding on their outer side, so the table's text lines up with the prose around it. Which side is
+outer follows the table's `dir`, whichever way a cell, its row or its body reads. A table turned by
+CSS `direction` alone, with no `dir`, is not followed, and keeps its outer padding on the wrong side
+and its pinned column unpinned, as [Decision
+0035](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0035-a-pieces-sides-follow-dir-never-css-direction-alone.md)
+says. At 48rem wide or
 less the cells keep a step closer to each other, so a table of a word and four figures of up to
 three digits, with headers as long as "Average", fits a 320px phone at the usual text size, on a
 content page and in an app's frame. The step follows the screen's width, not the frame's, so a table
@@ -3572,7 +3577,9 @@ stays one table in its named frame, so a screen reader reads its heads as before
 The pinned cells take the page's ground, or a panel's, or a dialog's raised one, so the cells
 passing under them never show through, and a rule at their end says where the pinned column stops. A
 table on a ground of its own, such as a callout's, sets that ground in `--dk-table-ground`. The
-table draws its borders cell by cell, so a pinned cell's rule travels with it. Only the first column
+table draws its borders cell by cell, so a pinned cell's rule travels with it. The pinned column
+sticks to the frame's start and draws its rule on its inner side by the table's `dir`. Only the
+first column
 is pinned, and the header row scrolls with the table, since a table of a few rows needs no pinned
 header.
 

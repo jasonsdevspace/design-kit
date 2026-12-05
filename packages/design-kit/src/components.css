@@ -2155,7 +2155,7 @@
     }
 
     :where(
-        .dk-table
+        .dk-table:dir(ltr)
             :is(th, td):nth-child(
                 1
                     of
@@ -2166,13 +2166,8 @@
                         .dk-callout[data-empty],
                         dialog
                     )
-            )
-    ) {
-        padding-inline-start: 0;
-    }
-
-    :where(
-        .dk-table
+            ),
+        .dk-table:dir(rtl)
             :is(th, td):nth-last-child(
                 1
                     of
@@ -2185,7 +2180,36 @@
                     )
             )
     ) {
-        padding-inline-end: 0;
+        padding-left: 0;
+    }
+
+    :where(
+        .dk-table:dir(ltr)
+            :is(th, td):nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            ),
+        .dk-table:dir(rtl)
+            :is(th, td):nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+    ) {
+        padding-right: 0;
     }
 
     :where(.dk-table thead th) {
@@ -2241,10 +2265,44 @@
             )
     ) {
         position: sticky;
-        inset-inline-start: 0;
         z-index: var(--dk-stack-pinned);
-        border-inline-end: 1px solid var(--dk-line);
         background: var(--dk-table-ground, var(--dk-ground, var(--dk-bg)));
+    }
+
+    :where(
+        .dk-table-pinned:dir(ltr)
+            :is(th, td):nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+    ) {
+        left: 0;
+        border-right: 1px solid var(--dk-line);
+    }
+
+    :where(
+        .dk-table-pinned:dir(rtl)
+            :is(th, td):nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+    ) {
+        right: 0;
+        border-left: 1px solid var(--dk-line);
     }
 
     :where(.dk-table-scroll:has(> .dk-table-pinned)) {
