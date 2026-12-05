@@ -97,7 +97,7 @@ length, and never reaches a field's own parts.
   but never under it, from a screen 375 pixels wide for two figures and 392 for three. Without
   `:has()` a tall stepper of two figures runs up to 7 pixels past its field into the gap on a screen
   368 to 381 pixels wide, and one of three up to 25 pixels on a screen 368 to 417 pixels wide, over
-  the field beside it up to 385. Every browser at the floor after 0.9.8 reads `:has()`.
+  the field beside it up to 385. Every browser at the floor in 0.9.9 reads `:has()`.
 - A field's own rules, a stepper's least width and a long word breaking inside a field's column
   among them, hold in the row as they do outside it.
 

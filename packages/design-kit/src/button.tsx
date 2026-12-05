@@ -87,10 +87,10 @@ export type ButtonProps = NativeButton & {
         | {
               readonly accent?: false | undefined;
               readonly pressed?: undefined;
+              readonly current?: Current | undefined;
               /**
                * Drawn as a link, with no edge and no inline padding, in the accent and underlined.
                */
-              readonly current?: Current | undefined;
               readonly text: true;
               readonly quiet?: false | undefined;
               readonly large?: undefined;

@@ -7,6 +7,566 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.9
+
+A link can stay out of sight until it takes focus and then show where it stands, a dialog can come
+in from the side, full height, as a list of filters, a site's navigation or a cart is drawn, and a
+button marked `aria-current` is drawn as the current place, so a row of page numbers shows the open
+page with no rule of the page's own. A piece out of sight, a link hidden until focused among them,
+no longer adds a step or moves one. A code block, the titles of a code block and a table, and a list
+of steps carry no margin of their own. A section that opens with a subheading puts it where any
+first piece sits, and a button grid counts only the keys in sight when it picks its columns. A field
+is as wide as its longest word in a frame that sizes itself by its content, and a choice or a
+callout with a long word no longer widens the page on a narrow screen. A page can mark its own
+padded column `dk-padded`, so the rows, an empty state and a theme switch in it start on the
+column's line. A row, an empty state, a theme switch and a focused tile's ring in a table's first or
+last cell stay inside the table's frame in every padded container, and a table's outer cells, its
+pinned column and its frame's room for that column follow the table's `dir`, so a cell that reads
+the other way keeps its words on its header's line. A message said on a status line is no longer
+dropped because another part of the page spoke, and a live callout mounted with its words is read. A
+page that keeps only the status line, or moves focus only after a change, no longer sends the code
+that hears presses. A view that loads after a press compares focus with where it was at the press, a
+focus request can land without scrolling the page, and focus handed back scrolls into view in WebKit
+too. A dialog whose title takes `tabindex="-1"` opens on its title in every engine, and a tap on the
+scrim while a dialog moves into place closes nothing. The kit's browser floor is Baseline widely
+available, read on 2026-12-04: Chrome and Edge 125, Firefox 126 and Safari 17.5. The reference says
+when a part waiting for its content may be named by its loading line, and the site's tests over the
+pinned kit run in a job of their own. Upgrading names what a page and its tests change. No public
+token is added or renamed. The theme script is unchanged, so `themeScriptHash` is the same.
+size-limit holds the budgets 0.9.8 held but for the controls imported bare, which send nothing now,
+so `focusOnArrival` alone takes that entry's place, and entries for the status hooks alone,
+`useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, the status hooks with the focus pair,
+the same with `useArrivalFocus`, and `Callout` alone join them, each with React left out. The limits
+of `tokens.css`, from 7.25 KB to 7.75 KB, and `components.css`, from 38.75 KB to 42.25 KB, rise,
+since this release's rules take each past its old one. Every function of the controls is within
+18.25 KB, at 18,621 bytes, `attachTable` alone within 2.25 KB, at 1,263, `attachForm` alone within 8
+KB, at 6,896, and `focusOnArrival` alone within 3.75 KB, at 3,791. The status hooks alone are within
+2.25 KB, at 2,185, `useFocusAfterDraw` with `moveFocus` within 2.5 KB, at 2,352, `useArrivalFocus`
+alone within 4.5 KB, at 4,171, the status hooks with the focus pair within 4 KB, at 3,974, the same
+with `useArrivalFocus` within 6 KB, at 6,106, and `Callout` alone within 1 KB, at 1,003.
+`tokens.css` is within 7.75 KB, at 7,628 bytes, `base.css` within 3.5 KB, at 3,470, and
+`components.css` within 42.25 KB, at 42,843. The theme script stays within 1 KB of its own, at 757.
+
+- **Upgrading.** TypeScript now refuses `aria-current` on `Button`, and `current` is the prop to
+  use, such as `current="page"`. A page whose own rule draws a current `dk-button` can drop that
+  rule. `dk-code`, `dk-code-title`, `dk-table-title` and `dk-steps` written outside a container that
+  spaces what it holds no longer keep the browser's room above and below them. Write them in a
+  `dk-stack`, or another container that spaces what it holds, to keep a step. A page that set their
+  margins to nothing, or set the step under a hidden code head to nothing, can drop that rule. A
+  page that hides a piece with `hidden="until-found"` sees it take its step where the browser reads
+  the value and draws it as a box. Firefox before 139 and Safari before 26.2 hide an element marked
+  so that the kit gives no display, such as a paragraph, while the kit still counts it. Importing
+  `./controls` bare, or attaching any piece, no longer adds the listeners that note a visitor's
+  presses. They start once `focusOnArrival` or `useArrivalFocus` loads, and a press made before then
+  is not heard, so a page whose arrival views load in a later chunk, as a lazy route's do, misses
+  the press that loads them, and a bare import in the entry no longer starts them. Import
+  `useArrivalFocus` or `focusOnArrival` in the entry chunk to hear the press that brings the first
+  lazy view. A development server, and Parcel, which keeps every module an entry gathers, still load
+  the listeners on any import, so test focus on arrival in a production build. A screen's status
+  line written by hand changes from a `<p>` with `role="status"` to a `<div>` with `role="log"` and
+  `aria-relevant="additions"`, and a test that finds it by the role `status` finds it by `log`. A
+  line kept as a `<p>` with `role="status"` still works, since the kit puts each message in a
+  `<span>` and sets `aria-atomic="false"` on a status line that has none, and a test that reads the
+  line's attributes finds that one added. The toast's line written by hand changes the same way, and
+  a stepper's line keeps its `<span>` and takes `role="log"` and `aria-relevant="additions"`. A test
+  that reads the whole line's text may find two messages there at once. `StatusLine`'s `ref` takes
+  an `HTMLDivElement` where it took an `HTMLParagraphElement`, so a page that types the ref it
+  passes changes that type. A live `Callout` mounted on the client with a title, a message or
+  actions shows them 100 ms later, drawn empty and marked `data-empty` until then, so a test that
+  looks for them just after the mount waits for them, as `findByText` does. A page that held a live
+  callout's words back itself, mounting it empty and filling it a moment later, can drop that wait.
+  A callout the server drew keeps its words through hydration. A page that moves focus to a live
+  callout as it mounts now focuses it while it is empty and out of sight, so a callout the page
+  focuses is drawn without `live`, read as focus reaches it. Giving `live` to a callout that shows
+  its words, or taking it away, keeps the same element and focus inside it, and the callout is not
+  read again. Giving `live` with words it did not show, as a save's `Saving` becomes `Saved.`, waits
+  as a mount does, its actions out of the page for the wait. A message drawn as part of the screen a
+  client-side navigation shows takes no `live`, since a live callout mounted on the client with
+  words is read. Every `Callout` now draws through a client component, so a page using React Server
+  Components still renders `Callout` from a server component, with the client boundary at the `'use
+client'` the kit's own module marks and nothing for the page to add. Focus stays where it is after
+  any input since the press, and where a script moved it, for a key change as for a first draw.
+  `changed` no longer lets a view take focus whatever the last input was. A key change takes focus
+  only for a press still standing, which Back and Forward now count as, so a page whose key changes
+  from a timer, a poll or only its own script, with no press standing, no longer moves focus, and
+  neither does a key change more than five seconds after the press while focus is still on the
+  control pressed. A loading view that took focus hands it to the view drawn in its place, at any
+  delay, but one that stays on the page keeps it as the results arrive beside it, so draw the
+  results in the loading view's place, or keep its heading and say the result on the status line.
+  Focus fallen to the body is taken past five seconds only by a view drawn in place of the control
+  pressed, one that began with it still on the page, so a control that leaves first, as a button a
+  status line replaces at once, keeps the five-second limit, since a view a poll draws later looks
+  the same to the kit. Draw the view in the control's place, give the status line a heading with
+  `useArrivalFocus` so the view drawn in its place takes focus at any delay, or say the result on
+  the status line. A page without React that calls `focusOnArrival` after removing the control
+  passes it as `from`. Back and Forward no longer bring focus in browsers without the Navigation
+  API, Safari before 26.2, every browser on iOS 18, and Firefox before 147, where 0.9.8 brought it.
+  A Back control on the page that goes back more than a tenth of a second after its press brings no
+  focus to a view drawn for the first time, so a page whose control goes back late moves focus
+  itself. A field in a frame that sizes itself by its content, such as a table cell, a float, an
+  inline block, a popover or a grid track sized to its content, is now as wide as its longest word,
+  so a page gives the frame a width to narrow it. A page that set `min-width: 0` on a field in a row
+  of its own can drop that rule. `CheckboxField` now holds its label in a `div.dk-choices`, and
+  hand-written checkbox field markup wraps its label the same way. Markup without the list keeps
+  working through 0.9.x, though a short word in it may break where a frame sizes the field by its
+  content. `browserFloor()` gives `chrome125`, `edge125`, `firefox126` and `safari17.5`, and
+  `lightningcssFloor()` the same versions packed, so a build that takes the floor from the kit now
+  aims at those browsers. A page that names its own targets and supports Chrome or Edge before 125,
+  or Firefox before 126, keeps its own floor and its own checks there. A page that turns a table by
+  CSS `direction` alone, with no `dir` on the table or above it, puts `dir` on the table or the
+  page, so its outer cells' padding, its pinned column and its frame's room for that column follow
+  it.
+- **Sheets.** `dk-hidden-until-focus` keeps a link out of sight, taking no room and scrolling
+  nothing, until it takes focus from the keyboard or a script, and then shows it in its place on a
+  line of its own, with the kit's ring, at a field's height and at a thumb's target on a phone and
+  in an app. While hidden it shares the rule that hides `dk-visually-hidden`. `dk-dialog-side` opens
+  a dialog full height at the start of the line and `dk-dialog-side-end` at its end, by the page's
+  `dir`, and from the left or the right in a page written top to bottom. It is the app's column wide
+  and leaves a strip of scrim, square, edged on its inner side alone, padded clear of the notch, the
+  home indicator and the safe area at its screen edge, and slides in from its edge unless less
+  motion is asked for. Its Close keeps clear of the same safe areas. Its actions follow what it
+  holds, as a dialog's do, and where it holds more than a screen at least 30rem tall they stay at
+  its foot over what scrolls, edged above, with the control in focus and its ring scrolled clear of
+  them. A `dk-button` whose `aria-current` is set and is not `"false"` or empty takes the page's
+  text at the strong weight on `--dk-highlight`, keeps its `--dk-control` edge and draws an accent
+  line at its foot in place of its edge there, with its bottom padding a pixel less so it keeps its
+  height. A current text button keeps its link look in the page's text at the strong weight, a
+  current accent button drops its fill and an off one draws its line in `--dk-line`. In forced
+  colors it stands with the other chosen things on `Highlight`, its foot line in `HighlightText`,
+  ringed in `CanvasText`. A busy current button's dots keep their air above the foot line. A piece
+  out of sight is one visually hidden, one hidden other than until found, an empty live callout
+  marked so, a dialog, open or closed, or a link marked `dk-hidden-until-focus` while it has no
+  focus, and every rule that passes over one names all five in one spelling. No step lands on a
+  dialog, so a modal opens in the middle of the screen wherever it is written. The short step under
+  a title or a code block's head, a section heading's step, the step under a field's intro, the
+  smallest step under an eyebrow, a section's number or a subheading, and the flow's step for a
+  group under a band's or a content page's heading and for a section under a band's, are taken from
+  the piece in sight before, over one piece out of sight between. After two in a row a piece takes
+  the step it would take after any other piece. A group of sections under a heading out of sight
+  starts at the band's room, as a group with no heading does. The footer's text, a table's edge
+  cells and pinned column, a dock's pair, the rule between rows and the room kept for a toast go by
+  the first or last piece in sight. A link hidden until focused, once focused, takes its own line
+  and steps the piece after it. `dk-code`, `dk-code-title`, `dk-table-title` and `dk-steps` set
+  their margins to nothing, as the eyebrow, the tabs and the rows do. A section's `h3` in a content
+  page, a band or an explainer stands `--dk-space-5` under a piece in sight before it and takes no
+  room of its own as the section's first piece in sight, so it sits at the top of a page's or an
+  explainer's section and the flow's step under a band's heading, as a paragraph opening the section
+  does. The counts a button grid picks its columns by, in `tokens.css`, pass over the same list of
+  what is out of sight as the rest of the kit, and still count a key hidden until found, which can
+  come into sight. A field's column is `minmax(auto, 100%)`, so it reports its longest word to a
+  frame that sizes by content and holds to the field's width everywhere else, and the field keeps
+  `min-width: 0`, so a squeeze still narrows it. A stepper's field and an inline stepper's field
+  keep their stepper's least width. The field sets `overflow-wrap: break-word` itself, so a page
+  without the base sheet keeps a long code inside it. A set of choices' legend, an inline stepper's
+  hint and its error keep a long code inside the field. A select in a field reports its widest
+  option, beside a button too, where `dk-field-action` drops its own `min-width: 0` and a select too
+  wide for both moves the button under it. A choice in a list takes the list's width up to its
+  words' width, a row's too, a choice in a row keeping its own height, and a label written straight
+  in a checkbox field does the same. A choice's words, the span after its control, give way to the
+  choice's width and break a word too long for it, in a row of choices or a column, marked or not,
+  and in a browser without `:has()`. They still report their longest word to a frame that sizes the
+  field by its content, so a short word stays whole there, and a count a page adds after them keeps
+  its size. A marked choice's words span its box's column in a grid of one column held to the
+  choice's width, with room for the box, which sits over them inside the choice alone, so it passes
+  under a table's pinned column. A choice with a count or another piece in sight after its words may
+  break a short word in a frame that sizes the field by its content, while a piece out of sight
+  there counts as nothing. A callout and its message keep their longest word as their least width,
+  so a callout that content sizes keeps an ordinary word whole, but never more than the callout's
+  own width, so a word too long for it breaks inside it. The title and the message break such a word
+  themselves, on a page without the base sheet too. `dk-padded` joins the containers a row, an empty
+  state and the theme switch reach past by the room they keep for a ring. The class draws nothing of
+  its own, no padding, margin or ground. A table's first and last cells in sight drop their padding
+  on the table's outer side whichever way the cell reads, and a pinned first cell sticks to the side
+  of the frame the table starts from and draws its rule on its inner side whichever way it reads,
+  each side found by the table's `dir`. A frame keeps its room for a pinned column at the table's
+  start and a target's room at its end, by the table's `dir`, where it kept the column's room at its
+  own start. In a framed table's first and last cells in sight a row, an empty state and a theme
+  switch keep no reach on the side toward the frame's edge, whichever way the cell, the list, the
+  row or the switch reads, so they no longer reach past the frame inside an explainer, a content
+  page, a band, a panel, a callout, an app's body, a dialog or a column marked `dk-padded`, and a
+  list of tiles keeps the room its tiles' rings take on that side, so the frame no longer cuts a
+  ring off. The first cell's words, and a tile's edge there, stand in from the header's by the room
+  the ring takes, and every other cell keeps its words on the column's line, as a theme switch in an
+  inner cell keeps its name there by still reaching into the cell's padding. Any container that pads
+  its content, such as a panel, a band, a callout, a dialog or anything marked `dk-padded`, loses
+  its reach on the frame's side when written in an outer cell. The comments that named Firefox 120
+  or a browser without `:has()` now give the reasons that hold at the new floor. No rule changes for
+  it, and the fallbacks for a browser without `:has()` stay.
+- **Controls.** The listeners for presses, the frames they hear and the shadow roots they read
+  through sit in an internal module of their own, which only `focusOnArrival` and `useArrivalFocus`
+  import, and the pieces' teardowns and the focus module write the frames and shadow roots they hold
+  to a registry with no listener, which that module hears as it loads and after. Until then the
+  registry keeps only a count for each frame's document and the shadow roots, held weakly, so a
+  piece a page drops without a takedown is still let go. The shared state keeps only the listener
+  for the page going out of sight. `./controls` only gathers the parts and runs nothing as it is
+  imported, and the package's `sideEffects` names the state and the presses in its place. The kit
+  keeps the visitor's last press with the control pressed, the button or the link a click on
+  something inside it pressed, or for a submit the field focus is on in the form, but for a file
+  field, else the button that sent it, where focus was as it was made and the count of inputs then,
+  and a later input no longer clears it but counts on from it, letting go of the control and of
+  where focus was, so a frame or a view gone from the page is not held, so a checkbox ticked while a
+  view loads keeps focus in Safari too, where a click gives it none. `focusOnArrival` takes focus
+  for a first draw or a key change only where no input has come since the press and focus is still
+  on the control pressed, on the page's body or where the kit handed it back, by the check a request
+  lands by. Focus on a control still stands for five seconds, and focus fallen to the body at any
+  delay for a view drawn in place of the control pressed, one that began with it still on the page,
+  which `useArrivalFocus` reads as it renders. A file chosen in a file field and a drop that carries
+  files count as presses, unless the field or the zone is off, anywhere inside it, or the drop goes
+  into a text field or an editable area, which is typing and counts as an input, on the page, in a
+  closed shadow root the kit hears and, for a file chosen, in an open one, and a file chosen in a
+  field that stays brings no focus, as a select's choice brings none. In a browser with the
+  Navigation API, Back and Forward between the page's entries count as a press, for a view whose key
+  changes, until the first views they bring ask, the next input or five seconds. A traversal less
+  than a tenth of a second after a standing press with no input since keeps that press, as a Back
+  control on the page that calls `history.back()` brings it, so a view it draws for the first time
+  takes focus. Where a press's views land, the press goes on to the place focus landed, and stands
+  again only where focus fell from there to the body, for a view that began with that place still on
+  the page, by the same rule as the visitor's own press and never by the five seconds, so results
+  drawn in place of a loading view take focus and a section that loads into a panel does not. A
+  fragment a link or a button sets is no Back, so it leaves that press as it is and a hash router's
+  view takes focus, and a fragment or an address a script sets with no input brings no focus. A view
+  first drawn spends Back's press but never joins its views, and one called off before it lands
+  hands the press back as any press is handed back. Focus fallen to the body is read in the press's
+  own document, so a file field inside a frame that the view removes brings focus. `moveFocus` takes
+  `preventScroll`: `true` focuses the target and every fallback without scrolling the page, and
+  `'fallbacks'` spares the fallbacks and the walk to the app frame's body or the main content while
+  the target still scrolls into view. The default still scrolls. Any other value that is true counts
+  as `true`, as the browser reads its own option, and the request keeps the option and its fallbacks
+  as they were when asked. An app frame's body is focused without scrolling either way, as before,
+  and the toast's, the panel's, the dialog's and the stepper's handbacks scroll as they did.
+  `focusOnArrival` takes no such option, and its types refuse one. Before a focus that scrolls, the
+  walk every handback and focus request focuses by lays out the page, so WebKit's late scroll to the
+  control is not dropped as the page moves to keep its place or gives back a toast's room. A status
+  line puts each message in as a `<span>` of its own and takes it out after two seconds. Words that
+  settle, and firm words, replace only words from the same part, so words still settling are said
+  after another part's message rather than dropped, and two parts speaking in one moment are both
+  said. Polite words still give way to firm words. `attachTable` finds the pinned cell as the sheet
+  pins it, the first in sight in its row, so a link the keyboard reaches comes out from under it
+  when the row's first cell is hidden. It measures from the side the table's `dir` gives, as the
+  sheet pins the column, counts a pinned cell only where it stands at the frame's edge, and scrolls
+  by whole pixels, so Safari leaves no part of a link under the column. In a frame whose table pins
+  no column it now brings a link cut at the frame's start into view, where it left the link cut.
+  `attachForm` counts a box as a checkbox field of its own whether its label stands in a
+  `dk-choices` list or straight in the field, so two in a page's own fieldset are refused one by
+  one. `attachDialog` focuses the dialog's own title as it opens where the title has `tabindex="-1"`
+  and the page asked for focus nowhere else, judged by where focus landed, so `autofocus` the
+  browser passed over, on a disabled field or inside a shadow root, does not count. A sheet with no
+  Close in its corner opens on its title too. A title that borrowed a place in the order gives it
+  back as the dialog closes and as it opens again, as well as on blur, so a dialog moved while open
+  keeps no borrowed place, and a place the page gives the title later stays. `attachDialog` counts a
+  press on the scrim as the start of a tap that closes the dialog only once the dialog is in place.
+  The dialog's own running animations hold it off, not its children's, an animation that never ends
+  does not, and of its transitions only those of `translate`, `transform` or `scale` do, so a page's
+  hover rule under less motion still lets one tap close it. Against 0.9.8, `StatusProvider` and
+  `useStatus` alone send 2,185 bytes where they sent 2,896, `useFocusAfterDraw` with `moveFocus`
+  2,352 where they sent 2,970, `attachTable` alone 1,263 where it sent 2,090 and `attachForm` alone
+  6,896 where it sent 7,312. `useArrivalFocus` alone sends 4,171 where it sent 3,549,
+  `focusOnArrival` alone 3,791 where it sent 3,073, and every function 18,621 where it sent 17,422.
+- **React.** `Button` takes `current`, written as `aria-current`, and TypeScript refuses it with
+  `accent`, `pressed` or `quiet`. Each hook imports the modules it uses rather than `./controls`,
+  and `useFocusAfterDraw` and `useArrivalFocus` sit in modules of their own, so a page that moves
+  focus only after a change never reaches the presses. `StatusProvider`, `StatusLine`, `CopyStatus`
+  and the toast draw the line as a `<div>` with `role="log"`, and a stepper's field draws its line
+  with it too. `StatusLine`'s `ref` is an `HTMLDivElement`. `useStatus` returns a function of each
+  component's own, and words said before the line is attached are kept for each part. `Callout` with
+  `live` holds back its words and actions for 100 ms when it mounts on the client with them, after
+  hydration, so a screen reader reads them, and a remount with the same words is read again. A live
+  callout mounted empty and a callout without `live` draw as before, and a change of `live` changes
+  only the role. `Callout` alone sends 1,003 bytes where it sent 643. `useArrivalFocus` reads where
+  focus was against the press as before, and, in a browser with the Navigation API, a key that
+  changes as Back or Forward goes to another entry takes focus as a press does, while a view they
+  draw for the first time takes none. `useFocusAfterDraw` takes the same `preventScroll` as
+  `moveFocus` and passes it on. `CheckboxField` draws its label inside `div.dk-choices`, which adds
+  nothing to the accessible tree.
+- **Docs.** The reference names `dk-hidden-until-focus` for a link shown where it stands and
+  `dk-skip` for a skip link, names the link among the pieces out of sight that add no step, and
+  writes the link between blocks, as one of its container's own pieces, and not in running text or
+  as an item of a list. It says a block holding only the link is a piece in sight while the link is
+  hidden, so the piece after it can stand a step lower and a panel, a dialog, a band, a hero or a
+  group of sections it ends grows by a step. It allows such a wrapper only last in a section written
+  straight in a content page or an explainer, not in a group's section or a band, with another
+  section or the page's `dk-footer` after it, where its step folds into the room above them, and
+  says the page can end a step lower with no footer. The accessibility notes list Safari 17's
+  keyboard as a known limit, and record 31 says why the new class is hidden with no width. The
+  reference shows the side panel, and says where focus lands, how it closes, where its actions
+  stand, how many its foot holds, what a page written top to bottom keeps and where a status line
+  said while it is open goes. It says the dialog closes on a tap on the scrim once it is in place,
+  that a tap that starts while the dialog moves into place closes nothing, by a sheet's rise, a
+  panel's slide, an animation of the page's own that ends or a transition of its translate,
+  transform or scale, and that an animation of the page's own on the dialog that never ends does not
+  hold off a close. It says `attachDialog` opens a dialog React draws in the browser on its title in
+  every engine unless focus landed on an element the page marked with `autofocus`, that a dialog
+  that asks a question gives its first answer `autofocus` and its title no `tabindex`, and that a
+  dialog React draws in the browser and means to open on a field gives its title no `tabindex`. The
+  reference shows a row of page numbers with the open one current and lists `current` among
+  `Button`'s props. Decision record 6 adds the current place to a button's states, and the
+  accessibility notes list a current button among the chosen things. The reference says what counts
+  as out of sight, that a step passes over one piece out of sight between two pieces and after two
+  in a row a piece takes the step it would take after any other piece, that a section's subheading
+  takes its step only after a piece in sight, and that a code block, its title and a list of steps
+  carry no margin of their own. Decision record 32 sets out why. The reference says when the
+  listeners for presses start, what a page with lazy arrival views imports in its first chunk, and
+  that focus on arrival is tested in a production build. Record 13 gives the split, the entry that
+  only gathers the parts and the new size entries, and record 19 when the presses are heard. The
+  reference's status line policy says how two parts' messages are both heard and asks each message
+  to end in punctuation, record 15 gains a section on two parts on one line, record 20 says how
+  `useStatus` and held words follow it, and the accessibility notes gain a step to check two parts
+  on one line by hand. The reference says a React page may mount a live callout with its words, that
+  a change of `live` keeps the callout and its focus, when a callout React draws again waits, and
+  why a page never moves focus to a live callout. Records 7 and 20 say why `Callout` holds its words
+  back, record 5 notes the client component it draws through, and record 13 sets the limit for
+  `Callout` alone. The reference's Focus on arrival says how a view that loads after a press reads
+  where focus was, what a loading view hands on, what a view that may take longer than five seconds
+  says on the status line, what Back and Forward bring, and what a file chosen or dropped brings,
+  with a drop zone that also offers a file field or a button. It also says what a Back control on
+  the page brings. Decision record 19 gives the press record, the input count, Back and Forward,
+  files and drops, the press handed on, and the options turned down, and record 20 says what
+  `changed` now does. The accessibility notes give Back and Forward bringing focus only in browsers
+  with the Navigation API, and a Back control that goes back late, as known limits. The reference's
+  Moving focus after a change says when to spare the fallbacks and what that costs, when to pass
+  `true`, and to name the nearer places first, the next item, then the previous, then the heading,
+  with an example of results that hand focus back to a closed product's row or else to their
+  heading. Decision record 19 gives the option, why the kit keeps scrolling by default and why an
+  arrival has no such option, and states the cause of WebKit's dropped scroll, what does not share
+  it and what the read cannot reach. The reference says how wide a field is in a frame that sizes by
+  content and in a squeeze, gives the checkbox field's list, and says a choice with a count or an
+  icon after its words is left out of the promise to keep a short word whole. It says where a long
+  word breaks inside a choice and a callout, that a choice and a callout that content sizes keep an
+  ordinary word whole, that a choice with a count or another piece after its words may break a short
+  word there, and that a mark a page draws in a choice's `::after` leaves a word too long for the
+  choice running past it. Decision record 33 gives the rule for a long word, with a cap on each
+  piece, a label element and breaking anywhere turned down, and record 34 sets out the field's
+  column. The reference says how a page marks its own padded column with `dk-padded`, that the page
+  pads it by at least the ring's room, 4px, on each side, and that a box of the page's own between
+  the column and the rows keeps that room at its sides. It brings its lists of the kit's containers
+  that pad their content in line with the sheet. Decision record 16 says a page states a fact about
+  where a piece sits through a class the kit names, a practice `dk-dialog-app` began in 0.9.4 and
+  `dk-padded` extends, and that such a class hands the page a duty the reference states. The
+  reference says a list in a table's cell keeps its rows inside it, whichever way it reads, says
+  where the first cell's words stand, where a tile stands in a table's first and last cells and that
+  a switch in a table's frame keeps inside its first and last cells on the frame's side, what loses
+  its reach in an outer cell, and that a block of the page's own that scrolls sideways is the page's
+  to pad. It says the outer cells, a pinned column and the frame's room for it follow the table's
+  `dir`, not a cell's, and not CSS `direction` alone. Decision record 35 says why a side a logical
+  property cannot follow comes from `dir`, `attachTable`'s included, and what a table turned by CSS
+  `direction` alone costs. The reference's loading section says a part focus lands on while it waits
+  is named, by a heading where the title is known, and otherwise, as an article or a band already
+  named, by its loading line through `aria-labelledby`, with an example of an article named that way
+  that takes `tabindex="-1"`. It says each part's line has an id of its own, and the part takes its
+  new name in the change that takes the line out, with focus moved to the drawn heading where it was
+  still on the part. It gives the Web Platform Tests every current engine passes for a name from a
+  hidden element, keeps a heading first, and says a part takes an `aria-label` or `aria-labelledby`,
+  never both. The accessibility notes give a page and the steps that check the name by hand in
+  Firefox and Safari and with screen readers, and record the name read in Firefox, Safari and
+  Chrome. Both READMEs and the accessibility statement state the new browser floor and the day it
+  was read. The known limits that rested on Firefox 120 lacking `:has()` go, the one for a dialog
+  attached to stay names Chrome 125 to 133, and a new one says how a piece marked
+  `hidden="until-found"` draws in Firefox before 139 and Safari before 26.2. The reference drops its
+  Firefox 120 mentions. Record 3's status line and consequence give the new floor, and records 13,
+  17, 25, 27, 31 and 33 bring their consequences to it. Record 13 gives the raises of `tokens.css`,
+  `components.css` and `useArrivalFocus` alone, and its rule lets a batch's design set a limit once.
+  The package README's links to the reference and the accessibility statement, and the reference's
+  own link to that statement, point at the `design-kit-v0.9.9` tag.
+- **Tests.** Browser tests draw `dk-hidden-until-focus` in every setup of the hidden box grid in
+  Chromium, Firefox and WebKit, and show it clear of its neighbors at 320 pixels wide, at twice the
+  text size, under wider text spacing, in either direction and in forced colors. They write the link
+  alone in a paragraph last in a section of a content page and an explainer, the last section
+  included, and find the next section, the footer, the height of what holds the sections and the
+  page's whole height where they stand with no paragraph there, at a phone's width and a desktop's.
+  Focused, the link shows in its paragraph with its ring clear of the next section's heading or the
+  footer, and what follows moves down by the paragraph's line and a step. A browser test draws every
+  rule that steps a piece from the one before it or draws a first or last piece, with a piece out of
+  sight before, between and after the pieces it spaces, and on each of them in turn, a hidden link
+  among them, and finds every piece in sight where it stands with that piece left out, and each
+  rule's own step with nothing out of sight, in Chromium, Firefox and WebKit. Others stand a focused
+  hidden link where a link in sight of its box stands, in the flow of each container and under a
+  title, a heading and an eyebrow, stand a group and a section at a band's and a content page's room
+  under a heading out of sight and a step under one in sight, and read a code block, its title, a
+  table's title and a list of steps at no margin outside a container that spaces what it holds. They
+  step a piece hidden until found as one in sight, and open a modal written after each piece a step
+  is taken from in the middle of the screen. A browser test draws a content page's, a band's and an
+  explainer's section opening with a subheading, with and without a piece out of sight before it,
+  and finds it where a paragraph opening the section stands, and a subheading after a paragraph
+  `--dk-space-5` under it. A browser test draws button grids holding a hidden key, a visually hidden
+  key, a closed dialog and an empty callout, first and last, across widths and columns asked, and
+  finds each key in sight in the same row and column as in the same grid without it, in Chromium,
+  Firefox and WebKit. A key drawn and then hidden, by its attribute or its class, and shown again,
+  counts again each time. A key hidden until found has a box and counts as a key wherever the
+  browser knows it. A unit test holds every place the sheets reach a neighbor or a first or last
+  piece to a list, the subheading's step and the button grid's counts in `tokens.css` among them,
+  every list of pieces out of sight in the components, the base and the tokens to one spelling,
+  failing a grid's count with an entry dropped from its list, and no step to a target that could be
+  a dialog. Browser tests open the side panel at its side, full height, at its width on a wide
+  screen and at 320 wide at once and twice the text size, with focus on its title and Close next,
+  inside it and never on its Close where its title has no `autofocus`, Tab held inside, and Escape,
+  a tap and a touch on the scrim and its Close each handing focus back, and a drag out of it closing
+  nothing, in Chromium, Firefox and WebKit. They find it flush right with its edge on its inline end
+  read right to left, opening in place for less motion, square with its inner edge in forced colors,
+  at its side in a page written top to bottom, its Close the target size and clear of the safe
+  areas, no control in focus or its ring under its foot, a table frame in it never shrunk, links and
+  a button written straight into it laid out as in a centered dialog, a status line inside it heard
+  while the page behind is inert, and the page's line heard as it closes. Browser tests keep a sheet
+  and a side panel, at either side, open on a tap by touch or mouse on the scrim during the motion
+  where the panel has not yet reached, then close each by a tap on the scrim once in place and hand
+  focus back. Others keep a sheet open on a press that starts in its rise and lifts after it, a
+  dialog open during an entrance the page writes with starting styles, and a sheet opened again in
+  the task that closed it open during its new rise, outside WebKit, which keeps it where it stood.
+  Guards close a sheet on one tap with less motion past a page's hover rule, after a canceled rise
+  and past an endless animation on what it holds or on itself, close a centered dialog on its first
+  tap and a sheet on Escape during a long rise, and keep a sheet open on a click with no press
+  before it. A dialog inside a frame closes on one tap with less motion past a hover rule of the
+  frame's own. Browser tests open each dialog form React draws, in the browser, under `StrictMode`
+  and from server markup, by a click and by Enter, after checking the page drew as it says: on a
+  title given `tabIndex={-1}`, on the first field where the title has none, and on a question's
+  first answer. A title given `tabIndex={-1}` takes focus before a field given `autoFocus` in a page
+  React draws in the browser. Others open a sheet with no Close on its title, a dialog on its title
+  past `autofocus` on a disabled field, and on its first field where its title cannot take focus,
+  past a section heading with the title's class or past a nested dialog's title. They keep focus
+  where `autofocus` in a shadow tree took it, take back a borrowed place in the order from a dialog
+  moved while open, leave a place the page gives its title after that, and open on the first field
+  of one closed and opened again in one task. Browser tests draw a current button in both themes and
+  forced colors in Chromium, Firefox and WebKit, as the highlight over an accent line at its foot at
+  a plain button's height, tell it from a pressed one by its foot line and its weight, draw its
+  text, accent and off forms, and draw an `aria-current` of `"false"` or empty as a plain button. In
+  forced colors its words show over the backplate and its ring takes the system's text. A busy one
+  keeps the band above its dots. Unit tests hold `Button` to writing `aria-current`, an untyped
+  page's included, and the types to refusing `current` with `accent` and with `pressed`, against the
+  sources and the packed package. A build test finds no presses and no listener for the page going
+  out of sight in a page that keeps only the status hooks, no presses in one that keeps
+  `useFocusAfterDraw` and `moveFocus`, and the presses in one that keeps `useArrivalFocus` or
+  `focusOnArrival`. A unit test attaches a piece in a frame before the presses load and finds a
+  press there noted once they load, and another finds pieces on the page and in a frame, dropped
+  with no takedown before the presses load, collected with the frame's document. The tests of the
+  controls in parts find nothing sent on a bare import and the entry importing neither the state nor
+  the presses, and the presses held once in a chunk two pages that ask for arrival focus share. The
+  React modules reach the controls through the modules they use, and only the arrival hook and the
+  barrels reach the presses. Size limits hold the status hooks alone, `useFocusAfterDraw` with
+  `moveFocus`, `useArrivalFocus` alone, `focusOnArrival` alone in place of the bare import, the
+  status hooks with the focus pair, the same with `useArrivalFocus`, and `Callout` alone. Browser
+  tests say words from two parts with a settle and at once, in one moment, before the line is
+  attached and under `StrictMode`, and find each said once on a `<span>` of its own, on a log and on
+  a status line kept from before. Browser tests watch a live callout mounted with words commit empty
+  before its words, hold them for 100 ms with no control that takes focus, show the latest words,
+  show nothing after an unmount, fill again on a remount, keep a hydrated callout's words with no
+  mismatch and hold one React draws again after a mismatch. They find a callout keeping its element
+  and focus as `live` is given or taken away. The guard on markup modules names the callout's one
+  import of its hold and holds every markup module to what React's server build exports. Browser
+  tests in Chromium, Firefox and WebKit find focus left where the visitor moved it by click or by
+  key, or a script moved it, while a view loaded, and the heading focused with no move and where the
+  load removed the control pressed. They find no focus moved for a key that changes past five
+  seconds after a press, from the body after a press on a control that stays, or from a timer with
+  no press, the view a file brings focused only where it removes the field, past five seconds too,
+  inside an open shadow root as on the page, files dropped focusing the view they bring, there too,
+  and a select and radios bringing none. Results take focus in place of a loading view a second and
+  six seconds after the press and drawn anew, and leave focus where the visitor moved it, on a
+  panel's heading as a section loads, on a loading view that stays, and on the body long after an
+  error replaced the loading view. A place kept in the address takes focus as Back and Forward
+  change it, in a transition that commits after a frame too, and a data router's place drawn past
+  five seconds after Back, whose drawing removes the link focus was on, takes focus. A view Back
+  draws for the first time takes none, nor does a view first drawn above a heading Back changes, nor
+  what Back fetches once the heading Back changed took focus or after a view Back drew for the first
+  time. Where Back drew no view that asks, a key what Back fetches changes takes focus a second
+  after and none six seconds after, and where Back's view was called off before it landed, a view
+  asked a second later takes focus and one asked six seconds later none. Without the Navigation API,
+  Back takes no focus and raises no error. A view a page's own Back control draws for the first time
+  takes focus where it goes back by `history.back()` or `navigation.back()` as it is pressed, and
+  none where it goes back 300 milliseconds later, and a view Back draws for the first time a second
+  after a press that drew nothing takes none. A hash router's view takes focus by a link and by a
+  button that sets the fragment, a slow one included, a fragment a page script sets with no input
+  takes none, a press stands through a fragment a script sets as its view loads, a file field a view
+  removes inside a frame brings that view focus, and a view first drawn within five seconds after a
+  loading view left with nothing in its place takes none. Focus a page moves into a frame holding a
+  piece stays there as the view arrives, and the view a file chosen in a frame brings as it removes
+  the field takes focus from the frame's body. A view a poll draws long after a press by key or by
+  click removed its control takes none from the body, and the view a press brings after its control
+  left for a status line takes focus a second later and none six seconds later. Results take focus
+  in place of a loading view that a Continue in an overlay frame drew as it removed the frame, and a
+  file chosen in a field that is off, or files dropped on a drop zone that is off, bring no focus. A
+  form sent by Enter from its text field and a press on the icon inside a button bring focus past
+  five seconds to the view that replaces them, and files dropped on the words of a drop zone that is
+  off, or a picture dropped into an editable area, bring none, leaving focus in that area, inside a
+  closed shadow root too. A picture dropped into an editable area while the view a press asked for
+  loads counts as an input, so neither view takes focus, and a form a file chosen in its field sends
+  brings focus to the summary drawn beside it. In Chromium, a frame the page removes once the last
+  piece in it is let go after a press there is collected. Tests whose view used to take focus with
+  no press now press first. Browser tests in Chromium, Firefox and WebKit find a fallback and the
+  main content focused far above the target with the page still, the same fallback scrolled into
+  view without the option after the same wait, a target below the fold focused in place with `true`
+  and scrolled into view with `'fallbacks'`, and scrolled into view without the option after the
+  same wait, a value other than `true` that is true read as `true`, options changed after the ask
+  leaving the request as asked, a row removed through `useFocusAfterDraw` handing focus to its
+  list's heading in place, and an app frame's body focused without scrolling it or the page, asked
+  or not. A panel test in Chromium and Firefox finds a closing panel still scrolling its button into
+  view. Browser tests close a panel with the page scrolled past it, on a page that scrolls smoothly
+  too, and let a toast leave a page scrolled to its end, in Chromium, Firefox and WebKit, finding
+  the control focus goes back to in view. A dialog test finds its opener scrolled into view where
+  the page's styled scrollbar takes room in WebKit. A browser test draws every field form in a table
+  that scrolls, an inline block, a float, a popover and a min-content track and finds a short word
+  whole, at once and twice the text size, in both directions, and in Chromium, Firefox and WebKit.
+  It keeps a long code inside each at 320 wide with and without the base sheet, with no sideways
+  scroll, finds every field but a stepper's giving way to a squeeze, sweeps the root size from 12 to
+  24px with no word broken, finds each choice where it stood in both directions, a one-line choice
+  in a row at its own height, a select beside a button moving the button under it where both cannot
+  fit, the list adding nothing to the accessible tree, and a checkbox field written without the list
+  never scrolling sideways. The checkbox test finds a refusal's error before the list and measures
+  the words by their text, and a form test refuses two checkbox fields the kit draws in a page's own
+  fieldset one by one. Browser tests draw a column of choices, a row of choices, a checkbox field, a
+  choice that does not mark its words and a callout, each alone with a long word at 320 wide, at
+  once and twice the text size, left to right and right to left, the choices without `:has()` as
+  well and each piece on a page that loads the components without the base sheet, and find the words
+  inside them and the page never pushed sideways. They keep a short word whole in a callout, at once
+  and twice the text size and in both directions, in a table that scrolls, an inline block, a float,
+  a popover, a track sized to its content and a row beside a wide picture, in a choice that does not
+  mark its words in each frame that sizes it by content, and in a choice with words for a screen
+  reader alone or a hidden input after its words. They keep a count after a long word its own size
+  at 320 wide, and a choice with a count inside its field in each frame that sizes it by content.
+  They find a table's pinned cell over a choice's box that scrolls under it, in every engine.
+  Browser tests, in Chromium and WebKit, draw a row, a tile and an empty state in a page's own
+  column marked `dk-padded`. At 320 and 1280 wide, left to right and right to left, at the default
+  spacing and under the WCAG text spacing, and at 320 wide in both directions at twice the text
+  size, they find the row's title, the empty state's words and its button on the column's start
+  line, the row's sign on its end line with the figure before it, the tile's edges on both lines and
+  the page never pushed sideways. At 390 wide, left to right, in forced colors and in a column that
+  clips its overflow, a focused row, tile and button keep their whole ring inside the column's
+  padding, and the row keeps its height, at least the target, and grows by the ring's room on each
+  side. At 390 wide in both directions, a row in an unpadded box of the page's own inside a marked
+  column reaches past the box's sides by the ring's room. A marked column computes the same padding
+  and margin on each side and the same ground as an unmarked one. In Chromium, at 390 wide in both
+  directions, the theme switch starts its name on the column's line in a marked column as it does in
+  the kit's containers. Browser tests in Chromium, Firefox and WebKit put a row, an empty state and
+  a theme switch in a framed table's outer cells, its spanning cells among them, inside each padded
+  container, a modal dialog among them, in either direction, at 390 wide and at 320 wide at twice
+  the text size, and with the cell, the list, the row or the switch, or its table, reading the other
+  way, by its `dir` or by `dir="auto"` and its words, and find the frame scrolling no further, the
+  switch not scrolling, and each piece, a row's ring and each choice's ring inside it. They keep
+  inside the frame an empty state spanning the table, a row in a pinned first cell and the cell
+  after it and a row in a header cell, start a row's words and a switch's name on their column's
+  header line in a framed inner and last cell and in every cell of a frameless table, a switch's
+  name in by the ring's room in a framed first cell, and start the words of a modal dialog's or a
+  callout's row in an inner cell on that container's line either way the page reads. They focus a
+  tile in a framed table's first, last, spanning and pinned first cells, at a bare edge and in each
+  padded container, in either direction and with the cell or the list reading the other way, and
+  find its ring inside the frame, and start a tile's edge on its column's header line in an inner
+  cell. They turn a table's first cell, its last cell, a cell by `dir="auto"`, a row and a body,
+  framed and frameless and with a pinned first column, in either direction, and find each cell's box
+  on its header's and each row inside its cell, and keep a turned pinned cell at the frame's start
+  with its rule on its inner side as the frame scrolls. They bring a link out from under a pinned
+  column and in from the end in a table that reads the other way from its frame, with script and
+  without, and under a turned pinned cell or row, keep no room for the column under 17.5rem wide,
+  and bring a link cut at either edge into view in a frame with no column pinned, a table turned by
+  CSS `direction` alone included. A table test brings a link out from under the pinned column of a
+  row whose first cell is hidden. Browser tests read Chromium's own accessibility tree for an
+  article and a band named by their loading line, and find each named by the line while the line
+  waits out of the tree and once it shows, with no audit findings. They find a band whose line goes
+  with no new name left unnamed and no region, and the example's article named by its heading, its
+  role kept and focus on the heading in the change that takes the line out. The test that kept a
+  callout marked empty out of sight in a browser without `:has()` now draws, over the full sheets,
+  one whose message holds a space, which only the rule for the mark takes out of sight, and first
+  finds the same callout drawn without the mark. The packed package's smoke test expects the new
+  floor. The Chromium shards run the kit's browser tests alone, and the site's tests over the
+  release of the kit it pins run in Chromium in a job of their own, outside the shards, with its own
+  time limit and its report kept on a failure. The Browser tests gate waits on that job too.
+
 ## 0.9.8
 
 Tiles in columns can keep a small square picture beside their words, a row's picture moves above its

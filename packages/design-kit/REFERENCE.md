@@ -3240,15 +3240,16 @@ or a section's heading too, so a pair drawn as a page's section still spaces as 
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
 empty live callout marked `data-empty`, or a dialog, which the browser draws out of the flow. One
-marked `hidden="until-found"` is in sight, since the browser draws it as a box, and takes its step.
-A dialog takes no step either, so a modal opens in the middle of the screen wherever it is written.
-A title or a heading out of sight gives what follows it none of its own step. A step between two
-pieces passes over one piece out of sight between them. After two in a row a piece takes the step it
-would take after any other piece, since a rule names each piece it passes over and cannot pass over
-any number of them. The spacing is set between the pieces, never on a paragraph's own margin, so a
-reader's own sheet that adds room under a paragraph adds the room it asks for. A group with a
-heading needs no `section` of its own, since a named section is a landmark, and one for every round
-fills a screen reader's list of landmarks.
+marked `hidden="until-found"` is in sight and takes its step, since a browser that reads the value
+draws it as a box. Firefox before 139 and Safari before 26.2 hide a paragraph marked so while the
+kit still counts it, as the accessibility notes say. A dialog takes no step either, so a modal opens
+in the middle of the screen wherever it is written. A title or a heading out of sight gives what
+follows it none of its own step. A step between two pieces passes over one piece out of sight
+between them. After two in a row a piece takes the step it would take after any other piece, since a
+rule names each piece it passes over and cannot pass over any number of them. The spacing is set
+between the pieces, never on a paragraph's own margin, so a reader's own sheet that adds room under
+a paragraph adds the room it asks for. A group with a heading needs no `section` of its own, since a
+named section is a landmark, and one for every round fills a screen reader's list of landmarks.
 
 A stack on a `ul` or an `ol` drops the list's markers, its indent and its own room. Give it
 `role="list"`, since VoiceOver in Safari, on an iPhone most of all, stops calling a list a list once
@@ -5340,21 +5341,22 @@ tool that reads that format, with light and dark as the theme's two contexts.
 
 ### `@jasonsdevspace/design-kit/base.css`
 
-Type, colors, the selection, the focus ring, `.dk-visually-hidden`, inline code and the
-reduced-motion rule.
+Type, colors, the selection, the focus ring, `.dk-visually-hidden`, `.dk-hidden-until-focus`, inline
+code and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
-The page chrome and a site header, buttons and a row of them, a quiet button, fields and a field
-with a button, callouts, pills, tabs and a tab row on its container's rule, the eyebrow, an icon,
-the theme switch, the copy button and a code block's head, a content page and its lead, a band, a
-stack and a group of sections, the explainer page and its tables, a pinned first column among them,
-panels and a raised panel, rows, with a picture at a row's start or a group of buttons at its end,
-as tiles and as tiles in columns, and an app's frame, tab bar, toast, grid of buttons, stepper and
-dialog, a dock row for a compact action beside the main one, a busy button, a loading line, a
-field's required or optional mark, read-only fields and a read-only value of words, a row of fields
-set side by side, the stack's steps, a split row, a note and a large numeral, a hero beside its
-picture, an empty state and progress.
+The page chrome and a site header, buttons and a row of them, a quiet button, a button marked as the
+current place, fields and a field with a button, callouts, pills, tabs and a tab row on its
+container's rule, the eyebrow, an icon, the theme switch, the copy button and a code block's head, a
+content page and its lead, a band, a stack and a group of sections, the explainer page and its
+tables, a pinned first column among them, panels and a raised panel, rows, with a picture at a row's
+start or a group of buttons at its end, as tiles and as tiles in columns, and an app's frame, tab
+bar, toast, grid of buttons, stepper and dialog, a dialog that comes in from the side, a dock row
+for a compact action beside the main one, a busy button, a loading line, a field's required or
+optional mark, read-only fields and a read-only value of words, a row of fields set side by side,
+the stack's steps, a split row, a note and a large numeral, a hero beside its picture, an empty
+state, progress and the mark for a page's own padded column.
 
 ### `@jasonsdevspace/design-kit/theme`
 
@@ -5459,7 +5461,7 @@ A role set to one color draws that color in both themes.
 
 The default palette passes 4.5 to 1 for text and 3 to 1 for a control's edge on every ground it is
 meant for, in both themes, as [the accessibility
-statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.8/docs/ACCESSIBILITY.md#how-it-is-checked)
+statement](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.9/docs/ACCESSIBILITY.md#how-it-is-checked)
 lists. A page that sets its own palette answers for its own pairings.
 
 ## The theme contract
