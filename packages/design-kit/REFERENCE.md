@@ -2301,7 +2301,8 @@ as they need where the switch's column is narrower, as at a large text size on a
 choice stays in sight. In a demo's strip and footer, an explainer and its header, a site's header, a
 content page, a band, a panel, a callout, an app's bar and body, a dialog or a column marked
 `dk-padded`, the switch reaches past the column by the room it keeps for its ring, so its name
-starts on the column's line. At a page's bare edge it stays inside, so nothing scrolls sideways.
+starts on the column's line. At a page's bare edge, and on the frame's side of a table's first or
+last cell, it stays inside, so nothing scrolls sideways.
 
 In a demo's strip on a screen narrower than 20rem, which is a phone with the browser's text set
 larger, three choices at a thumb's target no longer fit the row, so the sheet collapses the switch
