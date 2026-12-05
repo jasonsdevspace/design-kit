@@ -1306,12 +1306,12 @@ const expectEachChoiceRingInside = async (
     }
 };
 
-test("keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in every container that pads, whichever way the switch reads", async ({
-    page,
-    browserName,
-}) => {
-    for (const [where, hold] of PADDED)
-        for (const dir of ['ltr', 'rtl'] as const) {
+for (const [where, hold] of PADDED)
+    for (const dir of ['ltr', 'rtl'] as const)
+        test(`keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in ${where}, ${dir}, whichever way the switch reads`, async ({
+            page,
+            browserName,
+        }) => {
             const other = dir === 'ltr' ? 'rtl' : 'ltr';
             for (const [width, twice] of [
                 [390, false],
@@ -1340,5 +1340,4 @@ test("keeps a theme switch in a table's outer cells inside its frame, every choi
                     await expectRingsInside(page, '.dk-theme-switch', what);
                     await expectEachChoiceRingInside(page, browserName, what);
                 }
-        }
-});
+        });
