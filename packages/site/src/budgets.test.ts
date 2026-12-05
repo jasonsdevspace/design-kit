@@ -92,11 +92,11 @@ describe("a page's budget", () => {
             });
         }
         // The behavior page loads every page's script and its own examples' code, so its budget is
-        // never below theirs, and the rule's rounding may put both in one step.
+        // never below every page's, and the rule's rounding may put both in one step.
         expect(BEHAVIOR_SCRIPT_BUDGET).toBeGreaterThanOrEqual(SCRIPT_BUDGET);
         expect(budgetOf('own-palette/index.html').style).toBe(OWN_PALETTE_STYLE_BUDGET);
         // The own palette page loads every page's sheets and one more, so its budget is never
-        // below theirs, and the rule's rounding may put both in one step.
+        // below every page's, and the rule's rounding may put both in one step.
         expect(OWN_PALETTE_STYLE_BUDGET).toBeGreaterThanOrEqual(STYLE_BUDGET);
     });
 

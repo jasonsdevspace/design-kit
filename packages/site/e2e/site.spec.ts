@@ -6899,15 +6899,24 @@ test.describe('the links back to the contents', () => {
     ];
 
     /**
-     * Where the heading after a section starts in the page, or the footer after the main content
-     * starts after the last, whatever the page has scrolled to.
+     * Where the heading of the next section starts in the page, or after the last section where
+     * the footer after the main content starts, whatever the page has scrolled to. A section after
+     * it with no heading of its own is an error, not a reason to measure the footer.
      */
     const nextAfter = (section: Locator) =>
         section.evaluate((block) => {
-            const next =
-                block.nextElementSibling?.querySelector(':scope > h2') ??
-                document.querySelector('main + .dk-footer');
-            if (!next) throw new Error('no heading or footer after the section');
+            let sibling = block.nextElementSibling;
+            while (sibling && sibling.localName !== 'section') sibling = sibling.nextElementSibling;
+            const next = sibling
+                ? sibling.querySelector(':scope > h2')
+                : document.querySelector('main + .dk-footer');
+            if (!next) {
+                throw new Error(
+                    sibling
+                        ? 'the section after this one has no heading of its own'
+                        : 'no footer after the main content'
+                );
+            }
             return next.getBoundingClientRect().top + window.scrollY;
         });
 
@@ -6964,7 +6973,8 @@ test.describe('the links back to the contents', () => {
     /**
      * Reaches the link from the tests before it, as the keyboard does, and checks it is shown whole
      * at a target's size: on a wide screen on a line of its own, moving the next section down by
-     * its line and a step, and narrower as tall as a link in the list, with nothing moved.
+     * its line and the step before it, less any room that step took while hidden, and narrower as
+     * tall as a link in the list, with nothing moved.
      */
     const reachBack = async (section: Locator, back: Locator, name: string, width: number) => {
         const before = await nextAfter(section);
@@ -7069,7 +7079,7 @@ test.describe('the links back to the contents', () => {
                         section.getByRole('link', { name: 'Back to contents', exact: true }),
                         name
                     ).toHaveCount(1);
-                    // From the section's last stop before it, each Tab until focus leaves the
+                    // Tab from the section's last stop before the link until focus leaves the
                     // section, counting the links back it stops on.
                     await section.locator(':scope > .site-held > summary').focus();
                     let reached = 0;

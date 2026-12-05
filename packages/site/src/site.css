@@ -596,9 +596,9 @@ body > .dk-strip {
 }
 
 /*
- * The link that is always in sight narrower, and on a wide screen, where the list stays in sight,
- * the kit's link that waits out of sight until it has focus. The site hides its own wrapper, never
- * the kit's class.
+ * Two wrappers end a section and the site shows one at each width, narrower than 64rem a link
+ * always in sight, and wider, where the list stays in sight, the kit's link that waits out of sight
+ * until it has focus. The site hides its own wrapper, never the kit's class.
  */
 .site-back-wide {
     display: none;
