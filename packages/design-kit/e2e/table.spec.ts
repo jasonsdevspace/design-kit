@@ -1544,7 +1544,12 @@ test("drops a table's outer cell padding on the table's outer side whichever way
                         };
                     };
                     const heads = [...document.querySelectorAll('thead th')];
-                    return [...document.querySelectorAll('tbody td')].map((cell, index) => {
+                    const probe = document.createElement('div');
+                    probe.style.width = 'calc(var(--dk-ring-width) + var(--dk-ring-offset))';
+                    document.body.append(probe);
+                    const room = probe.getBoundingClientRect().width;
+                    probe.remove();
+                    const cells = [...document.querySelectorAll('tbody td')].map((cell, index) => {
                         const head = heads[index];
                         if (!head) throw new Error('expected a header over each cell');
                         const own = inner(cell);
@@ -1559,9 +1564,10 @@ test("drops a table's outer cell padding on the table's outer side whichever way
                                 : 0,
                         };
                     });
+                    return { room, cells };
                 });
                 const kind = `${what}, ${frameless ? 'frameless' : 'framed'}, in a table read ${dir}`;
-                found.forEach(({ left, right, past }, index) => {
+                found.cells.forEach(({ left, right, past }, index) => {
                     const cell = `cell ${String(index + 1)}`;
                     expect
                         .soft(left, `${cell}'s box from its header's left, ${kind}`)
@@ -1574,7 +1580,7 @@ test("drops a table's outer cell padding on the table's outer side whichever way
                     // reaching past its inner side is caught by the box checks above.
                     expect
                         .soft(past, `how far ${cell}'s row reaches past it, ${kind}`)
-                        .toBeLessThan(frameless ? 4 + EDGE : EDGE);
+                        .toBeLessThan(frameless ? found.room + EDGE : EDGE);
                 });
             }
     }
@@ -1612,20 +1618,23 @@ test("keeps a pinned first cell that reads the other way from its table pinned a
                 if (!cell) throw new Error(`expected ${String(which)}`);
                 const drawn = cell.getBoundingClientRect();
                 const kept = getComputedStyle(cell);
+                const framing = getComputedStyle(frame);
                 return {
                     which: String(which),
                     from: rtl
-                        ? edge.right - frame.clientLeft - drawn.right
-                        : drawn.left - edge.left - frame.clientLeft,
+                        ? edge.right - Number.parseFloat(framing.borderRightWidth) - drawn.right
+                        : drawn.left - edge.left - Number.parseFloat(framing.borderLeftWidth),
                     rule: Number.parseFloat(rtl ? kept.borderLeftWidth : kept.borderRightWidth),
+                    outer: Number.parseFloat(rtl ? kept.borderRightWidth : kept.borderLeftWidth),
                 };
             });
         }, dir === 'rtl');
-        for (const { which, from, rule } of found) {
+        for (const { which, from, rule, outer } of found) {
             expect
                 .soft(from, `how far ${which} stands from the frame's start, ${dir}`)
                 .toBeCloseTo(0, 0);
             expect.soft(rule, `${which}'s rule on its inner side, ${dir}`).toBe(1);
+            expect.soft(outer, `${which}'s rule on the frame's side, ${dir}`).toBe(0);
         }
     }
 });

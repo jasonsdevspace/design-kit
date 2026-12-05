@@ -1,7 +1,8 @@
-# 35. A piece's sides follow `dir`, never CSS `direction` alone
+# 35. A side a logical property cannot follow comes from `dir`
 
-**Status:** accepted, for every piece whose sides depend on which way it reads, taking over from
-record 17 what a table turned by CSS `direction` alone costs
+**Status:** accepted, for every side a logical property cannot follow, those a table's cells take
+from the table and those drawn by a background or an animation, taking over from record 17 what a
+table turned by CSS `direction` alone costs
 
 ## Context
 
@@ -34,8 +35,6 @@ whatever the other pieces do.
   `dir="auto"`, and does not take styling such as the `direction` property into account.
 - **CSS Writing Modes 3, `direction`.** It recommends that HTML authors use the `dir` attribute and
   `<bdo>`, and says authors should not use `direction` in HTML documents.
-- **Other systems.** Every major design system and component library finds a piece's sides from
-  `dir`, on the page or on the piece, and none asks a page to set the direction in CSS.
 
 ## Options
 
@@ -59,8 +58,9 @@ cell for its words. CSS also cannot hand the table's direction down without aski
 
 ## Decision
 
-Option D. Every piece whose sides depend on direction finds them by `dir`, through `:dir()` on the
-piece that decides, and draws them with physical properties:
+Option D. A side that a logical property cannot follow, because it comes from the table rather than
+the cell or is drawn by a background or an animation, is found by `dir`, through `:dir()` on the
+piece that decides, and drawn with physical properties:
 
 - the frame's shade, by the frame's `dir`,
 - the side dialog's edge and its Close, by the dialog's `dir`,
@@ -71,24 +71,26 @@ piece that decides, and draws them with physical properties:
 - the theme switch and the list of tiles in those outer cells, by the table's `dir`.
 
 A cell, a row or a body that reads the other way keeps its words reading its own way and is drawn
-where the table puts it, its padding and its pinning following the table. A new piece whose sides
-depend on direction finds them the same way.
+where the table puts it, its padding and its pinning following the table. A new side of that kind is
+found the same way. A side that follows the piece's own direction keeps a logical property, which
+follows `dir` and CSS `direction` alike.
 
 ## Consequences
 
 - A table's cells keep their words on their headers' lines and their rows inside them whichever way
   a cell, its row or its body reads, and a turned pinned cell stays pinned with its rule on its
   inner side.
-- A table turned by CSS `direction` alone, with no `dir` on it or above it, keeps its outer padding
-  on the wrong side, so its first column's words stand 8px off its header's, and its pinned column
-  is not pinned, with its rule on the frame's side. Its rows, its switch and its tiles stay inside
-  the frame, held there by that padding. This reaches every table whose direction comes from CSS, a
-  whole page turned by CSS included. The reference asks for `dir`.
+- A table turned by CSS `direction` alone, with no `dir` on it or above it, keeps its outer cells'
+  padding on the frame's side and drops it on their inner side, so its text stands a cell's padding
+  in from the prose around it, and its pinned column is not pinned, with its rule on the frame's
+  side. Its rows, its switch and its tiles stay inside the frame, held there by that padding. This
+  reaches every table whose direction comes from CSS, a whole page turned by CSS included. The
+  reference asks for `dir`.
 - A table that reads the other way, nested in a framed table's cell, has its outer cells' padding
-  dropped on both sides, since the outer table's rules reach its cells as well as its own, and a
-  pinned nested table the same.
-- The shade, the side dialog, the rows, the outer cells, the pinned column, the switch and the
-  tiles agree on one source of direction, so a page that turns a table by `dir` turns all of them.
+  dropped on both sides, since the outer table's rules reach its cells as well as its own, and
+  inside a pinned table its first cells take a pin and a rule on both sides.
+- The shade, the side dialog, the rows, the outer cells, the pinned column, the switch and the tiles
+  agree on one source of direction, so a page that turns a table by `dir` turns all of them.
 
 ## How it is tested
 
@@ -102,13 +104,13 @@ The paths are in `packages/design-kit`.
     - "keeps a pinned first cell that reads the other way from its table pinned at the frame's
       start, its rule on its inner side, as the header beside it" scrolls the frame in either
       direction.
-    - "keeps a row and an empty state in a table's outer cells inside its frame, ring and all", "keeps
-      a row and an empty state in a table's outer cells inside its frame when the cell, the list or
-      the row reads the other way from the table", "starts a row's words and a theme switch's name
-      on its column's header line in a framed inner and last cell and every cell of a frameless
-      table, and in by the ring's room in a framed first cell" and "keeps an empty state spanning
-      the table, a row in a pinned first cell and the cell after it, and a row in a header cell
-      first in its row inside the frame" hold the rows' reach.
+    - "keeps a row and an empty state in a table's outer cells inside its frame, ring and all",
+      "keeps a row and an empty state in a table's outer cells inside its frame when the cell, the
+      list or the row reads the other way from the table", "starts a row's words and a theme
+      switch's name on its column's header line in a framed inner and last cell and every cell of a
+      frameless table, and in by the ring's room in a framed first cell" and "keeps an empty state
+      spanning the table, a row in a pinned first cell and the cell after it, and a row in a header
+      cell first in its row inside the frame" hold the rows' reach.
     - "keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all"
       holds the switch, in each padded container, either way, with the switch, its cell or the table
       reading the other way.
@@ -121,7 +123,8 @@ The paths are in `packages/design-kit`.
   bare page", keeps a row inside a table's cell.
 - `e2e/pinned.spec.ts`, "keeps the column naming each row in view while the rest scrolls sideways"
   and "draws each row's rule under a pinned cell as it travels, and a rule where the column stops",
-  hold the pinned column's side and its rule.
+  hold the pinned column's side and its rule in a table read left to right, and the table.spec tests
+  above hold them either way.
 - `e2e/dialog.spec.ts`, "sits flush right, slides in from the right and draws its edge on its inline
   end, read right to left", holds the side dialog.
 
