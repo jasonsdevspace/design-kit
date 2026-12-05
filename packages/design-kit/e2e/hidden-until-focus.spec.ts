@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { forceColors, ringByKeyboard, tabKey, writePage } from './page.js';
+import { forceColors, lengthOf, ringByKeyboard, tabKey, writePage } from './page.js';
 import { SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
@@ -234,3 +234,89 @@ test('draws a shown link hidden until focused in the link color with its ring in
     expect(own, 'the link color').toBe(probe);
     expect((await ringOf(link)).outlineStyle, 'the ring').toBe('solid');
 });
+
+/*
+ * The one wrapper the reference allows around the link: a paragraph of a page's own holding only
+ * the link, last in a section of a content page or an explainer. While the link is hidden the
+ * paragraph is in sight with no height, so its step folds into the room before the next section,
+ * or before what follows the page, and nothing moves.
+ */
+const WRAPPED = `<p>${LINK}</p>`;
+const FOOTER = '<footer class="dk-footer" id="footer"><p>Built at commit abc1234.</p></footer>';
+const NEXT = '<section id="next"><h2 id="next-heading">Scores</h2><p>Ben</p></section>';
+const ending = (block: string) =>
+    '<section><h2>Rounds</h2><p id="before">Ana and Ben keep the score. ' +
+    `<button type="button">Start</button></p>${block}</section>`;
+const LAST_IN: Readonly<Record<string, (block: string) => string>> = {
+    "a content page's section": (block) =>
+        `<main class="dk-page" id="held">${ending(block)}${NEXT}</main>${FOOTER}`,
+    "an explainer's section": (block) =>
+        `<main class="dk-explainer" id="held">${ending(block)}${NEXT}</main>${FOOTER}`,
+    "a content page's last section": (block) =>
+        `<main class="dk-page" id="held">${NEXT}${ending(block)}</main>${FOOTER}`,
+    "an explainer's last section": (block) =>
+        `<main class="dk-explainer" id="held">${NEXT}${ending(block)}</main>${FOOTER}`,
+};
+
+/** Where the next section and the footer start, and the height of what holds the sections. */
+const around = (page: Page) =>
+    page.evaluate(() => {
+        const top = (selector: string) =>
+            document.querySelector(selector)?.getBoundingClientRect().top;
+        return {
+            next: top('#next'),
+            footer: top('#footer'),
+            held: document.querySelector('#held')?.getBoundingClientRect().height,
+        };
+    });
+
+for (const [place, draw] of Object.entries(LAST_IN))
+    test(`moves nothing with a link hidden until focused alone in a paragraph last in ${place}, at 390 and 1280 wide`, async ({
+        page,
+    }) => {
+        for (const width of [390, 1280]) {
+            await writePage(page, { width, title: 'Rounds', body: draw('') });
+            const without = await around(page);
+            await writePage(page, { width, title: 'Rounds', body: draw(WRAPPED) });
+            const link = page.locator('#held p > .dk-hidden-until-focus');
+            await outOfSight(link);
+            expect(await around(page), `${String(width)} wide`).toEqual(without);
+        }
+    });
+
+for (const [place, draw] of Object.entries(LAST_IN).filter(
+    ([name]) => !name.endsWith('last section')
+))
+    test(`shows a focused link hidden until focused in its paragraph last in ${place} on a line of its own, moving the next section down by its line and a step`, async ({
+        page,
+        browserName,
+    }) => {
+        for (const width of [390, 1280]) {
+            const where = `${String(width)} wide`;
+            await writePage(page, { width, title: 'Rounds', body: draw(WRAPPED) });
+            const link = page.locator('#held p > .dk-hidden-until-focus');
+            const block = page.locator('#held p:has(> .dk-hidden-until-focus)');
+            await outOfSight(link);
+            const hidden = await rect(page.locator('#next'));
+            await ringByKeyboard(link, browserName);
+            const [shown, held, before, next, heading, ring, step] = await Promise.all([
+                rect(link),
+                rect(block),
+                rect(page.locator('#before')),
+                rect(page.locator('#next')),
+                rect(page.locator('#next-heading')),
+                ringOf(link),
+                lengthOf(page, 'var(--dk-space-4)'),
+            ]);
+            expect(ring.outlineStyle, `${where}, the ring`).toBe('solid');
+            // In its paragraph, below the paragraph before it, with its ring clear of the heading.
+            expect(shown.top, where).toBeGreaterThanOrEqual(held.top - 0.5);
+            expect(shown.bottom, where).toBeLessThanOrEqual(held.bottom + 0.5);
+            expect(shown.top - ring.reach, where).toBeGreaterThanOrEqual(before.bottom - 0.5);
+            expect(shown.bottom + ring.reach, where).toBeLessThanOrEqual(heading.top + 0.5);
+            expect(next.top - hidden.top, `${where}, the next section's move`).toBeCloseTo(
+                held.height + step,
+                1
+            );
+        }
+    });
