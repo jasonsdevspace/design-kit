@@ -8,11 +8,11 @@ import { lengthOf, writePage } from './page.js';
  * after the pieces it spaces, and with each of those pieces out of sight in turn. A piece out of
  * sight is one visually hidden, a link hidden until focused while it has no focus, one hidden, a
  * live callout marked empty while it waits for its words, or a dialog, which the browser draws out
- * of the flow. Each piece in sight stands where it
- * stands with the piece out of sight left out, and what holds them keeps its length, so a piece out
- * of sight never adds a step, takes one away or moves a step onto another piece. With nothing out
- * of sight, each rule's pieces stand the step the reference gives them, so a rule that stops
- * matching fails here rather than passing on both sides of the comparison.
+ * of the flow. Each piece in sight stands where it stands with the piece out of sight left out, and
+ * what holds them keeps its length, so a piece out of sight never adds a step, takes one away or
+ * moves a step onto another piece. With nothing out of sight, each rule's pieces stand the step the
+ * reference gives them, so a rule that stops matching fails here rather than passing on both sides
+ * of the comparison.
  */
 
 const FIELD = (id: string) =>
@@ -400,6 +400,41 @@ for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)
             expect(await misses(page, drawn, mark)).toEqual([]);
         });
     }
+
+/**
+ * Where each piece in sight held stands from the corner of what holds it, then where what holds
+ * them stands on the page and its length.
+ */
+const inSight = (page: Page) =>
+    page.locator('#held').evaluate((held) => {
+        const corner = held.getBoundingClientRect();
+        return [
+            ...[...held.querySelectorAll(':scope > :not(.dk-visually-hidden, a)')].map((child) => {
+                const { left, top, width, height } = child.getBoundingClientRect();
+                return [left - corner.left, top - corner.top, width, height].map(Math.round);
+            }),
+            [corner.top + window.scrollY, corner.height].map(Math.round),
+        ];
+    });
+
+for (const rule of Object.keys(RULES).filter((name) => name.startsWith('the flow in ')))
+    test(`passes over a link hidden until focused right after a piece visually hidden, both first, in ${rule}`, async ({
+        page,
+    }) => {
+        const { body, width = 1280 } = RULES[rule] ?? { body: '' };
+        const at = body.indexOf('>', body.indexOf('id="held"')) + 1;
+        const draw = (first: string) =>
+            writePage(page, {
+                title: 'Two out of sight',
+                width,
+                height: 800,
+                body: `${body.slice(0, at)}${first}${body.slice(at)}`,
+            });
+        await draw('');
+        const alone = await inSight(page);
+        await draw(`<p class="dk-visually-hidden">Unseen</p>${LINK}`);
+        expect(await inSight(page)).toEqual(alone);
+    });
 
 /**
  * Each rule a focused link hidden until focused is drawn in, with the piece it is written after,
