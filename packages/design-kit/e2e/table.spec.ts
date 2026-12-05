@@ -14,7 +14,9 @@ import { doubled } from './text-size.js';
  * in a table's outer cells stay inside the frame, ring and all, in every container that pads and
  * whichever way the cell, the list or the row reads, while a row in an inner cell keeps its words on
  * the column's line. A theme switch there stays inside the frame as well, each choice's ring and
- * all, and keeps its name on the column's line where a row keeps its words.
+ * all, and keeps its name on the column's line where a row keeps its words. A focused tile there
+ * shows its whole ring inside the frame, and stands in from the column's line by that ring in a
+ * first cell while keeping its edge on the line in an inner cell.
  */
 
 /** Each frame attached through itself and again through its table, which attaches it once. */
@@ -1387,3 +1389,84 @@ for (const [where, hold] of PADDED)
                     await expectEachChoiceRingInside(page, browserName, what);
                 }
         });
+
+/** A list of one tile, its title short so a narrow table still fits its frame. */
+const TILES =
+    '<ul class="dk-rows dk-rows-tiles" role="list" aria-label="Games"><li><a class="dk-row" href="#flip">' +
+    '<span class="dk-row-text"><span class="dk-row-title">Flip</span></span>' +
+    '<span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>';
+
+test("draws a focused tile's whole ring inside a table's frame in its first, last and spanning cells, at a bare edge and in a container that pads, whichever way the cell or the list reads", async ({
+    page,
+    browserName,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const [where, hold] of [
+        ['a bare edge', (held: string) => `<main><h1>Games</h1>${held}</main>`],
+        ...PADDED,
+    ] as const)
+        for (const dir of ['ltr', 'rtl'] as const) {
+            const other = dir === 'ltr' ? 'rtl' : 'ltr';
+            for (const [at, table] of [
+                ['first', framed(`<td>${TILES}</td><td>4</td><td>5</td>`)],
+                ['last', framed(`<td>4</td><td>5</td><td>${TILES}</td>`)],
+                ['spanning', framed(`<td colspan="3">${TILES}</td>`)],
+                ['pinned first', framed(`<td>${TILES}</td><td>4</td><td>5</td>`, { pinned: true })],
+                [
+                    'first, reading the other way',
+                    framed(`<td dir="${other}">${TILES}</td><td>4</td><td>5</td>`),
+                ],
+                [
+                    'first, its list reading the other way',
+                    framed(
+                        `<td>${TILES.replace('role="list"', `role="list" dir="${other}"`)}</td><td>4</td><td>5</td>`
+                    ),
+                ],
+            ] as const) {
+                await servePage(page, { title: 'Games', dir, css: COLUMN_CSS, body: hold(table) });
+                await showModal(page);
+                await ringByKeyboard(page.locator('.dk-rows-tiles .dk-row'), browserName);
+                await expectRingsInside(
+                    page,
+                    '.dk-rows-tiles .dk-row',
+                    `${where}, ${dir}, the tile in the ${at} cell`
+                );
+            }
+        }
+});
+
+test("starts a tile's edge on its column's header line in a framed inner cell, and in by its ring's room in a framed first cell", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    for (const dir of ['ltr', 'rtl'] as const)
+        for (const [at, index, cells] of [
+            ['first', 0, `<td>${TILES}</td><td>4</td><td>5</td>`],
+            ['inner', 1, `<td>4</td><td>${TILES}</td><td>5</td>`],
+        ] as const) {
+            await servePage(page, {
+                title: 'Games',
+                dir,
+                body: `<main class="dk-page"><h1>Games</h1>${framed(cells)}</main>`,
+            });
+            const [edge, head, room] = await page.evaluate((column) => {
+                const rtl = document.documentElement.dir === 'rtl';
+                const tile = document.querySelector('.dk-rows-tiles .dk-row');
+                const header = document.querySelector(`#h${String(column + 1)}`);
+                if (!tile || !header) throw new Error('expected a tile and its header');
+                const drawn = tile.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(header);
+                const words = range.getBoundingClientRect();
+                const probe = document.createElement('div');
+                probe.style.width = 'calc(var(--dk-ring-width) + var(--dk-ring-offset))';
+                document.body.append(probe);
+                const found = probe.getBoundingClientRect().width;
+                probe.remove();
+                return rtl ? [-drawn.right, -words.right, found] : [drawn.left, words.left, found];
+            }, index);
+            expect
+                .soft(edge, `the tile's edge in the ${at} cell, ${dir}`)
+                .toBeCloseTo(at === 'first' ? head + room : head, 0);
+        }
+});

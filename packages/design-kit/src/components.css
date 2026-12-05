@@ -3929,7 +3929,7 @@
         margin-inline: calc(-1 * (var(--dk-ring-width) + var(--dk-ring-offset)));
     }
 
-    /* Which cell is outer follows the table's direction, whichever way the piece reads. */
+    /* Which cell is outer follows the table's direction. There each keeps its ring inside it. */
     :where(
         .dk-table-scroll
             .dk-table:dir(ltr)
@@ -3944,7 +3944,7 @@
                         dialog
                     )
             )
-            :is(.dk-row, .dk-empty, .dk-theme-switch),
+            :is(.dk-row, .dk-empty, .dk-theme-switch, .dk-rows-tiles),
         .dk-table-scroll
             .dk-table:dir(rtl)
             :is(th, td):nth-last-child(
@@ -3958,9 +3958,10 @@
                         dialog
                     )
             )
-            :is(.dk-row, .dk-empty, .dk-theme-switch)
+            :is(.dk-row, .dk-empty, .dk-theme-switch, .dk-rows-tiles)
     ) {
         margin-left: 0;
+        padding-left: calc(var(--dk-ring-width) + var(--dk-ring-offset));
     }
 
     :where(
@@ -3977,7 +3978,7 @@
                         dialog
                     )
             )
-            :is(.dk-row, .dk-empty, .dk-theme-switch),
+            :is(.dk-row, .dk-empty, .dk-theme-switch, .dk-rows-tiles),
         .dk-table-scroll
             .dk-table:dir(rtl)
             :is(th, td):nth-child(
@@ -3991,9 +3992,10 @@
                         dialog
                     )
             )
-            :is(.dk-row, .dk-empty, .dk-theme-switch)
+            :is(.dk-row, .dk-empty, .dk-theme-switch, .dk-rows-tiles)
     ) {
         margin-right: 0;
+        padding-right: calc(var(--dk-ring-width) + var(--dk-ring-offset));
     }
 
     :where(.dk-row > .dk-button) {
@@ -4140,8 +4142,9 @@
      * code block takes. A tile keeps the row's sign, its press and its ring, and stands apart from
      * the next by a gap and an edge in the line color rather than the rule between rows. It stays
      * inside the column where a row reaches past it, since a tile's edge, not its words, is what
-     * lines up with the column. A tile casts no shadow, so the raised panel above a list stays the
-     * one thing lifted, and a page that wants one sets it by a property.
+     * lines up with the column, and in a framed table's outer cell stands in by its ring. A tile
+     * casts no shadow, so the raised panel above a list stays the one thing lifted, and a page that
+     * wants one sets it by a property.
      */
     /* An empty list stays out of the page, as a list of rows does. */
     :where(.dk-rows-tiles:has(> li)) {
