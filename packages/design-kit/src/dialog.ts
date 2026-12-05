@@ -116,21 +116,21 @@ const openerOf = (from: DialogOpener | undefined, doc: Document, near: Node): El
  * it. The element holds focus inside, closes on Escape and makes the document behind it inert, only
  * the frame's for a dialog inside a frame, so a page that needs the whole view held opens the
  * dialog on the page. It opens on a title given `tabindex="-1"`, unless the page asked for focus
- * elsewhere by `autofocus`. This closes it on a tap on the scrim around it, one that starts and
- * ends there so a drag out of the dialog closes nothing, and on close returns focus to what opened
- * it. That is the element the press that opened it landed on, found from the event a page's
- * listener or React's hands over, since a browser that gives a pressed button no focus leaves
- * nothing else, or else what had focus. Where nothing had focus, or that no longer takes focus,
- * focus goes where `returnTo` says, and then to each frame the opener sat inside as the dialog
- * opened, the innermost first, so an opener that went with the page its frame left hands focus to
- * that frame, and last to the app frame's body or the main content, the opener's document's before
- * the dialog's, where nothing nearer takes focus. A `moveFocus` request asked in the task that
- * closes it, takes it away or takes it down lands in place of the opener, since a request takes
- * focus the kit, or the browser as the dialog closes, hands back after it was asked as free. Focus
- * the page moves elsewhere in that task stays, while focus it puts back on what had focus as the
- * dialog opened counts as the browser's handback. One asked in an earlier task lands only where its
- * frame comes after the close, so a page that awaits before closing asks again just before it
- * closes.
+ * elsewhere by `autofocus`. This closes it on a tap on the scrim around it once it is in place, one
+ * that starts and ends there so a drag out of the dialog closes nothing, and on close returns focus
+ * to what opened it. That is the element the press that opened it landed on, found from the event a
+ * page's listener or React's hands over, since a browser that gives a pressed button no focus
+ * leaves nothing else, or else what had focus. Where nothing had focus, or that no longer takes
+ * focus, focus goes where `returnTo` says, and then to each frame the opener sat inside as the
+ * dialog opened, the innermost first, so an opener that went with the page its frame left hands
+ * focus to that frame, and last to the app frame's body or the main content, the opener's
+ * document's before the dialog's, where nothing nearer takes focus. A `moveFocus` request asked in
+ * the task that closes it, takes it away or takes it down lands in place of the opener, since a
+ * request takes focus the kit, or the browser as the dialog closes, hands back after it was asked
+ * as free. Focus the page moves elsewhere in that task stays, while focus it puts back on what had
+ * focus as the dialog opened counts as the browser's handback. One asked in an earlier task lands
+ * only where its frame comes after the close, so a page that awaits before closing asks again just
+ * before it closes.
  *
  * A dialog that must be answered is attached to stay, and then stays open on Escape, a phone's Back
  * and the scrim, by the closedby attribute where the browser reads it, since one that limits how
@@ -189,7 +189,25 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
     dialog.addEventListener(
         'pointerdown',
         (event) => {
-            startedOutside = outside(event);
+            // A tap that starts while the dialog moves into place closes nothing, since the scrim
+            // there is where it comes to rest. Only the dialog's own animations count, not its
+            // children's, one that never ends does not hold off a close, and of its transitions
+            // only one that moves it does, since under less motion every property change starts
+            // one, a hover among them. A transition is known by what it carries rather than by its
+            // type, since one in a frame comes from the frame's own window.
+            startedOutside =
+                outside(event) &&
+                !dialog
+                    .getAnimations()
+                    .some(
+                        (motion) =>
+                            motion.playState === 'running' &&
+                            motion.effect?.getComputedTiming().endTime !== Infinity &&
+                            (!('transitionProperty' in motion) ||
+                                /^(translate|transform|scale)$/.test(
+                                    motion.transitionProperty as string
+                                ))
+                    );
         },
         { signal }
     );

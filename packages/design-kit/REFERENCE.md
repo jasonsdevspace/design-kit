@@ -4961,13 +4961,17 @@ down, and focus goes there rather than to the opener. Focus the page moves elsew
 stays where it put it, while focus it puts back on what had focus as the dialog opened counts as the
 browser's handing it back. A request asked in an earlier task, such as before an awaited save, lands
 only where its frame comes after the dialog closes, so a page that awaits before closing asks again
-just before it closes. It also closes the dialog on a tap on the scrim around it, one that starts
-and ends there so a drag out of the dialog closes nothing. A dialog the page attaches inside a frame
-of its own origin that it drives hands focus back as it does on the page, to an opener in the frame
-or on the page, and stays in the document it was attached in, so a page that moves it into another
-takes it down and attaches it again. A dialog in a frame makes only that frame inert, so Tab past
-its last control and a screen reader's reading keys reach the page around it, and a page that needs
-the whole view held opens the dialog on the page.
+just before it closes. It also closes the dialog on a tap on the scrim around it once the dialog is
+in place, one that starts and ends there so a drag out of the dialog closes nothing. A tap that
+starts while the dialog moves into place closes nothing, since the scrim there is where the dialog
+is coming to rest. That covers a sheet's rise, a panel's slide, any animation of the page's own on
+the dialog that ends, and a transition of its translate, transform or scale. An animation of the
+page's own on the dialog that never ends does not hold off a close. A dialog the page attaches
+inside a frame of its own origin that it drives hands focus back as it does on the page, to an
+opener in the frame or on the page, and stays in the document it was attached in, so a page that
+moves it into another takes it down and attaches it again. A dialog in a frame makes only that frame
+inert, so Tab past its last control and a screen reader's reading keys reach the page around it, and
+a page that needs the whole view held opens the dialog on the page.
 
 A dialog that must be answered is attached with `{ stay: true }`, and then stays open on Escape, a
 phone's Back and the scrim. That is held by the dialog's `closedby` attribute, which Chrome reads
