@@ -1224,10 +1224,10 @@ const neighborsOf = (selector: string): string[] => {
 };
 
 /**
- * Every place the components and the base reach a neighbor or a first or last piece, each with
- * why. A place that passes over HIDDEN steps from, or draws, the nearest piece in sight. Every other
- * place says why a piece out of sight cannot come between: a `~` passes over anything between, or
- * the reference writes the two pieces together.
+ * Every place the sheets reach a neighbor or a first or last piece, each with why. A place that
+ * passes over HIDDEN steps from, or draws, the nearest piece in sight. Every other place says why a
+ * piece out of sight cannot come between: a `~` passes over anything between, or the reference
+ * writes the two pieces together.
  */
 const PASSES = 'passes over a piece out of sight';
 const ANYTHING = 'reaches past anything between, a piece out of sight too';
@@ -1271,6 +1271,18 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':is(th, td):nth-child(1 of :not(HIDDEN))': PASSES,
     ':is(th, td):nth-last-child(1 of :not(HIDDEN))': PASSES,
     'li:not(HIDDEN) ~ li': PASSES,
+    // The button grid's counts of its keys, each matched by a key in sight at that place and none
+    // past it, so a key out of sight leaves the columns as they were.
+    ':nth-child(4 of :not(HIDDEN))': PASSES,
+    ':nth-child(5 of :not(HIDDEN))': PASSES,
+    ':nth-child(6 of :not(HIDDEN))': PASSES,
+    ':nth-child(7 of :not(HIDDEN))': PASSES,
+    ':nth-child(8 of :not(HIDDEN))': PASSES,
+    ':nth-child(9 of :not(HIDDEN))': PASSES,
+    ':nth-child(10 of :not(HIDDEN))': PASSES,
+    ':nth-child(11 of :not(HIDDEN))': PASSES,
+    ':nth-child(12 of :not(HIDDEN))': PASSES,
+    ':nth-child(13 of :not(HIDDEN))': PASSES,
     // A `~` that reaches past anything between.
     ':has(~ .dk-tabbar:not([hidden])': ANYTHING,
     ':is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *) ~ .dk-dialog': ANYTHING,
@@ -1347,7 +1359,7 @@ const neighborProblems = (css: string): string[] => {
 
 describe('neighbors', () => {
     const read = (name: string) => readFileSync(new URL(name, folder), 'utf8');
-    const kit = ['components.css', 'base.css'].map(read).join('\n');
+    const kit = ['components.css', 'base.css', 'tokens.css'].map(read).join('\n');
 
     it('reaches a neighbor or a first or last piece only at the places it lists', () => {
         expect(neighborProblems(kit)).toEqual([]);
@@ -1396,6 +1408,19 @@ describe('neighbors', () => {
         ).toEqual([
             'not listed: :not([hidden], .dk-visually-hidden) ~ *',
             'spelled otherwise: [hidden], .dk-visually-hidden',
+        ]);
+    });
+
+    it("fails a button grid's count of its keys in the tokens with its list spelled otherwise", () => {
+        const member = /\.dk-hidden-until-focus:not\(:focus-within\),\s*/;
+        const tokens = read('tokens.css');
+        expect(tokens).toMatch(member);
+        const short = split(HIDDEN)
+            .filter((entry) => entry !== '.dk-hidden-until-focus:not(:focus-within)')
+            .join(', ');
+        expect(neighborProblems(tokens.replace(member, ''))).toEqual([
+            `not listed: :nth-child(4 of :not(${short}))`,
+            `spelled otherwise: ${short}`,
         ]);
     });
 });
