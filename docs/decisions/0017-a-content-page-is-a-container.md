@@ -75,8 +75,8 @@ container is added to each, and those lists are written with `:is()` where that 
 In a framed table's first and last cells in sight a row, an empty state and a theme switch keep no
 reach on the frame's side, and a list of tiles keeps its rings' room there, found by the table's
 `dir`, so a table turned by CSS `direction` alone lets its rows and its switch reach past the frame
-by the ring's room. A table nested in a framed table's cell has its rows' and switches' outer reach
-dropped on both sides.
+by the ring's room and cuts a tile's ring on the frame's side. A table nested in a framed table's
+cell has its rows' and switches' outer reach dropped on both sides.
 
 For fields, option G. A field anywhere in a page, a band or a stack, a form's included, and a row of
 fields take `--dk-field-measure` as their widest, `--dk-measure` until a page sets it, and so does a

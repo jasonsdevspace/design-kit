@@ -14,7 +14,9 @@ import { doubled } from './text-size.js';
  * in a table's outer cells stay inside the frame, ring and all, in every container that pads and
  * whichever way the cell, the list or the row reads, while a row in an inner cell keeps its words on
  * the column's line. A theme switch there stays inside the frame as well, each choice's ring and
- * all, and keeps its name on the column's line where a row keeps its words.
+ * all, and keeps its name on the column's line where a row keeps its words. A focused tile there
+ * shows its whole ring inside the frame, and stands in from the column's line by that ring in a
+ * first cell while keeping its edge on the line in an inner cell.
  */
 
 /** Each frame attached through itself and again through its table, which attaches it once. */

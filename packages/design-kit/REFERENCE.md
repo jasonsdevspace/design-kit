@@ -4753,13 +4753,14 @@ a style attribute, which a strict `style-src` refuses, and chooses a ground that
 the muted detail at 4.5 to 1, and the muted sign at 3 to 1, in both themes, such as with
 `light-dark()`. A ground that holds the title can still leave the detail or the sign faint, so the
 page checks each. The focus ring sits outside the tile, on the ground the kit holds it to, so a
-tile's ground asks nothing of it. In a table's first or last cell the list keeps that room on the
-frame's side, so the ring is never cut, and the tile there stands in from the column's line by it. A
-tile keeps what a link row has: the sign that says it leads somewhere on a phone, where nothing
-hovers, its title underlined under a pointer and under a pressing thumb, and its focus ring, drawn
-outside it, as a separate control's is. A tile casts no shadow, so a raised panel above the list
-stays the one thing lifted, and a page that wants its tiles lifted sets `--dk-tile-shadow`, such as
-to `var(--dk-shadow-resting)`. A list with no tiles is not drawn, as a list of rows is not.
+tile's ground asks nothing of it. In a table's first or last cell, found by the table's `dir`, the
+list keeps that room on the frame's side, so the ring is never cut, and the tile there stands in
+from the column's line by it. A tile keeps what a link row has: the sign that says it leads
+somewhere on a phone, where nothing hovers, its title underlined under a pointer and under a
+pressing thumb, and its focus ring, drawn outside it, as a separate control's is. A tile casts no
+shadow, so a raised panel above the list stays the one thing lifted, and a page that wants its tiles
+lifted sets `--dk-tile-shadow`, such as to `var(--dk-shadow-resting)`. A list with no tiles is not
+drawn, as a list of rows is not.
 
 A tile takes a picture at its start as a row does. Where it sits in a panel and the page sets no
 ground, a tile steps off the panel's ground, as a code block does, to the page's ground in a plain
