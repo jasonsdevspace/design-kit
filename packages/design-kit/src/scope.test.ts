@@ -1359,7 +1359,7 @@ const neighborProblems = (css: string): string[] => {
 
 describe('neighbors', () => {
     const read = (name: string) => readFileSync(new URL(name, folder), 'utf8');
-    const kit = ['components.css', 'base.css', 'tokens.css'].map(read).join('\n');
+    const kit = sheets.map(read).join('\n');
 
     it('reaches a neighbor or a first or last piece only at the places it lists', () => {
         expect(neighborProblems(kit)).toEqual([]);
@@ -1412,13 +1412,14 @@ describe('neighbors', () => {
     });
 
     it("fails a button grid's count of its keys in the tokens with its list spelled otherwise", () => {
-        const member = /\.dk-hidden-until-focus:not\(:focus-within\),\s*/;
+        const count =
+            /(:nth-child\(\s*4\s+of\s+:not\(\s*\.dk-visually-hidden,\s*)\.dk-hidden-until-focus:not\(:focus-within\),\s*/g;
         const tokens = read('tokens.css');
-        expect(tokens).toMatch(member);
+        expect(tokens.match(count)).toHaveLength(1);
         const short = split(HIDDEN)
             .filter((entry) => entry !== '.dk-hidden-until-focus:not(:focus-within)')
             .join(', ');
-        expect(neighborProblems(tokens.replace(member, ''))).toEqual([
+        expect(neighborProblems(tokens.replace(count, '$1'))).toEqual([
             `not listed: :nth-child(4 of :not(${short}))`,
             `spelled otherwise: ${short}`,
         ]);
