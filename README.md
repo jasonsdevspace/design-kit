@@ -157,19 +157,19 @@ under `packages/design-kit/`.
 <details>
 <summary>The theme script and the Vite plugin</summary>
 
-| Gotcha                                                                                       | Where it is tested                                               |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Nothing saved, `system`, an unknown value and refused storage follow the system              | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A browser that cannot report its scheme draws light or the saved theme, and hears other tabs | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| The theme follows the system as it changes, while nothing is saved                           | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A choice saved in another tab, or storage cleared there, reaches the page                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A page restored by Back draws the theme saved while it was away                              | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
-| A page in the dark theme prints the light values                                             | [`e2e/chrome.spec.tsx`](packages/design-kit/e2e/chrome.spec.tsx) |
-| The key and themes are the portfolio's, and the tokens have a rule for each                  | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
-| The script holds nothing that would end its element, and compiles                            | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
-| A page with no placeholder, or with two, fails the build                                     | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
-| The hash is of the script exactly as the plugin writes it                                    | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
-| The floor both READMEs and the accessibility statement give is the one the kit gives a build | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| Gotcha                                                                                                             | Where it is tested                                               |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Nothing saved, `system`, an unknown value and refused storage follow the system                                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A browser that cannot report its scheme draws light or the saved theme, and hears other tabs                       | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| The theme follows the system as it changes, while nothing is saved                                                 | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A choice saved in another tab, or storage cleared there, reaches the page                                          | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A page restored by Back draws the theme saved while it was away                                                    | [`e2e/theme.spec.ts`](packages/design-kit/e2e/theme.spec.ts)     |
+| A page in the dark theme prints the light values                                                                   | [`e2e/chrome.spec.tsx`](packages/design-kit/e2e/chrome.spec.tsx) |
+| The key and themes are the portfolio's, and the tokens have a rule for each                                        | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
+| The script holds nothing that would end its element, and compiles                                                  | [`src/theme.test.ts`](packages/design-kit/src/theme.test.ts)     |
+| A page with no placeholder, or with two, fails the build                                                           | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| The hash is of the script exactly as the plugin writes it                                                          | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
+| The floor both READMEs, the accessibility statement and the site's explainer give is the one the kit gives a build | [`src/vite.test.ts`](packages/design-kit/src/vite.test.ts)       |
 
 </details>
 
@@ -317,8 +317,8 @@ sheet without its comments.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
 processor slowed, every page scores 100 for accessibility and at least 99 for performance. Each
-shows its main content in under a second with nothing jumping as it loads, and downloads 36.1 to
-53.9 KB in four or five requests. CI fails any page that scores under 100 for accessibility or 90
+shows its main content in under a second with nothing jumping as it loads, and downloads 36.9 to
+55.7 KB in four or five requests. CI fails any page that scores under 100 for accessibility or 90
 for performance, takes longer than 2.5 seconds to show its main content, shifts its layout by more
 than 0.1, or sends script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`.
 [The record](docs/benchmarks/site-pages.md) gives each page.

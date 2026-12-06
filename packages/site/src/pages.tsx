@@ -123,13 +123,23 @@ const Tests = ({ group, commit }: { readonly group: Group; readonly commit: stri
 /**
  * The end of a section on a page with a list of sections, a link back to the list, so a reader on
  * a phone or zoomed in who jumped to a section has a way back without scrolling the whole page, and
- * a keyboard far down a long page has one on a wide screen too. The list takes focus when the link
- * is followed, so the keyboard goes on from there.
+ * a keyboard far down a long page has one on a wide screen too. Narrower than 64rem, the link is
+ * always in sight. On a wide screen, where the list stays in sight beside the content, the link waits out of
+ * sight until it has focus, then shows in its place and moves what follows it down by its line. The
+ * site shows one wrapper at each width and hides the other. The list takes focus when the link is
+ * followed, so the keyboard goes on from there.
  */
 const BackToContents = () => (
-    <p className="site-back">
-        <a href="#contents">Back to contents</a>
-    </p>
+    <>
+        <p className="site-back-narrow">
+            <a href="#contents">Back to contents</a>
+        </p>
+        <p className="site-back-wide">
+            <a className="dk-hidden-until-focus" href="#contents">
+                Back to contents
+            </a>
+        </p>
+    </>
 );
 
 /**

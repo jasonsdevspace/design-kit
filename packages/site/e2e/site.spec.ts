@@ -1927,9 +1927,13 @@ test.describe('the tokens page', () => {
     }) => {
         await page.goto('/design-kit/tokens/');
         const last = page.locator('section:has(> #scale) > :last-child');
-        await expect(last).toHaveClass(/\bsite-back\b/);
+        await expect(last).toHaveClass(/\bsite-back-wide\b/);
         expect(
-            await last.evaluate((block) => block.previousElementSibling?.matches('.site-held'))
+            await last.evaluate(
+                (block) =>
+                    block.previousElementSibling?.matches('.site-back-narrow') &&
+                    block.previousElementSibling.previousElementSibling?.matches('.site-held')
+            )
         ).toBe(true);
     });
 });
@@ -2495,8 +2499,9 @@ test.describe('the own palette page', () => {
             for (const section of await sections.all()) {
                 const name = `${(await section.locator(':scope > h2').textContent()) ?? ''} at ${String(width)}`;
                 const last = section.locator(':scope > :last-child');
-                await expect(last, name).toHaveClass(/\bsite-back\b/);
-                const back = last.getByRole('link', { includeHidden: true });
+                await expect(last, name).toHaveClass(/\bsite-back-wide\b/);
+                const shown = width < 1024 ? section.locator(':scope > .site-back-narrow') : last;
+                const back = shown.getByRole('link', { includeHidden: true });
                 await expect(back, name).toHaveText('Back to contents');
                 await expect(back, name).toHaveAttribute('href', '#contents');
                 if (width < 1024) {
@@ -6894,56 +6899,86 @@ test.describe('the links back to the contents', () => {
     ];
 
     /**
-     * Where the heading after a section starts in the page, or the main content ends after the
-     * last, whatever the page has scrolled to.
+     * Where the heading of the next section starts in the page, or after the last section where
+     * the footer after the main content starts, whatever the page has scrolled to. A section after
+     * it with no heading of its own is an error, not a reason to measure the footer.
      */
     const nextAfter = (section: Locator) =>
         section.evaluate((block) => {
-            const next = block.nextElementSibling?.querySelector(':scope > h2');
-            const edge = next
-                ? next.getBoundingClientRect().top
-                : (block.parentElement?.getBoundingClientRect().bottom ?? 0);
-            return Math.round(edge + window.scrollY);
+            let sibling = block.nextElementSibling;
+            while (sibling && sibling.localName !== 'section') sibling = sibling.nextElementSibling;
+            const next = sibling
+                ? sibling.querySelector(':scope > h2')
+                : document.querySelector('main + .dk-footer');
+            if (!next) {
+                throw new Error(
+                    sibling
+                        ? 'the section after this one has no heading of its own'
+                        : 'no footer after the main content'
+                );
+            }
+            return next.getBoundingClientRect().top + window.scrollY;
         });
 
     /**
-     * The link that ends a section, after its tests, which leads to the list of contents and is
-     * out of sight, taking no room, until it has focus on a wide screen.
+     * The room between a section's tests and its end while the link is hidden, and whether the
+     * section is a container of its own, whose end the wrapper's step cannot fold through.
+     */
+    const roomAfterTests = (section: Locator) =>
+        section.evaluate((block) => ({
+            room:
+                block.getBoundingClientRect().bottom -
+                (block.querySelector(':scope > .site-held')?.getBoundingClientRect().bottom ?? 0),
+            container: getComputedStyle(block).containerType !== 'normal',
+        }));
+
+    /**
+     * The link that ends a section, after its tests, which leads to the list of contents. The
+     * section ends with two wrappers, one shown at each width: narrower a link always in sight, and
+     * on a wide screen the kit's link that is out of sight, taking no room, until it has focus.
      */
     const backOf = async (section: Locator, name: string, width: number) => {
-        const last = section.locator(':scope > :last-child');
-        await expect(last, name).toHaveClass(/\bsite-back\b/);
-        const back = last.getByRole('link', { includeHidden: true });
+        const wide = section.locator(':scope > :last-child');
+        await expect(wide, name).toHaveClass(/\bsite-back-wide\b/);
+        const narrow = section.locator(':scope > .site-back-narrow');
+        await expect(narrow, name).toHaveCount(1);
+        expect(
+            await narrow.evaluate(
+                (block) =>
+                    block.previousElementSibling?.matches('.site-held') &&
+                    block.nextElementSibling?.matches('.site-back-wide')
+            ),
+            name
+        ).toBe(true);
+        const [shown, unshown] = width < 1024 ? [narrow, wide] : [wide, narrow];
+        await expect(unshown, name).toBeHidden();
+        const back = shown.getByRole('link', { includeHidden: true });
         await expect(back, name).toHaveCount(1);
         await expect(back, name).toHaveText('Back to contents');
         await expect(back, name).toHaveAttribute('href', '#contents');
-        expect(
-            await last.evaluate((block) => block.previousElementSibling?.matches('.site-held')),
-            name
-        ).toBe(true);
         if (width < 1024) {
             // In sight before anything has focus, at a target's size.
             await expect(back, name).toBeVisible();
-            const shown = await back.boundingBox();
-            expect(shown?.width ?? 0, name).toBeGreaterThan(24);
-            expect(shown?.height ?? 0, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
+            const box = await back.boundingBox();
+            expect(box?.width ?? 0, name).toBeGreaterThan(24);
+            expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
         } else {
+            await expect(back, name).toHaveClass(/\bdk-hidden-until-focus\b/);
             const hidden = await back.boundingBox();
             expect(Math.max(hidden?.width ?? 0, hidden?.height ?? 0), name).toBeLessThanOrEqual(1);
-            // Between sections it takes no room, and the last keeps room for it in the content.
-            if (!(await section.evaluate((block) => block.matches(':last-of-type'))))
-                expect((await last.boundingBox())?.height, name).toBe(0);
         }
         return back;
     };
 
     /**
      * Reaches the link from the tests before it, as the keyboard does, and checks it is shown whole
-     * at a target's size: on a wide screen over the room before the next section, so nothing moves,
-     * and narrower as tall as a link in the list.
+     * at a target's size: on a wide screen on a line of its own, moving the next section down by
+     * its line and the step before it, less any room that step took while hidden, and narrower as
+     * tall as a link in the list, with nothing moved.
      */
     const reachBack = async (section: Locator, back: Locator, name: string, width: number) => {
         const before = await nextAfter(section);
+        const { room, container } = await roomAfterTests(section);
         await section.locator('.site-held > summary').focus();
         await section.page().keyboard.press('Tab');
         await expect(back, name).toBeFocused();
@@ -6953,11 +6988,14 @@ test.describe('the links back to the contents', () => {
         expect(own.width, name).toBeGreaterThan(24);
         expect(own.height, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
         const after = await nextAfter(section);
-        expect(after, name).toBe(before);
         if (width >= 1024) {
-            // Its ring clear of the tests above it and of what comes after it.
-            const [scrolled, ring, tests] = await back.evaluate((link) => {
+            // Its ring clear of the tests above it and of what comes after it, and what comes
+            // after it moved down by its wrapper's line and the step before it, less the room the
+            // step already took while the link was hidden. That step stands while hidden only in
+            // a section that is a container of its own, and folds into the room after any other.
+            const [scrolled, ring, tests, line, step] = await back.evaluate((link) => {
                 const { outlineWidth, outlineOffset } = getComputedStyle(link);
+                const wrapper = link.parentElement;
                 return [
                     window.scrollY,
                     parseFloat(outlineWidth) + parseFloat(outlineOffset),
@@ -6965,12 +7003,22 @@ test.describe('the links back to the contents', () => {
                         .closest('section')
                         ?.querySelector(':scope > .site-held')
                         ?.getBoundingClientRect().bottom ?? Infinity,
+                    wrapper
+                        ? wrapper.getBoundingClientRect().height +
+                          parseFloat(getComputedStyle(wrapper).marginBlockStart)
+                        : 0,
+                    wrapper ? parseFloat(getComputedStyle(wrapper).marginBlockStart) : 0,
                 ];
             });
+            expect(line, name).toBeGreaterThanOrEqual(own.height);
+            expect(step, name).toBeGreaterThan(0);
+            expect(room, `${name}, the room while hidden`).toBeCloseTo(container ? step : 0, 1);
+            expect(after - before, name).toBeCloseTo(line - room, 1);
             expect(own.y - ring, name).toBeGreaterThanOrEqual(tests - 0.5);
             expect(own.y + own.height + ring + scrolled, name).toBeLessThanOrEqual(after + 0.5);
             return;
         }
+        expect(after, name).toBeCloseTo(before, 1);
         const listed = await section
             .page()
             .getByRole('navigation', { name: 'On this page' })
@@ -7013,6 +7061,46 @@ test.describe('the links back to the contents', () => {
             });
         }
     }
+
+    for (const path of LISTED)
+        test(`gives each section of ${path} one link back to the contents at 390 and 1280, the one link back the keyboard reaches before the next section`, async ({
+            page,
+        }) => {
+            for (const width of [390, 1280]) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(path);
+                const at = `${path} at ${String(width)}`;
+                const sections = await page.locator('main > section').all();
+                expect(sections.length, at).toBeGreaterThan(0);
+                for (const section of sections) {
+                    const name = `${at} ${(await section.locator(':scope > h2').textContent()) ?? ''}`;
+                    // One in the accessibility tree, whichever wrapper the width shows.
+                    await expect(
+                        section.getByRole('link', { name: 'Back to contents', exact: true }),
+                        name
+                    ).toHaveCount(1);
+                    // Tab from the section's last stop before the link until focus leaves the
+                    // section, counting the links back it stops on.
+                    await section.locator(':scope > .site-held > summary').focus();
+                    let reached = 0;
+                    let left = false;
+                    for (let press = 0; press < 4 && !left; press += 1) {
+                        await page.keyboard.press('Tab');
+                        const [inside, back] = await section.evaluate((block) => {
+                            const focused = document.activeElement;
+                            return [
+                                block.contains(focused),
+                                focused?.matches('a[href="#contents"]') ?? false,
+                            ];
+                        });
+                        left = !inside;
+                        if (inside && back) reached += 1;
+                    }
+                    expect(left, name).toBe(true);
+                    expect(reached, name).toBe(1);
+                }
+            }
+        });
 
     test("runs the list of contents in two columns on a phone, each link a thumb's size", async ({
         page,

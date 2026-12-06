@@ -1,120 +1,120 @@
 {
     "recorded": {
-        "date": "2026-12-03",
-        "commit": "01177a8c",
+        "date": "2026-12-05",
+        "commit": "a5b039d3",
         "machine": "Apple M2 Max, 12 cores",
         "node": "v24.22.2"
     },
     "tools": {
         "lighthouse": "13.6.0",
         "chrome": "159",
-        "kit": "0.9.8"
+        "kit": "0.9.9"
     },
     "pages": [
         {
             "path": "/design-kit/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903,
+            "paint": 903.2,
             "shift": 0,
-            "bytes": 37671,
+            "bytes": 38549,
             "requests": 4
         },
         {
             "path": "/design-kit/tokens/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.9,
+            "paint": 903.2,
             "shift": 0,
-            "bytes": 40825,
+            "bytes": 41730,
             "requests": 4
         },
         {
             "path": "/design-kit/controls/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903.5,
+            "paint": 903.7,
             "shift": 0,
-            "bytes": 55208,
+            "bytes": 57033,
             "requests": 4
         },
         {
             "path": "/design-kit/app-pieces/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903.2,
+            "paint": 903.3,
             "shift": 0,
-            "bytes": 43377,
+            "bytes": 44353,
             "requests": 4
         },
         {
             "path": "/design-kit/layouts/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.6,
+            "paint": 902.9,
             "shift": 0,
-            "bytes": 39662,
+            "bytes": 40579,
             "requests": 5
         },
         {
             "path": "/design-kit/page-chrome/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903.1,
+            "paint": 903.3,
             "shift": 0,
-            "bytes": 39687,
+            "bytes": 40604,
             "requests": 4
         },
         {
             "path": "/design-kit/explainer-pieces/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903.1,
+            "paint": 902.9,
             "shift": 0,
-            "bytes": 38764,
+            "bytes": 39674,
             "requests": 4
         },
         {
             "path": "/design-kit/behavior/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 903.3,
+            "paint": 903,
             "shift": 0,
-            "bytes": 47528,
+            "bytes": 48484,
             "requests": 5
         },
         {
             "path": "/design-kit/together/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.7,
+            "paint": 902.6,
             "shift": 0,
-            "bytes": 36935,
+            "bytes": 37813,
             "requests": 4
         },
         {
             "path": "/design-kit/own-palette/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.8,
+            "paint": 903.6,
             "shift": 0,
-            "bytes": 40279,
+            "bytes": 41194,
             "requests": 5
         },
         {
             "path": "/design-kit/how-it-works/",
             "accessibility": 100,
             "performance": 100,
-            "paint": 902.9,
+            "paint": 903.1,
             "shift": 0,
-            "bytes": 37845,
+            "bytes": 38761,
             "requests": 4
         }
     ],
     "since": {
-        "date": "2026-12-01",
-        "commit": "8ff24709",
-        "kit": "0.9.7",
-        "bytes": 447952
+        "date": "2026-12-03",
+        "commit": "01177a8c",
+        "kit": "0.9.8",
+        "bytes": 457781
     }
 }

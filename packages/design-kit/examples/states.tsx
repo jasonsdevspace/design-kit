@@ -802,7 +802,7 @@ export const Tricks = () => {
     },
     {
         name: 'Dialog',
-        lead: 'A dialog asks a question over the page, and its sheet form opens from the bottom of a phone. Use one for a question a visitor answers or closes before going on, since the browser keeps focus inside it and closes it on Escape.',
+        lead: 'A dialog asks a question over the page, its sheet form opens a panel from the bottom of a phone, and its side form a full-height panel from the side. Use one for a question a visitor answers or closes before going on, since the browser keeps focus inside it and closes it on Escape.',
         laidOut: true,
         states: [
             {
@@ -931,6 +931,102 @@ export const Tricks = () => {
                             <form method="dialog" className="dk-dialog-actions">
                                 <button type="submit" className="dk-button dk-button-accent">
                                     Done
+                                </button>
+                            </form>
+                        </dialog>
+                    </>
+                ),
+            },
+            {
+                name: 'A panel from the side',
+                attribute: 'class="dk-dialog dk-dialog-side"',
+                react: `<>
+    <button type="button" className="dk-button" aria-haspopup="dialog" aria-controls="filters">
+        Filters
+    </button>
+    <dialog className="dk-dialog dk-dialog-side" id="filters" aria-labelledby="filters-title">
+        <h2 className="dk-dialog-title" id="filters-title" tabIndex={-1} autoFocus>
+            Filters
+        </h2>
+        <form className="dk-close" method="dialog">
+            <button
+                type="submit"
+                className="dk-button dk-button-text dk-button-quiet"
+                value="close"
+            >
+                <span aria-hidden="true">×</span>
+                <span className="dk-visually-hidden">Close</span>
+            </button>
+        </form>
+        <StatusLine />
+        <SelectField id="filter-sort" label="Sort by">
+            <option value="relevance">Relevance</option>
+            <option value="price">Price, low to high</option>
+        </SelectField>
+        <CheckboxField id="filter-in-stock" name="in-stock" label="In stock only" />
+        <form method="dialog" className="dk-dialog-actions">
+            <button type="button" className="dk-button">
+                Clear
+            </button>
+            <button type="submit" className="dk-button dk-button-accent" value="show">
+                Show results
+            </button>
+        </form>
+    </dialog>
+</>`,
+                draw: ({ CheckboxField, SelectField, StatusLine }, id) => (
+                    <>
+                        <button
+                            type="button"
+                            className="dk-button"
+                            aria-haspopup="dialog"
+                            aria-controls={id('filters')}
+                        >
+                            Filters
+                        </button>
+                        <dialog
+                            className="dk-dialog dk-dialog-side"
+                            id={id('filters')}
+                            aria-labelledby={id('filters-title')}
+                        >
+                            <h2
+                                className="dk-dialog-title"
+                                id={id('filters-title')}
+                                tabIndex={-1}
+                                autoFocus
+                            >
+                                Filters
+                            </h2>
+                            <form className="dk-close" method="dialog">
+                                <button
+                                    type="submit"
+                                    className="dk-button dk-button-text dk-button-quiet"
+                                    value="close"
+                                >
+                                    <span aria-hidden="true">×</span>
+                                    <span className="dk-visually-hidden">Close</span>
+                                </button>
+                            </form>
+                            <StatusLine />
+                            <SelectField id={id('filter-sort')} label="Sort by">
+                                <option value="relevance">Relevance</option>
+                                <option value="price">Price, low to high</option>
+                            </SelectField>
+                            <CheckboxField
+                                id={id('filter-in-stock')}
+                                name="in-stock"
+                                label="In stock only"
+                            />
+                            <form method="dialog" className="dk-dialog-actions">
+                                <button type="button" className="dk-button">
+                                    Clear
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="dk-button dk-button-accent"
+                                    value="show"
+                                >
+                                    Show results
                                 </button>
                             </form>
                         </dialog>

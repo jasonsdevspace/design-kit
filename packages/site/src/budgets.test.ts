@@ -91,9 +91,13 @@ describe("a page's budget", () => {
                 style: file === 'own-palette/index.html' ? OWN_PALETTE_STYLE_BUDGET : STYLE_BUDGET,
             });
         }
-        expect(BEHAVIOR_SCRIPT_BUDGET).toBeGreaterThan(SCRIPT_BUDGET);
+        // The behavior page loads every page's script and its own examples' code, so its budget is
+        // never below every page's, and the rule's rounding may put both in one step.
+        expect(BEHAVIOR_SCRIPT_BUDGET).toBeGreaterThanOrEqual(SCRIPT_BUDGET);
         expect(budgetOf('own-palette/index.html').style).toBe(OWN_PALETTE_STYLE_BUDGET);
-        expect(OWN_PALETTE_STYLE_BUDGET).toBeGreaterThan(STYLE_BUDGET);
+        // The own palette page loads every page's sheets and one more, so its budget is never
+        // below every page's, and the rule's rounding may put both in one step.
+        expect(OWN_PALETTE_STYLE_BUDGET).toBeGreaterThanOrEqual(STYLE_BUDGET);
     });
 
     it('passes a page at it, and names each kind past it with both sizes', () => {
