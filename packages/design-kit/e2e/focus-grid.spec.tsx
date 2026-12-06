@@ -650,16 +650,21 @@ const runs = (column: Column, row: Row): boolean =>
  * Squares held out of an engine's blocking run while they are flaky there, each tagged for that
  * engine's quarantine, which CI runs in a job that reports and does not block, unchanged otherwise.
  */
-const QUARANTINED: Squares<`@quarantine-${Engine}`> = {
-    loading: { refusalHook: '@quarantine-webkit' },
-};
+const QUARANTINED: Squares<`@quarantine-${Engine}`> = {};
 
 /**
- * How long a square's answer that is a move is polled for. A hand-back lands within a few frames,
- * so one a timer holds for a second, which a keyboard user notices, fails, while the slow frames of
- * a loaded runner still fit well inside it.
+ * How long a square whose answer is that focus stays put waits before it reads focus again, so a
+ * move a timer holds for a second, which a keyboard user notices, fails.
  */
 const MOVE_WITHIN = 1000;
+
+/**
+ * How many of the page's frames a square's answer that is a move may take to land, counted from
+ * before the act. A hand-back lands within a few frames, and one a timer holds for half a second
+ * or more fails. Frames are counted in the page, not the runner's milliseconds, since a runner that
+ * stops the page's process for a moment delays a read past any deadline while no frame passes.
+ */
+const MOVE_FRAMES = 30;
 
 for (const [row, words, path] of ROWS) {
     test.describe(`with focus ${words}`, () => {
@@ -693,17 +698,35 @@ for (const [row, words, path] of ROWS) {
                 await column.start(square);
                 await call(page, 'leave');
                 const before = await read();
+                await page.evaluate(() => {
+                    const counted = window as unknown as { drawnSince: number };
+                    counted.drawnSince = 0;
+                    const tick = () => {
+                        counted.drawnSince += 1;
+                        requestAnimationFrame(tick);
+                    };
+                    requestAnimationFrame(tick);
+                });
                 await column.act(square);
-                // A move is polled for, and either way the answer is read again after time enough
-                // for a move that lands late, so a second move away from it fails too.
-                if (before !== want)
+                // A move is polled for and held to the frames it took, counted after each read so
+                // the count is never short, and either way the answer is read again after time
+                // enough for a move that lands late, so a second move away from it fails too.
+                if (before !== want) {
+                    let landed = Number.POSITIVE_INFINITY;
                     await expect
-                        .poll(read, {
-                            message: 'where focus lands',
-                            timeout: MOVE_WITHIN,
-                            intervals: [50, 100, 200],
-                        })
+                        .poll(
+                            async () => {
+                                const now = await read();
+                                landed = await page.evaluate(
+                                    () => (window as unknown as { drawnSince: number }).drawnSince
+                                );
+                                return now;
+                            },
+                            { message: 'where focus lands', intervals: [50, 100, 200] }
+                        )
                         .toBe(want);
+                    expect(landed, 'frames before focus lands').toBeLessThanOrEqual(MOVE_FRAMES);
+                }
                 await frames(page, 10);
                 expect(await read(), 'where focus stays').toBe(want);
                 // An answer that is that focus stays put holds for as long as a move is given, so a
