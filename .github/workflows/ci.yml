@@ -281,14 +281,13 @@ jobs:
     # its engine too. On a Mac, where WebKit runs on what the image already has: on Ubuntu it needs
     # system packages from a mirror that has been slow enough to run a job out of time. In shards,
     # each on a runner of its own, as many as the matrix lists. Playwright gives each shard the same
-    # number of tests in file order, so the shards run unevenly. The slowest of four is estimated,
-    # from the time each spec took in an earlier run, at about 5.4 minutes in its test step and 6.1
-    # minutes as a whole job, until a run measures it. A hosted Mac runner has been seen running
-    # about 1.8 times slower, which would bring that test step to about 10 minutes, at the job's
-    # limit. They are the only jobs on a Mac in a pull request's run, four of them. A push to main
-    # adds two, the quarantined tests in WebKit and the job that keeps their dependencies, so where
-    # an account may use only five Mac runners at once, one of the six waits for a runner on main,
-    # which delays the run but takes nothing from a job's time limit.
+    # number of tests in file order, so the shards run unevenly. The slowest of four took 5.2
+    # minutes in its test step and 6.1 minutes as a whole job. A hosted Mac runner has been seen
+    # running about 1.8 times slower, which would bring that test step to about 9.5 minutes, just
+    # inside the job's limit. They are the only jobs on a Mac in a pull request's run, four of them.
+    # A push to main adds two, the quarantined tests in WebKit and the job that keeps their
+    # dependencies, so where an account may use only five Mac runners at once, one of the six waits
+    # for a runner on main, which delays the run but takes nothing from a job's time limit.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: macos-26
@@ -336,9 +335,8 @@ jobs:
     # where Firefox starts on what the image already has, which leaves the Mac runners to WebKit. In
     # shards, each on a runner of its own, as many as the matrix lists. Firefox runs the specs
     # slower than Chromium, and Playwright gives each shard the same number of tests in file order,
-    # so the shards run unevenly. The slowest of three is estimated, from the time each spec took in
-    # an earlier run, at about 4.6 minutes in its test step and 5 minutes as a whole job, until a run
-    # measures it.
+    # so the shards run unevenly. The slowest of three took 4.8 minutes in its test step and 5.1
+    # minutes as a whole job.
     firefox:
         name: Browser tests in Firefox, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: ubuntu-26.04
