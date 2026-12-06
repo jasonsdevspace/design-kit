@@ -280,10 +280,11 @@ jobs:
     # browser's own bars, a number field's inner room and what a table's frame scrolls to, drawn in
     # its engine too. On a Mac, where WebKit runs on what the image already has: on Ubuntu it needs
     # system packages from a mirror that has been slow enough to run a job out of time. In shards,
-    # each on a runner of its own, as many as the matrix lists, one more than Chromium takes, set
-    # while each shard ran one worker and two came close to the time limit. They and the job that
-    # keeps their dependencies on a push to main are the only jobs on a Mac, so they stay within the
-    # Mac runners an account may use at once and none waits for another.
+    # each on a runner of its own, as many as the matrix lists. Playwright gives each shard the same
+    # number of tests in file order, and with three the heaviest shard ran close to the time limit
+    # however the tests were split, so four keep each well inside it. They and the job that keeps
+    # their dependencies on a push to main are the only jobs on a Mac, so they stay within the Mac
+    # runners an account may use at once and none waits for another.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: macos-26
@@ -291,7 +292,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3]
+                shard: [1, 2, 3, 4]
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
