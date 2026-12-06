@@ -56,9 +56,10 @@ test or a look can check. A bug says what happens, what should happen and how to
 A pull request follows the template. Pull requests are squashed, so the title becomes the commit on
 main, and the title and the body both pass the commit message check. The body says what changed and
 why, with no counts, no checklist and no notes to the reviewer, and ends with "Closes #N", or "Part
-of #N" when the issue has more to do. A pull request that changes the kit, its reference or its
-tests writes its changelog text in a file of its own under `packages/design-kit/changes`, as the
-README there says, rather than in `CHANGELOG.md`. Every check in CI passes before a pull request is
+of #N" when the issue has more to do. A pull request that changes what the package gives a page,
+its tokens, sheets, controls, React components or reference, writes its changelog text in a file of
+its own under `packages/design-kit/changes`, as the README there says, rather than in
+`CHANGELOG.md`. One that changes only tests, CI, the site or the repository's own docs writes none. Every check in CI passes before a pull request is
 merged, the browser tests and the Lighthouse audit among them.
 
 ## Releasing
@@ -74,6 +75,10 @@ release reaches npm". Around it, a maintainer:
   deletes, opens with an **Upgrading.** bullet when a page has to change anything, and files the
   rest under the lead-ins the entries before it use
 - tags main with `design-kit-vVERSION` once that merges, which starts the release workflow
+- stages a prerelease first, `VERSION-rc.0`, when the release changes code a person checks by hand
+  on a device, moves the site's pin to it once promoted, and walks the hand checks there before the
+  stable version, so a bug they find goes into that version rather than the next. The stable
+  version's entry then says which prerelease holds its code, as `0.1.0` does
 - reads the run's summary for "Staged on npm", since a run that finds the version already published
   passes without staging anything
 - promotes the staged version on the package's npm page

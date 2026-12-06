@@ -7,6 +7,36 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.10-rc.0
+
+A dialog closed and opened again in one task moves into place again in every engine, and a page's
+unit test can press on a kit dialog whose element has no `getAnimations`, as in jsdom, without the
+dialog throwing. The reference says a table reads the way its frame does and where the frame of a
+table set the other way opens, that a table wider than the paper loses its last columns when
+printed, and the step a page's own wrapper around a hidden-until-focus link keeps at the end of a
+section that starts a formatting context of its own. No public token is added or renamed. The theme
+script is unchanged, so `themeScriptHash` is the same.
+
+- **Controls.** `attachDialog`'s open function works out the dialog's style before it opens, so a
+  sheet's rise, a side panel's slide and a page's own entrance on a dialog play again in WebKit and
+  Firefox when the page closes the dialog and opens it again in one task. Its press listener reads
+  the dialog's animations only where the element has them, as its open function does, so a press
+  no longer throws where the element has no `getAnimations`. jsdom has no layout and gives every
+  box as all zeros, so there a press on the dialog with any coordinates counts as outside its box
+  and closes it, and opening it needs `showModal` stubbed, since jsdom's dialog has none.
+- **Docs.** The Tables section says a page sets `dir` on a table's frame or above it, not on the
+  table, its head or body, a row or a cell, since the frame's shades and the edge it opens at
+  follow the frame, so a pinned table set the other way can hide the shade at the frame's end.
+  Words in a cell that read the other way go in a `<bdi>` or a `<span>` with their own `dir`, and a
+  table already set the other way keeps the drawing it has, unspecified and not extended. The
+  Tables section and the theme's print paragraph say a table shows whole on paper up to the
+  paper's width, and that a table still wider once its figures and code wrap loses its last
+  columns, since the kit does not scale it down, so a page can suggest printing it landscape or
+  leave it to be read on screen. The `dk-hidden-until-focus` entry says a section that starts a
+  formatting context of its own, such as one with `container-type: inline-size`,
+  `display: flow-root` or an overflow other than visible, keeps the wrapper's step at its end,
+  since margins do not collapse through it, so the next section or the footer starts a step lower.
+
 ## 0.9.9
 
 A link can stay out of sight until it takes focus and then show where it stands, a dialog can come
