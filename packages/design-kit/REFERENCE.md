@@ -4977,6 +4977,13 @@ there before the page's script has run. A dialog that asks a question gives its 
 React draws in the browser, `autoFocus` writes no attribute, so a title with `tabindex="-1"` takes
 focus first, and a dialog meant to open on a field gives its title no `tabindex`.
 
+With TalkBack 17.1 and Chrome 158 on a Pixel running Android 17, opening a dialog reads its whole
+text three times before it says what has focus. It does so wherever focus lands, however late it
+moves and with the dialog's animation removed, for a modal or modeless `<dialog>` with none of the
+kit's sheets or script, and for a `<div role="dialog" aria-modal="true">`, while the same text
+without the dialog role is read once. The kit keeps the role, which is what tells a screen reader a
+dialog has opened, so the repeat is a limit of that pairing, not one a page can work around.
+
 `attachDialog(dialog, { stay, returnTo, signal })` returns the function that opens it, and focus
 goes back to what opened it when the dialog closes, however it is closed. Handed the event of the
 press that opened it, from a listener on the button, on a part of the page that holds it or in
