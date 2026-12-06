@@ -121,6 +121,9 @@ window.openFromReact = () => {
 };
 window.ready = true;`;
 
+// The window of a page opened by `open`, which puts the kit's attachDialog on it.
+type KitWindow = { kit: { attachDialog: (dialog: HTMLDialogElement) => () => void } };
+
 const open = async (
     page: Page,
     {
@@ -708,20 +711,12 @@ test('moves a sheet into place again, and a dialog by an entrance the page write
         // Opened by its function alone, so nothing had focus as it opened and closing it hands
         // focus to nothing, which would work out its style as closed.
         await dialog.evaluate((element: HTMLDialogElement) => {
-            (
-                window as unknown as {
-                    kit: { attachDialog: (dialog: HTMLDialogElement) => () => void };
-                }
-            ).kit.attachDialog(element)();
+            (window as unknown as KitWindow).kit.attachDialog(element)();
         });
         await finish(dialog);
         expect(await onScrim(dialog, x, y), `${id}, in place`).toBe(false);
         await dialog.evaluate((element: HTMLDialogElement) => {
-            const open = (
-                window as unknown as {
-                    kit: { attachDialog: (dialog: HTMLDialogElement) => () => void };
-                }
-            ).kit.attachDialog(element);
+            const open = (window as unknown as KitWindow).kit.attachDialog(element);
             element.close();
             open();
         });
@@ -733,11 +728,7 @@ test('opens a dialog whose element has no getAnimations, as jsdom has none', asy
     await open(page);
     await page.locator('#round-options').evaluate((element: HTMLDialogElement) => {
         Object.defineProperty(element, 'getAnimations', { value: undefined });
-        (
-            window as unknown as {
-                kit: { attachDialog: (dialog: HTMLDialogElement) => () => void };
-            }
-        ).kit.attachDialog(element)();
+        (window as unknown as KitWindow).kit.attachDialog(element)();
     });
     await expect(sheet(page)).toBeVisible();
     await expect(page.locator('#round-options-title')).toBeFocused();
