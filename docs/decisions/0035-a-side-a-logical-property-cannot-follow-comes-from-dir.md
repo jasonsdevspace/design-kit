@@ -2,7 +2,8 @@
 
 **Status:** accepted, for every side a logical property cannot follow, those a table's cells and its
 frame take from the table and those drawn by a background or an animation, taking over from record
-17 what a table turned by CSS `direction` alone costs
+17 what a table turned by CSS `direction` alone costs, and narrowed on 2026-12-06 to tables that
+read the same way as their frame
 
 ## Context
 
@@ -105,6 +106,27 @@ follows `dir` and CSS `direction` alike.
 - The shade, the side dialog, the rows, the outer cells, the pinned column and its frame's room,
   `attachTable`, the switch and the tiles agree on one source of direction, so a page that turns a
   table by `dir` turns all of them.
+
+## Narrowed on 2026-12-06
+
+The record's scope narrows to tables that read the same way as their frame. A page sets `dir` on the
+frame or above it, and a `dir` on the table, its head or body, a row or a cell that differs from the
+frame's is a limit the reference names, not a case the kit supports. Words that read the other way
+inside a cell go in a `<bdi>` or a `<span>` with its own `dir`, as HTML advises, so the cell, its
+row and the table keep reading the frame's way.
+
+A table turned against its frame adds a case of its own to nearly every side in the decision, the
+frame's shade, the edge the frame opens at and its room for the column among them, and real pages
+rarely set one. Those cases kept producing bugs. A turned cell dropped its padding on the wrong side
+([#1066](https://github.com/jasonsdevspace/design-kit/issues/1066)), a pinned table read the other
+way hid the shade at the frame's end
+([#1075](https://github.com/jasonsdevspace/design-kit/issues/1075)), and an unpinned one opened its
+frame on its last columns ([#1085](https://github.com/jasonsdevspace/design-kit/issues/1085)). The
+last two are left as limits rather than fixed.
+
+The rules already shipped for a turned table stay in place for now, with their tests, and are not
+extended to a new side. A later change may drop them for logical properties, which follow the
+frame, when the size budgets of record 13 need their bytes.
 
 ## How it is tested
 

@@ -192,4 +192,4 @@ costs, and the test behind it.
     `dir` with physical properties, what a table turned by CSS `direction` alone and a turned table
     nested in a cell cost, and why logical rules with physical ones for turned cells, taking the
     table out of the outer cells' rules and forcing the table's direction on its cells were turned
-    down.
+    down, narrowed on 2026-12-06 to tables that read the same way as their frame.

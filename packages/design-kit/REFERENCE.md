@@ -3498,14 +3498,24 @@ in view cut by the frame's edge, in a table the page attaches inside a frame of 
 Focus a pointer brings is left to the browser. A frame added later is attached on its own. The
 function `attachTable(element, { signal })` returns takes it down, and so does its `signal`, as
 [Taking a control down](#taking-a-control-down) has it. Without script the frame keeps a target's
-room at its end, or at the table's end where the table pins its column, so a link with no more than
-that showing still comes into view.
+room at its end, so a link with no more than that showing still comes into view.
 
 A column's header is `th scope="col"`, the cell that names a row is `th scope="row"`, and every cell
 of a numeric column, its header included, is `.dk-table-number`. A table is never stacked into cards
 on a phone, since `display: block` on a table's parts drops its table semantics in WebKit. It
 scrolls in its frame instead. A header gives its unit in words a screen reader says well, "Slowest
 1%, ms" rather than "p99 ms".
+
+A table reads the way its frame does. A page sets `dir` on the frame or on an element above it, not
+on the table, its head or body, a row or a cell. A table or a part of it whose `dir` differs from
+its frame's is outside what the kit supports, since the frame's shades and the edge it opens at
+follow the frame, not the table. Words in a cell that read the other way go in a `<bdi>`, as HTML
+advises, or in a `<span>` with their own `dir` where the words alone do not show it, so the cell
+keeps the frame's direction and its place.
+
+```html
+<th scope="row"><bdi>سارة</bdi></th>
+```
 
 <details>
 <summary>How a table is drawn</summary>
@@ -3514,10 +3524,9 @@ A frame holds to the measure as the prose does, so a table wider than 34rem scro
 too. A table is in the small text, with each row ruled in the line color. Its column headers are the
 muted text at medium weight, and a row's header is at medium weight too. The outer cells keep no
 padding on their outer side, so the table's text lines up with the prose around it. Which side is
-outer follows the table's `dir`, whichever way a cell, its row or its body reads. A table turned by
-CSS `direction` alone, with no `dir`, is not followed. It keeps its outer padding on the wrong side,
-its pinned column unpinned and its frame's room for that column where nothing covers it, as
-[Decision
+outer follows the `dir` on the frame or above it. A table turned by CSS `direction` alone, with no
+`dir`, is not followed. It keeps its outer padding on the wrong side, its pinned column unpinned and
+its frame's room for that column where nothing covers it, as [Decision
 0035](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0035-a-side-a-logical-property-cannot-follow-comes-from-dir.md)
 says. At 48rem wide or less the cells keep a step closer to each other, so a table of a word and
 four figures of up to three digits, with headers as long as "Average", fits a 320px phone at the
@@ -3528,15 +3537,17 @@ its first line level with the rest of its row. A figure column's header wraps as
 table of a word and two figures under headers of two words fits a 320px phone. On screen code in a
 cell stays on one line, hyphens and spaces alike, so a token's name never breaks after `--dk-`, and
 a long expression scrolls the frame as a wide table does. On paper the table shows whole and its
-figures and code wrap. The frame's scroll padding keeps a target's room at its end edge, or at the
-table's end where the table pins its column, which a browser counts as out of view. Words in a cell
-hidden with `dk-visually-hidden` take no width where they sit, so they never widen the page. The
-frame holds no position of its own, so a page's piece placed absolutely in a cell, such as a menu,
-hangs over the page rather than being cut by the frame.
+figures and code wrap. A table still wider than the paper, such as one of many rounds, loses its
+last columns when printed, since the kit does not scale it down to fit. A page that holds one can
+suggest printing it landscape, or leave it to be read on screen, where it scrolls in its frame. The
+frame's scroll padding keeps a target's room at its end edge, which a browser counts as out of view.
+Words in a cell hidden with `dk-visually-hidden` take no width where they sit, so they never widen
+the page. The frame holds no position of its own, so a page's piece placed absolutely in a cell,
+such as a menu, hangs over the page rather than being cut by the frame.
 
 A frame that scrolls further shows a shade at each edge it scrolls toward, since a phone hides its
 scroll bar, and none at an end that is in view, so a frame whose table fits shows none. Each shade
-grows as the frame's own scroll leaves that end, on any ground, either way the table reads, and for
+grows as the frame's own scroll leaves that end, on any ground, either way the frame reads, and for
 a visitor who asks for less motion too. It is drawn behind the cells and reaches only the last few
 pixels of a cell the edge cuts, and under a pinned column the start's shade is hidden, where the
 column's rule marks the edge. A browser that cannot tie an animation to a scroll shows no shade, and
@@ -3581,21 +3592,20 @@ The pinned cells take the page's ground, or a panel's, or a dialog's raised one,
 passing under them never show through, and a rule at their end says where the pinned column stops. A
 table on a ground of its own, such as a callout's, sets that ground in `--dk-table-ground`. The
 table draws its borders cell by cell, so a pinned cell's rule travels with it. The pinned column
-sticks to the side of the frame the table starts from and draws its rule on its inner side, both by
-the table's `dir`, so a table that reads the other way from its frame pins its column at the frame's
-end. Only the first column is pinned, and the header row scrolls with the table, since a table of a
-few rows needs no pinned header.
+sticks to the frame's start and draws its rule on its inner side, both by the frame's `dir`. Only
+the first column is pinned, and the header row scrolls with the table, since a table of a few rows
+needs no pinned header.
 
 A table whose cells hold a link or a button sets `--dk-table-pinned-size` on its frame to the pinned
 column's width, 8rem unless it does, so what the browser scrolls into view stops beside the pinned
 column, and once `attachTable` is attached the column's own width counts wherever it is wider. The
-frame keeps that room at the table's start and a target's room at its end, each found by the table's
-`dir` as the column is pinned. On a phone at a large text size, under 17.5rem wide, the column
-scrolls with the rest and the frame keeps no room for it, since a column of names would leave no
-space for a figure beside it. At 17.5rem and wider, as on any phone at the usual text size, it stays
-pinned. Names in the pinned column are kept short all the same, since a long one widens the column
-wherever it stays pinned, and the wider text spacing a reader may set narrows what is left beside
-it. No cell in the first column spans rows, since the cell after it would be the one pinned.
+frame keeps that room at its start and a target's room at its end. On a phone at a large text size,
+under 17.5rem wide, the column scrolls with the rest and the frame keeps no room for it, since a
+column of names would leave no space for a figure beside it. At 17.5rem and wider, as on any phone
+at the usual text size, it stays pinned. Names in the pinned column are kept short all the same,
+since a long one widens the column wherever it stays pinned, and the wider text spacing a reader may
+set narrows what is left beside it. No cell in the first column spans rows, since the cell after it
+would be the one pinned.
 
 ### Code blocks
 
@@ -4493,17 +4503,17 @@ reaches past the column by as much, as the pills and the choices do, so its word
 column's line, while a list at a page's bare edge or in a table's cell keeps its rows inside it, so
 nothing scrolls sideways. In a table's frame an inner cell's padding holds the ring, so the words
 there stay on the column's line, while a row in the first or last cell in sight stays inside the
-cell on the side toward the frame's edge, whichever way the cell, the list or the row reads, with
-the table's direction taken from `dir` on the table or what holds it, not from CSS `direction`
-alone, so the words in the first cell stand in from the header's by the room the ring takes. Any
-container that pads its content, such as a panel, a band, a callout, a dialog or anything marked
-`dk-padded`, loses its reach on that side when written in an outer cell. A block of the page's own
-that scrolls sideways is the page's to pad by that room, since the kit cannot tell it from the
-column. A button at its end sits in the middle of its height. The rule between rows is in the line
-color, which forced colors keep as an edge, and a row takes no ground of its own, so a list sits on
-a page or a panel alike. The end sits on the line of the title's first line, so a long title wraps
-and the row grows with its end still beside where the title starts, and a row of one line sits in
-the middle of its height.
+cell on the side toward the frame's edge, whichever way the list or the row reads, with the
+direction taken from `dir` on the frame or what holds it, not from CSS `direction` alone, so the
+words in the first cell stand in from the header's by the room the ring takes. Any container that
+pads its content, such as a panel, a band, a callout, a dialog or anything marked `dk-padded`, loses
+its reach on that side when written in an outer cell. A block of the page's own that scrolls
+sideways is the page's to pad by that room, since the kit cannot tell it from the column. A button
+at its end sits in the middle of its height. The rule between rows is in the line color, which
+forced colors keep as an edge, and a row takes no ground of its own, so a list sits on a page or a
+panel alike. The end sits on the line of the title's first line, so a long title wraps and the row
+grows with its end still beside where the title starts, and a row of one line sits in the middle of
+its height.
 
 A link row's chevron is in the muted color. Its focus ring is drawn inside it, around the whole row,
 and a pointer over it, or a thumb pressing it, underlines the title. A figure is in the mono face
@@ -5480,10 +5490,10 @@ origin, so only a page on the portfolio's origin reads the visitor's choice, and
 follows the system. Print always draws the light values, whatever the theme, since paper is light
 and the browser drops backgrounds. A page that sets `color-scheme` on its own elements outside a
 layer sets them back to light in print too. On paper a callout and a code block keep an edge in the
-line color, a code block and a scrolling table show whole with their code and figures wrapping, and
-an app's frame, or a page that ends in a tab bar, is as long as what it holds. What does nothing on
-paper does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, and a
-strip's section of switches with the room it keeps for them.
+line color, a code block and a scrolling table show whole with their code and figures wrapping, a
+table up to the paper's width, and an app's frame, or a page that ends in a tab bar, is as long
+as what it holds. What does nothing on paper does not print: the theme switch, the copy button, the
+skip link, a tab bar, a toast, and a strip's section of switches with the room it keeps for them.
 
 A page that names its theme color for each scheme, two `<meta name="theme-color">` whose media
 queries are exactly `(prefers-color-scheme: light)` and `(prefers-color-scheme: dark)`, before the

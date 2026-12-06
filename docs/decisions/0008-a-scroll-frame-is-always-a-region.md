@@ -1,7 +1,7 @@
 # 8. A frame that scrolls is always a named region
 
 **Status:** accepted, amended in 0.6.0 to say a frame shows whole on paper, its code and figures
-wrapping
+wrapping, and on 2026-12-06 to say a table still wider than the paper loses its last columns
 
 ## Context
 
@@ -37,7 +37,7 @@ own frame, a `<pre>` with the same attributes, and keeps its lines as written on
 Option D. A table sits in `.dk-table-scroll` under a `.dk-table-title`, and a block of code is a
 `pre.dk-code` under a `.dk-code-title`. On screen both scroll sideways inside themselves, so the
 page never does, and the title stays in place while the frame scrolls. On paper, where nothing
-scrolls, both show whole, their code and figures wrapping so nothing is cut off, and a code block
+scrolls, both show whole, their code and figures wrapping, and a code block
 keeps an edge in the line color, since the browser drops its ground. A code block's title says what
 the code is for rather than its language, and the block carries `translate="no"`, never `lang`, so a
 browser's translation of the page leaves the identifiers alone. A table is never stacked into cards
