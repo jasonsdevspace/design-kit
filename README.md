@@ -412,7 +412,9 @@ own. The browser tests run in WebKit, on a Mac, and in Firefox in more jobs that
 as each job's matrix lists. The site's tests run again over each commit's own packed kit in another
 job, so a change that would break the site fails before it is released. A gate named Browser tests,
 the check the ruleset requires, passes only where the Chromium jobs and both runs of the site's
-tests all passed. The Lighthouse audit runs in a job of its own. A push to main runs the same checks
+tests all passed. A test tagged `@quarantine` while it is flaky is left out of those jobs and runs
+in each engine in a job of its own, which reports and does not block. The Lighthouse audit runs in a
+job of its own. A push to main runs the same checks
 from a deploy workflow of its own, and once every job passes, a job with read access alone builds
 the site, and a job that runs only GitHub's Pages actions deploys it, so a release that runs CI
 grants its checks read access alone. Each job runs on a named image, Ubuntu but for the WebKit jobs,

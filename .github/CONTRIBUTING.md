@@ -20,6 +20,17 @@ piece's markup also needs `npm run examples`, which writes the blocks the packag
 from the examples. CI also builds and packs the package and installs it on the oldest Node it
 supports, as Dev setup describes.
 
+## A flaky test
+
+CI fails a browser test's shard where the test passes only on its retry, so a flaky test is named
+rather than hidden. A test goes into quarantine when it has passed only on a retry in CI twice, or
+when it has failed with the code unchanged and shows nothing a person could notice. It is tagged
+`@quarantine`, which leaves it out of every engine's blocking run and runs it in the same engines in
+a CI job that reports and does not block, and it is listed with an end date on the issue that holds
+the parked findings and quarantined tests. A quarantined test is settled, never made to pass by
+widening a tolerance, a timeout or a retry. On its end date it leaves quarantine, fixed with its
+assertions, tolerances and timeouts as they were, or with an issue of its own.
+
 ## Writing
 
 Every file is held to one style, which the prose check enforces: no em dashes, no semicolons joining

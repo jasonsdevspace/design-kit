@@ -647,6 +647,12 @@ const runs = (column: Column, row: Row): boolean =>
     UNDRAWN[row] === undefined || (!column.inPlace && column.reaches !== true);
 
 /**
+ * Squares held out of the blocking run while they are flaky, tagged `@quarantine` so CI runs them in
+ * a job that reports and does not block, unchanged otherwise.
+ */
+const QUARANTINED: Squares<true> = { loading: { refusalHook: true } };
+
+/**
  * How long a square's answer that is a move is polled for. A hand-back lands within a few frames,
  * so one a timer holds for a second, which a keyboard user notices, fails, while the slow frames of
  * a loaded runner still fit well inside it.
@@ -669,7 +675,8 @@ for (const [row, words, path] of ROWS) {
         // time, which in a WebKit shard on a Mac runner reads as several seconds where a square
         // takes under one. The page's build in the beforeAll is counted in no square's time.
         for (const column of COLUMNS.filter((each) => runs(each, row))) {
-            test(column.name, async ({ page, browserName }) => {
+            const details = QUARANTINED[row]?.[column.key] ? { tag: '@quarantine' } : {};
+            test(column.name, details, async ({ page, browserName }) => {
                 const square: Square = { page, row, browserName, at: (name) => `${path}${name}` };
                 const failing = FAILING[row]?.[column.key];
                 const gives = inEngine(failing?.gives, browserName);

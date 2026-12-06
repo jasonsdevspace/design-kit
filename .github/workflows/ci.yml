@@ -284,10 +284,10 @@ jobs:
     # number of tests in file order, so the shards run unevenly. On a fast runner the slowest of
     # five took 5.6 minutes in its test step and 6.3 minutes as a whole job. A hosted Mac runner has
     # been seen running about 1.8 times slower, which would bring that test step to about 10
-    # minutes, at the job's limit. They and the job that keeps their dependencies on a push to main
-    # are the only jobs on a Mac. Where an account may use only five Mac runners at once, one of
-    # them waits for a runner on a push to main, which delays the run but takes nothing from a job's
-    # time limit.
+    # minutes, at the job's limit. They, the quarantined tests in WebKit and the job that keeps
+    # their dependencies on a push to main are the only jobs on a Mac. Where an account may use only
+    # five Mac runners at once, one of them waits for a runner, which delays the run but takes
+    # nothing from a job's time limit.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: macos-26
@@ -372,6 +372,59 @@ jobs:
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: playwright-report-firefox-${{ matrix.shard }}
+                  path: playwright-report
+                  retention-days: 7
+
+    # The tests tagged `@quarantine`, which every engine's own project leaves out while they are
+    # flaky, in each engine's quarantine project, on the runner and with the workers that engine's
+    # shards have. The job reports and never blocks: a failure marks its check, but the run
+    # passes, no gate needs it, and the ruleset requires none of its checks. Every other test still
+    # fails its shard where it passes only on a retry. With no test tagged, it passes.
+    quarantine:
+        name: Quarantined tests in ${{ matrix.engine }}
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 10
+        continue-on-error: true
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - engine: chromium
+                      runner: ubuntu-26.04
+                    - engine: webkit
+                      runner: macos-26
+                    - engine: firefox
+                      runner: ubuntu-26.04
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
+
+            # Only the browser is downloaded, not the system libraries, and started once, so a
+            # browser that cannot start fails this step rather than a test.
+            - name: Install the browser
+              timeout-minutes: 3
+              env:
+                  ENGINE: ${{ matrix.engine }}
+              run: |
+                  npx --no-install playwright install "$ENGINE"
+                  node -e "require('@playwright/test')[process.env.ENGINE].launch({ timeout: 30_000 }).then((b) => b.close())"
+
+            # Two workers, as each engine's shards have.
+            - name: Quarantined tests
+              env:
+                  ENGINE: ${{ matrix.engine }}
+              run: npm run e2e -- --project "$ENGINE-quarantine" --workers 2 --pass-with-no-tests
+
+            - name: Keep the report of a failed run
+              if: failure()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: playwright-report-quarantine-${{ matrix.engine }}
                   path: playwright-report
                   retention-days: 7
 

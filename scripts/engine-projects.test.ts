@@ -10,7 +10,9 @@ import config from '../playwright.config.js';
 /*
  * A spec path typed wrong or left behind by a rename in an engine's testMatch would drop that spec
  * out of WebKit or Firefox with no error, and a tag misspelled would leave its test in the engine,
- * or out of it where the engine runs a spec's tagged tests only.
+ * or out of it where the engine runs a spec's tagged tests only. A test tagged `@quarantine` left in
+ * an engine's own project would still block a pull request, and one its quarantine project missed
+ * would run nowhere.
  */
 const E2E = [
     new URL('../packages/design-kit/e2e/', import.meta.url),
@@ -40,7 +42,33 @@ describe('the engine projects', () => {
             )
         );
         expect(
-            tags.filter((tag) => !['@no-webkit', '@no-firefox', '@webkit'].includes(tag))
+            tags.filter(
+                (tag) => !['@no-webkit', '@no-firefox', '@webkit', '@quarantine'].includes(tag)
+            )
         ).toEqual([]);
     });
+});
+
+describe('the quarantine', () => {
+    const projects = config.projects ?? [];
+    const matches = (patterns: RegExp | RegExp[] | undefined, title: string): boolean =>
+        [patterns ?? []].flat().some((pattern) => pattern.test(title));
+    const runs = (project: (typeof projects)[number] | undefined, title: string): boolean =>
+        project !== undefined &&
+        !matches(project.grepInvert, title) &&
+        (project.grep === undefined || matches(project.grep, title));
+
+    for (const project of projects.filter(({ name }) => !String(name).endsWith('-quarantine')))
+        it(`holds a tagged test out of ${String(project.name)} and runs it in its quarantine`, () => {
+            const quarantine = projects.find(
+                ({ name }) => name === `${String(project.name)}-quarantine`
+            );
+            const title = `${String(project.name)} design-kit/e2e/focus.spec.tsx a test`;
+            expect(quarantine?.testMatch).toEqual(project.testMatch);
+            expect(quarantine?.use).toEqual(project.use);
+            expect(runs(project, title)).toBe(true);
+            expect(runs(project, `${title} @quarantine`)).toBe(false);
+            expect(runs(quarantine, title)).toBe(false);
+            expect(runs(quarantine, `${title} @quarantine`)).toBe(true);
+        });
 });
