@@ -6,7 +6,7 @@ where the tokens page listed them as tokens, and by record 24 in 0.9.4, under wh
 only its own blocks in a form with no class attribute and leaves a page's own markup there where the
 browser and the page place it, and in 0.9.9, under which a page states a fact about where a piece
 sits through a class the kit names, a practice `dk-dialog-app` began in 0.9.4 and `dk-padded`
-extends, and after 0.9.9, under which a page may show or hide a wrapper of its own around a piece
+extends, and in 0.9.10, under which a page may show or hide a wrapper of its own around a piece
 
 ## Context
 
