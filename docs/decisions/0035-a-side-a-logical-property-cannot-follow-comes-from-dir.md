@@ -137,9 +137,9 @@ The paths are in `packages/design-kit`.
     - "keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all"
       holds the switch, in each padded container, either way, with the switch, its cell or the table
       reading the other way.
-    - "draws a focused tile's whole ring inside a table's frame in its first, last and spanning
-      cells" and "starts a tile's edge on its column's header line in a framed inner cell, and in by
-      its ring's room in a framed first cell" hold the tiles.
+    - "draws a focused tile's whole ring inside a table's frame", run once for each place,
+      direction and cell, and "starts a tile's edge on its column's header line in a framed inner
+      cell, and in by its ring's room in a framed first cell" hold the tiles.
     - "shades the edges a frame scrolls toward, and neither end once it is in view" holds the shade
       in either direction.
 - `e2e/rows.spec.ts`, "starts a row's words on the column's line in what pads, and keeps it inside a

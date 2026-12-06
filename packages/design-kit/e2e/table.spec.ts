@@ -1524,53 +1524,53 @@ const expectEachChoiceRingInside = async (
 };
 
 for (const [where, hold] of PADDED)
-    for (const dir of ['ltr', 'rtl'] as const)
-        test(`keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in ${where}, ${dir}, whichever way the switch reads`, async ({
-            page,
-            browserName,
-        }) => {
-            const other = dir === 'ltr' ? 'rtl' : 'ltr';
-            for (const [width, twice] of [
-                [390, false],
-                [320, true],
-            ] as const)
-                for (const [at, cells, turned] of [
-                    ['first', `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`, false],
-                    ['last', `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`, false],
-                    ['spanning', `<td colspan="3">${THEME_SWITCH}</td>`, false],
-                    [
-                        'first, reading the other way',
-                        `<td>${THEME_SWITCH.replace('class="dk-theme-switch"', `class="dk-theme-switch" dir="${other}"`)}</td><td>4</td><td>5</td>`,
-                        false,
-                    ],
-                    [
-                        'first, in a cell reading the other way',
-                        `<td dir="${other}">${THEME_SWITCH}</td><td>4</td><td>5</td>`,
-                        false,
-                    ],
-                    [
-                        'last, in a cell reading the other way',
-                        `<td>4</td><td>5</td><td dir="${other}">${THEME_SWITCH}</td>`,
-                        false,
-                    ],
-                    [
-                        'first, in a table reading the other way from the page',
-                        `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`,
-                        true,
-                    ],
-                    [
-                        'last, in a table reading the other way from the page',
-                        `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`,
-                        true,
-                    ],
-                ] as const) {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        const other = dir === 'ltr' ? 'rtl' : 'ltr';
+        for (const [width, twice] of [
+            [390, false],
+            [320, true],
+        ] as const)
+            for (const [at, cells, turned] of [
+                ['first', `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`, false],
+                ['last', `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`, false],
+                ['spanning', `<td colspan="3">${THEME_SWITCH}</td>`, false],
+                [
+                    'first, reading the other way',
+                    `<td>${THEME_SWITCH.replace('class="dk-theme-switch"', `class="dk-theme-switch" dir="${other}"`)}</td><td>4</td><td>5</td>`,
+                    false,
+                ],
+                [
+                    'first, in a cell reading the other way',
+                    `<td dir="${other}">${THEME_SWITCH}</td><td>4</td><td>5</td>`,
+                    false,
+                ],
+                [
+                    'last, in a cell reading the other way',
+                    `<td>4</td><td>5</td><td dir="${other}">${THEME_SWITCH}</td>`,
+                    false,
+                ],
+                [
+                    'first, in a table reading the other way from the page',
+                    `<td>${THEME_SWITCH}</td><td>4</td><td>5</td>`,
+                    true,
+                ],
+                [
+                    'last, in a table reading the other way from the page',
+                    `<td>4</td><td>5</td><td>${THEME_SWITCH}</td>`,
+                    true,
+                ],
+            ] as const) {
+                const what = `${where}, ${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the switch in the ${at} cell`;
+                test(`keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in ${what}`, async ({
+                    page,
+                    browserName,
+                }) => {
                     await serveAt(page, browserName, {
                         width,
                         twice,
                         dir,
                         body: hold(framed(cells, { table: turned ? ` dir="${other}"` : '' })),
                     });
-                    const what = `${where}, ${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the switch in the ${at} cell`;
                     await expectRingsInside(page, '.dk-theme-switch', what);
                     // The switch scrolls sideways itself, so a ring cut at its own edge would
                     // pass the frame's check.
@@ -1583,8 +1583,9 @@ for (const [where, hold] of PADDED)
                         )
                         .toBeLessThanOrEqual(0);
                     await expectEachChoiceRingInside(page, browserName, what);
-                }
-        });
+                });
+            }
+    }
 
 /** A list of one tile, its title short so a narrow table still fits its frame. */
 const TILES =
@@ -1592,33 +1593,33 @@ const TILES =
     '<span class="dk-row-text"><span class="dk-row-title">Flip</span></span>' +
     '<span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>';
 
-test("draws a focused tile's whole ring inside a table's frame in its first, last and spanning cells, at a bare edge and in a container that pads, whichever way the cell or the list reads", async ({
-    page,
-    browserName,
-}) => {
-    await page.setViewportSize({ width: 390, height: 700 });
-    for (const [where, hold] of [
-        ['a bare edge', (held: string) => `<main><h1>Games</h1>${held}</main>`],
-        ...PADDED,
-    ] as const)
-        for (const dir of ['ltr', 'rtl'] as const) {
-            const other = dir === 'ltr' ? 'rtl' : 'ltr';
-            for (const [at, table] of [
-                ['first', framed(`<td>${TILES}</td><td>4</td><td>5</td>`)],
-                ['last', framed(`<td>4</td><td>5</td><td>${TILES}</td>`)],
-                ['spanning', framed(`<td colspan="3">${TILES}</td>`)],
-                ['pinned first', framed(`<td>${TILES}</td><td>4</td><td>5</td>`, { pinned: true })],
-                [
-                    'first, reading the other way',
-                    framed(`<td dir="${other}">${TILES}</td><td>4</td><td>5</td>`),
-                ],
-                [
-                    'first, its list reading the other way',
-                    framed(
-                        `<td>${TILES.replace('role="list"', `role="list" dir="${other}"`)}</td><td>4</td><td>5</td>`
-                    ),
-                ],
-            ] as const) {
+for (const [where, hold] of [
+    ['a bare edge', (held: string) => `<main><h1>Games</h1>${held}</main>`],
+    ...PADDED,
+] as const)
+    for (const dir of ['ltr', 'rtl'] as const) {
+        const other = dir === 'ltr' ? 'rtl' : 'ltr';
+        for (const [at, table] of [
+            ['first', framed(`<td>${TILES}</td><td>4</td><td>5</td>`)],
+            ['last', framed(`<td>4</td><td>5</td><td>${TILES}</td>`)],
+            ['spanning', framed(`<td colspan="3">${TILES}</td>`)],
+            ['pinned first', framed(`<td>${TILES}</td><td>4</td><td>5</td>`, { pinned: true })],
+            [
+                'first, reading the other way',
+                framed(`<td dir="${other}">${TILES}</td><td>4</td><td>5</td>`),
+            ],
+            [
+                'first, its list reading the other way',
+                framed(
+                    `<td>${TILES.replace('role="list"', `role="list" dir="${other}"`)}</td><td>4</td><td>5</td>`
+                ),
+            ],
+        ] as const)
+            test(`draws a focused tile's whole ring inside a table's frame, ${where === 'a bare edge' ? 'at' : 'in'} ${where}, ${dir}, the tile in the ${at} cell`, async ({
+                page,
+                browserName,
+            }) => {
+                await page.setViewportSize({ width: 390, height: 700 });
                 await servePage(page, { title: 'Games', dir, css: COLUMN_CSS, body: hold(table) });
                 await showModal(page);
                 await ringByKeyboard(page.locator('.dk-rows-tiles .dk-row'), browserName);
@@ -1627,9 +1628,8 @@ test("draws a focused tile's whole ring inside a table's frame in its first, las
                     '.dk-rows-tiles .dk-row',
                     `${where}, ${dir}, the tile in the ${at} cell`
                 );
-            }
-        }
-});
+            });
+    }
 
 test("starts a tile's edge on its column's header line in a framed inner cell, and in by its ring's room in a framed first cell", async ({
     page,
