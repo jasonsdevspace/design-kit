@@ -13,9 +13,11 @@ A dialog closed and opened again in one task moves into place again in every eng
 unit test can press on a kit dialog whose element has no `getAnimations`, as in jsdom, without the
 dialog throwing. The reference says a table reads the way its frame does and where the frame of a
 table set the other way opens, that a table wider than the paper loses its last columns when
-printed, and the step a page's own wrapper around a hidden-until-focus link keeps at the end of a
-section that starts a formatting context of its own. No public token is added or renamed. The theme
-script is unchanged, so `themeScriptHash` is the same.
+printed, and names the step a page's own wrapper around a hidden-until-focus link keeps at the end
+of a section that starts a formatting context of its own. No public token is added or renamed. The
+theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets 0.9.9
+held. Every function of the controls is within 18.25 KB, at 18,627 bytes, and `components.css`
+within 42.25 KB, at 42,850. Every other figure is the one 0.9.9 gives.
 
 - **Controls.** `attachDialog`'s open function works out the dialog's style before it opens, so a
   sheet's rise, a side panel's slide and a page's own entrance on a dialog play again in WebKit and
