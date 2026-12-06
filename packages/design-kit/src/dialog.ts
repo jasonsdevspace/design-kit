@@ -194,11 +194,12 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
             // children's, one that never ends does not hold off a close, and of its transitions
             // only one that moves it does, since under less motion every property change starts
             // one, a hover among them. A transition is known by what it carries rather than by its
-            // type, since one in a frame comes from the frame's own window.
+            // type, since one in a frame comes from the frame's own window. Read only where the
+            // element has them, which jsdom, where pages run unit tests, does not.
             startedOutside =
                 outside(event) &&
-                !dialog
-                    .getAnimations()
+                !(dialog as Partial<HTMLDialogElement>)
+                    .getAnimations?.()
                     .some(
                         (motion) =>
                             motion.playState === 'running' &&
