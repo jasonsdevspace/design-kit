@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { attachDialog } from './dialog.js';
 
 /*
- * A dialog as a page's unit tests hand it over, on a fake element in plain Node, since jsdom's
- * dialog has no `getAnimations` and gives every box as all zeros. The browser tests hold what a
- * press on the scrim does.
+ * A dialog on a fake element in plain Node with no `getAnimations` and a box of all zeros, the two
+ * ways jsdom's dialog differs on this path. It holds the guard, not jsdom itself. The browser tests
+ * hold what a press on the scrim does.
  */
 
 describe('a dialog in a unit test', () => {
