@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices, type PlaywrightTestProject } from '@playwright/test';
 
 /*
  * The sheets, the theme script and the components in a real browser, since only a browser resolves
@@ -8,11 +8,39 @@ import { defineConfig, devices } from '@playwright/test';
  * engine's project, each with its reason, and a test tagged `@no-webkit` or `@no-firefox` is left
  * out of that engine. Of the site's tests, only those tagged `@webkit` run in WebKit as well. The
  * site's tests open the built site, which the config builds and serves under the path GitHub Pages
- * gives it.
+ * gives it. A test tagged `@quarantine-` and an engine's name, such as `@quarantine-webkit`, is left
+ * out of that engine's project and runs in that engine's quarantine project, the same specs in the
+ * same engine, which CI runs on main in a job that reports and does not block.
  */
 /** The preview's port, and the origin the site's policy is written for, so its scripts load. */
 const PORT = 4180;
 const ORIGIN = `http://localhost:${String(PORT)}`;
+
+/** The tag of a test held out of one engine's blocking run while it is flaky there. */
+const quarantine = (engine: string): RegExp => new RegExp(`@quarantine-${engine}\\b`);
+
+/**
+ * Each engine's project, then its quarantine project, which runs the specs and tests the engine's
+ * project would, in the same engine, but only those tagged for that engine's quarantine, which the
+ * engine's own project leaves out.
+ */
+const withQuarantine = (projects: PlaywrightTestProject[]): PlaywrightTestProject[] => {
+    const quarantined = projects.map(({ name = '', grep, grepInvert, ...project }) => {
+        const tag = quarantine(name);
+        // A pattern of the engine's project, grouped whole, so neither an alternation nor an anchor
+        // in it reaches past the group, and matched only in a title that holds the tag as well.
+        const tagged = (pattern: RegExp): RegExp =>
+            new RegExp(`^(?=[\\s\\S]*${tag.source})[\\s\\S]*?(?:${pattern.source})`);
+        const kept = [grepInvert ?? []].flat().filter((pattern) => pattern.source !== tag.source);
+        return {
+            ...project,
+            name: `${name}-quarantine`,
+            grep: [grep ?? /./].flat().map(tagged),
+            ...(kept.length > 0 && { grepInvert: kept }),
+        };
+    });
+    return [...projects, ...quarantined];
+};
 
 export default defineConfig({
     testDir: 'packages',
@@ -34,8 +62,12 @@ export default defineConfig({
         reuseExistingServer: false,
         timeout: 120_000,
     },
-    projects: [
-        { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    projects: withQuarantine([
+        {
+            name: 'chromium',
+            grepInvert: quarantine('chromium'),
+            use: { ...devices['Desktop Chrome'] },
+        },
         // The pieces Safari draws its own way, in its engine too.
         {
             name: 'webkit',
@@ -174,7 +206,7 @@ export default defineConfig({
             // Every kit spec listed, the site's install spec whole, and of the site's other spec
             // only the tests tagged for this engine.
             grep: [/ design-kit\/e2e\//, / site\/e2e\/install\.spec\.ts /, /@webkit\b/],
-            grepInvert: /@no-webkit/,
+            grepInvert: [/@no-webkit/, quarantine('webkit')],
             use: { ...devices['Desktop Safari'] },
         },
         // The pieces Firefox draws its own way, in its engine too.
@@ -289,7 +321,7 @@ export default defineConfig({
                 // its monospace words.
                 'site/e2e/install.spec.ts',
             ],
-            grepInvert: /@no-firefox/,
+            grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {
                 ...devices['Desktop Firefox'],
                 launchOptions: {
@@ -299,5 +331,5 @@ export default defineConfig({
                 },
             },
         },
-    ],
+    ]),
 });
