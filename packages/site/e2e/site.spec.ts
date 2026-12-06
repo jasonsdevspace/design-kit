@@ -169,12 +169,13 @@ const clipped = (page: Page) =>
     );
 
 for (const path of PAGES) {
-    test(`${path} has no audit findings in either theme, on a phone and a wide screen`, async ({
-        page,
-    }) => {
-        for (const colorScheme of ['light', 'dark'] as const) {
-            await page.emulateMedia({ colorScheme });
-            for (const width of [390, 1280]) {
+    // Each theme and width is a test of its own, so each audit has its own time.
+    for (const colorScheme of ['light', 'dark'] as const) {
+        for (const width of [390, 1280]) {
+            test(`${path} has no audit findings as it opens, in the ${colorScheme} theme at ${String(width)} wide`, async ({
+                page,
+            }) => {
+                await page.emulateMedia({ colorScheme });
                 await page.setViewportSize({ width, height: 900 });
                 await page.goto(path);
                 await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
@@ -183,9 +184,9 @@ for (const path of PAGES) {
                     results.violations.map((violation) => violation.id),
                     `${colorScheme} at ${String(width)}`
                 ).toEqual([]);
-            }
+            });
         }
-    });
+    }
 
     test(`${path} never scrolls sideways, at any width or at twice the text size`, async ({
         page,
@@ -4673,12 +4674,13 @@ test.describe('the code of each state', () => {
         await expect(page.locator('.site-code-name', { hasText: /^React, / })).toHaveCount(0);
     });
 
-    test('never widens the page with every block open, at any width or text size', async ({
-        page,
-    }) => {
-        for (const path of PAGES) {
-            for (const width of WIDTHS) {
-                for (const scale of [1, 2]) {
+    // Each page, width and text size is a test of its own, so each has its own time.
+    for (const path of PAGES) {
+        for (const width of WIDTHS) {
+            for (const scale of [1, 2]) {
+                test(`never widens ${path} with every block open, at ${String(width)} wide and ${scale === 2 ? 'twice the' : 'the usual'} text size`, async ({
+                    page,
+                }) => {
                     await page.setViewportSize({ width, height: 900 });
                     await textSize(page, scale);
                     await page.goto(path);
@@ -4689,10 +4691,10 @@ test.describe('the code of each state', () => {
                         await sideways(page),
                         `${path} ${String(width)} at ${String(scale)}`
                     ).toBe(0);
-                }
+                });
             }
         }
-    });
+    }
 
     test('copies a block to the clipboard, and says so', async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -6397,19 +6399,20 @@ test.describe('how each state is shown', () => {
         await expect(page.locator('.site-preview-note')).toHaveCount(1);
     });
 
-    test('answers a tap on a button or link in a picture with the note, on every page of states', async ({
-        page,
-    }) => {
-        await page.emulateMedia({ colorScheme: 'light' });
-        const said = 'This is only a picture, so its buttons and links do nothing.';
-        const note = page.locator('.site-preview-note');
-        for (const path of [
-            '/design-kit/controls/',
-            '/design-kit/app-pieces/',
-            '/design-kit/layouts/',
-            '/design-kit/page-chrome/',
-            '/design-kit/explainer-pieces/',
-        ]) {
+    // Each page of states is a test of its own, so each has its own time.
+    for (const path of [
+        '/design-kit/controls/',
+        '/design-kit/app-pieces/',
+        '/design-kit/layouts/',
+        '/design-kit/page-chrome/',
+        '/design-kit/explainer-pieces/',
+    ]) {
+        test(`answers a tap on a button or link in a picture with the note, on ${path}`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ colorScheme: 'light' });
+            const said = 'This is only a picture, so its buttons and links do nothing.';
+            const note = page.locator('.site-preview-note');
             await page.goto(path);
             const pictures = page.locator('.site-state-pictured .site-copy');
             expect(await pictures.count(), path).toBeGreaterThan(0);
@@ -6443,8 +6446,8 @@ test.describe('how each state is shown', () => {
                 tapped += 1;
             }
             expect(tapped, path).toBeGreaterThan(0);
-        }
-    });
+        });
+    }
 
     test('brings no note for a tap where a link out of sight sits in a picture', async ({
         page,
