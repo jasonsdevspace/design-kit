@@ -560,7 +560,8 @@ const TOGETHER = ROUTES.find(({ file }) => file === 'together/index.html')?.path
 /**
  * The install command, the block first and its copy button after it, as they are drawn, so the
  * keyboard and a screen reader meet them in that order. It names the version the page draws, so
- * what a reader installs is what they see.
+ * what a reader installs is what they see. A prerelease, one with a hyphen, is named by npm's
+ * `next` tag, which holds it while the page pins it, so its longer number never crowds the block.
  */
 const Install = ({ version }: { readonly version: string }) => (
     <div className="site-install">
@@ -572,7 +573,7 @@ const Install = ({ version }: { readonly version: string }) => (
                 tabIndex={0}
                 translate="no"
             >
-                <code>{`npm i -E @jasonsdevspace/design-kit@${version}`}</code>
+                <code>{`npm i -E @jasonsdevspace/design-kit@${version.includes('-') ? 'next' : version}`}</code>
             </pre>
             <div className="dk-code-head">
                 <span className="dk-visually-hidden site-code-name" id="install">
