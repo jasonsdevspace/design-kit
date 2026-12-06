@@ -9,14 +9,17 @@ entry as the notes.
 
 ## 0.9.10
 
-The code, styles and types of `0.9.10-rc.0`, so a page on that prerelease changes nothing, with the
-reference naming how TalkBack with Chrome on Android reads a dialog as it opens. No public token is
+The code, styles and types of `0.9.10-rc.0`, so a page on that prerelease changes nothing. The
+reference names how TalkBack with Chrome on Android reads a dialog as it opens. No public token is
 added or renamed. The theme script is unchanged, so `themeScriptHash` is the same. size-limit holds
-the figures `0.9.10-rc.0` gives.
+the budgets `0.9.10-rc.0` held, and every figure is the one it gives.
 
 - **Docs.** The reference says TalkBack 17.1 with Chrome 158 on Android 17 reads everything in a
   dialog three times as it opens, for a `<dialog>`, modal or modeless, and a `div` with the dialog
-  role, wherever focus lands, a limit of that pairing a page cannot work around.
+  role, wherever focus lands, a limit of that pairing a page cannot work around. The accessibility
+  statement's known limitations list it as well. The package README's links to the reference and the
+  accessibility statement, and the reference's own link to that statement, point at the
+  `design-kit-v0.9.10` tag.
 
 ## 0.9.10-rc.0
 
