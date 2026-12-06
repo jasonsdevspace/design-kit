@@ -137,10 +137,11 @@ a dialog, a band, a hero or a group of sections that it ends grows by a step. Wh
 wrapper of its own around the link, such as one it hides at some widths, write that wrapper last in
 a section written straight in a content page or an explainer, not in a group's section or a band,
 with another section after it or, last on the page, a `dk-footer` after the page. Its step then
-folds into the room above the next section or the footer. A section that is a container of its own,
-such as one with `container-type` set, keeps the step at its end instead, since margins do not
-collapse through a size container, and the next section starts a step lower. With no footer after
-the page, the page can end a step lower. Do not make it the first thing the keyboard reaches in a
+folds into the room above the next section or the footer. With no footer after the page, the page
+can end a step lower. A section that starts a formatting context of its own, such as one with
+`container-type: inline-size`, `display: flow-root` or an overflow other than visible, keeps the
+step at its end instead, since margins do not collapse through it, so the next section or the
+footer starts a step lower. Do not make it the first thing the keyboard reaches in a
 dialog, since a dialog moves focus there as it opens and would show it to every visitor. While
 hidden it takes no width, as `dk-visually-hidden` does, so it scrolls nothing and a screen reader
 reads it in its place. Safari 17 does not let the keyboard reach it while it is hidden, and Safari

@@ -352,7 +352,8 @@ for (const [place, { draw, after, top }] of Object.entries(LAST_IN))
  * The case the reference names: a section that is a container of its own sets up its own formatting
  * context, so margins do not collapse through its end and the paragraph's step stands there while
  * the link is hidden. Drawn beside a section that is not a container, on the same page, so the
- * comparison holds whatever the page's own steps are. Standard CSS in every engine, so Chromium.
+ * comparison holds whatever the page's own steps are. Margins collapse by the same standard rule in
+ * every engine, so it runs in Chromium alone.
  */
 test(
     'keeps the step of a paragraph holding a hidden link last in a section that is a container, so the next section starts that step lower',
@@ -384,7 +385,9 @@ test(
             1
         );
         const wrapped = await gaps(WRAPPED);
-        await outOfSight(page.locator('.container .dk-hidden-until-focus'));
+        for (const name of ['plain', 'container']) {
+            await outOfSight(page.locator(`.${name} .dk-hidden-until-focus`));
+        }
         expect(wrapped.plain, 'the step folds after a section that is not a container').toBeCloseTo(
             bare.plain,
             1
