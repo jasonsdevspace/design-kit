@@ -660,11 +660,68 @@ const MOVE_WITHIN = 1000;
 
 /**
  * How many of the page's frames a square's answer that is a move may take to land, counted from
- * before the act. A hand-back lands within a few frames, and one a timer holds for half a second
- * or more fails. Frames are counted in the page, not the runner's milliseconds, since a runner that
- * stops the page's process for a moment delays a read past any deadline while no frame passes.
+ * before the act to the last change of focus. A hand-back lands within a few frames, and one a
+ * timer holds for over half a second fails. Frames are counted in the page, not the runner's
+ * milliseconds, since a runner that stops the page's process for a moment delays a read past any
+ * deadline while no frame passes.
  */
 const MOVE_FRAMES = 30;
+
+/**
+ * How long a square's answer that is a move is polled for in the runner's time, a bound on a runner
+ * that stops the page's process for a moment, not on the kit, which `MOVE_FRAMES` holds.
+ */
+const MOVE_POLLED = 5000;
+
+declare global {
+    interface Window {
+        /** The page's frames since the square began counting. */
+        drawnSince: number;
+        /** The frame count at the last change of focus since then, or null before one. */
+        movedAt: number | null;
+        /** The counter's next frame, so counting again replaces it. */
+        counting: number;
+    }
+}
+
+/**
+ * Counts the page's frames from now, from one counter however often it is asked, and keeps the
+ * count at each change of focus, in the page and in every frame of its origin, shadow roots
+ * included, since focus events cross out of them.
+ */
+const countFrames = (): void => {
+    cancelAnimationFrame(window.counting);
+    window.drawnSince = 0;
+    window.movedAt = null;
+    const tick = () => {
+        window.drawnSince += 1;
+        window.counting = requestAnimationFrame(tick);
+    };
+    window.counting = requestAnimationFrame(tick);
+    const moved = () => {
+        window.movedAt = window.drawnSince;
+    };
+    const listen = (view: Window) => {
+        try {
+            view.document.addEventListener('focusin', moved, true);
+            view.document.addEventListener('focusout', moved, true);
+        } catch {
+            // A frame of another origin keeps its document to itself, and its own frames still
+            // follow.
+        }
+        for (let index = 0; index < view.frames.length; index += 1) {
+            const child = view.frames[index];
+            if (child) listen(child);
+        }
+    };
+    listen(window);
+};
+
+/**
+ * The frames a move took: the count at the last change of focus, or the count now where focus
+ * moved only inside a frame of another origin, which the page hears nothing of.
+ */
+const framesMoved = (): number => window.movedAt ?? window.drawnSince;
 
 for (const [row, words, path] of ROWS) {
     test.describe(`with focus ${words}`, () => {
@@ -698,34 +755,23 @@ for (const [row, words, path] of ROWS) {
                 await column.start(square);
                 await call(page, 'leave');
                 const before = await read();
-                await page.evaluate(() => {
-                    const counted = window as unknown as { drawnSince: number };
-                    counted.drawnSince = 0;
-                    const tick = () => {
-                        counted.drawnSince += 1;
-                        requestAnimationFrame(tick);
-                    };
-                    requestAnimationFrame(tick);
-                });
+                await page.evaluate(countFrames);
                 await column.act(square);
-                // A move is polled for and held to the frames it took, counted after each read so
-                // the count is never short, and either way the answer is read again after time
-                // enough for a move that lands late, so a second move away from it fails too.
+                // A move is polled for and held to the frames it took to land, as the page counted
+                // them, and either way the answer is read again after time enough for a move that
+                // lands late, so a second move away from it fails too.
                 if (before !== want) {
-                    let landed = Number.POSITIVE_INFINITY;
                     await expect
-                        .poll(
-                            async () => {
-                                const now = await read();
-                                landed = await page.evaluate(
-                                    () => (window as unknown as { drawnSince: number }).drawnSince
-                                );
-                                return now;
-                            },
-                            { message: 'where focus lands', intervals: [50, 100, 200] }
-                        )
+                        .poll(read, {
+                            message: 'where focus lands',
+                            timeout: MOVE_POLLED,
+                            intervals: [50, 100, 200],
+                        })
                         .toBe(want);
-                    expect(landed, 'frames before focus lands').toBeLessThanOrEqual(MOVE_FRAMES);
+                    expect(
+                        await page.evaluate(framesMoved),
+                        'frames before focus lands'
+                    ).toBeLessThanOrEqual(MOVE_FRAMES);
                 }
                 await frames(page, 10);
                 expect(await read(), 'where focus stays').toBe(want);
