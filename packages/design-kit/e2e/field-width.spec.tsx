@@ -420,70 +420,78 @@ for (const dir of ['ltr', 'rtl'] as const) {
                 }
             });
 
-            test(`keeps a long code inside ${name} at 320 wide and ${size} text size, ${way}, with nothing pushed sideways`, async ({
-                page,
-                browserName,
-            }) => {
-                await draw(page, `<form>${markupOf(form, LONG, 'Keep')}</form>`, { dir });
-                if (scale === 2) await doubled(page, browserName);
-                await inside(page);
-            });
+            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            test(
+                `keeps a long code inside ${name} at 320 wide and ${size} text size, ${way}, with nothing pushed sideways`,
+                { tag: ['@no-webkit', '@no-firefox'] },
+                async ({ page, browserName }) => {
+                    await draw(page, `<form>${markupOf(form, LONG, 'Keep')}</form>`, { dir });
+                    if (scale === 2) await doubled(page, browserName);
+                    await inside(page);
+                }
+            );
 
-            test(`keeps a long code inside ${name} at 320 wide and ${size} text size on a page that loads the kit's components without its base, ${way}`, async ({
-                page,
-                browserName,
-            }) => {
-                await draw(page, `<form>${markupOf(form, LONG, 'Keep')}</form>`, {
-                    dir,
-                    sheets: BARE,
-                });
-                if (scale === 2) await doubled(page, browserName);
-                await inside(page);
-            });
+            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            test(
+                `keeps a long code inside ${name} at 320 wide and ${size} text size on a page that loads the kit's components without its base, ${way}`,
+                { tag: ['@no-webkit', '@no-firefox'] },
+                async ({ page, browserName }) => {
+                    await draw(page, `<form>${markupOf(form, LONG, 'Keep')}</form>`, {
+                        dir,
+                        sheets: BARE,
+                    });
+                    if (scale === 2) await doubled(page, browserName);
+                    await inside(page);
+                }
+            );
         }
 
-        test(`gives way to a squeeze in ${name}, with nothing pushed sideways, ${way}`, async ({
-            page,
-        }) => {
-            for (const [frame, width, around, fits] of SQUEEZES) {
-                await draw(page, around(markupOf(form, SHORT, 'Keep')), { dir, width });
-                const drawn = await squeezed(page);
-                if (name.includes('stepper')) {
-                    // A stepper keeps its least width in any squeeze, its buttons at a thumb's
-                    // width, and its field holds it, inline or not, starting in the room.
-                    expect(drawn.buttons, frame).toBeGreaterThanOrEqual(44);
-                    expect(
-                        drawn.stepperPast,
-                        `${frame}: the stepper past its field`
-                    ).toBeLessThanOrEqual(0.5);
-                    expect(
-                        drawn.before,
-                        `${frame}: the stepper before its room`
-                    ).toBeLessThanOrEqual(0.5);
-                    if (fits) {
+        // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+        test(
+            `gives way to a squeeze in ${name}, with nothing pushed sideways, ${way}`,
+            { tag: ['@no-webkit', '@no-firefox'] },
+            async ({ page }) => {
+                for (const [frame, width, around, fits] of SQUEEZES) {
+                    await draw(page, around(markupOf(form, SHORT, 'Keep')), { dir, width });
+                    const drawn = await squeezed(page);
+                    if (name.includes('stepper')) {
+                        // A stepper keeps its least width in any squeeze, its buttons at a thumb's
+                        // width, and its field holds it, inline or not, starting in the room.
+                        expect(drawn.buttons, frame).toBeGreaterThanOrEqual(44);
                         expect(
-                            drawn.screen,
-                            `${frame}: the field past the screen`
+                            drawn.stepperPast,
+                            `${frame}: the stepper past its field`
                         ).toBeLessThanOrEqual(0.5);
-                        expect(await sideways(page), frame).toBe(0);
-                    } else {
-                        // Main scrolls here too, since the stepper's least width is wider than the
-                        // room: the page scrolls by no more than the stepper runs past its room.
-                        expect(await sideways(page), frame).toBeLessThanOrEqual(
-                            Math.ceil(drawn.stepper - drawn.room)
-                        );
+                        expect(
+                            drawn.before,
+                            `${frame}: the stepper before its room`
+                        ).toBeLessThanOrEqual(0.5);
+                        if (fits) {
+                            expect(
+                                drawn.screen,
+                                `${frame}: the field past the screen`
+                            ).toBeLessThanOrEqual(0.5);
+                            expect(await sideways(page), frame).toBe(0);
+                        } else {
+                            // Main scrolls here too, since the stepper's least width is wider than
+                            // the room: the page scrolls by no more than the stepper runs past its
+                            // room.
+                            expect(await sideways(page), frame).toBeLessThanOrEqual(
+                                Math.ceil(drawn.stepper - drawn.room)
+                            );
+                        }
+                        continue;
                     }
-                    continue;
+                    expect(drawn.field, `${frame}: the field's width`).toBeLessThanOrEqual(
+                        drawn.room + 0.5
+                    );
+                    expect(drawn.screen, `${frame}: the field past the screen`).toBeLessThanOrEqual(
+                        0.5
+                    );
+                    expect(await sideways(page), frame).toBe(0);
                 }
-                expect(drawn.field, `${frame}: the field's width`).toBeLessThanOrEqual(
-                    drawn.room + 0.5
-                );
-                expect(drawn.screen, `${frame}: the field past the screen`).toBeLessThanOrEqual(
-                    0.5
-                );
-                expect(await sideways(page), frame).toBe(0);
             }
-        });
+        );
     }
 }
 
@@ -523,17 +531,19 @@ for (const dir of ['ltr', 'rtl'] as const) {
     for (const scale of [1, 2] as const) {
         const size = scale === 1 ? 'the usual' : 'twice the';
         for (const bare of [false, true]) {
-            test(`keeps a long code inside a checkbox field written by hand without the list around its label, at 320 wide and ${size} text size${bare ? " on a page that loads the kit's components without its base" : ''}, ${way}, never scrolling sideways`, async ({
-                page,
-                browserName,
-            }) => {
-                await draw(page, `<form>${handWritten(LONG)}</form>`, {
-                    dir,
-                    ...(bare ? { sheets: BARE } : {}),
-                });
-                if (scale === 2) await doubled(page, browserName);
-                await inside(page);
-            });
+            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            test(
+                `keeps a long code inside a checkbox field written by hand without the list around its label, at 320 wide and ${size} text size${bare ? " on a page that loads the kit's components without its base" : ''}, ${way}, never scrolling sideways`,
+                { tag: ['@no-webkit', '@no-firefox'] },
+                async ({ page, browserName }) => {
+                    await draw(page, `<form>${handWritten(LONG)}</form>`, {
+                        dir,
+                        ...(bare ? { sheets: BARE } : {}),
+                    });
+                    if (scale === 2) await doubled(page, browserName);
+                    await inside(page);
+                }
+            );
         }
     }
 }
@@ -635,81 +645,86 @@ for (const dir of ['ltr', 'rtl'] as const) {
     const way = dir === 'ltr' ? 'left to right' : 'right to left';
     for (const [name, field] of PLACED)
         for (const width of [1280, 320])
-            test(`draws ${name} at ${String(width)} wide with each choice as wide as its words, where the field's words start, ${way}`, async ({
-                page,
-            }) => {
-                await draw(page, `<form>${renderToStaticMarkup(field)}</form>`, { dir, width });
-                const choices = await placed(page);
-                expect(choices.length).toBeGreaterThan(0);
-                for (const choice of choices) {
-                    expect(choice.spare, 'the room past the words').toBe(0);
-                    expect(choice.stretched, 'the room under the words').toBe(0);
-                    if (choice.hint !== null)
-                        expect(choice.hint, 'the hint against the words').toBe(0);
+            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            test(
+                `draws ${name} at ${String(width)} wide with each choice as wide as its words, where the field's words start, ${way}`,
+                { tag: ['@no-webkit', '@no-firefox'] },
+                async ({ page }) => {
+                    await draw(page, `<form>${renderToStaticMarkup(field)}</form>`, { dir, width });
+                    const choices = await placed(page);
+                    expect(choices.length).toBeGreaterThan(0);
+                    for (const choice of choices) {
+                        expect(choice.spare, 'the room past the words').toBe(0);
+                        expect(choice.stretched, 'the room under the words').toBe(0);
+                        if (choice.hint !== null)
+                            expect(choice.hint, 'the hint against the words').toBe(0);
+                    }
+                    const [first, second] = choices;
+                    expect(first?.start, 'the first choice against the field').toBe(0);
+                    if (name === 'a row of choices') {
+                        // Both choices share a line, a row's gap apart.
+                        expect(second?.top).toBe(first?.top);
+                        expect((second?.start ?? 0) - (first?.end ?? 0)).toBeCloseTo(
+                            await lengthOf(page, 'var(--dk-space-5)'),
+                            1
+                        );
+                    } else {
+                        // Every choice of a column starts where the first does.
+                        for (const choice of choices) expect(choice.start).toBe(0);
+                    }
                 }
-                const [first, second] = choices;
-                expect(first?.start, 'the first choice against the field').toBe(0);
-                if (name === 'a row of choices') {
-                    // Both choices share a line, a row's gap apart.
-                    expect(second?.top).toBe(first?.top);
-                    expect((second?.start ?? 0) - (first?.end ?? 0)).toBeCloseTo(
-                        await lengthOf(page, 'var(--dk-space-5)'),
-                        1
-                    );
-                } else {
-                    // Every choice of a column starts where the first does.
-                    for (const choice of choices) expect(choice.start).toBe(0);
-                }
-            });
+            );
 
     for (const width of [1280, 320])
         for (const scale of [1, 2] as const)
-            test(`keeps a one-line choice its own height beside a choice of two lines in a row, both starting level, at ${String(width)} wide and ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
-                page,
-                browserName,
-            }) => {
-                await draw(
-                    page,
-                    `<form>${renderToStaticMarkup(
-                        <ChoiceField
-                            id="columns"
-                            name="columns"
-                            label="Columns"
-                            type="checkbox"
-                            row
-                            choices={[
-                                { id: 'brand', value: 'brand', label: 'Brand' },
-                                {
-                                    id: 'price',
-                                    value: 'price',
-                                    label: (
-                                        <>
-                                            Price
-                                            <br />
-                                            before tax
-                                        </>
-                                    ),
-                                },
-                            ]}
-                        />
-                    )}</form>`,
-                    { dir, width }
-                );
-                if (scale === 2) await doubled(page, browserName);
-                const [brand, price] = await placed(page);
-                if (!brand || !price) throw new Error('expected both choices');
-                expect(brand.stretched, 'the room under the one-line words').toBe(0);
-                expect(price.stretched, 'the room under the two-line words').toBe(0);
-                // Where both share a line, they start level, the two-line choice's box beside its
-                // first line and the one-line choice's box in the middle of its own height, as a
-                // choice of one line always sits.
-                if (Math.abs(brand.top - price.top) < 1) {
-                    expect(
-                        Math.abs(brand.middle - (brand.top + brand.height / 2))
-                    ).toBeLessThanOrEqual(0.5);
-                    expect(price.middle - price.top).toBeLessThan(price.height / 2);
+            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            test(
+                `keeps a one-line choice its own height beside a choice of two lines in a row, both starting level, at ${String(width)} wide and ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`,
+                { tag: ['@no-webkit', '@no-firefox'] },
+                async ({ page, browserName }) => {
+                    await draw(
+                        page,
+                        `<form>${renderToStaticMarkup(
+                            <ChoiceField
+                                id="columns"
+                                name="columns"
+                                label="Columns"
+                                type="checkbox"
+                                row
+                                choices={[
+                                    { id: 'brand', value: 'brand', label: 'Brand' },
+                                    {
+                                        id: 'price',
+                                        value: 'price',
+                                        label: (
+                                            <>
+                                                Price
+                                                <br />
+                                                before tax
+                                            </>
+                                        ),
+                                    },
+                                ]}
+                            />
+                        )}</form>`,
+                        { dir, width }
+                    );
+                    if (scale === 2) await doubled(page, browserName);
+                    const [brand, price] = await placed(page);
+                    if (!brand || !price) throw new Error('expected both choices');
+                    expect(brand.stretched, 'the room under the one-line words').toBe(0);
+                    expect(price.stretched, 'the room under the two-line words').toBe(0);
+                    // Where both share a line, they start level, the two-line choice's box beside
+                    // its first line and the one-line choice's box in the middle of its own height,
+                    // as a choice of one line always sits.
+                    if (Math.abs(brand.top - price.top) < 1) {
+                        expect(
+                            Math.abs(brand.middle - (brand.top + brand.height / 2))
+                        ).toBeLessThanOrEqual(0.5);
+                        expect(price.middle - price.top).toBeLessThan(price.height / 2);
+                    }
                 }
-            });
+            );
 }
 
 test("holds a checkbox field's label in a list that adds nothing to the accessible tree", async ({

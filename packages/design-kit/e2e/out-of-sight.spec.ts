@@ -366,27 +366,35 @@ const resolved = async (page: Page, value: string) =>
     /var\(|calc\(/.test(value) ? `${String(Math.round(await lengthOf(page, value)))}px` : value;
 
 for (const [rule, { body, width = 1280, steps = [], styles = {} }] of Object.entries(RULES))
-    test(`draws ${rule} with nothing out of sight`, async ({ page }) => {
-        await writePage(page, { title: 'In sight', width, height: 800, body });
-        if (steps.length > 0)
-            expect(await stepsIn(page)).toEqual(
-                await Promise.all(steps.map(async (step) => Math.round(await lengthOf(page, step))))
-            );
-        for (const [selector, wanted] of Object.entries(styles))
-            for (const [property, value] of Object.entries(wanted)) {
-                const read = await page
-                    .locator(selector)
-                    .evaluate(
-                        (element, name) => getComputedStyle(element).getPropertyValue(name),
-                        property
-                    );
-                const expected = await resolved(page, value);
-                const drawn = expected.endsWith('px')
-                    ? `${String(Math.round(Number.parseFloat(read)))}px`
-                    : read;
-                expect.soft(drawn, `${selector} ${property}`).toBe(expected);
-            }
-    });
+    // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
+    // same way in every engine.
+    test(
+        `draws ${rule} with nothing out of sight`,
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            await writePage(page, { title: 'In sight', width, height: 800, body });
+            if (steps.length > 0)
+                expect(await stepsIn(page)).toEqual(
+                    await Promise.all(
+                        steps.map(async (step) => Math.round(await lengthOf(page, step)))
+                    )
+                );
+            for (const [selector, wanted] of Object.entries(styles))
+                for (const [property, value] of Object.entries(wanted)) {
+                    const read = await page
+                        .locator(selector)
+                        .evaluate(
+                            (element, name) => getComputedStyle(element).getPropertyValue(name),
+                            property
+                        );
+                    const expected = await resolved(page, value);
+                    const drawn = expected.endsWith('px')
+                        ? `${String(Math.round(Number.parseFloat(read)))}px`
+                        : read;
+                    expect.soft(drawn, `${selector} ${property}`).toBe(expected);
+                }
+        }
+    );
 
 for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES))
     for (const [way, { piece, mark }] of Object.entries(OUT_OF_SIGHT)) {
@@ -395,10 +403,16 @@ for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)
         // is the box and no step of the kit's.
         if (drawn === null || (way === 'an open dialog' && rule === 'the flow in a dialog'))
             continue;
-        test(`passes over a piece ${way} as over none, in ${rule}`, async ({ page }) => {
-            await writePage(page, { title: 'Out of sight', width, height: 800, body });
-            expect(await misses(page, drawn, mark)).toEqual([]);
-        });
+        // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
+        // same way in every engine.
+        test(
+            `passes over a piece ${way} as over none, in ${rule}`,
+            { tag: ['@no-webkit', '@no-firefox'] },
+            async ({ page }) => {
+                await writePage(page, { title: 'Out of sight', width, height: 800, body });
+                expect(await misses(page, drawn, mark)).toEqual([]);
+            }
+        );
     }
 
 /**
@@ -418,23 +432,27 @@ const inSight = (page: Page) =>
     });
 
 for (const rule of Object.keys(RULES).filter((name) => name.startsWith('the flow in ')))
-    test(`passes over a link hidden until focused right after a piece visually hidden, both first, in ${rule}`, async ({
-        page,
-    }) => {
-        const { body, width = 1280 } = RULES[rule] ?? { body: '' };
-        const at = body.indexOf('>', body.indexOf('id="held"')) + 1;
-        const draw = (first: string) =>
-            writePage(page, {
-                title: 'Two out of sight',
-                width,
-                height: 800,
-                body: `${body.slice(0, at)}${first}${body.slice(at)}`,
-            });
-        await draw('');
-        const alone = await inSight(page);
-        await draw(`<p class="dk-visually-hidden">Unseen</p>${LINK}`);
-        expect(await inSight(page)).toEqual(alone);
-    });
+    // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
+    // same way in every engine.
+    test(
+        `passes over a link hidden until focused right after a piece visually hidden, both first, in ${rule}`,
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            const { body, width = 1280 } = RULES[rule] ?? { body: '' };
+            const at = body.indexOf('>', body.indexOf('id="held"')) + 1;
+            const draw = (first: string) =>
+                writePage(page, {
+                    title: 'Two out of sight',
+                    width,
+                    height: 800,
+                    body: `${body.slice(0, at)}${first}${body.slice(at)}`,
+                });
+            await draw('');
+            const alone = await inSight(page);
+            await draw(`<p class="dk-visually-hidden">Unseen</p>${LINK}`);
+            expect(await inSight(page)).toEqual(alone);
+        }
+    );
 
 /**
  * Each rule a focused link hidden until focused is drawn in, with the piece it is written after,
@@ -515,32 +533,39 @@ for (const [holder, open, close] of [
         ['a group of sections', '.dk-sections', GROUP],
         ['a section', 'section', SECTION],
     ] as const)
-        test(`stands ${what} at the room of ${holder} under a heading out of sight, and a step under one in sight`, async ({
-            page,
-        }) => {
-            const draw = (heading: string) =>
-                writePage(page, { title: 'Headings', body: `${open}${heading}${markup}${close}` });
-            await draw('');
-            const room = await belowPadding(page, piece);
-            expect(room).toBe(0);
-            for (const heading of [
-                '<h2 class="dk-visually-hidden">Install it</h2>',
-                '<h2 hidden>Install it</h2>',
-            ]) {
-                await draw(heading);
-                expect(await belowPadding(page, piece), heading).toBe(room);
+        // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
+        // same way in every engine.
+        test(
+            `stands ${what} at the room of ${holder} under a heading out of sight, and a step under one in sight`,
+            { tag: ['@no-webkit', '@no-firefox'] },
+            async ({ page }) => {
+                const draw = (heading: string) =>
+                    writePage(page, {
+                        title: 'Headings',
+                        body: `${open}${heading}${markup}${close}`,
+                    });
+                await draw('');
+                const room = await belowPadding(page, piece);
+                expect(room).toBe(0);
+                for (const heading of [
+                    '<h2 class="dk-visually-hidden">Install it</h2>',
+                    '<h2 hidden>Install it</h2>',
+                ]) {
+                    await draw(heading);
+                    expect(await belowPadding(page, piece), heading).toBe(room);
+                }
+                await draw('<h2>Install it</h2>');
+                const heading = await page.locator('#held > h2').boundingBox();
+                const under = (await belowPadding(page, piece)) - Math.round(heading?.height ?? 0);
+                // A band's group and section, and a content page's group, the flow's step in either
+                // under the heading, and a content page's section the room between its sections.
+                const step =
+                    holder === 'a content page' && piece === 'section'
+                        ? 'var(--dk-space-7)'
+                        : 'var(--dk-space-4)';
+                expect(under).toBe(await lengthOf(page, step));
             }
-            await draw('<h2>Install it</h2>');
-            const heading = await page.locator('#held > h2').boundingBox();
-            const under = (await belowPadding(page, piece)) - Math.round(heading?.height ?? 0);
-            // A band's group and section, and a content page's group, the flow's step in either
-            // under the heading, and a content page's section the room between its sections.
-            const step =
-                holder === 'a content page' && piece === 'section'
-                    ? 'var(--dk-space-7)'
-                    : 'var(--dk-space-4)';
-            expect(under).toBe(await lengthOf(page, step));
-        });
+        );
 
 /**
  * A section of each kind that holds a subheading, its opening piece written in place of OPEN, and
@@ -583,57 +608,69 @@ const belowEdge = (page: Page, edge: 'padding' | 'bottom') =>
     }, edge);
 
 for (const [kind, { body, edge, room }] of Object.entries(OPENINGS))
-    test(`stands a subheading that opens ${kind} where a paragraph opening it stands, and a subheading's step after a paragraph`, async ({
-        page,
-    }) => {
-        const draw = (opening: string) =>
-            writePage(page, { title: 'Subheading', body: body.replace('OPEN', opening) });
-        await draw('<p id="first">Add it to the home screen.</p>');
-        const paragraph = await belowEdge(page, edge);
-        expect(paragraph).toBe(Math.round(await lengthOf(page, room)));
-        // The subheading alone, then after a piece out of sight of each way.
-        const subheading = '<h3 id="first">On a phone</h3>';
-        for (const opening of [
-            subheading,
-            ...Object.values(OUT_OF_SIGHT).map(({ piece }) => `${piece('p') ?? ''}${subheading}`),
-        ]) {
-            await draw(opening);
-            expect(await belowEdge(page, edge), opening).toBe(paragraph);
+    // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
+    // same way in every engine.
+    test(
+        `stands a subheading that opens ${kind} where a paragraph opening it stands, and a subheading's step after a paragraph`,
+        { tag: ['@no-webkit', '@no-firefox'] },
+        async ({ page }) => {
+            const draw = (opening: string) =>
+                writePage(page, { title: 'Subheading', body: body.replace('OPEN', opening) });
+            await draw('<p id="first">Add it to the home screen.</p>');
+            const paragraph = await belowEdge(page, edge);
+            expect(paragraph).toBe(Math.round(await lengthOf(page, room)));
+            // The subheading alone, then after a piece out of sight of each way.
+            const subheading = '<h3 id="first">On a phone</h3>';
+            for (const opening of [
+                subheading,
+                ...Object.values(OUT_OF_SIGHT).map(
+                    ({ piece }) => `${piece('p') ?? ''}${subheading}`
+                ),
+            ]) {
+                await draw(opening);
+                expect(await belowEdge(page, edge), opening).toBe(paragraph);
+            }
+            await draw(
+                '<p id="before">Add it to the home screen.</p><h3 id="first">On a phone</h3>'
+            );
+            const step = await page.evaluate(() => {
+                const before = document.querySelector('#before')?.getBoundingClientRect();
+                const first = document.querySelector('#first')?.getBoundingClientRect();
+                if (!before || !first) throw new Error('expected a paragraph and a subheading');
+                return Math.round(first.top - before.bottom);
+            });
+            expect(step).toBe(Math.round(await lengthOf(page, 'var(--dk-space-5)')));
         }
-        await draw('<p id="before">Add it to the home screen.</p><h3 id="first">On a phone</h3>');
-        const step = await page.evaluate(() => {
-            const before = document.querySelector('#before')?.getBoundingClientRect();
-            const first = document.querySelector('#first')?.getBoundingClientRect();
-            if (!before || !first) throw new Error('expected a paragraph and a subheading');
-            return Math.round(first.top - before.bottom);
-        });
-        expect(step).toBe(Math.round(await lengthOf(page, 'var(--dk-space-5)')));
-    });
+    );
 
-test('draws a code block, the titles of a block and a table, and a list of steps with no margin of their own outside a flow container, and no step after a hidden head', async ({
-    page,
-}) => {
-    await writePage(page, {
-        title: 'Code',
-        body:
-            `<div><pre class="dk-code" id="lone"><code>npm i</code></pre></div>` +
-            `<div><p class="dk-code-title" id="code-title">Install</p><pre class="dk-code" id="titled"><code>npm i</code></pre></div>` +
-            `<div><p class="dk-table-title" id="table-title">Scores</p></div>` +
-            `<div><ol class="dk-steps" role="list" id="steps"><li><strong class="dk-steps-title">The order comes in.</strong></li></ol></div>` +
-            `<div><div class="dk-code-head" hidden><p class="dk-code-title">Install</p></div><pre class="dk-code" id="headless"><code>npm i</code></pre></div>` +
-            `<div class="dk-stack"><div class="dk-code-head" hidden><p class="dk-code-title">Install</p></div><pre class="dk-code" id="stacked"><code>npm i</code></pre></div>`,
-    });
-    const margins = (id: string) =>
-        page.locator(`#${id}`).evaluate((element) => {
-            const style = getComputedStyle(element);
-            return `${style.marginTop} ${style.marginRight} ${style.marginBottom} ${style.marginLeft}`;
+// Margins the HTML rendering rules give alike and plain margin collapsing, which failed the same
+// way in every engine.
+test(
+    'draws a code block, the titles of a block and a table, and a list of steps with no margin of their own outside a flow container, and no step after a hidden head',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await writePage(page, {
+            title: 'Code',
+            body:
+                `<div><pre class="dk-code" id="lone"><code>npm i</code></pre></div>` +
+                `<div><p class="dk-code-title" id="code-title">Install</p><pre class="dk-code" id="titled"><code>npm i</code></pre></div>` +
+                `<div><p class="dk-table-title" id="table-title">Scores</p></div>` +
+                `<div><ol class="dk-steps" role="list" id="steps"><li><strong class="dk-steps-title">The order comes in.</strong></li></ol></div>` +
+                `<div><div class="dk-code-head" hidden><p class="dk-code-title">Install</p></div><pre class="dk-code" id="headless"><code>npm i</code></pre></div>` +
+                `<div class="dk-stack"><div class="dk-code-head" hidden><p class="dk-code-title">Install</p></div><pre class="dk-code" id="stacked"><code>npm i</code></pre></div>`,
         });
-    for (const id of ['lone', 'code-title', 'table-title', 'steps', 'headless', 'stacked'])
-        expect.soft(await margins(id), id).toBe('0px 0px 0px 0px');
-    // The block under its title stands only the title's short step below it.
-    const short = await lengthOf(page, 'var(--dk-space-2)');
-    expect(await margins('titled')).toBe(`${String(short)}px 0px 0px 0px`);
-});
+        const margins = (id: string) =>
+            page.locator(`#${id}`).evaluate((element) => {
+                const style = getComputedStyle(element);
+                return `${style.marginTop} ${style.marginRight} ${style.marginBottom} ${style.marginLeft}`;
+            });
+        for (const id of ['lone', 'code-title', 'table-title', 'steps', 'headless', 'stacked'])
+            expect.soft(await margins(id), id).toBe('0px 0px 0px 0px');
+        // The block under its title stands only the title's short step below it.
+        const short = await lengthOf(page, 'var(--dk-space-2)');
+        expect(await margins('titled')).toBe(`${String(short)}px 0px 0px 0px`);
+    }
+);
 
 /**
  * Where each piece in what is held stands, with a piece hidden until found placed at each gap,

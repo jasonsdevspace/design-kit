@@ -99,19 +99,18 @@ export default defineConfig({
                 'design-kit/e2e/stepper-say.spec.tsx',
                 // A stepper's height beside a field's, by each engine's number field.
                 'design-kit/e2e/stepper-height.spec.tsx',
-                // What a table's frame scrolls to as the keyboard reaches a link, its shade where a
-                // browser ties an animation to a scroll, and a narrow table's fit in the Mac's
-                // system font.
+                // What a table's frame scrolls to as the keyboard reaches a link, by Safari's own
+                // focus scroll, its pinned column, its shade where a browser ties an animation to a
+                // scroll, and a narrow table's fit in the Mac's system font.
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
                 // A link hidden until focused, reached by the keyboard and shown in place.
                 'design-kit/e2e/hidden-until-focus.spec.ts',
-                // Every step a piece out of sight passes over, by each engine's margins of a
-                // paragraph, a heading and a block of code.
+                // A dialog opened in the middle of the screen, a piece hidden until found, which
+                // not every engine draws, and a link hidden until focused, among the steps a piece
+                // out of sight passes over.
                 'design-kit/e2e/out-of-sight.spec.ts',
-                // How an svg's stroke is drawn.
-                'design-kit/e2e/icon.spec.ts',
                 // How a phone's list of rows is pressed and reached by the keyboard, the rings that
                 // shows, and words measured in the Mac's system font.
                 'design-kit/e2e/rows.spec.ts',
@@ -138,12 +137,13 @@ export default defineConfig({
                 'design-kit/e2e/stack.spec.ts',
                 // A long first word broken at a phone's width, by each engine's line breaks.
                 'design-kit/e2e/split.spec.ts',
-                // A field as wide as its longest word where a frame sizes it by its content, and
-                // giving way to a squeeze, by each engine's grid tracks, flex items and line breaks.
+                // A short word kept whole where a frame sizes a field by its content, by each
+                // engine's rounding of its least width, a select's own width, no word broken at any
+                // root size, and a label's list in each engine's tree.
                 'design-kit/e2e/field-width.spec.tsx',
-                // A long word broken inside a choice and a callout at a phone's width, and a short
-                // word kept whole in each where content sizes it, by each engine's line breaks,
-                // flex items and grid tracks.
+                // A short word kept whole in a choice and a callout where content sizes it, by each
+                // engine's rounding of its least width, and a choice's box passing under a table's
+                // pinned column.
                 'design-kit/e2e/long-word.spec.tsx',
                 // Focus back on the search field as the list comes back, and words measured in the
                 // Mac's system font.
@@ -171,18 +171,14 @@ export default defineConfig({
                 // The hooks under StrictMode, whose second run meets each engine's focus and
                 // events.
                 'design-kit/e2e/strict.spec.tsx',
-                // A busy button's dots, a gradient each engine draws and places on its own.
+                // A busy button ignoring a press by pointer, Enter, Space or a form, which each
+                // engine sends its own way, and its wait said once.
                 'design-kit/e2e/busy.spec.tsx',
-                // Each hook letting go of an element swapped, through each engine's events.
-                'design-kit/e2e/hooks.spec.tsx',
                 // Where focus is after a refusal and a reset, which Safari sets its own way.
                 'design-kit/e2e/form.spec.tsx',
                 // A row of fields holding each engine's stepper and labels inside the length it
                 // wraps by.
                 'design-kit/e2e/fields.spec.tsx',
-                // One step between pieces, over the margins each engine gives a list, a form and a
-                // dialog.
-                'design-kit/e2e/flow.spec.ts',
                 // A date or a time field, which Safari never counts as focused by the keyboard.
                 'design-kit/e2e/dated.spec.ts',
                 // A read-only value sized to its words, by each engine's field-sizing and line box.
@@ -217,7 +213,8 @@ export default defineConfig({
                 'design-kit/e2e/clock.spec.ts',
                 // The words a browser keeps from a form sent, which Firefox lists over the page.
                 'design-kit/e2e/history.spec.ts',
-                // A busy button's dots, a gradient each engine draws and places on its own.
+                // A busy button ignoring a press by pointer, Enter, Space or a form, which each
+                // engine sends its own way, and its wait said once.
                 'design-kit/e2e/busy.spec.tsx',
                 // A number field keeps its spin buttons unless `appearance: textfield` takes them.
                 'design-kit/e2e/stepper.spec.tsx',
@@ -235,18 +232,18 @@ export default defineConfig({
                 'design-kit/e2e/pieces.spec.ts',
                 // The pages a test opens under a thumb, in a Firefox of their own and its contexts.
                 'design-kit/e2e/thumb.spec.ts',
-                // A frame's shade, drawn only where a browser ties an animation to a scroll, what
-                // the frame scrolls to as the keyboard reaches a link, and a narrow table's fit.
+                // A frame's shade, drawn only where a browser ties an animation to a scroll, which
+                // Firefox runs a frame late, what the frame scrolls to as the keyboard reaches a
+                // link, and a narrow table's fit.
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
                 // A link hidden until focused, reached by the keyboard and shown in place.
                 'design-kit/e2e/hidden-until-focus.spec.ts',
-                // Every step a piece out of sight passes over, by each engine's margins of a
-                // paragraph, a heading and a block of code.
+                // A dialog opened in the middle of the screen, a piece hidden until found, which
+                // not every engine draws, and a link hidden until focused, among the steps a piece
+                // out of sight passes over.
                 'design-kit/e2e/out-of-sight.spec.ts',
-                // How an svg's stroke is drawn.
-                'design-kit/e2e/icon.spec.ts',
                 // A grid's columns, which rest on each engine's sums of a share and clamps.
                 'design-kit/e2e/buttongrid-columns.spec.ts',
                 // The native bar, which each engine draws its own way.
@@ -273,8 +270,6 @@ export default defineConfig({
                 // The hooks under StrictMode, whose second run meets each engine's focus and
                 // events.
                 'design-kit/e2e/strict.spec.tsx',
-                // Each hook letting go of an element swapped, through each engine's events.
-                'design-kit/e2e/hooks.spec.tsx',
                 // Focus handed back to the dialog's opener, an SVG link too, by each engine's
                 // focus.
                 'design-kit/e2e/dialog.spec.ts',
@@ -288,22 +283,14 @@ export default defineConfig({
                 // A row of fields holding each engine's stepper and labels inside the length it
                 // wraps by.
                 'design-kit/e2e/fields.spec.tsx',
-                // One step between pieces, over the margins each engine gives a list, a form and a
-                // dialog.
-                'design-kit/e2e/flow.spec.ts',
-                // A heading broken between words only, by each engine's line breaks.
-                'design-kit/e2e/hero.spec.ts',
-                // A long first word broken at a phone's width, by each engine's line breaks.
-                'design-kit/e2e/split.spec.ts',
-                // A field as wide as its longest word where a frame sizes it by its content, and
-                // giving way to a squeeze, by each engine's grid tracks, flex items and line breaks.
+                // A short word kept whole where a frame sizes a field by its content, by each
+                // engine's rounding of its least width, a select's own width, no word broken at any
+                // root size, and a label's list in each engine's tree.
                 'design-kit/e2e/field-width.spec.tsx',
-                // A long word broken inside a choice and a callout at a phone's width, and a short
-                // word kept whole in each where content sizes it, by each engine's line breaks,
-                // flex items and grid tracks.
+                // A short word kept whole in a choice and a callout where content sizes it, by each
+                // engine's rounding of its least width, and a choice's box passing under a table's
+                // pinned column.
                 'design-kit/e2e/long-word.spec.tsx',
-                // Two actions sharing a phone's row, by each engine's widths of the words.
-                'design-kit/e2e/dock.spec.ts',
                 // A date or a time field's ring, drawn once where the field is focused two ways.
                 'design-kit/e2e/dated.spec.ts',
                 // What the keyboard reaches kept clear of the bar at a root size the page sets.
@@ -317,9 +304,6 @@ export default defineConfig({
                 // A look's text, leading and fields, by each engine's inheritance of a font into
                 // its form controls.
                 'design-kit/e2e/look.spec.ts',
-                // The site's install command held whole in its block, by each engine's widths of
-                // its monospace words.
-                'site/e2e/install.spec.ts',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {
