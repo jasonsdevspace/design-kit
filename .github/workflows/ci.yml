@@ -284,10 +284,10 @@ jobs:
     # number of tests in file order, so the shards run unevenly. On a fast runner the slowest of
     # five took 5.6 minutes in its test step and 6.3 minutes as a whole job. A hosted Mac runner has
     # been seen running about 1.8 times slower, which would bring that test step to about 10
-    # minutes, at the job's limit. They, the quarantined tests in WebKit and the job that keeps
-    # their dependencies on a push to main are the only jobs on a Mac. Where an account may use only
-    # five Mac runners at once, one of them waits for a runner, which delays the run but takes
-    # nothing from a job's time limit.
+    # minutes, at the job's limit. They are the only jobs on a Mac in a pull request's run, five of
+    # them. A push to main adds two, the quarantined tests in WebKit and the job that keeps their
+    # dependencies, so where an account may use only five Mac runners at once, two of the seven
+    # wait for a runner on main, which delays the run but takes nothing from a job's time limit.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: macos-26
@@ -375,13 +375,16 @@ jobs:
                   path: playwright-report
                   retention-days: 7
 
-    # The tests tagged `@quarantine`, which every engine's own project leaves out while they are
-    # flaky, in each engine's quarantine project, on the runner and with the workers that engine's
-    # shards have. The job reports and never blocks: a failure marks its check, but the run
-    # passes, no gate needs it, and the ruleset requires none of its checks. Every other test still
-    # fails its shard where it passes only on a retry. With no test tagged, it passes.
+    # The tests an engine's own project leaves out while they are flaky in it, tagged for that
+    # engine's quarantine, in its quarantine project on the runner its shards have. On a push to
+    # main alone, where the deploy calls this workflow, so a pull request's run keeps its five Mac
+    # jobs, and the results are read from main's runs. The job reports and never blocks: a failure
+    # marks its check, but the run passes, no gate needs it, and the ruleset requires none of its
+    # checks. Every other test still fails its shard where it passes only on a retry. With no test
+    # tagged for an engine, that engine's job passes.
     quarantine:
         name: Quarantined tests in ${{ matrix.engine }}
+        if: github.ref == 'refs/heads/main'
         runs-on: ${{ matrix.runner }}
         timeout-minutes: 10
         continue-on-error: true
@@ -393,6 +396,7 @@ jobs:
                       runner: ubuntu-26.04
                     - engine: webkit
                       runner: macos-26
+                      workers: 2
                     - engine: firefox
                       runner: ubuntu-26.04
         steps:
@@ -414,11 +418,13 @@ jobs:
                   npx --no-install playwright install "$ENGINE"
                   node -e "require('@playwright/test')[process.env.ENGINE].launch({ timeout: 30_000 }).then((b) => b.close())"
 
-            # Two workers, as each engine's shards have.
+            # Two workers in WebKit, as its shards have, and Playwright's default in the others, as
+            # theirs take.
             - name: Quarantined tests
               env:
                   ENGINE: ${{ matrix.engine }}
-              run: npm run e2e -- --project "$ENGINE-quarantine" --workers 2 --pass-with-no-tests
+                  WORKERS: ${{ matrix.workers }}
+              run: npm run e2e -- --project "$ENGINE-quarantine" --pass-with-no-tests ${WORKERS:+--workers "$WORKERS"}
 
             - name: Keep the report of a failed run
               if: failure()

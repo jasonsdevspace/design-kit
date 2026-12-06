@@ -10,9 +10,10 @@ import config from '../playwright.config.js';
 /*
  * A spec path typed wrong or left behind by a rename in an engine's testMatch would drop that spec
  * out of WebKit or Firefox with no error, and a tag misspelled would leave its test in the engine,
- * or out of it where the engine runs a spec's tagged tests only. A test tagged `@quarantine` left in
- * an engine's own project would still block a pull request, and one its quarantine project missed
- * would run nowhere.
+ * or out of it where the engine runs a spec's tagged tests only. A test tagged for an engine's
+ * quarantine left in that engine's own project would still block, one its quarantine project missed
+ * would run nowhere in that engine, and one left out of another engine would lose its blocking run
+ * there.
  */
 const E2E = [
     new URL('../packages/design-kit/e2e/', import.meta.url),
@@ -43,7 +44,15 @@ describe('the engine projects', () => {
         );
         expect(
             tags.filter(
-                (tag) => !['@no-webkit', '@no-firefox', '@webkit', '@quarantine'].includes(tag)
+                (tag) =>
+                    ![
+                        '@no-webkit',
+                        '@no-firefox',
+                        '@webkit',
+                        '@quarantine-chromium',
+                        '@quarantine-webkit',
+                        '@quarantine-firefox',
+                    ].includes(tag)
             )
         ).toEqual([]);
     });
@@ -51,6 +60,7 @@ describe('the engine projects', () => {
 
 describe('the quarantine', () => {
     const projects = config.projects ?? [];
+    const engines = projects.filter(({ name }) => !String(name).endsWith('-quarantine'));
     const matches = (patterns: RegExp | RegExp[] | undefined, title: string): boolean =>
         [patterns ?? []].flat().some((pattern) => pattern.test(title));
     const runs = (project: (typeof projects)[number] | undefined, title: string): boolean =>
@@ -58,17 +68,51 @@ describe('the quarantine', () => {
         !matches(project.grepInvert, title) &&
         (project.grep === undefined || matches(project.grep, title));
 
-    for (const project of projects.filter(({ name }) => !String(name).endsWith('-quarantine')))
-        it(`holds a tagged test out of ${String(project.name)} and runs it in its quarantine`, () => {
-            const quarantine = projects.find(
-                ({ name }) => name === `${String(project.name)}-quarantine`
-            );
-            const title = `${String(project.name)} design-kit/e2e/focus.spec.tsx a test`;
+    it('has a project for each engine', () => {
+        expect(engines.map(({ name }) => name)).toEqual(['chromium', 'webkit', 'firefox']);
+    });
+
+    for (const project of engines) {
+        const engine = String(project.name);
+        const quarantine = projects.find(({ name }) => name === `${engine}-quarantine`);
+        const tag = `@quarantine-${engine}`;
+        // A kit spec, the site's install spec, a site test tagged for WebKit, and a site test
+        // WebKit's project leaves out, each named as Playwright names a test to its patterns.
+        const titles = [
+            `${engine} design-kit/e2e/focus.spec.tsx a test`,
+            `${engine} site/e2e/install.spec.ts a test`,
+            `${engine} site/e2e/site.spec.ts a test @webkit`,
+            `${engine} site/e2e/site.spec.ts a test`,
+        ];
+
+        it(`gives ${engine}'s quarantine the specs and settings of ${engine}`, () => {
             expect(quarantine?.testMatch).toEqual(project.testMatch);
             expect(quarantine?.use).toEqual(project.use);
-            expect(runs(project, title)).toBe(true);
-            expect(runs(project, `${title} @quarantine`)).toBe(false);
-            expect(runs(quarantine, title)).toBe(false);
-            expect(runs(quarantine, `${title} @quarantine`)).toBe(true);
         });
+
+        it.each(titles)(
+            `holds a test tagged for ${engine} out of ${engine} and runs it in its quarantine: %s`,
+            (title) => {
+                expect(runs(project, `${title} ${tag}`)).toBe(false);
+                expect(runs(quarantine, `${title} ${tag}`)).toBe(runs(project, title));
+                expect(runs(quarantine, title)).toBe(false);
+                for (const other of engines.filter(({ name }) => name !== engine)) {
+                    const theirs = `${title} @quarantine-${String(other.name)}`;
+                    expect(runs(project, theirs)).toBe(runs(project, title));
+                    expect(runs(quarantine, theirs)).toBe(false);
+                }
+            }
+        );
+    }
+
+    it('runs only the tests its engine runs', () => {
+        const webkit = projects.find(({ name }) => name === 'webkit');
+        const quarantine = projects.find(({ name }) => name === 'webkit-quarantine');
+        const outside = 'webkit site/e2e/site.spec.ts a test';
+        const inside = 'webkit design-kit/e2e/focus.spec.tsx a test';
+        expect(runs(webkit, outside)).toBe(false);
+        expect(runs(quarantine, `${outside} @quarantine-webkit`)).toBe(false);
+        expect(runs(webkit, inside)).toBe(true);
+        expect(runs(quarantine, `${inside} @quarantine-webkit`)).toBe(true);
+    });
 });
