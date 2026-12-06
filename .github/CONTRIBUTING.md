@@ -22,15 +22,15 @@ supports, as Dev setup describes.
 
 ### Running the browser tests as CI's Linux does
 
-CI runs the Chromium and Firefox tests on Ubuntu, whose fonts break and round words differently from
-a Mac's, so a test that measures words can pass locally and fail only in CI. This runs them in
+CI runs the Chromium and Firefox tests on Ubuntu, where text sets at different widths than on a Mac,
+so a test that measures words can pass locally and fail only in CI. This runs them in
 Playwright's own image at the version the lockfile pins, on the Ubuntu release CI uses, with the
 DejaVu fonts the CI runner draws `system-ui` in:
 
 ```bash
 V=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
-tar --exclude=node_modules --exclude=.git --exclude=test-results -cf - . |
-    docker run --rm -i --ipc=host "mcr.microsoft.com/playwright:v$V-resolute" bash -c '
+git ls-files -z --cached --others --exclude-standard | COPYFILE_DISABLE=1 tar --no-mac-metadata --null -T - -cf - |
+    docker run --rm -i --ipc=host -e CI=1 "mcr.microsoft.com/playwright:v$V-resolute" bash -c 'set -e
         apt-get update -qq </dev/null && apt-get install -y -qq fonts-dejavu-core </dev/null >/dev/null
         mkdir /work && cd /work && tar --no-same-owner -xf -
         git init -q && git -c user.name=local -c user.email=local@localhost commit -q --allow-empty -m local
@@ -38,10 +38,13 @@ tar --exclude=node_modules --exclude=.git --exclude=test-results -cf - . |
         npx playwright test packages/design-kit --project chromium --project firefox --workers 4'
 ```
 
-It needs Docker running. The checkout is copied into the container, so the Mac's `node_modules` is
-never shared with Linux, and the empty commit gives the site's build the revision it reads. A spec's
-path or `-g` and part of a test's name after `packages/design-kit` narrows the run. WebKit runs on a
-Mac in CI, so `npm run e2e` checks it.
+It needs Docker running. The files git tracks, and new ones it does not ignore, are copied into the
+container without the Mac's metadata, so the Mac's `node_modules` and builds are never shared with
+Linux, and the empty commit gives the site's build the revision it reads. `CI` is set, so a test
+gets CI's one retry and fails where it passes only on that retry. The image's own Node runs the
+tests, not the version `.nvmrc` names, which changes nothing a test measures. Writing a spec's path
+in place of `packages/design-kit` inside the quotes, or `-g` and part of a test's name after it,
+narrows the run. WebKit runs on a Mac in CI, so `npm run e2e -- --project webkit` checks it.
 
 ## A flaky test
 
