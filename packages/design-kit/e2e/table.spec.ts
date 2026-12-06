@@ -1169,10 +1169,11 @@ const expectInsideFrame = async (page: Page, what: string): Promise<void> => {
 };
 
 for (const [where, hold] of PADDED)
-    // Containment and padding in the outer cells, which failed the same way in every engine.
+    // Kept in WebKit for the ring reached by the keyboard, which Safari's focus scroll brings into
+    // the frame its own way. The containment failed the same way in every engine.
     test(
         `keeps a row and an empty state in a table's outer cells inside its frame, ring and all, in ${where}`,
-        { tag: ['@no-webkit', '@no-firefox'] },
+        { tag: '@no-firefox' },
         async ({ page, browserName }) => {
             for (const dir of ['ltr', 'rtl'] as const)
                 for (const [width, twice] of [
@@ -1378,10 +1379,11 @@ test("starts a row's words on the line of a modal dialog and of a callout writte
         }
 });
 
-// Containment and padding in the outer cells, which failed the same way in every engine.
+// Kept in WebKit for the ring reached by the keyboard, which Safari's focus scroll brings into the
+// frame its own way. The containment failed the same way in every engine.
 test(
     "keeps a row and an empty state in a table's outer cells inside its frame when the cell, the list or the row reads the other way from the table",
-    { tag: ['@no-webkit', '@no-firefox'] },
+    { tag: '@no-firefox' },
     async ({ page, browserName }) => {
         await page.setViewportSize({ width: 390, height: 700 });
         for (const dir of ['ltr', 'rtl'] as const) {
@@ -1570,11 +1572,12 @@ for (const [where, hold] of PADDED)
                 ],
             ] as const) {
                 const what = `${where}, ${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the switch in the ${at} cell`;
-                // Containment and padding in the outer cells, which failed the same way in every
-                // engine.
+                // Kept in WebKit for each choice's ring reached by the keyboard, which Safari's
+                // focus scroll brings into the frame its own way. The containment failed the same
+                // way in every engine.
                 test(
                     `keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in ${what}`,
-                    { tag: ['@no-webkit', '@no-firefox'] },
+                    { tag: '@no-firefox' },
                     async ({ page, browserName }) => {
                         await serveAt(page, browserName, {
                             width,
@@ -1627,8 +1630,9 @@ for (const [where, hold] of [
                 ),
             ],
         ] as const)
-            // A ring inside the frame, which failed the same way in every engine. The wait for the
-            // focus scroll it keeps is WebKit's.
+            // Kept in WebKit for the ring reached by the keyboard, which Safari's focus scroll
+            // brings into the frame its own way. The containment failed the same way in every
+            // engine.
             test(
                 `draws a focused tile's whole ring inside a table's frame, ${where === 'a bare edge' ? 'at' : 'in'} ${where}, ${dir}, the tile in the ${at} cell`,
                 { tag: '@no-firefox' },

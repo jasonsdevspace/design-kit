@@ -172,10 +172,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
     const way = dir === 'ltr' ? 'left to right' : 'right to left';
     for (const [name, piece, holder, words] of PIECES) {
         for (const scale of [1, 2] as const) {
-            // A long word broken by overflow-wrap, which failed the same way in every engine.
+            // Kept in WebKit, which breaks the word in the Mac's system font. Firefox breaks it in
+            // Chromium's fonts.
             test(
                 `breaks a long word inside ${name} at 320 wide and ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}, with nothing pushed sideways`,
-                { tag: ['@no-webkit', '@no-firefox'] },
+                { tag: '@no-firefox' },
                 async ({ page, browserName }) => {
                     await draw(page, piece, { dir });
                     if (scale === 2) await doubled(page, browserName);
@@ -185,10 +186,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
         }
 
         if (CHOICES.includes(name))
-            // A long word broken by overflow-wrap, which failed the same way in every engine.
+            // Kept in WebKit, which breaks the word in the Mac's system font. Firefox breaks it in
+            // Chromium's fonts.
             test(
                 `breaks a long word inside ${name} at 320 wide without :has(), ${way}, with nothing pushed sideways`,
-                { tag: ['@no-webkit', '@no-firefox'] },
+                { tag: '@no-firefox' },
                 async ({ page }) => {
                     await draw(page, piece, { dir });
                     await withoutHas(page);
@@ -197,10 +199,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
             );
 
         if (BARE.includes(name))
-            // A long word broken by overflow-wrap, which failed the same way in every engine.
+            // Kept in WebKit, which breaks the word in the Mac's system font. Firefox breaks it in
+            // Chromium's fonts.
             test(
                 `breaks a long word inside ${name} at 320 wide on a page that loads the kit's components without its base, ${way}, with nothing pushed sideways`,
-                { tag: ['@no-webkit', '@no-firefox'] },
+                { tag: '@no-firefox' },
                 async ({ page }) => {
                     await draw(page, piece, {
                         dir,
@@ -413,10 +416,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
     const way = dir === 'ltr' ? 'left to right' : 'right to left';
     for (const marked of [true, false]) {
         const kind = marked ? 'a choice' : 'a choice that does not mark its words';
-        // A long word broken by overflow-wrap, which failed the same way in every engine.
+        // Kept in WebKit, which breaks the word before the count in the Mac's system font. Firefox
+        // breaks it in Chromium's fonts.
         test(
             `keeps the size of a count after a long word in ${kind} at 320 wide, ${way}, with nothing pushed sideways`,
-            { tag: ['@no-webkit', '@no-firefox'] },
+            { tag: '@no-firefox' },
             async ({ page }) => {
                 await draw(page, handWritten(WORD, { after: COUNT, marked }), { dir });
                 await countInside(page, kind);
@@ -425,10 +429,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
         );
     }
 
-    // A long word broken by overflow-wrap, which failed the same way in every engine.
+    // Kept in WebKit, which breaks the word before the count in the Mac's system font. Firefox
+    // breaks it in Chromium's fonts.
     test(
         `keeps the size of a count after a long word in a choice at 320 wide without :has(), ${way}, with nothing pushed sideways`,
-        { tag: ['@no-webkit', '@no-firefox'] },
+        { tag: '@no-firefox' },
         async ({ page }) => {
             await draw(page, handWritten(WORD, { after: COUNT, marked: true }), { dir });
             await withoutHas(page);

@@ -99,17 +99,18 @@ export default defineConfig({
                 'design-kit/e2e/stepper-say.spec.tsx',
                 // A stepper's height beside a field's, by each engine's number field.
                 'design-kit/e2e/stepper-height.spec.tsx',
-                // What a table's frame scrolls to as the keyboard reaches a link, by Safari's own
-                // focus scroll, its pinned column, its shade where a browser ties an animation to a
-                // scroll, and a narrow table's fit in the Mac's system font.
+                // What a table's frame scrolls to as the keyboard reaches a link or a ring in its
+                // outer cells, by Safari's own focus scroll, its pinned column, its shade where a
+                // browser ties an animation to a scroll, and a narrow table's fit in the Mac's
+                // system font.
                 'design-kit/e2e/table.spec.ts',
                 // Every rule that hides a box, in each engine's layout of every way of writing.
                 'design-kit/e2e/hidden.spec.ts',
                 // A link hidden until focused, reached by the keyboard and shown in place.
                 'design-kit/e2e/hidden-until-focus.spec.ts',
-                // A dialog opened in the middle of the screen, a piece hidden until found, which
-                // not every engine draws, and a link hidden until focused, among the steps a piece
-                // out of sight passes over.
+                // A dialog, closed or open, and a link hidden until focused, which each engine
+                // draws or reaches its own way, and a piece hidden until found, which not every
+                // engine draws, among the steps a piece out of sight passes over.
                 'design-kit/e2e/out-of-sight.spec.ts',
                 // How a phone's list of rows is pressed and reached by the keyboard, the rings that
                 // shows, and words measured in the Mac's system font.
@@ -137,13 +138,15 @@ export default defineConfig({
                 'design-kit/e2e/stack.spec.ts',
                 // A long first word broken at a phone's width, by each engine's line breaks.
                 'design-kit/e2e/split.spec.ts',
-                // A short word kept whole where a frame sizes a field by its content, by each
-                // engine's rounding of its least width, a select's own width, no word broken at any
-                // root size, and a label's list in each engine's tree.
+                // A field as wide as its longest word where a frame sizes it by its content, a long
+                // code broken and a squeeze given way to, by words measured in the Mac's system
+                // font and each engine's rounding of a least width, a select's own width, and a
+                // label's list in each engine's tree.
                 'design-kit/e2e/field-width.spec.tsx',
-                // A short word kept whole in a choice and a callout where content sizes it, by each
-                // engine's rounding of its least width, and a choice's box passing under a table's
-                // pinned column.
+                // A long word broken inside a choice and a callout at a phone's width in the Mac's
+                // system font, a short word kept whole where content sizes it, by each engine's
+                // rounding of its least width, and a choice's box passing under a table's pinned
+                // column.
                 'design-kit/e2e/long-word.spec.tsx',
                 // Focus back on the search field as the list comes back, and words measured in the
                 // Mac's system font.
@@ -172,7 +175,9 @@ export default defineConfig({
                 // events.
                 'design-kit/e2e/strict.spec.tsx',
                 // A busy button ignoring a press by pointer, Enter, Space or a form, which each
-                // engine sends its own way, and its wait said once.
+                // engine sends its own way, its wait said once, its dots in forced colors, which
+                // each engine emulates its own way, and kept clear of words measured in the Mac's
+                // system font.
                 'design-kit/e2e/busy.spec.tsx',
                 // Where focus is after a refusal and a reset, which Safari sets its own way.
                 'design-kit/e2e/form.spec.tsx',
@@ -214,7 +219,8 @@ export default defineConfig({
                 // The words a browser keeps from a form sent, which Firefox lists over the page.
                 'design-kit/e2e/history.spec.ts',
                 // A busy button ignoring a press by pointer, Enter, Space or a form, which each
-                // engine sends its own way, and its wait said once.
+                // engine sends its own way, its wait said once, and its dots in forced colors,
+                // which each engine emulates its own way.
                 'design-kit/e2e/busy.spec.tsx',
                 // A number field keeps its spin buttons unless `appearance: textfield` takes them.
                 'design-kit/e2e/stepper.spec.tsx',
@@ -240,9 +246,9 @@ export default defineConfig({
                 'design-kit/e2e/hidden.spec.ts',
                 // A link hidden until focused, reached by the keyboard and shown in place.
                 'design-kit/e2e/hidden-until-focus.spec.ts',
-                // A dialog opened in the middle of the screen, a piece hidden until found, which
-                // not every engine draws, and a link hidden until focused, among the steps a piece
-                // out of sight passes over.
+                // A dialog, closed or open, and a link hidden until focused, which each engine
+                // draws or reaches its own way, and a piece hidden until found, which not every
+                // engine draws, among the steps a piece out of sight passes over.
                 'design-kit/e2e/out-of-sight.spec.ts',
                 // A grid's columns, which rest on each engine's sums of a share and clamps.
                 'design-kit/e2e/buttongrid-columns.spec.ts',

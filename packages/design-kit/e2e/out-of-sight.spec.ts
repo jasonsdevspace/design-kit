@@ -366,7 +366,7 @@ const resolved = async (page: Page, value: string) =>
     /var\(|calc\(/.test(value) ? `${String(Math.round(await lengthOf(page, value)))}px` : value;
 
 for (const [rule, { body, width = 1280, steps = [], styles = {} }] of Object.entries(RULES))
-    // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
+    // Each rule's steps and styles, margins the HTML rendering rules give alike, which failed the
     // same way in every engine.
     test(
         `draws ${rule} with nothing out of sight`,
@@ -403,11 +403,17 @@ for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)
         // is the box and no step of the kit's.
         if (drawn === null || (way === 'an open dialog' && rule === 'the flow in a dialog'))
             continue;
-        // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
-        // same way in every engine.
+        // A dialog, closed or open, and a link hidden until focused, which each engine draws or
+        // reaches its own way, run in every engine. The other pieces pass over margins the HTML
+        // rendering rules give alike, which failed the same way in every engine.
+        const alike = ![
+            'a link hidden until focused',
+            'a closed dialog',
+            'an open dialog',
+        ].includes(way);
         test(
             `passes over a piece ${way} as over none, in ${rule}`,
-            { tag: ['@no-webkit', '@no-firefox'] },
+            { tag: alike ? ['@no-webkit', '@no-firefox'] : [] },
             async ({ page }) => {
                 await writePage(page, { title: 'Out of sight', width, height: 800, body });
                 expect(await misses(page, drawn, mark)).toEqual([]);
@@ -432,8 +438,8 @@ const inSight = (page: Page) =>
     });
 
 for (const rule of Object.keys(RULES).filter((name) => name.startsWith('the flow in ')))
-    // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
-    // same way in every engine.
+    // A visually hidden paragraph's margins collapsing before the link, which failed the same way
+    // in every engine.
     test(
         `passes over a link hidden until focused right after a piece visually hidden, both first, in ${rule}`,
         { tag: ['@no-webkit', '@no-firefox'] },
@@ -533,8 +539,8 @@ for (const [holder, open, close] of [
         ['a group of sections', '.dk-sections', GROUP],
         ['a section', 'section', SECTION],
     ] as const)
-        // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
-        // same way in every engine.
+        // A heading out of sight and the margins collapsing past it, which failed the same way in
+        // every engine.
         test(
             `stands ${what} at the room of ${holder} under a heading out of sight, and a step under one in sight`,
             { tag: ['@no-webkit', '@no-firefox'] },
@@ -608,8 +614,8 @@ const belowEdge = (page: Page, edge: 'padding' | 'bottom') =>
     }, edge);
 
 for (const [kind, { body, edge, room }] of Object.entries(OPENINGS))
-    // Margins the HTML rendering rules give alike and plain margin collapsing, which failed the
-    // same way in every engine.
+    // A subheading's margins against a paragraph's at the opening of a box, which failed the same
+    // way in every engine.
     test(
         `stands a subheading that opens ${kind} where a paragraph opening it stands, and a subheading's step after a paragraph`,
         { tag: ['@no-webkit', '@no-firefox'] },
@@ -643,8 +649,7 @@ for (const [kind, { body, edge, room }] of Object.entries(OPENINGS))
         }
     );
 
-// Margins the HTML rendering rules give alike and plain margin collapsing, which failed the same
-// way in every engine.
+// Margins a block and its titles drop in plain CSS, which failed the same way in every engine.
 test(
     'draws a code block, the titles of a block and a table, and a list of steps with no margin of their own outside a flow container, and no step after a hidden head',
     { tag: ['@no-webkit', '@no-firefox'] },

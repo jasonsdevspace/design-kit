@@ -180,7 +180,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     });
 }
 
-// A gradient's paint and place, plain CSS that every engine draws the same.
+// Dots drawn as a gradient on a pseudo-element, plain CSS that every engine paints the same.
 test(
     'draws three dots past the wait, which an off button lacks, its name and box kept',
     { tag: ['@no-webkit', '@no-firefox'] },
@@ -205,7 +205,7 @@ test(
     }
 );
 
-// A gradient's paint and place, plain CSS that every engine draws the same.
+// Dots placed by a gradient's position and size, plain CSS that every engine places the same.
 test(
     'centers its dots whatever the alignment, three across at every text size',
     { tag: ['@no-webkit', '@no-firefox'] },
@@ -235,7 +235,7 @@ test(
     }
 );
 
-// A gradient's paint and place, plain CSS that every engine draws the same.
+// Dots held hidden by a delayed visibility, plain CSS that every engine runs the same.
 test(
     'holds its dots out of sight for the wait',
     { tag: ['@no-webkit', '@no-firefox'] },
@@ -247,7 +247,7 @@ test(
     }
 );
 
-// A gradient's paint and place, plain CSS that every engine draws the same.
+// Reads the floor written in the sheet's keyframes, which is the same text in every engine.
 test(
     'pulses its dots no fainter than a floor that keeps them clear',
     { tag: ['@no-webkit', '@no-firefox'] },
@@ -277,7 +277,7 @@ test(
     }
 );
 
-// A gradient's paint and place, plain CSS that every engine draws the same.
+// Dots stilled by a media query on reduced motion, plain CSS that every engine applies the same.
 test(
     'draws its dots still under reduced motion',
     { tag: ['@no-webkit', '@no-firefox'] },
@@ -293,32 +293,27 @@ test(
     }
 );
 
-// A gradient's paint and place, plain CSS that every engine draws the same.
-test(
-    "draws its dots in the system's gray in forced colors",
-    { tag: ['@no-webkit', '@no-firefox'] },
-    async ({ page }) => {
-        await forceColors(page);
-        await open(page, '150ms');
-        await save(page).click();
-        await expect.poll(async () => (await dots(page, '#save')).visibility).toBe('visible');
-        const gray = await page.evaluate(() => {
-            const probe = document.createElement('span');
-            probe.style.cssText = 'forced-color-adjust: none; color: GrayText';
-            document.body.append(probe);
-            return getComputedStyle(probe).color;
-        });
-        const drawn = await dots(page, '#save');
-        expect(drawn.image).not.toBe('none');
-        expect(drawn.image).toContain('radial-gradient');
-        expect(drawn.color).toBe(gray);
-        // Still, at the system's full gray, since a pulse over the canvas could fall under 3:1.
-        await expect.poll(() => moving(page)).toBe(false);
-        expect((await dots(page, '#save')).opacity).toBe('1');
-    }
-);
+test("draws its dots in the system's gray in forced colors", async ({ page }) => {
+    await forceColors(page);
+    await open(page, '150ms');
+    await save(page).click();
+    await expect.poll(async () => (await dots(page, '#save')).visibility).toBe('visible');
+    const gray = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'forced-color-adjust: none; color: GrayText';
+        document.body.append(probe);
+        return getComputedStyle(probe).color;
+    });
+    const drawn = await dots(page, '#save');
+    expect(drawn.image).not.toBe('none');
+    expect(drawn.image).toContain('radial-gradient');
+    expect(drawn.color).toBe(gray);
+    // Still, at the system's full gray, since a pulse over the canvas could fall under 3:1.
+    await expect.poll(() => moving(page)).toBe(false);
+    expect((await dots(page, '#save')).opacity).toBe('1');
+});
 
-// A gradient's paint and place, plain CSS that every engine draws the same.
+// A selector that leaves the dots off a button not yet marked off, the same in every engine.
 test(
     'draws no dots on a busy button not yet drawn off, as on its accent fill',
     { tag: ['@no-webkit', '@no-firefox'] },
@@ -337,10 +332,11 @@ test(
     }
 );
 
-// A gradient's paint and place, plain CSS that every engine draws the same.
+// Kept in WebKit for the words, measured in the Mac's system font. Firefox lays them out in
+// Chromium's fonts.
 test(
     'keeps its dots clear of its words and its icon, every button its resting size',
-    { tag: ['@no-webkit', '@no-firefox'] },
+    { tag: '@no-firefox' },
     async ({ page }) => {
         await open(page, '0s');
         await page.evaluate(() => {

@@ -420,10 +420,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
                 }
             });
 
-            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            // Kept in WebKit, which breaks the code in the Mac's system font. Firefox breaks it in
+            // Chromium's fonts.
             test(
                 `keeps a long code inside ${name} at 320 wide and ${size} text size, ${way}, with nothing pushed sideways`,
-                { tag: ['@no-webkit', '@no-firefox'] },
+                { tag: '@no-firefox' },
                 async ({ page, browserName }) => {
                     await draw(page, `<form>${markupOf(form, LONG, 'Keep')}</form>`, { dir });
                     if (scale === 2) await doubled(page, browserName);
@@ -431,10 +432,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
                 }
             );
 
-            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            // Kept in WebKit, which breaks the code in the Mac's system font. Firefox breaks it in
+            // Chromium's fonts.
             test(
                 `keeps a long code inside ${name} at 320 wide and ${size} text size on a page that loads the kit's components without its base, ${way}`,
-                { tag: ['@no-webkit', '@no-firefox'] },
+                { tag: '@no-firefox' },
                 async ({ page, browserName }) => {
                     await draw(page, `<form>${markupOf(form, LONG, 'Keep')}</form>`, {
                         dir,
@@ -446,10 +448,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
             );
         }
 
-        // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+        // Kept in WebKit, which fits the squeezed words in the Mac's system font. Firefox fits them
+        // in Chromium's fonts.
         test(
             `gives way to a squeeze in ${name}, with nothing pushed sideways, ${way}`,
-            { tag: ['@no-webkit', '@no-firefox'] },
+            { tag: '@no-firefox' },
             async ({ page }) => {
                 for (const [frame, width, around, fits] of SQUEEZES) {
                     await draw(page, around(markupOf(form, SHORT, 'Keep')), { dir, width });
@@ -531,10 +534,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
     for (const scale of [1, 2] as const) {
         const size = scale === 1 ? 'the usual' : 'twice the';
         for (const bare of [false, true]) {
-            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            // Kept in WebKit, which breaks the code in the Mac's system font. Firefox breaks it in
+            // Chromium's fonts.
             test(
                 `keeps a long code inside a checkbox field written by hand without the list around its label, at 320 wide and ${size} text size${bare ? " on a page that loads the kit's components without its base" : ''}, ${way}, never scrolling sideways`,
-                { tag: ['@no-webkit', '@no-firefox'] },
+                { tag: '@no-firefox' },
                 async ({ page, browserName }) => {
                     await draw(page, `<form>${handWritten(LONG)}</form>`, {
                         dir,
@@ -645,10 +649,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
     const way = dir === 'ltr' ? 'left to right' : 'right to left';
     for (const [name, field] of PLACED)
         for (const width of [1280, 320])
-            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            // Kept in WebKit, which sizes each choice by its words in the Mac's system font.
+            // Firefox sizes them in Chromium's fonts.
             test(
                 `draws ${name} at ${String(width)} wide with each choice as wide as its words, where the field's words start, ${way}`,
-                { tag: ['@no-webkit', '@no-firefox'] },
+                { tag: '@no-firefox' },
                 async ({ page }) => {
                     await draw(page, `<form>${renderToStaticMarkup(field)}</form>`, { dir, width });
                     const choices = await placed(page);
@@ -677,10 +682,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
 
     for (const width of [1280, 320])
         for (const scale of [1, 2] as const)
-            // Breaking and shrinking by overflow-wrap, which failed the same way in every engine.
+            // Kept in WebKit, which wraps the two-line choice in the Mac's system font. Firefox
+            // wraps it in Chromium's fonts.
             test(
                 `keeps a one-line choice its own height beside a choice of two lines in a row, both starting level, at ${String(width)} wide and ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`,
-                { tag: ['@no-webkit', '@no-firefox'] },
+                { tag: '@no-firefox' },
                 async ({ page, browserName }) => {
                     await draw(
                         page,

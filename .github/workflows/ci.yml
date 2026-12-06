@@ -281,13 +281,13 @@ jobs:
     # its engine too. On a Mac, where WebKit runs on what the image already has: on Ubuntu it needs
     # system packages from a mirror that has been slow enough to run a job out of time. In shards,
     # each on a runner of its own, as many as the matrix lists. Playwright gives each shard the same
-    # number of tests in file order, so the shards run unevenly. The slowest of four took 5.2
-    # minutes in its test step and 6.1 minutes as a whole job. A hosted Mac runner has been seen
-    # running about 1.8 times slower, which would bring that test step to about 9.5 minutes, just
-    # inside the job's limit. They are the only jobs on a Mac in a pull request's run, four of them.
-    # A push to main adds two, the quarantined tests in WebKit and the job that keeps their
-    # dependencies, so where an account may use only five Mac runners at once, one of the six waits
-    # for a runner on main, which delays the run but takes nothing from a job's time limit.
+    # number of tests in file order, so the shards run unevenly. The slowest of five is estimated at
+    # about 6 minutes as a whole job, until a run measures it. A hosted Mac runner has been seen
+    # running about 1.8 times slower, which would bring that job to about 10.8 minutes, past its 10
+    # minute limit. They are the only jobs on a Mac in a pull request's run, five of them. A push to
+    # main adds two, the quarantined tests in WebKit and the job that keeps their dependencies, so
+    # where an account may use only five Mac runners at once, two of the seven wait for a runner on
+    # main, which delays the run but takes nothing from a job's time limit.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: macos-26
@@ -295,7 +295,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3, 4]
+                shard: [1, 2, 3, 4, 5]
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -378,7 +378,7 @@ jobs:
 
     # The tests an engine's own project leaves out while they are flaky in it, tagged for that
     # engine's quarantine, in its quarantine project on the runner its shards have. On a push to
-    # main alone, where the deploy calls this workflow, so a pull request's run keeps its four Mac
+    # main alone, where the deploy calls this workflow, so a pull request's run keeps its five Mac
     # jobs, and the results are read from main's runs. The job reports and never blocks: a failure
     # marks its check, but the run passes, no gate needs it, and the ruleset requires none of its
     # checks. Every other test still fails its shard where it passes only on a retry. With no test
