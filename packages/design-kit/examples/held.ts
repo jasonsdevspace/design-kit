@@ -10,6 +10,7 @@ export const HELD = {
         'e2e/controls.spec.tsx',
         'e2e/ref.spec.ts',
         'e2e/busy.spec.tsx',
+        'e2e/pieces.spec.ts',
     ],
     Fields: [
         'src/react.test.tsx',
