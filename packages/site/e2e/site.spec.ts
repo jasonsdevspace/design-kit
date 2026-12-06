@@ -170,9 +170,9 @@ const clipped = (page: Page) =>
 
 for (const path of PAGES) {
     // Each theme and width is a test of its own, so each audit has its own time.
-    for (const colorScheme of ['light', 'dark'] as const)
-        for (const width of [390, 1280])
-            test(`${path} has no audit findings in the ${colorScheme} theme at ${String(width)} wide`, async ({
+    for (const colorScheme of ['light', 'dark'] as const) {
+        for (const width of [390, 1280]) {
+            test(`${path} has no audit findings as it opens, in the ${colorScheme} theme at ${String(width)} wide`, async ({
                 page,
             }) => {
                 await page.emulateMedia({ colorScheme });
@@ -185,6 +185,8 @@ for (const path of PAGES) {
                     `${colorScheme} at ${String(width)}`
                 ).toEqual([]);
             });
+        }
+    }
 
     test(`${path} never scrolls sideways, at any width or at twice the text size`, async ({
         page,
@@ -4673,9 +4675,9 @@ test.describe('the code of each state', () => {
     });
 
     // Each page, width and text size is a test of its own, so each has its own time.
-    for (const path of PAGES)
-        for (const width of WIDTHS)
-            for (const scale of [1, 2])
+    for (const path of PAGES) {
+        for (const width of WIDTHS) {
+            for (const scale of [1, 2]) {
                 test(`never widens ${path} with every block open, at ${String(width)} wide and ${scale === 2 ? 'twice the' : 'the usual'} text size`, async ({
                     page,
                 }) => {
@@ -4690,6 +4692,9 @@ test.describe('the code of each state', () => {
                         `${path} ${String(width)} at ${String(scale)}`
                     ).toBe(0);
                 });
+            }
+        }
+    }
 
     test('copies a block to the clipboard, and says so', async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -6401,7 +6406,7 @@ test.describe('how each state is shown', () => {
         '/design-kit/layouts/',
         '/design-kit/page-chrome/',
         '/design-kit/explainer-pieces/',
-    ])
+    ]) {
         test(`answers a tap on a button or link in a picture with the note, on ${path}`, async ({
             page,
         }) => {
@@ -6442,6 +6447,7 @@ test.describe('how each state is shown', () => {
             }
             expect(tapped, path).toBeGreaterThan(0);
         });
+    }
 
     test('brings no note for a tap where a link out of sight sits in a picture', async ({
         page,
