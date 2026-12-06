@@ -1169,38 +1169,41 @@ const expectInsideFrame = async (page: Page, what: string): Promise<void> => {
 };
 
 for (const [where, hold] of PADDED)
-    test(`keeps a row and an empty state in a table's outer cells inside its frame, ring and all, in ${where}`, async ({
-        page,
-        browserName,
-    }) => {
-        for (const dir of ['ltr', 'rtl'] as const)
-            for (const [width, twice] of [
-                [390, false],
-                [320, true],
-            ] as const)
-                for (const rowFirst of [true, false]) {
-                    const [first, last] = rowFirst
-                        ? [listOf('Skyjo'), EMPTY]
-                        : [EMPTY, listOf('Skyjo')];
-                    await page.setViewportSize({ width, height: 700 });
-                    await servePage(page, {
-                        title: 'Games',
-                        dir,
-                        css: COLUMN_CSS,
-                        body: hold(framed(`<td>${first}</td><td>4</td><td>${last}</td>`)),
-                    });
-                    await showModal(page);
-                    if (twice) await doubled(page, browserName);
-                    const what = `${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the ${rowFirst ? 'row' : 'empty state'} first`;
-                    for (const piece of [
-                        page.locator('.dk-row'),
-                        page.locator('.dk-empty .dk-button'),
-                    ]) {
-                        await ringByKeyboard(piece, browserName);
-                        await expectInsideFrame(page, what);
+    // Kept in WebKit for the ring reached by the keyboard, which Safari's focus scroll brings into
+    // the frame its own way. The containment failed the same way in every engine.
+    test(
+        `keeps a row and an empty state in a table's outer cells inside its frame, ring and all, in ${where}`,
+        { tag: '@no-firefox' },
+        async ({ page, browserName }) => {
+            for (const dir of ['ltr', 'rtl'] as const)
+                for (const [width, twice] of [
+                    [390, false],
+                    [320, true],
+                ] as const)
+                    for (const rowFirst of [true, false]) {
+                        const [first, last] = rowFirst
+                            ? [listOf('Skyjo'), EMPTY]
+                            : [EMPTY, listOf('Skyjo')];
+                        await page.setViewportSize({ width, height: 700 });
+                        await servePage(page, {
+                            title: 'Games',
+                            dir,
+                            css: COLUMN_CSS,
+                            body: hold(framed(`<td>${first}</td><td>4</td><td>${last}</td>`)),
+                        });
+                        await showModal(page);
+                        if (twice) await doubled(page, browserName);
+                        const what = `${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the ${rowFirst ? 'row' : 'empty state'} first`;
+                        for (const piece of [
+                            page.locator('.dk-row'),
+                            page.locator('.dk-empty .dk-button'),
+                        ]) {
+                            await ringByKeyboard(piece, browserName);
+                            await expectInsideFrame(page, what);
+                        }
                     }
-                }
-    });
+        }
+    );
 
 /** A theme switch as the reference writes it, shown, its first choice chosen. */
 const THEME_SWITCH =
@@ -1376,41 +1379,68 @@ test("starts a row's words on the line of a modal dialog and of a callout writte
         }
 });
 
-test("keeps a row and an empty state in a table's outer cells inside its frame when the cell, the list or the row reads the other way from the table", async ({
-    page,
-    browserName,
-}) => {
-    await page.setViewportSize({ width: 390, height: 700 });
-    for (const dir of ['ltr', 'rtl'] as const) {
-        const other = dir === 'ltr' ? 'rtl' : 'ltr';
-        // Words that read the other way from the table, so dir="auto" turns what holds them.
-        const words = dir === 'ltr' ? '&#1513;&#1495;&#1502;&#1496;' : 'Skyjo';
-        const cases = [other, 'auto'].flatMap((value) => {
-            const turned = value === 'auto' ? 'marked auto, by its words' : `marked ${value}`;
-            return [
-                [`the cell ${turned}`, ` dir="${value}"`, listOf(words), emptyOf(words)],
-                [
-                    `the list ${turned}`,
-                    '',
-                    listOf(words, { list: ` dir="${value}"` }),
-                    emptyOf(words, ` dir="${value}"`),
-                ],
-                [
-                    `the row ${turned}`,
-                    '',
-                    listOf(words, { row: ` dir="${value}"` }),
-                    emptyOf(words, '', ` dir="${value}"`),
-                ],
-            ] as const;
-        });
-        for (const [what, cell, row, empty] of cases)
+// Kept in WebKit for the ring reached by the keyboard, which Safari's focus scroll brings into the
+// frame its own way. The containment failed the same way in every engine.
+test(
+    "keeps a row and an empty state in a table's outer cells inside its frame when the cell, the list or the row reads the other way from the table",
+    { tag: '@no-firefox' },
+    async ({ page, browserName }) => {
+        await page.setViewportSize({ width: 390, height: 700 });
+        for (const dir of ['ltr', 'rtl'] as const) {
+            const other = dir === 'ltr' ? 'rtl' : 'ltr';
+            // Words that read the other way from the table, so dir="auto" turns what holds them.
+            const words = dir === 'ltr' ? '&#1513;&#1495;&#1502;&#1496;' : 'Skyjo';
+            const cases = [other, 'auto'].flatMap((value) => {
+                const turned = value === 'auto' ? 'marked auto, by its words' : `marked ${value}`;
+                return [
+                    [`the cell ${turned}`, ` dir="${value}"`, listOf(words), emptyOf(words)],
+                    [
+                        `the list ${turned}`,
+                        '',
+                        listOf(words, { list: ` dir="${value}"` }),
+                        emptyOf(words, ` dir="${value}"`),
+                    ],
+                    [
+                        `the row ${turned}`,
+                        '',
+                        listOf(words, { row: ` dir="${value}"` }),
+                        emptyOf(words, '', ` dir="${value}"`),
+                    ],
+                ] as const;
+            });
+            for (const [what, cell, row, empty] of cases)
+                for (const rowFirst of [true, false]) {
+                    const [first, last] = rowFirst ? [row, empty] : [empty, row];
+                    await servePage(page, {
+                        title: 'Games',
+                        dir,
+                        body: `<main class="dk-page"><h1>Games</h1>${framed(
+                            `<td${cell}>${first}</td><td>4</td><td${cell}>${last}</td>`
+                        )}</main>`,
+                    });
+                    for (const piece of [
+                        page.locator('.dk-row'),
+                        page.locator('.dk-empty .dk-button'),
+                    ]) {
+                        await ringByKeyboard(piece, browserName);
+                        await expectInsideFrame(
+                            page,
+                            `${what} in a table read ${dir}, the ${rowFirst ? 'row' : 'empty state'} first`
+                        );
+                    }
+                }
+            // A table that reads the other way from the page, with nothing in it turned, takes its
+            // sides from the table.
             for (const rowFirst of [true, false]) {
-                const [first, last] = rowFirst ? [row, empty] : [empty, row];
+                const [first, last] = rowFirst
+                    ? [listOf('Skyjo'), EMPTY]
+                    : [EMPTY, listOf('Skyjo')];
                 await servePage(page, {
                     title: 'Games',
                     dir,
                     body: `<main class="dk-page"><h1>Games</h1>${framed(
-                        `<td${cell}>${first}</td><td>4</td><td${cell}>${last}</td>`
+                        `<td>${first}</td><td>4</td><td>${last}</td>`,
+                        { table: ` dir="${other}"` }
                     )}</main>`,
                 });
                 for (const piece of [
@@ -1420,32 +1450,13 @@ test("keeps a row and an empty state in a table's outer cells inside its frame w
                     await ringByKeyboard(piece, browserName);
                     await expectInsideFrame(
                         page,
-                        `${what} in a table read ${dir}, the ${rowFirst ? 'row' : 'empty state'} first`
+                        `a table marked ${other} in a page read ${dir}, the ${rowFirst ? 'row' : 'empty state'} first`
                     );
                 }
             }
-        // A table that reads the other way from the page, with nothing in it turned, takes its
-        // sides from the table.
-        for (const rowFirst of [true, false]) {
-            const [first, last] = rowFirst ? [listOf('Skyjo'), EMPTY] : [EMPTY, listOf('Skyjo')];
-            await servePage(page, {
-                title: 'Games',
-                dir,
-                body: `<main class="dk-page"><h1>Games</h1>${framed(
-                    `<td>${first}</td><td>4</td><td>${last}</td>`,
-                    { table: ` dir="${other}"` }
-                )}</main>`,
-            });
-            for (const piece of [page.locator('.dk-row'), page.locator('.dk-empty .dk-button')]) {
-                await ringByKeyboard(piece, browserName);
-                await expectInsideFrame(
-                    page,
-                    `a table marked ${other} in a page read ${dir}, the ${rowFirst ? 'row' : 'empty state'} first`
-                );
-            }
         }
     }
-});
+);
 
 /**
  * How far each element the selector finds, grown by its focus ring where one is drawn, reaches past
@@ -1561,29 +1572,33 @@ for (const [where, hold] of PADDED)
                 ],
             ] as const) {
                 const what = `${where}, ${dir} at ${String(width)}${twice ? ' and twice the text' : ''}, the switch in the ${at} cell`;
-                test(`keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in ${what}`, async ({
-                    page,
-                    browserName,
-                }) => {
-                    await serveAt(page, browserName, {
-                        width,
-                        twice,
-                        dir,
-                        body: hold(framed(cells, { table: turned ? ` dir="${other}"` : '' })),
-                    });
-                    await expectRingsInside(page, '.dk-theme-switch', what);
-                    // The switch scrolls sideways itself, so a ring cut at its own edge would
-                    // pass the frame's check.
-                    expect
-                        .soft(
-                            await page
-                                .locator('.dk-theme-switch')
-                                .evaluate((found) => found.scrollWidth - found.clientWidth),
-                            `how far the switch scrolls, ${what}`
-                        )
-                        .toBeLessThanOrEqual(0);
-                    await expectEachChoiceRingInside(page, browserName, what);
-                });
+                // Kept in WebKit for each choice's ring reached by the keyboard, which Safari's
+                // focus scroll brings into the frame its own way. The containment failed the same
+                // way in every engine.
+                test(
+                    `keeps a theme switch in a table's outer cells inside its frame, every choice's ring and all, in ${what}`,
+                    { tag: '@no-firefox' },
+                    async ({ page, browserName }) => {
+                        await serveAt(page, browserName, {
+                            width,
+                            twice,
+                            dir,
+                            body: hold(framed(cells, { table: turned ? ` dir="${other}"` : '' })),
+                        });
+                        await expectRingsInside(page, '.dk-theme-switch', what);
+                        // The switch scrolls sideways itself, so a ring cut at its own edge would
+                        // pass the frame's check.
+                        expect
+                            .soft(
+                                await page
+                                    .locator('.dk-theme-switch')
+                                    .evaluate((found) => found.scrollWidth - found.clientWidth),
+                                `how far the switch scrolls, ${what}`
+                            )
+                            .toBeLessThanOrEqual(0);
+                        await expectEachChoiceRingInside(page, browserName, what);
+                    }
+                );
             }
     }
 
@@ -1615,20 +1630,29 @@ for (const [where, hold] of [
                 ),
             ],
         ] as const)
-            test(`draws a focused tile's whole ring inside a table's frame, ${where === 'a bare edge' ? 'at' : 'in'} ${where}, ${dir}, the tile in the ${at} cell`, async ({
-                page,
-                browserName,
-            }) => {
-                await page.setViewportSize({ width: 390, height: 700 });
-                await servePage(page, { title: 'Games', dir, css: COLUMN_CSS, body: hold(table) });
-                await showModal(page);
-                await ringByKeyboard(page.locator('.dk-rows-tiles .dk-row'), browserName);
-                await expectRingsInside(
-                    page,
-                    '.dk-rows-tiles .dk-row',
-                    `${where}, ${dir}, the tile in the ${at} cell`
-                );
-            });
+            // Kept in WebKit for the ring reached by the keyboard, which Safari's focus scroll
+            // brings into the frame its own way. The containment failed the same way in every
+            // engine.
+            test(
+                `draws a focused tile's whole ring inside a table's frame, ${where === 'a bare edge' ? 'at' : 'in'} ${where}, ${dir}, the tile in the ${at} cell`,
+                { tag: '@no-firefox' },
+                async ({ page, browserName }) => {
+                    await page.setViewportSize({ width: 390, height: 700 });
+                    await servePage(page, {
+                        title: 'Games',
+                        dir,
+                        css: COLUMN_CSS,
+                        body: hold(table),
+                    });
+                    await showModal(page);
+                    await ringByKeyboard(page.locator('.dk-rows-tiles .dk-row'), browserName);
+                    await expectRingsInside(
+                        page,
+                        '.dk-rows-tiles .dk-row',
+                        `${where}, ${dir}, the tile in the ${at} cell`
+                    );
+                }
+            );
     }
 
 test("starts a tile's edge on its column's header line in a framed inner cell, and in by its ring's room in a framed first cell", async ({
