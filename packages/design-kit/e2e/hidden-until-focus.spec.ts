@@ -347,3 +347,51 @@ for (const [place, { draw, after, top }] of Object.entries(LAST_IN))
             );
         }
     });
+
+/*
+ * The case the reference names: a section that is a container of its own sets up its own formatting
+ * context, so margins do not collapse through its end and the paragraph's step stands there while
+ * the link is hidden. Drawn beside a section that is not a container, on the same page, so the
+ * comparison holds whatever the page's own steps are. Standard CSS in every engine, so Chromium.
+ */
+test(
+    'keeps the step of a paragraph holding a hidden link last in a section that is a container, so the next section starts that step lower',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        const pair = (name: string, block: string) =>
+            `<section class="${name}"><h2>Rounds</h2><p id="before-${name}">Ana and Ben keep the ` +
+            `score.</p>${block}</section><section id="next-${name}"><h2>Scores</h2><p>Ben</p></section>`;
+        const gaps = async (block: string) => {
+            await writePage(page, {
+                title: 'Rounds',
+                css: '.container { container-type: inline-size; }',
+                body: `<main class="dk-page">${pair('plain', block)}${pair('container', block)}</main>`,
+            });
+            return page.evaluate(() => {
+                const edge = (selector: string) => {
+                    const element = document.querySelector(selector);
+                    if (!element) throw new Error(`expected ${selector} on the page`);
+                    return element.getBoundingClientRect();
+                };
+                const gap = (name: string) =>
+                    edge(`#next-${name}`).top - edge(`#before-${name}`).bottom;
+                return { plain: gap('plain'), container: gap('container') };
+            });
+        };
+        const bare = await gaps('');
+        expect(bare.container, 'with no paragraph, the same room after each section').toBeCloseTo(
+            bare.plain,
+            1
+        );
+        const wrapped = await gaps(WRAPPED);
+        await outOfSight(page.locator('.container .dk-hidden-until-focus'));
+        expect(wrapped.plain, 'the step folds after a section that is not a container').toBeCloseTo(
+            bare.plain,
+            1
+        );
+        expect(wrapped.container - wrapped.plain, 'the step after the container').toBeCloseTo(
+            await lengthOf(page, 'var(--dk-space-4)'),
+            1
+        );
+    }
+);
