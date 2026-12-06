@@ -37,12 +37,16 @@ own frame, a `<pre>` with the same attributes, and keeps its lines as written on
 Option D. A table sits in `.dk-table-scroll` under a `.dk-table-title`, and a block of code is a
 `pre.dk-code` under a `.dk-code-title`. On screen both scroll sideways inside themselves, so the
 page never does, and the title stays in place while the frame scrolls. On paper, where nothing
-scrolls, both show whole, their code and figures wrapping, and a code block
+scrolls, both show whole up to the paper's width, their code and figures wrapping, and a code block
 keeps an edge in the line color, since the browser drops its ground. A code block's title says what
 the code is for rather than its language, and the block carries `translate="no"`, never `lang`, so a
 browser's translation of the page leaves the identifiers alone. A table is never stacked into cards
 on a phone, since `display: block` on a table's parts drops its table semantics in WebKit, so its
-frame is the one way a wide table fits.
+frame is the one way a wide table fits. A table still wider than the paper once its figures and code
+wrap loses its last columns when printed, and the kit does not scale it down, since no standard
+print rule fits a table to the paper without script measuring it, and a scaled table would print its
+figures smaller than the words around it. A page can suggest printing it landscape, or leave it to
+be read on screen.
 
 ## Consequences
 

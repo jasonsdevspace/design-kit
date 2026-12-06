@@ -5241,10 +5241,10 @@
     /*
      * Paper is light and the browser drops backgrounds, so on paper a callout and a code block keep
      * an edge in the line color, where the screen's transparent edge would vanish with the ground.
-     * A code block and a scrolling table show whole rather than cut at the frame, their code and
-     * figures wrapping, and what does nothing on paper does not print: the theme switch, the copy
-     * button, the skip link, a tab bar, a toast, and a strip's section of switches with the room it
-     * keeps for them. An app's frame prints as a page, as long as what it holds.
+     * A code block and a scrolling table show whole up to the paper's width rather than cut at the
+     * frame, their code and figures wrapping, and what does nothing on paper does not print: the
+     * theme switch, the copy button, the skip link, a tab bar, a toast, and a strip's section of
+     * switches with the room it keeps for them. An app's frame prints as a page, as long as what it holds.
      */
     @media print {
         :where(.dk-callout, .dk-code) {

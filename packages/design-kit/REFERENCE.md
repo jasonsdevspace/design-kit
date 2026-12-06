@@ -3511,7 +3511,8 @@ on the table, its head or body, a row or a cell. A table or a part of it whose `
 its frame's is outside what the kit supports, since the frame's shades and the edge it opens at
 follow the frame, not the table. Words in a cell that read the other way go in a `<bdi>`, as HTML
 advises, or in a `<span>` with their own `dir` where the words alone do not show it, so the cell
-keeps the frame's direction and its place.
+keeps the frame's direction and its place. A table already set the other way keeps the drawing it
+has, which the kit neither specifies nor extends.
 
 ```html
 <th scope="row"><bdi>سارة</bdi></th>
@@ -3536,14 +3537,14 @@ closer step. Figures sit to the right and on screen never wrap, while text in a 
 its first line level with the rest of its row. A figure column's header wraps as text does, so a
 table of a word and two figures under headers of two words fits a 320px phone. On screen code in a
 cell stays on one line, hyphens and spaces alike, so a token's name never breaks after `--dk-`, and
-a long expression scrolls the frame as a wide table does. On paper the table shows whole and its
-figures and code wrap. A table still wider than the paper, such as one of many rounds, loses its
-last columns when printed, since the kit does not scale it down to fit. A page that holds one can
-suggest printing it landscape, or leave it to be read on screen, where it scrolls in its frame. The
-frame's scroll padding keeps a target's room at its end edge, which a browser counts as out of view.
-Words in a cell hidden with `dk-visually-hidden` take no width where they sit, so they never widen
-the page. The frame holds no position of its own, so a page's piece placed absolutely in a cell,
-such as a menu, hangs over the page rather than being cut by the frame.
+a long expression scrolls the frame as a wide table does. On paper a table up to the paper's width
+shows whole, its figures and code wrapping. A table still wider than the paper, such as one of many
+rounds, loses its last columns when printed, since the kit does not scale it down to fit. A page
+that holds one can suggest printing it landscape, or leave it to be read on screen, where it scrolls
+in its frame. The frame's scroll padding keeps a target's room at its end edge, which a browser
+counts as out of view. Words in a cell hidden with `dk-visually-hidden` take no width where they
+sit, so they never widen the page. The frame holds no position of its own, so a page's piece placed
+absolutely in a cell, such as a menu, hangs over the page rather than being cut by the frame.
 
 A frame that scrolls further shows a shade at each edge it scrolls toward, since a phone hides its
 scroll bar, and none at an end that is in view, so a frame whose table fits shows none. Each shade
@@ -5490,10 +5491,10 @@ origin, so only a page on the portfolio's origin reads the visitor's choice, and
 follows the system. Print always draws the light values, whatever the theme, since paper is light
 and the browser drops backgrounds. A page that sets `color-scheme` on its own elements outside a
 layer sets them back to light in print too. On paper a callout and a code block keep an edge in the
-line color, a code block and a scrolling table show whole with their code and figures wrapping, a
-table up to the paper's width, and an app's frame, or a page that ends in a tab bar, is as long
-as what it holds. What does nothing on paper does not print: the theme switch, the copy button, the
-skip link, a tab bar, a toast, and a strip's section of switches with the room it keeps for them.
+line color, a code block and a scrolling table show whole, up to the paper's width, with their code
+and figures wrapping, and an app's frame, or a page that ends in a tab bar, is as long as what it
+holds. What does nothing on paper does not print: the theme switch, the copy button, the skip link,
+a tab bar, a toast, and a strip's section of switches with the room it keeps for them.
 
 A page that names its theme color for each scheme, two `<meta name="theme-color">` whose media
 queries are exactly `(prefers-color-scheme: light)` and `(prefers-color-scheme: dark)`, before the
