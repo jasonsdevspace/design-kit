@@ -8,7 +8,9 @@ import { ROUTES } from './routes.js';
 /*
  * The site draws the kit a demo installs, the version npm publishes and the site pins exactly, as
  * ShelfLens pins it, so what a visitor sees is what a demo gets and the site's tests hold what
- * ships. Nothing in the site reaches the kit by any other name or path: not the package's own
+ * ships. Before a stable version the site may pin its prerelease, staged under npm's `next` tag,
+ * while it is checked by hand on devices, and then a demo on `latest` draws the version before it.
+ * Nothing in the site reaches the kit by any other name or path: not the package's own
  * name, which npm links to the workspace beside it, and not the workspace's files.
  */
 
