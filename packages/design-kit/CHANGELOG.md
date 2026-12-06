@@ -7,6 +7,17 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.10
+
+The code, styles and types of `0.9.10-rc.0`, so a page on that prerelease changes nothing, with the
+reference naming how TalkBack with Chrome on Android reads a dialog as it opens. No public token is
+added or renamed. The theme script is unchanged, so `themeScriptHash` is the same. size-limit holds
+the figures `0.9.10-rc.0` gives.
+
+- **Docs.** The reference says TalkBack 17.1 with Chrome 158 on Android 17 reads everything in a
+  dialog three times as it opens, for a `<dialog>`, modal or modeless, and a `div` with the dialog
+  role, wherever focus lands, a limit of that pairing a page cannot work around.
+
 ## 0.9.10-rc.0
 
 A dialog closed and opened again in one task moves into place again in every engine, and a page's

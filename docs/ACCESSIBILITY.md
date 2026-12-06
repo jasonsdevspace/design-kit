@@ -286,6 +286,10 @@ README shows.
   and Firefox are documented to announce once focus is on the action. Nothing elsewhere on the page
   says the key exists, and a sighted keyboard or magnifier user gets no hint of it from the kit, so
   a page that wants the key known says so itself.
+- With TalkBack 17.1 and Chrome 158 on Android 17, opening a dialog reads everything in it three
+  times before it says what has focus. It does so for any element with the dialog role, with or
+  without the kit, wherever focus lands, while the same text without the role is read once. The kit
+  keeps the role, which tells a screen reader a dialog has opened, so a page cannot work around it.
 - A dialog the page opens inside a frame of its own origin makes only that frame inert, so Tab past
   its last control and a screen reader's reading keys reach the page around it. A page that needs
   the whole view held opens the dialog on the page.
