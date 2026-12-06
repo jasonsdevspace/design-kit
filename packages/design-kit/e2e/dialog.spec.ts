@@ -13,10 +13,11 @@ import { textSize } from './text-size.js';
  * svg among what opens it, closed by Escape and by a tap on the scrim but not by a drag out of it
  * nor by a tap that starts while it moves into place, kept open on both when asked to stay, the
  * page behind it still, the sheet at the bottom edge clear of the home indicator and scrolling
- * inside itself, rising into place unless less motion is asked for, a solid edge in forced colors
- * outside WebKit, which draws none, its actions stacked inside it on a 320px phone at twice the
- * text size, no audit findings in either theme, and a side panel full height at either side of the
- * screen, by the page's direction, its foot kept clear of the control in focus.
+ * inside itself, rising into place unless less motion is asked for, rising again when opened in
+ * the task that closed it, a solid edge in forced colors outside WebKit, which draws none, its
+ * actions stacked inside it on a 320px phone at twice the text size, no audit findings in either
+ * theme, and a side panel full height at either side of the screen, by the page's direction, its
+ * foot kept clear of the control in focus.
  */
 
 const OPTIONS = Array.from(
@@ -668,33 +669,79 @@ test('keeps a dialog open on a tap during an entrance the page writes with start
     });
 });
 
-// WebKit keeps a sheet opened again in the task that closed it where it stood, so it has no motion
-// to guard.
-test(
-    'guards the rise of a sheet opened again in the task that closed it',
-    { tag: '@no-webkit' },
-    async ({ browser }) => {
-        await touching(browser, async (page) => {
-            await open(page, { css: SLOW });
-            const opener = page.locator('#options');
-            const rising = page.locator('#round-options');
-            await opener.tap();
-            await finish(rising);
-            // Opened again through the page's own button and its attachment.
-            await rising.evaluate((element: HTMLDialogElement) => {
-                element.close();
-                document.querySelector<HTMLButtonElement>('#options')?.click();
-            });
-            expect(await onScrim(rising, 195, 650), 'during the rise').toBe(true);
-            await page.touchscreen.tap(195, 650);
-            await expect(sheet(page)).toBeVisible();
-            await finish(rising);
-            expect(await onScrim(rising, 195, 650), 'covered in place').toBe(false);
-            await page.touchscreen.tap(195, 20);
-            await expect(sheet(page)).toBeHidden();
+test('guards the rise of a sheet opened again in the task that closed it', async ({ browser }) => {
+    await touching(browser, async (page) => {
+        await open(page, { css: SLOW });
+        const opener = page.locator('#options');
+        const rising = page.locator('#round-options');
+        await opener.tap();
+        await finish(rising);
+        // Opened again through the page's own button and its attachment.
+        await rising.evaluate((element: HTMLDialogElement) => {
+            element.close();
+            document.querySelector<HTMLButtonElement>('#options')?.click();
         });
+        expect(await onScrim(rising, 195, 650), 'during the rise').toBe(true);
+        await page.touchscreen.tap(195, 650);
+        await expect(sheet(page)).toBeVisible();
+        await finish(rising);
+        expect(await onScrim(rising, 195, 650), 'covered in place').toBe(false);
+        await page.touchscreen.tap(195, 20);
+        await expect(sheet(page)).toBeHidden();
+    });
+});
+
+test('moves a sheet into place again, and a dialog by an entrance the page writes, where it is opened again in the task that closed it with nothing given focus back', async ({
+    page,
+}) => {
+    for (const [id, css, x, y] of [
+        ['#round-options', SLOW, 195, 650],
+        [
+            '#end-game',
+            '#end-game { transition: translate 60s; } @starting-style { #end-game:modal { translate: 0 100vh; } }',
+            195,
+            300,
+        ],
+    ] as const) {
+        await open(page, { css });
+        const dialog = page.locator(id);
+        // Opened by its function alone, so nothing had focus as it opened and closing it hands
+        // focus to nothing, which would work out its style as closed.
+        await dialog.evaluate((element: HTMLDialogElement) => {
+            (
+                window as unknown as {
+                    kit: { attachDialog: (dialog: HTMLDialogElement) => () => void };
+                }
+            ).kit.attachDialog(element)();
+        });
+        await finish(dialog);
+        expect(await onScrim(dialog, x, y), `${id}, in place`).toBe(false);
+        await dialog.evaluate((element: HTMLDialogElement) => {
+            const open = (
+                window as unknown as {
+                    kit: { attachDialog: (dialog: HTMLDialogElement) => () => void };
+                }
+            ).kit.attachDialog(element);
+            element.close();
+            open();
+        });
+        expect(await onScrim(dialog, x, y), `${id}, opened again`).toBe(true);
     }
-);
+});
+
+test('opens a dialog whose element has no getAnimations, as jsdom has none', async ({ page }) => {
+    await open(page);
+    await page.locator('#round-options').evaluate((element: HTMLDialogElement) => {
+        Object.defineProperty(element, 'getAnimations', { value: undefined });
+        (
+            window as unknown as {
+                kit: { attachDialog: (dialog: HTMLDialogElement) => () => void };
+            }
+        ).kit.attachDialog(element)();
+    });
+    await expect(sheet(page)).toBeVisible();
+    await expect(page.locator('#round-options-title')).toBeFocused();
+});
 
 test('closes a sheet on one tap on the scrim with less motion, past a rule of the page for a dialog under the pointer', async ({
     browser,
@@ -1665,6 +1712,28 @@ test.describe('a side panel', () => {
                 await expect(opener, dir).toBeFocused();
             }
         });
+    });
+
+    test('slides a side panel in again where it is opened again in the task that closed it, at either side', async ({
+        page,
+    }) => {
+        for (const [dir, during] of [
+            ['ltr', 120],
+            ['rtl', 270],
+        ] as const) {
+            await openSides(page, { dir, css: SLOW });
+            // Pressed by script, so no press gives the button focus to hand back on close.
+            await page.evaluate(() => {
+                document.querySelector<HTMLButtonElement>('#filters-button')?.click();
+            });
+            await finish(filters(page));
+            expect(await onScrim(filters(page), during, 350), `${dir}, in place`).toBe(false);
+            await filters(page).evaluate((element: HTMLDialogElement) => {
+                element.close();
+                document.querySelector<HTMLButtonElement>('#filters-button')?.click();
+            });
+            expect(await onScrim(filters(page), during, 350), `${dir}, opened again`).toBe(true);
+        }
     });
 
     test('keeps a side panel open on a tap on what it holds with less motion, and closes it on a tap on the scrim after, at either side', async ({

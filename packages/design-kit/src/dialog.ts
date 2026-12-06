@@ -276,6 +276,11 @@ export const attachDialog = (dialog: HTMLDialogElement, options?: DialogOptions)
         const before = placeNow(dialog.ownerDocument, dialog);
         if (before && !isBlank(before)) restoring.set(dialog, before);
         else restoring.delete(dialog);
+        // A dialog closed in this task counts as closed only once its style is worked out, which
+        // nothing may have done since, so reading its animations does it here. Otherwise a sheet's
+        // rise or a side panel's slide that has ended is kept, and the dialog opens at rest. Read
+        // only where the element has them, which jsdom, where pages run unit tests, does not.
+        (dialog as Partial<HTMLDialogElement>).getAnimations?.();
         dialog.showModal();
         // A title the page gave tabindex="-1" is where the dialog opens, unless the page asked for
         // focus where it landed, since React writes no autofocus in the browser and Firefox opens
