@@ -330,8 +330,9 @@ jobs:
     # buttons unless `appearance: textfield` takes them away and it rounds lengths its own way, in
     # the current Firefox Playwright brings rather than the kit's floor. On Ubuntu, as Chromium is,
     # where Firefox starts on what the image already has, which leaves the Mac runners to WebKit. In
-    # shards, each on a runner of its own, as many as the matrix lists, one more than Chromium
-    # takes, since Firefox runs the specs slower.
+    # shards, each on a runner of its own, as many as the matrix lists. Firefox runs the specs
+    # slower than Chromium, and Playwright gives each shard the same number of tests in file order,
+    # so with three the heaviest ran close to the time limit and four keep each well inside it.
     firefox:
         name: Browser tests in Firefox, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: ubuntu-26.04
@@ -339,7 +340,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3]
+                shard: [1, 2, 3, 4]
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
