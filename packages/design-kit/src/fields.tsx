@@ -41,7 +41,16 @@ export type FieldParts = {
     readonly mark?: 'required' | 'optional' | undefined;
     /** The mark's words in place of the kit's, "(required)" or "(optional)", as in another language. */
     readonly markWords?: string | undefined;
+    /**
+     * The field's named measure, on its frame: short for a few figures, such as a quantity, or full
+     * for the column, in place of the measure prose holds to.
+     */
+    readonly measure?: 'short' | 'full' | undefined;
 };
+
+/** The class that sets a field's named measure on its frame, or none. */
+export const measured = (measure: FieldParts['measure']): string | undefined =>
+    measure === undefined ? undefined : `dk-field-${measure}`;
 
 /**
  * A label's words, and its mark where it has one, in the muted text at the normal weight, so it
@@ -209,7 +218,7 @@ export const Field = ({
     readonly className?: string | undefined;
     readonly children: ReactNode;
 }) => (
-    <div className={spaced('dk-field', className)}>
+    <div className={spaced('dk-field', measured(parts.measure), className)}>
         <label className="dk-field-label" htmlFor={field.id} id={`${field.id}-label`}>
             <Labeled parts={parts} />
         </label>
@@ -234,6 +243,7 @@ export const useControl = <
         id: _id,
         mark: _mark,
         markWords: _words,
+        measure: _measure,
         ...rest
     } = props;
     const { 'aria-describedby': own, ...native } = rest;
@@ -494,7 +504,7 @@ export const ChoiceField = (props: ChoiceFieldProps) => {
     return (
         <fieldset
             {...rest}
-            className={spaced('dk-field', 'dk-choice-field', className)}
+            className={spaced('dk-field', 'dk-choice-field', measured(props.measure), className)}
             id={field.id}
             role={type === 'radio' ? 'radiogroup' : undefined}
             aria-describedby={field.wired['aria-describedby']}
