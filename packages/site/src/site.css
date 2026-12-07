@@ -12,20 +12,10 @@
 @import 'design-kit-release/components.css';
 
 /*
- * The width of the theme switch in the page's own strip, in the strip's own text size, wide enough
- * for its words in any font. The kit holds the room it keeps before the script runs and the section
- * the switch fills to it, so a strip too narrow for the links and the switch wraps before it comes
- * as after. It is set on the page's strip alone, so the strips the page chrome page pictures stay
- * as a demo without it draws them.
- */
-body > .dk-strip {
-    --dk-strip-tools: 21em;
-}
-
-/*
- * The picture of the room a strip keeps for switches on their way, which a demo without the width
- * draws with none, keeps the page's own width, outlined in a control's edge color, so the picture
- * shows the room the page's own strip leaves blank.
+ * The picture of the room a strip keeps for switches on their way, which a demo without a width for
+ * them draws with none, is given the width of the kit's theme switch in the strip's own text size,
+ * wide enough for its words in any font, as a demo names it in `--dk-strip-tools`, and is outlined
+ * in a control's edge color, so the picture shows the room a strip leaves blank.
  */
 .site-state-pictured .dk-strip-tools:has(> .dk-strip-room) {
     --dk-strip-tools: 21em;
@@ -476,7 +466,7 @@ body > .dk-strip {
 @media (min-width: 64rem) {
     /*
      * The content keeps the kit's column and its own flow, with the gutter for the list inside the
-     * column's start, past the inset where the strip's links start.
+     * column's start, past the inset where the header's brand starts.
      */
     .site-listed {
         position: relative;
@@ -1458,8 +1448,8 @@ section:has(> .site-roles) {
 
 /*
  * The site's one breakpoint, the kit's: at 48rem wide or less, a phone, every target grows to a
- * thumb's size and a color card sets its swatches beside its words. Wider, the strip's links and
- * the theme switch share one row, and a scale's names take one width.
+ * thumb's size and a color card sets its swatches beside its words. Wider, a scale's names take
+ * one width.
  */
 @media (max-width: 48rem) {
     .site-toc a,

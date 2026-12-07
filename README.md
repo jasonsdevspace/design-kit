@@ -1,4 +1,4 @@
-<p><a href="https://jasonsdevspace.com/design-kit/"><picture>
+<p><a href="https://design-kit.dev/"><picture>
 <source media="(prefers-color-scheme: dark)" srcset=".github/readme/mark-dark.svg">
 <img src=".github/readme/mark-light.svg" alt="The design kit's site" width="48" height="48">
 </picture></a></p>
@@ -13,13 +13,13 @@ visitor's choice, and ready-made pieces such as buttons, form fields, callouts, 
 and page layouts. Each piece is built to work by keyboard and screen reader. It ships on npm as
 `@jasonsdevspace/design-kit`.
 
-**[See every piece live](https://jasonsdevspace.com/design-kit/)** ·
-[Read how it works](https://jasonsdevspace.com/design-kit/how-it-works/) ·
+**[See every piece live](https://design-kit.dev/)** ·
+[Read how it works](https://design-kit.dev/how-it-works/) ·
 [Install it from npm](https://www.npmjs.com/package/@jasonsdevspace/design-kit) ·
 [Read the reference](packages/design-kit/REFERENCE.md) ·
 [Read the accessibility statement](docs/ACCESSIBILITY.md)
 
-<a href="https://jasonsdevspace.com/design-kit/"><img src=".github/readme/both-themes.png" alt="The design kit's site, showing its buttons, an email field and a callout in the light and dark themes side by side" width="543"></a>
+<a href="https://design-kit.dev/"><img src=".github/readme/both-themes.png" alt="The design kit's site, showing its buttons, an email field and a callout in the light and dark themes side by side" width="543"></a>
 
 ## Why I built it
 
@@ -42,29 +42,29 @@ promises, and since a style that quietly loses to another one shows no error, a 
 
 ## A path through the site
 
-Start at [the home page](https://jasonsdevspace.com/design-kit/). The theme switch in the strip
-saves the same choice the portfolio does, so it holds across jasonsdevspace.com.
+Start at [the home page](https://design-kit.dev/). The theme switch at the foot of each page saves
+your choice for every page of the site.
 
-- **[Tokens and theme](https://jasonsdevspace.com/design-kit/tokens/)** shows every color role in
+- **[Tokens and theme](https://design-kit.dev/tokens/)** shows every color role in
   both themes and the contrast of each pairing it is meant for.
-- **[Controls](https://jasonsdevspace.com/design-kit/controls/)** shows buttons, fields, steppers,
+- **[Controls](https://design-kit.dev/controls/)** shows buttons, fields, steppers,
   callouts and dialogs in every state, with the code that draws each.
-- **[App pieces](https://jasonsdevspace.com/design-kit/app-pieces/)** shows the frame, dock, tab
+- **[App pieces](https://design-kit.dev/app-pieces/)** shows the frame, dock, tab
   bar, grids, rows and tables of a phone app.
-- **[Layouts](https://jasonsdevspace.com/design-kit/layouts/)** shows the content page, bands with a
+- **[Layouts](https://design-kit.dev/layouts/)** shows the content page, bands with a
   hero, groups of sections, stacks and split rows a page is laid out with.
-- **[Page chrome](https://jasonsdevspace.com/design-kit/page-chrome/)** shows the skip link, strip
+- **[Page chrome](https://design-kit.dev/page-chrome/)** shows the skip link, strip
   and footer around a demo.
-- **[Explainer pieces](https://jasonsdevspace.com/design-kit/explainer-pieces/)** shows the layout,
+- **[Explainer pieces](https://design-kit.dev/explainer-pieces/)** shows the layout,
   steps, panels, tables and code blocks of a page that explains how a demo works.
-- **[How it works](https://jasonsdevspace.com/design-kit/how-it-works/)** is that kind of page,
+- **[How it works](https://design-kit.dev/how-it-works/)** is that kind of page,
   written about the kit itself.
-- **[The pieces together](https://jasonsdevspace.com/design-kit/together/)** stacks the newer pieces
+- **[The pieces together](https://design-kit.dev/together/)** stacks the newer pieces
   as an app's home page stacks them, each set apart from the one it sits on.
-- **[Behavior](https://jasonsdevspace.com/design-kit/behavior/)** shows a refused form, a busy
+- **[Behavior](https://design-kit.dev/behavior/)** shows a refused form, a busy
   button, the arrow keys through a grid, focus moved after a change and a part of the page that
   loads, each saying what happened on its status line.
-- **[A page's own palette](https://jasonsdevspace.com/design-kit/own-palette/)** shows a page drawn
+- **[A page's own palette](https://design-kit.dev/own-palette/)** shows a page drawn
   in its own colors and column, with its rules in a layer after the kit's.
 
 The rest of this page is for engineers.
@@ -393,11 +393,11 @@ installed at an exact pin. Its first version was published from this repository,
 now lives in [jasonsdevspace/tooling](https://github.com/jasonsdevspace/tooling), where a fix to its
 rules goes.
 
-The site in `packages/site` is built with `npm run site` and served under `/design-kit/` as GitHub
-Pages serves it. It draws the kit as npm publishes it, at the version its `package.json` pins, so a
-change to the kit reaches the site once it is released and the pin moves. A build to be served from
-anywhere but jasonsdevspace.com names that origin in `SITE_ORIGIN`, or its policy refuses the theme
-switch.
+The site in `packages/site` is built with `npm run site` and served at the root of design-kit.dev,
+as GitHub Pages serves it. It draws the kit as npm publishes it, at the version its `package.json`
+pins, so a change to the kit reaches the site once it is released and the pin moves. A build to be
+served from anywhere but design-kit.dev names that origin in `SITE_ORIGIN`, or its policy refuses
+the theme switch.
 
 <details>
 <summary>What CI checks on every pull request</summary>
@@ -471,7 +471,7 @@ npm run bench:pages
     - `examples/` holds the markup the reference prints and the site shows, and its tests.
     - `e2e/` holds the browser tests.
     - `smoke/` installs the packed package as a page would install it.
-- `packages/site/` holds the site at jasonsdevspace.com/design-kit/, its browser tests and audit.
+- `packages/site/` holds the site at design-kit.dev, its browser tests and audit.
 - `scripts/` holds the Node check, the site's kit check, the run summaries, the benchmark writer
   and the tests that read the whole repository.
 - `docs/` holds the accessibility statement in `ACCESSIBILITY.md`, the benchmarks in `benchmarks/`,

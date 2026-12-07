@@ -11,35 +11,23 @@ import {
 } from 'design-kit-release/controls';
 
 /*
- * The site's own script, which puts the kit's theme switch in the strip and a copy button beside
- * each block of code, attaches the kit's steppers, dialogs, panels, toast and arrow keys where a
- * page shows them, and adds what the kit does not ship: tabs drawn where a state's code has two
- * blocks, the live copies of the states a reader can change, and the note a tap on a preview or
+ * The site's own script, which attaches the kit's theme switch in the footer, puts a copy button
+ * beside each block of code, attaches the kit's steppers, dialogs, panels, toast and arrow keys
+ * where a page shows them, and adds what the kit does not ship: tabs drawn where a state's code has
+ * two blocks, the live copies of the states a reader can change, and the note a tap on a preview or
  * on a picture's button brings, said on the kit's status line. The theme script the kit puts
  * inline has already drawn the theme before this runs, so the switch shows the choice, and saves
  * and draws a new one. A choice is saved for the origin, so it holds on every page of
- * design-kit.dev. The
- * behavior page's examples are attached by `behavior-script.ts`, which that page alone loads, so no
- * other page downloads their code.
+ * design-kit.dev. The behavior page's examples are attached by `behavior-script.ts`, which that
+ * page alone loads, so no other page downloads their code.
  */
 
 /**
- * Puts the kit's switch, from the template the page draws it in, in the room the page's own strip
- * kept for it, not in a picture of a strip, and names the strip's section Settings, so it becomes
- * the landmark the kit makes of switches that have come and the switch sits inside a landmark. It
- * is not named Theme, as the group is, so a screen reader never hears the name twice.
+ * Shows the kit's switch in the page's own footer, not one in a picture of a footer, and attaches
+ * it. The footer is the page's content information landmark, so the switch sits inside a landmark.
  */
-const template = document.querySelector<HTMLTemplateElement>('template#site-theme-switch');
-const room = document.querySelector('body > .dk-strip .dk-strip-room');
-const section = room?.parentElement;
-const themeSwitch = template?.content.querySelector<HTMLElement>('.dk-theme-switch');
-if (template && room && section && themeSwitch) {
-    const group = document.importNode(themeSwitch, true);
-    room.replaceWith(group);
-    section.setAttribute('aria-label', 'Settings');
-    template.remove();
-    attachThemeSwitch(group);
-}
+const themeSwitch = document.querySelector<HTMLElement>('body > .dk-footer > .dk-theme-switch');
+if (themeSwitch) attachThemeSwitch(themeSwitch);
 
 /*
  * Where the contents list sits beside the content, on a screen as wide as the sheet's side column,
@@ -494,7 +482,7 @@ if (toast && toastShow) {
  * live copy by its theme, since the Live mark is hidden from it. The keyboard never reaches a
  * preview, so the note is never needed there, and it adds nothing to the keyboard's path until a
  * tap brings it. It closes on Escape, on a tap anywhere else, and whenever the page's theme
- * changes, by its button, the strip's switch, the system or another tab, so it never names a theme
+ * changes, by its button, the footer's switch, the system or another tab, so it never names a theme
  * the preview is not in. A picture is a picture in either theme, so a tap on a button or a link in
  * one brings the same note saying only that it is a picture, and a tap anywhere else on it is left
  * alone, as a tap on a page's words is.

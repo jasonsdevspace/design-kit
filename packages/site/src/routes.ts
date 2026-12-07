@@ -4,17 +4,19 @@
  * site's navigation gives it, or none for a page the navigation leaves out, the short line its tile
  * on the landing page gives it, or its row in the list under the tiles, for a page that has one, and
  * the description a search result shows for it. The navigation leaves out the landing page, which
- * the brand leads to, the explainer, which the strip and the footer lead to as a demo's do, and the
- * pages that show the pieces at work, which the landing page's rows and the pages beside them lead
- * to. The build, the browser tests and the Lighthouse audit all read this one list.
+ * the brand leads to, the explainer, which the landing page and the footer lead to, and the pages
+ * that show the pieces at work, which the landing page's rows and the pages beside them lead to. The build, the browser tests and the Lighthouse audit all read this one list.
  */
 export const BASE = '/';
 
-/** The explainer, which the strip and the footer on every page lead to as a demo's do. */
+/** The explainer, which the footer on every page leads to. */
 export const ABOUT = `${BASE}how-it-works/`;
 
-/** The kit's repository, which the strip and the footer link as the site's source. */
+/** The kit's repository, which the footer links as the site's source. */
 export const SOURCE = 'https://github.com/jasonsdevspace/design-kit';
+
+/** The kit's license, which the footer names. */
+export const LICENSE = `${SOURCE}/blob/main/LICENSE`;
 
 /** The package on npm. */
 export const NPM = 'https://www.npmjs.com/package/@jasonsdevspace/design-kit';
@@ -23,15 +25,15 @@ export const ROUTES = [
     {
         file: 'index.html',
         path: BASE,
-        title: 'The design kit · Jason Poteet',
+        title: 'The design kit',
         nav: null,
         description:
-            'Colors, type, buttons, fields and page layouts for a web page or a small app, with React or without it, in light and dark themes. Used by the portfolio, ShelfLens and Game Table Tally.',
+            'Colors, type, buttons, fields and page layouts for a web page or a small app, with React or without it, in light and dark themes. ShelfLens and Game Table Tally are built on it.',
     },
     {
         file: 'tokens/index.html',
         path: `${BASE}tokens/`,
-        title: 'Tokens and theme · The design kit · Jason Poteet',
+        title: 'Tokens and theme · The design kit',
         nav: 'Tokens',
         card: 'Colors, contrast, type, sizes, waits and the theme.',
         description:
@@ -40,7 +42,7 @@ export const ROUTES = [
     {
         file: 'controls/index.html',
         path: `${BASE}controls/`,
-        title: 'Controls · The design kit · Jason Poteet',
+        title: 'Controls · The design kit',
         nav: 'Controls',
         card: 'Buttons, fields, checkboxes, steppers, dialogs, callouts, toasts, loading, progress, the theme switch, copy button, pills, tabs and eyebrows.',
         description:
@@ -49,7 +51,7 @@ export const ROUTES = [
     {
         file: 'app-pieces/index.html',
         path: `${BASE}app-pieces/`,
-        title: 'App pieces · The design kit · Jason Poteet',
+        title: 'App pieces · The design kit',
         nav: 'App pieces',
         card: 'The frame, tab bar, raised panel, tiles, rows, pinned table and button grid of a page that works like a phone app.',
         description:
@@ -58,7 +60,7 @@ export const ROUTES = [
     {
         file: 'layouts/index.html',
         path: `${BASE}layouts/`,
-        title: 'Layouts · The design kit · Jason Poteet',
+        title: 'Layouts · The design kit',
         nav: 'Layouts',
         card: 'Pages of words, landing pages in bands with a hero, sections side by side, stacks, and split rows with notes and numerals.',
         description:
@@ -67,7 +69,7 @@ export const ROUTES = [
     {
         file: 'page-chrome/index.html',
         path: `${BASE}page-chrome/`,
-        title: 'Page chrome · The design kit · Jason Poteet',
+        title: 'Page chrome · The design kit',
         nav: 'Chrome',
         card: 'The skip link, top strip, site header and footer around a demo.',
         description:
@@ -76,7 +78,7 @@ export const ROUTES = [
     {
         file: 'explainer-pieces/index.html',
         path: `${BASE}explainer-pieces/`,
-        title: 'Explainer pieces · The design kit · Jason Poteet',
+        title: 'Explainer pieces · The design kit',
         nav: 'Explainer',
         card: 'The layout, steps, panels, tables and code blocks of a “How it works” page.',
         description:
@@ -85,7 +87,7 @@ export const ROUTES = [
     {
         file: 'behavior/index.html',
         path: `${BASE}behavior/`,
-        title: 'Behavior · The design kit · Jason Poteet',
+        title: 'Behavior · The design kit',
         nav: null,
         row: 'A refused form, a busy button, a grid of keys, focus and a load, each working.',
         description:
@@ -94,7 +96,7 @@ export const ROUTES = [
     {
         file: 'together/index.html',
         path: `${BASE}together/`,
-        title: 'The pieces together · The design kit · Jason Poteet',
+        title: 'The pieces together · The design kit',
         nav: null,
         row: 'Tabs, a raised panel and tiles stacked as an app’s home page stacks them.',
         description:
@@ -103,7 +105,7 @@ export const ROUTES = [
     {
         file: 'own-palette/index.html',
         path: `${BASE}own-palette/`,
-        title: 'A page’s own palette · The design kit · Jason Poteet',
+        title: 'A page’s own palette · The design kit',
         nav: null,
         row: 'A page in its own colors and column, with the contrast of each pairing.',
         description:
@@ -112,10 +114,10 @@ export const ROUTES = [
     {
         file: 'how-it-works/index.html',
         path: ABOUT,
-        title: 'How the design kit works · Jason Poteet',
+        title: 'How the design kit works · The design kit',
         nav: null,
         description:
-            'What happens as a page that uses the design kit loads, the mistakes shared styles often make and how the kit avoids each, and what it is built with.',
+            'How to set up the design kit, what happens as a page that uses it loads, the mistakes shared styles often make and how it avoids them, and who made it.',
     },
 ] as const;
 

@@ -1,7 +1,8 @@
 # 12. The site has a script of its own, from its own path, beside the kit's theme script
 
-**Status:** accepted, amended by record 13, from which the switch and the copy buttons come, and in
-0.9.4 for the kit's controls in parts, which keep the code only the examples use on their page
+**Status:** accepted, amended by record 13, from which the switch and the copy buttons come, in
+0.9.4 for the kit's controls in parts, which keep the code only the examples use on their page, and
+when the site moved to design-kit.dev, where the switch sits in the site's own footer
 
 ## Context
 
@@ -33,17 +34,15 @@ inline script or style.
 
 ## Decision
 
-Option D. Every page's strip keeps the room for switches on their way, with `toolsWaiting`, and the
-script puts the switch in it. Since record 13 the switch is the kit's: each page draws the kit's
-`ThemeSwitch` in a template, which no browser draws and no screen reader reads, and the script puts
-a copy of it in the room and attaches it with the kit's `attachThemeSwitch`. It is three native
+Option D. Since record 13 the switch is the kit's: each page draws the kit's `ThemeSwitch` at the
+end of the site's own footer, hidden as the kit draws it, and the script attaches it with the kit's
+`attachThemeSwitch`, which shows it. Until the site moved to design-kit.dev it sat in the strip,
+in the room the strip kept for it, and the site no longer draws the strip. It is three native
 radios, System, Light and Dark, in a radio group named Theme by a visible name and described by a
-note that the choice is saved for every page on jasonsdevspace.com, so a screen reader hears both as
-the keyboard reaches the radios. The strip's section is named Settings, so it becomes the landmark
-the kit makes of switches that have come and every part of the page sits in a landmark, and not
-Theme, so a screen reader moving by landmarks and then to the radios never hears one name twice.
-With no script the page holds the room alone, in a section with no name and so no landmark, and no
-switch that does nothing. The kit's function shows the saved choice, saves a new one under the
+note that the choice is saved for every page on design-kit.dev, so a screen reader hears both as
+the keyboard reaches the radios. The footer is the page's content information landmark, so the
+switch sits in a landmark. With no script the switch stays hidden, and the kit's line in its place
+says it needs scripts, so the page holds no switch that does nothing. The kit's function shows the saved choice, saves a new one under the
 portfolio's key, and draws it at once, since the theme script hears only a choice saved in another
 tab. It moves to a choice another tab saves, and catches up with one saved while the page sat in the
 browser's back and forward cache. When the system's theme changes it draws the choice again after
@@ -69,7 +68,7 @@ And it answers a tap on a preview, the copy of a state in the theme the page is 
 inert, so a tap on it does nothing and a reader would be left to guess why. The script puts a note
 under the state's two copies that says the copy is only a preview, points to the one marked Live,
 and offers to switch to the other theme. Its button chooses that theme with the kit's `chooseTheme`,
-as the strip's switch does, so it is saved the same way and the switch shows it. The status line
+as the footer's switch does, so it is saved the same way and the switch shows it. The status line
 says the same to a screen reader, naming the live copy by its theme, since the Live mark is hidden
 from it. The keyboard never reaches a preview, so the note adds nothing to its path until a tap
 brings it. It closes on Escape, on a tap elsewhere and whenever the theme changes, however it
@@ -91,30 +90,25 @@ request made through one copy would not have been seen by the other. The build w
 file under the assets folder, so the policy allows it as it allows the site's script.
 
 The policy allows scripts from the site's assets folder at the origin GitHub Pages serves it from,
-`https://jasonsdevspace.com/design-kit/assets/`, beside the theme script's hash. A policy can name a
+`https://design-kit.dev/assets/`, beside the theme script's hash. A policy can name a
 path only with its origin, so the build writes it for that origin unless `SITE_ORIGIN` names
 another, which the browser tests and the Lighthouse audit set to the local preview they open.
 
 ## Consequences
 
-- The origin is jasonsdevspace.com, which the portfolio, every demo and any other repository the
-  account serves from GitHub Pages share. Allowing the whole origin, `'self'`, would let a script
-  file of theirs run on the site if markup put it there. Naming the site's own folder allows only
-  the files the site's build writes. The policy cannot stop a page on the same origin from opening
-  the site in a frame or a window and reaching into it, which a browser allows any page of one
-  origin whatever the other's policy, and such a page shares the site's storage anyway. A
-  compromised build of the portfolio or a demo is as bad as one of the site.
+- The origin is design-kit.dev, which the site has to itself. Until the move it was
+  jasonsdevspace.com, which the portfolio and every demo share, where allowing the whole origin,
+  `'self'`, would have let a script file of theirs run on the site, and a page of theirs could
+  reach into the site and shared its storage. Naming the site's own folder still allows only the
+  files the site's build writes, so a file put at the origin by other means does not run.
 - The deployed policy is written for one origin. Serving the build from any other, such as a preview
   opened without `SITE_ORIGIN`, refuses the site's script, and the page draws as it does when its
   own script fails to load. The build refuses a `SITE_ORIGIN` that is not an origin alone.
 - A page whose own script fails to load or run still draws the theme the visitor saved, or the
-  system's, from the theme script, and shows the empty room the strip keeps rather than a switch
-  that does nothing. With scripts off, the page draws the system's theme, as before.
-- The room holds the switch's height, and the site sets the kit's `--dk-strip-tools` to the switch's
-  width, 21em in the strip's own text size, wide enough for its words in any font. On a wide screen
-  the kit holds the room and the section the switch fills to that width, so a strip too narrow for
-  the links and the switch wraps before it comes as it does after, and nothing below the strip moves
-  when it comes.
+  system's, from the theme script, and keeps the switch hidden rather than show one that does
+  nothing. With scripts off, the page draws the system's theme, as before.
+- The switch comes at the end of the footer, under its text, so nothing on the page moves when it
+  comes.
 - The kit's switch saves the portfolio's values, System and the kit's two themes, so `system` is
   saved as the portfolio saves it, and the theme script reads it as nothing saved.
 - Each page's script and its sheets have a budget in bytes, in `src/budgets.ts` with the rule that
@@ -133,16 +127,15 @@ The paths are in `packages/site`.
   from the origin and nothing else by default.
 - `e2e/site.spec.ts` finds the switch in every page under its policy, with scripts allowed from the
   site's own path alone, nothing the policy refuses and no style attribute. It finds the choice the
-  portfolio saved checked and drawn, the strip's room taken, the group named Theme and described as
-  saved for jasonsdevspace.com, and a new choice drawn at once, saved with the portfolio's value,
+  portfolio saved checked and drawn, in the footer's landmark, the group named Theme and described as
+  saved for design-kit.dev, and a new choice drawn at once, saved with the portfolio's value,
   and kept after a reload. Under System it finds the page following the system's theme as it
   changes. It finds a choice saved in another tab checked and drawn, and one saved while the page
   was away checked and drawn when the page is shown again as if from the back and forward cache, and
   the arrow keys moving between the choices as radios do. Where the browser refuses storage it finds
   a choice drawn, and still drawn once every listener has heard the system's theme change. It finds
-  the site's navigation below the strip in the same place with the script and without it, and the
-  switch's words within the width the room kept, from a small phone to a laptop and at twice the
-  text size.
+  the footer's text in the same place with the script and without it, and the switch within the
+  footer, from a small phone to a laptop and at twice the text size.
 - `e2e/site.spec.ts` also finds a block copied to the clipboard with the status saying so, and
   saying so again for a second block. Where the browser refuses to write to the clipboard, or has
   none, it finds the block's text selected, with the status saying how to copy it. It finds no copy
@@ -154,11 +147,11 @@ The paths are in `packages/site`.
 - `e2e/site.spec.ts` also finds each copy labeled by its theme, the live one marked Live, in both
   themes, the previews and pictures framed by a dashed edge, light on the left on a wide screen and
   the live copy first on a phone. It finds a tap on a preview answered by the note and the status
-  line, the note closed by Escape, by a tap elsewhere and by the strip's switch, its button
-  switching the theme and the strip's switch with it and leaving focus on the live copy, a drag
+  line, the note closed by Escape, by a tap elsewhere and by the footer's switch, its button
+  switching the theme and the footer's switch with it and leaving focus on the live copy, a drag
   that ends on a preview taken for no tap, and nothing added to the keyboard's path until a tap
   brings the note.
-- `bench/lighthouse.ts` holds every page, with the switch in its strip, to its layout shift gate.
+- `bench/lighthouse.ts` holds every page, with the switch in its footer, to its layout shift gate.
 - `e2e/site.spec.ts` also finds the words the behavior page's examples say, and the kit's default
   words for a refused form and a busy button, in the scripts the behavior page downloads and in no
   other page's. It finds the kit's shared state once in the script every page loads and not in the
