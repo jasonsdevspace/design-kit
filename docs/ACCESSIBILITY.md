@@ -1,12 +1,12 @@
 # Accessibility
 
-The design kit and its site at [jasonsdevspace.com/design-kit](https://jasonsdevspace.com/design-kit/)
-are built to meet the Web Content Accessibility Guidelines, WCAG 2.2, at level AA, in the light
-theme and the dark one alike, and are tested to that level. EN 301 549, the European standard the
-European Accessibility Act relies on for services such as e-commerce, holds web content to the WCAG
-success criteria in its clause 9: V4.1.1, published in September 2026, to WCAG 2.2, and V3.2.1, the
-version cited in the EU's Official Journal when this was written, to WCAG 2.1. A page built with the
-kit answers for its own conformance. This statement was last checked on November 16, 2026, against
+The design kit and its site at [design-kit.dev](https://design-kit.dev/) are built to meet the Web
+Content Accessibility Guidelines, WCAG 2.2, at level AA, in the light theme and the dark one alike,
+and are tested to that level. EN 301 549, the European standard the European Accessibility Act
+relies on for services such as e-commerce, holds web content to the WCAG success criteria in its
+clause 9: V4.1.1, published in September 2026, to WCAG 2.2, and V3.2.1, the version cited in the
+EU's Official Journal when this was written, to WCAG 2.1. A page built with the kit answers for its
+own conformance. This statement was last checked on November 16, 2026, against
 the kit on its main branch.
 
 ## How it is checked

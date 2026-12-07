@@ -1,5 +1,5 @@
 import * as kit from 'design-kit-release/react';
-import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from 'react';
+import { Fragment, type ReactElement, type ReactNode } from 'react';
 
 import { type Group, HELD } from '../../design-kit/examples/held.js';
 import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
@@ -17,10 +17,10 @@ import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
-import { ABOUT, BASE, NPM, type Route, ROUTES, SOURCE } from './routes.js';
+import { ABOUT, BASE, licenseAt, NPM, type Route, ROUTES, SOURCE } from './routes.js';
 import { Colors, Contrast, Scale, SCALE_GROUPS, Spaces, Table, TypeScale } from './tokens.js';
 
-const { DemoFooter, PortfolioStrip, SkipLink } = kit;
+const { SkipLink } = kit;
 
 /**
  * The version of the kit the site pins, its tokens sheet as the package ships it, its three sheets
@@ -143,37 +143,56 @@ const BackToContents = () => (
 );
 
 /**
- * The kit's footer, with the version of the kit the page is drawn from and the commit it was built
- * at as its own line, beside the footer's text on a wide screen and under it on a phone.
+ * The site's own footer, drawn in the kit's footer style, as a site of its own draws one rather
+ * than a demo's: what the kit is, how it works, its source under its license and its package on
+ * npm, with no portfolio, so the site reads as the kit's own. The version of the kit the page is
+ * drawn from and the commit it was built at are its own line, beside the text on a wide screen and
+ * under it on a phone. The kit's theme switch stacks under both, hidden until the site's script
+ * attaches it, so a visitor without script reads the kit's line in its place. It sits at the end of
+ * the page, so nothing moves below it as it comes. The note names design-kit.dev, since the choice
+ * is saved for the origin and holds on every page of the site.
  */
 const SiteFooter = ({
     build,
-    current,
+    current = false,
 }: {
     readonly build: Build;
-    readonly current?: ComponentProps<typeof DemoFooter>['current'];
+    /** Whether the page is the explainer, which the footer's link to it marks as the page. */
+    readonly current?: boolean;
 }) => (
-    <DemoFooter
-        name="The design kit"
-        about={ABOUT}
-        source={SOURCE}
-        current={current}
-        aside={
-            <>
-                This site uses version {build.version} of the design kit, from npm. Built at commit{' '}
-                <a href={`${SOURCE}/commit/${build.commit}`}>
-                    <code>{build.commit.slice(0, 7)}</code>
-                </a>
-                .
-            </>
-        }
-    />
+    <footer className="dk-footer">
+        <p>
+            The design kit is colors, type and controls for a web page or a small app, with React or
+            without it.{' '}
+            <a href={ABOUT} aria-current={current ? 'page' : undefined}>
+                How it works
+            </a>{' '}
+            says how to use it and who made it. The <a href={SOURCE}>source</a> is on GitHub under
+            the <a href={licenseAt(build.commit)}>MIT license</a>, and the package is on npm as{' '}
+            <a href={NPM}>
+                <code>@jasonsdevspace/design-kit</code>
+            </a>
+            .
+        </p>
+        <p className="dk-footer-aside">
+            This site uses version {build.version} of the design kit, from npm. Built at commit{' '}
+            <a href={`${SOURCE}/commit/${build.commit}`}>
+                <code>{build.commit.slice(0, 7)}</code>
+            </a>
+            .
+        </p>
+        <kit.ThemeSwitch
+            id="site-theme"
+            name="site-theme"
+            note="Your choice is saved for every page on design-kit.dev."
+        />
+    </footer>
 );
 
 /**
- * The site's header under the strip, the kit's site header: its mark and name, leading to the
- * landing page, and its own pages as the kit's link pills in the site's navigation, the current one
- * marked as the page. It is the page's banner, as the explainer's header is, so a screen reader
+ * The site's header at the top of each page, the kit's site header: its mark and name, leading to
+ * the landing page, and its own pages as the kit's link pills in the site's navigation, the current
+ * one marked as the page. It is the page's banner, as the explainer's header is, so a screen reader
  * that moves to the banner finds the way around the site on every page. The mark is the site's icon
  * in the kit's slot, its tiles drawn in the text on the accent and in the page's own theme, in the
  * site's own markup, so the policy that refuses outside styles holds. It is hidden from a screen
@@ -228,25 +247,6 @@ const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
             </ul>
         </nav>
     </header>
-);
-
-/** What the strip says where the theme switch would sit, for a visitor without script. */
-const STRIP_NOSCRIPT = 'With scripts on, a Theme switch sits here.';
-
-/**
- * The kit's theme switch, in a template the site's script puts in the room the strip keeps for it.
- * A template is drawn by no browser and read by no screen reader, so with no script the page holds
- * only the room, in a section with no name and so no landmark. The note names design-kit.dev,
- * since the choice is saved for the origin and holds on every page of the site.
- */
-const ThemeSwitchToCome = () => (
-    <template id="site-theme-switch">
-        <kit.ThemeSwitch
-            id="site-theme"
-            name="site-theme"
-            note="Your choice is saved for every page on design-kit.dev."
-        />
-    </template>
 );
 
 /**
@@ -306,12 +306,12 @@ const ListedLinks = ({ sections }: { readonly sections: readonly Listed[] }) => 
 );
 
 /**
- * A page of the site: the kit's own skip link, strip and footer around the site's header and the
- * page's content, and in the footer's own line the version of the kit it is drawn from and the
- * commit it was built at. A page with a title opens with it and its lead, a page with sections
- * lists them right after the lead, so the map of a long page is in a phone's first screen, and any
- * introduction follows, so every such page opens the same way and its column starts in the same
- * place.
+ * A page of the site: the kit's own skip link and site header, the page's content and the site's
+ * own footer, which holds the theme switch, and in the footer's own line the version of the kit it
+ * is drawn from and the commit it was built at. A page with a title opens with it and its lead, a
+ * page with sections lists them right after the lead, so the map of a long page is in a phone's
+ * first screen, and any introduction follows, so every such page opens the same way and its column
+ * starts in the same place.
  */
 const Page = ({
     build,
@@ -332,8 +332,6 @@ const Page = ({
 }) => (
     <>
         <SkipLink />
-        <PortfolioStrip about={ABOUT} source={SOURCE} toolsWaiting toolsNoscript={STRIP_NOSCRIPT} />
-        <ThemeSwitchToCome />
         <CopyToCome />
         <SiteNav current={current} />
         <main
@@ -352,21 +350,13 @@ const Page = ({
 );
 
 /**
- * The explainer, in the kit's own layout as a demo's explainer is: the strip and the footer mark it
- * as the current page, and a header leads back to the site, outside the main content so the skip
- * link passes it.
+ * The explainer, in the kit's own layout as a demo's explainer is: the footer marks it as the
+ * current page, and a header leads back to the site, outside the main content so the skip link
+ * passes it.
  */
 const Explainer = ({ build }: { readonly build: Build }) => (
     <>
         <SkipLink />
-        <PortfolioStrip
-            about={ABOUT}
-            source={SOURCE}
-            current="about"
-            toolsWaiting
-            toolsNoscript={STRIP_NOSCRIPT}
-        />
-        <ThemeSwitchToCome />
         <CopyToCome />
         <header className="dk-explainer-header">
             <a href={BASE}>The design kit</a>
@@ -374,7 +364,7 @@ const Explainer = ({ build }: { readonly build: Build }) => (
         <main id="main-content" tabIndex={-1} className="dk-explainer">
             <HowItWorks commit={build.commit} version={build.version} />
         </main>
-        <SiteFooter build={build} current="about" />
+        <SiteFooter build={build} current />
     </>
 );
 
@@ -597,9 +587,9 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 </p>
                 <h1>Colors, type and controls for a web page or a small app</h1>
                 <p className="dk-lead">
-                    The design kit is one package, for pages with React or without it. The
-                    portfolio, ShelfLens and Game Table Tally use it, so they read as one body of
-                    work and a fix to a button is made once.
+                    The design kit is one package, for pages with React or without it. You keep your
+                    own pages and styles, and a fix to a button is made once for every site that
+                    installs it. ShelfLens and Game Table Tally are built on it.
                 </p>
                 <p className="dk-actions">
                     <a className="dk-button dk-button-accent" href={CONTROLS_PAGE}>
@@ -1120,11 +1110,10 @@ const TOAST_SHOW = {
 };
 
 /**
- * How to see the other theme live, which every page whose look the theme changes says. Theme
- * names the switch in both its forms, its row of choices and the one button it collapses to in a
- * narrow strip, so the words hold at any width and text size.
+ * How to see the other theme live, which every page whose look the theme changes says. Theme is
+ * the name the switch in the footer shows at any width and text size.
  */
-const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the top of the page.';
+const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the foot of the page.';
 
 /** How a page of states shows each state, which it opens with unless it says so in its own words. */
 const SHOWN_LIVE_AND_PREVIEW =
@@ -1481,10 +1470,11 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
             <StatesIntro
                 opening={
                     <>
-                        The skip link, strip, site header and footer around this page are the
-                        kit&rsquo;s own, live in your theme. Each state of the strip, the site
-                        header and the footer is a picture in both themes, since a live copy would
-                        put the same links on this page twice.
+                        The skip link and site header around this page are the kit&rsquo;s own, live
+                        in your theme, and its footer is this site&rsquo;s own, drawn in the
+                        kit&rsquo;s footer style. Each state of the kit&rsquo;s strip, site header
+                        and footer is a picture in both themes, since a live copy would add a second
+                        set of the page&rsquo;s links.
                     </>
                 }
             />
@@ -1732,7 +1722,7 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <p>
                     The kit&rsquo;s theme script runs before anything is drawn, so a page never
                     flashes the wrong theme. With scripts on, you choose Light, Dark or System from
-                    Theme at the top of the page. Your choice is saved for every page on
+                    Theme at the foot of the page. Your choice is saved for every page on
                     design-kit.dev and reaches your other tabs. System, or no saved choice, follows
                     your system&rsquo;s setting. With scripts off, the page follows your
                     system&rsquo;s setting and does not use a saved choice.
@@ -2029,7 +2019,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             intro={
                 <p>
                     The sheet this page adds, under What this page sets, writes no rule over a kit
-                    class. Everything it changes, the strip and the footer too, it changes through
+                    class. Everything it changes, the header and the footer too, it changes through
                     the properties the kit reads. The colors and the column of this site&rsquo;s
                     other pages are the kit&rsquo;s own. {THEME_CHOICE}
                 </p>
@@ -2085,7 +2075,7 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
             <section>
                 <OwnHeading id="its-column" />
                 <p>
-                    The kit lines the strip, the header, the page and the footer up on one column,{' '}
+                    The kit lines the header, the page and the footer up on one column,{' '}
                     <code>--dk-column</code>, 72rem wide unless a page sets it. This page sets it to{' '}
                     {own.get('--dk-column')} on its root, where the kit reads it, so on a wide
                     screen everything here stands in further from the sides than on the other pages.

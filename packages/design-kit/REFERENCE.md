@@ -2,7 +2,7 @@
 
 The markup, the rules and the React props for every piece of the kit. The package README links it at
 each release's tag, so it matches the version a page installs. [The package README](README.md) says
-what the kit is and how to set it up, and [the site](https://jasonsdevspace.com/design-kit/) shows
+what the kit is and how to set it up, and [the site](https://design-kit.dev/) shows
 each piece live in both themes.
 
 ## Contents
@@ -148,7 +148,7 @@ reads it in its place. Safari 17 does not let the keyboard reach it while it is 
 18 and later do.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
-tokens page](https://jasonsdevspace.com/design-kit/tokens/).
+tokens page](https://design-kit.dev/tokens/).
 
 The tokens `tokens.css` declares on the root are also in the Design Tokens Community Group's format,
 2025.10, in `tokens.resolver.json`, which the package exports for a tool that reads that format. It
@@ -301,7 +301,7 @@ may change in any release.
 
 The page chrome a demo draws around its page is a skip link, a strip above the page that says whose
 demo it is, and a footer below it, each shown live on
-[the page chrome page](https://jasonsdevspace.com/design-kit/page-chrome/). `components.css` styles
+[the page chrome page](https://design-kit.dev/page-chrome/). `components.css` styles
 the markup below, which a page without React writes by hand and the components in
 `@jasonsdevspace/design-kit/react` draw. The components ship no stylesheet, so a page loads
 `components.css` itself.
@@ -604,7 +604,7 @@ router.
 
 `components.css` styles a button, a text field, a select, a set of choices and a callout by the
 markup below, each in every state on [the controls
-page](https://jasonsdevspace.com/design-kit/controls/). A control's state is the native or ARIA
+page](https://design-kit.dev/controls/). A control's state is the native or ARIA
 attribute a screen reader already reads, such as `aria-pressed` or `aria-invalid`, never a class of
 the kit's. Every rule for these pieces adds no weight, so a state wins over the resting look by
 coming later in the sheet, and a page's own rule outside a layer wins over both, as [decision
@@ -3304,7 +3304,7 @@ band or a stack holds to the measure with the prose around it, so its end stays 
 
 An explainer is the page that says how a demo works, the one the strip's "How it works" link leads
 to, with each piece live on
-[the explainer pieces page](https://jasonsdevspace.com/design-kit/explainer-pieces/).
+[the explainer pieces page](https://design-kit.dev/explainer-pieces/).
 `components.css` styles its layout and the steps, panels, tables and code blocks it holds, by the
 markup below, which every page writes by hand, since none of these pieces has logic to hide.
 
