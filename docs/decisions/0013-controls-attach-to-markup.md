@@ -557,7 +557,10 @@ added 384 bytes, and the room a content page keeps at its end ([#1124]), amended
 until focus still moves nothing, about 220. With every pull request of the batch merged together,
 `components.css` comes to 44,946 bytes, 146 over 43.75 KB. The first step that holds it, 44 KB,
 would leave 110 to spare, under the median piece of 183 bytes, so by the same rule the limit rose to
-the step after, 44.25 KB, with 366 to spare.
+the step after, 44.25 KB, with 366 to spare. The theme entries of a picture shown in one theme only
+([#1129]), 63 bytes, and a field's measures ([#1149]) take `tokens.css` to about 7,823 bytes, which
+leaves 113 to spare under 7.75 KB, under the median piece, so by the same rule its limit rose one
+step, to 8 KB, with about 369 to spare.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
