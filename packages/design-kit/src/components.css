@@ -1968,23 +1968,13 @@
                 .dk-callout[data-empty],
                 dialog
             )
-            + div,
-        .dk-terms
-            > div:not(
+            ~ div:not(
                 .dk-visually-hidden,
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
                 dialog
             )
-            + :is(
-                .dk-visually-hidden,
-                .dk-hidden-until-focus:not(:focus-within),
-                [hidden]:not([hidden='until-found' i]),
-                .dk-callout[data-empty],
-                dialog
-            )
-            + div
     ) {
         margin-top: var(--dk-space-4);
         padding-top: var(--dk-space-4);

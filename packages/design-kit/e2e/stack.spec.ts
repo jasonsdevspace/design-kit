@@ -460,11 +460,15 @@ for (const [kind, hide] of [
     ['hidden', ' hidden'],
     ['visually hidden', ' class="dk-visually-hidden"'],
 ] as const)
-    for (const [place, at] of [
-        ['between two others', 1],
-        ['first', 0],
+    for (const [place, at, count] of [
+        ['between two others', 1, 1],
+        ['first', 0, 1],
+        ['two together between two others', 1, 2],
+        ['two together first', 0, 2],
     ] as const)
-        test(`rules the pairs as if a pair ${kind} ${place} were not there`, async ({ page }) => {
+        test(`rules the pairs as if ${count === 1 ? 'a pair' : 'pairs'} ${kind} ${place} were not there`, async ({
+            page,
+        }) => {
             const pairs = [
                 pair('Players', 'Three to six'),
                 pair('Rounds', 'Ten'),
@@ -492,7 +496,9 @@ for (const [kind, hide] of [
             const without = await drawnWith(pairs);
             expect(without[0]).toBe('0px 0px 0px');
             expect(without[1]).not.toBe('0px 0px 0px');
-            expect(await drawnWith(pairs.toSpliced(at, 0, out))).toEqual(without);
+            expect(
+                await drawnWith(pairs.toSpliced(at, 0, ...Array<string>(count).fill(out)))
+            ).toEqual(without);
         });
 
 test("reads each term before its descriptions, a term's link included", async ({ page }) => {
