@@ -43,7 +43,10 @@ promises, and since a style that quietly loses to another one shows no error, a 
 ## A path through the site
 
 Start at [the home page](https://design-kit.dev/). The theme switch at the foot of each page saves
-your choice for every page of the site.
+your choice for every page of the site. The site counts page views with Plausible, which sends each
+page's path with any tags a shared link carries, the page the visitor came from, and how long the
+page was read and how far it was scrolled. Plausible keeps no cookie and nothing that says who the
+visitor is. A browser that sends Global Privacy Control is not counted.
 
 - **[Tokens and theme](https://design-kit.dev/tokens/)** shows every color role in
   both themes and the contrast of each pairing it is meant for.

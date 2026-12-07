@@ -10,6 +10,8 @@ import {
     chooseTheme,
 } from 'design-kit-release/controls';
 
+import { countVisit } from './analytics.js';
+
 /*
  * The site's own script, which attaches the kit's theme switch in the footer, puts a copy button
  * beside each block of code, attaches the kit's steppers, dialogs, panels, toast and arrow keys
@@ -19,8 +21,10 @@ import {
  * inline has already drawn the theme before this runs, so the switch shows the choice, and saves
  * and draws a new one. A choice is saved for the origin, so it holds on every page of
  * design-kit.dev. The behavior page's examples are attached by `behavior-script.ts`, which that
- * page alone loads, so no other page downloads their code.
+ * page alone loads, so no other page downloads their code. Each page also counts its own view, as
+ * `analytics.ts` says, on the live address only.
  */
+void countVisit();
 
 /**
  * Shows the kit's switch in the page's own footer, not one in a picture of a footer, and attaches
