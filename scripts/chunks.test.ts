@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,10 +32,36 @@ const SHARED = [
 ];
 
 /** The modules that add listeners as they load, which the package names in `sideEffects`. */
-const LISTENING = ['state.js', 'presses.js'];
+const LISTENING = ['state.js', 'presses.js', 'arrival-presses.js'];
 
-/** The modules that are not internal: the entry that gathers the parts, and the build's plugin. */
-const OUTSIDE = ['controls.js', 'vite.js'];
+/**
+ * The modules that are not internal: the entry that gathers the parts, the entry that starts the
+ * presses alone, and the build's plugin.
+ */
+const OUTSIDE = ['controls.js', 'arrival-presses.js', 'vite.js'];
+
+/** A string only the presses hold, the event Back and Forward are heard by. */
+const PRESSES = 'currententrychange';
+
+/**
+ * The line the reference tells a page whose arrival views load in a later chunk to write in its
+ * entry, read from the reference, so the line tested is the line a page is given.
+ */
+const arrivalLine = (): string => {
+    const reference = readFileSync(
+        new URL('../packages/design-kit/REFERENCE.md', import.meta.url),
+        'utf8'
+    ).replace(/\s*\n\s*/g, ' ');
+    const [, line] =
+        /arrival views load in a later chunk[^`]*`(import '[^']+';)`/.exec(reference) ?? [];
+    if (line === undefined) throw new Error('the reference gives no line for a later chunk');
+    return line;
+};
+
+/** A lazy view that asks for focus on arrival for its heading. */
+const VIEW =
+    "import { focusOnArrival } from '@jasonsdevspace/design-kit/controls';\n" +
+    "export const arrive = () => focusOnArrival(document.querySelector('h2'));\n";
 
 /**
  * A page of a site: the names it imports, the module only it reaches, and a word only that module's
@@ -105,6 +132,78 @@ describe('the controls in parts', () => {
         rmSync(packaged, { recursive: true, force: true });
     });
 
+    /**
+     * The chunks a site's production build sends for a page whose entry is the code given and which
+     * loads the view given by `import()` on a press, with the package installed under the page's
+     * `node_modules` as npm installs it, so the bundler resolves it by its name and reads its
+     * manifest. Each chunk says whether it is the entry's or the view's, by the module it was built
+     * for, and every chunk is given, so a copy of the presses in a chunk of its own is found too.
+     */
+    const pageOf = async (
+        entry: string,
+        view: string
+    ): Promise<{ readonly entry: boolean; readonly view: boolean; readonly code: string }[]> => {
+        const { build } = await import('vite');
+        const app = mkdtempSync(join(tmpdir(), 'design-kit-app-'));
+        try {
+            cpSync(packaged, join(app, 'node_modules', '@jasonsdevspace', 'design-kit'), {
+                recursive: true,
+            });
+            writeFileSync(
+                join(app, 'main.js'),
+                `${entry}\n` +
+                    "document.querySelector('button').addEventListener('click', () => import('./view.js'));\n"
+            );
+            writeFileSync(join(app, 'view.js'), view);
+            const output = await build({
+                root: app,
+                configFile: false,
+                logLevel: 'silent',
+                build: {
+                    write: false,
+                    rolldownOptions: { input: join(app, 'main.js') },
+                },
+            });
+            return (Array.isArray(output) ? output : [output])
+                .flatMap((result) => ('output' in result ? result.output : []))
+                .flatMap((file) =>
+                    file.type === 'chunk'
+                        ? [
+                              {
+                                  entry: file.isEntry,
+                                  view: file.facadeModuleId?.endsWith('/view.js') ?? false,
+                                  code: file.code,
+                              },
+                          ]
+                        : []
+                );
+        } finally {
+            rmSync(app, { recursive: true, force: true });
+        }
+    };
+
+    // A press made before the presses load is not heard, so the line the reference gives puts them
+    // in a page's entry, where they hear the press that loads its first lazy view.
+    it("start the presses in the entry of a page that writes the reference's line", async () => {
+        const chunks = await pageOf(arrivalLine(), VIEW);
+        expect(chunks.filter(({ view }) => view)).toHaveLength(1);
+        expect(chunks.find(({ entry }) => entry)?.code).toContain(PRESSES);
+        // One copy, so the view reads the presses the entry started.
+        for (const { code } of chunks.filter(({ entry }) => !entry))
+            expect(code).not.toContain(PRESSES);
+    }, 60_000);
+
+    // The advice before the entry, an import of the function the entry leaves unused, is shaken
+    // out with the presses, which come only with the lazy view, after the press that loads it.
+    it('leave the presses out of the entry of a page that imports focusOnArrival unused', async () => {
+        const chunks = await pageOf(
+            "import { focusOnArrival } from '@jasonsdevspace/design-kit/controls';",
+            VIEW
+        );
+        expect(chunks.find(({ entry }) => entry)?.code).not.toContain(PRESSES);
+        expect(chunks.find(({ view }) => view)?.code).toContain(PRESSES);
+    }, 60_000);
+
     it.each(APART)(
         'send $page.names to its page alone, beside a page that imports $beside.names',
         async ({ page, beside }) => {
@@ -164,6 +263,9 @@ describe('the controls in parts', () => {
             'visibilitychange'
         );
         expect(await bundledOf(join(packaged, 'dist', 'presses.js'), [])).toContain('focusout');
+        expect(await bundledOf(join(packaged, 'dist', 'arrival-presses.js'), [])).toContain(
+            'focusout'
+        );
         for (const file of internal)
             expect(
                 (await bundledOf(join(packaged, 'dist', file), [])).replace(

@@ -11,8 +11,8 @@ import { deepActive } from './state.js';
  * so a page that never asks sends none of it and adds none of its listeners. As it loads it hears
  * each frame and each closed shadow root the pieces already hold, from the registry their teardowns
  * and the focus module write, and is handed those held after. A press made before it loads is not
- * heard. No entry of the package names this module, so a page imports it only through `./controls`
- * or a hook.
+ * heard. The `./arrival-presses` entry imports it bare, which is the only way a page reaches it
+ * except through `./controls` or a hook.
  */
 
 /** A button or a link by its role, which Enter presses, and Space too but for a link. */

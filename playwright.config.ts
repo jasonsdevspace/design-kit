@@ -169,6 +169,8 @@ export default defineConfig({
                 'design-kit/e2e/teardown.spec.tsx',
                 // Where focus falls as a control leaves, which is each engine's own.
                 'design-kit/e2e/focus.spec.tsx',
+                // A press heard through the presses' own entry, which each engine sends its own way.
+                'design-kit/e2e/arrival-presses.spec.tsx',
                 // What a piece leaves running once taken down, counted in every engine.
                 'design-kit/e2e/leaks.spec.tsx',
                 // The hooks under StrictMode, whose second run meets each engine's focus and
@@ -268,6 +270,8 @@ export default defineConfig({
                 'design-kit/e2e/teardown.spec.tsx',
                 // Where focus falls as a control leaves, which is each engine's own.
                 'design-kit/e2e/focus.spec.tsx',
+                // A press heard through the presses' own entry, which each engine sends its own way.
+                'design-kit/e2e/arrival-presses.spec.tsx',
                 // What a piece leaves running once taken down, counted in every engine.
                 'design-kit/e2e/leaks.spec.tsx',
                 // Focus handed back by where it came from, and by a key past a frame of another

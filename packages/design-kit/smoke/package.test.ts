@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import pkg from '../package.json' with { type: 'json' };
+import * as arrivalPresses from '../src/arrival-presses.js';
 import * as controls from '../src/controls.js';
 import * as react from '../src/react.js';
 import * as theme from '../src/theme.js';
@@ -53,6 +54,9 @@ describe('the published package', () => {
         );
         expect(Object.keys(controls).sort()).toEqual(
             [...VALUE_EXPORTS['@jasonsdevspace/design-kit/controls']].sort()
+        );
+        expect(Object.keys(arrivalPresses)).toEqual(
+            VALUE_EXPORTS['@jasonsdevspace/design-kit/arrival-presses']
         );
     });
 

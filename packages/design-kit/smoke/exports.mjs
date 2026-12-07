@@ -1,7 +1,8 @@
 /**
  * Every value each of the package's modules exports, by the name a page imports it by. A type
  * export is erased from the build, so it is not here. The package's tests compare this with the
- * source's exports, so a new export cannot ship without the smoke test seeing it.
+ * source's exports, so a new export cannot ship without the smoke test seeing it. The presses for
+ * focus on arrival are imported bare and export nothing.
  */
 export const VALUE_EXPORTS = {
     '@jasonsdevspace/design-kit/react': [
@@ -61,6 +62,7 @@ export const VALUE_EXPORTS = {
         'themeScriptHash',
         'themeScriptPlugin',
     ],
+    '@jasonsdevspace/design-kit/arrival-presses': [],
 };
 
 /** The sheets the package exports, by the name a page imports each by. */

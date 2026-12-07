@@ -22,7 +22,8 @@ the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.cs
 arrival, the entry that only gathers the parts, the hooks that import the modules they use, the size
 entries of the status line, the focus hooks, the set a store page uses and `Callout` alone, the
 limits of `tokens.css`, `useArrivalFocus` alone and `components.css`, and a limit a batch's design
-sets once
+sets once, and after 0.9.10 for the presses started alone by the `./arrival-presses` entry, with a
+size entry of its own
 
 ## Context
 
@@ -70,28 +71,32 @@ focus handback, the focus requests, the lookups and the marks are modules the pa
 piece's module imports another piece's, so a site that loads a piece on one page sends its module to
 that page alone, which a single module kept whole in the chunk every page shares could not.
 
-In 0.9.9 nothing runs when the entry is imported, which only gathers the parts, as React Aria's
-and Radix's entries do. The state adds one listener as it loads, for the page going out of sight or
+In 0.9.9 nothing runs when the entry is imported, which only gathers the parts, as React Aria's and
+Radix's entries do. The state adds one listener as it loads, for the page going out of sight or
 coming back, which drops a focus request made while the page is out of sight or before it goes. The
 listeners for keys, clicks and submits, which note whether the visitor's last input was a press for
 `focusOnArrival`, on the page's document, with one on its window for focus entering a frame, as
 record 19 has it, and on a frame's document only while a piece is attached there, sit in
-`dist/presses.js`, which only `dist/arrival.js`, the module of `focusOnArrival`, and the module of
-`useArrivalFocus` import. A piece's teardown and the focus module write the frames and shadow roots
-their pieces hold to `dist/frames-held.js`, a registry with no listener, which the presses read as
-they load and are handed after, so a status line or a focus request never loads them, and a frame
-held before them is still heard. Until then the registry keeps a count for each frame's document
-and the shadow roots, each held weakly, and nothing of a piece on the page itself, whose document
-the presses hear as they load, so a page that drops a piece without a takedown keeps none of it, as
-the pieces' own registry, keyed weakly by element, keeps none. Each React hook imports the modules it uses rather than the entry,
-so a page that keeps only a status line sends the line, its teardown and the provider. The package
-marks `dist/state.js` and `dist/presses.js` as having side effects in its `sideEffects`, so a
-bundler keeps their listeners wherever a page imports a module that imports them, and the listeners
-wait for a document, so the modules load in Node. Making frame and shadow root support a page's
-choice, as React Aria's `enableShadowDOM` is, was turned down, since it would break pages already
-drawn in roots and frames without a word. A press made before the presses load is not heard, so a
-page whose arrival views load in a later chunk imports `focusOnArrival` or `useArrivalFocus` in its
-first. The functions set no style. The choices a switch saves,
+`dist/presses.js`, which only `dist/arrival.js`, the module of `focusOnArrival`, the module of
+`useArrivalFocus` and, after 0.9.10, `dist/arrival-presses.js` import. A piece's teardown and the
+focus module write the frames and shadow roots their pieces hold to `dist/frames-held.js`, a
+registry with no listener, which the presses read as they load and are handed after, so a status
+line or a focus request never loads them, and a frame held before them is still heard. Until then
+the registry keeps a count for each frame's document and the shadow roots, each held weakly, and
+nothing of a piece on the page itself, whose document the presses hear as they load, so a page that
+drops a piece without a takedown keeps none of it, as the pieces' own registry, keyed weakly by
+element, keeps none. Each React hook imports the modules it uses rather than the entry, so a page
+that keeps only a status line sends the line, its teardown and the provider. The package marks
+`dist/state.js`, `dist/presses.js` and `dist/arrival-presses.js` as having side effects in its
+`sideEffects`, so a bundler keeps their listeners wherever a page imports a module that imports
+them, and the listeners wait for a document, so the modules load in Node. Making frame and shadow
+root support a page's choice, as React Aria's `enableShadowDOM` is, was turned down, since it would
+break pages already drawn in roots and frames without a word. A press made before the presses load
+is not heard, so a page whose arrival views load in a later chunk imports the `./arrival-presses`
+entry in its first, a module that only imports the presses and exports nothing. After 0.9.10 that
+entry replaced the advice to import `focusOnArrival` or `useArrivalFocus` there, since a production
+build shakes an unused import of either out with the presses, which it reaches through `./controls`
+or `./react`, entries with no side effects. The functions set no style. The choices a switch saves,
 `system` and the two themes, are `THEME_CHOICES` in `./theme`, beside the key the theme script
 reads, and the theme script itself does not change, so its hash holds.
 
@@ -519,6 +524,17 @@ pull request for the small text button. That took `components.css` from 42,850 b
 its own, and to 43,352 after the current button's arrow, with 168 to spare under 42.5 KB, less than
 the median piece of 183 bytes, before the button that fills its container.
 
+After 0.9.10 the presses came to ship as an entry of their own, `./arrival-presses`, which a page
+whose arrival views load in a later chunk imports bare in its first. No code a page already sends
+changed, so no limit moves, and an entry for the presses imported bare joins the others. Its limit
+is set by the rule above, the size and a tenth more, 1,958 bytes, rounded up to the next quarter of
+a kilobyte, which gives 2 KB with 268 to spare. The advice it replaced meant to send `focusOnArrival`
+alone, 3,791 bytes.
+
+| Entry                                           | Before | Sent        | Limit |
+| ----------------------------------------------- | ------ | ----------- | ----- |
+| The presses for focus on arrival, imported bare | none   | 1,780 bytes | 2 KB  |
+
 ## The sheets beside other systems
 
 When the sheets' budget was raised to 11.5 KB, other systems' stylesheets were measured beside them
@@ -576,15 +592,18 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   for any internal module imported bare but the state and the presses, the entry importing neither,
   the presses held once, in a chunk two pages that ask for arrival focus share, and the modules
   importing in one direction, from the parts to the modules they share, with no
-  cycle.
+  cycle. With the package installed under a page's `node_modules`, it builds a page whose entry is
+  the line the reference gives for a later chunk, read from the reference, and finds the presses in
+  that entry's chunk and in no other, and a page whose entry imports `focusOnArrival` unused and
+  finds them only in the chunk of the view it loads later.
 - `scripts/react-entry.test.ts` finds no presses, by their selector `input[type="image"]`, and no
   listener for the page going out of sight in a page that keeps only `StatusProvider` and
   `useStatus`, no presses in one that keeps `useFocusAfterDraw` and `moveFocus`, and the presses in
   one that keeps `useArrivalFocus` or `focusOnArrival`.
 - `.size-limit.json` at the repository's root holds every function, `attachTable` alone,
-  `attachForm` alone, `focusOnArrival` alone, the status hooks alone, `useFocusAfterDraw` with
-  `moveFocus`, `useArrivalFocus` alone, the status hooks with the focus pair, the same with
-  `useArrivalFocus`, and each sheet to their budgets, on the built package.
+  `attachForm` alone, `focusOnArrival` alone, the presses imported bare, the status hooks alone,
+  `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, the status hooks with the focus
+  pair, the same with `useArrivalFocus`, and each sheet to their budgets, on the built package.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
   in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
   written in quotes as JSON writes it.
@@ -606,6 +625,10 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   at the target with nothing below the strip moved, a pick by pointer closing them with focus on
   the button, the arrow keys moving the choice without closing them, Escape and a tap outside
   closing them, a swipe beside them leaving them open, and the row of choices back at 20rem.
+- `e2e/arrival-presses.spec.tsx` serves a page whose first chunk imports `./arrival-presses` alone
+  from the kit and loads a view by `import()` on a press, and finds the view's heading focused by
+  `focusOnArrival` and by `useArrivalFocus`, with the ring after Enter and without it after a click,
+  in every engine, and after a tap in Chromium.
 - `e2e/panel.spec.ts` attaches a panel by its button and finds it started as the button says, opened
   and closed by the button and by its corner Close by pointer and keyboard with focus back on the
   button, every button that names it in step, a panel drawn again closed past a handler that stops

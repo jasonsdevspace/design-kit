@@ -55,6 +55,12 @@
         "limit": "3.75 KiB"
     },
     {
+        "name": "The presses for focus on arrival, imported bare",
+        "path": "packages/design-kit/dist/arrival-presses.js",
+        "gzip": true,
+        "limit": "2 KiB"
+    },
+    {
         "name": "The status hooks, useFocusAfterDraw and moveFocus",
         "path": ["packages/design-kit/dist/react.js", "packages/design-kit/dist/controls.js"],
         "import": {
