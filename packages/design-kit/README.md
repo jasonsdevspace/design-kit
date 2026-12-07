@@ -69,6 +69,9 @@ as Vite.
 @import '@jasonsdevspace/design-kit/components.css';
 ```
 
+[The theme script](#the-theme-script), after the first example, sets up the Vite plugin, or the
+script for a page without Vite.
+
 ## A first example
 
 Buttons and fields take their state from the attribute a screen reader already reads, such as
