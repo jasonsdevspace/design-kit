@@ -1975,10 +1975,10 @@ An eyebrow is a small label over a heading or a group, such as a hero's theme or
 the muted text at the caption size and the heading's weight. A plain `dk-eyebrow` is in caps,
 tracked by `--dk-tracking-caps` so the caps read at that size. Words that must read as written, such
 as a version as npm writes it, take `dk-eyebrow dk-eyebrow-as-written`, which keeps their case and
-spaces them as the text around it, with the size, color, weight and steps of any eyebrow. The class
-draws nothing on its own, without `dk-eyebrow`. An eyebrow is text, not a heading, so it adds
-nothing to the page's outline, and it has no margin of its own, so in the explainer, a panel, an
-app's body or a dialog it stands one of the container's steps from what is above it, and
+spaces them as the text the eyebrow sits in, with the size, color, weight and steps of any eyebrow.
+The class draws nothing on its own, without `dk-eyebrow`. An eyebrow is text, not a heading, so it
+adds nothing to the page's outline, and it has no margin of its own, so in the explainer, a panel,
+an app's body or a dialog it stands one of the container's steps from what is above it, and
 `--dk-space-1` from a heading after it, since it names that heading.
 
 ### React components
