@@ -197,6 +197,13 @@ export const tallLead = Button({
 // @ts-expect-error A text button is not tall.
 export const textTall = Button({ text: true, tall: true });
 
+// A full button goes with the accent, large and tall, and a wrapper can hand its prop on.
+export const panelAction = Button({ full: true, accent: true, large: true, children: 'Continue' });
+export const panelActionOrNot = Button({ full: grown, children: 'Continue' });
+
+// @ts-expect-error A text button keeps its link's width, so it is never full.
+export const textFull = Button({ text: true, full: true });
+
 // A page moves focus to a button through its ref, which the props name as the button drawn.
 export const opener = Button({ ref: createRef<HTMLButtonElement>(), children: 'Tour' });
 

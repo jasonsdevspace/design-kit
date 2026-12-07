@@ -370,6 +370,8 @@
         justify-content: center;
         gap: var(--dk-space-2);
         min-height: var(--dk-field-height);
+        /* Words that wrap stand centered on each line, as a single line does. */
+        text-align: center;
         min-width: var(--dk-field-height);
         padding: 0.375rem var(--dk-space-3);
         border: 1px solid var(--dk-control);
@@ -470,6 +472,7 @@
         font-size: inherit;
         line-height: inherit;
         text-decoration: underline;
+        text-align: start;
     }
 
     @media (hover: hover) {
@@ -764,6 +767,15 @@
             .dk-button-text:not(.dk-button-quiet)
     ) {
         min-width: 0;
+    }
+
+    /*
+     * A button that fills its container, such as a panel's one action, as wide as what holds it. A
+     * text button keeps its link's width.
+     */
+    :where(.dk-button-full:not(.dk-button-text)) {
+        display: flex;
+        width: 100%;
     }
 
     /*
@@ -3372,7 +3384,6 @@
     :where(.dk-app-dock-inline > .dk-button:not(.dk-button-text)) {
         min-width: var(--dk-target);
         padding-inline: var(--dk-space-2);
-        text-align: center;
     }
 
     :where(

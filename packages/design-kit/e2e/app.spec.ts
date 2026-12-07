@@ -4,6 +4,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
     box,
     colorOf,
+    filling,
     forceColors,
     lengthOf,
     settle,
@@ -25,10 +26,11 @@ import { doubled } from './text-size.js';
  * it at a doubled text size with a few lines kept for the body, the page scrolled whole where a
  * doubled text size leaves too little height, nothing out of sight lengthening the page, a toast's
  * place above the dock whatever the dock holds, the frame as tall as the screen at any height and a
- * picture of one as tall as what it holds, clear of no safe area, a
- * column in the middle of a wide screen and the full width of a phone, a long title wrapping, one
- * long word breaking inside the bar on a 320px phone at twice the text size, the keyboard going
- * bar, body, dock, the frame printing whole, and no audit findings in either theme.
+ * picture of one as tall as what it holds, clear of no safe area, a column in the middle of a wide
+ * screen and the full width of a phone, a long title wrapping, one long word breaking inside the
+ * bar on a 320px phone at twice the text size, the keyboard going bar, body, dock, the frame
+ * printing whole, a full button filling the body's column with each line of its words centered, and
+ * no audit findings in either theme.
  */
 
 /** What the phone keeps at each edge, set as a page sets the kit's tokens. */
@@ -1263,3 +1265,32 @@ for (const [width, height] of [
             `the body, ${String(width)} by ${String(height)}`
         ).toBeLessThanOrEqual(1);
     });
+
+test("fills the app body's column with a full button, its wrapped words centered, in either direction", async ({
+    page,
+    browserName,
+}) => {
+    // Twice the text size last, since Chromium keeps the setting for the rest of the page's life.
+    for (const [width, doubling] of [
+        [1280, false],
+        [320, true],
+    ] as const) {
+        for (const dir of ['ltr', 'rtl'] as const) {
+            await writePage(page, {
+                width,
+                title: 'Round 3',
+                body: `<div class="dk-app" dir="${dir}"><header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header><main class="dk-app-body"><p>Ana leads.</p><button type="button" class="dk-button dk-button-accent dk-button-full" id="full">Continue the game with Ana, Ben and Cleo</button></main></div>`,
+            });
+            if (doubling) await doubled(page, browserName);
+            expect(
+                await page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
+                'the text size'
+            ).toBe(doubling ? '32px' : '16px');
+            const at = `${dir} at ${String(width)}px${doubling ? ', twice the text size' : ''}`;
+            const drawn = await filling(page.locator('#full'));
+            expect(drawn.width, at).toBeCloseTo(drawn.inner, 0);
+            expect(drawn.off, at).toBeLessThan(1);
+            if (doubling) expect(drawn.lines, at).toBeGreaterThan(1);
+        }
+    }
+});
