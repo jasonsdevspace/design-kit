@@ -46,6 +46,7 @@ describe('the engine projects', () => {
             tags.filter(
                 (tag) =>
                     ![
+                        '@no-chromium',
                         '@no-webkit',
                         '@no-firefox',
                         '@webkit',

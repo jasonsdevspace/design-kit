@@ -1954,6 +1954,11 @@
         font-size: var(--dk-text-small);
     }
 
+    /* Figures of one width among words, so a round or a seat keeps its place as it changes. */
+    :where(.dk-figures) {
+        font-variant-numeric: tabular-nums;
+    }
+
     /*
      * A figure read from across a table, such as a score: the numeral size, in the mono face with
      * tabular figures, so a number that changes keeps its width, at the strong weight and on a line

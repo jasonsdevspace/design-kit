@@ -65,7 +65,9 @@ export default defineConfig({
     projects: withQuarantine([
         {
             name: 'chromium',
-            grepInvert: quarantine('chromium'),
+            // A test tagged `@no-chromium` measures what only a Mac's system font shows, figures of
+            // different widths, which CI's Linux Chromium draws alike.
+            grepInvert: [/@no-chromium/, quarantine('chromium')],
             use: { ...devices['Desktop Chrome'] },
         },
         // The pieces Safari draws its own way, in its engine too.
