@@ -2599,22 +2599,23 @@ export const Screen = () => (
 A line worked out from the page's state, such as a count of results, is said by `useSaid(words,
 options)`, which takes the words and `useStatus`'s options, `settle` and `polite`, and returns
 nothing. It says the words on the nearest provider's line, as a part of its own, each time they
-change, and nothing for empty words. Words still waiting to settle or to be put on the line are
-dropped once the words change or empty, or the component unmounts, so a count the visitor has moved
-past is never said and holds up no other part's words. It speaks when its words change, so the same
-words twice in a row are said once. A page that must say the same words again for each event, such
-as "Added to basket" for each press, calls `useStatus`'s function from the event instead. The
-options are read as the words change, so they may be written inline, and a change to an option alone
-says nothing. Words a page draws on a server are said once hydration runs the effect, as on any
-first render, so a page that wants nothing said on load starts its words empty and sets them on the
-first change. With no provider above it, it throws.
+change, and nothing for empty words. Its words, on the line or still waiting to settle or to be put
+on it, are dropped once the words change or empty, or the component unmounts, so a count the visitor
+has moved past is never said and holds up no other part's words. It speaks when its words change, so
+the same words twice in a row are said once. A page that must say the same words again for each
+event, such as "Added to basket" for each press, calls `useStatus`'s function from the event
+instead. The options are read as the words change, so they may be written inline, and a change to an
+option alone says nothing. Words a page draws on a server are said once hydration runs the effect,
+as on any first render, so a page that wants nothing said on load starts its words empty and sets
+them on the first change. With no provider above it, it throws.
 
 ```tsx
 import { useSaid } from '@jasonsdevspace/design-kit/react';
 
 const Results = ({ count }: { count: number }) => {
-    useSaid(count === 1 ? '1 result.' : `${String(count)} results.`, { settle: 750 });
-    return <p>{count} results</p>;
+    const words = count === 1 ? '1 result.' : `${String(count)} results.`;
+    useSaid(words, { settle: 750 });
+    return <p>{words}</p>;
 };
 ```
 

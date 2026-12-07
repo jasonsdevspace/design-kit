@@ -12,12 +12,12 @@ import { Speaker } from './status-hooks.js';
 
 /**
  * Says the words given on the status line of the nearest `StatusProvider`, as a part of the hook's
- * own, each time they change, and nothing for empty words. Words still waiting to settle or to be
- * put on the line are dropped once the words change or empty, or the component unmounts. The same
- * words twice in a row are said once, so words a page must say again for each event are said from
- * the event through `useStatus`. The options are read as the words change, so a page may write them
- * inline, and a change to an option alone says nothing. With no provider above it, it throws, since
- * its words would reach no one.
+ * own, each time they change, and nothing for empty words. Its words, on the line or still waiting
+ * to settle or to be put on it, are dropped once the words change or empty, or the component
+ * unmounts. The same words twice in a row are said once, so words a page must say again for each
+ * event are said from the event through `useStatus`. The options are read as the words change, so a
+ * page may write them inline, and a change to an option alone says nothing. With no provider above
+ * it, it throws, since its words would reach no one.
  */
 export const useSaid = (words: string, options: SayOptions = {}): void => {
     const speak = useContext(Speaker);
