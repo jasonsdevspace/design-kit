@@ -580,6 +580,7 @@ test(
                 return {
                     transform: style.textTransform,
                     tracking: style.letterSpacing,
+                    around: getComputedStyle(element.parentElement ?? element).letterSpacing,
                     size: style.fontSize,
                     color: style.color,
                     weight: style.fontWeight,
@@ -589,19 +590,20 @@ test(
             });
         const plain = await drawn('.dk-eyebrow:not(.dk-eyebrow-as-written)');
         const written = await drawn('.dk-eyebrow.dk-eyebrow-as-written');
-        expect({ transform: written.transform, tracking: written.tracking }).toEqual({
-            transform: 'none',
-            tracking: 'normal',
-        });
-        await expect(page.locator('.dk-eyebrow-as-written')).toHaveText('Version 0.9.11-rc.0');
+        expect(written.transform).toBe('none');
+        // Spaced as the text around it, not tracked as the caps are.
+        expect(written.tracking).toBe(written.around);
+        expect(written.tracking).not.toBe(plain.tracking);
+        await expect(page.locator('.dk-eyebrow-as-written')).toHaveText('Version 2.4.0');
         expect({
             size: written.size,
             color: written.color,
             weight: written.weight,
             margin: written.margin,
         }).toEqual({ size: plain.size, color: plain.color, weight: plain.weight, margin: '0px' });
-        // The heading after it stands the smallest step from it.
-        expect(written.step).toBe(4);
+        // The heading after it stands the plain form's step from it.
+        expect(written.step).toBe(plain.step);
+        expect(written.step).toBeGreaterThan(0);
     }
 );
 

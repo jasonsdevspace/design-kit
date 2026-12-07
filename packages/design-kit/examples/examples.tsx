@@ -666,12 +666,12 @@ export const icon: ReactElement = (
     </div>
 );
 
-/** An eyebrow over a heading, in caps, and one that keeps a version as npm writes it. */
+/** An eyebrow over a heading, in caps, and one that keeps a version as written. */
 export const eyebrow: ReactElement = (
     <>
         <p className="dk-eyebrow">Signed in as a guest</p>
         <h2>Your basket</h2>
-        <p className="dk-eyebrow dk-eyebrow-as-written">Version 0.9.11-rc.0</p>
+        <p className="dk-eyebrow dk-eyebrow-as-written">Version 2.4.0</p>
         <h2>What changed</h2>
     </>
 );
