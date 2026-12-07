@@ -190,7 +190,8 @@ const MUTED =
     '<p class="dk-muted" id="line">Scores are saved on this phone. <a href="#help">Help</a></p>' +
     '<p class="dk-lead dk-muted" id="lead">Keep score for any card game.</p>';
 
-for (const [where, body] of [
+/** Muted words where a page writes them, by where they sit. */
+const MUTED_PAGES = [
     ['a content page', `<main class="dk-page"><h1>Scores</h1>${MUTED}</main>`],
     [
         "an app's body",
@@ -198,9 +199,11 @@ for (const [where, body] of [
     ],
     [
         'a band set apart',
-        `<main><section class="dk-band dk-band-apart"><h2>Scores</h2>${MUTED}</section></main>`,
+        `<main><h1>Games</h1><section class="dk-band dk-band-apart"><h2>Scores</h2>${MUTED}</section></main>`,
     ],
-] as const) {
+] as const;
+
+for (const [where, body] of MUTED_PAGES) {
     test(`draws muted words at the size around them, and a link inside in the accent, in ${where}`, async ({
         page,
     }) => {
@@ -218,6 +221,12 @@ for (const [where, body] of [
                 }, color);
             const line = await style(page.locator('#line'), 'color', 'font-size', 'font-weight');
             expect(line['color'], theme).toBe(await beside('line', 'var(--dk-muted)'));
+            // Not the text color the line would take from what holds it with no rule of its own.
+            expect(line['color'], theme).not.toBe(
+                await page
+                    .locator('#line')
+                    .evaluate((element) => getComputedStyle(element.parentElement ?? element).color)
+            );
             expect(Number.parseFloat(line['font-size'] ?? ''), theme).toBeCloseTo(
                 await lengthOf(page, 'var(--dk-text-body)'),
                 1
@@ -336,8 +345,18 @@ for (const colors of ['light', 'dark', 'forced'] as const) {
         page,
     }) => {
         if (colors === 'forced') await forceColors(page);
-        await draw(page, EXAMPLE, { theme: colors === 'dark' ? 'dark' : 'light' });
+        const theme = colors === 'dark' ? 'dark' : 'light';
+        await draw(page, EXAMPLE, { theme });
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations.map(({ id }) => id)).toEqual([]);
+        // Muted words, a muted lead and a link inside, wherever a page writes them.
+        for (const [where, body] of MUTED_PAGES) {
+            await writePage(page, { title: 'Muted', body, theme });
+            const muted = await new AxeBuilder({ page }).analyze();
+            expect(
+                muted.violations.map(({ id }) => id),
+                where
+            ).toEqual([]);
+        }
     });
 }
