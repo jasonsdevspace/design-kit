@@ -126,6 +126,47 @@ export const writePage = async (
 };
 
 /**
+ * How a button fills what holds it and sets its words: its width beside the content width of its
+ * parent, its height, how many lines its words take, and how far the middle of the farthest line
+ * sits from the middle of the button's content box.
+ */
+export const filling = (locator: Locator) =>
+    locator.evaluate((button) => {
+        const frame = button.getBoundingClientRect();
+        const own = getComputedStyle(button);
+        const parent = button.parentElement ?? button;
+        const around = getComputedStyle(parent);
+        const inner =
+            parent.getBoundingClientRect().width -
+            Number.parseFloat(around.paddingLeft) -
+            Number.parseFloat(around.paddingRight) -
+            Number.parseFloat(around.borderLeftWidth) -
+            Number.parseFloat(around.borderRightWidth);
+        const start =
+            frame.left +
+            Number.parseFloat(own.borderLeftWidth) +
+            Number.parseFloat(own.paddingLeft);
+        const end =
+            frame.right -
+            Number.parseFloat(own.borderRightWidth) -
+            Number.parseFloat(own.paddingRight);
+        const middle = (start + end) / 2;
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const lines = [...range.getClientRects()].filter(({ width }) => width > 0);
+        return {
+            width: frame.width,
+            inner,
+            height: frame.height,
+            lines: new Set(lines.map(({ top }) => Math.round(top))).size,
+            off: Math.max(
+                0,
+                ...lines.map(({ left, right }) => Math.abs((left + right) / 2 - middle))
+            ),
+        };
+    });
+
+/**
  * A page that loads the kit's controls, served on the test origin from memory, so a module script
  * runs and the page has storage of its own: the kit's sheets and any rules of the page's own after
  * them, the controls as a module, and the page's own script, if it has one, after the body. Given a

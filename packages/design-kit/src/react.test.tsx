@@ -344,6 +344,18 @@ describe('the button', () => {
         ).toContain('class="dk-button dk-button-tall" aria-pressed="true"');
     });
 
+    it('draws a full button by its class, with the accent, large and tall', () => {
+        expect(
+            renderToStaticMarkup(
+                <Button full accent large tall>
+                    Continue
+                </Button>
+            )
+        ).toBe(
+            '<button type="button" class="dk-button dk-button-accent dk-button-large dk-button-tall dk-button-full">Continue</button>'
+        );
+    });
+
     it('says a toggle is a toggle whether it is pressed or not, and leaves an action alone', () => {
         expect(renderToStaticMarkup(<Button pressed>Member</Button>)).toContain(
             'aria-pressed="true"'
@@ -446,6 +458,9 @@ describe('the button', () => {
         // @ts-expect-error A text button is not an icon button.
         const pictured = <Button text icon children="Go" />;
         expect(renderToStaticMarkup(pictured)).toBeTruthy();
+        // @ts-expect-error A text button keeps its link's width, so it is never full.
+        const filled = <Button text full children="Go" />;
+        expect(renderToStaticMarkup(filled)).toBeTruthy();
         // @ts-expect-error A quiet button is a text button.
         const alone = <Button quiet />;
         expect(renderToStaticMarkup(alone)).toBeTruthy();

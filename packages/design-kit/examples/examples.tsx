@@ -95,6 +95,12 @@ export const buttons: ReactElement = (
         <p id="previous-why" className="dk-field-hint">
             This is the first page.
         </p>
+        <div className="dk-panel dk-panel-raised">
+            <h3 className="dk-panel-title">Flip 7, round 4</h3>
+            <Button full accent>
+                Continue the game
+            </Button>
+        </div>
     </>
 );
 

@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 import { STOPS } from '../src/panel.js';
-import { ORIGIN, servePage, tabKey } from './page.js';
+import { filling, lengthOf, ORIGIN, servePage, tabKey, writePage } from './page.js';
+import { doubled } from './text-size.js';
 
 /*
  * A panel a button opens, attached by its button: the panel starting as the button says, the button
@@ -15,7 +16,8 @@ import { ORIGIN, servePage, tabKey } from './page.js';
  * is built around, and WebKit, which the config runs this spec in beside Chromium and Firefox, does
  * it as Safari does. A link inside an inline svg counts as any link does, as what follows the panel
  * and as a link in it to a place on the page. Where focus is meant to stay, a test waits two frames
- * first, so a late move of focus would show.
+ * first, so a late move of focus would show. A raised panel holds a full button too, as wide as the
+ * panel with each line of its words centered, beside a text button that keeps its words' width.
  */
 
 const CLOSE = `<div class="dk-close"><button type="button" class="dk-button dk-button-text dk-button-quiet"><span aria-hidden="true">×</span><span class="dk-visually-hidden">Close round tips</span></button></div>`;
@@ -2073,4 +2075,79 @@ window.ready = true;`,
     await page.keyboard.press('Escape');
     await expect(page.locator('#drawn-tips')).toBeHidden();
     await expect(opener).toBeFocused();
+});
+
+/**
+ * A raised panel with a full button, a full button large and tall, a text button written full, a
+ * busy full button and a full link, and a plain button and a link drawn as one, each in a column of
+ * the page's own too narrow for its words, in the writing direction given. A browser centers a
+ * button's words by its own sheet, but not a link's.
+ */
+const fullIn = (dir: 'ltr' | 'rtl') => `<main dir="${dir}"><h1>Games</h1>
+<div class="dk-panel dk-panel-raised"><h2 class="dk-panel-title">Flip 7, round 4</h2>
+<button type="button" class="dk-button dk-button-accent dk-button-full" id="full">Continue the game with Ana, Ben and Cleo</button>
+<button type="button" class="dk-button dk-button-large dk-button-tall dk-button-full" id="full-tall">Save the round</button>
+<button type="button" class="dk-button dk-button-text dk-button-full" id="text-full">Show the rules</button>
+<button type="button" class="dk-button dk-button-full" id="busy" aria-disabled="true" data-busy="Saving the round.">Save</button>
+<a class="dk-button dk-button-full" id="full-link" href="#history">See the history of every game with Ana</a></div>
+<div style="width: 120px"><button type="button" class="dk-button" id="wraps">Continue the game with Ana</button></div>
+<div style="width: 120px"><a class="dk-button" id="wraps-link" href="#rules">Read the rules of the game</a></div></main>`;
+
+test('fills a raised panel with a full button, large and tall too, and leaves a text button its words', async ({
+    page,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, { width: 1280, title: 'Games', body: fullIn(dir) });
+        for (const id of ['full', 'full-link']) {
+            const full = await filling(page.locator(`#${id}`));
+            expect(full.width, `${id}, ${dir}`).toBeCloseTo(full.inner, 0);
+        }
+        const tall = await filling(page.locator('#full-tall'));
+        expect(tall.width, dir).toBeCloseTo(tall.inner, 0);
+        expect(tall.height, dir).toBeCloseTo(await lengthOf(page, 'var(--dk-target-large)'), 0);
+        const text = await filling(page.locator('#text-full'));
+        expect(text.width, dir).toBeLessThan(text.inner / 2);
+    }
+});
+
+test('centers each line of words that wrap, in a full button, a plain one and a link drawn as one, at 320 pixels and twice the text size', async ({
+    page,
+    browserName,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, { width: 320, title: 'Games', body: fullIn(dir) });
+        for (const id of ['wraps', 'wraps-link']) {
+            const plain = await filling(page.locator(`#${id}`));
+            expect(plain.lines, `${id} at the usual size, ${dir}`).toBeGreaterThan(1);
+            expect(plain.off, `${id} at the usual size, ${dir}`).toBeLessThan(1);
+        }
+        await doubled(page, browserName);
+        for (const id of ['full', 'full-link', 'wraps', 'wraps-link']) {
+            const drawn = await filling(page.locator(`#${id}`));
+            expect(drawn.lines, `${id}, ${dir}`).toBeGreaterThan(1);
+            expect(drawn.off, `${id}, ${dir}`).toBeLessThan(1);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+            320
+        );
+    }
+});
+
+test("centers a busy full button's dots across its width, in either direction", async ({
+    page,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, { title: 'Games', body: fullIn(dir) });
+        const off = await page.locator('#busy').evaluate((element) => {
+            const frame = element.getBoundingClientRect();
+            const dots = getComputedStyle(element, '::after');
+            const start =
+                frame.left +
+                Number.parseFloat(getComputedStyle(element).borderLeftWidth) +
+                Number.parseFloat(dots.left) +
+                Number.parseFloat(dots.marginLeft);
+            return start + Number.parseFloat(dots.width) / 2 - (frame.left + frame.width / 2);
+        });
+        expect(off, dir).toBeCloseTo(0, 0);
+    }
 });

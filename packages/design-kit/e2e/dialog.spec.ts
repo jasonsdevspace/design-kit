@@ -1,9 +1,20 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Locator, type Page, test } from '@playwright/test';
 
-import { box, forceColors, frames, lengthOf, servePage, settle, style, tabKey } from './page.js';
+import {
+    box,
+    filling,
+    forceColors,
+    frames,
+    lengthOf,
+    servePage,
+    settle,
+    style,
+    tabKey,
+    writePage,
+} from './page.js';
 import { footRoom } from './spacing.js';
-import { textSize } from './text-size.js';
+import { doubled, textSize } from './text-size.js';
 
 /*
  * A dialog as a page attaches it, in Chromium, WebKit and Firefox: opened over a scrim in the kit's
@@ -13,11 +24,12 @@ import { textSize } from './text-size.js';
  * svg among what opens it, closed by Escape and by a tap on the scrim but not by a drag out of it
  * nor by a tap that starts while it moves into place, kept open on both when asked to stay, the
  * page behind it still, the sheet at the bottom edge clear of the home indicator and scrolling
- * inside itself, rising into place unless less motion is asked for, rising again when opened in
- * the task that closed it, a solid edge in forced colors outside WebKit, which draws none, its
- * actions stacked inside it on a 320px phone at twice the text size, no audit findings in either
- * theme, and a side panel full height at either side of the screen, by the page's direction, its
- * foot kept clear of the control in focus.
+ * inside itself, rising into place unless less motion is asked for, rising again when opened in the
+ * task that closed it, a solid edge in forced colors outside WebKit, which draws none, its actions
+ * stacked inside it on a 320px phone at twice the text size, no audit findings in either theme, and
+ * a side panel full height at either side of the screen, by the page's direction, its foot kept
+ * clear of the control in focus, and a full button filling the dialog, or taking a row of its own
+ * among its actions, with each line of its words centered.
  */
 
 const OPTIONS = Array.from(
@@ -2172,4 +2184,42 @@ test('opens on the first field after its Close, where a dialog moved while open 
     });
     await expect(page.locator('#late-field')).toBeFocused();
     await expect(page.locator('#late-title')).not.toHaveAttribute('tabindex');
+});
+
+/** A dialog with a full button in its body, and a full button in its actions beside a plain one. */
+const fullDialog = (dir: 'ltr' | 'rtl') => `<main dir="${dir}"><h1>Round 3</h1></main>
+<dialog class="dk-dialog" id="next" dir="${dir}" aria-labelledby="next-title">
+<h2 class="dk-dialog-title" id="next-title">Round 3 is over</h2>
+<button type="button" class="dk-button dk-button-full" id="in-body">See every score from the round so far</button>
+<form method="dialog" class="dk-dialog-actions"><button type="submit" class="dk-button" id="beside" value="stay">Stay</button>
+<button type="submit" class="dk-button dk-button-accent dk-button-full" id="in-actions" value="next">Deal the next round</button></form>
+</dialog>`;
+
+test('fills a dialog with a full button, gives one in its actions a row of its own, and centers its wrapped words', async ({
+    page,
+    browserName,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        for (const [width, doubling] of [
+            [1280, false],
+            [320, true],
+        ] as const) {
+            await writePage(page, { width, title: 'Round 3', body: fullDialog(dir) });
+            await page.evaluate(() => {
+                document.querySelector<HTMLDialogElement>('#next')?.showModal();
+            });
+            if (doubling) await doubled(page, browserName);
+            const at = `${dir} at ${String(width)}px${doubling ? ', twice the text size' : ''}`;
+            for (const id of ['in-body', 'in-actions']) {
+                const drawn = await filling(page.locator(`#${id}`));
+                expect(drawn.width, `${id}, ${at}`).toBeCloseTo(drawn.inner, 0);
+                expect(drawn.off, `${id}, ${at}`).toBeLessThan(1);
+                if (doubling) expect(drawn.lines, `${id}, ${at}`).toBeGreaterThan(1);
+            }
+            // The plain action stands on a row of its own, before the full one.
+            const beside = await box(page.locator('#beside'), 'the plain action');
+            const full = await box(page.locator('#in-actions'), 'the full action');
+            expect(full.y, at).toBeGreaterThanOrEqual(beside.y + beside.height);
+        }
+    }
 });

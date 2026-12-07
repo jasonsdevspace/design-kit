@@ -634,6 +634,12 @@ explains.
     </button>
 </div>
 <p id="previous-why" class="dk-field-hint">This is the first page.</p>
+<div class="dk-panel dk-panel-raised">
+    <h3 class="dk-panel-title">Flip 7, round 4</h3>
+    <button type="button" class="dk-button dk-button-accent dk-button-full">
+        Continue the game
+    </button>
+</div>
 ```
 
 A button is `type="button"` unless the page gives it another type, so it never submits a form by
@@ -661,6 +667,13 @@ A row of buttons, such as a page's actions under its lead, sits in a `dk-actions
 spaces the buttons by `--dk-space-2` and wraps them onto rows the same step apart, where spaces
 between buttons would leave the rows touching. It sets no margin of its own. A form's buttons go in
 a `dk-actions`, a lone submit too, since [a plain form](#a-plain-form) gives a bare button no room.
+
+`dk-button-full` makes a button as wide as its container, for the one action of a panel or a body,
+such as continuing a game in a raised panel, as above. It goes with `dk-button-accent`,
+`dk-button-large` and `dk-button-tall`. Every button centers its words on each line they wrap to,
+as it centers a single line, and a full one does too. In a row that wraps, such as a dialog's
+actions, a full button takes a row of its own. A text button keeps its words at its start, and is
+never full, since it keeps its link's width.
 
 Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
 button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an
