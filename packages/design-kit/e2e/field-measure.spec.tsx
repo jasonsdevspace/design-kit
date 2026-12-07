@@ -81,9 +81,45 @@ test('narrows each field in a row of fields by its measure', async ({ page }) =>
         body: `<main class="dk-page"><div class="dk-fields">${drawn('short', 'count')}${drawn('short', 'seats')}</div></main>`,
     });
     const short = Math.round(await lengthOf(page, '8rem'));
-    expect(await widthOf(page, '.dk-field:has(> #count)')).toBeLessThanOrEqual(short);
-    expect(await widthOf(page, '.dk-field:has(> #seats)')).toBeLessThanOrEqual(short);
+    expect(await widthOf(page, '.dk-field:has(> #count)')).toBe(short);
+    expect(await widthOf(page, '.dk-field:has(> #seats)')).toBe(short);
+    // Side by side in the row, on one line.
+    const tops = await Promise.all(
+        ['#count', '#seats'].map(
+            async (id) => (await box(page.locator(`.dk-field:has(> ${id})`), id)).y
+        )
+    );
+    expect(Math.round(tops[0] ?? 0)).toBe(Math.round(tops[1] ?? -1));
 });
+
+/** A row of fields, and a form with an intro, a field and a callout, the class given on each holder. */
+const holders = (measure: string): string =>
+    `<main class="dk-page"><div class="dk-fields ${measure}" id="row">${drawn('short', 'count').replace(' dk-field-short', '')}${drawn('short', 'seats').replace(' dk-field-short', '')}${drawn('short', 'notes').replace(' dk-field-short', '')}</div>` +
+    `<form class="${measure}" id="form"><p class="dk-field-intro" id="intro">Say how many seats the table needs for tonight's game.</p>${drawn('short', 'party').replace(' dk-field-short', '')}<div class="dk-callout" id="callout"><p>Seats are held for fifteen minutes after the booking time.</p></div></form></main>`;
+
+for (const measure of ['dk-field-short', 'dk-field-full'])
+    test(`sets ${measure} on what holds fields for the fields alone, the row, the intro and the callout keeping their widths`, async ({
+        page,
+    }) => {
+        const widths = async (classes: string) => {
+            await writePage(page, { width: 1280, title: 'Order', body: holders(classes) });
+            return Promise.all(['#row', '#intro', '#callout'].map((id) => widthOf(page, id)));
+        };
+        const without = await widths('');
+        expect(await widths(measure)).toEqual(without);
+        const expected =
+            measure === 'dk-field-short'
+                ? Math.round(await lengthOf(page, '8rem'))
+                : await widthOf(page, '#form');
+        expect(await widthOf(page, '.dk-field:has(> #party)')).toBe(expected);
+        // Each field in the row takes the measure too: short holds it to 8rem, full lets it grow.
+        const short = Math.round(await lengthOf(page, '8rem'));
+        for (const id of ['#count', '#seats', '#notes']) {
+            const width = await widthOf(page, `.dk-field:has(> ${id})`);
+            if (measure === 'dk-field-short') expect(width, id).toBe(short);
+            else expect(width, id).toBeGreaterThan(short);
+        }
+    });
 
 test('keeps a short field and its long error inside the column at 320 wide and twice the text size', async ({
     page,

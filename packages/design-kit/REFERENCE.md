@@ -937,12 +937,13 @@ fills its cell. In a dialog or a popover the property has no effect, since the d
 sizes its fields.
 
 Two named measures set the property by a class, on a field's frame or on what holds its fields, a
-form or a row of fields among them. `dk-field-short` holds a field to 8rem, for a quantity, a count
-or a short code, and `dk-field-full` lets it run its column. Each is in rem, so it grows with the
-text, and only caps a field, so it never pushes a page sideways. In React, a field's `measure`
-prop, `'short'` or `'full'`, puts the class on the field's frame, and a page that writes its own
-markup writes the class there. A page's own `--dk-field-measure` on the same frame wins over the
-class, and on what holds it the class on the frame, being nearer, wins.
+form or a row of fields among them, where they set it on each field it holds and leave the row, an
+intro and a callout at their own measure. `dk-field-short` holds a field to 8rem, for a quantity, a
+count or a short code, in rem so it grows with the text and only caps a field, so it never pushes a
+page sideways. `dk-field-full` sets no cap, so the field runs its column. In React, a field's
+`measure` prop, `'short'` or `'full'`, puts the class on the field's frame, and a page that writes
+its own markup writes the class there. A page's own `--dk-field-measure` on the same frame wins over
+the class, and on what holds it the class, being set on the field itself, wins.
 
 ```tsx
 <InputField label="Quantity" inputMode="numeric" measure="short" />
