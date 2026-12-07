@@ -26,6 +26,11 @@ describe('the sitemap', () => {
         expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
         expect(locs(xml)).toEqual(['https://example.test/', 'https://example.test/a/']);
     });
+
+    it('writes each address as XML text, its characters that are markup escaped', () => {
+        const xml = sitemapXml(['https://example.test/?a=1&b=<2>\'"']);
+        expect(locs(xml)).toEqual(['https://example.test/?a=1&amp;b=&lt;2&gt;&#39;&quot;']);
+    });
 });
 
 describe('robots.txt', () => {

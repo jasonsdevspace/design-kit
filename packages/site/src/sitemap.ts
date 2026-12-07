@@ -1,3 +1,4 @@
+import { escaped } from './escaped.js';
 import { SITE_ORIGIN } from './policy.js';
 import { ROUTES } from './routes.js';
 
@@ -10,10 +11,10 @@ export const PAGE_ADDRESSES = ROUTES.map(({ path }) => new URL(path, SITE_ORIGIN
 /** The sitemap's own address, which robots.txt names. */
 export const SITEMAP = new URL('/sitemap.xml', SITE_ORIGIN).href;
 
-/** A sitemap that lists each address given, in the order given. */
+/** A sitemap that lists each address given, in the order given, each written as XML text. */
 export const sitemapXml = (addresses: readonly string[]): string => {
     const entries = addresses
-        .map((address) => `    <url>\n        <loc>${address}</loc>\n    </url>`)
+        .map((address) => `    <url>\n        <loc>${escaped(address)}</loc>\n    </url>`)
         .join('\n');
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
 };

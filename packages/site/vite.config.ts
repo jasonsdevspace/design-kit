@@ -15,6 +15,7 @@ import { colorOf, declaredIn } from '../design-kit/examples/palette.js';
 import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../design-kit/examples/pieces.js';
 import { CONTROLS } from '../design-kit/examples/states.js';
 import { behaviorKey, BEHAVIORS } from './src/behavior.js';
+import { escaped } from './src/escaped.js';
 import { OWN_PIECES } from './src/own-palette.js';
 import { type Build, codeKey, PAGES } from './src/pages.js';
 import { policyFor, SITE_ORIGIN } from './src/policy.js';
@@ -147,14 +148,6 @@ const originOf = (value: string) => {
 const POLICY = policyFor(originOf(process.env['SITE_ORIGIN'] ?? SITE_ORIGIN));
 
 const isPage = (file: string): file is keyof typeof PAGES => Object.hasOwn(PAGES, file);
-
-/** Text set into a page's head, with what HTML reads as markup written as character references. */
-const escaped = (text: string) =>
-    text
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
 
 /**
  * Draws each page's body with React's static render, by the HTML file it is built from, and
