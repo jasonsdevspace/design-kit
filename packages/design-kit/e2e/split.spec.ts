@@ -13,10 +13,11 @@ import { doubled } from './text-size.js';
  * their baseline, the end under the start a small step apart where they do not fit, a long first
  * word broken rather than the page pushed sideways at 320px and twice the text size, the note muted
  * at the small size and the normal weight beside a label's words, the numeral at its size in the
- * mono face with tabular figures and whole under wider spacing, the group's least width set by
- * --dk-sections-least, a group written on a band and a row written on a stack keeping their own
- * spacing, muted words and a muted lead at their own size with a link inside in the accent, and no
- * audit findings in either theme or in forced colors.
+ * mono face with tabular figures and whole under wider spacing, a note's figures of one width with
+ * dk-figures and the font's own without it, the group's least width set by --dk-sections-least, a
+ * group written on a band and a row written on a stack keeping their own spacing, muted words and a
+ * muted lead at their own size with a link inside in the accent, and no audit findings in either
+ * theme or in forced colors.
  */
 
 const EXAMPLE = renderToStaticMarkup(splitRow);
@@ -152,6 +153,36 @@ test('draws a note muted at the small size, and a numeral at its size in tabular
     );
     expect(numeral['line-height']).toBe(`${String(size)}px`);
     expect(numeral['font-family']).toContain('monospace');
+});
+
+test('sets figures of one width in a note with dk-figures at its size and color, and leaves the rest to the font', async ({
+    page,
+}) => {
+    await draw(
+        page,
+        EXAMPLE +
+            '<div class="dk-field"><label class="dk-field-label" for="seats">Seats ' +
+            '<span class="dk-field-mark">(optional)</span></label>' +
+            '<input class="dk-input" id="seats" aria-describedby="seats-hint">' +
+            '<p class="dk-field-hint" id="seats-hint">Up to 12</p></div>'
+    );
+    const figures = await style(
+        page.locator('.dk-split > .dk-note'),
+        'font-variant-numeric',
+        'color',
+        'font-size'
+    );
+    expect(figures['font-variant-numeric']).toBe('tabular-nums');
+    expect(figures['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
+    expect(Number.parseFloat(figures['font-size'] ?? '')).toBeCloseTo(
+        await lengthOf(page, 'var(--dk-text-small)'),
+        1
+    );
+    for (const plain of ['.dk-stack > .dk-note', '.dk-field-mark', '.dk-field-hint'])
+        expect(
+            (await style(page.locator(plain), 'font-variant-numeric'))['font-variant-numeric'],
+            plain
+        ).toBe('normal');
 });
 
 /** A field whose label holds a note beside its words, as a round's "deals" sits by a name. */
