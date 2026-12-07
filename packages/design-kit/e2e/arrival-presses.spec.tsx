@@ -1,7 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { expect, type Page, test } from '@playwright/test';
 import ts from 'typescript';
@@ -71,9 +73,21 @@ const reactModules = async (): Promise<Record<string, string>> => {
     try {
         const entry: Record<string, string> = {};
         for (const [file, name] of Object.entries(REACT_PARTS)) {
-            const names = Object.keys(require(name) as object).filter((key) =>
-                /^[A-Za-z_$][\w$]*$/.test(key)
-            );
+            // Read in a process of its own, since loading React here would hold a copy in the
+            // worker that the specs after this one, which load React themselves, would share.
+            const names = (
+                JSON.parse(
+                    execFileSync(
+                        process.execPath,
+                        ['-p', `JSON.stringify(Object.keys(require(${JSON.stringify(name)})))`],
+                        {
+                            cwd: fileURLToPath(new URL('.', import.meta.url)),
+                            env: { ...process.env, NODE_ENV: 'production' },
+                            encoding: 'utf8',
+                        }
+                    )
+                ) as string[]
+            ).filter((key) => /^[A-Za-z_$][\w$]*$/.test(key));
             const path = join(folder, `${file}.js`);
             writeFileSync(
                 path,
