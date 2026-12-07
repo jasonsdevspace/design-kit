@@ -7,6 +7,56 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.11-rc.0
+
+A text button can be small, for an action under a list, and every text button stands at its words'
+width. A button can fill its container, and a plain button centers words that wrap on each line. A
+button for the current page or step, and a selected tab or one for the current page or step, show
+the default arrow. A page whose arrival views load in a later chunk starts the presses in its entry
+through a new `./arrival-presses` entry, which a production build keeps. The kit's site has moved to
+its own address, https://design-kit.dev. Upgrading names the line that replaces the import 0.9.9
+advised. No public token is added or renamed. The theme script is unchanged, so
+`themeScriptHash` is the same. size-limit holds the budgets 0.9.10 held but one. `components.css` is
+within 42.5 KB, up from 42.25 KB, at 43,436 bytes, up from 42,850. A new entry holds the presses
+imported bare within 2 KB, at 1,780 bytes. Every other figure is the one 0.9.10 gives.
+
+- **Upgrading.** The advice 0.9.9 gave, to import `focusOnArrival` or `useArrivalFocus` in the entry
+  chunk, is dropped by a production build that shakes out unused imports, such as Vite, Rollup,
+  webpack or esbuild. The import goes with the listeners that note a visitor's presses, so the
+  press that loads the first lazy view brings no focus. Write
+  `import '@jasonsdevspace/design-kit/arrival-presses';` in the entry in its place, in markup and in
+  React alike.
+- **Sheets.** A `dk-button` with `aria-current="page"` or `"step"` takes `cursor: default` and drops
+  the cues of a press, as an off button does: it does not move or lose its shadow when held, and a
+  current accent button takes no underline under a pointer. A busy one still shows the wait. A
+  button marked `"date"`, `"time"`, `"location"` or `"true"` keeps the hand, since it can still be
+  pressed. A tab with `aria-selected="true"`, `aria-current="page"` or `"step"` takes the arrow too,
+  while a pressed tab keeps the hand, since a press turns it off. A text button is now as wide as
+  its words and stands at its column's start, rather than stretching across a grid or flex column
+  with its words in the middle. `dk-button-small` beside `dk-button-text` sets the small text size
+  and a least width of 1.5rem, so a short word keeps a 24 pixel target. A quiet Close keeps its ×
+  centered, and its square, small or not. A text button in the app's dock still spans it, or grows
+  as its main action, with its words centered, and a small one keeps its least width in a button
+  grid. `dk-button-full` makes a button a block as wide as its container, for the one action of a
+  panel or a body, with the accent, large and tall or without. A text button with it keeps its
+  link's width. A plain button now centers words that wrap on each line, as it centers a single
+  line, a link drawn as one included. A text button now sets words that wrap at its start, where a
+  browser centered the lines of a `<button>`'s words, since it reads as a link.
+- **React.** `Button` takes `small` on a text button that is not quiet, and its type refuses it on
+  any other. It takes `full` on a button that is not a text button, and its type refuses it with
+  `text`.
+- **Package.** `./arrival-presses` imports the presses bare and exports nothing, with a declaration
+  file that declares nothing, and the manifest lists it in `sideEffects`. size-limit holds it to
+  2 KB, and it sends 1,780 bytes. The package's homepage is the site at https://design-kit.dev.
+- **Docs.** "A button for the current page" says which pieces and values take the arrow and which
+  keep the browser's link pointer. The reference's Buttons section documents `dk-button-small`, a
+  text button's width and `dk-button-full`, and says several full buttons go in a `dk-actions`. The
+  `buttons` example shows a small text button, and a full button in a raised panel. The reference
+  gives the line that starts the presses under Theme switch and copy button, and What the package
+  exports lists the `./arrival-presses` entry with no values. The README and the reference link to
+  the site's pages at design-kit.dev rather than jasonsdevspace.com/design-kit/, and the README says
+  a choice of theme made on design-kit.dev does not carry over to your site.
+
 ## 0.9.10
 
 The code, styles and types of `0.9.10-rc.0`, so a page on that prerelease changes nothing. The

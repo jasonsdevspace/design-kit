@@ -22,7 +22,7 @@ the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.cs
 arrival, the entry that only gathers the parts, the hooks that import the modules they use, the size
 entries of the status line, the focus hooks, the set a store page uses and `Callout` alone, the
 limits of `tokens.css`, `useArrivalFocus` alone and `components.css`, and a limit a batch's design
-sets once, and after 0.9.10 for the presses started alone by the `./arrival-presses` entry, with a
+sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses` entry, with a
 size entry of its own
 
 ## Context
@@ -78,7 +78,7 @@ listeners for keys, clicks and submits, which note whether the visitor's last in
 `focusOnArrival`, on the page's document, with one on its window for focus entering a frame, as
 record 19 has it, and on a frame's document only while a piece is attached there, sit in
 `dist/presses.js`, which only `dist/arrival.js`, the module of `focusOnArrival`, the module of
-`useArrivalFocus` and, after 0.9.10, `dist/arrival-presses.js` import. A piece's teardown and the
+`useArrivalFocus` and, in 0.9.11, `dist/arrival-presses.js` import. A piece's teardown and the
 focus module write the frames and shadow roots their pieces hold to `dist/frames-held.js`, a
 registry with no listener, which the presses read as they load and are handed after, so a status
 line or a focus request never loads them, and a frame held before them is still heard. Until then
@@ -93,7 +93,7 @@ them, and the listeners wait for a document, so the modules load in Node. Making
 root support a page's choice, as React Aria's `enableShadowDOM` is, was turned down, since it would
 break pages already drawn in roots and frames without a word. A press made before the presses load
 is not heard, so a page whose arrival views load in a later chunk imports the `./arrival-presses`
-entry in its first, a module that only imports the presses and exports nothing. After 0.9.10 that
+entry in its first, a module that only imports the presses and exports nothing. In 0.9.11 that
 entry replaced the advice to import `focusOnArrival` or `useArrivalFocus` there, since a production
 build shakes an unused import of either out with the presses, which it reaches through `./controls`
 or `./react`, entries with no side effects. The functions set no style. The choices a switch saves,
@@ -516,7 +516,7 @@ A limit rises in a pull request that fails it, which gives the size before and a
 batch, in the pull request where the batch's design sets the size, which gives the size it is set
 for.
 
-After 0.9.10 a batch of three button changes, the arrow on a button for the current page, a small
+In 0.9.11 a batch of three button changes, the arrow on a button for the current page, a small
 text button with every text button at its words' width, and a button that fills its container,
 came to more than 42.25 KB once its design was amended. Its rules were merged and shortened where
 they did the same thing, and the batch's design then set the limit once, one step to 42.5 KB, in the
@@ -524,7 +524,7 @@ pull request for the small text button. That took `components.css` from 42,850 b
 its own, and to 43,352 after the current button's arrow, with 168 to spare under 42.5 KB, less than
 the median piece of 183 bytes, before the button that fills its container.
 
-After 0.9.10 the presses came to ship as an entry of their own, `./arrival-presses`, which a page
+In 0.9.11 the presses came to ship as an entry of their own, `./arrival-presses`, which a page
 whose arrival views load in a later chunk imports bare in its first. No code a page already sends
 changed, so no limit moves, and an entry for the presses imported bare joins the others. Its limit
 is set by the rule above, the size and a tenth more, 1,958 bytes, rounded up to the next quarter of
