@@ -551,10 +551,10 @@ KB. A summary kept at the target size ([#1148]) sits in `base.css`, and takes it
 same rule to 3.75 KB, with 293 to spare. The batch's design set both limits once, in a pull request
 of its own ahead of the batch, so each piece's pull request is measured against the same limits.
 
-The batch's review then found bugs in two of its pieces, and their fixes grew the sheet past the
-limit with no new scope. The fixes to the footer held at the foot of a short page ([#1123]), for a
-shown toast's room and for a plain page, added 384 bytes, and the fix to the room a content page
-keeps at its end ([#1124]) about 220. With every pull request of the batch merged together,
+The batch's build and review then grew the sheet past the limit with no new scope. The fixes to the
+footer held at the foot of a short page ([#1123]), for a shown toast's room and for a plain page,
+added 384 bytes, and the room a content page keeps at its end ([#1124]), amended so a link hidden
+until focus still moves nothing, about 220. With every pull request of the batch merged together,
 `components.css` comes to 44,946 bytes, 146 over 43.75 KB. The first step that holds it, 44 KB,
 would leave 110 to spare, under the median piece of 183 bytes, so by the same rule the limit rose to
 the step after, 44.25 KB, with 366 to spare.
