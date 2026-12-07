@@ -1235,6 +1235,9 @@ test('stands every summary at least the target tall, at the usual size and at tw
             expect(drawn.height, `${id} at text ${String(scale)}`).toBeGreaterThanOrEqual(
                 target - 0.5
             );
+            expect(drawn.width, `${id} wide at text ${String(scale)}`).toBeGreaterThanOrEqual(
+                target
+            );
         }
         // Words that wrap stand taller than one line at the target.
         expect((await box(page.locator('#wrapping'))).height).toBeGreaterThan(target + 8);
