@@ -6555,7 +6555,7 @@ test.describe('how each state is shown', () => {
         await expect(panel).toBeVisible();
     });
 
-    test('gives each thing that is clicked a pointer and a target the size the kit holds to', async ({
+    test("gives each thing that is clicked a pointer, a chosen tab the kit's own cursor for one, and a target the size the kit holds to", async ({
         page,
     }) => {
         for (const [width, least] of [
@@ -6571,18 +6571,50 @@ test.describe('how each state is shown', () => {
                 [TOGETHER, '.site-together a, .site-masthead button'],
             ] as const) {
                 await page.goto(path);
-                const found = await page.evaluate(
-                    (within) =>
-                        [...document.querySelectorAll<HTMLElement>(within)].map((element) => ({
+                const found = await page.evaluate((within) => {
+                    // A bare tab drawn with the kit the site loads, read and taken away, so a
+                    // chosen tab is held to the kit's own rule for one, whichever kit that is.
+                    const probe = (markup: string) => {
+                        const holder = document.createElement('div');
+                        holder.innerHTML = markup;
+                        document.body.append(holder);
+                        const { cursor } = getComputedStyle(holder.firstElementChild ?? holder);
+                        holder.remove();
+                        return cursor;
+                    };
+                    const selected = probe(
+                        '<button type="button" class="dk-tab" role="tab" aria-selected="true">Tab</button>'
+                    );
+                    const current = probe(
+                        '<a class="dk-tab" href="#tab" aria-current="page">Tab</a>'
+                    );
+                    return [...document.querySelectorAll<HTMLElement>(within)].map((element) => {
+                        const kind = element.matches('.dk-tab[aria-selected="true"]')
+                            ? 'selected'
+                            : element.matches(
+                                    '.dk-tab[aria-current]:not([aria-current="false"], [aria-current=""])'
+                                )
+                              ? 'current'
+                              : 'other';
+                        return {
                             what: element.textContent.trim().slice(0, 30),
+                            kind,
                             height: element.getBoundingClientRect().height,
                             cursor: getComputedStyle(element).cursor,
-                        })),
-                    selector
-                );
+                            wanted: { selected, current, other: 'pointer' }[kind],
+                        };
+                    });
+                }, selector);
                 expect(found.length, path).toBeGreaterThan(0);
+                // Each page holds a chosen tab, so the kit's rule for one is read on both.
                 expect(
-                    found.filter(({ height, cursor }) => height < least || cursor !== 'pointer'),
+                    found.some(({ kind }) => kind !== 'other'),
+                    path
+                ).toBe(true);
+                expect(
+                    found.filter(
+                        ({ height, cursor, wanted }) => height < least || cursor !== wanted
+                    ),
                     `${path} at ${String(width)}`
                 ).toEqual([]);
             }
