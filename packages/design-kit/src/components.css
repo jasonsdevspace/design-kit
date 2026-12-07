@@ -523,6 +523,8 @@
     :where(.dk-button[aria-current]:not([aria-current='false'], [aria-current=''])) {
         color: var(--dk-fg);
         font-weight: var(--dk-weight-strong);
+        /* The place the visitor is in offers nothing new to press, so it takes the arrow. */
+        cursor: default;
     }
 
     :where(
@@ -2813,6 +2815,14 @@
         padding-bottom: 0;
         border-bottom: var(--dk-indicator-width) solid var(--dk-accent);
         color: var(--dk-fg);
+    }
+
+    /* A pressed tab keeps the hand, as a pressed button does, since a press turns it off. */
+    :where(
+        .dk-tab[aria-selected='true'],
+        .dk-tab[aria-current]:not([aria-current='false'], [aria-current=''])
+    ) {
+        cursor: default;
     }
 
     @media (width <= 48rem) {
