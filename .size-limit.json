@@ -109,6 +109,6 @@
         "path": "packages/design-kit/dist/components.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "42.5 KiB"
+        "limit": "43.5 KiB"
     }
 ]

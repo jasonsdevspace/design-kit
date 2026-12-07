@@ -535,6 +535,32 @@ alone, 3,791 bytes.
 | ----------------------------------------------- | ------ | ----------- | ----- |
 | The presses for focus on arrival, imported bare | none   | 1,780 bytes | 2 KB  |
 
+After 0.9.11-rc.0 the second batch of pieces came to more than 42.5 KB in its design, from 43,436
+bytes. Its sheet rules are room copy that keeps a part's place outside the strip ([#1116]), a muted
+line at the body size ([#1117]), an eyebrow that keeps its case ([#1120]), a footer held at the foot
+of a short page ([#1123]), the room a content page keeps at its end ([#1124]), a styled description
+list ([#1126]), figures of one width ([#1128]), a picture shown in one theme only ([#1129]), and a
+field that takes its measure without a wrapper ([#1149]). Applied together they add 1,015 bytes,
+more than the 928 they add one by one, since the compressor finds less to share between them, and
+the picture in one theme adds 438 of those, 298 of it for its entries in every list of pieces out of
+sight. A summary kept at the target size ([#1148]) sits in `base.css`, which holds it with 37 to
+spare under 3.5 KB. The batch's design set the limit once, to 43.5 KB, the first quarter step that
+holds the whole batch, in a pull request of its own ahead of it, so each piece's pull request is
+measured against the same limit. With every sheet change of the batch applied, `components.css`
+comes to 44,451 bytes, with 93 to spare, less than one ordinary piece, so the next sheet change
+after the batch will probably need a raise.
+
+[#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
+[#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
+[#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
+[#1123]: https://github.com/jasonsdevspace/design-kit/issues/1123
+[#1124]: https://github.com/jasonsdevspace/design-kit/issues/1124
+[#1126]: https://github.com/jasonsdevspace/design-kit/issues/1126
+[#1128]: https://github.com/jasonsdevspace/design-kit/issues/1128
+[#1129]: https://github.com/jasonsdevspace/design-kit/issues/1129
+[#1149]: https://github.com/jasonsdevspace/design-kit/issues/1149
+[#1148]: https://github.com/jasonsdevspace/design-kit/issues/1148
+
 ## The sheets beside other systems
 
 When the sheets' budget was raised to 11.5 KB, other systems' stylesheets were measured beside them
