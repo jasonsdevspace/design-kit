@@ -1798,12 +1798,13 @@
     /*
      * A content page ends on a band's room and the footer's step, as a margin on its last piece in
      * sight, so a step out of sight at its end and the footer's own margin fold into it. A page in
-     * a picture has no footer after it, so it ends at its last piece. In a footer page the column
-     * keeps the margin from folding, so there the margin is the band's room alone, and the
-     * footer's own step makes up the rest.
+     * a picture, or one that is the picture, has no footer after it, so it ends at its last piece.
+     * In a footer page, the page its main or inside it, the column keeps the margin from folding,
+     * so there the margin is the band's room alone, and the footer's own step makes up the rest. A
+     * band last in the page keeps its own room, so it takes no more.
      */
     :where(
-        .dk-page:not(.dk-picture *, .dk-footer-page > *)
+        .dk-page:not(.dk-picture, .dk-picture *, .dk-footer-page *)
             > :nth-last-child(
                 1
                     of
@@ -1823,7 +1824,7 @@
 
     :where(
         .dk-footer-page
-            > .dk-page:not(.dk-picture *)
+            .dk-page:not(.dk-picture, .dk-picture *)
             > :nth-last-child(
                 1
                     of
@@ -1839,6 +1840,10 @@
             )
     ) {
         margin-block-end: var(--dk-band-room, var(--dk-space-7));
+    }
+
+    :where(.dk-page > .dk-band) {
+        margin-block-end: 0;
     }
 
     /*
