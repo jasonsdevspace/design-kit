@@ -2199,16 +2199,21 @@ test('fills a dialog with a full button, gives one in its actions a row of its o
     page,
     browserName,
 }) => {
-    for (const dir of ['ltr', 'rtl'] as const) {
-        for (const [width, doubling] of [
-            [1280, false],
-            [320, true],
-        ] as const) {
+    // Twice the text size last, since Chromium keeps the setting for the rest of the page's life.
+    for (const [width, doubling] of [
+        [1280, false],
+        [320, true],
+    ] as const) {
+        for (const dir of ['ltr', 'rtl'] as const) {
             await writePage(page, { width, title: 'Round 3', body: fullDialog(dir) });
             await page.evaluate(() => {
                 document.querySelector<HTMLDialogElement>('#next')?.showModal();
             });
             if (doubling) await doubled(page, browserName);
+            expect(
+                await page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
+                'the text size'
+            ).toBe(doubling ? '32px' : '16px');
             const at = `${dir} at ${String(width)}px${doubling ? ', twice the text size' : ''}`;
             for (const id of ['in-body', 'in-actions']) {
                 const drawn = await filling(page.locator(`#${id}`));

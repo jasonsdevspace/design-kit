@@ -670,10 +670,12 @@ a `dk-actions`, a lone submit too, since [a plain form](#a-plain-form) gives a b
 
 `dk-button-full` makes a button as wide as its container, for the one action of a panel or a body,
 such as continuing a game in a raised panel, as above. It goes with `dk-button-accent`,
-`dk-button-large` and `dk-button-tall`. Every button centers its words on each line they wrap to,
-as it centers a single line, and a full one does too. In a row that wraps, such as a dialog's
-actions, a full button takes a row of its own. A text button keeps its words at its start, and is
-never full, since it keeps its link's width.
+`dk-button-large` and `dk-button-tall`. Every button centers its words on each line they wrap to, as
+it centers a single line, and a full one does too. In a row that wraps, such as a dialog's actions,
+a full button takes a row of its own, so several full buttons go in a `dk-actions`, which stands
+each on a row a step apart. A text button sets words that wrap at its start, where a browser centers
+the lines of a `<button>`'s words, since it reads as a link, and it is never full, since it keeps
+its link's width.
 
 Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
 button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an

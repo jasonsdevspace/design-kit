@@ -1270,17 +1270,22 @@ test("fills the app body's column with a full button, its wrapped words centered
     page,
     browserName,
 }) => {
-    for (const dir of ['ltr', 'rtl'] as const) {
-        for (const [width, doubling] of [
-            [1280, false],
-            [320, true],
-        ] as const) {
+    // Twice the text size last, since Chromium keeps the setting for the rest of the page's life.
+    for (const [width, doubling] of [
+        [1280, false],
+        [320, true],
+    ] as const) {
+        for (const dir of ['ltr', 'rtl'] as const) {
             await writePage(page, {
                 width,
                 title: 'Round 3',
                 body: `<div class="dk-app" dir="${dir}"><header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header><main class="dk-app-body"><p>Ana leads.</p><button type="button" class="dk-button dk-button-accent dk-button-full" id="full">Continue the game with Ana, Ben and Cleo</button></main></div>`,
             });
             if (doubling) await doubled(page, browserName);
+            expect(
+                await page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
+                'the text size'
+            ).toBe(doubling ? '32px' : '16px');
             const at = `${dir} at ${String(width)}px${doubling ? ', twice the text size' : ''}`;
             const drawn = await filling(page.locator('#full'));
             expect(drawn.width, at).toBeCloseTo(drawn.inner, 0);

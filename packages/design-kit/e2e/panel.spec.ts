@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 import { STOPS } from '../src/panel.js';
-import { filling, lengthOf, ORIGIN, servePage, tabKey, writePage } from './page.js';
+import { box, filling, lengthOf, ORIGIN, servePage, tabKey, writePage } from './page.js';
 import { doubled } from './text-size.js';
 
 /*
@@ -2079,9 +2079,10 @@ window.ready = true;`,
 
 /**
  * A raised panel with a full button, a full button large and tall, a text button written full, a
- * busy full button and a full link, and a plain button and a link drawn as one, each in a column of
- * the page's own too narrow for its words, in the writing direction given. A browser centers a
- * button's words by its own sheet, but not a link's.
+ * busy full button, a full link, two full buttons in a row of actions and a quiet Close, and a
+ * plain button and a link drawn as one, each in a column of the page's own too narrow for its
+ * words, in the writing direction given. A browser centers a button's words by its own sheet, but
+ * not a link's.
  */
 const fullIn = (dir: 'ltr' | 'rtl') => `<main dir="${dir}"><h1>Games</h1>
 <div class="dk-panel dk-panel-raised"><h2 class="dk-panel-title">Flip 7, round 4</h2>
@@ -2089,7 +2090,9 @@ const fullIn = (dir: 'ltr' | 'rtl') => `<main dir="${dir}"><h1>Games</h1>
 <button type="button" class="dk-button dk-button-large dk-button-tall dk-button-full" id="full-tall">Save the round</button>
 <button type="button" class="dk-button dk-button-text dk-button-full" id="text-full">Show the rules</button>
 <button type="button" class="dk-button dk-button-full" id="busy" aria-disabled="true" data-busy="Saving the round.">Save</button>
-<a class="dk-button dk-button-full" id="full-link" href="#history">See the history of every game with Ana</a></div>
+<a class="dk-button dk-button-full" id="full-link" href="#history">See the history of every game with Ana</a>
+<div class="dk-actions"><button type="button" class="dk-button dk-button-full" id="stack-first">Continue</button><button type="button" class="dk-button dk-button-full" id="stack-second">Start a new game</button></div>
+<button type="button" class="dk-button dk-button-text dk-button-quiet" id="quiet" aria-label="Close">×</button></div>
 <div style="width: 120px"><button type="button" class="dk-button" id="wraps">Continue the game with Ana</button></div>
 <div style="width: 120px"><a class="dk-button" id="wraps-link" href="#rules">Read the rules of the game</a></div></main>`;
 
@@ -2107,6 +2110,18 @@ test('fills a raised panel with a full button, large and tall too, and leaves a 
         expect(tall.height, dir).toBeCloseTo(await lengthOf(page, 'var(--dk-target-large)'), 0);
         const text = await filling(page.locator('#text-full'));
         expect(text.width, dir).toBeLessThan(text.inner / 2);
+        // Two full buttons in a row of actions each fill it, a step apart.
+        const first = await filling(page.locator('#stack-first'));
+        expect(first.width, dir).toBeCloseTo(first.inner, 0);
+        const above = await box(page.locator('#stack-first'), 'the first full action');
+        const below = await box(page.locator('#stack-second'), 'the second full action');
+        expect(below.width, dir).toBeCloseTo(above.width, 0);
+        expect(below.y - (above.y + above.height), dir).toBeCloseTo(
+            await lengthOf(page, 'var(--dk-space-2)'),
+            0
+        );
+        // A quiet Close keeps its × centered in its square.
+        expect((await filling(page.locator('#quiet'))).off, dir).toBeLessThan(1);
     }
 });
 
@@ -2116,11 +2131,19 @@ test('centers each line of words that wrap, in a full button, a plain one and a 
 }) => {
     for (const dir of ['ltr', 'rtl'] as const) {
         await writePage(page, { width: 320, title: 'Games', body: fullIn(dir) });
+        expect(
+            await page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
+            'the usual text size'
+        ).toBe('16px');
         for (const id of ['wraps', 'wraps-link']) {
             const plain = await filling(page.locator(`#${id}`));
             expect(plain.lines, `${id} at the usual size, ${dir}`).toBeGreaterThan(1);
             expect(plain.off, `${id} at the usual size, ${dir}`).toBeLessThan(1);
         }
+    }
+    // Twice the text size last, since Chromium keeps the setting for the rest of the page's life.
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, { width: 320, title: 'Games', body: fullIn(dir) });
         await doubled(page, browserName);
         for (const id of ['full', 'full-link', 'wraps', 'wraps-link']) {
             const drawn = await filling(page.locator(`#${id}`));

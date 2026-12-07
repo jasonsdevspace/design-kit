@@ -129,7 +129,7 @@ export type ButtonProps = NativeButton & {
 const busyWords = (busy: ButtonProps['busy']): string | undefined =>
     busy === true ? '' : typeof busy === 'string' ? busy : undefined;
 
-/** The classes of a button's forms, in the order the sheet writes them, then the page's own. */
+/** The classes of a button's forms, then the page's own. */
 const formClasses = ({
     accent,
     large,
