@@ -4,7 +4,7 @@ import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 
 import { DOMAIN } from '../src/analytics.js';
 import { PLAUSIBLE_EVENTS } from '../src/policy.js';
-import { ROUTES, SOURCE } from '../src/routes.js';
+import { PRIVACY, ROUTES, SOURCE } from '../src/routes.js';
 
 /*
  * The count of page views, as built. A build opened anywhere but the live address, as every test
@@ -103,18 +103,35 @@ const refusals = (page: Page): string[] => {
     return refused;
 };
 
-/** What the footer says is counted. */
-const FOOTER_COUNT =
+/** What the privacy page says is counted, in full. */
+const COUNTED =
     'The site counts visits with Plausible, which gets the path of each page you read and any tags a shared link carries, the page you came from, and how long you read and how far you scrolled. Plausible keeps no cookie and nothing that says who you are. A browser that sends Global Privacy Control is not counted.';
 
-test('every page says in its footer what is counted and that Global Privacy Control turns it off', async ({
+/** The footer's one line on what is counted, which ends with its link to the privacy page. */
+const NOTICE =
+    'The site counts visits with Plausible, without a cookie, and never counts a browser that sends Global Privacy Control. Privacy';
+
+test('every page says in its footer that it counts visits and that Global Privacy Control turns it off, and links the privacy page', async ({
     page,
 }) => {
     for (const { path } of ROUTES) {
         await page.goto(path);
-        const words = page.locator('body > .dk-footer > p').first();
-        await expect(words, path).toContainText(FOOTER_COUNT);
+        const notice = page.locator('body > .dk-footer > p').nth(1);
+        await expect(notice, path).toHaveText(NOTICE);
+        const link = notice.getByRole('link');
+        await expect(link, path).toHaveAccessibleName('Privacy');
+        await expect(link, path).toHaveAttribute('href', PRIVACY);
+        if (path === PRIVACY) await expect(link, path).toHaveAttribute('aria-current', 'page');
+        else await expect(link, path).not.toHaveAttribute('aria-current');
     }
+});
+
+test('the privacy page says in full what is counted and that Global Privacy Control turns it off', async ({
+    page,
+}) => {
+    await page.goto(PRIVACY);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
+    await expect(page.locator('main > p:not(.dk-lead)')).toHaveText(COUNTED);
 });
 
 test('a build not on the live address downloads no tracker and sends Plausible nothing', async ({
@@ -215,7 +232,10 @@ test.describe('on the live address', () => {
             );
         await page.goto(`${LIVE}/`);
         await expect.poll(() => reached.length).toBe(1);
-        await page.locator('body > .dk-footer').getByRole('link', { name: 'source' }).click();
+        await page
+            .locator('body > .dk-footer')
+            .getByRole('link', { name: 'Source on GitHub' })
+            .click();
         await expect(page).toHaveURL(SOURCE);
         // The tracker sends a click on a link out as the click happens, before the page is left,
         // so the browser has asked for it by the time the next page is in and its network is idle.
