@@ -147,17 +147,20 @@
         margin-inline-start: auto;
     }
 
-    /* Held unseen, the switches wrap as they will. Without script none come. */
-    :where(.dk-strip-room-copy) {
+    /*
+     * A room copy holds a part's room unseen until it comes, whatever a page's own rules show. The
+     * strip's switches are one. Without script none come.
+     */
+    :where(.dk-strip-room-copy, .dk-room-copy) {
         display: contents !important;
     }
 
-    :where(.dk-strip-room-copy, .dk-strip-room-copy *) {
+    :where(.dk-strip-room-copy, .dk-strip-room-copy *, .dk-room-copy, .dk-room-copy *) {
         visibility: hidden !important;
     }
 
     @media (scripting: none) {
-        :where(.dk-strip-room) {
+        :where(.dk-strip-room, .dk-room-copy) {
             display: none !important;
         }
     }

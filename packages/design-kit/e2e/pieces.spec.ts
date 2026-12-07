@@ -8,6 +8,7 @@ import {
     backplateUnderWords,
     colorOf,
     forceColors,
+    height,
     pixels,
     ringByKeyboard,
     style,
@@ -1174,4 +1175,105 @@ test("keeps every text button's words inside it and its column under the wider s
             expect(box.right, `${id}, ${dir}`).toBeLessThanOrEqual(column.right + 1);
         }
     }
+});
+
+/*
+ * A room copy, a part's copy held unseen in its place until the part comes: in a page's own row
+ * that wraps, its pieces wrap as the part's do, with nothing of it seen, reached by Tab or read,
+ * whatever the page's own rules show, the class alone holding that without `inert` and
+ * `aria-hidden`. Without script it takes no room, and written as one of a stack's pieces it stands
+ * one flow step short of the part, the limit the reference writes.
+ */
+const ROWS = '.row { display: flex; flex-wrap: wrap; gap: 8px; inline-size: 300px; }';
+/** A field and two buttons, as the part and as its copy draw them. */
+const PART =
+    '<input class="dk-input" aria-label="Search" /><button type="button" class="dk-button">Search</button>' +
+    '<button type="button" class="dk-button">Clear filters</button>';
+const COPY =
+    '<input class="dk-input" /><button type="button" class="dk-button">Search</button>' +
+    '<button type="button" class="dk-button">Clear filters</button>';
+/** A row with a link and a copy of the part, then a row with the link and the part itself. */
+const roomRows = (attributes: string) =>
+    `<main><div class="row" id="waiting"><a href="#a">Basket</a>` +
+    `<div class="dk-room-copy"${attributes}>${COPY}</div></div>` +
+    `<div class="row" id="arrived"><a href="#b">Basket</a>${PART}</div></main>`;
+
+for (const [written, attributes] of [
+    ['with inert and aria-hidden', ' aria-hidden="true" inert'],
+    ['by the class alone', ''],
+] as const) {
+    test(`holds a part's room unseen and out of reach in a room copy, ${written}`, async ({
+        page,
+        browserName,
+    }) => {
+        for (const css of ['', '.dk-button { visibility: visible; } div { display: block; }']) {
+            const where = `${written} ${css}`;
+            await writePage(page, {
+                title: 'Room',
+                css: `${ROWS} ${css}`,
+                body: roomRows(attributes),
+            });
+            const waiting = page.locator('#waiting');
+            // The copy's pieces wrap as the part's do, so the row stands as tall as the part's.
+            expect(await height(waiting), where).toBe(await height(page.locator('#arrived')));
+            expect(await height(waiting), where).toBeGreaterThan(44);
+            const seen = await waiting
+                .locator('.dk-room-copy, .dk-room-copy *')
+                .evaluateAll(
+                    (parts) =>
+                        parts.filter((part) => getComputedStyle(part).visibility !== 'hidden')
+                            .length
+                );
+            expect(seen, where).toBe(0);
+            // Tab from the link passes the copy, and a screen reader finds only the link.
+            await waiting.getByRole('link').focus();
+            await page.keyboard.press(tabKey(browserName));
+            expect(
+                await page.evaluate(
+                    () =>
+                        document.getElementById('waiting')?.contains(document.activeElement) ?? true
+                ),
+                where
+            ).toBe(false);
+            expect(await waiting.ariaSnapshot(), where).toBe('- link "Basket":\n  - /url: "#a"');
+        }
+    });
+}
+
+test('lets a room copy take no room without script, since the part never comes', async ({
+    browser,
+}) => {
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    try {
+        const page = await plain.newPage();
+        await writePage(page, {
+            title: 'Room',
+            css: ROWS,
+            body: `${roomRows(' aria-hidden="true" inert')}<div class="row" id="alone"><a href="#c">Basket</a></div>`,
+        });
+        await expect(page.locator('.dk-room-copy')).toHaveCSS('display', 'none');
+        expect(await height(page.locator('#waiting'))).toBe(await height(page.locator('#alone')));
+    } finally {
+        await plain.close();
+    }
+});
+
+test("stands one flow step short of the part where a room copy is written as one of a stack's pieces", async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Room',
+        body:
+            '<main class="dk-page"><div class="dk-stack" id="waiting"><p>Before</p>' +
+            `<div class="dk-room-copy" aria-hidden="true" inert><div>${COPY}</div></div><p>After</p></div>` +
+            `<div class="dk-stack" id="arrived"><p>Before</p><div>${PART}</div><p>After</p></div></main>`,
+    });
+    // The step the stack sets on the part's box, which the copy has none of.
+    const step = await page
+        .locator('#arrived > div')
+        .evaluate((part) => parseFloat(getComputedStyle(part).marginBlockStart));
+    expect(step).toBeGreaterThan(0);
+    expect(
+        (await height(page.locator('#arrived'))) - (await height(page.locator('#waiting')))
+    ).toBe(Math.round(step));
 });
