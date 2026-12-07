@@ -283,9 +283,7 @@ for (const path of PAGES) {
         expect(missing).toEqual([]);
     });
 
-    test(`${path} has its banner, footer and portfolio navigation, and no id twice`, async ({
-        page,
-    }) => {
+    test(`${path} has its banner and footer, and no id twice`, async ({ page }) => {
         await page.goto(path);
         // Playwright finds a role inside an inert copy, which the browser leaves out of what a
         // screen reader is given, so only the landmarks outside every copy are counted. The page
@@ -297,12 +295,62 @@ for (const path of PAGES) {
                     (all) => all.filter((each) => each.closest('[inert]') === null).length
                 );
         expect(await landmarks('contentinfo')).toBe(1);
-        expect(await landmarks('navigation', 'Portfolio')).toBe(1);
         expect(await landmarks('banner')).toBe(1);
         const ids = await page.evaluate(() =>
             [...document.querySelectorAll('[id]')].map((element) => element.id)
         );
         expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+    });
+
+    test(`${path} is framed as the kit's own site, with no portfolio strip, and ends with the site's own footer`, async ({
+        page,
+    }) => {
+        await page.goto(path);
+        // The frame is all the page draws outside its main content. The page chrome page
+        // pictures a demo's strip and footer inside its main content, which are not the frame.
+        const frame = await page.evaluate(() => {
+            const outside = [...document.body.children].filter(
+                (element) => element.localName !== 'main' && element.localName !== 'template'
+            );
+            return {
+                strips: outside.filter((element) => element.matches('.dk-strip, :has(.dk-strip)'))
+                    .length,
+                portfolio: outside.flatMap((element) =>
+                    [...element.querySelectorAll('a[href]')]
+                        .map((link) => (link as HTMLAnchorElement).href)
+                        .filter((href) => {
+                            // The portfolio's own host and any host under it.
+                            const host = new URL(href).hostname;
+                            return (
+                                host === 'jasonsdevspace.com' ||
+                                host.endsWith('.jasonsdevspace.com')
+                            );
+                        })
+                ),
+                last: [...document.body.children]
+                    .filter((element) => !['script', 'template'].includes(element.localName))
+                    .at(-1)?.className,
+            };
+        });
+        expect(frame).toEqual({ strips: 0, portfolio: [], last: 'dk-footer' });
+        const footer = page.locator('body > .dk-footer');
+        await expect(footer).toContainText(
+            'The design kit is colors, type and controls for a web page or a small app'
+        );
+        await expect(footer.getByRole('link', { name: 'source' })).toHaveAttribute('href', SOURCE);
+        // The license as it stood at the commit the page was built at, as the version line's link.
+        const commit = await footer.locator('.dk-footer-aside a').getAttribute('href');
+        await expect(footer.getByRole('link', { name: 'MIT license' })).toHaveAttribute(
+            'href',
+            `${commit?.replace('/commit/', '/blob/') ?? 'no commit'}/LICENSE`
+        );
+        await expect(
+            footer.getByRole('link', { name: '@jasonsdevspace/design-kit' })
+        ).toHaveAttribute('href', 'https://www.npmjs.com/package/@jasonsdevspace/design-kit');
+        await expect(footer.getByRole('link', { name: 'How it works' })).toHaveAttribute(
+            'href',
+            ABOUT
+        );
     });
 
     test(`${path} loads with nothing its policy refuses, and the theme script runs`, async ({
@@ -316,9 +364,9 @@ for (const path of PAGES) {
         await page.goto(path);
         // The script sets the theme only when the policy lets it run, so the theme proves its hash.
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        // The site's own script fills the strip with the switch only when the policy lets it load.
+        // The site's own script shows the footer's switch only when the policy lets it load.
         await expect(
-            page.locator('body > .dk-strip').getByRole('radio', { name: 'System' })
+            page.locator('body > .dk-footer').getByRole('radio', { name: 'System' })
         ).toBeChecked();
         const policy = await page
             .locator('meta[http-equiv="Content-Security-Policy"]')
@@ -715,7 +763,7 @@ test.describe('the landing page', () => {
             .locator(':is(.site-pages, .site-pages ~ ul.dk-rows) > li > a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
         // The landing page is where a reader stands, and the explainer is the hero's own action,
-        // as it is every demo's in the strip and the footer.
+        // as it is the footer's on every page.
         const pages = ROUTES.filter(({ path }) => path !== BASE && path !== ABOUT).map(
             ({ path }) => path
         );
@@ -958,7 +1006,7 @@ test.describe('the words each page opens with', () => {
             // Theme names the switch in both its forms, the row of choices and the one button it
             // collapses to below 20rem, so the words hold at any width and text size.
             expect(opening.replaceAll(/\s+/g, ' '), path).toContain(
-                'To see the other theme live, choose it from Theme at the top of the page.'
+                'To see the other theme live, choose it from Theme at the foot of the page.'
             );
         }
         // The tokens page says where the theme is chosen in its section on the theme, in words that
@@ -969,7 +1017,7 @@ test.describe('the words each page opens with', () => {
             .first()
             .evaluate((paragraph) => paragraph.textContent.replaceAll(/\s+/g, ' '));
         expect(theme).toContain(
-            'With scripts on, you choose Light, Dark or System from Theme at the top of the page.'
+            'With scripts on, you choose Light, Dark or System from Theme at the foot of the page.'
         );
     });
 
@@ -1941,13 +1989,11 @@ test.describe('the tokens page', () => {
 });
 
 test.describe('the page chrome page', () => {
-    test("draws its strip pictures without the width the page's own switch takes", async ({
-        page,
-    }) => {
+    test('draws its strip pictures without the width a theme switch takes', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('/page-chrome/');
         // Each pictured section as wide as what it holds, as a demo that names no width draws it,
-        // but the room, which the next test holds to the width the page's own strip keeps.
+        // but the room, which the next test holds to the width of the kit's theme switch.
         const fits = await page
             .locator('.site-copy .dk-strip-tools:not(:has(> .dk-strip-room))')
             .evaluateAll((sections) =>
@@ -1976,12 +2022,12 @@ test.describe('the page chrome page', () => {
         expect(fits.filter((extra) => extra !== 0)).toEqual([]);
     });
 
-    test("draws a strip picture as wide as the page's own strip on a phone, its links on one row as the page's own are", async ({
+    test('draws a strip picture as wide as the page on a phone, its links on one row', async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('/page-chrome/');
-        // Each picture of a strip at the width of the page's own, so it lays out as that one does
+        // Each picture of a strip at the width of the page, so it lays out as a demo's strip does
         // in any font.
         const off = await page
             .locator('.dk-strip')
@@ -1992,7 +2038,7 @@ test.describe('the page chrome page', () => {
                     )
                 )
             );
-        expect(off.length).toBeGreaterThan(2);
+        expect(off.length).toBeGreaterThan(1);
         expect(off.filter((by) => by !== 0)).toEqual([]);
         const rows = await page
             .locator('.dk-strip-links')
@@ -2002,8 +2048,8 @@ test.describe('the page chrome page', () => {
                         new Set([...links.querySelectorAll('a')].map((link) => link.offsetTop)).size
                 )
             );
-        // The page's own strip and each picture of one, in both themes.
-        expect(rows.length).toBeGreaterThan(2);
+        // Each picture of a strip, in both themes.
+        expect(rows.length).toBeGreaterThan(1);
         expect(rows.filter((count) => count !== 1)).toEqual([]);
     });
 
@@ -2013,13 +2059,10 @@ test.describe('the page chrome page', () => {
             has: page.getByRole('heading', { level: 3, name, exact: true }),
         });
 
-    test("pictures the strip keeping room with its room outlined, as wide as the page's own strip keeps it, and leaves the page's own strip as it was", async ({
-        browser,
+    test("pictures the strip keeping room with its room outlined, as wide as the kit's theme switch", async ({
+        page,
     }) => {
-        // The page's own strip before its switch comes, so it still holds its room.
-        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-        await context.route('**/assets/script-*.js', (route) => route.abort());
-        const page = await context.newPage();
+        await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('/page-chrome/');
         const card = stateCard(page, 'The strip keeping room for switches that load later');
         const pictured = await card.locator('.site-copy .dk-strip-tools').evaluateAll((sections) =>
@@ -2044,11 +2087,6 @@ test.describe('the page chrome page', () => {
             { width: 21, outline: 'dashed', edge: true },
             { width: 21, outline: 'dashed', edge: true },
         ]);
-        const own = await page
-            .locator('body > .dk-strip .dk-strip-tools:has(> .dk-strip-room)')
-            .evaluate((section) => getComputedStyle(section).outlineStyle);
-        expect(own).toBe('none');
-        await context.close();
     });
 
     test("pictures the strip's switches as the kit's theme switch in a section named Settings, each copy choosing its own theme", async ({
@@ -2173,10 +2211,10 @@ test.describe('the page chrome page', () => {
         page,
     }) => {
         await page.goto('/page-chrome/');
-        // The page's own skip link, strip and footer are the live ones.
+        // The page's own skip link, site header and footer are the live ones.
         await page.keyboard.press('Tab');
         await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-        await expect(page.locator('body > .dk-strip, body > .dk-footer')).toHaveCount(2);
+        await expect(page.locator('body > .dk-site-header, body > .dk-footer')).toHaveCount(2);
         const copies = page.locator('.site-copy');
         expect(await copies.count()).toBeGreaterThan(0);
         expect(
@@ -3345,7 +3383,7 @@ test.describe('the app pieces page', () => {
             await expect(bar).toHaveCSS('position', 'static');
         }
         // The pictures are not the page's own, so the page keeps the browser's scroll room and
-        // pull to refresh, and lines its strip, content and footer up with a page that pictures
+        // pull to refresh, and lines its header, content and footer up with a page that pictures
         // no frame.
         await expect(page.locator('html')).toHaveCSS('scroll-padding-bottom', 'auto');
         await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'auto');
@@ -3354,7 +3392,7 @@ test.describe('the app pieces page', () => {
             const starts = async (path: string) => {
                 await page.goto(path);
                 return page.evaluate(() =>
-                    ['body > .dk-strip', 'body > main', 'body > .dk-footer'].map(
+                    ['body > .dk-site-header', 'body > main', 'body > .dk-footer'].map(
                         (selector) =>
                             `${selector} ${getComputedStyle(document.querySelector(selector) ?? document.body).paddingLeft}`
                     )
@@ -3872,33 +3910,51 @@ test.describe('the explainer', () => {
             'href',
             `${BASE}controls/`
         );
-        for (const landmark of [
-            page.getByRole('navigation', { name: 'Portfolio' }),
-            page.getByRole('contentinfo'),
-        ]) {
-            await expect(landmark.getByRole('link', { name: 'How it works' })).toHaveAttribute(
-                'aria-current',
-                'page'
-            );
-        }
+        await expect(
+            page.getByRole('contentinfo').getByRole('link', { name: 'How it works' })
+        ).toHaveAttribute('aria-current', 'page');
         await expect(page.getByRole('banner').getByRole('link')).toHaveAttribute('href', '/');
         const headings = page.locator('main.dk-explainer > section > h2');
         expect(await headings.count()).toBeGreaterThan(0);
         await expect(headings.and(page.locator(':not([id])'))).toHaveCount(0);
     });
 
-    test("is where every other page's strip and footer say how it works", async ({ page }) => {
+    test("is where every other page's footer says how it works", async ({ page }) => {
         for (const path of PAGES.filter((each) => each !== ABOUT)) {
             await page.goto(path);
-            // The page's own strip and footer, not a picture of them on the page chrome page.
+            // The page's own footer, not a picture of one on the page chrome page.
             const links = page
-                .locator('body > .dk-strip, body > .dk-footer')
+                .locator('body > .dk-footer')
                 .getByRole('link', { name: 'How it works' });
-            await expect(links, path).toHaveCount(2);
-            for (const link of await links.all()) {
-                await expect(link, path).toHaveAttribute('href', ABOUT);
-            }
+            await expect(links, path).toHaveCount(1);
+            await expect(links, path).toHaveAttribute('href', ABOUT);
         }
+    });
+
+    test('says how to set the kit up, before what happens as a page loads', async ({ page }) => {
+        await page.goto(ABOUT);
+        const headings = await page
+            .locator('main.dk-explainer > section > h2')
+            .evaluateAll((all) => all.map((heading) => heading.id));
+        expect(headings.slice(0, 2)).toEqual(['setup', 'loading']);
+        await expect(page.locator('section:has(> #setup) code').first()).toHaveText(
+            'npm install --save-exact @jasonsdevspace/design-kit'
+        );
+    });
+
+    test("says who made the kit, with links to the maker's GitHub profile and the portfolio's page on the kit", async ({
+        page,
+    }) => {
+        await page.goto(ABOUT);
+        const section = page.locator('section:has(> #who)');
+        await expect(section.getByRole('heading', { name: 'Who made it' })).toBeVisible();
+        await expect(section.getByRole('link', { name: 'his GitHub profile' })).toHaveAttribute(
+            'href',
+            'https://github.com/jasonsdevspace'
+        );
+        await expect(
+            section.getByRole('link', { name: 'his portfolio’s page on the kit' })
+        ).toHaveAttribute('href', 'https://jasonsdevspace.com/projects/design-kit/');
     });
 });
 
@@ -4168,12 +4224,12 @@ test.describe("the browser's bar", () => {
 });
 
 test.describe('the theme switch', () => {
-    /** The strip's section for the page's own switch. */
-    const strip = (page: Page) => page.locator('body > .dk-strip .dk-strip-tools');
+    /** The page's own footer, which holds the page's own switch. */
+    const footer = (page: Page) => page.locator('body > .dk-footer');
 
-    /** The radio for each choice, in the strip's section named for the switch. */
+    /** The radio for each choice, in the footer's switch. */
     const choice = (page: Page, name: 'System' | 'Light' | 'Dark') =>
-        strip(page).getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name });
+        footer(page).getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name });
 
     /** What the page saved under the theme's key. */
     const saved = (page: Page) => page.evaluate(() => localStorage.getItem('theme'));
@@ -4204,18 +4260,15 @@ test.describe('the theme switch', () => {
         ).toBe(true);
     });
 
-    test('shows the theme saved on this site, and takes the room the strip kept for it', async ({
-        page,
-    }) => {
+    test("shows the theme saved on this site, in the footer's landmark", async ({ page }) => {
         await page.addInitScript(() => {
             localStorage.setItem('theme', 'dark');
         });
         await page.goto('/');
         await expect(choice(page, 'Dark')).toBeChecked();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await expect(page.locator('body > .dk-strip .dk-strip-room')).toHaveCount(0);
-        await expect(page.getByRole('region', { name: 'Settings' })).toContainText('Theme');
-        const theme = page.getByRole('radiogroup', { name: 'Theme' });
+        await expect(page.getByRole('contentinfo')).toContainText('Theme');
+        const theme = footer(page).getByRole('radiogroup', { name: 'Theme' });
         await expect(theme).toHaveAccessibleDescription(/design-kit\.dev/);
         await expect(theme).not.toHaveAccessibleDescription(/portfolio|jasonsdevspace/i);
     });
@@ -4311,60 +4364,61 @@ test.describe('the theme switch', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     });
 
-    /**
-     * The switch as it has come, fitting the width its section keeps for it in this font on either
-     * side, since the section sets what it holds against its end: on a screen narrower than 20rem
-     * its name and one button naming the choice, and the row of choices everywhere else.
-     */
-    const switchCame = async (page: Page, width: number, scale: number) => {
-        if (width / (16 * scale) < 20) {
-            await expect(strip(page).getByRole('button', { name: 'Theme System' })).toBeVisible();
-            await expect(choice(page, 'System')).toBeHidden();
-        } else {
-            await expect(choice(page, 'System')).toBeVisible();
-        }
-        const spills = await page
-            .locator('body > .dk-strip .dk-strip-tools')
-            .evaluate((section) => {
-                const outer = section.getBoundingClientRect();
-                const group = section.querySelector('.dk-theme-switch');
-                if (!group) return true;
-                // The switch keeps the focus ring's room at its sides, reaching that far past the
-                // section, so what fits is the switch inside that room.
-                const box = group.getBoundingClientRect();
-                const { paddingLeft, paddingRight } = getComputedStyle(group);
-                const left = box.left + parseFloat(paddingLeft);
-                const right = box.right - parseFloat(paddingRight);
-                return left < outer.left - 1 || right > outer.right + 1;
-            });
-        expect(spills, `${String(width)} at text ${String(scale)}`).toBe(false);
-    };
-
-    test('moves nothing below the strip as it comes, at any width or text size', async ({
+    test('fits the footer as it comes, and moves nothing on the page, at any width or text size', async ({
         browser,
     }) => {
         // Before the switch comes, the page has run the theme script but not the site's own, which
-        // is what puts the switch in the room, so the room stands as the page serves it.
+        // is what shows the switch, so the page stands as it is served. The tokens page has code
+        // whose copy buttons the script adds, and the explainer is drawn in a layout of its own.
         const moved: string[] = [];
         for (const came of [false, true]) {
             const context = await browser.newContext();
             if (!came) await context.route('**/assets/script-*.js', (route) => route.abort());
             const page = await context.newPage();
-            for (const width of [320, 390, 768, 769, 820, 1280]) {
-                for (const scale of [1, 2]) {
-                    await page.setViewportSize({ width, height: 900 });
-                    await textSize(page, scale);
-                    await page.goto('/');
-                    if (came) await switchCame(page, width, scale);
-                    else
-                        await expect(page.locator('body > .dk-strip .dk-strip-room')).toHaveCount(
-                            1
+            for (const [path, width, scale] of ['/tokens/', ABOUT].flatMap((each) =>
+                [320, 390, 768, 769, 820, 1280].flatMap((wide) =>
+                    [1, 2].map((size) => [each, wide, size] as const)
+                )
+            )) {
+                const at = `${path} ${String(width)} at text ${String(scale)}`;
+                await page.setViewportSize({ width, height: 900 });
+                await textSize(page, scale);
+                await page.goto(path);
+                if (came) {
+                    await expect(choice(page, 'Dark'), at).toBeVisible();
+                    // The switch keeps the focus ring's room at its sides, so what fits is
+                    // the switch inside that room, within the footer's padding.
+                    const spills = await footer(page).evaluate((element) => {
+                        const style = getComputedStyle(element);
+                        const outer = element.getBoundingClientRect();
+                        const group = element.querySelector('.dk-theme-switch');
+                        if (!group) return true;
+                        const box = group.getBoundingClientRect();
+                        const own = getComputedStyle(group);
+                        return (
+                            box.left + parseFloat(own.paddingLeft) <
+                                outer.left + parseFloat(style.paddingLeft) - 1 ||
+                            box.right - parseFloat(own.paddingRight) >
+                                outer.right - parseFloat(style.paddingRight) + 1
                         );
-                    const top = await page
-                        .locator('.dk-site-header')
-                        .evaluate((nav) => nav.getBoundingClientRect().top);
-                    moved.push(`${String(width)} at text ${String(scale)}: ${String(top)}`);
+                    });
+                    expect(spills, at).toBe(false);
+                    expect(await sideways(page), at).toBe(0);
+                } else {
+                    await expect(choice(page, 'Dark'), at).toBeHidden();
                 }
+                // Where the main content and the footer start on the page, and the footer's
+                // text and its own line, so a shift anywhere above them shows.
+                const places = await page.evaluate(() =>
+                    ['body > main', 'body > .dk-footer', 'body > .dk-footer > p'].flatMap(
+                        (selector) =>
+                            [...document.querySelectorAll(selector)].map((element) => {
+                                const box = element.getBoundingClientRect();
+                                return `${String(box.left)} ${String(box.top + window.scrollY)}`;
+                            })
+                    )
+                );
+                moved.push(`${at}: ${places.join(', ')}`);
             }
             await context.close();
         }
@@ -5382,10 +5436,27 @@ test.describe('the state cards', () => {
             return { top: box.top, bottom: box.bottom };
         });
 
-    test('keeps the mark as the page scrolls back up until the section before takes it, and takes it off above the first', async ({
+    test('marks the first section on load in a laptop window, where it crosses the line at the top of the page', async ({
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/controls/');
+        const [first] = await controlsTargets(page);
+        if (!first) throw new Error('expected a section to mark');
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        expect((await sectionAt(page, first)).top).toBeLessThan(await lineOf(page));
+        await expect(page.locator('.site-toc-words a[aria-current="location"]')).toHaveAttribute(
+            'href',
+            first
+        );
+    });
+
+    test('keeps the mark as the page scrolls back up until the section before takes it, and takes it off above the first', async ({
+        page,
+    }) => {
+        // A laptop's window short enough that the line a third of the way down can sit above the
+        // first section, which on a taller one already crosses it at the top of the page.
+        await page.setViewportSize({ width: 1280, height: 700 });
         await page.goto('/controls/');
         const [first, , before, later] = await controlsTargets(page);
         if (!first || !before || !later) throw new Error('expected sections to scroll to');
@@ -6295,12 +6366,12 @@ test.describe('how each state is shown', () => {
         await expect(note).toHaveCount(1);
         await page.getByRole('heading', { level: 1 }).click();
         await expect(note).toHaveCount(0);
-        // Its button switches the page, as the strip's switch does.
+        // Its button switches the page, as the footer's switch does.
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await note.getByRole('button', { name: 'switch to dark' }).click();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await expect(
-            page.locator('body > .dk-strip').getByRole('radio', { name: 'Dark' })
+            page.locator('body > .dk-footer').getByRole('radio', { name: 'Dark' })
         ).toBeChecked();
         await expect(note).toHaveCount(0);
         await expect(page.locator(STATUS)).toHaveText('The theme is dark now.');
@@ -6555,7 +6626,7 @@ test.describe('how each state is shown', () => {
         await expect(panel).toBeVisible();
     });
 
-    test('gives each thing that is clicked a pointer and a target the size the kit holds to', async ({
+    test('gives each thing that is clicked a pointer, a chosen tab the arrow where the kit gives one, and a target the size the kit holds to', async ({
         page,
     }) => {
         for (const [width, least] of [
@@ -6571,18 +6642,40 @@ test.describe('how each state is shown', () => {
                 [TOGETHER, '.site-together a, .site-masthead button'],
             ] as const) {
                 await page.goto(path);
-                const found = await page.evaluate(
-                    (within) =>
-                        [...document.querySelectorAll<HTMLElement>(within)].map((element) => ({
+                const found = await page.evaluate((within) => {
+                    // Whether the kit the site loads gives a chosen tab the arrow, read from a bare
+                    // selected tab drawn with it and taken away, since a release from before that
+                    // rule still gives one the hand.
+                    const holder = document.createElement('div');
+                    holder.innerHTML =
+                        '<button type="button" class="dk-tab" role="tab" aria-selected="true">Tab</button>';
+                    document.body.append(holder);
+                    const arrow =
+                        getComputedStyle(holder.firstElementChild ?? holder).cursor === 'default';
+                    holder.remove();
+                    return [...document.querySelectorAll<HTMLElement>(within)].map((element) => {
+                        const chosen = element.matches(
+                            '.dk-tab:is([aria-selected="true"], [aria-current="page"], [aria-current="step"])'
+                        );
+                        return {
                             what: element.textContent.trim().slice(0, 30),
+                            chosen,
                             height: element.getBoundingClientRect().height,
                             cursor: getComputedStyle(element).cursor,
-                        })),
-                    selector
-                );
+                            wanted: chosen && arrow ? 'default' : 'pointer',
+                        };
+                    });
+                }, selector);
                 expect(found.length, path).toBeGreaterThan(0);
+                // Each page holds a chosen tab, so the kit's rule for one is read on both.
                 expect(
-                    found.filter(({ height, cursor }) => height < least || cursor !== 'pointer'),
+                    found.some(({ chosen }) => chosen),
+                    path
+                ).toBe(true);
+                expect(
+                    found.filter(
+                        ({ height, cursor, wanted }) => height < least || cursor !== wanted
+                    ),
                     `${path} at ${String(width)}`
                 ).toEqual([]);
             }
@@ -6662,16 +6755,16 @@ test.describe('how each state is shown', () => {
 test.describe(() => {
     test.use({ javaScriptEnabled: false });
 
-    test("keeps the room's line for a visitor without script inside the strip, on a phone with larger text", async ({
+    test("keeps the switch's line for a visitor without script inside the footer, on a phone with larger text", async ({
         page,
     }) => {
         await page.setViewportSize({ width: 320, height: 900 });
         await textSize(page, 2);
         await page.goto('/');
-        const line = page.locator('body > .dk-strip .dk-strip-noscript');
+        const line = page.locator('body > .dk-footer .dk-theme-switch-noscript');
         await expect(line).toBeVisible();
         const fit = await line.evaluate((element) => {
-            const section = element.closest('.dk-strip-tools')?.getBoundingClientRect();
+            const section = element.closest('.dk-footer')?.getBoundingClientRect();
             const own = element.getBoundingClientRect();
             return {
                 inside:
@@ -6688,7 +6781,7 @@ test.describe(() => {
     test('says the switch needs scripts, where scripts are off', async ({ page }) => {
         await page.goto('/tokens/');
         await expect(page.locator('#theme + p')).toBeVisible();
-        const note = page.locator('body > .dk-strip .dk-strip-noscript');
+        const note = page.locator('body > .dk-footer .dk-theme-switch-noscript');
         await expect(note).toHaveText('With scripts on, a Theme switch sits here.');
         await page.goto(ABOUT);
         await expect(note).toHaveText('With scripts on, a Theme switch sits here.');
@@ -7340,11 +7433,11 @@ test.describe('the pages of states, each opened and each section led the same wa
             // all pictures.
             expect(words, path).toContain(
                 path === '/page-chrome/'
-                    ? 'are the kit\u2019s own, live in your theme.'
+                    ? 'are the kit\u2019s own, live in your theme, and its footer'
                     : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
             );
             expect(words, path).toContain(
-                'To see the other theme live, choose it from Theme at the top of the page.'
+                'To see the other theme live, choose it from Theme at the foot of the page.'
             );
             expect(words, path).toContain(
                 'Each state\u2019s name is followed by the class or attribute that makes it.'

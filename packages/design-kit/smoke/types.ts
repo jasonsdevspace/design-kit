@@ -168,6 +168,16 @@ export const nativeCurrent = Button({ pressed: true, 'aria-current': 'page' });
 // @ts-expect-error A text button is not large.
 export const textLarge = Button({ text: true, large: true });
 
+// A small button is a text button, and a wrapper can hand its prop on.
+export const showMore = Button({ text: true, small: true, children: 'Show more' });
+export const showMoreOrNot = Button({ text: true, small: grown, children: 'Show more' });
+
+// @ts-expect-error A small button is a text button.
+export const smallAlone = Button({ small: true, children: 'Show more' });
+
+// @ts-expect-error A quiet button keeps its square, so it is never small.
+export const smallQuiet = Button({ text: true, quiet: true, small: true });
+
 // A quiet button is a text button, and a wrapper can hand its prop on.
 export const close = Button({ text: true, quiet: true, children: 'Close' });
 export const closeOrNot = Button({ text: true, quiet: grown, children: 'Close' });

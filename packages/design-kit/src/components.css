@@ -448,9 +448,12 @@
      * Pointed at, it has no edge to color, so the underline thickens as a link's would, by a
      * measure of the text so it grows with it. It is never a toggle, as the sites' text buttons are
      * not, so the pressed look never has to fit words with no padding around them, and one that
-     * opens a panel keeps its link look below.
+     * opens a panel keeps its link look below. It is as wide as its words, at its column's start,
+     * so a grid or a flex column never stretches it across with its words in the middle.
      */
     :where(.dk-button-text) {
+        justify-content: start;
+        width: fit-content;
         min-width: 0;
         padding-inline: 0;
         /*
@@ -532,6 +535,21 @@
         padding-block-end: calc(0.375rem + 1px - var(--dk-indicator-width));
         border-block-end: var(--dk-indicator-width) solid var(--dk-accent);
         background: var(--dk-highlight);
+    }
+
+    /*
+     * The page or step the visitor is in offers nothing new to press, so it takes the arrow and
+     * drops a press's cues: no move, no lost shadow and no underline. Another kind of place, such
+     * as today among dates, can still be pressed, so it keeps them.
+     */
+    :where(.dk-button:is([aria-current='page'], [aria-current='step'])) {
+        translate: none;
+        cursor: default;
+    }
+
+    :where(.dk-button:not(.dk-button-text):is([aria-current='page'], [aria-current='step'])) {
+        box-shadow: var(--dk-button-shadow, none);
+        text-decoration: none;
     }
 
     /*
@@ -629,11 +647,13 @@
      * A quiet text button, such as a Close at a panel's corner, in the muted color with no
      * underline, so it does not compete with the one strong action beside it, and in the text
      * color under a pointer and while held, open or off alike, which is why it comes after their
-     * rules. It keeps a button's least width, so a × alone is as wide as the button is tall, and
-     * the rules below that take a text button's width away leave it out. A toast's close carries
-     * this class beside its own, which draws nothing. It is never off, since a Close always closes.
+     * rules. It keeps a button's least width, so a × alone is as wide as the button is tall and
+     * centered in it, and the rules below that take a text button's width away leave it out. A
+     * toast's close carries this class beside its own, which draws nothing. It is never off, since
+     * a Close always closes.
      */
     :where(.dk-button-quiet) {
+        justify-content: center;
         min-width: var(--dk-field-height);
         color: var(--dk-muted);
         text-decoration: none;
@@ -759,6 +779,17 @@
     :where(.dk-button-tall:not(.dk-button-text)) {
         min-height: var(--dk-target-large);
         min-width: var(--dk-target-large);
+    }
+
+    /*
+     * A small text button, for an action under a list such as Show more, at the small text size.
+     * At least 1.5rem wide, so a short word keeps a 24 pixel target. It comes after the rules for
+     * a narrow screen and for an app, which take a text button's least width away, and a button
+     * grid leaves it out where it takes a cell's away. A quiet one keeps its square.
+     */
+    :where(.dk-button-text.dk-button-small:not(.dk-button-quiet)) {
+        min-width: 1.5rem;
+        font-size: var(--dk-text-small);
     }
 
     /*
@@ -2815,6 +2846,14 @@
         color: var(--dk-fg);
     }
 
+    /*
+     * A selected tab and the tab for the page or step the visitor is in take the arrow. A pressed
+     * tab is left out on purpose, since a press turns it off, so it keeps the hand.
+     */
+    :where(.dk-tab:is([aria-selected='true'], [aria-current='page'], [aria-current='step'])) {
+        cursor: default;
+    }
+
     @media (width <= 48rem) {
         :where(.dk-tab) {
             min-width: var(--dk-target);
@@ -3373,6 +3412,12 @@
         min-width: min-content;
     }
 
+    /* A text button spanning the dock, or growing as its main action, keeps its words centered. */
+    :where(:is(.dk-app-dock, .dk-app-dock-inline) > .dk-button-text) {
+        width: auto;
+        justify-content: center;
+    }
+
     /* A tab bar's place, last, at the bottom edge. */
     :where(.dk-app-tabs) {
         grid-area: tabs;
@@ -3817,7 +3862,7 @@
         gap: var(--dk-space-2);
     }
 
-    :where(.dk-button-grid > .dk-button) {
+    :where(.dk-button-grid > .dk-button:not(.dk-button-small)) {
         min-width: 0;
         padding-inline: var(--dk-space-1);
     }

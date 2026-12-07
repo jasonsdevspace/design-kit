@@ -3,20 +3,20 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button, InputField, StatusLine } from '../src/react.js';
 import { bundle } from './bundle.js';
-import { box, forceColors, hearing, servePage, stillClock, style } from './page.js';
+import { box, forceColors, hearing, servePage, stillClock, style, writePage } from './page.js';
 
 /*
  * A busy button, as `Button` draws it with `busy` and `attachBusy` makes it work: marked off at
  * once, so a press by pointer, Enter, Space or a form's Enter does nothing however often it lands,
  * its off look held back for --dk-wait so a fast save shows and says nothing, the pointer's wait
- * shown at once, its words said once the wait outlasts the token, dropped where the work ends first
- * and said again for a busy that starts again, the look's wait kept under reduced motion and in
- * forced colors, and three dots past the wait that an off button lacks, its name and its box kept,
- * centered whatever the button's alignment, three at every text size, in the system's gray in
- * forced colors and still there, never fainter than the pulse's floor, still under reduced motion,
- * clear of words that wrap and of an icon, and drawn only once the button is marked off. Through
- * React's `useBusy`, a double press saves once and a save that ends just after the wait says
- * nothing late.
+ * shown at once, a current button's included, its words said once the wait outlasts the token,
+ * dropped where the work ends first and said again for a busy that starts again, the look's wait
+ * kept under reduced motion and in forced colors, and three dots past the wait that an off button
+ * lacks, its name and its box kept, centered whatever the button's alignment, three at every text
+ * size, in the system's gray in forced colors and still there, never fainter than the pulse's
+ * floor, still under reduced motion, clear of words that wrap and of an icon, and drawn only once
+ * the button is marked off. Through React's `useBusy`, a double press saves once and a save that
+ * ends just after the wait says nothing late.
  */
 
 const BODY = renderToStaticMarkup(
@@ -128,6 +128,15 @@ test('marks a busy button off and ignores a press by pointer, Enter, Space or a 
     await expect(save(page)).not.toHaveAttribute('aria-disabled');
     await save(page).click();
     expect(await saves(page)).toBe(2);
+});
+
+test('shows the wait on a busy button that marks the current page', async ({ page }) => {
+    await writePage(page, {
+        title: 'Busy',
+        body: '<main><button type="button" class="dk-button" id="busy" aria-current="page" data-busy="Loading page 2.">2</button> <button type="button" class="dk-button" id="busy-off" aria-current="page" aria-disabled="true" data-busy="Loading page 3.">3</button></main>',
+    });
+    for (const id of ['busy', 'busy-off'])
+        expect(await style(page.locator(`#${id}`), 'cursor'), id).toEqual({ cursor: 'progress' });
 });
 
 test(
