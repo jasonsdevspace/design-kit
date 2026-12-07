@@ -466,6 +466,25 @@ export const splitRow: ReactElement = (
     </div>
 );
 
+/** A game's facts as a description list, each term over its descriptions, one with two. */
+export const terms: ReactElement = (
+    <dl className="dk-terms">
+        <div>
+            <dt>Players</dt>
+            <dd>Three to six</dd>
+        </div>
+        <div>
+            <dt>Rounds</dt>
+            <dd>Ten, with one more card dealt each round</dd>
+        </div>
+        <div>
+            <dt>Scoring</dt>
+            <dd>Twenty points for a bid made, and ten for each trick taken</dd>
+            <dd>Ten points off for each trick over or under the bid</dd>
+        </div>
+    </dl>
+);
+
 /** An explainer page, with the parts a demo fills in left as an ellipsis. */
 export const explainerPage: ReactElement = (
     <>
@@ -669,11 +688,13 @@ export const icon: ReactElement = (
     </div>
 );
 
-/** An eyebrow over a heading. */
+/** An eyebrow over a heading, in caps, and one that keeps a version as written. */
 export const eyebrow: ReactElement = (
     <>
         <p className="dk-eyebrow">Signed in as a guest</p>
         <h2>Your basket</h2>
+        <p className="dk-eyebrow dk-eyebrow-as-written">Version 2.4.0</p>
+        <h2>What changed</h2>
     </>
 );
 
@@ -1235,6 +1256,7 @@ export const EXAMPLES = {
     bands,
     stacks,
     splitRow,
+    terms,
     explainerPage,
     steps,
     panel,

@@ -147,17 +147,20 @@
         margin-inline-start: auto;
     }
 
-    /* Held unseen, the switches wrap as they will. Without script none come. */
-    :where(.dk-strip-room-copy) {
+    /*
+     * A room copy holds a part's room unseen until it comes, whatever a page's own rules show. The
+     * strip's switches are one. Without script none come.
+     */
+    :where(.dk-strip-room-copy, .dk-room-copy) {
         display: contents !important;
     }
 
-    :where(.dk-strip-room-copy, .dk-strip-room-copy *) {
+    :where(.dk-strip-room-copy, .dk-strip-room-copy *, .dk-room-copy, .dk-room-copy *) {
         visibility: hidden !important;
     }
 
     @media (scripting: none) {
-        :where(.dk-strip-room) {
+        :where(.dk-strip-room, .dk-room-copy) {
             display: none !important;
         }
     }
@@ -1083,7 +1086,8 @@
         font-size: var(--dk-text-caption);
     }
 
-    :where(.dk-field-hint) {
+    /* A field's hint, and words muted at the size around them. */
+    :where(.dk-field-hint, .dk-muted) {
         color: var(--dk-muted);
     }
 
@@ -1740,7 +1744,8 @@
         .dk-steps,
         .dk-code,
         .dk-code-title,
-        .dk-table-title
+        .dk-table-title,
+        .dk-terms
     ) {
         margin: 0;
     }
@@ -1997,6 +2002,40 @@
     }
 
     /*
+     * A description list, each term over its description, the pairs ruled apart in the line's
+     * color, which forced colors keep.
+     */
+    :where(
+        .dk-terms
+            > div:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                dialog
+            )
+            ~ div:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                dialog
+            )
+    ) {
+        margin-top: var(--dk-space-4);
+        padding-top: var(--dk-space-4);
+        border-top: 1px solid var(--dk-line);
+    }
+
+    :where(.dk-terms dt) {
+        font-weight: var(--dk-weight-medium);
+    }
+
+    :where(.dk-terms dd) {
+        margin: var(--dk-space-1) 0 0;
+    }
+
+    /*
      * A figure read from across a table, such as a score: the numeral size, in the mono face with
      * tabular figures, so a number that changes keeps its width, at the strong weight and on a line
      * no taller than the figure. It never breaks, since a score split over two lines reads as two
@@ -2013,11 +2052,11 @@
 
     /*
      * Prose a page, a band, a stack or a section of theirs holds keeps to the measure, and a split
-     * row with it, so its end stays near its start.
+     * row and a description list with it, so an end stays near its start.
      */
     :where(
         :is(.dk-page, .dk-band, .dk-stack, :is(.dk-page, .dk-band, .dk-sections) > section)
-            > :is(p, ul:not([class]), ol:not([class]), blockquote, .dk-split)
+            > :is(p, ul:not([class]), ol:not([class]), blockquote, .dk-split, .dk-terms)
     ) {
         max-width: var(--dk-measure);
     }
@@ -2712,10 +2751,10 @@
     }
 
     /*
-     * An eyebrow: a small label in caps over a heading or a group, such as a hero's theme or a
-     * list's name, in the muted text at the caption size and the heading's weight, tracked so the
-     * caps read at that size. It is text with no margin of its own, so it stands from what is
-     * above it by the step of the container it sits in, and from a heading after it by the
+     * An eyebrow: a small label over a heading or a group, such as a hero's theme or a list's name,
+     * in the muted text at the caption size and the heading's weight, in caps and tracked so they
+     * read at that size, or as written. It is text with no margin of its own, so it stands from
+     * what is above it by the step of the container it sits in, and from a heading after it by the
      * smallest step, near the end of the sheet.
      */
     :where(.dk-eyebrow) {
@@ -2724,6 +2763,12 @@
         font-weight: var(--dk-weight-strong);
         letter-spacing: var(--dk-tracking-caps);
         text-transform: uppercase;
+    }
+
+    /* An eyebrow that keeps its words as written, spaced as the text around it. */
+    :where(.dk-eyebrow.dk-eyebrow-as-written) {
+        letter-spacing: inherit;
+        text-transform: none;
     }
 
     /*
