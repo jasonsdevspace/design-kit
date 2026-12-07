@@ -1165,6 +1165,34 @@ test.describe('the built sheet', () => {
     });
 });
 
+test.describe("the files a crawler reads at the site's root", () => {
+    /** Each page in the routes at its address on the deployed site, written out here. */
+    const DEPLOYED = ROUTES.map(({ path }) => `https://design-kit.dev${path}`);
+
+    test('the sitemap lists each route at its design-kit.dev address and nothing else', async ({
+        request,
+    }) => {
+        const response = await request.get('/sitemap.xml');
+        expect(response.status()).toBe(200);
+        expect(response.headers()['content-type']).toMatch(/xml/);
+        const xml = await response.text();
+        const listed = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1] ?? '');
+        expect(xml.match(/<url>/g) ?? []).toHaveLength(listed.length);
+        // Every route once, and no address the routes do not hold, a 404 page among them.
+        expect(listed.toSorted()).toEqual(DEPLOYED.toSorted());
+    });
+
+    test('robots.txt lets every crawler read every page and names the sitemap', async ({
+        request,
+    }) => {
+        const response = await request.get('/robots.txt');
+        expect(response.status()).toBe(200);
+        expect(await response.text()).toBe(
+            'User-agent: *\nAllow: /\n\nSitemap: https://design-kit.dev/sitemap.xml\n'
+        );
+    });
+});
+
 /** The sheets of the version the site pins, joined as the site's build joins them. */
 const RELEASED_SHEETS = ['tokens.css', 'base.css', 'components.css']
     .map((name) =>

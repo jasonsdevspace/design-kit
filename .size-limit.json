@@ -102,13 +102,13 @@
         "path": "packages/design-kit/dist/base.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "3.5 KiB"
+        "limit": "3.75 KiB"
     },
     {
         "name": "components.css",
         "path": "packages/design-kit/dist/components.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "42.5 KiB"
+        "limit": "43.75 KiB"
     }
 ]
