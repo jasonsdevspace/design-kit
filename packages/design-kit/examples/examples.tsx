@@ -236,7 +236,7 @@ export const checkboxField: ReactElement = (
     </>
 );
 
-/** A callout for something that went wrong, with a title and an action. */
+/** A callout for something that went wrong, with a title, a disclosure and an action. */
 export const callout: ReactElement = (
     <Callout
         tone="danger"
@@ -244,6 +244,10 @@ export const callout: ReactElement = (
         actions={<Button>Try again</Button>}
     >
         <p>Check the file, then load it again.</p>
+        <details>
+            <summary>What the store returned</summary>
+            <p>The file has no column named Price.</p>
+        </details>
     </Callout>
 );
 
