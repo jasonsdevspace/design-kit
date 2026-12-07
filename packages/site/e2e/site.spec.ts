@@ -6626,7 +6626,7 @@ test.describe('how each state is shown', () => {
         await expect(panel).toBeVisible();
     });
 
-    test('gives each thing that is clicked a pointer and a target the size the kit holds to', async ({
+    test('gives each thing that is clicked a pointer, a chosen tab the arrow where the kit gives one, and a target the size the kit holds to', async ({
         page,
     }) => {
         for (const [width, least] of [
@@ -6642,18 +6642,40 @@ test.describe('how each state is shown', () => {
                 [TOGETHER, '.site-together a, .site-masthead button'],
             ] as const) {
                 await page.goto(path);
-                const found = await page.evaluate(
-                    (within) =>
-                        [...document.querySelectorAll<HTMLElement>(within)].map((element) => ({
+                const found = await page.evaluate((within) => {
+                    // Whether the kit the site loads gives a chosen tab the arrow, read from a bare
+                    // selected tab drawn with it and taken away, since a release from before that
+                    // rule still gives one the hand.
+                    const holder = document.createElement('div');
+                    holder.innerHTML =
+                        '<button type="button" class="dk-tab" role="tab" aria-selected="true">Tab</button>';
+                    document.body.append(holder);
+                    const arrow =
+                        getComputedStyle(holder.firstElementChild ?? holder).cursor === 'default';
+                    holder.remove();
+                    return [...document.querySelectorAll<HTMLElement>(within)].map((element) => {
+                        const chosen = element.matches(
+                            '.dk-tab:is([aria-selected="true"], [aria-current="page"], [aria-current="step"])'
+                        );
+                        return {
                             what: element.textContent.trim().slice(0, 30),
+                            chosen,
                             height: element.getBoundingClientRect().height,
                             cursor: getComputedStyle(element).cursor,
-                        })),
-                    selector
-                );
+                            wanted: chosen && arrow ? 'default' : 'pointer',
+                        };
+                    });
+                }, selector);
                 expect(found.length, path).toBeGreaterThan(0);
+                // Each page holds a chosen tab, so the kit's rule for one is read on both.
                 expect(
-                    found.filter(({ height, cursor }) => height < least || cursor !== 'pointer'),
+                    found.some(({ chosen }) => chosen),
+                    path
+                ).toBe(true);
+                expect(
+                    found.filter(
+                        ({ height, cursor, wanted }) => height < least || cursor !== wanted
+                    ),
                     `${path} at ${String(width)}`
                 ).toEqual([]);
             }

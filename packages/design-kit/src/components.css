@@ -535,6 +535,21 @@
     }
 
     /*
+     * The page or step the visitor is in offers nothing new to press, so it takes the arrow and
+     * drops a press's cues: no move, no lost shadow and no underline. Another kind of place, such
+     * as today among dates, can still be pressed, so it keeps them.
+     */
+    :where(.dk-button:is([aria-current='page'], [aria-current='step'])) {
+        translate: none;
+        cursor: default;
+    }
+
+    :where(.dk-button:not(.dk-button-text):is([aria-current='page'], [aria-current='step'])) {
+        box-shadow: var(--dk-button-shadow, none);
+        text-decoration: none;
+    }
+
+    /*
      * Off, drawn the same whether the button is disabled or marked aria-disabled, which keeps it
      * in the tab order. The accent is dropped too, so the muted words never sit on the accent.
      * Off has colors of its own rather than a fade, so its words keep a ratio that is measured.
@@ -2813,6 +2828,14 @@
         padding-bottom: 0;
         border-bottom: var(--dk-indicator-width) solid var(--dk-accent);
         color: var(--dk-fg);
+    }
+
+    /*
+     * A selected tab and the tab for the page or step the visitor is in take the arrow. A pressed
+     * tab is left out on purpose, since a press turns it off, so it keeps the hand.
+     */
+    :where(.dk-tab:is([aria-selected='true'], [aria-current='page'], [aria-current='step'])) {
+        cursor: default;
     }
 
     @media (width <= 48rem) {
