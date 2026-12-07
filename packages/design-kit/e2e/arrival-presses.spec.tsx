@@ -1,8 +1,10 @@
-import { existsSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { expect, type Page, test } from '@playwright/test';
+import ts from 'typescript';
 import { build } from 'vite';
 
 import { ORIGIN, servePage } from './page.js';
@@ -13,50 +15,89 @@ import { ORIGIN, servePage } from './page.js';
  * asks for focus on arrival for its heading, by `focusOnArrival` or by React's `useArrivalFocus`,
  * and takes it after a press by Enter with the focus ring showing, after a click with the ring
  * hidden, and after a tap in Chromium with the ring hidden, since the press that loaded it was
- * heard before the view's own code loaded.
+ * heard before the view's own code loaded. Every module of the kit is served at its own path, the
+ * React ones too, so the view reads the presses the first chunk started, and React is served as
+ * modules of its own that an import map names.
  */
 
-const SOURCES = fileURLToPath(new URL('../src/', import.meta.url));
+const require = createRequire(import.meta.url);
+
+/** A module written in TSX as a browser loads it, with its imports kept. */
+const tsx = (url: URL): string =>
+    ts.transpileModule(readFileSync(url, 'utf8'), {
+        compilerOptions: {
+            target: ts.ScriptTarget.ES2023,
+            module: ts.ModuleKind.ESNext,
+            jsx: ts.JsxEmit.ReactJSX,
+        },
+    }).outputText;
+
+/** The kit's React modules, by the path a module beside them imports each from. */
+const KIT_TSX: Readonly<Record<string, string>> = Object.fromEntries(
+    readdirSync(new URL('../src/', import.meta.url))
+        .filter((file) => /^[^.]+\.tsx$/.test(file))
+        .map((file) => [
+            `/${file.replace(/\.tsx$/, '.js')}`,
+            tsx(new URL(`../src/${file}`, import.meta.url)),
+        ])
+);
+
+/** The React view, importing the kit's modules from beside it, where the page serves them. */
+const REACT_VIEW = tsx(new URL('arrival-presses-view.tsx', import.meta.url)).replaceAll(
+    "'../src/",
+    "'./"
+);
+
+/** The parts of React a page imports, by the path the page serves each at. */
+const REACT_PARTS: Readonly<Record<string, string>> = {
+    react: 'react',
+    'jsx-runtime': 'react/jsx-runtime',
+    'dom-client': 'react-dom/client',
+};
+
+/** The import map that names React's parts, for the page's head. */
+const IMPORT_MAP = `<script type="importmap">${JSON.stringify({
+    imports: Object.fromEntries(
+        Object.entries(REACT_PARTS).map(([file, name]) => [name, `/vendor/${file}.js`])
+    ),
+})}</script>`;
 
 /**
- * The React view as one module with React, importing each of the kit's modules from the path the
- * page serves it at, so the view reads the same presses as the page's first chunk.
+ * React's parts as modules a browser loads, built together so they share one React, by the path
+ * the page serves each at, with the chunk they share.
  */
-const reactView = async (): Promise<string> => {
-    const output = await build({
-        configFile: false,
-        logLevel: 'silent',
-        define: { 'process.env.NODE_ENV': JSON.stringify('production') },
-        plugins: [
-            {
-                name: 'served-kit',
-                // Ahead of Vite's own resolver, which would bundle a second copy of the presses.
-                enforce: 'pre',
-                resolveId(source, importer) {
-                    if (!importer?.startsWith(SOURCES) || !/^\.\/[\w-]+\.js$/.test(source))
-                        return null;
-                    const file = join(dirname(importer), source.replace(/\.js$/, '.ts'));
-                    return existsSync(file)
-                        ? { id: `/${basename(source)}`, external: 'absolute' }
-                        : null;
-                },
-            },
-        ],
-        build: {
-            write: false,
-            lib: {
-                entry: fileURLToPath(new URL('arrival-presses-view.tsx', import.meta.url)),
-                formats: ['es'],
-                fileName: 'view',
-            },
-        },
-    });
-    const chunks = (Array.isArray(output) ? output : [output])
-        .flatMap((result) => ('output' in result ? result.output : []))
-        .filter((file) => file.type === 'chunk');
-    const [only] = chunks;
-    if (chunks.length !== 1 || !only) throw new Error('the view should build into one script');
-    return only.code;
+const reactModules = async (): Promise<Record<string, string>> => {
+    const folder = mkdtempSync(join(tmpdir(), 'design-kit-react-parts-'));
+    try {
+        const entry: Record<string, string> = {};
+        for (const [file, name] of Object.entries(REACT_PARTS)) {
+            const names = Object.keys(require(name) as object).filter((key) =>
+                /^[A-Za-z_$][\w$]*$/.test(key)
+            );
+            const path = join(folder, `${file}.js`);
+            writeFileSync(
+                path,
+                `import all from ${JSON.stringify(require.resolve(name))};\n` +
+                    `export const { ${names.join(', ')} } = all;\n`
+            );
+            entry[file] = path;
+        }
+        const output = await build({
+            configFile: false,
+            logLevel: 'silent',
+            define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+            build: { write: false, lib: { entry, formats: ['es'] } },
+        });
+        return Object.fromEntries(
+            (Array.isArray(output) ? output : [output])
+                .flatMap((result) => ('output' in result ? result.output : []))
+                .flatMap((file) =>
+                    file.type === 'chunk' ? [[`/vendor/${file.fileName}`, file.code]] : []
+                )
+        );
+    } finally {
+        rmSync(folder, { recursive: true, force: true });
+    }
 };
 
 /** The view by the function, drawn by hand, its heading asking for focus as it is drawn. */
@@ -74,21 +115,37 @@ document.querySelector('#open').addEventListener('click', () => {
 });
 window.ready = true;`;
 
-const VIEWS: readonly { readonly by: string; readonly code: () => Promise<string> }[] = [
-    { by: 'focusOnArrival', code: () => Promise.resolve(PLAIN_VIEW) },
-    { by: 'useArrivalFocus', code: reactView },
-];
+const VIEWS = [
+    { by: 'focusOnArrival', view: PLAIN_VIEW },
+    { by: 'useArrivalFocus', view: REACT_VIEW },
+] as const;
 
-/** Opens the page, serving the view given where its first chunk loads it from. */
+/** React's parts, built once for the spec's worker. */
+let react: Record<string, string> = {};
+
+test.beforeAll(async () => {
+    test.setTimeout(120_000);
+    react = await reactModules();
+});
+
+/**
+ * Opens the page, serving the view given where its first chunk loads it from, beside the kit's
+ * React modules and React's parts.
+ */
 const open = async (page: Page, view: string) => {
     await servePage(page.context(), {
         title: 'Arrival',
+        head: IMPORT_MAP,
         body: '<main><button id="open">Open the round</button><div id="view"></div></main>',
         script: SCRIPT,
     });
-    await page.route(`${ORIGIN}/view.js`, (route) =>
-        route.fulfill({ body: view, contentType: 'text/javascript' })
-    );
+    const files: Readonly<Record<string, string>> = { ...KIT_TSX, ...react, '/view.js': view };
+    await page.route(`${ORIGIN}/**`, (route) => {
+        const served = files[new URL(route.request().url()).pathname];
+        return served === undefined
+            ? route.fallback()
+            : route.fulfill({ body: served, contentType: 'text/javascript' });
+    });
     await page.goto(`${ORIGIN}/`);
     await page.waitForFunction(() => 'ready' in window);
 };
@@ -98,13 +155,8 @@ const heading = (page: Page) => page.getByRole('heading', { name: 'Round 2' });
 const ringShown = (page: Page): Promise<boolean> =>
     heading(page).evaluate((element) => element.matches(':focus-visible'));
 
-for (const { by, code } of VIEWS) {
+for (const { by, view } of VIEWS) {
     test.describe(`a view that calls ${by}, loaded after a press`, () => {
-        let view = '';
-        test.beforeAll(async () => {
-            view = await code();
-        });
-
         test('takes focus with the ring showing after Enter', async ({ page }) => {
             await open(page, view);
             await page.locator('#open').focus();

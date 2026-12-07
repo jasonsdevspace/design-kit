@@ -136,12 +136,13 @@ describe('the controls in parts', () => {
      * The chunks a site's production build sends for a page whose entry is the code given and which
      * loads the view given by `import()` on a press, with the package installed under the page's
      * `node_modules` as npm installs it, so the bundler resolves it by its name and reads its
-     * manifest.
+     * manifest. Each chunk says whether it is the entry's or the view's, by the module it was built
+     * for, and every chunk is given, so a copy of the presses in a chunk of its own is found too.
      */
     const pageOf = async (
         entry: string,
         view: string
-    ): Promise<{ readonly entry: boolean; readonly code: string }[]> => {
+    ): Promise<{ readonly entry: boolean; readonly view: boolean; readonly code: string }[]> => {
         const { build } = await import('vite');
         const app = mkdtempSync(join(tmpdir(), 'design-kit-app-'));
         try {
@@ -166,7 +167,15 @@ describe('the controls in parts', () => {
             return (Array.isArray(output) ? output : [output])
                 .flatMap((result) => ('output' in result ? result.output : []))
                 .flatMap((file) =>
-                    file.type === 'chunk' ? [{ entry: file.isEntry, code: file.code }] : []
+                    file.type === 'chunk'
+                        ? [
+                              {
+                                  entry: file.isEntry,
+                                  view: file.facadeModuleId?.endsWith('/view.js') ?? false,
+                                  code: file.code,
+                              },
+                          ]
+                        : []
                 );
         } finally {
             rmSync(app, { recursive: true, force: true });
@@ -177,8 +186,11 @@ describe('the controls in parts', () => {
     // in a page's entry, where they hear the press that loads its first lazy view.
     it("start the presses in the entry of a page that writes the reference's line", async () => {
         const chunks = await pageOf(arrivalLine(), VIEW);
-        expect(chunks.filter(({ entry }) => !entry)).not.toHaveLength(0);
+        expect(chunks.filter(({ view }) => view)).toHaveLength(1);
         expect(chunks.find(({ entry }) => entry)?.code).toContain(PRESSES);
+        // One copy, so the view reads the presses the entry started.
+        for (const { code } of chunks.filter(({ entry }) => !entry))
+            expect(code).not.toContain(PRESSES);
     }, 60_000);
 
     // The advice before the entry, an import of the function the entry leaves unused, is shaken
@@ -189,7 +201,7 @@ describe('the controls in parts', () => {
             VIEW
         );
         expect(chunks.find(({ entry }) => entry)?.code).not.toContain(PRESSES);
-        expect(chunks.find(({ entry }) => !entry)?.code).toContain(PRESSES);
+        expect(chunks.find(({ view }) => view)?.code).toContain(PRESSES);
     }, 60_000);
 
     it.each(APART)(

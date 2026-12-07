@@ -586,8 +586,8 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   importing in one direction, from the parts to the modules they share, with no
   cycle. With the package installed under a page's `node_modules`, it builds a page whose entry is
   the line the reference gives for a later chunk, read from the reference, and finds the presses in
-  that entry's chunk, and a page whose entry imports `focusOnArrival` unused and finds them only in
-  the chunk it loads later.
+  that entry's chunk and in no other, and a page whose entry imports `focusOnArrival` unused and
+  finds them only in the chunk of the view it loads later.
 - `scripts/react-entry.test.ts` finds no presses, by their selector `input[type="image"]`, and no
   listener for the page going out of sight in a page that keeps only `StatusProvider` and
   `useStatus`, no presses in one that keeps `useFocusAfterDraw` and `moveFocus`, and the presses in

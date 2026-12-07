@@ -6,11 +6,11 @@ import { docIn } from './state.js';
 import { teardown } from './teardown.js';
 
 /*
- * A view's request to take focus as it arrives, `focusOnArrival`, and the press it answers. It is
- * the one module that reads the presses, so importing it starts their listeners, and a page that
- * moves focus only after a change, or keeps only a status line, never adds them. A press made
- * before the presses load is not heard, so a page that loads its arrival views in a later chunk
- * imports the `./arrival-presses` entry in its first. No entry of the package names this module, so
+ * A view's request to take focus as it arrives, `focusOnArrival`, and the press it answers. It
+ * reads the presses, whose listeners start once this module, the hook over it or the
+ * `./arrival-presses` entry loads, so a page that moves focus only after a change, or keeps only a
+ * status line, never adds them. A press made before the presses load is not heard, so a page that
+ * loads its arrival views in a later chunk imports the `./arrival-presses` entry in its first. No entry of the package names this module, so
  * a page imports it only through `./controls` or a hook.
  */
 
