@@ -9,14 +9,14 @@ import { box, forceColors, hearing, servePage, stillClock, style, writePage } fr
  * A busy button, as `Button` draws it with `busy` and `attachBusy` makes it work: marked off at
  * once, so a press by pointer, Enter, Space or a form's Enter does nothing however often it lands,
  * its off look held back for --dk-wait so a fast save shows and says nothing, the pointer's wait
- * shown at once, a current button's included, its words said once the wait outlasts the token, dropped where the work ends first
- * and said again for a busy that starts again, the look's wait kept under reduced motion and in
- * forced colors, and three dots past the wait that an off button lacks, its name and its box kept,
- * centered whatever the button's alignment, three at every text size, in the system's gray in
- * forced colors and still there, never fainter than the pulse's floor, still under reduced motion,
- * clear of words that wrap and of an icon, and drawn only once the button is marked off. Through
- * React's `useBusy`, a double press saves once and a save that ends just after the wait says
- * nothing late.
+ * shown at once, a current button's included, its words said once the wait outlasts the token,
+ * dropped where the work ends first and said again for a busy that starts again, the look's wait
+ * kept under reduced motion and in forced colors, and three dots past the wait that an off button
+ * lacks, its name and its box kept, centered whatever the button's alignment, three at every text
+ * size, in the system's gray in forced colors and still there, never fainter than the pulse's
+ * floor, still under reduced motion, clear of words that wrap and of an icon, and drawn only once
+ * the button is marked off. Through React's `useBusy`, a double press saves once and a save that
+ * ends just after the wait says nothing late.
  */
 
 const BODY = renderToStaticMarkup(

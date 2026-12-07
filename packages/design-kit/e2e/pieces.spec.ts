@@ -25,12 +25,12 @@ import { textSize } from './text-size.js';
  * word moving as the choice moves, the switch collapsed to its name and one button in a demo's
  * strip on a screen narrower than 20rem and the row of choices everywhere else, a chip that never
  * reads as a control, the current page among pills marked by weight, a current button drawn as a
- * place rather than a toggle and showing the arrow, a copy button as wide as its longest word, the
- * chosen tab told by its text, its weight and an accent line whether it is a tab, a page or a
- * toggle, the arrow on a selected or current tab and the hand on a pressed one, an eyebrow in caps
- * at the caption size, no word cut off under the wider spacing a visitor may set, and the focus
- * ring and a button's hover edge in the focus color a page sets, with no audit findings in either
- * theme.
+ * place rather than a toggle, showing the arrow and no press for a page or a step, a copy button as
+ * wide as its longest word, the chosen tab told by its text, its weight and an accent line whether
+ * it is a tab, a page or a toggle, the arrow on a selected tab and one for the current page or step
+ * and the hand on a pressed one, an eyebrow in caps at the caption size, no word cut off under the
+ * wider spacing a visitor may set, and the focus ring and a button's hover edge in the focus color
+ * a page sets, with no audit findings in either theme.
  */
 
 /**
@@ -382,9 +382,9 @@ test(
 
 /**
  * A masthead of the page's own with a rule at its foot, a tab row on it, a plain row after with a
- * pressed tab, and a tab list with a selected tab.
+ * pressed tab and a tab for today among dates, and a tab list with a selected tab.
  */
-const ON_RULE = `<main><header class="masthead"><h1>Shelf</h1><ul class="dk-tabs dk-tabs-on-rule" role="list" aria-label="Categories"><li><a class="dk-tab" href="#all" aria-current="page">All</a></li><li><a class="dk-tab" href="#books">Books</a></li></ul></header><div class="dk-tabs" id="plain"><button type="button" class="dk-tab" aria-pressed="true">Open</button></div><div class="dk-tabs" role="tablist" aria-label="Views"><button type="button" class="dk-tab" role="tab" aria-selected="true">Grid</button></div></main>`;
+const ON_RULE = `<main><header class="masthead"><h1>Shelf</h1><ul class="dk-tabs dk-tabs-on-rule" role="list" aria-label="Categories"><li><a class="dk-tab" href="#all" aria-current="page">All</a></li><li><a class="dk-tab" href="#books">Books</a></li></ul></header><div class="dk-tabs" id="plain"><button type="button" class="dk-tab" aria-pressed="true">Open</button><button type="button" class="dk-tab" aria-current="date">Today</button></div><div class="dk-tabs" role="tablist" aria-label="Views"><button type="button" class="dk-tab" role="tab" aria-selected="true">Grid</button></div></main>`;
 
 /** The masthead's rule, and a bar that centers a row beside a taller button, as a code bar does. */
 const MASTHEAD = {
@@ -492,7 +492,7 @@ test(
     }
 );
 
-test('shows the arrow on a selected or current tab and the hand on a pressed or resting one', async ({
+test('shows the arrow on a selected tab and one for the current page, and the hand on a pressed, resting or dated one', async ({
     page,
 }) => {
     await writePage(page, { title: 'Tabs on a rule', css: MASTHEAD.block, body: ON_RULE });
@@ -502,7 +502,14 @@ test('shows the arrow on a selected or current tab and the hand on a pressed or 
         selected: await cursor(page.getByRole('tab', { name: 'Grid' })),
         pressed: await cursor(page.getByRole('button', { name: 'Open' })),
         resting: await cursor(page.getByRole('link', { name: 'Books' })),
-    }).toEqual({ current: 'default', selected: 'default', pressed: 'pointer', resting: 'pointer' });
+        dated: await cursor(page.getByRole('button', { name: 'Today' })),
+    }).toEqual({
+        current: 'default',
+        selected: 'default',
+        pressed: 'pointer',
+        resting: 'pointer',
+        dated: 'pointer',
+    });
 });
 
 test(
@@ -637,7 +644,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 /**
  * A row of page numbers with the open one current, a pressed toggle, each form current, each kind
- * of current, and a link drawn as a current button.
+ * of current, a link drawn as a current button, and an accent button that is not current.
  */
 const PAGES = `<main><h1>Pages</h1><div class="dk-actions">
 <button type="button" class="dk-button" id="plain">1</button>
@@ -652,6 +659,9 @@ const PAGES = `<main><h1>Pages</h1><div class="dk-actions">
 <button type="button" class="dk-button" id="step" aria-current="step">Step 2</button>
 <button type="button" class="dk-button" id="true-current" aria-current="true">7</button>
 <a class="dk-button" id="link" href="#page-8" aria-current="page">8</a>
+<button type="button" class="dk-button" id="date" aria-current="date">Today</button>
+<button type="button" class="dk-button" id="location" aria-current="location">Here</button>
+<button type="button" class="dk-button dk-button-accent" id="accent-plain">Save</button>
 </div></main>`;
 
 /** A button's ground, words, weight, height and edges as drawn. */
@@ -748,7 +758,7 @@ test("keeps a current text button a link in the text color, a current accent but
     }
 });
 
-test('shows the arrow on a current button and the hand on one that is not, and keeps both in the tab order', async ({
+test('shows the arrow on a button for the current page or step and the hand on any other, and keeps each in the tab order', async ({
     page,
     browserName,
 }) => {
@@ -772,8 +782,11 @@ test('shows the arrow on a current button and the hand on one that is not, and k
         accent: 'default',
         off: 'default',
         step: 'default',
-        'true-current': 'default',
+        'true-current': 'pointer',
         link: 'default',
+        date: 'pointer',
+        location: 'pointer',
+        'accent-plain': 'pointer',
     });
     // Each button is reached by Tab in turn, the current ones and the off one included.
     const reached: string[] = [];
@@ -782,6 +795,57 @@ test('shows the arrow on a current button and the hand on one that is not, and k
         reached.push(await page.evaluate(() => document.activeElement?.id ?? ''));
     }
     expect(reached).toEqual(Object.keys(cursors));
+});
+
+test('drops the cues of a press on a button for the current page or step, and keeps them on any other', async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Pages',
+        css: ':root { --dk-button-press: 0 2px; --dk-button-shadow: 0 2px 0 rgb(0, 0, 0); }',
+        body: PAGES,
+    });
+    const held: Record<string, string> = {};
+    for (const id of [
+        'plain',
+        'current',
+        'step',
+        'accent',
+        'link',
+        'date',
+        'location',
+        'true-current',
+    ]) {
+        await page.locator(`#${id}`).hover();
+        await page.mouse.down();
+        const { translate = '', 'box-shadow': shadow = '' } = await style(
+            page.locator(`#${id}`),
+            'translate',
+            'box-shadow'
+        );
+        held[id] = `${translate}, ${shadow === 'none' ? 'no shadow' : 'shadow'}`;
+        await page.mouse.up();
+    }
+    // Held, a button moves onto where its shadow was, and a current page or step stays put on it.
+    expect(held).toEqual({
+        plain: '0px 2px, no shadow',
+        current: 'none, shadow',
+        step: 'none, shadow',
+        accent: 'none, shadow',
+        link: 'none, shadow',
+        date: '0px 2px, no shadow',
+        location: '0px 2px, no shadow',
+        'true-current': '0px 2px, no shadow',
+    });
+    // Under a pointer, an accent button underlines its words, and a current one does not.
+    const underline: Record<string, string> = {};
+    for (const id of ['accent-plain', 'accent']) {
+        await page.locator(`#${id}`).hover();
+        underline[id] =
+            (await style(page.locator(`#${id}`), 'text-decoration-line'))['text-decoration-line'] ??
+            '';
+    }
+    expect(underline).toEqual({ 'accent-plain': 'underline', accent: 'none' });
 });
 
 /** Each kind of chosen thing the kit draws in the selection's colors, beside one at rest. */

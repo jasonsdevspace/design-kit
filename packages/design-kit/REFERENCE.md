@@ -696,10 +696,15 @@ is drawn without its fill, as a current place, and an off one draws its line in 
 current button is never a toggle and never the accent, so a place and a setting never look alike. In
 forced colors it stands on the system's `Highlight` with its foot line in `HighlightText`.
 
-A current button, a link drawn as one included, shows the default arrow under a pointer, as an off
-one does, since the place the visitor is in offers nothing new to press. A selected or current tab
-shows the arrow too, while a pressed tab keeps the hand, since a press turns it off. Pills, the tab
-bar and the strip's and footer's links keep the browser's link pointer.
+A current button marked `aria-current="page"` or `"step"`, a link drawn as one included, shows the
+default arrow under a pointer and drops the cues of a press, as an off one does, since the place the
+visitor is in offers nothing new to press: it does not move or lose its shadow when held, and a
+current accent button takes no underline under a pointer. A busy current button still shows the
+wait. A button marked `"date"`, `"time"`, `"location"` or `"true"` keeps the hand and the cues,
+since it can still be pressed to do something, such as picking today in a calendar. A selected tab
+and a tab marked `"page"` or `"step"` show the arrow too, while a pressed tab keeps the hand, since
+a press turns it off. Pills, the tab bar and the strip's and footer's links keep the browser's link
+pointer.
 
 #### A busy button
 
