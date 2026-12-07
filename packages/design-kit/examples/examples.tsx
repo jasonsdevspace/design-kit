@@ -457,7 +457,7 @@ export const splitRow: ReactElement = (
     <div className="dk-stack dk-stack-pair">
         <div className="dk-split">
             <h2>Ana</h2>
-            <p className="dk-note">Round 4 of 10</p>
+            <p className="dk-note dk-figures">Round 4 of 10</p>
         </div>
         <p className="dk-numeral">
             212<span className="dk-visually-hidden"> points</span>
