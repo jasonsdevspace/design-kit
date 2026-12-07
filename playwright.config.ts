@@ -153,6 +153,9 @@ export default defineConfig({
                 'design-kit/e2e/empty.spec.tsx',
                 // A heading broken between words only, by each engine's line breaks.
                 'design-kit/e2e/hero.spec.ts',
+                // A page that ends in a footer, its column and its footer's place, in each engine's
+                // layout.
+                'design-kit/e2e/footer-page.spec.ts',
                 // The native bar, which each engine draws its own way.
                 'design-kit/e2e/progress.spec.tsx',
                 // A box's name and description in each engine's tree, a tap on its words, and the
@@ -314,6 +317,9 @@ export default defineConfig({
                 // A look's text, leading and fields, by each engine's inheritance of a font into
                 // its form controls.
                 'design-kit/e2e/look.spec.ts',
+                // A page that ends in a footer, its column and its footer's place, in each engine's
+                // layout.
+                'design-kit/e2e/footer-page.spec.ts',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {
