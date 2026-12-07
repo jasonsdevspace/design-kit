@@ -1978,8 +1978,8 @@ for (const theme of ['light', 'dark'] as const)
  * Figures among words: a note and a row's detail with dk-figures set figures of one width and the
  * plain ones keep the font's own, in every engine that draws rows. The lining up of seats down a
  * list runs in WebKit alone, on the Mac, whose system font has proportional figures, while CI's
- * Linux Chromium draws figures of one width with or without the class. It first holds the font to
- * proportional figures, so it fails rather than passing on both sides of the change.
+ * Linux Chromium draws figures of one width with or without the class. It first checks that the
+ * font's figures differ in width, so it fails rather than passing on both sides of the change.
  */
 const seatRows = Array.from(
     { length: 12 },

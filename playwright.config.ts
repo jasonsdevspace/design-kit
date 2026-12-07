@@ -7,12 +7,13 @@ import { defineConfig, devices, type PlaywrightTestProject } from '@playwright/t
  * it into the browser. The specs that run in WebKit and Firefox as well are listed in each engine's
  * project, each with its reason, and a test tagged `@no-webkit` or `@no-firefox` is left out of
  * that engine. A test tagged `@no-chromium` measures what only a Mac's system font shows, figures
- * of different widths, which CI's Linux Chromium draws alike, so it runs in WebKit alone. Of the
- * site's tests, only those tagged `@webkit` run in WebKit as well. The site's tests open the built
- * site, which the config builds and serves under the path GitHub Pages gives it. A test tagged
- * `@quarantine-` and an engine's name, such as `@quarantine-webkit`, is left out of that engine's
- * project and runs in that engine's quarantine project, the same specs in the same engine, which CI
- * runs on main in a job that reports and does not block.
+ * of different widths, which CI's Linux Chromium draws alike, so it is left out of Chromium and
+ * runs in each engine that lists its spec. Of the site's tests, only those tagged `@webkit` run in
+ * WebKit as well. The site's tests open the built site, which the config builds and serves under
+ * the path GitHub Pages gives it. A test tagged `@quarantine-` and an engine's name, such as
+ * `@quarantine-webkit`, is left out of that engine's project and runs in that engine's quarantine
+ * project, the same specs in the same engine, which CI runs on main in a job that reports and does
+ * not block.
  */
 /** The preview's port, and the origin the site's policy is written for, so its scripts load. */
 const PORT = 4180;
