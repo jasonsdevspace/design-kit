@@ -13,23 +13,26 @@ import { ROUTES, SOURCE } from '../src/routes.js';
  * a blocked or failed request leaves the page as it was.
  */
 
-/** The file of the build that holds the tracker, the only one that names Plausible's address. */
+/**
+ * The file of the build that holds the tracker, the only one that names Plausible's address, read
+ * once the preview has built the site and before any test runs.
+ */
 const ASSETS = new URL('../dist/assets/', import.meta.url);
-const trackerFile = (): string => {
+let tracker = '';
+test.beforeAll(() => {
     const holding = readdirSync(ASSETS).filter(
         (name) =>
             name.endsWith('.js') &&
             readFileSync(new URL(name, ASSETS), 'utf8').includes('/api/event')
     );
     expect(holding, 'one built file holds the tracker').toHaveLength(1);
-    return holding[0] ?? '';
-};
+    tracker = String(holding[0]);
+});
 
 const LIVE = `https://${DOMAIN}`;
 
 /** Every request a page makes for the tracker's file or to Plausible. */
 const watchTracker = (context: BrowserContext): string[] => {
-    const tracker = trackerFile();
     const asked: string[] = [];
     context.on('request', (request) => {
         const url = new URL(request.url());
@@ -100,18 +103,17 @@ const refusals = (page: Page): string[] => {
     return refused;
 };
 
+/** What the footer says is counted. */
+const FOOTER_COUNT =
+    'The site counts visits with Plausible, which gets the path of each page you read and any tags a shared link carries, the page you came from, and how long you read and how far you scrolled. Plausible keeps no cookie and nothing that says who you are. A browser that sends Global Privacy Control is not counted.';
+
 test('every page says in its footer what is counted and that Global Privacy Control turns it off', async ({
     page,
 }) => {
     for (const { path } of ROUTES) {
         await page.goto(path);
         const words = page.locator('body > .dk-footer > p').first();
-        await expect(words, path).toContainText(
-            'The site counts the pages you read with Plausible, by each page’s path, with no cookie and nothing that says who you are.'
-        );
-        await expect(words, path).toContainText(
-            'A browser that sends Global Privacy Control is not counted.'
-        );
+        await expect(words, path).toContainText(FOOTER_COUNT);
     }
 });
 
@@ -160,7 +162,6 @@ test.describe('on the live address', () => {
         page,
         baseURL,
     }) => {
-        const tracker = trackerFile();
         const asked = watchTracker(page.context());
         const refused = refusals(page);
         await asAVisitor(page.context());
@@ -169,11 +170,11 @@ test.describe('on the live address', () => {
         for (const { path } of ROUTES) {
             reached.length = 0;
             await page.goto(`${LIVE}${path}`, { waitUntil: 'networkidle' });
-            await expect.poll(() => reached.length, path).toBeGreaterThan(0);
-            expect(
-                reached.filter(({ n }) => n === 'pageview'),
-                path
-            ).toEqual([expect.objectContaining({ n: 'pageview', u: `${LIVE}${path}`, d: DOMAIN })]);
+            const pageviews = () => reached.filter(({ n }) => n === 'pageview');
+            await expect.poll(() => pageviews().length, path).toBe(1);
+            expect(pageviews(), path).toEqual([
+                expect.objectContaining({ u: `${LIVE}${path}`, d: DOMAIN }),
+            ]);
         }
         expect(asked).toContain(`${LIVE}/assets/${tracker}`);
         expect(refused).toEqual([]);
@@ -198,6 +199,12 @@ test.describe('on the live address', () => {
     });
 
     test('a click on a link out is not counted', async ({ page, baseURL }) => {
+        // Each event as the browser asks to send it, before Plausible answers.
+        const asked: { n: string }[] = [];
+        page.context().on('request', (request) => {
+            if (request.url() === PLAUSIBLE_EVENTS)
+                asked.push(request.postDataJSON() as { n: string });
+        });
         await asAVisitor(page.context());
         await onTheLiveAddress(page.context(), baseURL);
         const reached = await answeringPlausible(page.context());
@@ -210,17 +217,17 @@ test.describe('on the live address', () => {
         await expect.poll(() => reached.length).toBe(1);
         await page.locator('body > .dk-footer').getByRole('link', { name: 'source' }).click();
         await expect(page).toHaveURL(SOURCE);
-        // Whatever the tracker sends as the page is left, never a click on the link.
-        expect(
-            reached.map(({ n }) => n).filter((n) => n !== 'pageview' && n !== 'engagement')
-        ).toEqual([]);
+        // The tracker sends a click on a link out as the click happens, before the page is left,
+        // so the browser has asked for it by the time the next page is in and its network is idle.
+        await page.waitForLoadState('networkidle');
+        expect(asked.map(({ n }) => n).filter((n) => n !== 'engagement')).toEqual(['pageview']);
     });
 
     for (const [what, blocked] of [
         ['the request to Plausible', (url: URL) => url.hostname === 'plausible.io'],
         [
             "the tracker's own file",
-            (url: URL) => url.origin === LIVE && url.pathname === `/assets/${trackerFile()}`,
+            (url: URL) => url.origin === LIVE && url.pathname === `/assets/${tracker}`,
         ],
     ] as const) {
         test(`a page works as it does uncounted when ${what} is blocked`, async ({

@@ -173,9 +173,10 @@ const SiteFooter = ({
             <a href={NPM}>
                 <code>@jasonsdevspace/design-kit</code>
             </a>
-            . The site counts the pages you read with Plausible, by each page&rsquo;s path, with no
-            cookie and nothing that says who you are. A browser that sends Global Privacy Control is
-            not counted.
+            . The site counts visits with Plausible, which gets the path of each page you read and
+            any tags a shared link carries, the page you came from, and how long you read and how
+            far you scrolled. Plausible keeps no cookie and nothing that says who you are. A browser
+            that sends Global Privacy Control is not counted.
         </p>
         <p className="dk-footer-aside">
             This site uses version {build.version} of the design kit, from npm. Built at commit{' '}

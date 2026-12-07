@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const init = vi.fn();
+const { init } = vi.hoisted(() => ({ init: vi.fn() }));
 vi.mock('@plausible-analytics/tracker', () => ({ init }));
 
 const { startTracker, withoutQueries } = await import('./tracker.js');

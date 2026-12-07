@@ -6,7 +6,8 @@ import { policyFor, SITE_ORIGIN } from './policy.js';
 /*
  * The policy each page carries, as the deployed site gets it. Scripts are the theme script, by its
  * hash, and the files the build writes under the site's assets path, never the whole origin. The
- * one request a page makes is a page view sent to Plausible.
+ * only requests a page makes are its page view and the engagement events that follow it, sent to
+ * Plausible's event address.
  */
 
 const directive = (policy: string, name: string) =>
@@ -35,7 +36,7 @@ describe("the site's policy", () => {
         expect(directive(policy, 'img-src')).toEqual(["'self'"]);
     });
 
-    it("sends nothing anywhere but a page view to Plausible's event address, wherever it is served from", () => {
+    it("sends nothing anywhere but page views and their engagement events to Plausible's event address, wherever it is served from", () => {
         for (const origin of [SITE_ORIGIN, 'http://localhost:4180']) {
             expect(directive(policyFor(origin), 'connect-src')).toEqual([
                 'https://plausible.io/api/event',
