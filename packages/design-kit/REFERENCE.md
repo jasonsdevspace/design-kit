@@ -11,7 +11,9 @@ each piece live in both themes.
     - [A look of its own](#a-look-of-its-own)
     - [Properties a page sets](#properties-a-page-sets)
 - [Page chrome](#page-chrome)
+    - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
+    - [Keeping a part's room](#keeping-a-parts-room)
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
         - [A button for the current page](#a-button-for-the-current-page)
@@ -63,6 +65,7 @@ each piece live in both themes.
         - [A hero](#a-hero)
     - [Stacks](#stacks)
     - [Split rows, notes and numerals](#split-rows-notes-and-numerals)
+    - [Description lists](#description-lists)
 - [Explainer pages](#explainer-pages)
     - [Page layout](#page-layout)
     - [Steps](#steps)
@@ -405,16 +408,16 @@ The room is the height of one row of the kit's buttons or fields, beside the lin
 and on a row of its own under 40rem. Switches of another height, or more than fit on one row, as at
 a larger text size on a phone, would still move what is below them, so a demo hands the room the
 switches as they will be drawn, in `toolsRoom`. The room holds them unseen and out of reach, `inert`
-and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of its own, so the
-browser wraps them as it will wrap the ones that come, at any width and text size. React still
-mounts them and runs their effects, so `toolsRoom` is plain markup drawn as the switches are, with
-no state, effects or handlers of its own. Their words stay in the strip's text, though no screen
-reader reads them. Without script the switches never come, so the room holds nothing, whatever it
-was handed, and the line for that visitor takes its place. On a wide screen the room has no width of
-its own, so a demo whose switches would make the strip wrap names their width in `--dk-strip-tools`,
-in the strip's own text size, such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the
-same before the switches come as after. Under 40rem they take a row of their own and the width is
-left aside.
+and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of its own, as
+[Keeping a part's room](#keeping-a-parts-room) describes, so the browser wraps them as it will wrap
+the ones that come, at any width and text size. React still mounts them and runs their effects, so
+`toolsRoom` is plain markup drawn as the switches are, with no state, effects or handlers of its
+own. Their words stay in the strip's text, though no screen reader reads them. Without script the
+switches never come, so the room holds nothing, whatever it was handed, and the line for that
+visitor takes its place. On a wide screen the room has no width of its own, so a demo whose switches
+would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text size,
+such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches come
+as after. Under 40rem they take a row of their own and the width is left aside.
 
 </details>
 
@@ -562,6 +565,77 @@ The strip and the footer put `about`, `source` and `license` into their links un
 be a URL the demo's author writes, never one taken from the page's address or a visitor's input,
 which could send a visitor anywhere.
 
+### A footer at the foot of a short page
+
+A page whose content is shorter than the screen ends its footer partway down unless the page is a
+column. `dk-footer-page` makes the element that holds the page's parts, its strip, its header, its
+`main` and its footer, a column at least as tall as the screen whose `main` grows, so a short
+page's footer stands at the screen's foot. It goes on the `body`, or on the element a script draws
+the page into, such as `#root`:
+
+<!-- example: footerPage -->
+
+```html
+<div class="dk-footer-page">
+    <div class="dk-strip">
+        <nav class="dk-strip-links" aria-label="Portfolio">
+            <a href="https://jasonsdevspace.com/">Jason Poteet</a><a href="./about/">How it works</a
+            ><a href="https://github.com/jasonsdevspace/example">Source on GitHub</a>
+        </nav>
+    </div>
+    <header class="dk-site-header">
+        <a class="dk-site-brand" href="/"
+            ><svg class="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="8" fill="currentColor"></rect></svg
+            >Scorekeeper</a
+        >
+        <nav aria-label="Site">
+            <ul class="dk-pills" role="list">
+                <li><a class="dk-pill" href="/" aria-current="page">Home</a></li>
+                <li><a class="dk-pill" href="/about/">About</a></li>
+                <li><a class="dk-pill" href="/app/">Open the app</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main-content" tabindex="-1" class="dk-page">
+        <h1>Scorekeeper</h1>
+        <p>Keep score for any card game on one phone.</p>
+    </main>
+    <footer class="dk-footer">
+        <p>
+            Example is a portfolio project by
+            <a href="https://jasonsdevspace.com/">Jason Poteet</a>, who has
+            <a href="https://github.com/jasonsdevspace">more work</a> on GitHub.
+            <a href="./about/">How it works</a> is explained in plain words. The
+            <a href="https://github.com/jasonsdevspace/example">source</a> is on GitHub under the
+            <a href="https://github.com/jasonsdevspace/example/blob/main/LICENSE">MIT license</a>.
+        </p>
+    </footer>
+</div>
+```
+
+<details>
+<summary>How the footer page is drawn</summary>
+
+The column is at least `100svh` tall, the screen's height with the browser's bars shown, so the
+footer is never under the address bar and stays put as the bars show and hide while the page
+scrolls, and an on-screen keyboard leaves it where it was. On a page longer than the screen the
+footer follows the content, `--dk-space-6` under it as on any page, with nothing pinned. The last
+piece in sight in `main` drops its end margin, so the footer's step alone stands under it, as in
+block flow wherever that margin is no larger.
+
+The column's direct children are the page's parts, and anything else written straight in it is
+stretched to the column's width, apart from a link hidden until focus, which shows at its words'
+width. A child that centers itself with `margin-inline: auto` and a `max-width` shrinks to its
+content, so such a child sets its width too. In a picture the page is as tall as what it holds, and
+on paper it is as long as what it holds.
+
+While a toast shows, the body keeps room at its end for it, and the footer stands clear of the
+toast with nothing to scroll. With the class on the `body` that room sits inside the column. With
+the class on a script's root, the root is shorter by the room while a toast it holds is shown.
+
+</details>
+
 ### Site header
 
 <!-- example: siteHeader -->
@@ -600,6 +674,36 @@ The brand's name is at the body size and the strong weight, `--dk-space-2` from 
 rows stand `--dk-space-3` apart and `--dk-space-5` across. The brand and each page are at least the
 target tall. The kit ships no component for it, since each site renders its links through its own
 router.
+
+### Keeping a part's room
+
+A part a script draws after the page, such as a form that waits on a request, keeps its room while
+it is on its way, so nothing below it moves when it comes. The page writes a copy of the part in the
+part's place, in a wrapper with the `dk-room-copy` class, `aria-hidden="true"` and `inert`. The
+copy draws no box of its own and shows nothing of what it holds, whatever a page's own rules show,
+so the browser lays its pieces out as it will lay out the part's, at any width and text size. The
+class alone keeps the copy out of the tab order and away from a screen reader, since nothing hidden
+takes focus or is read. The two attributes hold that where the page's sheet fails to load. When the
+part comes, the page draws it in the copy's place.
+
+The copy is plain markup drawn as the part is drawn, with no state, effects or handlers of its own,
+and no media that plays by itself, no frames and no heavy pictures, since a hidden copy still loads
+them. It carries no `id`, `name` or `for`, so the page never holds an id twice and a form never
+sends the copy's field. A copy inside a form still takes part in it, so its fields carry no
+`required`, `pattern`, `minlength` or other constraint, which would stop the form sending with no
+field to show why, and each of its buttons is `type="button"`, so none becomes the form's default
+button. The copy holds the room for as long as it stands, so a page whose part never comes, after an
+error or a refusal, takes the copy away or draws its message in its place. Without script the part
+never comes, so the copy takes no room, though a box the page wraps around it still stands, empty,
+and in a row of the page's still takes a gap.
+
+A copy draws no flow step of its own, so it goes inside a row or a box of the page's, as the strip's
+does. Written as one of the pieces of a page, a band, a stack or a panel, a copy that holds the part
+in one box stands one flow step short of the part, since the step lands on the part's box and the
+copy has none. As the first piece it stands none short, since the first piece takes no step. One
+that holds several pieces stands a step shorter for each piece after the first, so the part is best
+written in one box. The strip's `toolsRoom` is one use, in a `.dk-strip-room-copy`, as [Page
+chrome](#page-chrome) shows.
 
 ## Buttons, fields and callouts
 
@@ -1967,14 +2071,19 @@ would say it beside the control's own name.
 ```html
 <p class="dk-eyebrow">Signed in as a guest</p>
 <h2>Your basket</h2>
+<p class="dk-eyebrow dk-eyebrow-as-written">Version 2.4.0</p>
+<h2>What changed</h2>
 ```
 
-An eyebrow is a small label in caps over a heading or a group, such as a hero's theme or a list's
-name, in the muted text at the caption size and the heading's weight, tracked by
-`--dk-tracking-caps` so the caps read at that size. It is text, not a heading, so it adds nothing to
-the page's outline, and it has no margin of its own, so in the explainer, a panel, an app's body or
-a dialog it stands one of the container's steps from what is above it, and `--dk-space-1` from a
-heading after it, since it names that heading.
+An eyebrow is a small label over a heading or a group, such as a hero's theme or a list's name, in
+the muted text at the caption size and the heading's weight. A plain `dk-eyebrow` is in caps,
+tracked by `--dk-tracking-caps` so the caps read at that size. Words that must read as written, such
+as a version as npm writes it, take `dk-eyebrow dk-eyebrow-as-written`, which keeps their case and
+spaces them as the text the eyebrow sits in, with the size, color, weight and steps of any eyebrow.
+The class draws nothing on its own, without `dk-eyebrow`. An eyebrow is text, not a heading, so it
+adds nothing to the page's outline, and it has no margin of its own, so in the explainer, a panel,
+an app's body or a dialog it stands one of the container's steps from what is above it, and
+`--dk-space-1` from a heading after it, since it names that heading.
 
 ### React components
 
@@ -3184,7 +3293,8 @@ its [fields](#a-fields-width), so a table, a grid of tiles or a figure takes the
 is set on the page, between what it holds, never on a paragraph's own margin, so a reader's own
 sheet that adds room under a paragraph adds the room it asks for and breaks nothing, and nothing is
 reordered, so focus and reading follow the markup. `dk-lead` is the lead, in the page's text color
-at the lead size and held to the measure, the explainer's lead under a name of its own. [Decision
+at the lead size and held to the measure, the explainer's lead under a name of its own, and
+`dk-lead dk-muted` is a muted lead. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 
@@ -3332,7 +3442,7 @@ beside a label's, is a `dk-note`, and a figure read from across a table, such as
 <div class="dk-stack dk-stack-pair">
     <div class="dk-split">
         <h2>Ana</h2>
-        <p class="dk-note">Round 4 of 10</p>
+        <p class="dk-note dk-figures">Round 4 of 10</p>
     </div>
     <p class="dk-numeral">212<span class="dk-visually-hidden"> points</span></p>
     <p class="dk-note">The first to 300 points wins.</p>
@@ -3345,16 +3455,64 @@ two do not fit, with `--dk-space-3` between them on one line. What it holds keep
 own, and each piece breaks a word too long for the line, so a long name holds on a 320px phone
 rather than push the page sideways. `dk-note` is the muted text at the small size and the normal
 weight, so one beside a label's words reads as a note rather than at the label's weight, and it
-holds 4.5 to 1 on every ground the kit draws, so a note adds no color to check. `dk-numeral` is
-`--dk-text-numeral` in the mono face with tabular figures, so a score that changes keeps its width,
-at the strong weight on a line no taller than the figure. A numeral never breaks, since a score
-split over two lines reads as two numbers, so on a phone at a large text size it stops at a size
-five figures fit in, such as `-1234`. Give a numeral its unit, out of sight where the screen shows
-it elsewhere, so a screen reader says what it counts. A numeral that changes is not a live region,
-which would read every score on every change, so say the change on the screen's [status
+holds 4.5 to 1 on every ground the kit draws, so a note adds no color to check. `dk-muted` is the
+same muted color and nothing else, so a line at the body size, a lead or a section's paragraph
+written with it keeps its own size and weight, and a link inside keeps the accent and the browser's
+underline, so a page that takes the underline away gives the link a cue other than its color. Write
+it on the paragraph rather than on a group, since on a group it would mute the headings too. It is
+for plain text, not for a piece that sets its own color, such as a row, whose color wins.
+`dk-numeral` is `--dk-text-numeral` in the mono face with tabular figures, so a score that changes
+keeps its width, at the strong weight on a line no taller than the figure. A numeral never breaks,
+since a score split over two lines reads as two numbers, so on a phone at a large text size it stops
+at a size five figures fit in, such as `-1234`. Give a numeral its unit, out of sight where the
+screen shows it elsewhere, so a screen reader says what it counts. A numeral that changes is not a
+live region, which would read every score on every change, so say the change on the screen's [status
 line](#status-line), with whose score it is, as `say('Ana, 212 points.')`. A number in a row is a
-`dk-row-figure`, which lines up digits the same way, rather than a numeral. A split row on a page, a
-band or a stack holds to the measure with the prose around it, so its end stays near its start.
+`dk-row-figure`, which lines up digits the same way, rather than a numeral. A figure among words,
+such as the round in a note or a seat in a row's detail, takes the font's own figures, which in many
+faces are narrower for a 1 than for a 0, so `dk-figures` beside the piece, as `dk-note dk-figures`,
+or on a `span` around the figure, gives it figures of one width. A round that changes then keeps the
+words after it in place, and seats down a list line up. It sets the figures alone, so the piece
+keeps its size, color and weight, and a page that wants the font's figures leaves it off. A split
+row on a page, a band or a stack holds to the measure with the prose around it, so its end stays
+near its start.
+
+### Description lists
+
+Facts that each have a name, such as a game's players, rounds and scoring, are a description list,
+`dl class="dk-terms"`, with each term and its descriptions in a `div` of their own, as HTML allows:
+
+<!-- example: terms -->
+
+```html
+<dl class="dk-terms">
+    <div>
+        <dt>Players</dt>
+        <dd>Three to six</dd>
+    </div>
+    <div>
+        <dt>Rounds</dt>
+        <dd>Ten, with one more card dealt each round</dd>
+    </div>
+    <div>
+        <dt>Scoring</dt>
+        <dd>Twenty points for a bid made, and ten for each trick taken</dd>
+        <dd>Ten points off for each trick over or under the bid</dd>
+    </div>
+</dl>
+```
+
+Each term is at the medium weight, a label's, so it reads as the name over its description rather
+than as a heading, and each description stands `--dk-space-1` under the term or the description
+before it, with no indent. Each pair after the first is ruled from the one before by a 1px rule in
+the line color, which forced colors keep, with `--dk-space-4` on each side of the rule. The first
+pair has no rule over it and the last none under it, so the list's own edges are its container's. A
+pair out of sight, such as one a page hides, adds no rule and takes none away, so the pairs after it
+are ruled as if it were not there, however many are hidden together. The list has no margin of its
+own, so a page, a band, a stack, a panel or a dialog sets the step above it, and on a page, a band
+or a stack it holds to the measure with the prose around it. In a panel or a dialog it takes their
+width. A screen reader reads each term before its descriptions. Browsers and screen readers count a
+list's pairs and parts differently, so the number of items one says is not promised.
 
 ## Explainer pages
 
@@ -4552,7 +4710,8 @@ of sight says what it counts. A row with an action of its own, such as removing 
 `div.dk-row` with the button at its end, named for what it does and to which row, with the row's
 name out of sight where the button's face says only the action. An action that removes a row acts at
 once with a toast that offers Undo, as the kit's app does in place of asking first. A figure at the
-end is a `dk-row-figure`, and a tag a `dk-pill`.
+end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line up down the rows, such
+as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside `dk-row-detail`.
 
 <details>
 <summary>How the rows are drawn</summary>

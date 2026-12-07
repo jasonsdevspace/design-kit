@@ -13,9 +13,11 @@ import { doubled } from './text-size.js';
  * their baseline, the end under the start a small step apart where they do not fit, a long first
  * word broken rather than the page pushed sideways at 320px and twice the text size, the note muted
  * at the small size and the normal weight beside a label's words, the numeral at its size in the
- * mono face with tabular figures and whole under wider spacing, the group's least width set by
- * --dk-sections-least, a group written on a band and a row written on a stack keeping their own
- * spacing, and no audit findings in either theme or in forced colors.
+ * mono face with tabular figures and whole under wider spacing, a note's figures of one width with
+ * dk-figures and the font's own without it, the group's least width set by --dk-sections-least, a
+ * group written on a band and a row written on a stack keeping their own spacing, muted words and a
+ * muted lead at their own size with a link inside in the accent, and no audit findings in either
+ * theme or in forced colors.
  */
 
 const EXAMPLE = renderToStaticMarkup(splitRow);
@@ -153,6 +155,36 @@ test('draws a note muted at the small size, and a numeral at its size in tabular
     expect(numeral['font-family']).toContain('monospace');
 });
 
+test('sets figures of one width in a note with dk-figures at its size and color, and leaves the rest to the font', async ({
+    page,
+}) => {
+    await draw(
+        page,
+        EXAMPLE +
+            '<div class="dk-field"><label class="dk-field-label" for="seats">Seats ' +
+            '<span class="dk-field-mark">(optional)</span></label>' +
+            '<input class="dk-input" id="seats" aria-describedby="seats-hint">' +
+            '<p class="dk-field-hint" id="seats-hint">Up to 12</p></div>'
+    );
+    const figures = await style(
+        page.locator('.dk-split > .dk-note'),
+        'font-variant-numeric',
+        'color',
+        'font-size'
+    );
+    expect(figures['font-variant-numeric']).toBe('tabular-nums');
+    expect(figures['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
+    expect(Number.parseFloat(figures['font-size'] ?? '')).toBeCloseTo(
+        await lengthOf(page, 'var(--dk-text-small)'),
+        1
+    );
+    for (const plain of ['.dk-stack > .dk-note', '.dk-field-mark', '.dk-field-hint'])
+        expect(
+            (await style(page.locator(plain), 'font-variant-numeric'))['font-variant-numeric'],
+            plain
+        ).toBe('normal');
+});
+
 /** A field whose label holds a note beside its words, as a round's "deals" sits by a name. */
 const LABELLED =
     '<div class="dk-field"><label class="dk-field-label" for="tricks">Ana ' +
@@ -181,6 +213,66 @@ for (const theme of ['light', 'dark'] as const) {
         expect(note['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations.map(({ id }) => id)).toEqual([]);
+    });
+}
+
+/** Muted words at the body size, a muted lead and a link inside, where a page writes them. */
+const MUTED =
+    '<p class="dk-muted" id="line">Scores are saved on this phone. <a href="#help">Help</a></p>' +
+    '<p class="dk-lead dk-muted" id="lead">Keep score for any card game.</p>';
+
+/** Muted words where a page writes them, by where they sit. */
+const MUTED_PAGES = [
+    ['a content page', `<main class="dk-page"><h1>Scores</h1>${MUTED}</main>`],
+    [
+        "an app's body",
+        `<div class="dk-app"><main class="dk-app-body"><h1>Scores</h1>${MUTED}</main></div>`,
+    ],
+    [
+        'a band set apart',
+        `<main><h1>Games</h1><section class="dk-band dk-band-apart"><h2>Scores</h2>${MUTED}</section></main>`,
+    ],
+] as const;
+
+for (const [where, body] of MUTED_PAGES) {
+    test(`draws muted words at the size around them, and a link inside in the accent, in ${where}`, async ({
+        page,
+    }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            await writePage(page, { title: 'Muted', body, theme });
+            /** A color as it resolves beside the element, where a band may set its own. */
+            const beside = (id: string, color: string) =>
+                page.locator(`#${id}`).evaluate((element, value) => {
+                    const probe = document.createElement('span');
+                    probe.style.color = value;
+                    element.append(probe);
+                    const resolved = getComputedStyle(probe).color;
+                    probe.remove();
+                    return resolved;
+                }, color);
+            const line = await style(page.locator('#line'), 'color', 'font-size', 'font-weight');
+            expect(line['color'], theme).toBe(await beside('line', 'var(--dk-muted)'));
+            // Not the text color the line would take from what holds it with no rule of its own.
+            expect(line['color'], theme).not.toBe(
+                await page
+                    .locator('#line')
+                    .evaluate((element) => getComputedStyle(element.parentElement ?? element).color)
+            );
+            expect(Number.parseFloat(line['font-size'] ?? ''), theme).toBeCloseTo(
+                await lengthOf(page, 'var(--dk-text-body)'),
+                1
+            );
+            expect(line['font-weight'], theme).toBe(await weight(page, '--dk-weight-normal'));
+            const lead = await style(page.locator('#lead'), 'color', 'font-size');
+            expect(lead['color'], theme).toBe(await beside('lead', 'var(--dk-muted)'));
+            expect(Number.parseFloat(lead['font-size'] ?? ''), theme).toBeCloseTo(
+                await lengthOf(page, 'var(--dk-text-lead)'),
+                1
+            );
+            expect((await style(page.locator('#line a'), 'color'))['color'], theme).toBe(
+                await beside('line', 'var(--dk-accent)')
+            );
+        }
     });
 }
 
@@ -284,8 +376,18 @@ for (const colors of ['light', 'dark', 'forced'] as const) {
         page,
     }) => {
         if (colors === 'forced') await forceColors(page);
-        await draw(page, EXAMPLE, { theme: colors === 'dark' ? 'dark' : 'light' });
+        const theme = colors === 'dark' ? 'dark' : 'light';
+        await draw(page, EXAMPLE, { theme });
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations.map(({ id }) => id)).toEqual([]);
+        // Muted words, a muted lead and a link inside, wherever a page writes them.
+        for (const [where, body] of MUTED_PAGES) {
+            await writePage(page, { title: 'Muted', body, theme });
+            const muted = await new AxeBuilder({ page }).analyze();
+            expect(
+                muted.violations.map(({ id }) => id),
+                where
+            ).toEqual([]);
+        }
     });
 }

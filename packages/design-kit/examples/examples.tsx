@@ -50,6 +50,9 @@ export const stripWaiting: ReactElement = (
 /** The footer, with a line of the demo's own. */
 export const footer: ReactElement = pieces.footerAside.draw(kit, pieces.asWritten);
 
+/** A short page whose footer stands at the foot of the screen, a column of its parts. */
+export const footerPage: ReactElement = pieces.footerPage.draw(kit, pieces.asWritten);
+
 /** A site's header: its brand with its mark and name, and its pages as pills in a nav named Site. */
 export const siteHeader: ReactElement = pieces.siteHeader.draw(kit, pieces.asWritten);
 
@@ -454,13 +457,32 @@ export const splitRow: ReactElement = (
     <div className="dk-stack dk-stack-pair">
         <div className="dk-split">
             <h2>Ana</h2>
-            <p className="dk-note">Round 4 of 10</p>
+            <p className="dk-note dk-figures">Round 4 of 10</p>
         </div>
         <p className="dk-numeral">
             212<span className="dk-visually-hidden"> points</span>
         </p>
         <p className="dk-note">The first to 300 points wins.</p>
     </div>
+);
+
+/** A game's facts as a description list, each term over its descriptions, one with two. */
+export const terms: ReactElement = (
+    <dl className="dk-terms">
+        <div>
+            <dt>Players</dt>
+            <dd>Three to six</dd>
+        </div>
+        <div>
+            <dt>Rounds</dt>
+            <dd>Ten, with one more card dealt each round</dd>
+        </div>
+        <div>
+            <dt>Scoring</dt>
+            <dd>Twenty points for a bid made, and ten for each trick taken</dd>
+            <dd>Ten points off for each trick over or under the bid</dd>
+        </div>
+    </dl>
 );
 
 /** An explainer page, with the parts a demo fills in left as an ellipsis. */
@@ -666,11 +688,13 @@ export const icon: ReactElement = (
     </div>
 );
 
-/** An eyebrow over a heading. */
+/** An eyebrow over a heading, in caps, and one that keeps a version as written. */
 export const eyebrow: ReactElement = (
     <>
         <p className="dk-eyebrow">Signed in as a guest</p>
         <h2>Your basket</h2>
+        <p className="dk-eyebrow dk-eyebrow-as-written">Version 2.4.0</p>
+        <h2>What changed</h2>
     </>
 );
 
@@ -1203,6 +1227,7 @@ export const EXAMPLES = {
     strip,
     stripWaiting,
     footer,
+    footerPage,
     siteHeader,
     buttons,
     busyButton,
@@ -1231,6 +1256,7 @@ export const EXAMPLES = {
     bands,
     stacks,
     splitRow,
+    terms,
     explainerPage,
     steps,
     panel,
