@@ -318,7 +318,14 @@ for (const path of PAGES) {
                 portfolio: outside.flatMap((element) =>
                     [...element.querySelectorAll('a[href]')]
                         .map((link) => (link as HTMLAnchorElement).href)
-                        .filter((href) => new URL(href).hostname.endsWith('jasonsdevspace.com'))
+                        .filter((href) => {
+                            // The portfolio's own host and any host under it.
+                            const host = new URL(href).hostname;
+                            return (
+                                host === 'jasonsdevspace.com' ||
+                                host.endsWith('.jasonsdevspace.com')
+                            );
+                        })
                 ),
                 last: [...document.body.children]
                     .filter((element) => !['script', 'template'].includes(element.localName))
