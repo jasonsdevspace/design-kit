@@ -1203,7 +1203,7 @@ const SUMMARIES =
 // The page's own rules the reference names: no marker, and a heading drawn inline.
 const SUMMARY_CSS =
     '#no-marker { list-style: none; } #no-marker::-webkit-details-marker { display: none; } ' +
-    '#heading h3 { display: inline; } .dk-page { inline-size: 320px; }';
+    '.dk-page { inline-size: 320px; }';
 const SUMMARY_IDS = [
     'in-page',
     'no-marker',
@@ -1239,13 +1239,15 @@ test('stands every summary at least the target tall, at the usual size and at tw
                 target
             );
         }
+        // A heading in a summary is drawn on the marker's line, by the kit alone.
+        expect(await style(page.locator('#heading h3'), 'display')).toEqual({ display: 'inline' });
         // Words that wrap stand taller than one line at the target.
         expect((await box(page.locator('#wrapping'))).height).toBeGreaterThan(target + 8);
     }
 });
 
 for (const theme of ['light', 'dark'] as const)
-    test(`opens and closes a summary by a click and by Enter, its marker kept and its ring by the keyboard, in the ${theme} theme`, async ({
+    test(`opens and closes a summary by a click, by Enter and by Space, its marker kept and its ring by the keyboard, in the ${theme} theme`, async ({
         page,
         browserName,
     }) => {
@@ -1271,6 +1273,10 @@ for (const theme of ['light', 'dark'] as const)
             await page.keyboard.press('Enter');
             await expect(details, id).toHaveAttribute('open', '');
             await page.keyboard.press('Enter');
+            await expect(details, id).not.toHaveAttribute('open');
+            await page.keyboard.press('Space');
+            await expect(details, id).toHaveAttribute('open', '');
+            await page.keyboard.press('Space');
             await expect(details, id).not.toHaveAttribute('open');
         }
     });

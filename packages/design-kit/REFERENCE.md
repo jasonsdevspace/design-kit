@@ -1794,12 +1794,11 @@ words and whether it is expanded. The base sheet gives every summary the pointer
 room above and below its words, so it stands at least `--dk-target` tall, the kit's target for
 anything pressed, at any text size, with the browser's marker level with its words. A summary that
 wraps onto more lines stands taller by each line. A page's own padding for its summary still wins,
-since the base is a layer.
+in rules outside any layer or in a layer after the kit's.
 
 A callout can hold one, such as the details of a failure under its message, as the
-[callout](#callouts) example does with "What the store returned". A heading inside a summary is
-drawn inline, with `display: inline`, since a block heading puts the browser's marker on a line of
-its own above it.
+[callout](#callouts) example does with "What the store returned". The kit draws a heading inside a
+summary inline, so the browser's marker stays on its line rather than on a line of its own above it.
 
 ### Pills
 
