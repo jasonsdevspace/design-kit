@@ -12,6 +12,7 @@ each piece live in both themes.
     - [Properties a page sets](#properties-a-page-sets)
 - [Page chrome](#page-chrome)
     - [Site header](#site-header)
+    - [Keeping a part's room](#keeping-a-parts-room)
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
         - [A button for the current page](#a-button-for-the-current-page)
@@ -405,16 +406,16 @@ The room is the height of one row of the kit's buttons or fields, beside the lin
 and on a row of its own under 40rem. Switches of another height, or more than fit on one row, as at
 a larger text size on a phone, would still move what is below them, so a demo hands the room the
 switches as they will be drawn, in `toolsRoom`. The room holds them unseen and out of reach, `inert`
-and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of its own, so the
-browser wraps them as it will wrap the ones that come, at any width and text size. React still
-mounts them and runs their effects, so `toolsRoom` is plain markup drawn as the switches are, with
-no state, effects or handlers of its own. Their words stay in the strip's text, though no screen
-reader reads them. Without script the switches never come, so the room holds nothing, whatever it
-was handed, and the line for that visitor takes its place. On a wide screen the room has no width of
-its own, so a demo whose switches would make the strip wrap names their width in `--dk-strip-tools`,
-in the strip's own text size, such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the
-same before the switches come as after. Under 40rem they take a row of their own and the width is
-left aside.
+and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of its own, as
+[Keeping a part's room](#keeping-a-parts-room) describes, so the browser wraps them as it will wrap
+the ones that come, at any width and text size. React still mounts them and runs their effects, so
+`toolsRoom` is plain markup drawn as the switches are, with no state, effects or handlers of its
+own. Their words stay in the strip's text, though no screen reader reads them. Without script the
+switches never come, so the room holds nothing, whatever it was handed, and the line for that
+visitor takes its place. On a wide screen the room has no width of its own, so a demo whose switches
+would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text size,
+such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches come
+as after. Under 40rem they take a row of their own and the width is left aside.
 
 </details>
 
@@ -600,6 +601,36 @@ The brand's name is at the body size and the strong weight, `--dk-space-2` from 
 rows stand `--dk-space-3` apart and `--dk-space-5` across. The brand and each page are at least the
 target tall. The kit ships no component for it, since each site renders its links through its own
 router.
+
+### Keeping a part's room
+
+A part a script draws after the page, such as a form that waits on a request, keeps its room while
+it is on its way, so nothing below it moves when it comes. The page writes a copy of the part in the
+part's place, in a wrapper with the `dk-room-copy` class, `aria-hidden="true"` and `inert`. The
+copy draws no box of its own and shows nothing of what it holds, whatever a page's own rules show,
+so the browser lays its pieces out as it will lay out the part's, at any width and text size. The
+class alone keeps the copy out of the tab order and away from a screen reader, since nothing hidden
+takes focus or is read. The two attributes hold that where the page's sheet fails to load. When the
+part comes, the page draws it in the copy's place.
+
+The copy is plain markup drawn as the part is drawn, with no state, effects or handlers of its own,
+and no media that plays by itself, no frames and no heavy pictures, since a hidden copy still loads
+them. It carries no `id`, `name` or `for`, so the page never holds an id twice and a form never
+sends the copy's field. A copy inside a form still takes part in it, so its fields carry no
+`required`, `pattern`, `minlength` or other constraint, which would stop the form sending with no
+field to show why, and each of its buttons is `type="button"`, so none becomes the form's default
+button. The copy holds the room for as long as it stands, so a page whose part never comes, after an
+error or a refusal, takes the copy away or draws its message in its place. Without script the part
+never comes, so the copy takes no room, though a box the page wraps around it still stands, empty,
+and in a row of the page's still takes a gap.
+
+A copy draws no flow step of its own, so it goes inside a row or a box of the page's, as the strip's
+does. Written as one of the pieces of a page, a band, a stack or a panel, a copy that holds the part
+in one box stands one flow step short of the part, since the step lands on the part's box and the
+copy has none. As the first piece it stands none short, since the first piece takes no step. One
+that holds several pieces stands a step shorter for each piece after the first, so the part is best
+written in one box. The strip's `toolsRoom` is one use, in a `.dk-strip-room-copy`, as [Page
+chrome](#page-chrome) shows.
 
 ## Buttons, fields and callouts
 
