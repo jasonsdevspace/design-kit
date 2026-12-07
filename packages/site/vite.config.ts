@@ -19,6 +19,7 @@ import { OWN_PIECES } from './src/own-palette.js';
 import { type Build, codeKey, PAGES } from './src/pages.js';
 import { policyFor, SITE_ORIGIN } from './src/policy.js';
 import { BASE, ROUTES } from './src/routes.js';
+import { PAGE_ADDRESSES, robotsTxt, SITEMAP, sitemapXml } from './src/sitemap.js';
 
 const SITE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -198,13 +199,31 @@ const pagesPlugin = (): Plugin => ({
 });
 
 /**
+ * Writes the sitemap and robots.txt at the site's root, from the routes, so a page added to them is
+ * in the sitemap by itself. Both name the deployed origin, whatever origin a local build's policy is
+ * written for, since a crawler reads them only there.
+ */
+const crawlerFilesPlugin = (): Plugin => ({
+    name: 'design-kit-site-crawler-files',
+    apply: 'build',
+    generateBundle() {
+        this.emitFile({
+            type: 'asset',
+            fileName: 'sitemap.xml',
+            source: sitemapXml(PAGE_ADDRESSES),
+        });
+        this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(SITEMAP) });
+    },
+});
+
+/**
  * The site, served at the root of its own domain, as GitHub Pages serves it, here and in the
  * preview the tests and the audits run against, so every link is the one a visitor
  * follows. Each page in the routes is an entry of the build.
  */
 export default defineConfig({
     base: BASE,
-    plugins: [pagesPlugin(), themeScriptPlugin()],
+    plugins: [pagesPlugin(), crawlerFilesPlugin(), themeScriptPlugin()],
     build: {
         emptyOutDir: true,
         // The kit's browser floor, as the pinned version gives it, for the script and the sheets
