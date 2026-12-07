@@ -16,7 +16,7 @@ import {
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
-import { textSize } from './text-size.js';
+import { doubled, textSize } from './text-size.js';
 
 /*
  * The theme switch, the pill, the tab, the eyebrow and the copy button's words as a browser draws
@@ -1014,3 +1014,164 @@ test(
         }
     }
 );
+
+/**
+ * A text button and a small text button under a list, in a grid column and in a flex column, and
+ * a text button, a small one of one letter and a quiet Close written small in a row of buttons
+ * after a plain one, where nothing stretches them, and a small one of one letter in a button grid,
+ * in the writing direction given. The columns are the page's
+ * own layout, set in pixels so twice the text size wraps words inside them.
+ */
+const underAList = (dir: 'ltr' | 'rtl') => `<main dir="${dir}"><h1>Filters</h1>
+<div class="grid" id="grid"><ul><li>Red</li><li>Blue</li></ul><button type="button" class="dk-button dk-button-text" id="grid-text">Show all the colors</button><button type="button" class="dk-button dk-button-text dk-button-small" id="grid-small">Show more</button></div>
+<div class="column" id="column"><ul><li>Small</li><li>Large</li></ul><button type="button" class="dk-button dk-button-text" id="column-text">Show all the sizes</button><button type="button" class="dk-button dk-button-text dk-button-small" id="column-small">S</button></div>
+<div class="dk-actions" id="row"><button type="button" class="dk-button" id="row-first">Filters</button><button type="button" class="dk-button dk-button-text" id="row-text">Clear all</button><button type="button" class="dk-button dk-button-text dk-button-small" id="row-small">A</button><button type="button" class="dk-button dk-button-text dk-button-quiet dk-button-small" id="row-quiet" aria-label="Close">×</button></div>
+<div class="dk-button-grid" id="cells"><button type="button" class="dk-button">1</button><button type="button" class="dk-button dk-button-text dk-button-small" id="cell-small">B</button></div>
+</main>`;
+const COLUMNS =
+    '.grid { display: grid; width: 240px; } .column { display: flex; flex-direction: column; width: 240px; }';
+const IN_COLUMNS = ['grid-text', 'grid-small', 'column-text', 'column-small'];
+
+/** The one entry a test reads by its id, or a failure that names the id. */
+const one = <T>(all: Record<string, T>, id: string): T => {
+    const found = all[id];
+    if (found === undefined) throw new Error(`no ${id} was drawn`);
+    return found;
+};
+
+/**
+ * Where each text button is drawn against its column: its box, the box of its words, its column's
+ * edges, and its text size beside the kit's small size.
+ */
+const placedUnder = (page: Page) =>
+    page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.fontSize = 'var(--dk-text-small)';
+        document.body.append(probe);
+        const small = getComputedStyle(probe).fontSize;
+        probe.remove();
+        return Object.fromEntries(
+            [...document.querySelectorAll<HTMLElement>('.dk-button-text')].map((button) => {
+                const box = button.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(button);
+                const words = range.getBoundingClientRect();
+                const column = button.parentElement?.getBoundingClientRect() ?? box;
+                return [
+                    button.id,
+                    {
+                        box: {
+                            left: box.left,
+                            right: box.right,
+                            width: box.width,
+                            height: box.height,
+                        },
+                        words: { left: words.left, right: words.right, width: words.width },
+                        column: { left: column.left, right: column.right },
+                        size: getComputedStyle(button).fontSize,
+                        small,
+                    },
+                ];
+            })
+        );
+    });
+
+test("stands a text button at its words' width at its column's start, a small one at the small size, in either direction", async ({
+    page,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, { title: 'Filters', css: COLUMNS, body: underAList(dir) });
+        const placed = await placedUnder(page);
+        for (const id of IN_COLUMNS) {
+            const { box, words, column, size, small } = one(placed, id);
+            const at = `${id}, ${dir}`;
+            // As wide as its words, or the small button's least width, and no wider.
+            expect(box.width, at).toBeCloseTo(
+                id.endsWith('small') ? Math.max(words.width, 24) : words.width,
+                0
+            );
+            // At its column's start, with its words at its own start.
+            if (dir === 'ltr') {
+                expect(box.left, at).toBeCloseTo(column.left, 0);
+                expect(words.left, at).toBeCloseTo(box.left, 0);
+            } else {
+                expect(box.right, at).toBeCloseTo(column.right, 0);
+                expect(words.right, at).toBeCloseTo(box.right, 0);
+            }
+            if (id.endsWith('small')) expect(size, at).toBe(small);
+            else expect(size, at).toBe('16px');
+        }
+        // In a row of buttons it follows the plain one, a step on, as wide as its words.
+        const first = await page.locator('#row-first').boundingBox();
+        const row = one(placed, 'row-text');
+        expect(row.box.width, dir).toBeCloseTo(row.words.width, 0);
+        if (dir === 'ltr')
+            expect(row.box.left - (first?.x ?? 0) - (first?.width ?? 0), dir).toBeCloseTo(8, 0);
+        else expect((first?.x ?? 0) - row.box.right, dir).toBeCloseTo(8, 0);
+    }
+});
+
+test('keeps a small text button of one letter at least 24 pixels each way, and every text button the target tall on a phone', async ({
+    page,
+}) => {
+    for (const [width, body] of [
+        [375, underAList('ltr')],
+        [1280, `<div class="dk-app">${underAList('ltr')}</div>`],
+    ] as const) {
+        await writePage(page, { width, title: 'Filters', css: COLUMNS, body });
+        const placed = await placedUnder(page);
+        for (const id of ['column-small', 'row-small', 'cell-small'])
+            expect(one(placed, id).box.width, `${id} at ${String(width)}px`).toBeGreaterThanOrEqual(
+                24
+            );
+        for (const [id, { box }] of Object.entries(placed))
+            expect(box.height, `${id} at ${String(width)}px`).toBeCloseTo(44, 0);
+        // A quiet Close keeps its square, written small or not.
+        const quiet = one(placed, 'row-quiet').box;
+        expect(quiet.width, `row-quiet at ${String(width)}px`).toBeCloseTo(quiet.height, 0);
+    }
+});
+
+test("wraps a text button's words inside its column at twice the text size, the small one's least width with them", async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, { title: 'Filters', css: COLUMNS, body: underAList('ltr') });
+    const before = await placedUnder(page);
+    await doubled(page, browserName);
+    const after = await placedUnder(page);
+    for (const id of ['grid-text', 'column-text']) {
+        const { box, column } = one(after, id);
+        expect(box.right, id).toBeLessThanOrEqual(column.right + 1);
+        expect(box.height, id).toBeGreaterThan(one(before, id).box.height);
+    }
+    expect(one(after, 'column-small').box.width).toBeGreaterThanOrEqual(48);
+    expect(await cutOff(page, '.dk-button-text')).toEqual([]);
+});
+
+test('centers the × of a quiet Close written small, in either direction', async ({ page }) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, { title: 'Filters', css: COLUMNS, body: underAList(dir) });
+        const { box, words } = one(await placedUnder(page), 'row-quiet');
+        expect((words.left + words.right) / 2, dir).toBeCloseTo((box.left + box.right) / 2, 0);
+    }
+});
+
+test("keeps every text button's words inside it and its column under the wider spacing a visitor may set", async ({
+    page,
+}) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, {
+            title: 'Filters',
+            css: `${COLUMNS} ${SPACED}`,
+            body: underAList(dir),
+        });
+        expect(await cutOff(page, '.dk-button-text'), dir).toEqual([]);
+        const placed = await placedUnder(page);
+        for (const id of IN_COLUMNS) {
+            const { box, column } = one(placed, id);
+            expect(box.left, `${id}, ${dir}`).toBeGreaterThanOrEqual(column.left - 1);
+            expect(box.right, `${id}, ${dir}`).toBeLessThanOrEqual(column.right + 1);
+        }
+    }
+});

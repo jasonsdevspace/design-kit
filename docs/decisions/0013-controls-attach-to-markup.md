@@ -511,6 +511,14 @@ A limit rises in a pull request that fails it, which gives the size before and a
 batch, in the pull request where the batch's design sets the size, which gives the size it is set
 for.
 
+After 0.9.10 a batch of three button changes, the arrow on a button for the current page, a small
+text button with every text button at its words' width, and a button that fills its container,
+came to more than 42.25 KB once its design was amended. Its rules were merged and shortened where
+they did the same thing, and the batch's design then set the limit once, one step to 42.5 KB, in the
+pull request for the small text button. That took `components.css` from 42,850 bytes to 43,108 on
+its own, and to 43,352 after the current button's arrow, with 168 to spare under 42.5 KB, less than
+the median piece of 183 bytes, before the button that fills its container.
+
 ## The sheets beside other systems
 
 When the sheets' budget was raised to 11.5 KB, other systems' stylesheets were measured beside them
