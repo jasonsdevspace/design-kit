@@ -89,10 +89,15 @@ write them in a `dk-stack` or another container that spaces what it holds to kee
 - A dialog, open or closed, adds no step and no room for a toast under it, and takes none, so a
   modal opens in the middle of the screen wherever it is written.
 - A piece hidden until found takes its step as any piece in sight does.
-- With no theme on the root, under a dark scheme, the hidden light picture still counts as a
-  neighbor, so a dark picture written first in a container that spaces what it holds stands a step
-  below the top. That needs a page without the theme script, or with script off. The reference
-  writes it as a support limit, and a pair written inside an element of its own avoids it.
+- With no theme on the root, under either scheme, the hidden picture still counts as a neighbor,
+  so the shown one stands a step low when the hidden one is written before it, first in a container
+  that spaces what it holds. That needs a page without the theme script, or with script off.
+- The entries read the screen's theme, not paper's, so in the dark theme a pair first in what holds
+  it prints the light picture a step low.
+- A pair beside another piece out of sight, such as a visually hidden heading, is two in a row, and
+  a step passes over one alone.
+- The reference writes these as support limits, and a pair written inside an element of its own
+  avoids each of them.
 - A rule added with `+`, `~` or a first or last piece fails the scope test until it is listed, with
   the guard or a reason.
 

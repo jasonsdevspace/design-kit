@@ -651,8 +651,8 @@ for (const [kind, { body, edge, room }] of Object.entries(OPENINGS))
             for (const [opening, theme] of [
                 [subheading, undefined] as const,
                 ...Object.values(OUT_OF_SIGHT).map(
-                    ({ piece, theme: shown }) =>
-                        [`${piece('p') ?? ''}${subheading}`, shown] as const
+                    ({ piece, theme: hiddenIn }) =>
+                        [`${piece('p') ?? ''}${subheading}`, hiddenIn] as const
                 ),
             ]) {
                 await draw(opening, theme);

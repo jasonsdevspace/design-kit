@@ -4,8 +4,10 @@
  * has no focus, a hidden element other than one hidden until found, which the browser still draws
  * as a box, an empty live callout, a picture for the theme the root does not name, and a dialog,
  * which the browser draws out of the flow whether open or closed. A picture's entry names the theme
- * on the root, since a list cannot read the system's scheme. No entry of the package exports this
- * module, so a page never reaches it.
+ * on the root, since a list cannot read the system's scheme, and still reads it on paper, where
+ * the dark theme prints the light picture. A pair beside another piece out of sight is two in a
+ * row. The reference writes each as a support limit that a pair inside an element of its own
+ * avoids. No entry of the package exports this module, so a page never reaches it.
  */
 export const OUT_OF_SIGHT =
     ".dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog";

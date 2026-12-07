@@ -2435,10 +2435,17 @@ change with the theme. A picture marked `loading="lazy"` is fetched when its the
 or as the page is printed for the light one, in Chromium and Firefox. Safari fetches both at once.
 
 A picture for the other theme is a piece out of sight, so the flow takes no step from it. That
-reads the theme the root names, as the kit's theme script always sets it. On a page with no theme
-on the root, under a dark scheme, a dark picture written first in a container that spaces what it
-holds stands a step low, so on a page without the theme script write the pair inside an element of
-its own.
+reads the theme the root names, as the kit's theme script always sets it, and the screen's theme
+rather than paper's. Where that reading is wrong, the shown picture stands a step low when it is
+the first piece of what holds it and the hidden one is written before it. Writing the pair inside
+an element of its own, such as the `p` above, avoids each of these support limits:
+
+- On a page with no theme on the root, a page without the theme script, whichever picture is
+  hidden still counts as a piece, under either scheme.
+- In the dark theme on paper, the light picture prints while the flow still reads it as out of
+  sight, so a pair first in what holds it prints a step low.
+- A pair beside another piece out of sight, such as a visually hidden heading, has two pieces out
+  of sight in a row, and a step passes over one alone.
 
 ### Copy button
 
@@ -3317,7 +3324,8 @@ Each step sets `--dk-flow-step` on what the stack holds, and holds between all o
 or a section's heading too, so a pair drawn as a page's section still spaces as a pair. A stack
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
-empty live callout marked `data-empty`, or a dialog, which the browser draws out of the flow. One
+empty live callout marked `data-empty`, a [picture](#a-picture-for-each-theme) for the theme the
+root does not name, or a dialog, which the browser draws out of the flow. One
 marked `hidden="until-found"` is in sight and takes its step, since a browser that reads the value
 draws it as a box. Firefox before 139 and Safari before 26.2 hide a paragraph marked so while the
 kit still counts it, as the accessibility notes say. A dialog takes no step either, so a modal opens
