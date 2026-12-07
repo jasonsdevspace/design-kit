@@ -488,6 +488,13 @@ piece of 183 bytes, so the limit rose to the step after, 42.25 KB, with 421 to s
 limit at 0.9.9. Size-limit gzips at the highest level, so the package record, which gzips at Node's
 default, shows each sheet a little larger.
 
+After 0.9.10 a batch of three button changes, the arrow on a button for the current page, a small
+text button with every text button at its words' width, and a button that fills its container,
+came to more than 42.25 KB once its design was amended. Its rules were merged and shortened where
+they did the same thing, and the batch's design then set the limit once, one step to 42.5 KB, in the
+pull request for the small text button, which took `components.css` from 43,094 bytes to 43,269
+after the current button's arrow, and from 42,850 to 43,024 on its own.
+
 At 0.9.9 each entry size-limit holds sends the following, measured from the package as npm ships
 it, against 0.9.8 with the same entries.
 

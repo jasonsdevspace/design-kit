@@ -448,9 +448,12 @@
      * Pointed at, it has no edge to color, so the underline thickens as a link's would, by a
      * measure of the text so it grows with it. It is never a toggle, as the sites' text buttons are
      * not, so the pressed look never has to fit words with no padding around them, and one that
-     * opens a panel keeps its link look below.
+     * opens a panel keeps its link look below. It is as wide as its words, at its column's start,
+     * so a grid or a flex column never stretches it across with its words in the middle.
      */
     :where(.dk-button-text) {
+        justify-content: start;
+        width: fit-content;
         min-width: 0;
         padding-inline: 0;
         /*
@@ -629,11 +632,13 @@
      * A quiet text button, such as a Close at a panel's corner, in the muted color with no
      * underline, so it does not compete with the one strong action beside it, and in the text
      * color under a pointer and while held, open or off alike, which is why it comes after their
-     * rules. It keeps a button's least width, so a × alone is as wide as the button is tall, and
-     * the rules below that take a text button's width away leave it out. A toast's close carries
-     * this class beside its own, which draws nothing. It is never off, since a Close always closes.
+     * rules. It keeps a button's least width, so a × alone is as wide as the button is tall and
+     * centered in it, and the rules below that take a text button's width away leave it out. A
+     * toast's close carries this class beside its own, which draws nothing. It is never off, since
+     * a Close always closes.
      */
     :where(.dk-button-quiet) {
+        justify-content: center;
         min-width: var(--dk-field-height);
         color: var(--dk-muted);
         text-decoration: none;
@@ -759,6 +764,17 @@
     :where(.dk-button-tall:not(.dk-button-text)) {
         min-height: var(--dk-target-large);
         min-width: var(--dk-target-large);
+    }
+
+    /*
+     * A small text button, for an action under a list such as Show more, at the small text size.
+     * At least 1.5rem wide, so a short word keeps a 24 pixel target, and after the rules for a
+     * narrow screen and for an app, which take a text button's least width away. A quiet one keeps
+     * its square.
+     */
+    :where(.dk-button-text.dk-button-small:not(.dk-button-quiet)) {
+        min-width: 1.5rem;
+        font-size: var(--dk-text-small);
     }
 
     /*
