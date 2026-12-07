@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { copyButton, eyebrow, pills, tabs, themeSwitch } from '../examples/examples.js';
 import {
     backplateUnderWords,
+    box,
     colorOf,
     forceColors,
     pixels,
@@ -1175,3 +1176,98 @@ test("keeps every text button's words inside it and its column under the wider s
         }
     }
 });
+
+/*
+ * A disclosure's summary, by the base sheet alone: at least the target tall in a content page, a
+ * panel and a callout's body, with no marker, holding an inline heading, wrapping onto two lines
+ * and right to left, at the usual size and at twice it, opened and closed by a click and by Enter,
+ * with the browser's marker kept and the focus ring shown by the keyboard in either theme.
+ */
+const disclosure = (id: string, words: string, attributes = '') =>
+    `<details${attributes}><summary id="${id}">${words}</summary><p>The file has no column named Price.</p></details>`;
+const SUMMARIES =
+    // A button first, so the keyboard reaches the first summary from something before it.
+    '<main class="dk-page"><h1>Imports</h1><button type="button" class="dk-button">Load</button>' +
+    disclosure('in-page', 'What the store returned') +
+    disclosure('no-marker', 'Without a marker') +
+    disclosure('heading', '<h3>What the store returned</h3>') +
+    disclosure(
+        'wrapping',
+        'What the store returned when the file was read, with every column it could not match'
+    ) +
+    `<div dir="rtl">${disclosure('rtl', 'What the store returned')}</div>` +
+    `<div class="dk-panel">${disclosure('in-panel', 'What the store returned')}</div>` +
+    '<div class="dk-callout dk-callout-danger"><div class="dk-callout-body">' +
+    '<p class="dk-callout-title">The products could not be loaded</p>' +
+    `${disclosure('in-callout', 'What the store returned')}</div></div></main>`;
+// The page's own rules the reference names: no marker, and a heading drawn inline.
+const SUMMARY_CSS =
+    '#no-marker { list-style: none; } #no-marker::-webkit-details-marker { display: none; } ' +
+    '#heading h3 { display: inline; } .dk-page { inline-size: 320px; }';
+const SUMMARY_IDS = [
+    'in-page',
+    'no-marker',
+    'heading',
+    'wrapping',
+    'rtl',
+    'in-panel',
+    'in-callout',
+];
+
+test('stands every summary at least the target tall, at the usual size and at twice it', async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, { title: 'Imports', css: SUMMARY_CSS, body: SUMMARIES });
+    for (const scale of [1, 2]) {
+        if (scale === 2) await doubled(page, browserName);
+        const target = await page.evaluate(() => {
+            const probe = document.createElement('div');
+            probe.style.height = 'var(--dk-target)';
+            document.body.append(probe);
+            const drawn = probe.getBoundingClientRect().height;
+            probe.remove();
+            return drawn;
+        });
+        expect(target, `the target at text ${String(scale)}`).toBeCloseTo(44 * scale, 0);
+        for (const id of SUMMARY_IDS) {
+            const drawn = await box(page.locator(`#${id}`));
+            expect(drawn.height, `${id} at text ${String(scale)}`).toBeGreaterThanOrEqual(
+                target - 0.5
+            );
+        }
+        // Words that wrap stand taller than one line at the target.
+        expect((await box(page.locator('#wrapping'))).height).toBeGreaterThan(target + 8);
+    }
+});
+
+for (const theme of ['light', 'dark'] as const)
+    test(`opens and closes a summary by a click and by Enter, its marker kept and its ring by the keyboard, in the ${theme} theme`, async ({
+        page,
+        browserName,
+    }) => {
+        await writePage(page, { title: 'Imports', theme, css: SUMMARY_CSS, body: SUMMARIES });
+        for (const id of ['in-page', 'in-callout']) {
+            const summary = page.locator(`#${id}`);
+            const details = page.locator(`details:has(> #${id})`);
+            // The browser's own marker, which every engine draws as a list item's, turned as it opens.
+            const marker = () => style(summary, 'display', 'list-style-type');
+            expect(await marker(), id).toEqual({
+                display: 'list-item',
+                'list-style-type': 'disclosure-closed',
+            });
+            await summary.click();
+            await expect(details, id).toHaveAttribute('open', '');
+            expect((await marker())['list-style-type'], id).toBe('disclosure-open');
+            await summary.click();
+            await expect(details, id).not.toHaveAttribute('open');
+            await ringByKeyboard(summary, browserName);
+            const ring = await style(summary, 'outline-style', 'outline-width');
+            expect(ring['outline-style'], id).toBe('solid');
+            expect(pixels(ring['outline-width']), id).toBeGreaterThan(0);
+            await page.keyboard.press('Enter');
+            await expect(details, id).toHaveAttribute('open', '');
+            await page.keyboard.press('Enter');
+            await expect(details, id).not.toHaveAttribute('open');
+        }
+    });

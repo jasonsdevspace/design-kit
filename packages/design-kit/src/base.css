@@ -202,6 +202,11 @@
         cursor: pointer;
     }
 
+    /* A summary stands the target's height at least, its marker and words level in any text. */
+    :where(summary) {
+        padding-block: max(0px, (var(--dk-target) - 1lh) / 2);
+    }
+
     :where(
         input[type='checkbox']:disabled,
         input[type='radio']:disabled,

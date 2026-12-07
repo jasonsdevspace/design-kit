@@ -29,6 +29,7 @@ each piece live in both themes.
     - [Choice fields](#choice-fields)
     - [A checkbox field](#a-checkbox-field)
     - [Callouts](#callouts)
+    - [Disclosures](#disclosures)
         - [A failure with Try again](#a-failure-with-try-again)
     - [Pills](#pills)
     - [Tabs](#tabs)
@@ -1612,6 +1613,10 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
             The products could not be loaded
         </p>
         <p>Check the file, then load it again.</p>
+        <details>
+            <summary>What the store returned</summary>
+            <p>The file has no column named Price.</p>
+        </details>
     </div>
     <div class="dk-callout-actions"><button type="button" class="dk-button">Try again</button></div>
 </div>
@@ -1780,6 +1785,21 @@ export const Products = ({
 
 A callout's edge is transparent, and shows only in forced colors and on paper, where the ground is
 dropped and the edge marks where the callout starts and ends.
+
+### Disclosures
+
+A disclosure is a `details` and its `summary`, the browser's own, which shows or hides what it holds
+when the summary is pressed, by a click, a tap, Enter or Space. A screen reader says the summary's
+words and whether it is expanded. The base sheet gives every summary the pointer, the focus ring and
+room above and below its words, so it stands at least `--dk-target` tall, the kit's target for
+anything pressed, at any text size, with the browser's marker level with its words. A summary that
+wraps onto more lines stands taller by each line. A page's own padding for its summary still wins,
+since the base is a layer.
+
+A callout can hold one, such as the details of a failure under its message, as the
+[callout](#callouts) example does with "What the store returned". A heading inside a summary is
+drawn inline, with `display: inline`, since a block heading puts the browser's marker on a line of
+its own above it.
 
 ### Pills
 
