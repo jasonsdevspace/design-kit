@@ -22,8 +22,8 @@ the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.cs
 arrival, the entry that only gathers the parts, the hooks that import the modules they use, the size
 entries of the status line, the focus hooks, the set a store page uses and `Callout` alone, the
 limits of `tokens.css`, `useArrivalFocus` alone and `components.css`, and a limit a batch's design
-sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses` entry, with a
-size entry of its own, and the limits of `components.css`, `base.css` and `tokens.css`
+sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses` entry, with a size
+entry of its own, and for the limits of `components.css`, `base.css` and `tokens.css`
 
 ## Context
 
@@ -561,7 +561,8 @@ would leave 110 to spare, under the median piece of 183 bytes, so by the same ru
 the step after, 44.25 KB, with 366 to spare. The theme entries of a picture shown in one theme only
 ([#1129]), 63 bytes, and a field's measures ([#1149]) take `tokens.css` to about 7,823 bytes, which
 leaves 113 to spare under 7.75 KB, under the median piece, so by the same rule its limit rose one
-step, to 8 KB, with about 369 to spare.
+step, to 8 KB, with about 369 to spare. As released in 0.9.11-rc.1, after the batch's last pull
+requests, `components.css` is 44,977 bytes with 335 to spare and `tokens.css` 7,886 with 306.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117

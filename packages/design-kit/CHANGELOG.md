@@ -18,23 +18,28 @@ can show each in its own theme alone. A React page says a line worked out from i
 of the kit's. A summary without padding of its own stands at least the target tall, and every
 summary at least the target wide. A field takes a named measure, short or full, as a class or as a
 React prop. The README opens with the kit's mark and gives the theme script a section of its own.
-Upgrading names the rule and the effect a page can drop, and the summary that grows. No public token
-is added or renamed. The theme script is unchanged, so `themeScriptHash` is the same. size-limit
-holds the budgets 0.9.11-rc.0 held. The limits of `tokens.css`, from 7.75 KB to 8 KB, `base.css`,
-from 3.5 KB to 3.75 KB, and `components.css`, from 42.5 KB to 44.25 KB, rise for this release's
-rules. `tokens.css` is within 8 KB, at 7,886 bytes, up from 7,628, `base.css` within 3.75 KB, at
+Upgrading names the rule, the effect and the wrapper a page can drop, and how a summary changes. No
+public token is added or renamed. The theme script is unchanged, so `themeScriptHash` is the same.
+size-limit holds the budgets 0.9.11-rc.0 held but for the three sheets, whose limits rise,
+`tokens.css` from 7.75 KB to 8 KB, `base.css` from 3.5 KB to 3.75 KB and `components.css` from 42.5
+KB to 44.25 KB, so each keeps at least the median piece's room over this release's rules, as record
+13 gives. `tokens.css` is within 8 KB, at 7,886 bytes, up from 7,628, `base.css` within 3.75 KB, at
 3,610, up from 3,470, and `components.css` within 44.25 KB, at 44,977, up from 43,436. Every
-function of the controls is within 18.25 KB, at 18,656 bytes, `attachTable` alone within 2.25 KB, at
-1,298, the status hooks alone within 2.25 KB, at 2,199, the status hooks with the focus pair within
-4 KB, at 3,993, and the same with `useArrivalFocus` within 6 KB, at 6,123. Every other figure is the
-one 0.9.11-rc.0 gives.
+function of the controls is within 18.25 KB, at 18,656 bytes, up from 18,627, `attachTable` alone
+within 2.25 KB, at 1,298, up from 1,263, the status hooks alone within 2.25 KB, at 2,199, up from
+2,185, the status hooks with the focus pair within 4 KB, at 3,993, up from 3,974, and the same with
+`useArrivalFocus` within 6 KB, at 6,123, up from 6,106. Every other figure is the one 0.9.11-rc.0
+gives.
 
 - **Upgrading.** A `dk-page`'s last piece in sight gains a band's room and the footer's step as its
   margin, so a page that added its own room at a content page's end can drop that rule. A page that
   wrote its own effect to say a line from state, saying nothing for empty words and dropping words
-  still waiting, can drop it for `useSaid`. A summary with no padding of its own grows from one line
-  to the target. Padding a page sets for its summary in rules outside any layer, or in a layer after
-  the kit's, keeps it.
+  still waiting, can drop it for `useSaid`. A page that wrapped a field to set the measure for a
+  short answer can drop the wrapper and its rule for `dk-field-short`, or `measure="short"` in
+  React. A summary with no padding of its own grows from one line to the target, every summary is at
+  least the target wide, and a heading that is a summary's child draws inline, on the marker's line.
+  Padding a page sets for its summary in rules outside any layer, or in a layer after the kit's,
+  keeps it.
 - **Sheets.** `dk-room-copy` on the wrapper of a part's copy holds the part's room unseen and out of
   reach until the part comes, by the strip's own room copy rules, whatever a page's own rules show.
   Without script the copy takes no room. `dk-muted` sets the muted color and nothing else, so a line
@@ -87,12 +92,13 @@ one 0.9.11-rc.0 gives.
   flow's list of pieces that add no step names the picture. Decision record 32 lists the two classes
   among the pieces out of sight, with the same limits. The reference's Status line section and its
   list of exports name `useSaid`. Decision record 20 says a hook may act on a value a page gives it
-  rather than return a function. The reference gains Disclosures, after Callouts, and the callout
-  example holds one. It names `dk-field-short` and `dk-field-full` beside `--dk-field-measure`, and
-  the `measure` prop in each field's table. The README shows the kit's mark above its title, reads
-  its checks badge from shields.io beside the version and license badges, and opens with the install
-  command in a code block. Setup now holds only the install, the peers and the stylesheets, and the
-  Vite plugin, the marker and Lightning CSS move to a new section, The theme script, after A first
+  rather than return a function. Record 13 gives the raises of `tokens.css`, `base.css` and
+  `components.css`. The reference gains Disclosures, after Callouts, and the callout example holds
+  one. It names `dk-field-short` and `dk-field-full` beside `--dk-field-measure`, and the `measure`
+  prop in each field's table. The README shows the kit's mark above its title, reads its checks
+  badge from shields.io beside the version and license badges, and opens with the install command in
+  a code block. Setup now holds only the install, the peers and the stylesheets, and the Vite
+  plugin, the marker and Lightning CSS move to a new section, The theme script, after A first
   example.
 
 ## 0.9.11-rc.0
