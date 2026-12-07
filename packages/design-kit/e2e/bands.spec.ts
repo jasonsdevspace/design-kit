@@ -222,6 +222,31 @@ for (const room of ['', '4rem'])
             expect(await gap('#page-last', '#page-footer')).toBe(expected);
         });
 
+for (const mount of ['body', 'root'] as const)
+    test(`ends a content page in a footer page on a band's room before the footer, the class on the ${mount}`, async ({
+        page,
+    }) => {
+        // A screen shorter than the page, so the column's height moves nothing.
+        const inner = ends('');
+        await writePage(page, {
+            width: 1280,
+            height: 100,
+            title: 'Ends',
+            body: mount === 'root' ? `<div class="dk-footer-page">${inner}</div>` : inner,
+        });
+        if (mount === 'body')
+            await page.evaluate(() => {
+                document.body.className = 'dk-footer-page';
+            });
+        const end = await box(page.locator('#page-last'));
+        const rule = await box(page.locator('#page-footer'));
+        const expected = Math.round(
+            (await lengthOf(page, 'var(--dk-space-7)')) +
+                (await lengthOf(page, 'var(--dk-space-6)'))
+        );
+        expect(Math.round(rule.y - (end.y + end.height))).toBe(expected);
+    });
+
 test('ends a content page in a picture at its last piece, since no footer follows it there', async ({
     page,
 }) => {
