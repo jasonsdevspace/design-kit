@@ -145,12 +145,13 @@ const BackToContents = () => (
 /**
  * The site's own footer, drawn in the kit's footer style, as a site of its own draws one rather
  * than a demo's: what the kit is, how it works, its source under its license and its package on
- * npm, with no portfolio, so the site reads as the kit's own. The version of the kit the page is
- * drawn from and the commit it was built at are its own line, beside the text on a wide screen and
- * under it on a phone. The kit's theme switch stacks under both, hidden until the site's script
- * attaches it, so a visitor without script reads the kit's line in its place. It sits at the end of
- * the page, so nothing moves below it as it comes. The note names design-kit.dev, since the choice
- * is saved for the origin and holds on every page of the site.
+ * npm, with no portfolio, so the site reads as the kit's own, and what the site counts of a visit
+ * and that Global Privacy Control turns it off. The version of the kit the page is drawn from and
+ * the commit it was built at are its own line, beside the text on a wide screen and under it on a
+ * phone. The kit's theme switch stacks under both, hidden until the site's script attaches it, so a
+ * visitor without script reads the kit's line in its place. It sits at the end of the page, so
+ * nothing moves below it as it comes. The note names design-kit.dev, since the choice is saved for
+ * the origin and holds on every page of the site.
  */
 const SiteFooter = ({
     build,
@@ -172,7 +173,9 @@ const SiteFooter = ({
             <a href={NPM}>
                 <code>@jasonsdevspace/design-kit</code>
             </a>
-            .
+            . The site counts the pages you read with Plausible, by each page&rsquo;s path, with no
+            cookie and nothing that says who you are. A browser that sends Global Privacy Control is
+            not counted.
         </p>
         <p className="dk-footer-aside">
             This site uses version {build.version} of the design kit, from npm. Built at commit{' '}
