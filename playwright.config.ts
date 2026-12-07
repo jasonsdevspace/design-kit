@@ -156,6 +156,9 @@ export default defineConfig({
                 // A content page's room at its end, matched with a band's, in each engine's
                 // layout.
                 'design-kit/e2e/bands.spec.ts',
+                // A page that ends in a footer, its column and its footer's place, in each engine's
+                // layout.
+                'design-kit/e2e/footer-page.spec.ts',
                 // The native bar, which each engine draws its own way.
                 'design-kit/e2e/progress.spec.tsx',
                 // A box's name and description in each engine's tree, a tap on its words, and the
@@ -320,6 +323,9 @@ export default defineConfig({
                 // A content page's room at its end, matched with a band's, in each engine's
                 // layout.
                 'design-kit/e2e/bands.spec.ts',
+                // A page that ends in a footer, its column and its footer's place, in each engine's
+                // layout.
+                'design-kit/e2e/footer-page.spec.ts',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {
