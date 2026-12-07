@@ -8,6 +8,7 @@ import {
     backplateUnderWords,
     colorOf,
     forceColors,
+    height,
     pixels,
     ringByKeyboard,
     style,
@@ -28,9 +29,9 @@ import { doubled, textSize } from './text-size.js';
  * place rather than a toggle, showing the arrow and no press for a page or a step, a copy button as
  * wide as its longest word, the chosen tab told by its text, its weight and an accent line whether
  * it is a tab, a page or a toggle, the arrow on a selected tab and one for the current page or step
- * and the hand on a pressed one, an eyebrow in caps at the caption size, no word cut off under the
- * wider spacing a visitor may set, and the focus ring and a button's hover edge in the focus color
- * a page sets, with no audit findings in either theme.
+ * and the hand on a pressed one, an eyebrow in caps at the caption size or as written, no word cut
+ * off under the wider spacing a visitor may set, and the focus ring and a button's hover edge in
+ * the focus color a page sets, with no audit findings in either theme.
  */
 
 /**
@@ -546,7 +547,7 @@ test(
     { tag: '@no-webkit' },
     async ({ page }) => {
         await open(page);
-        const eyebrow = page.locator('.dk-eyebrow');
+        const eyebrow = page.locator('.dk-eyebrow:not(.dk-eyebrow-as-written)');
         const drawn = await eyebrow.evaluate((element) => {
             const style = getComputedStyle(element);
             return {
@@ -565,6 +566,45 @@ test(
         // Within a twentieth of a pixel, as an engine rounds a length.
         expect(pixels(drawn.size)).toBeCloseTo(13.6, 1);
         expect(pixels(drawn.tracking)).toBeCloseTo(0.816, 1);
+    }
+);
+
+test(
+    "keeps the words of an eyebrow as written with no caps tracking, at the plain form's size, color and steps",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        const drawn = (selector: string) =>
+            page.locator(selector).evaluate((element) => {
+                const style = getComputedStyle(element);
+                const heading = element.nextElementSibling?.getBoundingClientRect();
+                return {
+                    transform: style.textTransform,
+                    tracking: style.letterSpacing,
+                    around: getComputedStyle(element.parentElement ?? element).letterSpacing,
+                    size: style.fontSize,
+                    color: style.color,
+                    weight: style.fontWeight,
+                    margin: style.marginBlock,
+                    step: Math.round((heading?.top ?? 0) - element.getBoundingClientRect().bottom),
+                };
+            });
+        const plain = await drawn('.dk-eyebrow:not(.dk-eyebrow-as-written)');
+        const written = await drawn('.dk-eyebrow.dk-eyebrow-as-written');
+        expect(written.transform).toBe('none');
+        // Spaced as the text around it, not tracked as the caps are.
+        expect(written.tracking).toBe(written.around);
+        expect(written.tracking).not.toBe(plain.tracking);
+        await expect(page.locator('.dk-eyebrow-as-written')).toHaveText('Version 2.4.0');
+        expect({
+            size: written.size,
+            color: written.color,
+            weight: written.weight,
+            margin: written.margin,
+        }).toEqual({ size: plain.size, color: plain.color, weight: plain.weight, margin: '0px' });
+        // The heading after it stands the plain form's step from it.
+        expect(written.step).toBe(plain.step);
+        expect(written.step).toBeGreaterThan(0);
     }
 );
 
@@ -1174,4 +1214,113 @@ test("keeps every text button's words inside it and its column under the wider s
             expect(box.right, `${id}, ${dir}`).toBeLessThanOrEqual(column.right + 1);
         }
     }
+});
+
+/*
+ * A room copy, a part's copy held unseen in its place until the part comes: in a page's own row
+ * that wraps, its pieces wrap as the part's do, with nothing of it seen, reached by Tab or read,
+ * whatever the page's own rules show, the class alone holding that without `inert` and
+ * `aria-hidden`. Without script it takes no room, and written as one of a stack's pieces it stands
+ * one flow step short of the part, the limit the reference writes.
+ */
+const ROWS = '.row { display: flex; flex-wrap: wrap; gap: 8px; inline-size: 300px; }';
+/** A field and two buttons, as the part and as its copy draw them. */
+const PART =
+    '<input class="dk-input" aria-label="Search" /><button type="button" class="dk-button">Search</button>' +
+    '<button type="button" class="dk-button">Clear filters</button>';
+const COPY =
+    '<input class="dk-input" /><button type="button" class="dk-button">Search</button>' +
+    '<button type="button" class="dk-button">Clear filters</button>';
+/** A row with a link and a copy of the part, then a row with the link and the part itself. */
+const roomRows = (attributes: string) =>
+    `<main><div class="row" id="waiting"><a href="#a">Basket</a>` +
+    `<div class="dk-room-copy"${attributes}>${COPY}</div></div>` +
+    `<div class="row" id="arrived"><a href="#b">Basket</a>${PART}</div></main>`;
+
+for (const [written, attributes] of [
+    ['with inert and aria-hidden', ' aria-hidden="true" inert'],
+    ['by the class alone', ''],
+] as const) {
+    test(`holds a part's room unseen and out of reach in a room copy, ${written}`, async ({
+        page,
+        browserName,
+    }) => {
+        for (const css of ['', '.dk-button { visibility: visible; } div { display: block; }']) {
+            const where = `${written} ${css}`;
+            await writePage(page, {
+                title: 'Room',
+                css: `${ROWS} ${css}`,
+                body: roomRows(attributes),
+            });
+            const waiting = page.locator('#waiting');
+            // The copy's pieces wrap as the part's do, so the row stands as tall as the part's.
+            expect(await height(waiting), where).toBe(await height(page.locator('#arrived')));
+            expect(await height(waiting), where).toBeGreaterThan(44);
+            const seen = await waiting
+                .locator('.dk-room-copy, .dk-room-copy *')
+                .evaluateAll(
+                    (parts) =>
+                        parts.filter((part) => getComputedStyle(part).visibility !== 'hidden')
+                            .length
+                );
+            expect(seen, where).toBe(0);
+            // Tab from the link passes the copy, and a screen reader finds only the link.
+            await waiting.getByRole('link').focus();
+            await page.keyboard.press(tabKey(browserName));
+            expect(
+                await page.evaluate(
+                    () =>
+                        document.getElementById('waiting')?.contains(document.activeElement) ?? true
+                ),
+                where
+            ).toBe(false);
+            expect(await waiting.ariaSnapshot(), where).toBe('- link "Basket":\n  - /url: "#a"');
+        }
+    });
+}
+
+test('lets a room copy take no room without script, since the part never comes', async ({
+    browser,
+}) => {
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    try {
+        const page = await plain.newPage();
+        await writePage(page, {
+            title: 'Room',
+            css: ROWS,
+            body: `${roomRows(' aria-hidden="true" inert')}<div class="row" id="alone"><a href="#c">Basket</a></div>`,
+        });
+        await expect(page.locator('.dk-room-copy')).toHaveCSS('display', 'none');
+        expect(await height(page.locator('#waiting'))).toBe(await height(page.locator('#alone')));
+    } finally {
+        await plain.close();
+    }
+});
+
+test("stands one flow step short of the part where a room copy is written as one of a stack's pieces", async ({
+    page,
+}) => {
+    await writePage(page, {
+        title: 'Room',
+        body:
+            '<main class="dk-page"><div class="dk-stack" id="waiting"><p>Before</p>' +
+            `<div class="dk-room-copy" aria-hidden="true" inert><div>${COPY}</div></div><p>After</p></div>` +
+            `<div class="dk-stack" id="arrived"><p>Before</p><div>${PART}</div><p>After</p></div></main>`,
+    });
+    // The step the stack sets on the part's box, which the copy has none of, read against where
+    // the paragraph after each stands in its stack.
+    const step = await page
+        .locator('#arrived > div')
+        .evaluate((part) => parseFloat(getComputedStyle(part).marginBlockStart));
+    expect(step).toBeGreaterThan(0);
+    const after = (id: string) =>
+        page
+            .locator(`#${id} > p`)
+            .last()
+            .evaluate(
+                (paragraph) =>
+                    paragraph.getBoundingClientRect().top -
+                    (paragraph.parentElement?.getBoundingClientRect().top ?? 0)
+            );
+    expect((await after('arrived')) - (await after('waiting'))).toBeCloseTo(step, 2);
 });
