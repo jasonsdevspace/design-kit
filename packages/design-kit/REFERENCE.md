@@ -575,6 +575,12 @@ the page into, such as `#root`:
 
 ```html
 <div class="dk-footer-page">
+    <div class="dk-strip">
+        <nav class="dk-strip-links" aria-label="Portfolio">
+            <a href="https://jasonsdevspace.com/">Jason Poteet</a><a href="./about/">How it works</a
+            ><a href="https://github.com/jasonsdevspace/example">Source on GitHub</a>
+        </nav>
+    </div>
     <header class="dk-site-header">
         <a class="dk-site-brand" href="/"
             ><svg class="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
@@ -613,15 +619,19 @@ The column is at least `100svh` tall, the screen's height with the browser's bar
 footer is never under the address bar and stays put as the bars show and hide while the page
 scrolls, and an on-screen keyboard leaves it where it was. On a page longer than the screen the
 footer follows the content, `--dk-space-6` under it as on any page, with nothing pinned, and every
-part stands where it stood without the class. The page's other children are the column's items, each
-as wide as the column unless it sets a width of its own, and a link hidden until focus among them
-shows at its words' width. A child that centers itself with `margin-inline: auto` and a
-`max-width` shrinks to its content, so such a child sets its width too. In a picture the page is as
-tall as what it holds, and on paper it is as long as what it holds.
+part stands where it stood without the class. The end margin of the last piece in sight in `main`
+folds into the footer's step as it does in block flow, so a last margin larger than the footer's
+step stands as the footer's step.
 
-While a toast shows, the body keeps room at its end for it. With the class on the `body` that room
-sits inside the column, so the footer rises clear of the toast and nothing scrolls. With the class
-on a script's root it sits under the column, so the page scrolls the footer clear of the toast.
+The column's direct children are the page's parts, and anything else written straight in it is
+stretched to the column's width, apart from a link hidden until focus, which shows at its words'
+width. A child that centers itself with `margin-inline: auto` and a `max-width` shrinks to its
+content, so such a child sets its width too. In a picture the page is as tall as what it holds, and
+on paper it is as long as what it holds.
+
+While a toast shows, the body keeps room at its end for it, and the footer stands clear of the
+toast with nothing to scroll. With the class on the `body` that room sits inside the column. With
+the class on a script's root, the root is shorter by the room while a toast it holds is shown.
 
 </details>
 

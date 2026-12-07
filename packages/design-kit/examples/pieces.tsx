@@ -120,9 +120,10 @@ export const footerAside: State = {
 export const footerPage: State = {
     name: 'A short page with its footer at the foot of the screen',
     attribute: 'class="dk-footer-page"',
-    says: 'A screen reader finds the site’s header, then the main content, with the heading “Scorekeeper” and the line “Keep score for any card game on one phone.” Then comes the footer.',
+    says: 'A screen reader finds the strip’s links, then the site’s header, then the main content, with the heading “Scorekeeper” and the line “Keep score for any card game on one phone.” Then comes the footer.',
     draw: (kit, id) => (
         <div className="dk-footer-page">
+            <kit.PortfolioStrip about={ABOUT} source={SOURCE} />
             {siteHeader.draw(kit, id)}
             <main id={id('main-content')} tabIndex={-1} className="dk-page">
                 <h1>Scorekeeper</h1>

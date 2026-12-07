@@ -15,8 +15,9 @@ const bottom = (drawn: { y: number; height: number }): number => drawn.y + drawn
  * column at least the screen's height whose main grows: the class on the body, or on the element a
  * script draws into, standing a short page's footer at the screen's foot and leaving a long page's
  * footer a step under its content with nothing pinned and every part where it stood without the
- * class, as tall as what it holds in a picture and on paper, the footer clear of a shown toast, and
- * a link hidden until focus at its own width once shown.
+ * class, a plain main's last margin folded into the footer's step as in block flow, as tall as what
+ * it holds in a picture and on paper, the footer clear of a shown toast on either mount, and a link
+ * hidden until focus at its own width once shown.
  */
 
 const SHORT =
@@ -141,16 +142,29 @@ for (const mount of ['body', 'root'] as const) {
             await page.evaluate(() => getComputedStyle(document.body).paddingBottom)
         );
         expect(room).toBeGreaterThan(0);
-        if (mount === 'body') {
-            // The body's room sits inside the column, so the footer rises clear of the toast and
-            // nothing scrolls.
-            expect(await footerFoot(page)).toBe(800 - Math.round(room));
-            expect(await pageLength(page)).toBe(800);
-        } else {
-            // The body's room sits under the column, so the page scrolls the footer clear of it.
-            expect(await footerFoot(page)).toBe(800);
-            expect(await pageLength(page)).toBe(800 + Math.round(room));
-        }
+        // The column is shorter by the body's room on either mount, so the footer rises clear of
+        // the toast and nothing scrolls.
+        expect(await footerFoot(page)).toBe(800 - Math.round(room));
+        expect(await pageLength(page)).toBe(800);
+    });
+
+    test(`leaves a plain main's last margin folded into the footer's step, as in block flow, the class on the ${mount}`, async ({
+        page,
+    }) => {
+        // A screen shorter than the page, so the column's height moves nothing.
+        const places = async (classes: string) => {
+            await openColumn(page, {
+                mount,
+                height: 100,
+                main: '<main><p id="plain">It keeps the score.</p></main>',
+                classes,
+            });
+            const plain = await box(page.locator('#plain'), 'the paragraph');
+            const rule = await box(page.locator('.dk-footer'), 'the footer');
+            return { top: Math.round(plain.y), footer: Math.round(rule.y) };
+        };
+        const flow = await places('');
+        expect(await places('dk-footer-page')).toEqual(flow);
     });
 
     test(`stands a short page's footer at the foot at twice the text size, and after the content once it outgrows the screen, the class on the ${mount}`, async ({
@@ -194,29 +208,30 @@ test('prints a footer page as long as what it holds, a column on screen and a bl
     expect(await footerFoot(page)).toBe(Math.round(bottom(drawn)));
 });
 
-test("shows a link hidden until focus in a footer page at its words' width, not across the column", async ({
-    page,
-}) => {
-    const column = await openColumn(page, {
-        mount: 'root',
-        width: 400,
-        main: `<a class="dk-hidden-until-focus" href="#main-content" id="jump">Skip to the scores</a>${SHORT}`,
+for (const mount of ['body', 'root'] as const)
+    test(`shows a link hidden until focus in a footer page at its words' width, not across the column, the class on the ${mount}`, async ({
+        page,
+    }) => {
+        const column = await openColumn(page, {
+            mount,
+            width: 400,
+            main: `<a class="dk-hidden-until-focus" href="#main-content" id="jump">Skip to the scores</a>${SHORT}`,
+        });
+        await expect(column).toHaveCSS('display', 'flex');
+        const link = page.locator('#jump');
+        await link.focus();
+        await expect(link).toBeFocused();
+        const [width, words] = await link.evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const { paddingLeft, paddingRight } = getComputedStyle(element);
+            return [
+                element.getBoundingClientRect().width,
+                range.getBoundingClientRect().width +
+                    Number.parseFloat(paddingLeft) +
+                    Number.parseFloat(paddingRight),
+            ];
+        });
+        expect(width).toBeLessThanOrEqual(Math.ceil(words) + 1);
+        expect(width).toBeLessThan((await box(column)).width / 2);
     });
-    await expect(column).toHaveCSS('display', 'flex');
-    const link = page.locator('#jump');
-    await link.focus();
-    await expect(link).toBeFocused();
-    const [width, words] = await link.evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        const { paddingLeft, paddingRight } = getComputedStyle(element);
-        return [
-            element.getBoundingClientRect().width,
-            range.getBoundingClientRect().width +
-                Number.parseFloat(paddingLeft) +
-                Number.parseFloat(paddingRight),
-        ];
-    });
-    expect(width).toBeLessThanOrEqual(Math.ceil(words) + 1);
-    expect(width).toBeLessThan((await box(column)).width / 2);
-});

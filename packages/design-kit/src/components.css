@@ -3554,12 +3554,80 @@
         min-height: 100svh;
     }
 
+    /*
+     * Main is a part of the column, so a margin at its end no longer folds into the footer's step
+     * as it does in block flow. Its last child in sight loses its end margin, so the footer's step
+     * alone stands under it, as it does in block flow wherever that margin is no larger.
+     */
     :where(.dk-footer-page > main) {
         flex-grow: 1;
     }
 
+    :where(
+        .dk-footer-page
+            > main
+            > :nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+    ) {
+        margin-block-end: 0;
+    }
+
     :where(.dk-footer-page > .dk-hidden-until-focus) {
         align-self: start;
+    }
+
+    /*
+     * A footer page drawn inside the body, as a script's root, while a toast it holds is shown, is
+     * shorter by the room the body keeps under it for the toast, so its footer stands clear of the
+     * toast as the body's own column does.
+     */
+    :where(.dk-footer-page:not(body):has(.dk-toast[data-shown]:not(.dk-picture, .dk-picture *))) {
+        min-height: calc(
+            100svh - 2 * var(--dk-target) - 2 * var(--dk-space-1) - 2px - var(--dk-safe-bottom) -
+                2 * var(--dk-space-4)
+        );
+    }
+
+    :where(
+        .dk-footer-page:not(body):has(
+                .dk-toast[data-shown][data-rows='3']:not(.dk-picture, .dk-picture *)
+            )
+    ) {
+        min-height: calc(
+            100svh - 3 * var(--dk-target) - 2 * var(--dk-space-1) - 2px - var(--dk-safe-bottom) -
+                2 * var(--dk-space-4)
+        );
+    }
+
+    :where(
+        .dk-footer-page:not(body):has(
+                .dk-toast[data-shown][data-rows='4']:not(.dk-picture, .dk-picture *)
+            )
+    ) {
+        min-height: calc(
+            100svh - 4 * var(--dk-target) - 2 * var(--dk-space-1) - 2px - var(--dk-safe-bottom) -
+                2 * var(--dk-space-4)
+        );
+    }
+
+    :where(
+        .dk-footer-page:not(body):has(
+                .dk-toast[data-shown][data-rows='5']:not(.dk-picture, .dk-picture *)
+            )
+    ) {
+        min-height: calc(
+            100svh - 5 * var(--dk-target) - 2 * var(--dk-space-1) - 2px - var(--dk-safe-bottom) -
+                2 * var(--dk-space-4)
+        );
     }
 
     /*
