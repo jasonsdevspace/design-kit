@@ -1,6 +1,7 @@
 # 32. A step between neighbors passes over one piece out of sight
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.11 for a picture shown in one theme alone, which is out of
+sight in the other
 
 ## Context
 
@@ -56,9 +57,13 @@ No library surveyed passes over a piece out of sight in a step between two neigh
 
 Every step between neighbors is taken from a piece in sight. Each rule that differs has two
 branches: the piece right after, and the piece after one piece out of sight. Every rule that names
-the pieces out of sight names all five, `.dk-visually-hidden,
+the pieces out of sight names all seven, `.dk-visually-hidden,
 .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]),
-.dk-callout[data-empty], dialog`, in that order. A link hidden until focused is out of sight only
+.dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light,
+:root[data-theme='light'] .dk-only-dark, dialog`, in that order. A picture for one theme is out of
+sight in the other, and its entry names the theme on the root, since a list cannot read the
+system's scheme from a media query. The kit's theme script always sets a theme on the root, so the
+hidden picture is the one listed. A link hidden until focused is out of sight only
 while it has no focus, the form the kit hides it by, so once focused it takes its own line and its
 step. A piece hidden until found is in sight, since the browser draws it as a box, as the kit's own
 rule for hidden leaves it. No step lands on a dialog, since a margin there would replace the `auto`
@@ -84,6 +89,10 @@ write them in a `dk-stack` or another container that spaces what it holds to kee
 - A dialog, open or closed, adds no step and no room for a toast under it, and takes none, so a
   modal opens in the middle of the screen wherever it is written.
 - A piece hidden until found takes its step as any piece in sight does.
+- With no theme on the root, under a dark scheme, the hidden light picture still counts as a
+  neighbor, so a dark picture written first in a container that spaces what it holds stands a step
+  below the top. That needs a page without the theme script, or with script off. The reference
+  writes it as a support limit, and a pair written inside an element of its own avoids it.
 - A rule added with `+`, `~` or a first or last piece fails the scope test until it is listed, with
   the guard or a reason.
 
@@ -100,7 +109,10 @@ The paths are in `packages/design-kit`.
   heading, and reads a code block, its title, a table's title and a list of steps at no margin
   outside a container. It steps a piece hidden until found as one in sight in every rule, and
   opens a modal written after each piece a step is taken from, and after one piece out of sight
-  that follows it, in the middle of the screen.
+  that follows it, in the middle of the screen. A picture for one theme is drawn out of sight by
+  the other theme on the root.
+- `e2e/hidden.spec.ts` writes a pair of pictures first in a band, in each theme, with no step above
+  the one shown and the next piece stepped from it.
 - `e2e/table.spec.ts` brings a link out from under the pinned column of a row whose first cell is
   hidden.
 - `src/scope.test.ts` finds every place a sheet reaches a neighbor or a first or last piece and

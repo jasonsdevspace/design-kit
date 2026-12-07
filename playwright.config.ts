@@ -314,6 +314,9 @@ export default defineConfig({
                 // A look's text, leading and fields, by each engine's inheritance of a font into
                 // its form controls.
                 'design-kit/e2e/look.spec.ts',
+                // A picture for one theme, by the theme, the scheme and paper, and when each
+                // engine fetches a lazy one.
+                'design-kit/e2e/hidden.spec.ts',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {

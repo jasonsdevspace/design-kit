@@ -237,7 +237,8 @@ const RULES: Readonly<
 
 /**
  * Each way a piece is out of sight, as a piece of its own, or as a cell of a row or an item of a
- * list where it is one of those, and as a mark on a piece in sight.
+ * list where it is one of those, and as a mark on a piece in sight, in the theme on the root that
+ * puts it out of sight, light unless it names one.
  */
 const OUT_OF_SIGHT: Readonly<
     Record<
@@ -245,6 +246,7 @@ const OUT_OF_SIGHT: Readonly<
         {
             readonly piece: (tag: 'p' | 'td' | 'li') => string | null;
             readonly mark: 'class' | 'hidden' | null;
+            readonly theme?: 'light' | 'dark';
         }
     >
 > = {
@@ -263,6 +265,15 @@ const OUT_OF_SIGHT: Readonly<
                 ? '<div class="dk-callout" data-empty><div class="dk-callout-body" role="status"></div></div>'
                 : null,
         mark: null,
+    },
+    'a picture for the dark theme in the light theme': {
+        piece: (tag) => `<${tag} class="dk-only-dark">Night</${tag}>`,
+        mark: null,
+    },
+    'a picture for the light theme in the dark theme': {
+        piece: (tag) => `<${tag} class="dk-only-light">Day</${tag}>`,
+        mark: null,
+        theme: 'dark',
     },
     'a closed dialog': {
         piece: (tag) => (tag === 'p' ? '<dialog class="dk-dialog"><p>Later.</p></dialog>' : null),
@@ -397,7 +408,7 @@ for (const [rule, { body, width = 1280, steps = [], styles = {} }] of Object.ent
     );
 
 for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES))
-    for (const [way, { piece, mark }] of Object.entries(OUT_OF_SIGHT)) {
+    for (const [way, { piece, mark, theme }] of Object.entries(OUT_OF_SIGHT)) {
         const drawn = piece(pieces);
         // An open dialog inside a dialog adds its own box to what the outer one scrolls to, which
         // is the box and no step of the kit's.
@@ -415,7 +426,13 @@ for (const [rule, { body, width = 1280, pieces = 'p' }] of Object.entries(RULES)
             `passes over a piece ${way} as over none, in ${rule}`,
             { tag: alike ? ['@no-webkit', '@no-firefox'] : [] },
             async ({ page }) => {
-                await writePage(page, { title: 'Out of sight', width, height: 800, body });
+                await writePage(page, {
+                    title: 'Out of sight',
+                    width,
+                    height: 800,
+                    body,
+                    ...(theme ? { theme } : {}),
+                });
                 expect(await misses(page, drawn, mark)).toEqual([]);
             }
         );
@@ -620,20 +637,25 @@ for (const [kind, { body, edge, room }] of Object.entries(OPENINGS))
         `stands a subheading that opens ${kind} where a paragraph opening it stands, and a subheading's step after a paragraph`,
         { tag: ['@no-webkit', '@no-firefox'] },
         async ({ page }) => {
-            const draw = (opening: string) =>
-                writePage(page, { title: 'Subheading', body: body.replace('OPEN', opening) });
+            const draw = (opening: string, theme?: 'light' | 'dark') =>
+                writePage(page, {
+                    title: 'Subheading',
+                    body: body.replace('OPEN', opening),
+                    ...(theme ? { theme } : {}),
+                });
             await draw('<p id="first">Add it to the home screen.</p>');
             const paragraph = await belowEdge(page, edge);
             expect(paragraph).toBe(Math.round(await lengthOf(page, room)));
             // The subheading alone, then after a piece out of sight of each way.
             const subheading = '<h3 id="first">On a phone</h3>';
-            for (const opening of [
-                subheading,
+            for (const [opening, theme] of [
+                [subheading, undefined] as const,
                 ...Object.values(OUT_OF_SIGHT).map(
-                    ({ piece }) => `${piece('p') ?? ''}${subheading}`
+                    ({ piece, theme: shown }) =>
+                        [`${piece('p') ?? ''}${subheading}`, shown] as const
                 ),
             ]) {
-                await draw(opening);
+                await draw(opening, theme);
                 expect(await belowEdge(page, edge), opening).toBe(paragraph);
             }
             await draw(

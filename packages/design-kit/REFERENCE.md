@@ -44,6 +44,7 @@ each piece live in both themes.
     - [A page that draws its own screens](#a-page-that-draws-its-own-screens)
 - [Theme switch and copy button](#theme-switch-and-copy-button)
     - [Theme switch](#theme-switch)
+        - [A picture for each theme](#a-picture-for-each-theme)
     - [Copy button](#copy-button)
         - [A copy button for a code block](#a-copy-button-for-a-code-block)
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
@@ -2398,6 +2399,46 @@ not `light`, `dark` or `system` is ignored.
 | `noscript`    | a sentence about the switch | The line a visitor without script reads after the group. Empty draws none |
 | `className`   | none                        | A page's class, after the kit's                                           |
 | `ref`         | none                        | The switch drawn                                                          |
+
+#### A picture for each theme
+
+A picture drawn in a light and a dark version, such as a diagram, shows each in its own theme with
+`dk-only-light` and `dk-only-dark`. The one for the other theme is gone, out of the accessibility
+tree as well, so a screen reader finds one picture. Each follows the theme on the root as the switch
+changes it, the system's scheme where the root names no theme, and the light one alone on paper.
+The kit hides the other picture rather than show this one, so the shown picture keeps its own
+display, and the rule is important in the kit's layer, so a page's own display rule on a picture
+never shows both.
+
+<!-- example: themePictures -->
+
+```html
+<p>
+    <img
+        class="dk-only-light"
+        src="flow-light.svg"
+        width="640"
+        height="320"
+        alt="An order waits its turn behind any order for the same product."
+    /><img
+        class="dk-only-dark"
+        src="flow-dark.svg"
+        width="640"
+        height="320"
+        alt="An order waits its turn behind any order for the same product."
+    />
+</p>
+```
+
+Give both the same `alt`, since they show the same thing, so the words a screen reader says don't
+change with the theme. A picture marked `loading="lazy"` is fetched when its theme first shows,
+or as the page is printed for the light one, in Chromium and Firefox. Safari fetches both at once.
+
+A picture for the other theme is a piece out of sight, so the flow takes no step from it. That
+reads the theme the root names, as the kit's theme script always sets it. On a page with no theme
+on the root, under a dark scheme, a dark picture written first in a container that spaces what it
+holds stands a step low, so on a page without the theme script write the pair inside an element of
+its own.
 
 ### Copy button
 
