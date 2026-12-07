@@ -3192,7 +3192,8 @@ its [fields](#a-fields-width), so a table, a grid of tiles or a figure takes the
 is set on the page, between what it holds, never on a paragraph's own margin, so a reader's own
 sheet that adds room under a paragraph adds the room it asks for and breaks nothing, and nothing is
 reordered, so focus and reading follow the markup. `dk-lead` is the lead, in the page's text color
-at the lead size and held to the measure, the explainer's lead under a name of its own. [Decision
+at the lead size and held to the measure, the explainer's lead under a name of its own, and
+`dk-lead dk-muted` is a muted lead. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 
@@ -3353,13 +3354,18 @@ two do not fit, with `--dk-space-3` between them on one line. What it holds keep
 own, and each piece breaks a word too long for the line, so a long name holds on a 320px phone
 rather than push the page sideways. `dk-note` is the muted text at the small size and the normal
 weight, so one beside a label's words reads as a note rather than at the label's weight, and it
-holds 4.5 to 1 on every ground the kit draws, so a note adds no color to check. `dk-numeral` is
-`--dk-text-numeral` in the mono face with tabular figures, so a score that changes keeps its width,
-at the strong weight on a line no taller than the figure. A numeral never breaks, since a score
-split over two lines reads as two numbers, so on a phone at a large text size it stops at a size
-five figures fit in, such as `-1234`. Give a numeral its unit, out of sight where the screen shows
-it elsewhere, so a screen reader says what it counts. A numeral that changes is not a live region,
-which would read every score on every change, so say the change on the screen's [status
+holds 4.5 to 1 on every ground the kit draws, so a note adds no color to check. `dk-muted` is the
+same muted color and nothing else, so a line at the body size, a lead or a section's paragraph
+written with it keeps its own size and weight, and a link inside keeps the accent and the browser's
+underline, so a page that takes the underline away gives the link a cue other than its color. Write
+it on the paragraph rather than on a group, since on a group it would mute the headings too. It is
+for plain text, not for a piece that sets its own color, such as a row, whose color wins.
+`dk-numeral` is `--dk-text-numeral` in the mono face with tabular figures, so a score that changes
+keeps its width, at the strong weight on a line no taller than the figure. A numeral never breaks,
+since a score split over two lines reads as two numbers, so on a phone at a large text size it stops
+at a size five figures fit in, such as `-1234`. Give a numeral its unit, out of sight where the
+screen shows it elsewhere, so a screen reader says what it counts. A numeral that changes is not a
+live region, which would read every score on every change, so say the change on the screen's [status
 line](#status-line), with whose score it is, as `say('Ana, 212 points.')`. A number in a row is a
 `dk-row-figure`, which lines up digits the same way, rather than a numeral. A split row on a page, a
 band or a stack holds to the measure with the prose around it, so its end stays near its start.

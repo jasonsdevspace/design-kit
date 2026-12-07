@@ -1086,7 +1086,8 @@
         font-size: var(--dk-text-caption);
     }
 
-    :where(.dk-field-hint) {
+    /* A field's hint, and words muted at the size around them. */
+    :where(.dk-field-hint, .dk-muted) {
         color: var(--dk-muted);
     }
 
