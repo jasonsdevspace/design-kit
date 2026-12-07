@@ -1808,6 +1808,11 @@
         padding-block-start: var(--dk-space-6);
     }
 
+    /* A content page ends on a band's room, before the footer. */
+    :where(.dk-page) {
+        padding-block-end: var(--dk-band-room, var(--dk-space-7));
+    }
+
     :where(.dk-explainer > *, .dk-explainer > section > *) {
         max-width: var(--dk-measure);
     }

@@ -183,6 +183,36 @@ test("holds a band's and a stack's own prose to the measure, as a content page's
         expect((await style(page.locator(id), 'max-width'))['max-width'], id).toBe(measure);
 });
 
+/** A content page and then a band, each the last piece before a footer. */
+const ENDS = `<main id="main-content" class="dk-page"><h1>About</h1><p id="page-last">It keeps the score.</p></main>
+<footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>
+<div><section class="dk-band" id="end-band" aria-label="Install"><h2>Install it</h2><p id="band-last">Put it on your home screen.</p></section></div>
+<footer class="dk-footer" id="band-footer"><p>Game Table Tally</p></footer>`;
+
+for (const room of ['', '4rem'])
+    test(`ends a content page on a band's room before the footer${room ? ` with --dk-band-room at ${room}` : ''}`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Ends',
+            body: ENDS,
+            css: room ? `:root { --dk-band-room: ${room} }` : '',
+        });
+        const expected = await lengthOf(page, room || 'var(--dk-space-7)');
+        expect(await read(page.locator('main'), 'padding-bottom')).toBe(expected);
+        expect(await read(page.locator('#end-band'), 'padding-bottom')).toBe(expected);
+        // The room from the last piece to the footer's rule is the same after the page as after
+        // the band.
+        const gap = async (last: string, footer: string): Promise<number> => {
+            const end = await box(page.locator(last));
+            return Math.round((await box(page.locator(footer))).y - (end.y + end.height));
+        };
+        expect(await gap('#page-last', '#page-footer')).toBe(
+            await gap('#band-last', '#band-footer')
+        );
+    });
+
 test("keeps a content page's section a section's step under the page's own heading", async ({
     page,
 }) => {
