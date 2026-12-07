@@ -113,6 +113,27 @@ export const footerAside: State = {
     ),
 };
 
+/**
+ * A short page whose footer stands at the foot of the screen: a site's header, a content page and
+ * the footer, the parts of the column the class makes of the element that holds them.
+ */
+export const footerPage: State = {
+    name: 'A short page with its footer at the foot of the screen',
+    attribute: 'class="dk-footer-page"',
+    says: 'A screen reader finds the strip’s links, then the site’s header, then the main content, with the heading “Scorekeeper” and the line “Keep score for any card game on one phone.” Then comes the footer.',
+    draw: (kit, id) => (
+        <div className="dk-footer-page">
+            <kit.PortfolioStrip about={ABOUT} source={SOURCE} />
+            {siteHeader.draw(kit, id)}
+            <main id={id('main-content')} tabIndex={-1} className="dk-page">
+                <h1>Scorekeeper</h1>
+                <p>Keep score for any card game on one phone.</p>
+            </main>
+            <kit.DemoFooter name="Example" about={ABOUT} source={SOURCE} />
+        </div>
+    ),
+};
+
 /** The strip with a demo's switches, the kit's theme switch, in a section named Settings. */
 export const stripSwitches: State = {
     name: 'The strip with a demo’s switches',

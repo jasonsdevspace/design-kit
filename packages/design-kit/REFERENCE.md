@@ -11,6 +11,7 @@ each piece live in both themes.
     - [A look of its own](#a-look-of-its-own)
     - [Properties a page sets](#properties-a-page-sets)
 - [Page chrome](#page-chrome)
+    - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
     - [Keeping a part's room](#keeping-a-parts-room)
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
@@ -562,6 +563,77 @@ that draws nothing leaves the footer one paragraph.
 The strip and the footer put `about`, `source` and `license` into their links unchecked. Each must
 be a URL the demo's author writes, never one taken from the page's address or a visitor's input,
 which could send a visitor anywhere.
+
+### A footer at the foot of a short page
+
+A page whose content is shorter than the screen ends its footer partway down unless the page is a
+column. `dk-footer-page` makes the element that holds the page's parts, its strip, its header, its
+`main` and its footer, a column at least as tall as the screen whose `main` grows, so a short
+page's footer stands at the screen's foot. It goes on the `body`, or on the element a script draws
+the page into, such as `#root`:
+
+<!-- example: footerPage -->
+
+```html
+<div class="dk-footer-page">
+    <div class="dk-strip">
+        <nav class="dk-strip-links" aria-label="Portfolio">
+            <a href="https://jasonsdevspace.com/">Jason Poteet</a><a href="./about/">How it works</a
+            ><a href="https://github.com/jasonsdevspace/example">Source on GitHub</a>
+        </nav>
+    </div>
+    <header class="dk-site-header">
+        <a class="dk-site-brand" href="/"
+            ><svg class="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="8" fill="currentColor"></rect></svg
+            >Scorekeeper</a
+        >
+        <nav aria-label="Site">
+            <ul class="dk-pills" role="list">
+                <li><a class="dk-pill" href="/" aria-current="page">Home</a></li>
+                <li><a class="dk-pill" href="/about/">About</a></li>
+                <li><a class="dk-pill" href="/app/">Open the app</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main-content" tabindex="-1" class="dk-page">
+        <h1>Scorekeeper</h1>
+        <p>Keep score for any card game on one phone.</p>
+    </main>
+    <footer class="dk-footer">
+        <p>
+            Example is a portfolio project by
+            <a href="https://jasonsdevspace.com/">Jason Poteet</a>, who has
+            <a href="https://github.com/jasonsdevspace">more work</a> on GitHub.
+            <a href="./about/">How it works</a> is explained in plain words. The
+            <a href="https://github.com/jasonsdevspace/example">source</a> is on GitHub under the
+            <a href="https://github.com/jasonsdevspace/example/blob/main/LICENSE">MIT license</a>.
+        </p>
+    </footer>
+</div>
+```
+
+<details>
+<summary>How the footer page is drawn</summary>
+
+The column is at least `100svh` tall, the screen's height with the browser's bars shown, so the
+footer is never under the address bar and stays put as the bars show and hide while the page
+scrolls, and an on-screen keyboard leaves it where it was. On a page longer than the screen the
+footer follows the content, `--dk-space-6` under it as on any page, with nothing pinned. The last
+piece in sight in `main` drops its end margin, so the footer's step alone stands under it, as in
+block flow wherever that margin is no larger.
+
+The column's direct children are the page's parts, and anything else written straight in it is
+stretched to the column's width, apart from a link hidden until focus, which shows at its words'
+width. A child that centers itself with `margin-inline: auto` and a `max-width` shrinks to its
+content, so such a child sets its width too. In a picture the page is as tall as what it holds, and
+on paper it is as long as what it holds.
+
+While a toast shows, the body keeps room at its end for it, and the footer stands clear of the
+toast with nothing to scroll. With the class on the `body` that room sits inside the column. With
+the class on a script's root, the root is shorter by the room while a toast it holds is shown.
+
+</details>
 
 ### Site header
 
