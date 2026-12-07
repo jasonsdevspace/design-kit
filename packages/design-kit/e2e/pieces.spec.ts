@@ -28,9 +28,9 @@ import { doubled, textSize } from './text-size.js';
  * place rather than a toggle, showing the arrow and no press for a page or a step, a copy button as
  * wide as its longest word, the chosen tab told by its text, its weight and an accent line whether
  * it is a tab, a page or a toggle, the arrow on a selected tab and one for the current page or step
- * and the hand on a pressed one, an eyebrow in caps at the caption size, no word cut off under the
- * wider spacing a visitor may set, and the focus ring and a button's hover edge in the focus color
- * a page sets, with no audit findings in either theme.
+ * and the hand on a pressed one, an eyebrow in caps at the caption size or as written, no word cut
+ * off under the wider spacing a visitor may set, and the focus ring and a button's hover edge in
+ * the focus color a page sets, with no audit findings in either theme.
  */
 
 /**
@@ -546,7 +546,7 @@ test(
     { tag: '@no-webkit' },
     async ({ page }) => {
         await open(page);
-        const eyebrow = page.locator('.dk-eyebrow');
+        const eyebrow = page.locator('.dk-eyebrow:not(.dk-eyebrow-as-written)');
         const drawn = await eyebrow.evaluate((element) => {
             const style = getComputedStyle(element);
             return {
@@ -565,6 +565,43 @@ test(
         // Within a twentieth of a pixel, as an engine rounds a length.
         expect(pixels(drawn.size)).toBeCloseTo(13.6, 1);
         expect(pixels(drawn.tracking)).toBeCloseTo(0.816, 1);
+    }
+);
+
+test(
+    "keeps the words of an eyebrow as written with no caps tracking, at the plain form's size, color and steps",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page);
+        const drawn = (selector: string) =>
+            page.locator(selector).evaluate((element) => {
+                const style = getComputedStyle(element);
+                const heading = element.nextElementSibling?.getBoundingClientRect();
+                return {
+                    transform: style.textTransform,
+                    tracking: style.letterSpacing,
+                    size: style.fontSize,
+                    color: style.color,
+                    weight: style.fontWeight,
+                    margin: style.marginBlock,
+                    step: Math.round((heading?.top ?? 0) - element.getBoundingClientRect().bottom),
+                };
+            });
+        const plain = await drawn('.dk-eyebrow:not(.dk-eyebrow-as-written)');
+        const written = await drawn('.dk-eyebrow.dk-eyebrow-as-written');
+        expect({ transform: written.transform, tracking: written.tracking }).toEqual({
+            transform: 'none',
+            tracking: 'normal',
+        });
+        await expect(page.locator('.dk-eyebrow-as-written')).toHaveText('Version 0.9.11-rc.0');
+        expect({
+            size: written.size,
+            color: written.color,
+            weight: written.weight,
+            margin: written.margin,
+        }).toEqual({ size: plain.size, color: plain.color, weight: plain.weight, margin: '0px' });
+        // The heading after it stands the smallest step from it.
+        expect(written.step).toBe(4);
     }
 );
 

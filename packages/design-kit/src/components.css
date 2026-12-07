@@ -2684,6 +2684,12 @@
         text-transform: uppercase;
     }
 
+    /* An eyebrow that keeps its words as written, with no caps tracking. */
+    :where(.dk-eyebrow.dk-eyebrow-as-written) {
+        letter-spacing: normal;
+        text-transform: none;
+    }
+
     /*
      * A pill: a chip that names something, or a link among others in a row. A chip has a faint
      * edge and no states, so it never reads as a control. A link has no edge, steps back in the

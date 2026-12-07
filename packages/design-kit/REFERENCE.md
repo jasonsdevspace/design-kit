@@ -1967,6 +1967,8 @@ would say it beside the control's own name.
 ```html
 <p class="dk-eyebrow">Signed in as a guest</p>
 <h2>Your basket</h2>
+<p class="dk-eyebrow dk-eyebrow-as-written">Version 0.9.11-rc.0</p>
+<h2>What changed</h2>
 ```
 
 An eyebrow is a small label in caps over a heading or a group, such as a hero's theme or a list's
@@ -1974,7 +1976,10 @@ name, in the muted text at the caption size and the heading's weight, tracked by
 `--dk-tracking-caps` so the caps read at that size. It is text, not a heading, so it adds nothing to
 the page's outline, and it has no margin of its own, so in the explainer, a panel, an app's body or
 a dialog it stands one of the container's steps from what is above it, and `--dk-space-1` from a
-heading after it, since it names that heading.
+heading after it, since it names that heading. Words that must read as written, such as a version
+as npm writes it, take `dk-eyebrow dk-eyebrow-as-written`, which keeps their case and drops the caps
+tracking, with the size, color, weight and steps of any eyebrow. The class draws nothing on its own,
+without `dk-eyebrow`.
 
 ### React components
 
