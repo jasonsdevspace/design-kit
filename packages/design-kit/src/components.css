@@ -272,6 +272,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 ),
@@ -1422,6 +1424,8 @@
                     .dk-hidden-until-focus:not(:focus-within),
                     [hidden]:not([hidden='until-found' i]),
                     .dk-callout[data-empty],
+                    :root[data-theme='dark'] .dk-only-light,
+                    :root[data-theme='light'] .dk-only-dark,
                     dialog
                 ):not([type='hidden'])
         )
@@ -1464,6 +1468,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     ):not([type='hidden'])
             )
@@ -1600,6 +1606,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(
@@ -1607,6 +1615,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
     ) {
@@ -1970,6 +1980,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             ~ div:not(
@@ -1977,6 +1989,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
     ) {
@@ -2248,6 +2262,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             ),
@@ -2260,6 +2276,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -2277,6 +2295,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             ),
@@ -2289,6 +2309,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -2344,6 +2366,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -2363,6 +2387,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -2381,6 +2407,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -2407,6 +2435,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 )
@@ -3196,6 +3226,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 ),
@@ -3209,6 +3241,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 )
@@ -3235,6 +3269,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 ),
@@ -3250,6 +3286,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 )
@@ -3270,6 +3308,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 ),
@@ -3285,6 +3325,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 )
@@ -3317,6 +3359,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 ),
@@ -3332,6 +3376,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 )
@@ -3358,6 +3404,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 ),
@@ -3373,6 +3421,8 @@
                             .dk-hidden-until-focus:not(:focus-within),
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
                             dialog
                         )
                 )
@@ -3449,6 +3499,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -3468,6 +3520,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -3627,6 +3681,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -4144,6 +4200,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             ~ li
@@ -4208,6 +4266,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -4222,6 +4282,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -4242,6 +4304,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -4256,6 +4320,8 @@
                         .dk-hidden-until-focus:not(:focus-within),
                         [hidden]:not([hidden='until-found' i]),
                         .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
                         dialog
                     )
             )
@@ -4426,6 +4492,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             ~ li
@@ -4820,21 +4888,21 @@
      * sections, a band and its sections, a stack, a section in a group, a panel, an app's body and
      * a dialog: each piece stands its container's step, --dk-flow-step, from the one before it, and
      * the first sits at the top. A piece out of sight adds no step of its own: one visually hidden
-     * or hidden, a link hidden until focused that has no focus, an empty live callout marked so, or
-     * a dialog, which the browser draws out of the flow. One hidden until found is in sight, since
-     * the browser draws it as a box. A step that differs is taken from the piece in sight before
-     * it, over one piece out of sight between them, and after two in a row a piece takes the step
-     * it would after any other. Every rule that passes over them names all five, as do the rules
-     * for the first and last piece in sight of a footer, a table, a dock and an app's body, and the
-     * line between rows. A dialog in one of these containers is left alone, and no step lands on
-     * one, so it keeps the place the browser and its own rules give it, a modal in the middle of
-     * the screen. The flow comes near the end of the sheet, after every piece's own rules, so a
-     * piece's own margin never cancels the step above it, and the room under each is set further
-     * up. The steps that differ follow it: the short step under a title, a heading's own, the
-     * further step above a dialog's actions, an explainer's sections and a content page's, and the
-     * smallest step under an eyebrow, a section's number and a section's subheading. The pieces
-     * that space by their own gaps, a hero, a group of sections and a split row, then take no step,
-     * wherever they are written.
+     * or hidden, a link hidden until focused that has no focus, an empty live callout marked so, a
+     * picture for the theme the root does not name, or a dialog, which the browser draws out of the
+     * flow. One hidden until found is in sight, since the browser draws it as a box. A step that
+     * differs is taken from the piece in sight before it, over one piece out of sight between them,
+     * and after two in a row a piece takes the step it would after any other. Every rule that
+     * passes over them names them all, as do the rules for the first and last piece in sight of a
+     * footer, a table, a dock and an app's body, and the line between rows. A dialog in one of
+     * these containers is left alone, and no step lands on one, so it keeps the place the browser
+     * and its own rules give it, a modal in the middle of the screen. The flow comes near the end
+     * of the sheet, after every piece's own rules, so a piece's own margin never cancels the step
+     * above it, and the room under each is set further up. The steps that differ follow it: the
+     * short step under a title, a heading's own, the further step above a dialog's actions, an
+     * explainer's sections and a content page's, and the smallest step under an eyebrow, a
+     * section's number and a section's subheading. The pieces that space by their own gaps, a hero,
+     * a group of sections and a split row, then take no step, wherever they are written.
      */
     :where(
         :is(
@@ -4868,6 +4936,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             ~ :not(dialog)
@@ -4886,6 +4956,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -4893,6 +4965,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :not(dialog),
@@ -4906,6 +4980,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :not(dialog)
@@ -4924,6 +5000,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             ~ :is(section, .dk-sections)
@@ -4943,6 +5021,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -4950,6 +5030,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + .dk-sections,
@@ -4959,6 +5041,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + .dk-sections,
@@ -4968,6 +5052,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -4975,6 +5061,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + section,
@@ -4984,6 +5072,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + section
@@ -4999,6 +5089,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -5006,6 +5098,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :not(dialog),
@@ -5016,6 +5110,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :not(dialog),
@@ -5026,6 +5122,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -5033,6 +5131,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :not(dialog),
@@ -5043,6 +5143,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :not(dialog)
@@ -5062,6 +5164,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             ~ h3
@@ -5081,6 +5185,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             ~ :not(dialog)
@@ -5111,6 +5217,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -5118,6 +5226,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + .dk-field,
@@ -5126,6 +5236,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + .dk-field
@@ -5264,6 +5376,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -5271,6 +5385,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + h2,
@@ -5279,6 +5395,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + h2,
@@ -5289,6 +5407,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -5296,6 +5416,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :not(dialog),
@@ -5306,6 +5428,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :not(dialog),
@@ -5314,6 +5438,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(
@@ -5321,6 +5447,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(h1, h2, h3, h4, h5, h6),
@@ -5329,6 +5457,8 @@
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
                 .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
                 dialog
             )
             + :is(h1, h2, h3, h4, h5, h6)
@@ -5480,6 +5610,11 @@
         .dk-strip-tools {
             display: none;
         }
+
+        /* Paper is light, so a picture for the dark theme is gone. */
+        :where(.dk-only-dark) {
+            display: none !important;
+        }
     }
 
     /*
@@ -5497,6 +5632,25 @@
         :is([class^='dk-'], [class*=' dk-']) [hidden]:not([hidden='until-found' i])
     ) {
         display: none !important;
+    }
+
+    /* A picture for one theme is gone in the other, out of the accessibility tree as well. */
+    @media screen {
+        :where(:root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark) {
+            display: none !important;
+        }
+    }
+
+    @media screen and (prefers-color-scheme: dark) {
+        :where(:root:not([data-theme='light'], [data-theme='dark']) .dk-only-light) {
+            display: none !important;
+        }
+    }
+
+    @media screen and (prefers-color-scheme: light) {
+        :where(:root:not([data-theme='light'], [data-theme='dark']) .dk-only-dark) {
+            display: none !important;
+        }
     }
 
     /*

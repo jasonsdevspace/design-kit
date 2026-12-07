@@ -1213,6 +1213,26 @@ export const progress: ReactElement = (
     <Progress id="import" label="Importing products" value={12} max={40} words="12 of 40" />
 );
 
+/** A diagram drawn for each theme, each shown in its own theme alone. */
+export const themePictures: ReactElement = (
+    <p>
+        <img
+            className="dk-only-light"
+            src="flow-light.svg"
+            width="640"
+            height="320"
+            alt="An order waits its turn behind any order for the same product."
+        />
+        <img
+            className="dk-only-dark"
+            src="flow-dark.svg"
+            width="640"
+            height="320"
+            alt="An order waits its turn behind any order for the same product."
+        />
+    </p>
+);
+
 /** A copy button and the page's status line, before a page attaches the button. */
 export const copyButton: ReactElement = (
     <>
@@ -1246,6 +1266,7 @@ export const EXAMPLES = {
     tabs,
     eyebrow,
     themeSwitch,
+    themePictures,
     copyButton,
     statusLine,
     loading,

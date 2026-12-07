@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { KIT } from './page.js';
+import { KIT, lengthOf, ORIGIN } from './page.js';
 
 /*
  * Every rule of the kit's that clips a box away, drawn in every setup a page gives it. The page
@@ -264,3 +264,153 @@ test('keeps what hidden words say, and an empty callout a status, in every way o
             await expect(status, `${where}, filled`).toHaveText('Saved');
         }
 });
+
+/*
+ * A picture for one theme: the light one drawn and the dark one gone, or the other way round, by
+ * the theme on the root, by the system's scheme where the root names none or one the tokens don't
+ * know, and the light one alone on paper, with the page's own display rule on both. The shown one
+ * follows the theme as it changes, a lazy picture is fetched once its theme shows, a screen reader
+ * finds one picture, and a pair written first in a band takes no step above the one shown.
+ */
+
+const PICTURES =
+    '<img class="dk-only-light" id="light" src="/light.svg" width="200" height="100" alt="The flow of an order" LAZY>' +
+    '<img class="dk-only-dark" id="dark" src="/dark.svg" width="200" height="100" alt="The flow of an order" LAZY>';
+
+const SVG = (fill: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="${fill}"/></svg>`;
+
+/**
+ * The page with the pictures, served with its pictures so what is fetched can be read, the root's
+ * theme as given or none, and the page's own rule that draws every picture as a block.
+ */
+const openPictures = async (
+    page: Page,
+    {
+        theme,
+        lazy = false,
+        body = `<main class="dk-page">${PICTURES}</main>`,
+    }: {
+        readonly theme: string | null;
+        readonly lazy?: boolean;
+        readonly body?: string;
+    }
+): Promise<string[]> => {
+    const fetched: string[] = [];
+    await page.route(`${ORIGIN}/**`, (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith('.svg')) {
+            fetched.push(path);
+            return route.fulfill({
+                body: SVG(path === '/light.svg' ? '#eee' : '#222'),
+                contentType: 'image/svg+xml',
+            });
+        }
+        return route.fulfill({
+            contentType: 'text/html',
+            body:
+                `<!doctype html><html lang="en"${theme === null ? '' : ` data-theme="${theme}"`}>` +
+                `<head><title>Pictures</title><style>${KIT} img { display: block; }</style></head>` +
+                `<body>${body.replaceAll(' LAZY', lazy ? ' loading="lazy"' : '')}</body></html>`,
+        });
+    });
+    await page.goto(`${ORIGIN}/`);
+    return fetched;
+};
+
+/** The picture drawn, by its id, with the other's display read back as none. */
+const shownPicture = async (page: Page): Promise<string> => {
+    const displays = await page.evaluate(() =>
+        ['light', 'dark'].map((id) => {
+            const picture = document.getElementById(id);
+            return [id, picture ? getComputedStyle(picture).display : 'missing'] as const;
+        })
+    );
+    const shown = displays.filter(([, display]) => display !== 'none');
+    expect(shown, JSON.stringify(displays)).toHaveLength(1);
+    expect(shown[0]?.[1]).toBe('block');
+    return shown[0]?.[0] ?? '';
+};
+
+for (const scheme of ['light', 'dark'] as const)
+    for (const theme of ['light', 'dark', null, 'sepia'] as const) {
+        const wanted = theme === 'light' || theme === 'dark' ? theme : scheme;
+        test(`shows the ${wanted} picture alone with ${theme === null ? 'no theme' : `the theme ${theme}`} on the root under a ${scheme} scheme, and the light one on paper`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ colorScheme: scheme });
+            await openPictures(page, { theme });
+            expect(await shownPicture(page)).toBe(wanted);
+            await page.emulateMedia({ media: 'print' });
+            expect(await shownPicture(page)).toBe('light');
+        });
+    }
+
+test('follows the theme on the root as it changes, with no reload, and a screen reader finds one picture', async ({
+    page,
+}) => {
+    await openPictures(page, { theme: 'light' });
+    expect(await shownPicture(page)).toBe('light');
+    await expect(page.locator('main')).toMatchAriaSnapshot('- img "The flow of an order"');
+    await page.evaluate(() => {
+        document.documentElement.dataset['theme'] = 'dark';
+    });
+    expect(await shownPicture(page)).toBe('dark');
+    await expect(page.locator('main')).toMatchAriaSnapshot('- img "The flow of an order"');
+    await expect(page.getByRole('img')).toHaveCount(1);
+});
+
+test('fetches a lazy picture once its theme shows or the page prints, and draws it', async ({
+    page,
+    browserName,
+}) => {
+    const drawn = (id: string) =>
+        page.locator(`#${id}`).evaluate((picture) => {
+            const image = picture as HTMLImageElement;
+            return image.complete && image.naturalWidth > 0;
+        });
+    const fetched = await openPictures(page, { theme: 'light', lazy: true });
+    await expect.poll(() => drawn('light')).toBe(true);
+    // WebKit fetches a lazy picture out of sight at once, so only the other engines wait for it.
+    if (browserName !== 'webkit') expect(fetched).toEqual(['/light.svg']);
+    await page.evaluate(() => {
+        document.documentElement.dataset['theme'] = 'dark';
+    });
+    await expect.poll(() => drawn('dark')).toBe(true);
+    expect(fetched).toContain('/dark.svg');
+
+    await page.unrouteAll();
+    const again = await openPictures(page, { theme: 'dark', lazy: true });
+    await expect.poll(() => drawn('dark')).toBe(true);
+    if (browserName !== 'webkit') expect(again).toEqual(['/dark.svg']);
+    await page.emulateMedia({ media: 'print' });
+    await expect.poll(() => again.includes('/light.svg')).toBe(true);
+    await expect.poll(() => drawn('light')).toBe(true);
+});
+
+for (const theme of ['light', 'dark'] as const)
+    test(`takes no step above a pair of pictures written first in a band, and steps the next piece from the one shown, in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await openPictures(page, {
+            theme,
+            body: `<main><section class="dk-band" aria-label="Flow">${PICTURES}<p id="after">Each order waits its turn.</p></section></main>`,
+        });
+        const [above, between] = await page.evaluate((id) => {
+            const band = document.querySelector('.dk-band');
+            const picture = document.getElementById(id);
+            const after = document.getElementById('after');
+            if (!band || !picture || !after) throw new Error('expected a band, a picture and text');
+            const top =
+                band.getBoundingClientRect().top +
+                Number.parseFloat(getComputedStyle(band).paddingTop);
+            return [
+                Math.round(picture.getBoundingClientRect().top - top),
+                Math.round(
+                    after.getBoundingClientRect().top - picture.getBoundingClientRect().bottom
+                ),
+            ];
+        }, theme);
+        expect(above).toBe(0);
+        expect(between).toBe(Math.round(await lengthOf(page, 'var(--dk-space-4)')));
+    });

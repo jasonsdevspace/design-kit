@@ -46,6 +46,7 @@ each piece live in both themes.
     - [A page that draws its own screens](#a-page-that-draws-its-own-screens)
 - [Theme switch and copy button](#theme-switch-and-copy-button)
     - [Theme switch](#theme-switch)
+        - [A picture for each theme](#a-picture-for-each-theme)
     - [Copy button](#copy-button)
         - [A copy button for a code block](#a-copy-button-for-a-code-block)
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
@@ -2508,6 +2509,52 @@ not `light`, `dark` or `system` is ignored.
 | `className`   | none                        | A page's class, after the kit's                                           |
 | `ref`         | none                        | The switch drawn                                                          |
 
+#### A picture for each theme
+
+A picture drawn in a light and a dark version, such as a diagram, shows each in its own theme with
+`dk-only-light` and `dk-only-dark`. The one for the other theme is gone, out of the accessibility
+tree as well, so a screen reader finds one picture. Each follows the theme on the root as the switch
+changes it, the system's scheme where the root names no theme, and the light one alone on paper.
+The kit hides the other picture rather than show this one, so the shown picture keeps its own
+display, and the rule is important in the kit's layer, so a page's own display rule on a picture
+never shows both.
+
+<!-- example: themePictures -->
+
+```html
+<p>
+    <img
+        class="dk-only-light"
+        src="flow-light.svg"
+        width="640"
+        height="320"
+        alt="An order waits its turn behind any order for the same product."
+    /><img
+        class="dk-only-dark"
+        src="flow-dark.svg"
+        width="640"
+        height="320"
+        alt="An order waits its turn behind any order for the same product."
+    />
+</p>
+```
+
+Give both the same `alt`, since they show the same thing, so the words a screen reader says don't
+change with the theme. A picture marked `loading="lazy"` is fetched when its theme first shows,
+or as the page is printed for the light one, in Chromium and Firefox. Safari fetches both at once.
+
+A picture for the other theme is a piece out of sight, so the flow takes no step from it. The flow
+reads the theme the root names, which the kit's theme script always sets, on paper as on screen.
+Writing the pair inside an element of its own, such as the `p` above, avoids each of these support
+limits:
+
+- With no theme on the root, on a page without the theme script, the hidden picture counts as a
+  piece, so the shown one written after it, first in what holds it, stands a step low.
+- In the dark theme on paper, the light picture prints a step low when the dark one is written
+  before it, first in what holds it.
+- After another piece out of sight, such as a visually hidden heading, the shown picture takes the
+  step it would after any piece, not one that differs, such as the short step under a title.
+
 ### Copy button
 
 <!-- example: copyButton -->
@@ -3386,7 +3433,8 @@ Each step sets `--dk-flow-step` on what the stack holds, and holds between all o
 or a section's heading too, so a pair drawn as a page's section still spaces as a pair. A stack
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
-empty live callout marked `data-empty`, or a dialog, which the browser draws out of the flow. One
+empty live callout marked `data-empty`, a [picture](#a-picture-for-each-theme) for the theme the
+root does not name, or a dialog, which the browser draws out of the flow. One
 marked `hidden="until-found"` is in sight and takes its step, since a browser that reads the value
 draws it as a box. Firefox before 139 and Safari before 26.2 hide a paragraph marked so while the
 kit still counts it, as the accessibility notes say. A dialog takes no step either, so a modal opens
