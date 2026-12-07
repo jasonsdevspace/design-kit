@@ -466,6 +466,25 @@ export const splitRow: ReactElement = (
     </div>
 );
 
+/** A game's facts as a description list, each term over its descriptions, one with two. */
+export const terms: ReactElement = (
+    <dl className="dk-terms">
+        <div>
+            <dt>Players</dt>
+            <dd>Three to six</dd>
+        </div>
+        <div>
+            <dt>Rounds</dt>
+            <dd>Ten, with one more card dealt each round</dd>
+        </div>
+        <div>
+            <dt>Scoring</dt>
+            <dd>Twenty points for a bid made, and ten for each trick taken</dd>
+            <dd>Ten points off for each trick over or under the bid</dd>
+        </div>
+    </dl>
+);
+
 /** An explainer page, with the parts a demo fills in left as an ellipsis. */
 export const explainerPage: ReactElement = (
     <>
@@ -1237,6 +1256,7 @@ export const EXAMPLES = {
     bands,
     stacks,
     splitRow,
+    terms,
     explainerPage,
     steps,
     panel,

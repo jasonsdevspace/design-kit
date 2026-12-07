@@ -1744,7 +1744,8 @@
         .dk-steps,
         .dk-code,
         .dk-code-title,
-        .dk-table-title
+        .dk-table-title,
+        .dk-terms
     ) {
         margin: 0;
     }
@@ -1959,6 +1960,40 @@
     }
 
     /*
+     * A description list, each term over its description, the pairs ruled apart in the line's
+     * color, which forced colors keep.
+     */
+    :where(
+        .dk-terms
+            > div:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                dialog
+            )
+            ~ div:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                dialog
+            )
+    ) {
+        margin-top: var(--dk-space-4);
+        padding-top: var(--dk-space-4);
+        border-top: 1px solid var(--dk-line);
+    }
+
+    :where(.dk-terms dt) {
+        font-weight: var(--dk-weight-medium);
+    }
+
+    :where(.dk-terms dd) {
+        margin: var(--dk-space-1) 0 0;
+    }
+
+    /*
      * A figure read from across a table, such as a score: the numeral size, in the mono face with
      * tabular figures, so a number that changes keeps its width, at the strong weight and on a line
      * no taller than the figure. It never breaks, since a score split over two lines reads as two
@@ -1975,11 +2010,11 @@
 
     /*
      * Prose a page, a band, a stack or a section of theirs holds keeps to the measure, and a split
-     * row with it, so its end stays near its start.
+     * row and a description list with it, so an end stays near its start.
      */
     :where(
         :is(.dk-page, .dk-band, .dk-stack, :is(.dk-page, .dk-band, .dk-sections) > section)
-            > :is(p, ul:not([class]), ol:not([class]), blockquote, .dk-split)
+            > :is(p, ul:not([class]), ol:not([class]), blockquote, .dk-split, .dk-terms)
     ) {
         max-width: var(--dk-measure);
     }
