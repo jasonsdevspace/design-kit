@@ -613,15 +613,21 @@ class alone keeps the copy out of the tab order and away from a screen reader, s
 takes focus or is read. The two attributes hold that where the page's sheet fails to load. When the
 part comes, the page draws it in the copy's place.
 
-The copy is plain markup drawn as the part is drawn, with no state, effects or handlers of its own.
-It carries no `id`, `name` or `for`, so the page never holds an id twice and a form never sends the
-copy's field. The copy holds the room for as long as it stands, so a page whose part never comes,
-after an error or a refusal, takes the copy away or draws its message in its place. Without script
-the part never comes, so the copy takes no room.
+The copy is plain markup drawn as the part is drawn, with no state, effects or handlers of its own,
+and no media that plays by itself, frames or heavy pictures, which a hidden copy still loads. It
+carries no `id`, `name` or `for`, so the page never holds an id twice and a form never sends the
+copy's field. A copy inside a form still takes part in it, so its fields carry no `required`,
+`pattern`, `minlength` or other constraint, which would stop the form sending with no field to show
+why, and each of its buttons is `type="button"`, so none becomes the form's default button. The copy
+holds the room for as long as it stands, so a page whose part never comes, after an error or a
+refusal, takes the copy away or draws its message in its place. Without script the part never comes,
+so the copy takes no room, though a box of the page's own around it still stands its flow step.
 
 A copy draws no flow step of its own, so it goes inside a row or a box of the page's, as the strip's
-does. Written as one of the pieces of a page, a band, a stack or a panel, it stands one flow step
-short of the part, since the step lands on the part's box and the copy has none. The strip's
+does. Written as one of the pieces of a page, a band, a stack or a panel, a copy that holds the part
+in one box stands one flow step short of the part, since the step lands on the part's box and the
+copy has none, and none short where it is the first piece. One that holds several pieces stands a
+step shorter for each piece after the first, so a copy keeps the part in one box. The strip's
 `toolsRoom` is one use, in a `.dk-strip-room-copy`, as [Page chrome](#page-chrome) shows.
 
 ## Buttons, fields and callouts

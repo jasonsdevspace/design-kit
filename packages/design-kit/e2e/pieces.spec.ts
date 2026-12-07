@@ -1268,12 +1268,20 @@ test("stands one flow step short of the part where a room copy is written as one
             `<div class="dk-room-copy" aria-hidden="true" inert><div>${COPY}</div></div><p>After</p></div>` +
             `<div class="dk-stack" id="arrived"><p>Before</p><div>${PART}</div><p>After</p></div></main>`,
     });
-    // The step the stack sets on the part's box, which the copy has none of.
+    // The step the stack sets on the part's box, which the copy has none of, read against where
+    // the paragraph after each stands in its stack.
     const step = await page
         .locator('#arrived > div')
         .evaluate((part) => parseFloat(getComputedStyle(part).marginBlockStart));
     expect(step).toBeGreaterThan(0);
-    expect(
-        (await height(page.locator('#arrived'))) - (await height(page.locator('#waiting')))
-    ).toBe(Math.round(step));
+    const after = (id: string) =>
+        page
+            .locator(`#${id} > p`)
+            .last()
+            .evaluate(
+                (paragraph) =>
+                    paragraph.getBoundingClientRect().top -
+                    (paragraph.parentElement?.getBoundingClientRect().top ?? 0)
+            );
+    expect((await after('arrived')) - (await after('waiting'))).toBeCloseTo(step, 2);
 });
