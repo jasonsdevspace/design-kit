@@ -20,12 +20,13 @@ type Current = boolean | 'page' | 'step' | 'location' | 'date' | 'time';
  * A button's own props: the accent for the one action a view leads with, `large` for a bigger
  * target, `tall` for the larger target what a screen is for takes, `icon` for a face that is an
  * icon alone, `full` for a button as wide as its container, `text` for a button drawn as a link,
- * `quiet` beside it for a Close, `pressed` for a toggle that stands alone, `current` for the place
- * the visitor is in, and `off`, beside a `<button>`'s own, its `ref` among them, which holds the
- * button drawn for a page that moves focus to it. The accent is never a toggle and never a text
- * button, a text button is never a toggle, never large, never tall, never full and never an icon, a
- * quiet one is never off, and the current place is never a toggle and never the accent, so none of
- * those go together.
+ * `small` beside it for an action under a list, `quiet` beside it for a Close, `pressed` for a
+ * toggle that stands alone, `current` for the place the visitor is in, and `off`, beside a
+ * `<button>`'s own, its `ref` among them, which holds the button drawn for a page that moves focus
+ * to it. The accent is never a toggle and never a text button, a text button is never a toggle,
+ * never large, never tall, never full and never an icon, a quiet one is never off and never small,
+ * only a text button is small, and the current place is never a toggle and never the accent, so
+ * none of those go together.
  */
 export type ButtonProps = NativeButton & {
     /** Off, but still in the tab order, so a keyboard keeps its place and finds out why. */
@@ -43,6 +44,7 @@ export type ButtonProps = NativeButton & {
               readonly pressed?: undefined;
               readonly current?: undefined;
               readonly text?: false | undefined;
+              readonly small?: undefined;
               readonly quiet?: undefined;
               /**
                * A thumb's target tall at every width, with wider inline padding and the body text
@@ -71,6 +73,7 @@ export type ButtonProps = NativeButton & {
               readonly pressed?: boolean | undefined;
               readonly current?: undefined;
               readonly text?: false | undefined;
+              readonly small?: undefined;
               readonly quiet?: undefined;
               readonly large?: boolean | undefined;
               readonly tall?: boolean | undefined;
@@ -86,6 +89,7 @@ export type ButtonProps = NativeButton & {
                */
               readonly current?: Current | undefined;
               readonly text?: false | undefined;
+              readonly small?: undefined;
               readonly quiet?: undefined;
               readonly large?: boolean | undefined;
               readonly tall?: boolean | undefined;
@@ -100,6 +104,11 @@ export type ButtonProps = NativeButton & {
                * Drawn as a link, with no edge and no inline padding, in the accent and underlined.
                */
               readonly text: true;
+              /**
+               * At the small text size, for an action under a list such as Show more, at least
+               * 1.5rem wide so a short word keeps a 24 pixel target.
+               */
+              readonly small?: boolean | undefined;
               readonly quiet?: false | undefined;
               readonly large?: undefined;
               readonly tall?: undefined;
@@ -117,6 +126,7 @@ export type ButtonProps = NativeButton & {
                * closes, so a quiet button is never off.
                */
               readonly quiet: true;
+              readonly small?: undefined;
               readonly off?: false | undefined;
               readonly large?: undefined;
               readonly tall?: undefined;
@@ -137,11 +147,12 @@ const formClasses = ({
     icon,
     full,
     text,
+    small,
     quiet,
     className,
 }: Pick<
     ButtonProps,
-    'accent' | 'large' | 'tall' | 'icon' | 'full' | 'text' | 'quiet' | 'className'
+    'accent' | 'large' | 'tall' | 'icon' | 'full' | 'text' | 'small' | 'quiet' | 'className'
 >): string =>
     spaced(
         'dk-button',
@@ -151,6 +162,7 @@ const formClasses = ({
         icon === true && 'dk-button-icon',
         full === true && 'dk-button-full',
         text === true && 'dk-button-text',
+        small === true && 'dk-button-small',
         quiet === true && 'dk-button-quiet',
         className
     );
@@ -169,6 +181,7 @@ export const Button = ({
     icon,
     full,
     text,
+    small,
     quiet,
     pressed,
     current,
@@ -187,7 +200,17 @@ export const Button = ({
         <button
             {...native}
             type={type}
-            className={formClasses({ accent, large, tall, icon, full, text, quiet, className })}
+            className={formClasses({
+                accent,
+                large,
+                tall,
+                icon,
+                full,
+                text,
+                small,
+                quiet,
+                className,
+            })}
             aria-pressed={pressed}
             // A page with no types may still hand on aria-current, which current replaces.
             aria-current={

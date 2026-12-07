@@ -324,6 +324,18 @@ describe('the button', () => {
         );
     });
 
+    it('draws a small text button by its class, beside the text button', () => {
+        expect(
+            renderToStaticMarkup(
+                <Button text small>
+                    Show more
+                </Button>
+            )
+        ).toBe(
+            '<button type="button" class="dk-button dk-button-text dk-button-small">Show more</button>'
+        );
+    });
+
     it('draws a tall button by its class, with the large button or without', () => {
         expect(renderToStaticMarkup(<Button tall>Save the round</Button>)).toBe(
             '<button type="button" class="dk-button dk-button-tall">Save the round</button>'
@@ -455,6 +467,15 @@ describe('the button', () => {
         // @ts-expect-error A text button is not tall.
         const raised = <Button text tall children="Go" />;
         expect(renderToStaticMarkup(raised)).toBeTruthy();
+        // @ts-expect-error A small button is a text button.
+        const shrunk = <Button small children="Go" />;
+        expect(renderToStaticMarkup(shrunk)).toBeTruthy();
+        // @ts-expect-error A quiet button keeps its square, so it is never small.
+        const shrunkQuiet = <Button text quiet small />;
+        expect(renderToStaticMarkup(shrunkQuiet)).toBeTruthy();
+        // @ts-expect-error A small button is a text button.
+        const shrunkAccent = <Button accent small children="Go" />;
+        expect(renderToStaticMarkup(shrunkAccent)).toBeTruthy();
         // @ts-expect-error A text button is not an icon button.
         const pictured = <Button text icon children="Go" />;
         expect(renderToStaticMarkup(pictured)).toBeTruthy();

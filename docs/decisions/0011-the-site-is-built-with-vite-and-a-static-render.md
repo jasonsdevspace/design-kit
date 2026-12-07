@@ -4,13 +4,13 @@
 
 ## Context
 
-The kit needs a site that says what it is and draws it as a demo draws it, served at
-jasonsdevspace.com/design-kit/ from GitHub Pages as the demos are. Whatever builds it has to draw
-the kit from its own sheets, under a policy that allows styles only from the page's origin, with
-the theme script inline and named by its hash, and held to the same audits. GitHub Pages sends no
-headers a project sets, so the policy has to travel in each page. The site's pages are drawn from
-the kit's own React components, which draw markup alone, so nothing on a page needs React in the
-browser.
+The kit needs a site that says what it is and draws it as a demo draws it, served from GitHub Pages
+as the demos are, first at jasonsdevspace.com/design-kit/ and now at design-kit.dev. Whatever builds
+it has to draw the kit from its own sheets, under a policy that allows styles only from the page's
+origin, with the theme script inline and named by its hash, and held to the same audits. GitHub
+Pages sends no headers a project sets, so the policy has to travel in each page. The site's pages
+are drawn from the kit's own React components, which draw markup alone, so nothing on a page needs
+React in the browser.
 
 ## Options
 

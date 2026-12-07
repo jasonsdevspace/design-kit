@@ -48,7 +48,7 @@ skips a `prepack` with them.
 - npm packs a package's license from the package's own folder, so `packages/design-kit` keeps a
   copy of the repository's `LICENSE`, held to the root's by a test.
 - The package keeps a README of its own, written for a reader who never sees the repository, and
-  its homepage points at that folder rather than at the root.
+  its homepage points at the kit's site, design-kit.dev, rather than at the repository.
 - A demo can install the kit with install scripts off and lose nothing, since the kit has no
   install script.
 - The repository's own dependencies install with install scripts off too, in CI and on a laptop,
