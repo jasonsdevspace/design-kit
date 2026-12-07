@@ -3427,7 +3427,7 @@ beside a label's, is a `dk-note`, and a figure read from across a table, such as
 <div class="dk-stack dk-stack-pair">
     <div class="dk-split">
         <h2>Ana</h2>
-        <p class="dk-note">Round 4 of 10</p>
+        <p class="dk-note dk-figures">Round 4 of 10</p>
     </div>
     <p class="dk-numeral">212<span class="dk-visually-hidden"> points</span></p>
     <p class="dk-note">The first to 300 points wins.</p>
@@ -3453,8 +3453,14 @@ at a size five figures fit in, such as `-1234`. Give a numeral its unit, out of 
 screen shows it elsewhere, so a screen reader says what it counts. A numeral that changes is not a
 live region, which would read every score on every change, so say the change on the screen's [status
 line](#status-line), with whose score it is, as `say('Ana, 212 points.')`. A number in a row is a
-`dk-row-figure`, which lines up digits the same way, rather than a numeral. A split row on a page, a
-band or a stack holds to the measure with the prose around it, so its end stays near its start.
+`dk-row-figure`, which lines up digits the same way, rather than a numeral. A figure among words,
+such as the round in a note or a seat in a row's detail, takes the font's own figures, which in many
+faces are narrower for a 1 than for a 0, so `dk-figures` beside the piece, as `dk-note dk-figures`,
+or on a `span` around the figure, gives it figures of one width. A round that changes then keeps the
+words after it in place, and seats down a list line up. It sets the figures alone, so the piece
+keeps its size, color and weight, and a page that wants the font's figures leaves it off. A split
+row on a page, a band or a stack holds to the measure with the prose around it, so its end stays
+near its start.
 
 ### Description lists
 
@@ -4689,7 +4695,8 @@ of sight says what it counts. A row with an action of its own, such as removing 
 `div.dk-row` with the button at its end, named for what it does and to which row, with the row's
 name out of sight where the button's face says only the action. An action that removes a row acts at
 once with a toast that offers Undo, as the kit's app does in place of asking first. A figure at the
-end is a `dk-row-figure`, and a tag a `dk-pill`.
+end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line up down the rows, such
+as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside `dk-row-detail`.
 
 <details>
 <summary>How the rows are drawn</summary>

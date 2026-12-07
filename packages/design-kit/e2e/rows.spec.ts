@@ -1973,3 +1973,83 @@ for (const theme of ['light', 'dark'] as const)
             expect(results.violations.map(({ id }) => id)).toEqual([]);
         }
     );
+
+/*
+ * Figures among words: a note and a row's detail with dk-figures set figures of one width and the
+ * plain ones keep the font's own, in every engine that draws rows. The lining up of seats down a
+ * list runs in WebKit alone, on the Mac, whose system font has proportional figures, while CI's
+ * Linux Chromium draws figures of one width with or without the class. It first checks that the
+ * font's figures differ in width, so it fails rather than passing on both sides of the change.
+ */
+const seatRows = Array.from(
+    { length: 12 },
+    (_, index) =>
+        `<li><div class="dk-row"><span class="dk-row-text"><span class="dk-row-title">Player ${String(index + 1)}</span>` +
+        `<span class="dk-row-detail dk-figures">Seat ${String(index + 1)}</span></span></div></li>`
+).join('');
+
+const drawSeats = (page: Page) =>
+    writePage(page, {
+        title: 'Seats',
+        body:
+            '<main><h1>Seats</h1>' +
+            '<p class="dk-note" id="plain">Round 4</p>' +
+            '<p class="dk-note dk-figures" id="figures"><span id="ones">1111</span> <span id="zeros">0000</span></p>' +
+            '<ul class="dk-rows" role="list" aria-label="Plain seats"><li><div class="dk-row"><span class="dk-row-text">' +
+            '<span class="dk-row-title" id="title">Player 1</span><span class="dk-row-detail" id="detail">' +
+            '<span id="plain-ones">1111</span> <span id="plain-zeros">0000</span></span>' +
+            '</span></div></li></ul>' +
+            `<ul class="dk-rows" role="list" aria-label="Seats">${seatRows}</ul>` +
+            '<div class="dk-tabs" role="tablist" aria-label="Rounds"><button type="button" role="tab" ' +
+            'class="dk-tab dk-figures" id="tab" aria-selected="true">Round 12</button></div></main>',
+    });
+
+test("sets figures of one width on a note and a detail with dk-figures, and leaves the plain ones the font's own", async ({
+    page,
+}) => {
+    await drawSeats(page);
+    const numeric = (selector: string) =>
+        page
+            .locator(selector)
+            .first()
+            .evaluate((element) => getComputedStyle(element).fontVariantNumeric);
+    expect(await numeric('#figures')).toBe('tabular-nums');
+    expect(await numeric('.dk-row-detail.dk-figures')).toBe('tabular-nums');
+    // A tab sets its font whole, and the class still holds on it.
+    expect(await numeric('#tab')).toBe('tabular-nums');
+    for (const plain of ['#plain', '#detail', '#title'])
+        expect(await numeric(plain), plain).toBe('normal');
+});
+
+test(
+    'lines up the figures of a note and the seats down a list with dk-figures, in a font whose figures differ',
+    { tag: '@no-chromium' },
+    async ({ page, browserName }) => {
+        await drawSeats(page);
+        const width = async (id: string) => (await box(page.locator(`#${id}`))).width;
+        // The font draws a 1 narrower than a 0 in a plain detail, so a lining up below says what
+        // the class does.
+        expect(
+            await width('plain-ones'),
+            `the ${browserName} frame's font has figures of one width already, so it shows nothing of the class`
+        ).toBeLessThan(await width('plain-zeros'));
+        expect(await width('ones')).toBeCloseTo(await width('zeros'), 1);
+        // Where each seat's words end, from one figure to two.
+        const ends = await page
+            .getByRole('list', { name: 'Seats', exact: true })
+            .locator('.dk-row-detail')
+            .evaluateAll((details) =>
+                details.map((detail) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(detail);
+                    return range.getBoundingClientRect().right;
+                })
+            );
+        expect(ends).toHaveLength(12);
+        for (const [count, seats] of [
+            ['one figure', ends.slice(0, 9)],
+            ['two figures', ends.slice(9)],
+        ] as const)
+            expect(Math.max(...seats) - Math.min(...seats), count).toBeLessThan(0.5);
+    }
+);

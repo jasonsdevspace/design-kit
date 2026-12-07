@@ -2975,6 +2975,14 @@
     }
 
     /*
+     * Figures of one width among words, so a round or a seat keeps its place as it changes. It
+     * follows every piece that sets the font whole, so it holds on any of them.
+     */
+    :where(.dk-figures) {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /*
      * An icon: an svg one em square, so it grows with the text around it, stroked in the text's
      * color with round caps and joins and no fill, so forced colors redraw it with the text. Its
      * stroke holds its weight whatever the drawing's scale, and never goes under one and a half
