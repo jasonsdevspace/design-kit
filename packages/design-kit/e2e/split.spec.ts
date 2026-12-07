@@ -15,7 +15,8 @@ import { doubled } from './text-size.js';
  * at the small size and the normal weight beside a label's words, the numeral at its size in the
  * mono face with tabular figures and whole under wider spacing, the group's least width set by
  * --dk-sections-least, a group written on a band and a row written on a stack keeping their own
- * spacing, and no audit findings in either theme or in forced colors.
+ * spacing, muted words and a muted lead at their own size with a link inside in the accent, and no
+ * audit findings in either theme or in forced colors.
  */
 
 const EXAMPLE = renderToStaticMarkup(splitRow);
@@ -181,6 +182,57 @@ for (const theme of ['light', 'dark'] as const) {
         expect(note['color']).toBe(await colorOf(page, 'var(--dk-muted)'));
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations.map(({ id }) => id)).toEqual([]);
+    });
+}
+
+/** Muted words at the body size, a muted lead and a link inside, where a page writes them. */
+const MUTED =
+    '<p class="dk-muted" id="line">Scores are saved on this phone. <a href="#help">Help</a></p>' +
+    '<p class="dk-lead dk-muted" id="lead">Keep score for any card game.</p>';
+
+for (const [where, body] of [
+    ['a content page', `<main class="dk-page"><h1>Scores</h1>${MUTED}</main>`],
+    [
+        "an app's body",
+        `<div class="dk-app"><main class="dk-app-body"><h1>Scores</h1>${MUTED}</main></div>`,
+    ],
+    [
+        'a band set apart',
+        `<main><section class="dk-band dk-band-apart"><h2>Scores</h2>${MUTED}</section></main>`,
+    ],
+] as const) {
+    test(`draws muted words at the size around them, and a link inside in the accent, in ${where}`, async ({
+        page,
+    }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            await writePage(page, { title: 'Muted', body, theme });
+            /** A color as it resolves beside the element, where a band may set its own. */
+            const beside = (id: string, color: string) =>
+                page.locator(`#${id}`).evaluate((element, value) => {
+                    const probe = document.createElement('span');
+                    probe.style.color = value;
+                    element.append(probe);
+                    const resolved = getComputedStyle(probe).color;
+                    probe.remove();
+                    return resolved;
+                }, color);
+            const line = await style(page.locator('#line'), 'color', 'font-size', 'font-weight');
+            expect(line['color'], theme).toBe(await beside('line', 'var(--dk-muted)'));
+            expect(Number.parseFloat(line['font-size'] ?? ''), theme).toBeCloseTo(
+                await lengthOf(page, 'var(--dk-text-body)'),
+                1
+            );
+            expect(line['font-weight'], theme).toBe(await weight(page, '--dk-weight-normal'));
+            const lead = await style(page.locator('#lead'), 'color', 'font-size');
+            expect(lead['color'], theme).toBe(await beside('lead', 'var(--dk-muted)'));
+            expect(Number.parseFloat(lead['font-size'] ?? ''), theme).toBeCloseTo(
+                await lengthOf(page, 'var(--dk-text-lead)'),
+                1
+            );
+            expect((await style(page.locator('#line a'), 'color'))['color'], theme).toBe(
+                await beside('line', 'var(--dk-accent)')
+            );
+        }
     });
 }
 
