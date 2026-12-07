@@ -1,7 +1,7 @@
 name: Deploy
 
-# Publishes the site to GitHub Pages at jasonsdevspace.com/design-kit/ from each push to main, once
-# every check CI runs has passed on that commit, so a merge that fails a check is never deployed.
+# Publishes the site to GitHub Pages at design-kit.dev from each push to main, once every check CI
+# runs has passed on that commit, so a merge that fails a check is never deployed.
 # CI is called from here rather than holding the deploy itself, so the release, which calls CI too,
 # grants its checks read access alone, and only this workflow's deploy job holds what Pages asks.
 on:

@@ -8,7 +8,7 @@
  * pages that show the pieces at work, which the landing page's rows and the pages beside them lead
  * to. The build, the browser tests and the Lighthouse audit all read this one list.
  */
-export const BASE = '/design-kit/';
+export const BASE = '/';
 
 /** The explainer, which the strip and the footer on every page lead to as a demo's do. */
 export const ABOUT = `${BASE}how-it-works/`;
