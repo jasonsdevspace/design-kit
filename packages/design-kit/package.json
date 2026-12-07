@@ -1,6 +1,6 @@
 {
     "name": "@jasonsdevspace/design-kit",
-    "version": "0.9.10",
+    "version": "0.9.11-rc.0",
     "description": "Colors, type and controls for a web page or a small app, with React or without it. Design tokens, light and dark themes and CSS components, made to work by plain JavaScript functions or React hooks, for keyboard, screen reader and forced colors.",
     "keywords": [
         "design-tokens",
