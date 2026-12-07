@@ -324,8 +324,8 @@ for (const path of PAGES) {
             .locator('meta[http-equiv="Content-Security-Policy"]')
             .getAttribute('content');
         expect(policy).toContain("style-src 'self'");
-        // Scripts from the site's own path, never the whole origin the portfolio and demos share.
-        expect(policy).toMatch(/script-src http:\/\/localhost:\d+\/design-kit\/assets\/ 'sha256-/);
+        // Scripts from the site's assets path, never the whole origin.
+        expect(policy).toMatch(/script-src http:\/\/localhost:\d+\/assets\/ 'sha256-/);
         expect(policy).not.toMatch(/script-src[^;]*'self'/);
         expect(await page.locator('[style]').count()).toBe(0);
         expect(refused).toEqual([]);
