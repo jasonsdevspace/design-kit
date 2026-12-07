@@ -17,7 +17,7 @@ import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
-import { ABOUT, BASE, licenseAt, NPM, type Route, ROUTES, SOURCE } from './routes.js';
+import { ABOUT, BASE, licenseAt, NPM, PRIVACY, type Route, ROUTES, SOURCE } from './routes.js';
 import { Colors, Contrast, Scale, SCALE_GROUPS, Spaces, Table, TypeScale } from './tokens.js';
 
 const { SkipLink } = kit;
@@ -144,39 +144,46 @@ const BackToContents = () => (
 
 /**
  * The site's own footer, drawn in the kit's footer style, as a site of its own draws one rather
- * than a demo's: what the kit is, how it works, its source under its license and its package on
- * npm, with no portfolio, so the site reads as the kit's own, and what the site counts of a visit
- * and that Global Privacy Control turns it off. The version of the kit the page is drawn from and
- * the commit it was built at are its own line, beside the text on a wide screen and under it on a
- * phone. The kit's theme switch stacks under both, hidden until the site's script attaches it, so a
- * visitor without script reads the kit's line in its place. It sits at the end of the page, so
- * nothing moves below it as it comes. The note names design-kit.dev, since the choice is saved for
- * the origin and holds on every page of the site.
+ * than a demo's: a line of links to how it works, its source, its license and its package on npm,
+ * with no portfolio, so the site reads as the kit's own, then one line on what the site counts of a
+ * visit, which leads to the privacy page that says it in full. The version of the kit the page is
+ * drawn from and the commit it was built at are the build line under them. The kit's theme
+ * switch stacks under that, hidden until the site's script attaches it, so a visitor without script
+ * reads the kit's line in its place. It sits at the end of the page, so nothing moves below it as
+ * it comes. The note names design-kit.dev, since the choice is saved for the origin and holds on
+ * every page of the site. The dots between the links are left to the eye, so a screen reader hears
+ * the links alone, and each is held to the link before it by a space that does not break, so a
+ * wrapped line never starts with one.
  */
 const SiteFooter = ({
     build,
-    current = false,
+    current,
 }: {
     readonly build: Build;
-    /** Whether the page is the explainer, which the footer's link to it marks as the page. */
-    readonly current?: boolean;
+    /** The page the footer sits on, whose link in the footer, if it has one, is marked as the page. */
+    readonly current: Route['file'];
 }) => (
     <footer className="dk-footer">
         <p>
-            The design kit is colors, type and controls for a web page or a small app, with React or
-            without it.{' '}
-            <a href={ABOUT} aria-current={current ? 'page' : undefined}>
+            <a
+                href={ABOUT}
+                aria-current={current === 'how-it-works/index.html' ? 'page' : undefined}
+            >
                 How it works
-            </a>{' '}
-            says how to use it and who made it. The <a href={SOURCE}>source</a> is on GitHub under
-            the <a href={licenseAt(build.commit)}>MIT license</a>, and the package is on npm as{' '}
-            <a href={NPM}>
-                <code>@jasonsdevspace/design-kit</code>
             </a>
-            . The site counts visits with Plausible, which gets the path of each page you read and
-            any tags a shared link carries, the page you came from, and how long you read and how
-            far you scrolled. Plausible keeps no cookie and nothing that says who you are. A browser
-            that sends Global Privacy Control is not counted.
+            <span aria-hidden="true">{'\u00a0· '}</span>
+            <a href={SOURCE}>Source on GitHub</a>
+            <span aria-hidden="true">{'\u00a0· '}</span>
+            <a href={licenseAt(build.commit)}>MIT license</a>
+            <span aria-hidden="true">{'\u00a0· '}</span>
+            <a href={NPM}>Package on npm</a>
+        </p>
+        <p>
+            The site counts visits with Plausible, without a cookie, and never counts a browser that
+            sends Global Privacy Control.{' '}
+            <a href={PRIVACY} aria-current={current === 'privacy/index.html' ? 'page' : undefined}>
+                Privacy
+            </a>
         </p>
         <p className="dk-footer-aside">
             This site uses version {build.version} of the design kit, from npm. Built at commit{' '}
@@ -349,7 +356,7 @@ const Page = ({
             {intro}
             {children}
         </main>
-        <SiteFooter build={build} />
+        <SiteFooter build={build} current={current} />
     </>
 );
 
@@ -368,7 +375,7 @@ const Explainer = ({ build }: { readonly build: Build }) => (
         <main id="main-content" tabIndex={-1} className="dk-explainer">
             <HowItWorks commit={build.commit} version={build.version} />
         </main>
-        <SiteFooter build={build} current />
+        <SiteFooter build={build} current="how-it-works/index.html" />
     </>
 );
 
@@ -2127,6 +2134,26 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
     );
 };
 
+/**
+ * What the site counts of a visit and how a browser turns the count off, in full, which the
+ * footer's line on every page leads to.
+ */
+const Privacy = ({ build }: { readonly build: Build }) => (
+    <Page
+        build={build}
+        current="privacy/index.html"
+        title="Privacy"
+        lead="What the site counts when you visit, and how your browser can turn it off."
+    >
+        <p>
+            The site counts visits with Plausible, which gets the path of each page you read and any
+            tags a shared link carries, the page you came from, and how long you read and how far
+            you scrolled. Plausible keeps no cookie and nothing that says who you are. A browser
+            that sends Global Privacy Control is not counted.
+        </p>
+    </Page>
+);
+
 /** What each page draws, by the HTML file it is built from. */
 export const PAGES: Readonly<Record<Route['file'], (build: Build) => ReactElement>> = {
     'index.html': (build) => <Landing build={build} />,
@@ -2140,4 +2167,5 @@ export const PAGES: Readonly<Record<Route['file'], (build: Build) => ReactElemen
     'behavior/index.html': (build) => <BehaviorPage build={build} />,
     'own-palette/index.html': (build) => <OwnPalette build={build} />,
     'how-it-works/index.html': (build) => <Explainer build={build} />,
+    'privacy/index.html': (build) => <Privacy build={build} />,
 };

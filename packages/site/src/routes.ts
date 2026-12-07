@@ -4,14 +4,18 @@
  * site's navigation gives it, or none for a page the navigation leaves out, the short line its tile
  * on the landing page gives it, or its row in the list under the tiles, for a page that has one, and
  * the description a search result shows for it. The navigation leaves out the landing page, which
- * the brand leads to, the explainer, which the landing page and the footer lead to, and the pages
- * that show the pieces at work, which the landing page's rows and the pages beside them lead to.
+ * the brand leads to, the explainer, which the landing page and the footer lead to, the privacy
+ * page, which the footer leads to, and the pages that show the pieces at work, which the landing
+ * page's rows and the pages beside them lead to.
  * The build, the browser tests and the Lighthouse audit all read this one list.
  */
 export const BASE = '/';
 
 /** The explainer, which the footer on every page leads to. */
 export const ABOUT = `${BASE}how-it-works/`;
+
+/** What the site counts of a visit, which the footer on every page leads to. */
+export const PRIVACY = `${BASE}privacy/`;
 
 /** The kit's repository, which the footer links as the site's source. */
 export const SOURCE = 'https://github.com/jasonsdevspace/design-kit';
@@ -122,6 +126,14 @@ export const ROUTES = [
         nav: null,
         description:
             'How to set up the design kit, what happens as a page that uses it loads, the mistakes shared styles often make and how it avoids them, and who made it.',
+    },
+    {
+        file: 'privacy/index.html',
+        path: PRIVACY,
+        title: 'Privacy · The design kit',
+        nav: null,
+        description:
+            'What design-kit.dev counts when you visit, using Plausible with no cookie. A browser that sends Global Privacy Control is never counted.',
     },
 ] as const;
 

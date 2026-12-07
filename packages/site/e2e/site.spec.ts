@@ -18,7 +18,7 @@ import {
 import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { listedIn, SECTIONS } from '../src/classes.js';
-import { ABOUT, BASE, ROUTES, SOURCE } from '../src/routes.js';
+import { ABOUT, BASE, PRIVACY, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
 
 /**
@@ -334,22 +334,33 @@ for (const path of PAGES) {
         });
         expect(frame).toEqual({ strips: 0, portfolio: [], last: 'dk-footer' });
         const footer = page.locator('body > .dk-footer');
-        await expect(footer).toContainText(
-            'The design kit is colors, type and controls for a web page or a small app'
+        // A line of links first, with nothing between them but the dots a screen reader passes.
+        const links = footer.locator('> p').first();
+        await expect(links).toHaveText(
+            'How it works · Source on GitHub · MIT license · Package on npm'
         );
-        await expect(footer.getByRole('link', { name: 'source' })).toHaveAttribute('href', SOURCE);
+        await expect(links.locator(':scope > :not(a, [aria-hidden="true"])')).toHaveCount(0);
+        await expect(footer.getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute(
+            'href',
+            SOURCE
+        );
         // The license as it stood at the commit the page was built at, as the version line's link.
         const commit = await footer.locator('.dk-footer-aside a').getAttribute('href');
         await expect(footer.getByRole('link', { name: 'MIT license' })).toHaveAttribute(
             'href',
             `${commit?.replace('/commit/', '/blob/') ?? 'no commit'}/LICENSE`
         );
-        await expect(
-            footer.getByRole('link', { name: '@jasonsdevspace/design-kit' })
-        ).toHaveAttribute('href', 'https://www.npmjs.com/package/@jasonsdevspace/design-kit');
+        await expect(footer.getByRole('link', { name: 'Package on npm' })).toHaveAttribute(
+            'href',
+            'https://www.npmjs.com/package/@jasonsdevspace/design-kit'
+        );
         await expect(footer.getByRole('link', { name: 'How it works' })).toHaveAttribute(
             'href',
             ABOUT
+        );
+        await expect(footer.getByRole('link', { name: 'Privacy', exact: true })).toHaveAttribute(
+            'href',
+            PRIVACY
         );
     });
 
@@ -762,9 +773,9 @@ test.describe('the landing page', () => {
         const reached = await section
             .locator(':is(.site-pages, .site-pages ~ ul.dk-rows) > li > a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-        // The landing page is where a reader stands, and the explainer is the hero's own action,
-        // as it is the footer's on every page.
-        const pages = ROUTES.filter(({ path }) => path !== BASE && path !== ABOUT).map(
+        // The landing page is where a reader stands, the explainer is the hero's own action, as it
+        // is the footer's on every page, and the privacy page is the footer's alone.
+        const pages = ROUTES.filter(({ path }) => ![BASE, ABOUT, PRIVACY].includes(path)).map(
             ({ path }) => path
         );
         expect(reached).toEqual(pages);
@@ -887,27 +898,54 @@ test.describe('the landing page', () => {
         expect(drawn?.blank ?? 0).toBeGreaterThan(16);
     });
 
-    test("puts the build line in the footer's own line, beside the footer's text and under it on a phone", async ({
+    test("puts the footer's links, its line on what is counted and the build line in that order, each under the one before it", async ({
         page,
     }) => {
-        for (const [width, beside] of [
-            [1280, true],
-            [390, false],
-        ] as const) {
+        for (const width of [1280, 390, 320]) {
             await page.setViewportSize({ width, height: 900 });
             await page.goto('/');
-            const text = page.locator('body > .dk-footer > p').first();
-            const line = page.locator('body > .dk-footer > .dk-footer-aside');
+            const footer = page.locator('body > .dk-footer');
+            const lines = footer.locator('> p');
+            await expect(lines).toHaveCount(3);
+            const line = lines.nth(2);
+            await expect(line).toHaveClass('dk-footer-aside');
             await expect(line.getByRole('link')).toHaveAttribute('href', /\/commit\/[0-9a-f]{7,}$/);
-            const [drawn, own] = await Promise.all([text.boundingBox(), line.boundingBox()]);
-            if (!drawn || !own) throw new Error('expected the footer to be drawn');
-            if (beside) {
-                expect(own.x).toBeGreaterThan(drawn.x + drawn.width);
-                expect(Math.abs(own.y - drawn.y)).toBeLessThan(4);
-            } else {
-                expect(own.y).toBeGreaterThanOrEqual(drawn.y + drawn.height);
-                expect(Math.round(own.x)).toBe(Math.round(drawn.x));
+            const [links, notice, build] = await Promise.all(
+                [0, 1, 2].map((index) => lines.nth(index).boundingBox())
+            );
+            if (!links || !notice || !build) throw new Error('expected the footer to be drawn');
+            for (const [above, below] of [
+                [links, notice],
+                [notice, build],
+            ] as const) {
+                expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
+                expect(Math.round(below.x)).toBe(Math.round(above.x));
             }
+        }
+    });
+
+    test("keeps each dot in the footer's links with the link before it, so no wrapped line starts with one", async ({
+        page,
+    }) => {
+        await page.goto('/');
+        // Every phone width from the narrowest up, since where the row wraps moves with the width.
+        for (let width = 320; width <= 480; width += 2) {
+            await page.setViewportSize({ width, height: 900 });
+            const starting = await page.evaluate(() => {
+                const row = document.querySelector('body > .dk-footer > p');
+                if (row === null) throw new Error('expected the footer to be drawn');
+                const start = row.getBoundingClientRect().left;
+                return [...row.querySelectorAll('[aria-hidden="true"]')].filter((dot) => {
+                    const text = dot.firstChild;
+                    if (!(text instanceof Text)) throw new Error('expected a dot drawn as text');
+                    const at = text.data.indexOf('·');
+                    const range = document.createRange();
+                    range.setStart(text, at);
+                    range.setEnd(text, at + 1);
+                    return range.getBoundingClientRect().left - start < 1;
+                }).length;
+            });
+            expect(starting, `${String(width)} wide`).toBe(0);
         }
     });
 });
