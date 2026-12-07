@@ -3545,12 +3545,34 @@
     }
 
     /*
-     * A picture of a frame or of a page that ends in a tab bar, one that carries dk-picture or sits
-     * inside an element with it, is as tall as what it holds, its bars in their places in it rather
-     * than held to the visitor's screen or raised over the page, so a page draws one with no rule
-     * of its own. On paper every frame is drawn so, by the print rules.
+     * A page that ends in a footer: a column at least the screen's height whose main grows, so a
+     * short page's footer stands at the foot. A link hidden until focused keeps its own width.
      */
-    :where(.dk-app:is(.dk-picture, .dk-picture *), .dk-tabbar-page:is(.dk-picture, .dk-picture *)) {
+    :where(.dk-footer-page) {
+        display: flex;
+        flex-direction: column;
+        min-height: 100svh;
+    }
+
+    :where(.dk-footer-page > main) {
+        flex-grow: 1;
+    }
+
+    :where(.dk-footer-page > .dk-hidden-until-focus) {
+        align-self: start;
+    }
+
+    /*
+     * A picture of a frame or of a page that ends in a tab bar or a footer, one that carries
+     * dk-picture or sits inside an element with it, is as tall as what it holds, its bars in their
+     * places in it rather than held to the visitor's screen or raised over the page, so a page
+     * draws one with no rule of its own. On paper every frame is drawn so, by the print rules.
+     */
+    :where(
+        .dk-app:is(.dk-picture, .dk-picture *),
+        .dk-tabbar-page:is(.dk-picture, .dk-picture *),
+        .dk-footer-page:is(.dk-picture, .dk-picture *)
+    ) {
         height: auto;
         min-height: 0;
     }
@@ -5320,8 +5342,8 @@
             display: none;
         }
 
-        /* On paper a frame, or a page that ends in a tab bar, is as long as what it holds. */
-        :where(.dk-app, .dk-tabbar-page) {
+        /* On paper a frame, a tab bar page or a footer page is as long as what it holds. */
+        :where(.dk-app, .dk-tabbar-page, .dk-footer-page) {
             display: block;
             height: auto;
             min-height: 0;
