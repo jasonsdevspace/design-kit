@@ -438,6 +438,13 @@ export const markedField = InputField({ label: 'Rule name', mark: 'required', re
 // @ts-expect-error A field's mark is required or optional.
 export const wrongMark = InputField({ label: 'Rule name', mark: 'needed' });
 
+// A field takes a named measure, short for a few figures or full for the column.
+export const shortField = InputField({ label: 'Quantity', measure: 'short' });
+export const fullField = InputField({ label: 'Address', measure: 'full' });
+
+// @ts-expect-error A field's measure is short or full, never a length.
+export const wrongMeasure = InputField({ label: 'Quantity', measure: '8rem' });
+
 // A select can be read only, drawn as a field with the chosen option's words.
 export const fixedGame = SelectField({
     label: 'Game',

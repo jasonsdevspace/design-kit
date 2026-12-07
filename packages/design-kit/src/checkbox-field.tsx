@@ -1,6 +1,14 @@
 import { type ComponentPropsWithRef } from 'react';
 
-import { Field, FieldError, FieldHint, type FieldParts, Labeled, useControl } from './fields.js';
+import {
+    Field,
+    FieldError,
+    FieldHint,
+    type FieldParts,
+    Labeled,
+    measured,
+    useControl,
+} from './fields.js';
 import { spaced } from './react-parts.js';
 
 /*
@@ -118,7 +126,7 @@ export const CheckboxField = (props: CheckboxFieldProps) => {
     }
     const { readOnly: _readOnly, onWords: _on, offWords: _off, ...box } = given;
     return (
-        <div className="dk-field">
+        <div className={spaced('dk-field', measured(props.measure))}>
             <FieldError parts={props} field={field} />
             <div className="dk-choices">
                 <label className="dk-choice" htmlFor={field.id} id={`${field.id}-label`}>

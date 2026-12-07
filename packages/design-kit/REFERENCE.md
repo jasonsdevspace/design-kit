@@ -1042,6 +1042,20 @@ side](#fields-side-by-side) shows, and a row of the page's own sets `none` on th
 fills its cell. In a dialog or a popover the property has no effect, since the dialog's own width
 sizes its fields.
 
+Two classes name a measure. `dk-field-short` holds a field to 8rem, for a quantity, a count or a
+short code. It is a cap in rem, so it grows with the text and never pushes a page sideways.
+`dk-field-full` sets no cap, so the field runs the width of its column. Write either class on a
+field's frame, or on a form, a row of fields or anything else that holds fields. There it sets the
+measure on each field inside and leaves the row, an intro and a callout at their own. A class on a
+frame wins over one on what holds it. In React, a field's `measure` prop, `'short'` or `'full'`,
+puts the class on the field's frame. A page's own `--dk-field-measure` on a frame wins over the
+class. One set on what holds the field gives way to the class, since the class sets the property on
+the field itself.
+
+```tsx
+<InputField label="Quantity" inputMode="numeric" measure="short" />
+```
+
 #### A field's height
 
 In a page's own row, a field shorter than the tallest beside it keeps its control at its own height,
@@ -2182,6 +2196,7 @@ run, so they must check `off` themselves.
 | `action`                                                   | none            | Drawn after the control in a `dk-field-action` row, on `InputField`, `SelectField` and `ValueField` |
 | `mark`                                                     | none            | `'required'` or `'optional'`, drawn in words in the label, apart from the native `required`         |
 | `markWords`                                                | the kit's words | The mark's words in place of the kit's, as in another language                                      |
+| `measure`                                                  | none            | `'short'` or `'full'`, the field's [named measure](#a-fields-width), on its frame                   |
 | `readOnly`                                                 | `false`         | On `SelectField`, draws the chosen option's words as a value and a hidden field for each value      |
 | `rows`, `cols`, `readOnly`                                 | none            | Not taken by `ValueField`, which is one row, sized to its value, and read only for the page         |
 
@@ -2201,6 +2216,7 @@ given `rows`. An `aria-describedby` of the page's own is listed after the hint a
 | `row`                 | `false`      | Draws the choices in a row that wraps                                                           |
 | `hint`, `error`, `id` | as a field's | The hint and the error describe the set, and the id is the fieldset's                           |
 | `mark`, `markWords`   | as a field's | The mark in the legend, kept in its name since not every screen reader says a group is required |
+| `measure`             | as a field's | The named measure, on the fieldset                                                              |
 
 Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style` and
 `aria-invalid`. A choice's own props go to its control, `ref` among them, except `style`,
@@ -2214,6 +2230,7 @@ choices apart.
 | `label`               | required     | Names the box, as the words beside it                                          |
 | `hint`, `error`, `id` | as a field's | The hint and the error describe the box, and the id is the box's               |
 | `mark`, `markWords`   | as a field's | The mark in the label, hidden from a screen reader where it says required      |
+| `measure`             | as a field's | The named measure, on the field's frame                                        |
 | `readOnly`            | `false`      | Draws the state in words as a value, never refused, and a hidden field when on |
 | `onWords`, `offWords` | `On`, `Off`  | The words a read-only field shows for each state                               |
 
@@ -4395,6 +4412,7 @@ down again.
 | `tall`                | `false`                                         | Draws the buttons and the value at `--dk-target-large`                                                                                                                                                                          |
 | `hint`, `error`, `id` | none                                            | As for every field                                                                                                                                                                                                              |
 | `mark`, `markWords`   | as a field's                                    | As for every field                                                                                                                                                                                                              |
+| `measure`             | none                                            | As for every field. The stepper inside keeps its own width.                                                                                                                                                                     |
 
 <details>
 <summary>How a stepper is drawn</summary>
