@@ -202,6 +202,19 @@
         cursor: pointer;
     }
 
+    /*
+     * A summary is pressed, so it stands the target. Even padding keeps its marker and words level.
+     */
+    :where(summary) {
+        min-inline-size: var(--dk-target);
+        padding-block: max(0px, (var(--dk-target) - 1lh) / 2);
+    }
+
+    /* A heading is a block, which would push the summary's marker onto a line of its own. */
+    :where(summary > :is(h1, h2, h3, h4, h5, h6)) {
+        display: inline;
+    }
+
     :where(
         input[type='checkbox']:disabled,
         input[type='radio']:disabled,

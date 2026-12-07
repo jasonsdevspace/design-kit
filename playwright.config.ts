@@ -328,6 +328,9 @@ export default defineConfig({
                 // A content page's room at its end, matched with a band's, in each engine's
                 // layout.
                 'design-kit/e2e/bands.spec.ts',
+                // A picture for one theme, by the theme, the scheme and paper, and when each
+                // engine fetches a lazy one.
+                'design-kit/e2e/hidden.spec.ts',
                 // A page that ends in a footer, its column and its footer's place, in each engine's
                 // layout.
                 'design-kit/e2e/footer-page.spec.ts',

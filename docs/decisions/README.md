@@ -169,10 +169,11 @@ costs, and the test behind it.
     down.
 32. [A step between neighbors passes over one piece out of
     sight](0032-a-step-between-neighbors-passes-over-one-piece-out-of-sight.md): every step that
-    differs taken from the piece in sight before it, over one piece out of sight between, the five
-    pieces out of sight spelled one way, a first or last piece the first or last in sight, a code
-    block, the titles and a list of steps with no margin of their own, and why a guard with `~`
-    alone, `:has()`, `:nth-child(of)` and the step at the end of the first piece were turned down.
+    differs taken from the piece in sight before it, over one piece out of sight between, the seven
+    pieces out of sight spelled one way, a picture for the other theme among them, a first or last
+    piece the first or last in sight, a code block, the titles and a list of steps with no margin
+    of their own, and why a guard with `~` alone, `:has()`, `:nth-child(of)` and the step at the
+    end of the first piece were turned down.
 33. [A piece's words break where its box is narrower than
     them](0033-a-pieces-words-break-where-its-box-is-narrower-than-them.md): a choice's words alone
     giving way and breaking a word too long for them, a marked choice's words spanning its box's
