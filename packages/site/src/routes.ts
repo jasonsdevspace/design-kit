@@ -5,7 +5,8 @@
  * on the landing page gives it, or its row in the list under the tiles, for a page that has one, and
  * the description a search result shows for it. The navigation leaves out the landing page, which
  * the brand leads to, the explainer, which the landing page and the footer lead to, and the pages
- * that show the pieces at work, which the landing page's rows and the pages beside them lead to. The build, the browser tests and the Lighthouse audit all read this one list.
+ * that show the pieces at work, which the landing page's rows and the pages beside them lead to.
+ * The build, the browser tests and the Lighthouse audit all read this one list.
  */
 export const BASE = '/';
 
@@ -15,8 +16,11 @@ export const ABOUT = `${BASE}how-it-works/`;
 /** The kit's repository, which the footer links as the site's source. */
 export const SOURCE = 'https://github.com/jasonsdevspace/design-kit';
 
-/** The kit's license, which the footer names. */
-export const LICENSE = `${SOURCE}/blob/main/LICENSE`;
+/**
+ * The kit's license at the commit the site was built at, which the footer names, as the README and
+ * the decision records the explainer links are at that commit.
+ */
+export const licenseAt = (commit: string) => `${SOURCE}/blob/${commit}/LICENSE`;
 
 /** The package on npm. */
 export const NPM = 'https://www.npmjs.com/package/@jasonsdevspace/design-kit';
@@ -114,7 +118,7 @@ export const ROUTES = [
     {
         file: 'how-it-works/index.html',
         path: ABOUT,
-        title: 'How the design kit works · The design kit',
+        title: 'How it works · The design kit',
         nav: null,
         description:
             'How to set up the design kit, what happens as a page that uses it loads, the mistakes shared styles often make and how it avoids them, and who made it.',

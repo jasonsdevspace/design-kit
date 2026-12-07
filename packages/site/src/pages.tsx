@@ -17,7 +17,7 @@ import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
-import { ABOUT, BASE, LICENSE, NPM, type Route, ROUTES, SOURCE } from './routes.js';
+import { ABOUT, BASE, licenseAt, NPM, type Route, ROUTES, SOURCE } from './routes.js';
 import { Colors, Contrast, Scale, SCALE_GROUPS, Spaces, Table, TypeScale } from './tokens.js';
 
 const { SkipLink } = kit;
@@ -168,7 +168,7 @@ const SiteFooter = ({
                 How it works
             </a>{' '}
             says how to use it and who made it. The <a href={SOURCE}>source</a> is on GitHub under
-            the <a href={LICENSE}>MIT license</a>, and the package is on npm as{' '}
+            the <a href={licenseAt(build.commit)}>MIT license</a>, and the package is on npm as{' '}
             <a href={NPM}>
                 <code>@jasonsdevspace/design-kit</code>
             </a>
@@ -190,9 +190,9 @@ const SiteFooter = ({
 );
 
 /**
- * The site's header at the top of each page, the kit's site header: its mark and name, leading to the
- * landing page, and its own pages as the kit's link pills in the site's navigation, the current one
- * marked as the page. It is the page's banner, as the explainer's header is, so a screen reader
+ * The site's header at the top of each page, the kit's site header: its mark and name, leading to
+ * the landing page, and its own pages as the kit's link pills in the site's navigation, the current
+ * one marked as the page. It is the page's banner, as the explainer's header is, so a screen reader
  * that moves to the banner finds the way around the site on every page. The mark is the site's icon
  * in the kit's slot, its tiles drawn in the text on the accent and in the page's own theme, in the
  * site's own markup, so the policy that refuses outside styles holds. It is hidden from a screen
@@ -308,10 +308,10 @@ const ListedLinks = ({ sections }: { readonly sections: readonly Listed[] }) => 
 /**
  * A page of the site: the kit's own skip link and site header, the page's content and the site's
  * own footer, which holds the theme switch, and in the footer's own line the version of the kit it
- * is drawn from and the commit it was built at. A page with a title opens with it and its lead, a page with sections
- * lists them right after the lead, so the map of a long page is in a phone's first screen, and any
- * introduction follows, so every such page opens the same way and its column starts in the same
- * place.
+ * is drawn from and the commit it was built at. A page with a title opens with it and its lead, a
+ * page with sections lists them right after the lead, so the map of a long page is in a phone's
+ * first screen, and any introduction follows, so every such page opens the same way and its column
+ * starts in the same place.
  */
 const Page = ({
     build,

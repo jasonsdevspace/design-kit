@@ -10,6 +10,8 @@ Each page of jasonsdevspace.com/design-kit/, built and served locally, on a firs
 
 Measured with Lighthouse 13.6.0 in Chrome 159, the site drawing from version 0.9.9 of the kit. Since the record on 2026-12-03 at `01177a8c`, when the site drew from version 0.9.8 of the kit, the pages download 457.8 KB together where they downloaded 447.1 KB.
 
+This record was taken at jasonsdevspace.com/design-kit/, with the portfolio's strip on every page, before the site moved to design-kit.dev.
+
 | Page                          | Accessibility | Performance | Largest paint | Layout shift | Downloads | Requests |
 | ----------------------------- | ------------- | ----------- | ------------- | ------------ | --------- | -------- |
 | /design-kit/                  | 100           | 100         | 903 ms        | 0.000        | 37.6 KB   | 4        |

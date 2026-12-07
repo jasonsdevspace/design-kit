@@ -338,6 +338,12 @@ for (const path of PAGES) {
             'The design kit is colors, type and controls for a web page or a small app'
         );
         await expect(footer.getByRole('link', { name: 'source' })).toHaveAttribute('href', SOURCE);
+        // The license as it stood at the commit the page was built at, as the version line's link.
+        const commit = await footer.locator('.dk-footer-aside a').getAttribute('href');
+        await expect(footer.getByRole('link', { name: 'MIT license' })).toHaveAttribute(
+            'href',
+            `${commit?.replace('/commit/', '/blob/') ?? 'no commit'}/LICENSE`
+        );
         await expect(
             footer.getByRole('link', { name: '@jasonsdevspace/design-kit' })
         ).toHaveAttribute('href', 'https://www.npmjs.com/package/@jasonsdevspace/design-kit');
@@ -4358,56 +4364,61 @@ test.describe('the theme switch', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     });
 
-    test("fits the footer as it comes, and moves none of the footer's text, at any width or text size", async ({
+    test('fits the footer as it comes, and moves nothing on the page, at any width or text size', async ({
         browser,
     }) => {
         // Before the switch comes, the page has run the theme script but not the site's own, which
-        // is what shows the switch, so the footer stands as the page serves it.
+        // is what shows the switch, so the page stands as it is served. The tokens page has code
+        // whose copy buttons the script adds, and the explainer is drawn in a layout of its own.
         const moved: string[] = [];
         for (const came of [false, true]) {
             const context = await browser.newContext();
             if (!came) await context.route('**/assets/script-*.js', (route) => route.abort());
             const page = await context.newPage();
-            for (const width of [320, 390, 768, 769, 820, 1280]) {
-                for (const scale of [1, 2]) {
-                    const at = `${String(width)} at text ${String(scale)}`;
-                    await page.setViewportSize({ width, height: 900 });
-                    await textSize(page, scale);
-                    await page.goto('/');
-                    if (came) {
-                        await expect(choice(page, 'Dark'), at).toBeVisible();
-                        // The switch keeps the focus ring's room at its sides, so what fits is
-                        // the switch inside that room, within the footer's padding.
-                        const spills = await footer(page).evaluate((element) => {
-                            const style = getComputedStyle(element);
-                            const outer = element.getBoundingClientRect();
-                            const group = element.querySelector('.dk-theme-switch');
-                            if (!group) return true;
-                            const box = group.getBoundingClientRect();
-                            const own = getComputedStyle(group);
-                            return (
-                                box.left + parseFloat(own.paddingLeft) <
-                                    outer.left + parseFloat(style.paddingLeft) - 1 ||
-                                box.right - parseFloat(own.paddingRight) >
-                                    outer.right - parseFloat(style.paddingRight) + 1
-                            );
-                        });
-                        expect(spills, at).toBe(false);
-                        expect(await sideways(page), at).toBe(0);
-                    } else {
-                        await expect(choice(page, 'Dark'), at).toBeHidden();
-                    }
-                    // The footer's text and its own line, from the footer's top, since the rest
-                    // of the site's script changes what stands above the footer.
-                    const text = await footer(page).evaluate((element) => {
-                        const top = element.getBoundingClientRect().top;
-                        return [...element.querySelectorAll(':scope > p')].map((line) => {
-                            const box = line.getBoundingClientRect();
-                            return `${String(box.left)} ${String(box.top - top)}`;
-                        });
+            for (const [path, width, scale] of ['/tokens/', ABOUT].flatMap((each) =>
+                [320, 390, 768, 769, 820, 1280].flatMap((wide) =>
+                    [1, 2].map((size) => [each, wide, size] as const)
+                )
+            )) {
+                const at = `${path} ${String(width)} at text ${String(scale)}`;
+                await page.setViewportSize({ width, height: 900 });
+                await textSize(page, scale);
+                await page.goto(path);
+                if (came) {
+                    await expect(choice(page, 'Dark'), at).toBeVisible();
+                    // The switch keeps the focus ring's room at its sides, so what fits is
+                    // the switch inside that room, within the footer's padding.
+                    const spills = await footer(page).evaluate((element) => {
+                        const style = getComputedStyle(element);
+                        const outer = element.getBoundingClientRect();
+                        const group = element.querySelector('.dk-theme-switch');
+                        if (!group) return true;
+                        const box = group.getBoundingClientRect();
+                        const own = getComputedStyle(group);
+                        return (
+                            box.left + parseFloat(own.paddingLeft) <
+                                outer.left + parseFloat(style.paddingLeft) - 1 ||
+                            box.right - parseFloat(own.paddingRight) >
+                                outer.right - parseFloat(style.paddingRight) + 1
+                        );
                     });
-                    moved.push(`${at}: ${text.join(', ')}`);
+                    expect(spills, at).toBe(false);
+                    expect(await sideways(page), at).toBe(0);
+                } else {
+                    await expect(choice(page, 'Dark'), at).toBeHidden();
                 }
+                // Where the main content and the footer start on the page, and the footer's
+                // text and its own line, so a shift anywhere above them shows.
+                const places = await page.evaluate(() =>
+                    ['body > main', 'body > .dk-footer', 'body > .dk-footer > p'].flatMap(
+                        (selector) =>
+                            [...document.querySelectorAll(selector)].map((element) => {
+                                const box = element.getBoundingClientRect();
+                                return `${String(box.left)} ${String(box.top + window.scrollY)}`;
+                            })
+                    )
+                );
+                moved.push(`${at}: ${places.join(', ')}`);
             }
             await context.close();
         }
@@ -5424,6 +5435,21 @@ test.describe('the state cards', () => {
             if (!box) throw new Error('expected the heading in a section');
             return { top: box.top, bottom: box.bottom };
         });
+
+    test('marks the first section on load in a laptop window, where it crosses the line at the top of the page', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/controls/');
+        const [first] = await controlsTargets(page);
+        if (!first) throw new Error('expected a section to mark');
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        expect((await sectionAt(page, first)).top).toBeLessThan(await lineOf(page));
+        await expect(page.locator('.site-toc-words a[aria-current="location"]')).toHaveAttribute(
+            'href',
+            first
+        );
+    });
 
     test('keeps the mark as the page scrolls back up until the section before takes it, and takes it off above the first', async ({
         page,
