@@ -5421,7 +5421,9 @@ test.describe('the state cards', () => {
     test('keeps the mark as the page scrolls back up until the section before takes it, and takes it off above the first', async ({
         page,
     }) => {
-        await page.setViewportSize({ width: 1280, height: 900 });
+        // A laptop's window short enough that the line a third of the way down can sit above the
+        // first section, which on a taller one already crosses it at the top of the page.
+        await page.setViewportSize({ width: 1280, height: 700 });
         await page.goto('/controls/');
         const [first, , before, later] = await controlsTargets(page);
         if (!first || !before || !later) throw new Error('expected sections to scroll to');
@@ -7376,7 +7378,7 @@ test.describe('the pages of states, each opened and each section led the same wa
             // all pictures.
             expect(words, path).toContain(
                 path === '/page-chrome/'
-                    ? 'are the kit\u2019s own, live in your theme.'
+                    ? 'are the kit\u2019s own, live in your theme, and its footer'
                     : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
             );
             expect(words, path).toContain(
