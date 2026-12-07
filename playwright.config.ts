@@ -326,6 +326,9 @@ export default defineConfig({
                 'design-kit/e2e/look.spec.ts',
                 // A field's named measure, held to its width in each engine's layout.
                 'design-kit/e2e/field-measure.spec.tsx',
+                // A picture for one theme, by the theme, the scheme and paper, and when each
+                // engine fetches a lazy one.
+                'design-kit/e2e/hidden.spec.ts',
                 // A page that ends in a footer, its column and its footer's place, in each engine's
                 // layout.
                 'design-kit/e2e/footer-page.spec.ts',
