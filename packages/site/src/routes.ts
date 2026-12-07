@@ -133,7 +133,7 @@ export const ROUTES = [
         title: 'Privacy · The design kit',
         nav: null,
         description:
-            'What design-kit.dev counts of a visit with Plausible, which keeps no cookie, and that a browser sending Global Privacy Control is never counted.',
+            'What design-kit.dev counts when you visit, using Plausible with no cookie. A browser that sends Global Privacy Control is never counted.',
     },
 ] as const;
 

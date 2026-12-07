@@ -923,6 +923,31 @@ test.describe('the landing page', () => {
             }
         }
     });
+
+    test("keeps each dot in the footer's links with the link before it, so no wrapped line starts with one", async ({
+        page,
+    }) => {
+        await page.goto('/');
+        // Every phone width from the narrowest up, since where the row wraps moves with the width.
+        for (let width = 320; width <= 480; width += 2) {
+            await page.setViewportSize({ width, height: 900 });
+            const starting = await page.evaluate(() => {
+                const row = document.querySelector('body > .dk-footer > p');
+                if (row === null) throw new Error('expected the footer to be drawn');
+                const start = row.getBoundingClientRect().left;
+                return [...row.querySelectorAll('[aria-hidden="true"]')].filter((dot) => {
+                    const text = dot.firstChild;
+                    if (!(text instanceof Text)) throw new Error('expected a dot drawn as text');
+                    const at = text.data.indexOf('·');
+                    const range = document.createRange();
+                    range.setStart(text, at);
+                    range.setEnd(text, at + 1);
+                    return range.getBoundingClientRect().left - start < 1;
+                }).length;
+            });
+            expect(starting, `${String(width)} wide`).toBe(0);
+        }
+    });
 });
 
 test("spaces every block of a page by the kit, none of the site's own rules taking its step away", async ({

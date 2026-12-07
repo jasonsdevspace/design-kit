@@ -147,12 +147,13 @@ const BackToContents = () => (
  * than a demo's: a line of links to how it works, its source, its license and its package on npm,
  * with no portfolio, so the site reads as the kit's own, then one line on what the site counts of a
  * visit, which leads to the privacy page that says it in full. The version of the kit the page is
- * drawn from and the commit it was built at are the kit's own line under them. The kit's theme
+ * drawn from and the commit it was built at are the build line under them. The kit's theme
  * switch stacks under that, hidden until the site's script attaches it, so a visitor without script
  * reads the kit's line in its place. It sits at the end of the page, so nothing moves below it as
  * it comes. The note names design-kit.dev, since the choice is saved for the origin and holds on
  * every page of the site. The dots between the links are left to the eye, so a screen reader hears
- * the links alone.
+ * the links alone, and each is held to the link before it by a space that does not break, so a
+ * wrapped line never starts with one.
  */
 const SiteFooter = ({
     build,
@@ -170,11 +171,11 @@ const SiteFooter = ({
             >
                 How it works
             </a>
-            <span aria-hidden="true"> · </span>
+            <span aria-hidden="true">{'\u00a0· '}</span>
             <a href={SOURCE}>Source on GitHub</a>
-            <span aria-hidden="true"> · </span>
+            <span aria-hidden="true">{'\u00a0· '}</span>
             <a href={licenseAt(build.commit)}>MIT license</a>
-            <span aria-hidden="true"> · </span>
+            <span aria-hidden="true">{'\u00a0· '}</span>
             <a href={NPM}>Package on npm</a>
         </p>
         <p>
@@ -2142,7 +2143,7 @@ const Privacy = ({ build }: { readonly build: Build }) => (
         build={build}
         current="privacy/index.html"
         title="Privacy"
-        lead="What this site counts when you visit."
+        lead="What the site counts when you visit, and how your browser can turn it off."
     >
         <p>
             The site counts visits with Plausible, which gets the path of each page you read and any
