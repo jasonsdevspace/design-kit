@@ -895,13 +895,15 @@ test(
 /**
  * A text button and a small text button under a list, in a grid column and in a flex column, and
  * a text button, a small one of one letter and a quiet Close written small in a row of buttons
- * after a plain one, where nothing stretches them, in the writing direction given. The columns are the page's
+ * after a plain one, where nothing stretches them, and a small one of one letter in a button grid,
+ * in the writing direction given. The columns are the page's
  * own layout, set in pixels so twice the text size wraps words inside them.
  */
 const underAList = (dir: 'ltr' | 'rtl') => `<main dir="${dir}"><h1>Filters</h1>
-<div class="grid" id="grid"><ul><li>Red</li><li>Blue</li></ul><button type="button" class="dk-button dk-button-text" id="grid-text">Show every color in the list</button><button type="button" class="dk-button dk-button-text dk-button-small" id="grid-small">Show more</button></div>
-<div class="column" id="column"><ul><li>Small</li><li>Large</li></ul><button type="button" class="dk-button dk-button-text" id="column-text">Show every size in the list</button><button type="button" class="dk-button dk-button-text dk-button-small" id="column-small">S</button></div>
+<div class="grid" id="grid"><ul><li>Red</li><li>Blue</li></ul><button type="button" class="dk-button dk-button-text" id="grid-text">Show all the colors</button><button type="button" class="dk-button dk-button-text dk-button-small" id="grid-small">Show more</button></div>
+<div class="column" id="column"><ul><li>Small</li><li>Large</li></ul><button type="button" class="dk-button dk-button-text" id="column-text">Show all the sizes</button><button type="button" class="dk-button dk-button-text dk-button-small" id="column-small">S</button></div>
 <div class="dk-actions" id="row"><button type="button" class="dk-button" id="row-first">Filters</button><button type="button" class="dk-button dk-button-text" id="row-text">Clear all</button><button type="button" class="dk-button dk-button-text dk-button-small" id="row-small">A</button><button type="button" class="dk-button dk-button-text dk-button-quiet dk-button-small" id="row-quiet" aria-label="Close">×</button></div>
+<div class="dk-button-grid" id="cells"><button type="button" class="dk-button">1</button><button type="button" class="dk-button dk-button-text dk-button-small" id="cell-small">B</button></div>
 </main>`;
 const COLUMNS =
     '.grid { display: grid; width: 240px; } .column { display: flex; flex-direction: column; width: 240px; }';
@@ -995,7 +997,7 @@ test('keeps a small text button of one letter at least 24 pixels each way, and e
     ] as const) {
         await writePage(page, { width, title: 'Filters', css: COLUMNS, body });
         const placed = await placedUnder(page);
-        for (const id of ['column-small', 'row-small'])
+        for (const id of ['column-small', 'row-small', 'cell-small'])
             expect(one(placed, id).box.width, `${id} at ${String(width)}px`).toBeGreaterThanOrEqual(
                 24
             );
@@ -1022,6 +1024,14 @@ test("wraps a text button's words inside its column at twice the text size, the 
     }
     expect(one(after, 'column-small').box.width).toBeGreaterThanOrEqual(48);
     expect(await cutOff(page, '.dk-button-text')).toEqual([]);
+});
+
+test('centers the × of a quiet Close written small, in either direction', async ({ page }) => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+        await writePage(page, { title: 'Filters', css: COLUMNS, body: underAList(dir) });
+        const { box, words } = one(await placedUnder(page), 'row-quiet');
+        expect((words.left + words.right) / 2, dir).toBeCloseTo((box.left + box.right) / 2, 0);
+    }
 });
 
 test("keeps every text button's words inside it and its column under the wider spacing a visitor may set", async ({

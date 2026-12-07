@@ -10,10 +10,11 @@ import { textSize } from './text-size.js';
 /*
  * A compact action beside the dock's main one, as the reference draws it and with the longest
  * labels a screen might give it: Scores and the main action on one row on a 320px phone, at the
- * usual text size in every engine and at twice the text size in Chromium, the compact one first and at its own width,
- * the main one taking the rest and never under the target, both one height and at least the
- * target tall, two rows rather than a page scrolled sideways where the two cannot share one,
- * every word whole, and no audit findings in either theme or in forced colors.
+ * usual text size in every engine and at twice the text size in Chromium, the compact one first and
+ * at its own width, the main one taking the rest and never under the target, both one height and at
+ * least the target tall, two rows rather than a page scrolled sideways where the two cannot share
+ * one, every word whole, a text button spanning the dock or growing as the main action with its
+ * words centered, and no audit findings in either theme or in forced colors.
  */
 
 const row = (compact: string, main: string) =>
@@ -91,3 +92,45 @@ for (const colors of ['light', 'dark', 'forced'] as const) {
         expect(results.violations.map(({ id }) => id)).toEqual([]);
     });
 }
+
+/** How far a button's words sit from its middle, and how much of its row's width it takes. */
+const centered = (page: Page, selector: string) =>
+    page.locator(selector).evaluate((button) => {
+        const frame = button.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const words = range.getBoundingClientRect();
+        const row = button.parentElement?.getBoundingClientRect() ?? frame;
+        const rowStyle = getComputedStyle(button.parentElement ?? button);
+        const inner =
+            row.width - parseFloat(rowStyle.paddingLeft) - parseFloat(rowStyle.paddingRight);
+        return {
+            off: (words.left + words.right) / 2 - (frame.left + frame.width / 2),
+            share: frame.width / inner,
+        };
+    });
+
+test('spans the dock with a text button alone and centers its words', async ({ page }) => {
+    await draw(
+        page,
+        `<main><h1>Round 3</h1></main><section class="dk-app-dock" aria-label="Actions">` +
+            `<button type="button" class="dk-button dk-button-text" id="alone">Skip</button></section>`
+    );
+    const alone = await centered(page, '#alone');
+    expect(alone.share).toBeCloseTo(1, 2);
+    expect(alone.off).toBeCloseTo(0, 0);
+});
+
+test('grows a text button as the main action beside a compact one and centers its words', async ({
+    page,
+}) => {
+    await draw(
+        page,
+        `<main><h1>Round 3</h1></main><section class="dk-app-dock" aria-label="Actions">` +
+            `<div class="dk-app-dock-inline"><button type="button" class="dk-button dk-button-tall">Scores</button>` +
+            `<button type="button" class="dk-button dk-button-text" id="main">Skip</button></div></section>`
+    );
+    const main = await centered(page, '#main');
+    expect(main.off).toBeCloseTo(0, 0);
+    expect(main.share).toBeGreaterThan(0.5);
+});

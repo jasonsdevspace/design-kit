@@ -768,9 +768,9 @@
 
     /*
      * A small text button, for an action under a list such as Show more, at the small text size.
-     * At least 1.5rem wide, so a short word keeps a 24 pixel target, and after the rules for a
-     * narrow screen and for an app, which take a text button's least width away. A quiet one keeps
-     * its square.
+     * At least 1.5rem wide, so a short word keeps a 24 pixel target. It comes after the rules for
+     * a narrow screen and for an app, which take a text button's least width away, and a button
+     * grid leaves it out where it takes a cell's away. A quiet one keeps its square.
      */
     :where(.dk-button-text.dk-button-small:not(.dk-button-quiet)) {
         min-width: 1.5rem;
@@ -3389,6 +3389,12 @@
         min-width: min-content;
     }
 
+    /* A text button spanning the dock, or growing as its main action, keeps its words centered. */
+    :where(:is(.dk-app-dock, .dk-app-dock-inline) > .dk-button-text) {
+        width: auto;
+        justify-content: center;
+    }
+
     /* A tab bar's place, last, at the bottom edge. */
     :where(.dk-app-tabs) {
         grid-area: tabs;
@@ -3833,7 +3839,7 @@
         gap: var(--dk-space-2);
     }
 
-    :where(.dk-button-grid > .dk-button) {
+    :where(.dk-button-grid > .dk-button:not(.dk-button-small)) {
         min-width: 0;
         padding-inline: var(--dk-space-1);
     }

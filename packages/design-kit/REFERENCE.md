@@ -647,15 +647,15 @@ the least width with it, so it goes with `dk-button-large` or without. `dk-butto
 button as a link, for an action that sits beside a block or on a line of its own, such as showing
 the markup under a demo. It is never the accent button, never a toggle, never large and never tall.
 A text button is as wide as its words and stands at its column's start, so a grid or a flex column
-never stretches it across. `dk-button-small` beside `dk-button-text` sets it at the small text size,
+never stretches it across, while in an app's dock it spans the dock, or grows as its main action,
+with its words centered. `dk-button-small` beside `dk-button-text` sets it at the small text size,
 for an action under a list such as Show more, and at least 1.5rem wide, so a short word keeps a 24
 pixel target. Its height stays the button's, the target on a phone and in an app. A quiet Close is
-never small, and keeps its square.
-`dk-button-quiet` beside `dk-button-text` makes it quiet, for a Close at the corner of a panel, a
-tour or a dialog, which a `dk-close` sets there as [A Close in the corner](#a-close-in-the-corner)
-shows: muted with no underline, so it does not compete with the view's one strong action. It says
-one word, Close, written out of sight beside a × hidden from a screen reader, as the toast's close
-does, and it is never off, since a Close always closes.
+never small, and keeps its square. `dk-button-quiet` beside `dk-button-text` makes it quiet, for a
+Close at the corner of a panel, a tour or a dialog, which a `dk-close` sets there as [A Close in the
+corner](#a-close-in-the-corner) shows: muted with no underline, so it does not compete with the
+view's one strong action. It says one word, Close, written out of sight beside a × hidden from a
+screen reader, as the toast's close does, and it is never off, since a Close always closes.
 
 A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
 in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
