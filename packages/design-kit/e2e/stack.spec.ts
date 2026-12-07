@@ -353,3 +353,179 @@ for (const has of [true, false]) {
         }
     );
 }
+
+/*
+ * A description list, dk-terms, in each container that spaces it: the container's step above it,
+ * no rule over the first pair, a rule in the line color halfway between later pairs, a description
+ * a small step under its term with no indent, the term at the medium weight, and the list held to
+ * the measure on a page and a band, in either direction. A pair out of sight adds no rule and takes
+ * none away, a screen reader meets each term before its descriptions, and a long term wraps inside
+ * the column at twice the text size and under wider spacing.
+ */
+const pair = (term: string, ...descriptions: string[]) =>
+    `<div><dt>${term}</dt>${descriptions.map((words) => `<dd>${words}</dd>`).join('')}</div>`;
+const TERMS =
+    '<p id="before">The game, in short.</p><dl class="dk-terms" id="terms">' +
+    pair('Players', 'Three to six') +
+    pair('Rounds', 'Ten, with one more card dealt each round') +
+    pair('Scoring', 'Twenty for a bid made', 'Ten off for each trick over or under') +
+    '</dl>';
+
+/** How a pair of the list is drawn: its rule, the room above it, and its descriptions' margins. */
+const drawnPairs = (page: Page) =>
+    page.locator('#terms > div').evaluateAll((pairs) =>
+        pairs.map((element) => {
+            const style = getComputedStyle(element);
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--dk-line)';
+            element.append(probe);
+            const line = getComputedStyle(probe).color;
+            probe.remove();
+            return {
+                rule: style.borderTopWidth,
+                ruleStyle: style.borderTopStyle,
+                ruleInLine: style.borderTopColor === line,
+                margin: style.marginTop,
+                padding: style.paddingTop,
+                weight: getComputedStyle(element.querySelector('dt') ?? element).fontWeight,
+                descriptions: [...element.querySelectorAll('dd')].map((dd) => {
+                    const own = getComputedStyle(dd);
+                    return [own.marginTop, own.marginLeft, own.marginRight].join(' ');
+                }),
+            };
+        })
+    );
+
+for (const dir of ['ltr', 'rtl'] as const)
+    for (const [where, body, measured] of [
+        ['a content page', `<main class="dk-page" dir="${dir}">${TERMS}</main>`, true],
+        [
+            'a band set apart',
+            `<main dir="${dir}"><section class="dk-band dk-band-apart">${TERMS}</section></main>`,
+            true,
+        ],
+        ['a panel', `<main dir="${dir}"><div class="dk-panel">${TERMS}</div></main>`, false],
+        [
+            'a dialog',
+            `<main dir="${dir}"><dialog class="dk-dialog" open><h2>Rules</h2>${TERMS}</dialog></main>`,
+            false,
+        ],
+    ] as const)
+        test(`rules a description list's pairs apart in ${where}, ${dir}`, async ({ page }) => {
+            await writePage(page, { title: 'Terms', body });
+            const terms = page.locator('#terms');
+            // The container's step above it, since it has no margin of its own.
+            const step = await terms.evaluate((list) =>
+                Math.round(parseFloat(getComputedStyle(list).marginTop))
+            );
+            expect(step).toBeGreaterThan(0);
+            expect(await between(page.locator('#before'), terms)).toBe(step);
+            const space = async (name: string) =>
+                `${String(await lengthOf(page, `var(${name})`))}px`;
+            const medium = await page.evaluate(() =>
+                getComputedStyle(document.documentElement)
+                    .getPropertyValue('--dk-weight-medium')
+                    .trim()
+            );
+            const small = await space('--dk-space-1');
+            const pairs = await drawnPairs(page);
+            expect(pairs[0]).toMatchObject({ rule: '0px', margin: '0px', padding: '0px' });
+            for (const later of pairs.slice(1))
+                expect(later).toMatchObject({
+                    rule: '1px',
+                    ruleStyle: 'solid',
+                    ruleInLine: true,
+                    margin: await space('--dk-space-4'),
+                    padding: await space('--dk-space-4'),
+                });
+            for (const drawn of pairs) {
+                expect(drawn.weight).toBe(medium);
+                for (const margins of drawn.descriptions) expect(margins).toBe(`${small} 0px 0px`);
+            }
+            // A description starts on the term's edge, its start in either direction.
+            const list = await box(terms);
+            const description = await box(page.locator('#terms dd').first());
+            if (dir === 'ltr') expect(Math.round(description.x)).toBe(Math.round(list.x));
+            else
+                expect(Math.round(description.x + description.width)).toBe(
+                    Math.round(list.x + list.width)
+                );
+            const maxWidth = (await style(terms, 'max-width'))['max-width'];
+            if (measured)
+                expect(maxWidth).toBe(`${String(await lengthOf(page, 'var(--dk-measure)'))}px`);
+            else expect(maxWidth).toBe('none');
+        });
+
+for (const [kind, hide] of [
+    ['hidden', ' hidden'],
+    ['visually hidden', ' class="dk-visually-hidden"'],
+] as const)
+    for (const [place, at] of [
+        ['between two others', 1],
+        ['first', 0],
+    ] as const)
+        test(`rules the pairs as if a pair ${kind} ${place} were not there`, async ({ page }) => {
+            const pairs = [
+                pair('Players', 'Three to six'),
+                pair('Rounds', 'Ten'),
+                pair('Scoring', 'Twenty for a bid made'),
+            ];
+            const out = pair('Dealer', 'The player left of the last').replace(
+                '<div>',
+                `<div${hide}>`
+            );
+            const drawnWith = async (list: string[]) => {
+                await writePage(page, {
+                    title: 'Terms',
+                    body: `<main class="dk-page"><p>Before.</p><dl class="dk-terms" id="terms">${list.join('')}</dl></main>`,
+                });
+                return page.locator('#terms > div').evaluateAll((all) =>
+                    all
+                        .filter((element) => !element.matches('[hidden], .dk-visually-hidden'))
+                        .map((element) => {
+                            const { borderTopWidth, marginTop, paddingTop } =
+                                getComputedStyle(element);
+                            return [borderTopWidth, marginTop, paddingTop].join(' ');
+                        })
+                );
+            };
+            const without = await drawnWith(pairs);
+            expect(without[0]).toBe('0px 0px 0px');
+            expect(without[1]).not.toBe('0px 0px 0px');
+            expect(await drawnWith(pairs.toSpliced(at, 0, out))).toEqual(without);
+        });
+
+test("reads each term before its descriptions, a term's link included", async ({ page }) => {
+    await draw(
+        page,
+        '<dl class="dk-terms" id="terms">' +
+            pair('<a href="#rules">Scoring</a>', 'Twenty for a bid made', 'Ten off a trick over') +
+            pair('Rounds', 'Ten') +
+            '</dl>'
+    );
+    // Each term, the link in it included, and then its descriptions, in the markup's order.
+    expect(await page.locator('#terms').ariaSnapshot()).toBe(
+        [
+            '- term:',
+            '  - link "Scoring":',
+            '    - /url: "#rules"',
+            '- definition: Twenty for a bid made',
+            '- definition: Ten off a trick over',
+            '- term: Rounds',
+            '- definition: Ten',
+        ].join('\n')
+    );
+});
+
+test('keeps a long term and its descriptions inside the column at twice the text size and under wider spacing', async ({
+    page,
+    browserName,
+}) => {
+    const long = `<dl class="dk-terms" id="terms">${pair('Points for every trick taken past the bid', 'Ten off each')}</dl>`;
+    for (const css of ['', SPACED]) {
+        await draw(page, long, { width: 320, css });
+        if (!css) await doubled(page, browserName);
+        expect(await cutOff(page, '#terms dt, #terms dd'), css).toEqual([]);
+        expect(await sideways(page), css).toBe(0);
+    }
+});

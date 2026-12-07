@@ -63,6 +63,7 @@ each piece live in both themes.
         - [A hero](#a-hero)
     - [Stacks](#stacks)
     - [Split rows, notes and numerals](#split-rows-notes-and-numerals)
+    - [Description lists](#description-lists)
 - [Explainer pages](#explainer-pages)
     - [Page layout](#page-layout)
     - [Steps](#steps)
@@ -3332,6 +3333,43 @@ which would read every score on every change, so say the change on the screen's 
 line](#status-line), with whose score it is, as `say('Ana, 212 points.')`. A number in a row is a
 `dk-row-figure`, which lines up digits the same way, rather than a numeral. A split row on a page, a
 band or a stack holds to the measure with the prose around it, so its end stays near its start.
+
+### Description lists
+
+Facts that each have a name, such as a game's players, rounds and scoring, are a description list,
+`dl class="dk-terms"`, with each term and its descriptions in a `div` of their own, as HTML allows:
+
+<!-- example: terms -->
+
+```html
+<dl class="dk-terms">
+    <div>
+        <dt>Players</dt>
+        <dd>Three to six</dd>
+    </div>
+    <div>
+        <dt>Rounds</dt>
+        <dd>Ten, with one more card dealt each round</dd>
+    </div>
+    <div>
+        <dt>Scoring</dt>
+        <dd>Twenty points for a bid made, and ten for each trick taken</dd>
+        <dd>Ten points off for each trick over or under the bid</dd>
+    </div>
+</dl>
+```
+
+Each term is at the medium weight, a label's, so it reads as the name over its description rather
+than as a heading, and each description stands `--dk-space-1` under the term or the description
+before it, with no indent. Each pair after the first stands `--dk-space-4` under the one before,
+with a 1px rule in the line color halfway between, which forced colors keep. The first pair has no
+rule over it and the last none under it, so the list's own edges are its container's. A pair out of
+sight, such as one a page hides, adds no rule and takes none away, so the pair after it is ruled as
+if it were not there. The list has no margin of its own, so a page, a band, a stack, a panel or a
+dialog sets the step above it, and on a page, a band or a stack it holds to the measure with the
+prose around it. In a panel or a dialog it takes their width. A screen reader reads each term before
+its descriptions. Browsers and screen readers count a list's pairs and parts differently, so the
+number of items one says is not promised.
 
 ## Explainer pages
 
