@@ -236,15 +236,15 @@ const STRIP_NOSCRIPT = 'With scripts on, a Theme switch sits here.';
 /**
  * The kit's theme switch, in a template the site's script puts in the room the strip keeps for it.
  * A template is drawn by no browser and read by no screen reader, so with no script the page holds
- * only the room, in a section with no name and so no landmark. The note names jasonsdevspace.com,
- * since the choice is saved under the portfolio's key and holds on every page of it.
+ * only the room, in a section with no name and so no landmark. The note names design-kit.dev,
+ * since the choice is saved for the origin and holds on every page of the site.
  */
 const ThemeSwitchToCome = () => (
     <template id="site-theme-switch">
         <kit.ThemeSwitch
             id="site-theme"
             name="site-theme"
-            note="Your choice is saved for every page on jasonsdevspace.com, the portfolio included."
+            note="Your choice is saved for every page on design-kit.dev."
         />
     </template>
 );
@@ -1732,11 +1732,10 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <p>
                     The kit&rsquo;s theme script runs before anything is drawn, so a page never
                     flashes the wrong theme. With scripts on, you choose Light, Dark or System from
-                    Theme at the top of the page. Your choice is saved, reaches your other tabs and
-                    is shared with the portfolio and every demo on jasonsdevspace.com, this site
-                    included. System, or no saved choice, follows your system&rsquo;s setting. With
-                    scripts off, the page follows your system&rsquo;s setting and does not use a
-                    saved choice.
+                    Theme at the top of the page. Your choice is saved for every page on
+                    design-kit.dev and reaches your other tabs. System, or no saved choice, follows
+                    your system&rsquo;s setting. With scripts off, the page follows your
+                    system&rsquo;s setting and does not use a saved choice.
                 </p>
                 <Tests group="How the theme is chosen" commit={build.commit} />
                 <BackToContents />

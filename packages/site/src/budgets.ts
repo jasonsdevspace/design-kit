@@ -85,13 +85,15 @@ const namedBy = (
  * is served from the build's assets folder under the site's base, so its address must start there,
  * and its path is read from the assets folder down. A file from another folder or another origin
  * is one the audit cannot measure, so it is refused by name, not left out of the sum. So is a
- * page that names a built script or sheet in any other way, which would be downloaded and not
- * counted.
+ * page that names a built script or sheet in any other way, by the built path or by the site's
+ * origin and that path, which would be downloaded and not counted. An address on another origin
+ * or under another folder is not the build's, so naming one in the page's text is left alone.
  *
  * @param html the built page
  * @param base the path the site is served under, such as `/`
+ * @param origin the origin the build was written for, such as `https://design-kit.dev`
  */
-export const downloadsOf = (html: string, base: string): Downloads => {
+export const downloadsOf = (html: string, base: string, origin: string): Downloads => {
     const scripts = new Set<string>();
     const styles = new Set<string>();
     const built = `${base}assets/`;
@@ -104,10 +106,13 @@ export const downloadsOf = (html: string, base: string): Downloads => {
     }
     // Every built script and sheet the page names anywhere, each of which must have been counted.
     for (const [address] of html.matchAll(/[^\s"'<>=()]+\.(?:js|css)(?![\w.-])/g)) {
-        const at = address.indexOf(built);
-        const file = address.slice(at + base.length);
-        if (at !== -1 && !scripts.has(file) && !styles.has(file)) {
-            throw new Error(`${address.slice(at)} is named in the page and not counted`);
+        const path = address.startsWith(`${origin}${built}`)
+            ? address.slice(origin.length)
+            : address;
+        if (!path.startsWith(built)) continue;
+        const file = path.slice(base.length);
+        if (!scripts.has(file) && !styles.has(file)) {
+            throw new Error(`${path} is named in the page and not counted`);
         }
     }
     return { scripts: [...scripts], styles: [...styles] };

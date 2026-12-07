@@ -118,7 +118,11 @@ const DIST = new URL('../dist/', import.meta.url);
 const bytesOf = (file: string): Budget => {
     const gzipped = (files: readonly string[]) =>
         files.reduce((sum, each) => sum + gzipSync(readFileSync(new URL(each, DIST))).length, 0);
-    const { scripts, styles } = downloadsOf(readFileSync(new URL(file, DIST), 'utf8'), BASE);
+    const { scripts, styles } = downloadsOf(
+        readFileSync(new URL(file, DIST), 'utf8'),
+        BASE,
+        ORIGIN
+    );
     return { script: gzipped(scripts), style: gzipped(styles) };
 };
 

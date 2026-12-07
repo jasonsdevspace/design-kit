@@ -17,8 +17,8 @@ import {
  * blocks, the live copies of the states a reader can change, and the note a tap on a preview or
  * on a picture's button brings, said on the kit's status line. The theme script the kit puts
  * inline has already drawn the theme before this runs, so the switch shows the choice, and saves
- * and draws a new one. It saves under the portfolio's key and with the portfolio's values, so a
- * choice made here holds on every page of jasonsdevspace.com, and the other way around. The
+ * and draws a new one. A choice is saved for the origin, so it holds on every page of
+ * design-kit.dev. The
  * behavior page's examples are attached by `behavior-script.ts`, which that page alone loads, so no
  * other page downloads their code.
  */

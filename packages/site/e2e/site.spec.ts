@@ -4175,7 +4175,7 @@ test.describe('the theme switch', () => {
     const choice = (page: Page, name: 'System' | 'Light' | 'Dark') =>
         strip(page).getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name });
 
-    /** What the page saved under the portfolio's key. */
+    /** What the page saved under the theme's key. */
     const saved = (page: Page) => page.evaluate(() => localStorage.getItem('theme'));
 
     test("draws the switch live, showing the page's choice and taking a new one, and its other copy as a picture of that theme", async ({
@@ -4204,7 +4204,7 @@ test.describe('the theme switch', () => {
         ).toBe(true);
     });
 
-    test('shows the theme the portfolio saved, and takes the room the strip kept for it', async ({
+    test('shows the theme saved on this site, and takes the room the strip kept for it', async ({
         page,
     }) => {
         await page.addInitScript(() => {
@@ -4215,12 +4215,12 @@ test.describe('the theme switch', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await expect(page.locator('body > .dk-strip .dk-strip-room')).toHaveCount(0);
         await expect(page.getByRole('region', { name: 'Settings' })).toContainText('Theme');
-        await expect(page.getByRole('radiogroup', { name: 'Theme' })).toHaveAccessibleDescription(
-            /jasonsdevspace\.com/
-        );
+        const theme = page.getByRole('radiogroup', { name: 'Theme' });
+        await expect(theme).toHaveAccessibleDescription(/design-kit\.dev/);
+        await expect(theme).not.toHaveAccessibleDescription(/portfolio|jasonsdevspace/i);
     });
 
-    test('saves a choice as the portfolio does, and draws it at once and after a reload', async ({
+    test('saves a choice on this site, and draws it at once and after a reload', async ({
         page,
     }) => {
         await page.emulateMedia({ colorScheme: 'dark' });
@@ -5480,8 +5480,10 @@ test.describe('the state cards', () => {
     test.describe(() => {
         // The page as it is served, but for one section whose id starts with a figure, as an id
         // may, which a selector made from the link's hash would refuse.
-        test.beforeEach(async ({ page }) => {
-            await page.route('**/controls/', async (route) => {
+        test.beforeEach(async ({ page, baseURL }) => {
+            const controls =
+                ROUTES.find(({ file }) => file === 'controls/index.html')?.path ?? BASE;
+            await page.route(new URL(controls, baseURL).href, async (route) => {
                 const response = await route.fetch();
                 const body = (await response.text())
                     .replace('id="stepper"', 'id="3-stepper"')

@@ -72,7 +72,7 @@ export const HowItWorks = ({
             <ol className="dk-steps" role="list">
                 <Step first title="The theme script runs first.">
                     Inline in the page&rsquo;s head, before anything is drawn, it reads the theme
-                    you saved on the portfolio, or your system&rsquo;s, and marks the page with it.
+                    you saved on design-kit.dev, or your system&rsquo;s, and marks the page with it.
                 </Step>
                 <Step title="Each color picks its theme.">
                     Every color holds a light value and a dark one, and the browser draws the one

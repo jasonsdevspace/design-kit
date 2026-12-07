@@ -10,6 +10,7 @@ import {
     STYLE_BUDGET,
     weighed,
 } from './budgets.js';
+import { SITE_ORIGIN } from './policy.js';
 import { BASE, ROUTES } from './routes.js';
 
 /*
@@ -28,7 +29,7 @@ const HEAD = `
 
 describe("a page's downloads", () => {
     it('are the scripts it loads or preloads and the sheets it links, from the assets folder down', () => {
-        expect(downloadsOf(HEAD, BASE)).toEqual({
+        expect(downloadsOf(HEAD, BASE, SITE_ORIGIN)).toEqual({
             scripts: ['assets/behavior/index.html-abc.js', 'assets/script-def.js'],
             styles: ['assets/script-ghi.css', 'assets/index-jkl.css'],
         });
@@ -36,7 +37,7 @@ describe("a page's downloads", () => {
 
     it('count a file named twice once', () => {
         const twice = '<link rel="modulepreload" href="/assets/script-def.js">';
-        expect(downloadsOf(HEAD + twice, BASE).scripts).toHaveLength(2);
+        expect(downloadsOf(HEAD + twice, BASE, SITE_ORIGIN).scripts).toHaveLength(2);
     });
 
     it('are found whatever the order of a tag’s attributes and however each is quoted', () => {
@@ -45,7 +46,7 @@ describe("a page's downloads", () => {
             <link href="/assets/two.js" crossorigin rel="modulepreload">
             <LINK href=/assets/three.css rel=stylesheet>
             <link crossorigin href='/assets/four.css' rel='stylesheet'>`;
-        expect(downloadsOf(head, BASE)).toEqual({
+        expect(downloadsOf(head, BASE, SITE_ORIGIN)).toEqual({
             scripts: ['assets/one.js', 'assets/two.js'],
             styles: ['assets/three.css', 'assets/four.css'],
         });
@@ -65,7 +66,7 @@ describe("a page's downloads", () => {
                 'https://example.com/assets/kit.css',
             ],
         ] as const) {
-            expect(() => downloadsOf(tag, BASE), address).toThrow(
+            expect(() => downloadsOf(tag, BASE, SITE_ORIGIN), address).toThrow(
                 `${address} is not among the built assets`
             );
         }
@@ -73,12 +74,24 @@ describe("a page's downloads", () => {
 
     it('refuse a page that names a built script or sheet it does not count', () => {
         const imported = '<link rel="preload" as="script" href="/assets/late.js">';
-        expect(() => downloadsOf(HEAD + imported, BASE)).toThrow(
+        expect(() => downloadsOf(HEAD + imported, BASE, SITE_ORIGIN)).toThrow(
             '/assets/late.js is named in the page and not counted'
         );
         const sheet = '<style>@import "/assets/more.css";</style>';
-        expect(() => downloadsOf(HEAD + sheet, BASE)).toThrow(
+        expect(() => downloadsOf(HEAD + sheet, BASE, SITE_ORIGIN)).toThrow(
             '/assets/more.css is named in the page and not counted'
+        );
+        const absolute = `<a href="${SITE_ORIGIN}/assets/late.js">The script</a>`;
+        expect(() => downloadsOf(HEAD + absolute, BASE, SITE_ORIGIN)).toThrow(
+            '/assets/late.js is named in the page and not counted'
+        );
+    });
+
+    it('leave alone an address the page names on another origin or under another folder, whatever assets folder it holds', () => {
+        const named = `
+            <p>Not the site's own: https://example.com/assets/kit.css and /shelflens/assets/app.js</p>`;
+        expect(downloadsOf(HEAD + named, BASE, SITE_ORIGIN)).toEqual(
+            downloadsOf(HEAD, BASE, SITE_ORIGIN)
         );
     });
 });
