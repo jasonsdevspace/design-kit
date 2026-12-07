@@ -26,6 +26,7 @@ import {
     useFormRefusal,
     useProgress,
     useRoving,
+    useSaid,
     useStatus,
 } from '@jasonsdevspace/design-kit/react';
 import {
@@ -451,6 +452,8 @@ export const fixedGame = SelectField({
 export const HookTypes = (children: ProviderProps['children']): readonly unknown[] => {
     const say: Say = useStatus();
     say('Saved.', { settle: 400, polite: true });
+    useSaid('3 results.', { settle: 400, polite: true });
+    useSaid('');
     const focusNext: FocusAfterDraw = useFocusAfterDraw();
     const moveOptions: MoveFocusOptions = {
         fallbacks: ['players', null],

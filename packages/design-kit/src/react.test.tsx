@@ -27,6 +27,7 @@ import {
     TextareaField,
     ThemeSwitch,
     useFormRefusal,
+    useSaid,
     useStatus,
     ValueField,
 } from './react.js';
@@ -1339,6 +1340,17 @@ describe('the status provider', () => {
         };
         expect(() => renderToStaticMarkup(<Refused />)).toThrow(
             'useFormRefusal needs a StatusProvider above it'
+        );
+        // A hook that takes no say of its own names only the provider.
+        const Said = () => {
+            useSaid('3 results.');
+            return null;
+        };
+        expect(() => renderToStaticMarkup(<Said />)).toThrow(
+            /^useSaid needs a StatusProvider above it$/
+        );
+        expect(() => renderToStaticMarkup(<Refused />)).toThrow(
+            /^useFormRefusal needs a StatusProvider above it, or a say of its own$/
         );
         expect(
             renderToStaticMarkup(
