@@ -618,10 +618,9 @@ the page into, such as `#root`:
 The column is at least `100svh` tall, the screen's height with the browser's bars shown, so the
 footer is never under the address bar and stays put as the bars show and hide while the page
 scrolls, and an on-screen keyboard leaves it where it was. On a page longer than the screen the
-footer follows the content, `--dk-space-6` under it as on any page, with nothing pinned, and every
-part stands where it stood without the class. The end margin of the last piece in sight in `main`
-folds into the footer's step as it does in block flow, so a last margin larger than the footer's
-step stands as the footer's step.
+footer follows the content, `--dk-space-6` under it as on any page, with nothing pinned. The last
+piece in sight in `main` drops its end margin, so the footer's step alone stands under it, as in
+block flow wherever that margin is no larger.
 
 The column's direct children are the page's parts, and anything else written straight in it is
 stretched to the column's width, apart from a link hidden until focus, which shows at its words'
