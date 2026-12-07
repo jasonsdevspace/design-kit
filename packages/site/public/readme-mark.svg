@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+    <title>The design kit</title>
+    <!--
+        The kit's mark in the light theme's colors, for the package README on npm, which shows only
+        light. Every published README links this address and npm freezes each one at its release,
+        so the file keeps this name and place.
+    -->
+    <style>
+        .ground { fill: #1f4fd8; }
+        .tile { fill: #ffffff; }
+    </style>
+    <rect class="ground" width="32" height="32" rx="7" />
+    <rect class="tile" x="6" y="6" width="9" height="9" rx="2.5" />
+    <rect class="tile" x="17" y="6" width="9" height="9" rx="2.5" fill-opacity="0.55" />
+    <rect class="tile" x="6" y="17" width="9" height="9" rx="2.5" fill-opacity="0.55" />
+    <circle class="tile" cx="21.5" cy="21.5" r="4.5" />
+</svg>

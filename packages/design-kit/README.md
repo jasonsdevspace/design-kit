@@ -1,7 +1,9 @@
+<img src="https://design-kit.dev/readme-mark.svg" width="64" height="64" alt="">
+
 # @jasonsdevspace/design-kit
 
 [![npm version](https://img.shields.io/npm/v/@jasonsdevspace/design-kit)](https://www.npmjs.com/package/@jasonsdevspace/design-kit)
-[![Checks and deploy](https://github.com/jasonsdevspace/design-kit/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/jasonsdevspace/design-kit/actions/workflows/deploy.yml)
+[![Checks](https://img.shields.io/github/actions/workflow/status/jasonsdevspace/design-kit/deploy.yml?branch=main&label=checks)](https://github.com/jasonsdevspace/design-kit/actions/workflows/deploy.yml)
 [![MIT license](https://img.shields.io/npm/l/@jasonsdevspace/design-kit)](https://github.com/jasonsdevspace/design-kit/blob/main/LICENSE)
 
 Colors, type and controls for a web page or a small app, with React or without it. The kit gives
@@ -16,15 +18,18 @@ built with it.
 [Changelog](https://github.com/jasonsdevspace/design-kit/blob/main/packages/design-kit/CHANGELOG.md) ·
 [Source](https://github.com/jasonsdevspace/design-kit)
 
-Install it with `npm install --save-exact @jasonsdevspace/design-kit`, and [Setup](#setup) says
-why the version is pinned and what to load.
+```sh
+npm install --save-exact @jasonsdevspace/design-kit
+```
+
+[Setup](#setup) says why the version is pinned and what to load.
 
 <img src="https://design-kit.dev/light-and-dark.png" alt="The kit's controls in the light theme on the left and the dark theme on the right: four buttons, one of them pressed and one off, an email field showing an error, a sort select, and a success callout and an error callout" width="720">
 
 **Contents:** [What it is built for](#what-it-is-built-for) · [Setup](#setup) ·
-[A first example](#a-first-example) · [What is in it](#what-is-in-it) ·
-[What it exports](#what-it-exports) · [Foundations](#foundations) ·
-[The theme and a strict policy](#the-theme-and-a-strict-policy) ·
+[A first example](#a-first-example) · [The theme script](#the-theme-script) ·
+[What is in it](#what-is-in-it) · [What it exports](#what-it-exports) ·
+[Foundations](#foundations) · [The theme and a strict policy](#the-theme-and-a-strict-policy) ·
 [Browser support](#browser-support) · [Going further](#going-further) ·
 [Versions and license](#versions-and-license)
 
@@ -64,58 +69,8 @@ as Vite.
 @import '@jasonsdevspace/design-kit/components.css';
 ```
 
-With Vite, `themeScriptPlugin()` writes the theme script into the head where the marker comment
-sits, and `browserFloor()` sets a build target that keeps the kit's colors as written.
-
-```ts
-import { browserFloor, themeScriptPlugin } from '@jasonsdevspace/design-kit/vite';
-import { defineConfig } from 'vite';
-
-export default defineConfig({
-    plugins: [themeScriptPlugin()],
-    build: { target: browserFloor() },
-});
-```
-
-```html
-<head>
-    <!-- theme-script -->
-</head>
-```
-
-The build fails if the marker is missing or appears twice, since without the script the page would
-show the system's theme rather than the visitor's choice. Without Vite, write the script into the
-head yourself, before the body.
-
-```ts
-import { themeScript } from '@jasonsdevspace/design-kit/theme';
-
-const head = `<script>${themeScript}</script>`;
-```
-
-<details>
-<summary>With Lightning CSS as the transformer</summary>
-
-A page whose `css.transformer` is `'lightningcss'` passes the floor to Lightning CSS too, since Vite
-gives that transformer lower targets of its own, and the transformer rewrites each `light-dark()`
-before the build target applies.
-
-```ts
-import {
-    browserFloor,
-    lightningcssFloor,
-    themeScriptPlugin,
-} from '@jasonsdevspace/design-kit/vite';
-import { defineConfig } from 'vite';
-
-export default defineConfig({
-    plugins: [themeScriptPlugin()],
-    css: { transformer: 'lightningcss', lightningcss: { targets: lightningcssFloor() } },
-    build: { target: browserFloor() },
-});
-```
-
-</details>
+[The theme script](#the-theme-script) sets up the Vite plugin that writes it into the head, or the
+script itself for a page without Vite.
 
 ## A first example
 
@@ -166,6 +121,62 @@ or through a hook in React. Wrap a screen in `StatusProvider` and the hooks shar
 as [the behavior page](https://design-kit.dev/behavior/) shows. Every control, in
 each state, with its markup and its React, is on [the controls
 page](https://design-kit.dev/controls/).
+
+## The theme script
+
+A page loads the theme script in its head, where it sets the theme before the page draws. With
+Vite, `themeScriptPlugin()` writes the script into the head where the marker comment sits, and
+`browserFloor()` sets a build target that keeps the kit's colors as written.
+
+```ts
+import { browserFloor, themeScriptPlugin } from '@jasonsdevspace/design-kit/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+    plugins: [themeScriptPlugin()],
+    build: { target: browserFloor() },
+});
+```
+
+```html
+<head>
+    <!-- theme-script -->
+</head>
+```
+
+The build fails if the marker is missing or appears twice, since without the script the page would
+show the system's theme rather than the visitor's choice. Without Vite, write the script into the
+head yourself, before the body.
+
+```ts
+import { themeScript } from '@jasonsdevspace/design-kit/theme';
+
+const head = `<script>${themeScript}</script>`;
+```
+
+<details>
+<summary>With Lightning CSS as the transformer</summary>
+
+A page whose `css.transformer` is `'lightningcss'` passes the floor to Lightning CSS too, since Vite
+gives that transformer lower targets of its own, and the transformer rewrites each `light-dark()`
+before the build target applies.
+
+```ts
+import {
+    browserFloor,
+    lightningcssFloor,
+    themeScriptPlugin,
+} from '@jasonsdevspace/design-kit/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+    plugins: [themeScriptPlugin()],
+    css: { transformer: 'lightningcss', lightningcss: { targets: lightningcssFloor() } },
+    build: { target: browserFloor() },
+});
+```
+
+</details>
 
 ## What is in it
 

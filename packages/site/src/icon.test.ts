@@ -11,6 +11,8 @@ import { FAINT, GROUND_RADIUS, TILES } from './mark.js';
  * home screen icon are drawn from the SVG, and a browser test holds their colors to it. The
  * repository's README shows the mark by the viewer's GitHub theme, which an SVG's own rule for the
  * scheme cannot follow, so it has a file for each theme, held here to the same drawing and colors.
+ * The package README on npm, which shows only light, uses its own light-colored copy,
+ * `readme-mark.svg`, served from the site's root.
  */
 
 const tokens = readFileSync(
@@ -19,15 +21,19 @@ const tokens = readFileSync(
 );
 const icon = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
 const css = readFileSync(new URL('site.css', import.meta.url), 'utf8');
-/** The README's mark for each theme, each file named outright so the site's inputs list it. */
+/**
+ * The README marks, the repository's for each theme and the npm package's, each file named outright
+ * so the site's inputs list it.
+ */
 const MARKS: Record<string, URL> = {
-    light: new URL('../../../.github/readme/mark-light.svg', import.meta.url),
-    dark: new URL('../../../.github/readme/mark-dark.svg', import.meta.url),
+    'mark-light.svg': new URL('../../../.github/readme/mark-light.svg', import.meta.url),
+    'mark-dark.svg': new URL('../../../.github/readme/mark-dark.svg', import.meta.url),
+    'readme-mark.svg': new URL('../public/readme-mark.svg', import.meta.url),
 };
-/** The README's mark for a theme. */
-const mark = (theme: string) => {
-    const file = MARKS[theme];
-    if (file === undefined) throw new Error(`expected a README mark for the ${theme} theme`);
+/** A README's mark, by its file's name. */
+const mark = (name: string) => {
+    const file = MARKS[name];
+    if (file === undefined) throw new Error(`expected a README mark named ${name}`);
     return readFileSync(file, 'utf8');
 };
 
@@ -113,10 +119,11 @@ describe("the site's icon", () => {
     });
 
     it.each([
-        ['light', 0],
-        ['dark', 1],
-    ])("gives the README the same drawing in mark-%s.svg, in that theme's colors", (theme, at) => {
-        const drawing = mark(theme);
+        ['mark-light.svg', 'light', 0],
+        ['mark-dark.svg', 'dark', 1],
+        ['readme-mark.svg', 'light', 0],
+    ])("gives the README the same drawing in %s, in the %s theme's colors", (name, _, at) => {
+        const drawing = mark(name);
         expect(tilesOf(drawing)).toEqual(drawn);
         expect(groundOf(drawing)).toMatchObject({ width: 32, height: 32, rx: GROUND_RADIUS });
         expect(drawing).not.toMatch(/prefers-color-scheme/);

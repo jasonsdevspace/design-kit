@@ -104,8 +104,10 @@ export default defineConfig({
 });
 ```
 
-[Setup in the package README](packages/design-kit/README.md#setup) covers the rest, a page without
-Vite included, and [what each entry exports](packages/design-kit/README.md#what-it-exports).
+[Setup in the package README](packages/design-kit/README.md#setup) gives the Node version and
+peers, [the theme script](packages/design-kit/README.md#the-theme-script) covers the rest, a page
+without Vite included, and [what each entry exports](packages/design-kit/README.md#what-it-exports)
+lists the entries.
 [The reference](packages/design-kit/REFERENCE.md) gives the markup, rules and React props for every
 piece, with [layers and palettes](packages/design-kit/REFERENCE.md#layers-and-palettes) for a page
 with layers of its own, and [the theme
