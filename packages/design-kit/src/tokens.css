@@ -764,13 +764,22 @@
     /*
      * A field's named measure, on its frame or on what holds it: short for a few figures, full for
      * the column. It is set on the fields alone, so a row of fields, an intro and a callout in what
-     * holds them keep their own measure.
+     * holds them keep their own measure. Every rule here has no weight, so order decides, and the
+     * rules for a frame come after those for what holds it, so a frame's own class wins.
      */
-    :where(.dk-field-short:is(.dk-field), .dk-field-short .dk-field) {
+    :where(.dk-field-short .dk-field) {
         --dk-field-measure: 8rem;
     }
 
-    :where(.dk-field-full:is(.dk-field), .dk-field-full .dk-field) {
+    :where(.dk-field-full .dk-field) {
+        --dk-field-measure: none;
+    }
+
+    :where(.dk-field-short:is(.dk-field)) {
+        --dk-field-measure: 8rem;
+    }
+
+    :where(.dk-field-full:is(.dk-field)) {
         --dk-field-measure: none;
     }
 

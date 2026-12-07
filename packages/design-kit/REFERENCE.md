@@ -1040,14 +1040,15 @@ side](#fields-side-by-side) shows, and a row of the page's own sets `none` on th
 fills its cell. In a dialog or a popover the property has no effect, since the dialog's own width
 sizes its fields.
 
-Two named measures set the property by a class, on a field's frame or on what holds its fields, a
-form or a row of fields among them, where they set it on each field it holds and leave the row, an
-intro and a callout at their own measure. `dk-field-short` holds a field to 8rem, for a quantity, a
-count or a short code, in rem so it grows with the text and only caps a field, so it never pushes a
-page sideways. `dk-field-full` sets no cap, so the field runs its column. In React, a field's
-`measure` prop, `'short'` or `'full'`, puts the class on the field's frame, and a page that writes
-its own markup writes the class there. A page's own `--dk-field-measure` on the same frame wins over
-the class, and on what holds it the class, being set on the field itself, wins.
+Two classes name a measure. `dk-field-short` holds a field to 8rem, for a quantity, a count or a
+short code. It is a cap in rem, so it grows with the text and never pushes a page sideways.
+`dk-field-full` sets no cap, so the field runs the width of its column. Write either class on a
+field's frame, or on a form, a row of fields or anything else that holds fields. There it sets the
+measure on each field inside and leaves the row, an intro and a callout at their own. A class on a
+frame wins over one on what holds it. In React, a field's `measure` prop, `'short'` or `'full'`,
+puts the class on the field's frame. A page's own `--dk-field-measure` on a frame wins over the
+class. One set on what holds the field gives way to the class, since the class sets the property on
+the field itself.
 
 ```tsx
 <InputField label="Quantity" inputMode="numeric" measure="short" />
@@ -4319,7 +4320,7 @@ down again.
 | `tall`                | `false`                                         | Draws the buttons and the value at `--dk-target-large`                                                                                                                                                                          |
 | `hint`, `error`, `id` | none                                            | As for every field                                                                                                                                                                                                              |
 | `mark`, `markWords`   | as a field's                                    | As for every field                                                                                                                                                                                                              |
-| `measure`             | none                                            | As for every field, the stepper keeping its own width inside                                                                                                                                                                    |
+| `measure`             | none                                            | As for every field. The stepper inside keeps its own width.                                                                                                                                                                     |
 
 <details>
 <summary>How a stepper is drawn</summary>

@@ -9,9 +9,9 @@ import { doubled } from './text-size.js';
 /*
  * A field's named measure, as React's `measure` draws it and as a page writes the class by hand: a
  * short field no wider than 8rem in a content page, a band and a stack, a full one the width of
- * the column, each field in a row of fields narrowed by it, and a short field with a long error at
- * 320 wide and twice the text size keeping its error inside it, every word whole, and the page
- * never scrolling sideways.
+ * the column, each field in a row of fields narrowed by it, a field's own class winning over the
+ * class on what holds it, and a short field with a long error at 320 wide and twice the text size
+ * keeping its error inside it, every word whole, and the page never scrolling sideways.
  */
 
 const LONG_ERROR =
@@ -120,6 +120,21 @@ for (const measure of ['dk-field-short', 'dk-field-full'])
             else expect(width, id).toBeGreaterThan(short);
         }
     });
+
+test('lets the class on a field win over the class on what holds it, a short field in a full form and a full field in a short one', async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Order',
+        body: `<main class="dk-page"><form class="dk-field-full" id="full-form">${drawn('short', 'short-in-full')}</form><form class="dk-field-short" id="short-form">${drawn('full', 'full-in-short')}</form></main>`,
+    });
+    const short = Math.round(await lengthOf(page, '8rem'));
+    const column = await widthOf(page, '#short-form');
+    expect(column).toBeGreaterThan(short);
+    expect(await widthOf(page, '.dk-field:has(> #short-in-full)')).toBe(short);
+    expect(await widthOf(page, '.dk-field:has(> #full-in-short)')).toBe(column);
+});
 
 test('keeps a short field and its long error inside the column at 320 wide and twice the text size', async ({
     page,
