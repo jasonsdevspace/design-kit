@@ -183,35 +183,58 @@ test("holds a band's and a stack's own prose to the measure, as a content page's
         expect((await style(page.locator(id), 'max-width'))['max-width'], id).toBe(measure);
 });
 
-/** A content page and then a band, each the last piece before a footer. */
-const ENDS = `<main id="main-content" class="dk-page"><h1>About</h1><p id="page-last">It keeps the score.</p></main>
+/**
+ * A content page and then a band, each the last piece before a footer, the page's last piece
+ * followed by what is given, such as a piece out of sight.
+ */
+const ends = (
+    after: string
+) => `<main id="main-content" class="dk-page"><h1>About</h1><p id="page-last">It keeps the score.</p>${after}</main>
 <footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>
 <div><section class="dk-band" id="end-band" aria-label="Install"><h2>Install it</h2><p id="band-last">Put it on your home screen.</p></section></div>
 <footer class="dk-footer" id="band-footer"><p>Game Table Tally</p></footer>`;
 
 for (const room of ['', '4rem'])
-    test(`ends a content page on a band's room before the footer${room ? ` with --dk-band-room at ${room}` : ''}`, async ({
-        page,
-    }) => {
-        await writePage(page, {
-            width: 1280,
-            title: 'Ends',
-            body: ENDS,
-            css: room ? `:root { --dk-band-room: ${room} }` : '',
+    for (const [last, after] of [
+        ['', ''],
+        [', its last piece out of sight', '<p hidden>Later rounds.</p>'],
+    ] as const)
+        test(`ends a content page on a band's room before the footer${room ? ` with --dk-band-room at ${room}` : ''}${last}`, async ({
+            page,
+        }) => {
+            await writePage(page, {
+                width: 1280,
+                title: 'Ends',
+                body: ends(after),
+                css: room ? `:root { --dk-band-room: ${room} }` : '',
+            });
+            // The room from the last piece to the footer's rule is a band's room and the
+            // footer's step, after the page as after the band.
+            const gap = async (piece: string, footer: string): Promise<number> => {
+                const end = await box(page.locator(piece));
+                return Math.round((await box(page.locator(footer))).y - (end.y + end.height));
+            };
+            const expected = Math.round(
+                (await lengthOf(page, room || 'var(--dk-space-7)')) +
+                    (await lengthOf(page, 'var(--dk-space-6)'))
+            );
+            expect(await gap('#band-last', '#band-footer')).toBe(expected);
+            expect(await gap('#page-last', '#page-footer')).toBe(expected);
         });
-        const expected = await lengthOf(page, room || 'var(--dk-space-7)');
-        expect(await read(page.locator('main'), 'padding-bottom')).toBe(expected);
-        expect(await read(page.locator('#end-band'), 'padding-bottom')).toBe(expected);
-        // The room from the last piece to the footer's rule is the same after the page as after
-        // the band.
-        const gap = async (last: string, footer: string): Promise<number> => {
-            const end = await box(page.locator(last));
-            return Math.round((await box(page.locator(footer))).y - (end.y + end.height));
-        };
-        expect(await gap('#page-last', '#page-footer')).toBe(
-            await gap('#band-last', '#band-footer')
-        );
+
+test('ends a content page in a picture at its last piece, since no footer follows it there', async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'A picture',
+        body: `<main><div class="dk-picture" id="picture" inert><div class="dk-page" id="pictured"><h1>About</h1><p id="pictured-last">It keeps the score.</p></div></div></main>`,
     });
+    expect(await read(page.locator('#pictured-last'), 'margin-bottom')).toBe(0);
+    const last = await box(page.locator('#pictured-last'));
+    const picture = await box(page.locator('#picture'));
+    expect(Math.round(picture.y + picture.height)).toBe(Math.round(last.y + last.height));
+});
 
 test("keeps a content page's section a section's step under the page's own heading", async ({
     page,

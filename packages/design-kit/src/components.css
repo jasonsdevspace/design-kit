@@ -1781,6 +1781,28 @@
     }
 
     /*
+     * A content page ends on a band's room and the footer's step, as a margin on its last piece in
+     * sight, so a step out of sight at its end and the footer's own margin fold into it. A page in
+     * a picture has no footer after it, so it ends at its last piece.
+     */
+    :where(
+        .dk-page:not(.dk-picture *)
+            > :nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        dialog
+                    )
+            )
+    ) {
+        margin-block-end: calc(var(--dk-band-room, var(--dk-space-7)) + var(--dk-space-6));
+    }
+
+    /*
      * An explainer: the page that says how a demo works, in sections a reader can jump between.
      * Its text starts at the column's inset, where the strip's links start, and every part of it
      * holds to the measure. Each part is spaced from the one before it, so lists, tables, panels
@@ -1806,11 +1828,6 @@
     /* An explainer and a content page leave room above their title, under the header's rule. */
     :where(.dk-explainer, .dk-page) {
         padding-block-start: var(--dk-space-6);
-    }
-
-    /* A content page ends on a band's room, before the footer. */
-    :where(.dk-page) {
-        padding-block-end: var(--dk-band-room, var(--dk-space-7));
     }
 
     :where(.dk-explainer > *, .dk-explainer > section > *) {
