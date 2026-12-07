@@ -202,8 +202,9 @@
         cursor: pointer;
     }
 
-    /* A summary stands the target's height at least, its marker and words level in any text. */
+    /* A summary stands at least the target tall and wide, its marker and words level. */
     :where(summary) {
+        min-inline-size: var(--dk-target);
         padding-block: max(0px, (var(--dk-target) - 1lh) / 2);
     }
 

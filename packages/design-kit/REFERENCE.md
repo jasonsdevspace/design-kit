@@ -1791,10 +1791,11 @@ dropped and the edge marks where the callout starts and ends.
 A disclosure is a `details` and its `summary`, the browser's own, which shows or hides what it holds
 when the summary is pressed, by a click, a tap, Enter or Space. A screen reader says the summary's
 words and whether it is expanded. The base sheet gives every summary the pointer, the focus ring and
-room above and below its words, so it stands at least `--dk-target` tall, the kit's target for
-anything pressed, at any text size, with the browser's marker level with its words. A summary that
-wraps onto more lines stands taller by each line. A page's own padding for its summary still wins,
-in rules outside any layer or in a layer after the kit's.
+room above and below its words, so it stands at least `--dk-target` tall and wide, the kit's target
+for anything pressed, even where a parent shrinks it to its words, at any text size, with the
+browser's marker level with its words. A summary that wraps onto more lines stands taller by each
+line. A page's own padding for its summary still wins, in rules outside any layer or in a layer
+after the kit's.
 
 A callout can hold one, such as the details of a failure under its message, as the
 [callout](#callouts) example does with "What the store returned". The kit draws a heading inside a

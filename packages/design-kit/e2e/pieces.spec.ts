@@ -1196,25 +1196,27 @@ const SUMMARIES =
         'What the store returned when the file was read, with every column it could not match'
     ) +
     `<div dir="rtl">${disclosure('rtl', 'What the store returned')}</div>` +
+    `<div class="shrink">${disclosure('short', 'Log')}</div>` +
     `<div class="dk-panel">${disclosure('in-panel', 'What the store returned')}</div>` +
     '<div class="dk-callout dk-callout-danger"><div class="dk-callout-body">' +
     '<p class="dk-callout-title">The products could not be loaded</p>' +
     `${disclosure('in-callout', 'What the store returned')}</div></div></main>`;
-// The page's own rules the reference names: no marker, and a heading drawn inline.
+// The page's own rules: no marker, a parent that shrinks to its words, and the page's width.
 const SUMMARY_CSS =
     '#no-marker { list-style: none; } #no-marker::-webkit-details-marker { display: none; } ' +
-    '.dk-page { inline-size: 320px; }';
+    '.shrink { display: inline-flex; } .dk-page { inline-size: 320px; }';
 const SUMMARY_IDS = [
     'in-page',
     'no-marker',
     'heading',
     'wrapping',
     'rtl',
+    'short',
     'in-panel',
     'in-callout',
 ];
 
-test('stands every summary at least the target tall, at the usual size and at twice it', async ({
+test('stands every summary at least the target tall and a short one the target wide, at the usual size and at twice it', async ({
     page,
     browserName,
 }) => {
@@ -1235,10 +1237,13 @@ test('stands every summary at least the target tall, at the usual size and at tw
             expect(drawn.height, `${id} at text ${String(scale)}`).toBeGreaterThanOrEqual(
                 target - 0.5
             );
-            expect(drawn.width, `${id} wide at text ${String(scale)}`).toBeGreaterThanOrEqual(
-                target
-            );
         }
+        // A summary of one short word, in a parent that shrinks it to its words, still stands the
+        // target wide.
+        expect(
+            (await box(page.locator('#short'))).width,
+            `a short summary wide at text ${String(scale)}`
+        ).toBeGreaterThanOrEqual(target - 0.5);
         // A heading in a summary is drawn on the marker's line, by the kit alone.
         expect(await style(page.locator('#heading h3'), 'display')).toEqual({ display: 'inline' });
         // Words that wrap stand taller than one line at the target.
