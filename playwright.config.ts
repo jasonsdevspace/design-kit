@@ -57,7 +57,7 @@ export default defineConfig({
         command: `npm run site && npm exec --workspace @jasonsdevspace/design-kit-site --no -- vite preview --port ${String(PORT)} --strictPort`,
         // The site's policy names the origin its scripts come from, here the preview's.
         env: { SITE_ORIGIN: ORIGIN },
-        url: `${ORIGIN}/design-kit/`,
+        url: `${ORIGIN}/`,
         // Built fresh for every run, so a preview left running never serves an older build.
         reuseExistingServer: false,
         timeout: 120_000,

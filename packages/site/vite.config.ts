@@ -198,8 +198,8 @@ const pagesPlugin = (): Plugin => ({
 });
 
 /**
- * The site, served under the path GitHub Pages gives the repository on the portfolio's domain,
- * here and in the preview the tests and the audits run against, so every link is the one a visitor
+ * The site, served at the root of its own domain, as GitHub Pages serves it, here and in the
+ * preview the tests and the audits run against, so every link is the one a visitor
  * follows. Each page in the routes is an entry of the build.
  */
 export default defineConfig({

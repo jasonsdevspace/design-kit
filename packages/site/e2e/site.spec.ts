@@ -461,7 +461,7 @@ const landingTiles = (page: Page) =>
 
 test.describe('the landing page', () => {
     test("draws each rule mark in the system's text color in forced colors", async ({ page }) => {
-        await page.goto('/design-kit/');
+        await page.goto('/');
         await forceColors(page);
         const marks = page.locator('.site-rule-mark');
         await expect(marks.first()).toBeAttached();
@@ -847,7 +847,7 @@ test.describe('the landing page', () => {
             [390, false],
         ] as const) {
             await page.setViewportSize({ width, height: 900 });
-            await page.goto('/design-kit/');
+            await page.goto('/');
             const text = page.locator('body > .dk-footer > p').first();
             const line = page.locator('body > .dk-footer > .dk-footer-aside');
             await expect(line.getByRole('link')).toHaveAttribute('href', /\/commit\/[0-9a-f]{7,}$/);
@@ -937,7 +937,7 @@ test.describe('the words each page opens with', () => {
         page,
     }) => {
         // Every page but the tokens page, whose colors show both themes whatever the page's theme.
-        for (const path of OPENED.filter((each) => each !== '/design-kit/tokens/')) {
+        for (const path of OPENED.filter((each) => each !== '/tokens/')) {
             await page.goto(path);
             // On a page of states the instruction is one of how to read it, in its disclosure, and
             // on each other page it is in the paragraphs that follow the lead.
@@ -963,7 +963,7 @@ test.describe('the words each page opens with', () => {
         }
         // The tokens page says where the theme is chosen in its section on the theme, in words that
         // hold for both forms of the switch too.
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         const theme = await page
             .locator('main > section:has(> h2#theme) > p')
             .first()
@@ -1228,7 +1228,7 @@ test.describe('the tokens page', () => {
             await page.emulateMedia({ colorScheme, forcedColors: 'none' });
             if (forced) await forceColors(page);
             const at = `${colorScheme}${forced ? ', forced colors' : ''}`;
-            await page.goto('/design-kit/tokens/');
+            await page.goto('/tokens/');
             const cards = await page.locator('.site-roles > li').evaluateAll((all) => {
                 const hex = (rgb: string) =>
                     `#${(rgb.match(/\d+/g) ?? [])
@@ -1281,7 +1281,7 @@ test.describe('the tokens page', () => {
         ] as const) {
             await page.setViewportSize({ width, height: 900 });
             await textSize(page, scale);
-            await page.goto('/design-kit/tokens/');
+            await page.goto('/tokens/');
             const wrong = await page.locator('.site-roles > li').evaluateAll(
                 (cards, below) =>
                     cards.flatMap((card) => {
@@ -1325,7 +1325,7 @@ test.describe('the tokens page', () => {
     test('draws each step of the spacing scale to size beside its name and value', async ({
         page,
     }) => {
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         const steps = await page.locator('.site-spaces > li').evaluateAll((all) =>
             all.map((step) => {
                 const name = step.querySelector('code')?.textContent ?? '';
@@ -1372,7 +1372,7 @@ test.describe('the tokens page', () => {
             await textSize(page, scale);
             for (const width of [390, 768, 1280]) {
                 await page.setViewportSize({ width, height: 900 });
-                await page.goto('/design-kit/tokens/');
+                await page.goto('/tokens/');
                 // Wider than a phone at this text size, each step sets its name, then its value, then
                 // its bar, and on a phone its bar, then its name and value.
                 const wide = width > 768 * scale;
@@ -1437,7 +1437,7 @@ test.describe('the tokens page', () => {
     test("gives each theme a grid of every pairing's figure, each at or above what its color needs", async ({
         page,
     }) => {
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         for (const theme of THEMES) {
             await expectGrid(
                 page,
@@ -1453,7 +1453,7 @@ test.describe('the tokens page', () => {
         { tag: '@webkit' },
         async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 900 });
-            await page.goto('/design-kit/tokens/');
+            await page.goto('/tokens/');
             for (const theme of THEMES) {
                 const table = page.getByRole('table', {
                     name: `Contrast in the ${theme} theme, each ratio to 1, the least to spare first`,
@@ -1525,7 +1525,7 @@ test.describe('the tokens page', () => {
 
     test('fits each contrast grid to the column at 1280, with no scroll', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         const frames = await page
             .locator('.dk-table-scroll:has(> .site-contrast-table)')
             .evaluateAll((all) => all.map((frame) => frame.scrollWidth - frame.clientWidth));
@@ -1535,7 +1535,7 @@ test.describe('the tokens page', () => {
     test("holds each contrast grid's row heads to one line past a phone, its rows even, and lets a phone's and paper's wrap", async ({
         page,
     }) => {
-        for (const path of ['/design-kit/tokens/', OWN_PALETTE]) {
+        for (const path of ['/tokens/', OWN_PALETTE]) {
             for (const [width, media] of [
                 [390, 'screen'],
                 [768, 'screen'],
@@ -1621,7 +1621,7 @@ test.describe('the tokens page', () => {
             "keeps room at each contrast grid's start for its widest pinned ground on a phone and past it, under the spacing a reader may set too",
             { tag: '@webkit' },
             async ({ page }) => {
-                const cases = ['/design-kit/tokens/', OWN_PALETTE].flatMap((path) =>
+                const cases = ['/tokens/', OWN_PALETTE].flatMap((path) =>
                     [false, true].flatMap((spaced) =>
                         [320, 390, 768, 769, 1024, 1279, 1280].map((width) => ({
                             path,
@@ -1672,7 +1672,7 @@ test.describe('the tokens page', () => {
         await page.setViewportSize({ width: 320, height: 800 });
         for (const forcedColors of ['none', 'active'] as const) {
             await page.emulateMedia({ forcedColors });
-            await page.goto('/design-kit/tokens/');
+            await page.goto('/tokens/');
             const frames = page.locator('.dk-table-scroll:has(> .site-contrast-table)');
             await expect(frames).toHaveCount(2);
             for (const frame of await frames.all()) {
@@ -1716,7 +1716,7 @@ test.describe('the tokens page', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         const edges = await page
             .locator('main section')
             .evaluateAll((sections) =>
@@ -1742,7 +1742,7 @@ test.describe('the tokens page', () => {
     test('names the section of sizes, type and motion for what it holds, in its heading, its list entry and its tests', async ({
         page,
     }) => {
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         await expect(page.locator('h2#scale')).toHaveText('Sizes, type and motion');
         await expect(
             page
@@ -1762,7 +1762,7 @@ test.describe('the tokens page', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         // Every disclosure of the section open, so the rows inside one are laid out too.
         await page
             .locator('section:has(> #scale) details')
@@ -1810,7 +1810,7 @@ test.describe('the tokens page', () => {
     test('shows the sizes set directly in their table and those worked out in a closed disclosure under it, with every token in the sheet on the page once', async ({
         page,
     }) => {
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         // A size set directly is written in plain lengths, times and keywords alone, one per
         // theme or setting, with no function, no other token and no part of the screen.
         const PLAIN = /^(?:-?[\d.]+(?:rem|em|px|ms|s)?|auto|or)$/;
@@ -1882,7 +1882,7 @@ test.describe('the tokens page', () => {
     test('prints each value of the scale on one tidy line, with no run of spaces and none just inside its parentheses', async ({
         page,
     }) => {
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         const values = await page
             .locator(
                 'section:has(> #scale) :is(.site-space-value, .site-type-value, .site-scale-table td code)'
@@ -1896,7 +1896,7 @@ test.describe('the tokens page', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         const narrow = await page.locator('.site-roles > li').evaluateAll((cards) =>
             cards.map((card) => {
                 const swatches = card.querySelector('.site-role-swatches')?.getBoundingClientRect();
@@ -1927,7 +1927,7 @@ test.describe('the tokens page', () => {
     test("ends the section of sizes, type and motion with its tests' disclosure, then the link back to the contents", async ({
         page,
     }) => {
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         const last = page.locator('section:has(> #scale) > :last-child');
         await expect(last).toHaveClass(/\bsite-back-wide\b/);
         expect(
@@ -1945,7 +1945,7 @@ test.describe('the page chrome page', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         // Each pictured section as wide as what it holds, as a demo that names no width draws it,
         // but the room, which the next test holds to the width the page's own strip keeps.
         const fits = await page
@@ -1980,7 +1980,7 @@ test.describe('the page chrome page', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         // Each picture of a strip at the width of the page's own, so it lays out as that one does
         // in any font.
         const off = await page
@@ -2020,7 +2020,7 @@ test.describe('the page chrome page', () => {
         const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
         await context.route('**/assets/script-*.js', (route) => route.abort());
         const page = await context.newPage();
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         const card = stateCard(page, 'The strip keeping room for switches that load later');
         const pictured = await card.locator('.site-copy .dk-strip-tools').evaluateAll((sections) =>
             sections.map((section) => {
@@ -2056,7 +2056,7 @@ test.describe('the page chrome page', () => {
     }) => {
         for (const scheme of ['light', 'dark'] as const) {
             await page.emulateMedia({ colorScheme: scheme });
-            await page.goto('/design-kit/page-chrome/');
+            await page.goto('/page-chrome/');
             const card = stateCard(page, 'The strip with a demo’s switches');
             const sections = card.locator('.site-copy .dk-strip-tools');
             await expect(sections).toHaveCount(2);
@@ -2085,7 +2085,7 @@ test.describe('the page chrome page', () => {
         for (const scale of [1, 2]) {
             await page.setViewportSize({ width: 320, height: 900 });
             await textSize(page, scale);
-            await page.goto('/design-kit/page-chrome/');
+            await page.goto('/page-chrome/');
             const card = stateCard(page, 'The strip with a demo’s switches');
             const at = `at text ${String(scale)}`;
             await expect(
@@ -2108,7 +2108,7 @@ test.describe('the page chrome page', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         const headings = await page.getByRole('main').locator('h2').allTextContents();
         expect(headings.slice(headings.indexOf('Strip'), headings.indexOf('Footer') + 1)).toEqual([
             'Strip',
@@ -2143,7 +2143,7 @@ test.describe('the page chrome page', () => {
     });
 
     test("pictures the footer with a line of the demo's own beside its text", async ({ page }) => {
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         await expect(
             page.locator('.site-state-pictured .site-copy .dk-footer > p.dk-footer-aside')
         ).toHaveText(['Built at commit abc1234.', 'Built at commit abc1234.']);
@@ -2152,7 +2152,7 @@ test.describe('the page chrome page', () => {
     test('shows the skip link with its target, in markup and in React, and says what the target takes', async ({
         page,
     }) => {
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         const section = page.locator('section').filter({
             has: page.getByRole('heading', { level: 2, name: 'Skip link', exact: true }),
         });
@@ -2172,7 +2172,7 @@ test.describe('the page chrome page', () => {
     test("draws the kit's chrome live around the page, and each state only as a picture", async ({
         page,
     }) => {
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         // The page's own skip link, strip and footer are the live ones.
         await page.keyboard.press('Tab');
         await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
@@ -2545,7 +2545,7 @@ test.describe('the controls page', () => {
     test('draws a live copy of every state but those a live copy would act out at load', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const states = await page.locator('.site-state:not(.site-state-pictured)').count();
         expect(states).toBeGreaterThan(0);
         await expect(page.locator('.site-state-copies > .site-copy:not([inert])')).toHaveCount(
@@ -2566,7 +2566,7 @@ test.describe('the controls page', () => {
     test('turns on the toggle pressed in a row of tabs and the others off, and leaves the one on as it is', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const row = page
             .locator('.site-state')
             .filter({ has: page.getByRole('heading', { name: 'Toggles in a row, one on' }) })
@@ -2587,7 +2587,7 @@ test.describe('the controls page', () => {
     test('holds no navigation in its main but pictures, each leading to a live one', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         // Playwright finds a role inside an inert copy, which a screen reader is not given, so
         // only the landmarks outside every copy are counted. The page's own list of contents is
         // the one left.
@@ -2625,7 +2625,7 @@ test.describe('the controls page', () => {
     });
 
     test('leads each link in a copy to an id in that same copy', async ({ page }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const strays = await page.locator('.site-copy a[href^="#"]').evaluateAll((all) =>
             all
                 .filter((link) => {
@@ -2642,7 +2642,7 @@ test.describe('the controls page', () => {
     test('says under the fields and the checkbox fields that their errors are written into the page, and leads to the form the kit clears one in', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         for (const name of ['Fields', 'Checkbox field']) {
             const note = page
                 .locator('section')
@@ -2651,7 +2651,7 @@ test.describe('the controls page', () => {
             await expect(note).toContainText('written into this page');
             await expect(note.getByRole('link')).toHaveAttribute(
                 'href',
-                '/design-kit/behavior/#a-refused-form'
+                '/behavior/#a-refused-form'
             );
         }
     });
@@ -2661,7 +2661,7 @@ test.describe('the controls page, with its values to read but not change', () =>
     test("starts the read-only stepper's value where the other values start, at their height", async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const copy = page
             .locator('.site-state')
             .filter({ hasText: 'Values to read but not change' })
@@ -2717,7 +2717,7 @@ test.describe('the controls page, with its checkbox fields', () => {
     test('draws a plain box, one with a hint, a refused one after a line linking its terms and a read-only one, each named by its words', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await expect(page.getByRole('heading', { level: 2, name: 'Checkbox field' })).toBeVisible();
         const plain = live(page, 'A setting turned on or off').getByRole('checkbox', {
             name: 'Show sale prices',
@@ -2759,7 +2759,7 @@ test.describe('the controls page, with its checkbox fields', () => {
     test("sits each box at its field's edge, its label hugging its words, the refused box's error above it, with no rule of the site's", async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         for (const width of [390, 1280]) {
             await page.setViewportSize({ width, height: 900 });
             for (const name of [
@@ -2837,7 +2837,7 @@ test.describe('the controls page, with the pieces the script attaches', () => {
     }) => {
         for (const width of [390, 1280]) {
             await page.setViewportSize({ width, height: 900 });
-            await page.goto('/design-kit/controls/');
+            await page.goto('/controls/');
             const live = page.locator('.site-copy:not([inert])').filter({
                 has: page.locator('[id$="round-tips"]'),
             });
@@ -2903,7 +2903,7 @@ test.describe('the controls page, with the pieces the script attaches', () => {
     test('shows a toast with Undo, which shows one with no action in its place', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const toast = page.locator('main > section:has(> h2#toast) .dk-toast');
         await expect(toast).not.toHaveAttribute('data-shown');
         await page.getByRole('button', { name: 'Save round 3' }).click();
@@ -2918,7 +2918,7 @@ test.describe('the controls page, with the pieces the script attaches', () => {
     test('opens each live dialog from its button, and returns focus to it once closed', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const live = page.locator('.site-copy:not([inert])');
         const ask = live.getByRole('button', { name: 'End the game' });
         await ask.click();
@@ -2940,7 +2940,7 @@ test.describe('the controls page, with the pieces the script attaches', () => {
         // Whatever any stepper's status line says from the start, so words said and gone before
         // the line is read are still caught.
         await page.addInitScript(hear, { line: '.dk-stepper-status', into: 'stepperWords' });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         // A read-only stepper shows its value alone, its buttons hidden while it is read only.
         const steppers = page.locator('.site-copy .dk-stepper:not(:has([readonly]))');
         expect(await steppers.count()).toBeGreaterThan(0);
@@ -2999,7 +2999,7 @@ test.describe('the controls page, with the pieces the script attaches', () => {
     });
 
     test('draws no app frame and no page that ends in a tab bar', async ({ page }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await expect(page.locator('.dk-app, .dk-tabbar-page')).toHaveCount(0);
     });
 });
@@ -3008,7 +3008,7 @@ test.describe('the app pieces page', () => {
     test('draws the frame and the tab bar as pictures, and the grids, raised panel, rows, tiles and table live', async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const live = page.locator('.site-copy:not([inert])');
         await expect(live.locator('.dk-app, .dk-tabbar')).toHaveCount(0);
         await expect(page.locator('.site-copy[inert] .dk-app')).toHaveCount(6);
@@ -3028,7 +3028,7 @@ test.describe('the app pieces page', () => {
     test('says in words, outside its pictures, what a screen reader finds in each pictured state', async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const pictured = page.locator('.site-state-pictured');
         expect(await pictured.count()).toBeGreaterThan(0);
         for (const state of await pictured.all()) {
@@ -3044,7 +3044,7 @@ test.describe('the app pieces page', () => {
     test('leads from the button grid to its working copy on the behavior page, in its lead', async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const lead = page.locator('section:has(> h2#button-grid) > .site-lead');
         await expect(lead.locator(`a[href="${BEHAVIOR}#arrow-keys-through-a-grid"]`)).toHaveCount(
             1
@@ -3052,7 +3052,7 @@ test.describe('the app pieces page', () => {
     });
 
     test('leads from the raised panel to a page of the site', async ({ page }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const link = page
             .getByRole('group', { name: 'The one place to go next' })
             .locator('.dk-panel-raised a.dk-button');
@@ -3065,7 +3065,7 @@ test.describe('the app pieces page', () => {
     test('takes away a removed row, shows the empty state once both are gone, and brings them back with Add a player', async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         await page.evaluate(hear, { line: STATUS });
         /** The last words the status line said. */
         const said = () =>
@@ -3102,7 +3102,7 @@ test.describe('the app pieces page', () => {
     });
 
     test('writes what the keys enter into outputs named by their labels', async ({ page }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const pad = page.getByRole('group', { name: 'A pad of keys' });
         const toAdd = pad.getByRole('status', { name: 'Points to add' });
         const total = pad.getByRole('status', { name: 'Total' });
@@ -3145,12 +3145,12 @@ test.describe('the app pieces page', () => {
             for (const key of keys)
                 await pad.getByRole('button', { name: key, exact: true }).click();
         };
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         await press('1', '2', 'Add');
         await expect(toAdd).toHaveText('0');
         await press('Add');
         await expect(total).toHaveText('12');
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         await press('1', '2', 'Add', 'Delete', '3', 'Add');
         await expect(total).toHaveText('15');
         await expect(toAdd).toHaveText('0');
@@ -3166,13 +3166,13 @@ test.describe('the app pieces page', () => {
                     [...button.attributes].map(({ name, value }) => [name, value] as const)
                 )
             );
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.getByRole('button', { name: 'Save round 3' }).click();
         const kits = page.locator('.site-copy:not([inert]) .dk-toast-action');
         await expect(kits).toBeVisible();
         const kit = await attributes(kits);
         expect(kit['aria-keyshortcuts']).toBe('F8');
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const pictured = page.locator('.site-copy[inert] .dk-toast[data-shown] .dk-toast-action');
         expect(await pictured.count()).toBeGreaterThan(0);
         for (const action of await pictured.all()) {
@@ -3185,7 +3185,7 @@ test.describe('the app pieces page', () => {
     }) => {
         for (const colorScheme of ['light', 'dark'] as const) {
             await page.emulateMedia({ colorScheme });
-            await page.goto('/design-kit/app-pieces/');
+            await page.goto('/app-pieces/');
             const tiles = page.locator('.site-copy:not([inert]) .dk-rows-tiles > li > a.dk-row');
             await expect(tiles).toHaveCount(3);
             // Each tile's ground, which must be opaque, and each part's color laid over it, as hex.
@@ -3244,7 +3244,7 @@ test.describe('the app pieces page', () => {
     test("pictures a shown toast with its buttons in their group, as the kit's own Toast draws them", async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const shown = page.locator('.site-copy[inert] .dk-toast[data-shown]');
         expect(await shown.count()).toBeGreaterThan(0);
         for (const toast of await shown.all()) {
@@ -3261,7 +3261,7 @@ test.describe('the app pieces page', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const frame = page
             .locator('.site-copy:not([inert])')
             .getByRole('region', { name: 'Scores by round' });
@@ -3289,7 +3289,7 @@ test.describe('the app pieces page', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 320, height: 640 });
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         for (const screen of await page.locator('.site-copy > .dk-app').all()) {
             await expect(screen).toHaveCSS('overflow', 'clip');
         }
@@ -3360,16 +3360,14 @@ test.describe('the app pieces page', () => {
                     )
                 );
             };
-            expect(await starts('/design-kit/app-pieces/'), String(width)).toEqual(
-                await starts('/design-kit/controls/')
-            );
+            expect(await starts('/app-pieces/'), String(width)).toEqual(await starts('/controls/'));
         }
     });
 
     test("draws a screen at a phone's width from a 360 wide phone, its toast's buttons on its message's row", async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const screens = page.locator('.site-copy[inert] > .dk-app');
         const toasts = page.locator('.site-copy[inert] .dk-toast[data-shown]');
         /** Each screen's width, and whether each toast's buttons share its message's row. */
@@ -3413,7 +3411,7 @@ test.describe('the app pieces page', () => {
     test('stands tall rows at the large target and plain rows of titles at the target', async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const live = page.locator('.site-copy:not([inert])');
         await expect(live.locator('.dk-rows-tall .dk-row-detail')).toHaveCount(0);
         for (const width of [390, 1280]) {
@@ -3445,7 +3443,7 @@ test.describe('the app pieces page', () => {
     test("draws the Delete key's mark as the kit's icon, at its neighbors' size", async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const pad = page.locator('.site-copy:not([inert])').getByRole('group', { name: 'Score' });
         const key = pad.getByRole('button', { name: 'Delete', exact: true });
         await expect(key).toHaveCount(1);
@@ -3480,7 +3478,7 @@ test.describe('the app pieces page', () => {
     });
 
     test('flips a toggle in the grid, and leaves a plain key with no state', async ({ page }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const live = page.locator('.site-copy:not([inert])');
         const card = live.getByRole('group', { name: 'Cards in hand' }).getByRole('button', {
             name: '8',
@@ -3498,7 +3496,7 @@ test.describe('the layouts page', () => {
     test("starts every picture's words at one edge, and draws the content page's list with discs", async ({
         page,
     }) => {
-        await page.goto('/design-kit/layouts/');
+        await page.goto('/layouts/');
         for (const width of [390, 1280]) {
             await page.setViewportSize({ width, height: 900 });
             const drawn = await page.evaluate(() => ({
@@ -3534,7 +3532,7 @@ test.describe('the layouts page', () => {
     test('names each stack by its step, spaces it at that step, and draws a label over its value as a note', async ({
         page,
     }) => {
-        await page.goto('/design-kit/layouts/');
+        await page.goto('/layouts/');
         const stacks = LAYOUTS.find(({ name }) => name === 'Stacks');
         if (!stacks) throw new Error('no stacks');
         for (const { name } of stacks.states) {
@@ -3573,7 +3571,7 @@ test.describe('the layouts page', () => {
     test('gives the hero the one action the content page has, the accent button', async ({
         page,
     }) => {
-        await page.goto('/design-kit/layouts/');
+        await page.goto('/layouts/');
         /** The accent links in both pictures of the layout that holds what the selector finds. */
         const actions = async (holder: string) => {
             const copies = page
@@ -3591,7 +3589,7 @@ test.describe('the layouts page', () => {
 
 test.describe('the explainer pieces page', () => {
     test("draws each piece live, and the explainer's layout as a picture", async ({ page }) => {
-        await page.goto('/design-kit/explainer-pieces/');
+        await page.goto('/explainer-pieces/');
         const live = page.locator('.site-copy:not([inert])');
         await expect(live.locator('.dk-steps')).toHaveCount(1);
         await expect(live.locator('.dk-panel')).toHaveCount(1);
@@ -3609,7 +3607,7 @@ test.describe('the explainer pieces page', () => {
     test('draws each copy of a piece inside an explainer, its panel title at the body size', async ({
         page,
     }) => {
-        await page.goto('/design-kit/explainer-pieces/');
+        await page.goto('/explainer-pieces/');
         for (const piece of ['.dk-steps', '.dk-panel', '.dk-table-scroll', 'pre.dk-code']) {
             await expect(page.locator(`.site-copy ${piece}`), piece).toHaveCount(2);
             await expect(
@@ -3630,7 +3628,7 @@ test.describe('the explainer pieces page', () => {
     }) => {
         for (const width of [1280, 390]) {
             await page.setViewportSize({ width, height: 900 });
-            await page.goto('/design-kit/explainer-pieces/');
+            await page.goto('/explainer-pieces/');
             const insets = await page
                 .locator('.site-copy > .site-explained')
                 .evaluateAll((frames) =>
@@ -3649,14 +3647,14 @@ test.describe('the explainer pieces page', () => {
     test("pictures the layout across a full-width card, down to a section's third heading", async ({
         page,
     }) => {
-        await page.goto('/design-kit/explainer-pieces/');
+        await page.goto('/explainer-pieces/');
         const layout = page.locator('#the-layout ~ .site-states');
         await expect(layout).toHaveClass(/\bsite-states-wide\b/);
         await expect(layout.locator('.dk-explainer > section > h3')).toHaveCount(2);
     });
 
     test("reads a step's title and its note apart, here and on How it works", async ({ page }) => {
-        await page.goto('/design-kit/explainer-pieces/');
+        await page.goto('/explainer-pieces/');
         expect(
             await page.locator('.site-copy:not([inert]) .dk-steps > li').first().textContent()
         ).toBe('The order names a product. It says how many it wants.');
@@ -3667,7 +3665,7 @@ test.describe('the explainer pieces page', () => {
     });
 
     test('links to How it works, which names it and links back', async ({ page }) => {
-        await page.goto('/design-kit/explainer-pieces/');
+        await page.goto('/explainer-pieces/');
         await expect(
             page.getByRole('main').getByRole('link', { name: 'How the design kit works' })
         ).toHaveAttribute('href', ABOUT);
@@ -3709,7 +3707,7 @@ test.describe('what the tests check', () => {
     test('names each file the tests are in, and links it at the commit the page was built at', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const commit = await page
             .getByRole('contentinfo')
             .getByRole('link', { name: /^[0-9a-f]{7}$/ })
@@ -3730,7 +3728,7 @@ test.describe('what the tests check', () => {
     test('names the panel by its group for a screen reader, and keeps it closed until opened', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const panel = page.locator('section:has(> h2#buttons) > details.site-held');
         await expect(panel.locator('> summary')).toHaveAccessibleName(
             'What the tests check for Buttons'
@@ -3759,9 +3757,9 @@ test("gives every page the kit's icon, for a tab, a phone's home screen and a br
             icons.map(([rel, href]) => `${rel ?? ''} ${new URL(href).pathname}`),
             path
         ).toEqual([
-            'icon /design-kit/favicon.ico',
-            'icon /design-kit/favicon.svg',
-            'apple-touch-icon /design-kit/apple-touch-icon.png',
+            'icon /favicon.ico',
+            'icon /favicon.svg',
+            'apple-touch-icon /apple-touch-icon.png',
         ]);
         for (const [, href] of icons) {
             if (served.has(href)) continue;
@@ -3883,10 +3881,7 @@ test.describe('the explainer', () => {
                 'page'
             );
         }
-        await expect(page.getByRole('banner').getByRole('link')).toHaveAttribute(
-            'href',
-            '/design-kit/'
-        );
+        await expect(page.getByRole('banner').getByRole('link')).toHaveAttribute('href', '/');
         const headings = page.locator('main.dk-explainer > section > h2');
         expect(await headings.count()).toBeGreaterThan(0);
         await expect(headings.and(page.locator(':not([id])'))).toHaveCount(0);
@@ -3930,7 +3925,7 @@ test.describe("the site's header", () => {
     test("names the site's links apart from its brand link, so the name is not heard twice", async ({
         page,
     }) => {
-        await page.goto('/design-kit/');
+        await page.goto('/');
         const brand = (await page.locator('.dk-site-brand').evaluate((link) => link.textContent))
             .trim()
             .toLowerCase();
@@ -3990,7 +3985,7 @@ test.describe("the site's header", () => {
     }) => {
         for (const width of [320, 390]) {
             await page.setViewportSize({ width, height: 800 });
-            for (const path of ['/design-kit/', '/design-kit/explainer-pieces/']) {
+            for (const path of ['/', '/explainer-pieces/']) {
                 await page.goto(path);
                 const row = await page.locator('.dk-site-header .dk-pills').evaluate((list) => {
                     const links = [...list.querySelectorAll('a')].map((link) =>
@@ -4013,7 +4008,7 @@ test.describe("the site's header", () => {
     test('draws the theme as one segmented control of three radios, the chosen one raised', async ({
         page,
     }) => {
-        await page.goto('/design-kit/');
+        await page.goto('/');
         const group = page.getByRole('radiogroup', { name: 'Theme' });
         await expect(group.getByRole('radio')).toHaveCount(3);
         const segments = await group.locator('label').evaluateAll((labels) =>
@@ -4047,7 +4042,7 @@ test.describe("the site's header", () => {
     test("leaves room at the pills' sides for the kit's focus ring, and clips none of it", async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const room = await page.locator('.dk-site-header .dk-pills').evaluate((list) => {
             const style = getComputedStyle(list);
             const root = getComputedStyle(document.documentElement);
@@ -4073,7 +4068,7 @@ test.describe("the site's header", () => {
     test('shows the chosen theme, the current page and the chosen tab in forced colors', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await forceColors(page);
         for (const chosen of [
             '.dk-theme-switch-choice > input:checked + span',
@@ -4106,7 +4101,7 @@ test.describe("the site's header", () => {
 
     test('keeps each segment one width as the choice moves', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
-        await page.goto('/design-kit/');
+        await page.goto('/');
         const group = page.getByRole('radiogroup', { name: 'Theme' });
         const widths = () =>
             group
@@ -4186,7 +4181,7 @@ test.describe('the theme switch', () => {
     test("draws the switch live, showing the page's choice and taking a new one, and its other copy as a picture of that theme", async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const state = page.locator('.site-state', {
             hasText: 'The choice of theme, saved for every page',
         });
@@ -4215,7 +4210,7 @@ test.describe('the theme switch', () => {
         await page.addInitScript(() => {
             localStorage.setItem('theme', 'dark');
         });
-        await page.goto('/design-kit/');
+        await page.goto('/');
         await expect(choice(page, 'Dark')).toBeChecked();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await expect(page.locator('body > .dk-strip .dk-strip-room')).toHaveCount(0);
@@ -4229,7 +4224,7 @@ test.describe('the theme switch', () => {
         page,
     }) => {
         await page.emulateMedia({ colorScheme: 'dark' });
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         await choice(page, 'Light').check();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         expect(await saved(page)).toBe('light');
@@ -4243,7 +4238,7 @@ test.describe('the theme switch', () => {
             if (localStorage.getItem('theme') === null) localStorage.setItem('theme', 'light');
         });
         await page.emulateMedia({ colorScheme: 'dark' });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         await choice(page, 'System').check();
         expect(await saved(page)).toBe('system');
@@ -4253,16 +4248,16 @@ test.describe('the theme switch', () => {
     });
 
     test('moves to the choice another tab saves', async ({ page, context }) => {
-        await page.goto('/design-kit/');
+        await page.goto('/');
         const other = await context.newPage();
-        await other.goto('/design-kit/how-it-works/');
+        await other.goto('/how-it-works/');
         await choice(other, 'Dark').check();
         await expect(choice(page, 'Dark')).toBeChecked();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     });
 
     test('moves between its choices with the arrow keys, as radios do', async ({ page }) => {
-        await page.goto('/design-kit/');
+        await page.goto('/');
         await choice(page, 'System').focus();
         await page.keyboard.press('ArrowRight');
         await expect(choice(page, 'Light')).toBeFocused();
@@ -4279,7 +4274,7 @@ test.describe('the theme switch', () => {
             });
         });
         await page.emulateMedia({ colorScheme: 'light' });
-        await page.goto('/design-kit/');
+        await page.goto('/');
         await expect(choice(page, 'System')).toBeChecked();
         await choice(page, 'Dark').check();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -4305,7 +4300,7 @@ test.describe('the theme switch', () => {
         page,
     }) => {
         await page.emulateMedia({ colorScheme: 'light' });
-        await page.goto('/design-kit/');
+        await page.goto('/');
         await expect(choice(page, 'System')).toBeChecked();
         // A choice saved elsewhere while this page was away, which it never heard, and its return.
         await page.evaluate(() => {
@@ -4359,7 +4354,7 @@ test.describe('the theme switch', () => {
                 for (const scale of [1, 2]) {
                     await page.setViewportSize({ width, height: 900 });
                     await textSize(page, scale);
-                    await page.goto('/design-kit/');
+                    await page.goto('/');
                     if (came) await switchCame(page, width, scale);
                     else
                         await expect(page.locator('body > .dk-strip .dk-strip-room')).toHaveCount(
@@ -4389,7 +4384,7 @@ test.describe('the code of each state', () => {
         ] as const) {
             if (scale !== 1) await textSize(page, scale);
             await page.setViewportSize({ width, height: 900 });
-            await page.goto('/design-kit/controls/');
+            await page.goto('/controls/');
             const code = page.locator('.site-code').first();
             await code.locator(':scope > summary').click();
             const at = `${String(width)} at text ${String(scale)}`;
@@ -4450,7 +4445,7 @@ test.describe('the code of each state', () => {
     test('prints a pictured page in its main, while the layouts page holds only its own', async ({
         page,
     }) => {
-        await page.goto('/design-kit/layouts/');
+        await page.goto('/layouts/');
         await expect(page.locator('main')).toHaveCount(1);
         await expect(page.locator('[id="main-content"]')).toHaveCount(1);
         const pictured = LAYOUTS.flatMap((control) =>
@@ -4472,11 +4467,11 @@ test.describe('the code of each state', () => {
 
     test("shows each state's markup as the copy beside it draws it", async ({ page }) => {
         for (const path of [
-            '/design-kit/controls/',
-            '/design-kit/app-pieces/',
-            '/design-kit/layouts/',
-            '/design-kit/page-chrome/',
-            '/design-kit/explainer-pieces/',
+            '/controls/',
+            '/app-pieces/',
+            '/layouts/',
+            '/page-chrome/',
+            '/explainer-pieces/',
         ]) {
             await page.goto(path);
             const differ = await page.evaluate((base) => {
@@ -4630,7 +4625,7 @@ test.describe('the code of each state', () => {
         // Read from the browser's own accessibility tree, which leaves out what is inert, as a
         // screen reader does, where Playwright's role queries count it.
         test.skip(browserName !== 'chromium', 'the tree is read through Chromium');
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         const session = await page.context().newCDPSession(page);
         const { nodes } = (await session.send('Accessibility.getFullAXTree')) as {
             nodes: {
@@ -4657,9 +4652,9 @@ test.describe('the code of each state', () => {
         // A state shows React where a component draws it, as its `react` says, and markup alone
         // where it has none, as stacks, which are classes a page writes.
         for (const [path, controls] of [
-            ['/design-kit/controls/', CONTROLS],
-            ['/design-kit/layouts/', LAYOUTS],
-            ['/design-kit/page-chrome/', [...CHROME, SKIP_LINK]],
+            ['/controls/', CONTROLS],
+            ['/layouts/', LAYOUTS],
+            ['/page-chrome/', [...CHROME, SKIP_LINK]],
         ] as const) {
             await page.goto(path);
             const drawn = controls
@@ -4671,7 +4666,7 @@ test.describe('the code of each state', () => {
                 .allTextContents();
             expect(shown.map((name) => name.trim()).sort(), path).toEqual(drawn.sort());
         }
-        await page.goto('/design-kit/explainer-pieces/');
+        await page.goto('/explainer-pieces/');
         await expect(page.locator('.site-code-name', { hasText: /^React, / })).toHaveCount(0);
     });
 
@@ -4699,7 +4694,7 @@ test.describe('the code of each state', () => {
 
     test('copies a block to the clipboard, and says so', async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         const block = page.getByRole('region', { name: 'Markup, An action' });
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
@@ -4718,7 +4713,7 @@ test.describe('the code of each state', () => {
                 value: { writeText: () => Promise.reject(new Error('refused')) },
             });
         });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         const block = page.getByRole('region', { name: 'Markup, An action' });
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
@@ -4732,7 +4727,7 @@ test.describe('the code of each state', () => {
 
     test('says so again when a second block is copied', async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
         await expect(page.locator(STATUS)).toHaveText('Copied.');
@@ -4760,7 +4755,7 @@ test.describe('the code of each state', () => {
         await page.addInitScript(() => {
             Object.defineProperty(navigator, 'clipboard', { value: undefined });
         });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         const block = page.getByRole('region', { name: 'Markup, An action' });
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
@@ -4778,7 +4773,7 @@ test.describe('the code of each state', () => {
         test('still opens and shows the code with no script, with no copy button', async ({
             page,
         }) => {
-            await page.goto('/design-kit/controls/');
+            await page.goto('/controls/');
             await page.locator('summary', { hasText: 'The code, An action' }).click();
             await expect(page.getByRole('region', { name: 'Markup, An action' })).toBeVisible();
             await expect(page.locator('.site-code .dk-copy')).toHaveCount(0);
@@ -4790,7 +4785,7 @@ test.describe('the code of each state', () => {
         test('shows Markup and React one above the other with no script, and no tabs', async ({
             page,
         }) => {
-            await page.goto('/design-kit/controls/');
+            await page.goto('/controls/');
             await page.locator('summary', { hasText: 'The code, An action' }).click();
             await expect(page.getByRole('region', { name: 'Markup, An action' })).toBeVisible();
             await expect(page.getByRole('region', { name: 'React, An action' })).toBeVisible();
@@ -4805,7 +4800,7 @@ test.describe('the state cards', () => {
         context,
     }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const state = page.locator('.site-state', { hasText: 'A button that copies a block' });
         const button = state.locator('.site-copy:not([inert]) .dk-copy');
         await expect(button).toHaveAccessibleName('Copy install command');
@@ -4825,11 +4820,11 @@ test.describe('the state cards', () => {
 
     /** The pages that draw states, each in its own card. */
     const STATED = [
-        '/design-kit/controls/',
-        '/design-kit/app-pieces/',
-        '/design-kit/layouts/',
-        '/design-kit/page-chrome/',
-        '/design-kit/explainer-pieces/',
+        '/controls/',
+        '/app-pieces/',
+        '/layouts/',
+        '/page-chrome/',
+        '/explainer-pieces/',
     ];
 
     test('draws each state as one card: its name and attribute, its copies, then its code', async ({
@@ -4864,7 +4859,7 @@ test.describe('the state cards', () => {
     test('names each card by a heading under its section, which its live copy is named by', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const heading = page.getByRole('heading', { level: 3, name: 'An action', exact: true });
         await expect(heading).toBeVisible();
         await expect(page.getByRole('group', { name: 'An action', exact: true })).toHaveCount(1);
@@ -4875,7 +4870,7 @@ test.describe('the state cards', () => {
         context,
     }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         const card = page.locator('.site-state', {
             has: page.getByRole('heading', { name: 'An action', exact: true }),
@@ -4926,7 +4921,7 @@ test.describe('the state cards', () => {
     });
 
     test('leaves the browser its own shortcuts on a tab, such as going back', async ({ page }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         const markup = page.getByRole('tab', { name: 'Markup' }).first();
         await markup.focus();
@@ -4964,7 +4959,7 @@ test.describe('the state cards', () => {
                 },
             });
         });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
         await page.getByRole('tab', { name: 'React' }).first().click();
@@ -4991,7 +4986,7 @@ test.describe('the state cards', () => {
         context,
     }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         const button = page.locator('.dk-copy').first();
         /** The button's name, read at once: the word shown and the name of what it copies. */
@@ -5016,7 +5011,7 @@ test.describe('the state cards', () => {
     test('gives a state with markup alone its block and copy button, with no tabs', async ({
         page,
     }) => {
-        await page.goto('/design-kit/explainer-pieces/');
+        await page.goto('/explainer-pieces/');
         const card = page.locator('.site-state').first();
         await card.locator('summary').click();
         await expect(card.getByRole('tablist')).toHaveCount(0);
@@ -5025,7 +5020,7 @@ test.describe('the state cards', () => {
     });
 
     /** The pages that list their sections, the tokens page among them. */
-    const LISTED = ['/design-kit/tokens/', ...STATED];
+    const LISTED = ['/tokens/', ...STATED];
 
     test('lists the sections of each page inside its content, beside it wide and under its lead narrow', async ({
         page,
@@ -5104,7 +5099,7 @@ test.describe('the state cards', () => {
     });
 
     test('leads from the tokens list to the ids the explainer links to', async ({ page }) => {
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         const targets = await page
             .getByRole('navigation', { name: 'On this page' })
             .locator('.site-toc-words > ul > li > a')
@@ -5117,7 +5112,7 @@ test.describe('the state cards', () => {
     }) => {
         for (const width of [1280, 390]) {
             await page.setViewportSize({ width, height: 900 });
-            await page.goto('/design-kit/tokens/');
+            await page.goto('/tokens/');
             const at = String(width);
             const scale = page
                 .getByRole('navigation', { name: 'On this page' })
@@ -5152,7 +5147,7 @@ test.describe('the state cards', () => {
                     page.locator(`section:has(> #scale) h3${href ?? ''}`),
                     `${at} ${String(name)}`
                 ).toHaveCount(1);
-                await page.goto('/design-kit/tokens/');
+                await page.goto('/tokens/');
                 await groups.getByText(name ?? '', { exact: true }).click();
                 await expect(page, `${at} ${String(name)}`).toHaveURL(new RegExp(`${href ?? ''}$`));
                 await expect(page.locator(href ?? ''), `${at} ${String(name)}`).toBeInViewport();
@@ -5223,7 +5218,7 @@ test.describe('the state cards', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 450 });
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         await page.evaluate(() => {
             window.scrollTo(0, document.documentElement.scrollHeight / 2);
         });
@@ -5316,7 +5311,7 @@ test.describe('the state cards', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const targets = await controlsTargets(page);
         expect(targets.length).toBeGreaterThan(4);
         const list = page.locator('.site-toc-words');
@@ -5349,7 +5344,7 @@ test.describe('the state cards', () => {
 
     test('marks no section in the list on a phone, where it sits in the flow', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const targets = await controlsTargets(page);
         const href = targets[2];
         if (href === undefined) throw new Error('expected a section to scroll to');
@@ -5391,7 +5386,7 @@ test.describe('the state cards', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const [first, , before, later] = await controlsTargets(page);
         if (!first || !before || !later) throw new Error('expected sections to scroll to');
         const marked = page.locator('.site-toc-words a[aria-current="location"]');
@@ -5418,7 +5413,7 @@ test.describe('the state cards', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 1600 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const targets = await controlsTargets(page);
         const last = targets.at(-1);
         const marked = page.locator('.site-toc-words a[aria-current="location"]');
@@ -5459,7 +5454,7 @@ test.describe('the state cards', () => {
     }) => {
         // Short enough that the list scrolls within itself, as 600 is not for the controls page.
         await page.setViewportSize({ width: 1280, height: 450 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const last = (await controlsTargets(page)).at(-1);
         const end = await page.evaluate(() => {
             window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
@@ -5486,7 +5481,7 @@ test.describe('the state cards', () => {
         // The page as it is served, but for one section whose id starts with a figure, as an id
         // may, which a selector made from the link's hash would refuse.
         test.beforeEach(async ({ page }) => {
-            await page.route('**/design-kit/controls/', async (route) => {
+            await page.route('**/controls/', async (route) => {
                 const response = await route.fetch();
                 const body = (await response.text())
                     .replace('id="stepper"', 'id="3-stepper"')
@@ -5499,7 +5494,7 @@ test.describe('the state cards', () => {
             page,
         }) => {
             await page.setViewportSize({ width: 1280, height: 900 });
-            await page.goto('/design-kit/controls/');
+            await page.goto('/controls/');
             await expect(page.locator('h2#\\33 -stepper')).toHaveCount(1);
             await scrollToSection(page, '#\\33 -stepper');
             await expect(page.locator('.site-toc-words a[href="#3-stepper"]')).toHaveAttribute(
@@ -5513,7 +5508,7 @@ test.describe('the state cards', () => {
 
     test('takes the mark off the list when a wide window narrows to a phone', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const targets = await controlsTargets(page);
         const href = targets[2];
         if (href === undefined) throw new Error('expected a section to scroll to');
@@ -5530,7 +5525,7 @@ test.describe('the state cards', () => {
             page,
         }) => {
             await page.setViewportSize({ width: 1280, height: 900 });
-            await page.goto('/design-kit/controls/');
+            await page.goto('/controls/');
             const targets = await controlsTargets(page);
             const href = targets[2];
             if (href === undefined) throw new Error('expected a section to scroll to');
@@ -5545,7 +5540,7 @@ test.describe('the state cards', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const [label, brand] = await Promise.all(
             [page.locator('.site-toc-name'), page.locator('.dk-site-brand')].map((each) =>
                 each.evaluate((element) => {
@@ -5638,7 +5633,7 @@ test.describe('the state cards', () => {
                         )
                         .map(({ name, side }) => `${name}, ${side ? 'side by side' : 'stacked'}`);
                     expect(wrong, at).toEqual([]);
-                    if (path === '/design-kit/controls/' && width === 768)
+                    if (path === '/controls/' && width === 768)
                         expect(
                             out.every(({ side }) => side),
                             at
@@ -5653,7 +5648,7 @@ test.describe('the state cards', () => {
     }) => {
         for (const width of [390, 768, 800, 1024, 1280]) {
             await page.setViewportSize({ width, height: 900 });
-            await page.goto('/design-kit/app-pieces/');
+            await page.goto('/app-pieces/');
             const out = await page.evaluate(() =>
                 [...document.querySelectorAll('.site-state')].flatMap((state) => {
                     const frames = [
@@ -5726,7 +5721,7 @@ test.describe('the state cards', () => {
             await page.emulateMedia({ colorScheme: scheme });
             for (const width of [390, 768, 1280]) {
                 await page.setViewportSize({ width, height: 900 });
-                await page.goto('/design-kit/controls/');
+                await page.goto('/controls/');
                 const gap = await page.locator('.site-other .dk-dialog-sheet').evaluate((sheet) => {
                     const copy = sheet.closest('.site-copy');
                     if (!copy) return Infinity;
@@ -5853,7 +5848,7 @@ test.describe('the state cards', () => {
     }) => {
         const frame = SECTIONS.get('app-frame');
         expect(frame).toBeDefined();
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         const lists = await page
             .locator('main > section:has(> h2#app-frame) .site-state-with + code')
             .allTextContents();
@@ -5880,7 +5875,7 @@ test.describe('the state cards', () => {
             .locator('.site-state-attribute > code:first-of-type')
             .filter({ hasText: /^class="dk-button-grid dk-button-grid-tall"$/ });
         for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
-            await page.goto('/design-kit/app-pieces/');
+            await page.goto('/app-pieces/');
             if (scale !== 1) await textSize(page, scale);
             await expect(chip).toHaveCount(1);
             const drawn = await chip.evaluate((code) => {
@@ -5911,7 +5906,7 @@ test.describe('the state cards', () => {
         await page.setViewportSize({ width: 390, height: 900 });
         // At the usual text size and, where the browser lets a test set it, at twice that.
         for (const scale of browserName === 'chromium' ? [1, 2] : [1]) {
-            await page.goto('/design-kit/explainer-pieces/');
+            await page.goto('/explainer-pieces/');
             if (scale !== 1) await textSize(page, scale);
             const lists = await page.evaluate(() =>
                 [...document.querySelectorAll('.site-state-with + code')].map((list) => {
@@ -6000,7 +5995,7 @@ test.describe('the state cards', () => {
             }
         }
         // The browser's own search finds a list's last class inside the list.
-        await page.goto('/design-kit/explainer-pieces/');
+        await page.goto('/explainer-pieces/');
         const list = (await page.locator('.site-state-with + code').first().textContent()) ?? '';
         const last = list.trim().split(/\s+/).at(-1) ?? '';
         const found = await page.evaluate((word) => {
@@ -6092,7 +6087,7 @@ test.describe('the state cards', () => {
     });
 
     test("lets find in page match a run of a chip's words", async ({ page }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const found = await page.evaluate(() => {
             // The browser's own search, which the DOM's types leave out as nonstandard.
             const find = (window as unknown as { find: (text: string, cased: boolean) => boolean })
@@ -6142,7 +6137,7 @@ test.describe('the state cards', () => {
 test.describe('how each state is shown', () => {
     test('fills the column with its two copies on a wide screen', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const gaps = await page.evaluate(() => {
             const main = document.querySelector('.dk-page');
             if (!main) return [];
@@ -6179,9 +6174,9 @@ test.describe('how each state is shown', () => {
             const live = [`${theme} Live`, `${other}, preview only`].join('|');
             const pictured = [`${theme}, a picture`, `${other}, a picture`].join('|');
             for (const [path, pictures] of [
-                ['/design-kit/controls/', 'some'],
-                ['/design-kit/layouts/', 'some'],
-                ['/design-kit/page-chrome/', 'all'],
+                ['/controls/', 'some'],
+                ['/layouts/', 'some'],
+                ['/page-chrome/', 'all'],
             ] as const) {
                 await page.goto(path);
                 // The words a reader sees, which the page's theme decides.
@@ -6215,11 +6210,7 @@ test.describe('how each state is shown', () => {
     test('frames a copy that cannot be tried with a dashed edge, and a live one with a solid edge', async ({
         page,
     }) => {
-        for (const path of [
-            '/design-kit/controls/',
-            '/design-kit/layouts/',
-            '/design-kit/page-chrome/',
-        ]) {
+        for (const path of ['/controls/', '/layouts/', '/page-chrome/']) {
             await page.goto(path);
             const edges = await page.evaluate(() =>
                 [...document.querySelectorAll('.site-copy')].map((copy) => ({
@@ -6245,7 +6236,7 @@ test.describe('how each state is shown', () => {
                 [390, true],
             ] as const) {
                 await page.setViewportSize({ width, height: 900 });
-                await page.goto('/design-kit/controls/');
+                await page.goto('/controls/');
                 const out = await page.evaluate(
                     ({ scheme, phone }) =>
                         // A state drawn alone has no other copy to stand beside.
@@ -6279,7 +6270,7 @@ test.describe('how each state is shown', () => {
         page,
     }) => {
         await page.emulateMedia({ colorScheme: 'light' });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const state = page.locator('.site-state').filter({ hasText: 'A field with an error' });
         const preview = state.locator('.site-other');
         const note = page.locator('.site-preview-note');
@@ -6326,7 +6317,7 @@ test.describe('how each state is shown', () => {
         const time = Date.now();
         await page.clock.install({ time });
         await page.clock.pauseAt(time + 1000);
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
         // The clipboard answers in its own time, so the clock is stepped a little at a time until
@@ -6364,7 +6355,7 @@ test.describe('how each state is shown', () => {
         page,
     }) => {
         await page.emulateMedia({ colorScheme: 'light' });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const preview = page
             .locator('.site-state')
             .filter({ hasText: 'A field with an error' })
@@ -6382,7 +6373,7 @@ test.describe('how each state is shown', () => {
     test('takes a drag that only ends on a preview for no tap on it', async ({ page }) => {
         await page.emulateMedia({ colorScheme: 'light' });
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const state = page.locator('.site-state').filter({ hasText: 'A field with an error' });
         const [from, to] = await Promise.all([
             state.locator('.site-copy:not(.site-other)').boundingBox(),
@@ -6402,11 +6393,11 @@ test.describe('how each state is shown', () => {
 
     // Each page of states is a test of its own, so each has its own time.
     for (const path of [
-        '/design-kit/controls/',
-        '/design-kit/app-pieces/',
-        '/design-kit/layouts/',
-        '/design-kit/page-chrome/',
-        '/design-kit/explainer-pieces/',
+        '/controls/',
+        '/app-pieces/',
+        '/layouts/',
+        '/page-chrome/',
+        '/explainer-pieces/',
     ]) {
         test(`answers a tap on a button or link in a picture with the note, on ${path}`, async ({
             page,
@@ -6454,7 +6445,7 @@ test.describe('how each state is shown', () => {
         page,
     }) => {
         await page.emulateMedia({ colorScheme: 'light' });
-        await page.goto('/design-kit/page-chrome/');
+        await page.goto('/page-chrome/');
         // A skip link at the top of a pictured strip, as a demo's page draws one, out of sight
         // in its pixel until the keyboard reaches it, which it never does in a picture.
         const copy = page.locator('.site-state-pictured .site-copy').first();
@@ -6479,7 +6470,7 @@ test.describe('how each state is shown', () => {
         page,
     }) => {
         await page.emulateMedia({ colorScheme: 'light' });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         /**
          * What the keyboard reaches in the main content outside the live copies.
          */
@@ -6525,7 +6516,7 @@ test.describe('how each state is shown', () => {
     test('names the live copy of each state by the state, for a screen reader moving by control', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await expect(
             page.getByRole('group', { name: 'An action', exact: true }).getByRole('button', {
                 name: 'Filters',
@@ -6534,7 +6525,7 @@ test.describe('how each state is shown', () => {
     });
 
     test('flips a live toggle when it is pressed', async ({ page }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const toggle = page
             .getByRole('group', { name: /^A toggle, starting on/ })
             .getByRole('button', { name: 'Members only' });
@@ -6546,7 +6537,7 @@ test.describe('how each state is shown', () => {
     });
 
     test('opens and closes the panel a live button names', async ({ page }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const group = page.getByRole('group', {
             name: 'A button whose panel starts open',
             exact: true,
@@ -6572,7 +6563,7 @@ test.describe('how each state is shown', () => {
             await page.setViewportSize({ width, height: 900 });
             for (const [path, selector] of [
                 [
-                    '/design-kit/controls/',
+                    '/controls/',
                     '.site-code > summary, .site-code [role="tab"], .dk-theme-switch label, .dk-site-header a',
                 ],
                 [TOGETHER, '.site-together a, .site-masthead button'],
@@ -6597,7 +6588,7 @@ test.describe('how each state is shown', () => {
     });
 
     test("gives the theme's radios the kit's pointer and accent", async ({ page }) => {
-        await page.goto('/design-kit/');
+        await page.goto('/');
         const radios = await page.locator('.dk-theme-switch input').evaluateAll((all) =>
             all.map((radio) => {
                 const style = getComputedStyle(radio);
@@ -6620,7 +6611,7 @@ test.describe('how each state is shown', () => {
         await page.addInitScript(() => {
             Object.defineProperty(navigator, 'clipboard', { value: undefined });
         });
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         // Found by its place rather than its name, which changes with its word.
         const button = page
@@ -6639,9 +6630,9 @@ test.describe('how each state is shown', () => {
     test('has its status line in the page before anything is copied, and only where code is', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         await expect(page.locator(STATUS)).toHaveCount(1);
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         await expect(page.locator(LINE)).toHaveCount(0);
     });
 
@@ -6654,7 +6645,7 @@ test.describe('how each state is shown', () => {
             await page.addInitScript(() => {
                 Object.defineProperty(navigator, 'clipboard', { value: undefined });
             });
-            await page.goto('/design-kit/controls/');
+            await page.goto('/controls/');
             await page.locator('summary', { hasText: 'The code, An action' }).click();
             await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
             await expect(page.locator(STATUS)).toHaveText(
@@ -6674,7 +6665,7 @@ test.describe(() => {
     }) => {
         await page.setViewportSize({ width: 320, height: 900 });
         await textSize(page, 2);
-        await page.goto('/design-kit/');
+        await page.goto('/');
         const line = page.locator('body > .dk-strip .dk-strip-noscript');
         await expect(line).toBeVisible();
         const fit = await line.evaluate((element) => {
@@ -6693,7 +6684,7 @@ test.describe(() => {
     });
 
     test('says the switch needs scripts, where scripts are off', async ({ page }) => {
-        await page.goto('/design-kit/tokens/');
+        await page.goto('/tokens/');
         await expect(page.locator('#theme + p')).toBeVisible();
         const note = page.locator('body > .dk-strip .dk-strip-noscript');
         await expect(note).toHaveText('With scripts on, a Theme switch sits here.');
@@ -6894,12 +6885,12 @@ test.describe('the pieces together', () => {
 test.describe('the links back to the contents', () => {
     /** The pages of states and the tokens page, each of which lists its sections. */
     const LISTED = [
-        '/design-kit/tokens/',
-        '/design-kit/controls/',
-        '/design-kit/app-pieces/',
-        '/design-kit/layouts/',
-        '/design-kit/page-chrome/',
-        '/design-kit/explainer-pieces/',
+        '/tokens/',
+        '/controls/',
+        '/app-pieces/',
+        '/layouts/',
+        '/page-chrome/',
+        '/explainer-pieces/',
     ];
 
     /**
@@ -7155,7 +7146,7 @@ test.describe('the links back to the contents', () => {
     }) => {
         for (const width of [390, 768]) {
             await page.setViewportSize({ width, height: 900 });
-            await page.goto('/design-kit/tokens/');
+            await page.goto('/tokens/');
             const split = await page.evaluate(() => {
                 const list = document.querySelector('.site-toc-words > ul');
                 if (!list) return ['no list'];
@@ -7197,7 +7188,7 @@ test.describe('the controls page, in the order a reader works', () => {
     test('runs its sections by task, with its list of contents in the same order', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         expect(await page.locator('main > section > h2').allTextContents()).toEqual(ORDER);
         expect(
             await page
@@ -7210,7 +7201,7 @@ test.describe('the controls page, in the order a reader works', () => {
     test('draws the toast as one state card, its note above it and its button in its live copy', async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const section = page.locator('main > section:has(> h2#toast)');
         const note = section.locator(':scope > h2 + p');
         await expect(note).toContainText('A toast says what just happened');
@@ -7269,7 +7260,7 @@ test.describe('the controls page with no script', () => {
     test("shows the toast's card with its name and code, and no empty copy where nothing can show it", async ({
         page,
     }) => {
-        await page.goto('/design-kit/controls/');
+        await page.goto('/controls/');
         const card = page.locator('main > section:has(> h2#toast) .site-state');
         await expect(card).toHaveCount(1);
         await expect(card.locator('h3.site-state-name')).toBeVisible();
@@ -7283,11 +7274,11 @@ test.describe('the controls page with no script', () => {
 test.describe('the pages of states, each opened and each section led the same way', () => {
     /** Each page of states, by its address, and the sections it shows, in its order. */
     const PAGES = [
-        { path: '/design-kit/controls/', sections: CONTROLS },
-        { path: '/design-kit/app-pieces/', sections: APP },
-        { path: '/design-kit/layouts/', sections: LAYOUTS },
-        { path: '/design-kit/page-chrome/', sections: [SKIP_LINK, ...CHROME] },
-        { path: '/design-kit/explainer-pieces/', sections: EXPLAINER },
+        { path: '/controls/', sections: CONTROLS },
+        { path: '/app-pieces/', sections: APP },
+        { path: '/layouts/', sections: LAYOUTS },
+        { path: '/page-chrome/', sections: [SKIP_LINK, ...CHROME] },
+        { path: '/explainer-pieces/', sections: EXPLAINER },
     ];
 
     test('opens every section with its lead, right under its heading', async ({ page }) => {
@@ -7346,7 +7337,7 @@ test.describe('the pages of states, each opened and each section led the same wa
             // What is live and what is a preview, in the page's own words where its states are
             // all pictures.
             expect(words, path).toContain(
-                path === '/design-kit/page-chrome/'
+                path === '/page-chrome/'
                     ? 'are the kit\u2019s own, live in your theme.'
                     : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
             );
@@ -7413,11 +7404,7 @@ test.describe('the pages of states, each opened and each section led the same wa
          * The pages whose first card starts in a laptop's first screen, its name and its class
          * whole in it and what the card shows under them starting in it.
          */
-        const CARDED = [
-            '/design-kit/app-pieces/',
-            '/design-kit/layouts/',
-            '/design-kit/explainer-pieces/',
-        ];
+        const CARDED = ['/app-pieces/', '/layouts/', '/explainer-pieces/'];
         for (const { path } of PAGES) {
             await page.goto(path);
             const first = page.locator('main > section').first();
@@ -7464,7 +7451,7 @@ test.describe('the app pieces page, in the order its screen reads', () => {
     test('runs its sections as a screen reads, with its list of contents in the same order', async ({
         page,
     }) => {
-        await page.goto('/design-kit/app-pieces/');
+        await page.goto('/app-pieces/');
         expect(await page.locator('main > section > h2').allTextContents()).toEqual(ORDER);
         expect(
             await page

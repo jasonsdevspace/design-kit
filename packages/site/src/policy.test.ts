@@ -5,8 +5,7 @@ import { policyFor, SITE_ORIGIN } from './policy.js';
 
 /*
  * The policy each page carries, as the deployed site gets it. Scripts are the theme script, by its
- * hash, and the files the build writes under the site's own path, never the whole origin, which the
- * portfolio and every demo share.
+ * hash, and the files the build writes under the site's assets path, never the whole origin.
  */
 
 const directive = (policy: string, name: string) =>
@@ -18,12 +17,12 @@ const directive = (policy: string, name: string) =>
 
 describe("the site's policy", () => {
     it('is written for the origin GitHub Pages serves the site from', () => {
-        expect(SITE_ORIGIN).toBe('https://jasonsdevspace.com');
+        expect(SITE_ORIGIN).toBe('https://design-kit.dev');
     });
 
-    it("runs the theme script by its hash, and only the files under the site's own path, never the whole origin", () => {
+    it("runs the theme script by its hash, and only the files under the site's assets path, never the whole origin", () => {
         expect(directive(policyFor(SITE_ORIGIN), 'script-src')).toEqual([
-            'https://jasonsdevspace.com/design-kit/assets/',
+            'https://design-kit.dev/assets/',
             themeScriptHash,
         ]);
     });

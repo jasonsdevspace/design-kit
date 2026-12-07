@@ -89,7 +89,7 @@ const namedBy = (
  * counted.
  *
  * @param html the built page
- * @param base the path the site is served under, such as `/design-kit/`
+ * @param base the path the site is served under, such as `/`
  */
 export const downloadsOf = (html: string, base: string): Downloads => {
     const scripts = new Set<string>();

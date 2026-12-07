@@ -20,11 +20,11 @@ import { BASE, ROUTES } from './routes.js';
 /** A built page's head, as Vite writes it for a page with a script of its own. */
 const HEAD = `
     <script>document.documentElement.dataset.theme = 'dark';</script>
-    <script type="module" crossorigin src="/design-kit/assets/behavior/index.html-abc.js"></script>
-    <link rel="modulepreload" crossorigin href="/design-kit/assets/script-def.js">
-    <link rel="stylesheet" crossorigin href="/design-kit/assets/script-ghi.css">
-    <link rel="stylesheet" crossorigin href="/design-kit/assets/index-jkl.css">
-    <link rel="icon" href="/design-kit/favicon.svg" type="image/svg+xml" />`;
+    <script type="module" crossorigin src="/assets/behavior/index.html-abc.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/script-def.js">
+    <link rel="stylesheet" crossorigin href="/assets/script-ghi.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-jkl.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />`;
 
 describe("a page's downloads", () => {
     it('are the scripts it loads or preloads and the sheets it links, from the assets folder down', () => {
@@ -35,16 +35,16 @@ describe("a page's downloads", () => {
     });
 
     it('count a file named twice once', () => {
-        const twice = '<link rel="modulepreload" href="/design-kit/assets/script-def.js">';
+        const twice = '<link rel="modulepreload" href="/assets/script-def.js">';
         expect(downloadsOf(HEAD + twice, BASE).scripts).toHaveLength(2);
     });
 
     it('are found whatever the order of a tag’s attributes and however each is quoted', () => {
         const head = `
-            <script src='/design-kit/assets/one.js' type="module"></script>
-            <link href="/design-kit/assets/two.js" crossorigin rel="modulepreload">
-            <LINK href=/design-kit/assets/three.css rel=stylesheet>
-            <link crossorigin href='/design-kit/assets/four.css' rel='stylesheet'>`;
+            <script src='/assets/one.js' type="module"></script>
+            <link href="/assets/two.js" crossorigin rel="modulepreload">
+            <LINK href=/assets/three.css rel=stylesheet>
+            <link crossorigin href='/assets/four.css' rel='stylesheet'>`;
         expect(downloadsOf(head, BASE)).toEqual({
             scripts: ['assets/one.js', 'assets/two.js'],
             styles: ['assets/three.css', 'assets/four.css'],
@@ -61,8 +61,8 @@ describe("a page's downloads", () => {
                 '/shelflens/assets/app.js',
             ],
             [
-                '<link rel="stylesheet" href="https://example.com/design-kit/assets/kit.css">',
-                'https://example.com/design-kit/assets/kit.css',
+                '<link rel="stylesheet" href="https://example.com/assets/kit.css">',
+                'https://example.com/assets/kit.css',
             ],
         ] as const) {
             expect(() => downloadsOf(tag, BASE), address).toThrow(
@@ -72,13 +72,13 @@ describe("a page's downloads", () => {
     });
 
     it('refuse a page that names a built script or sheet it does not count', () => {
-        const imported = '<link rel="preload" as="script" href="/design-kit/assets/late.js">';
+        const imported = '<link rel="preload" as="script" href="/assets/late.js">';
         expect(() => downloadsOf(HEAD + imported, BASE)).toThrow(
-            '/design-kit/assets/late.js is named in the page and not counted'
+            '/assets/late.js is named in the page and not counted'
         );
-        const sheet = '<style>@import "/design-kit/assets/more.css";</style>';
+        const sheet = '<style>@import "/assets/more.css";</style>';
         expect(() => downloadsOf(HEAD + sheet, BASE)).toThrow(
-            '/design-kit/assets/more.css is named in the page and not counted'
+            '/assets/more.css is named in the page and not counted'
         );
     });
 });
