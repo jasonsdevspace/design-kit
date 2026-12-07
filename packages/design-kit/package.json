@@ -49,6 +49,10 @@
             "types": "./dist/vite.d.ts",
             "default": "./dist/vite.js"
         },
+        "./arrival-presses": {
+            "types": "./dist/arrival-presses.d.ts",
+            "default": "./dist/arrival-presses.js"
+        },
         "./package.json": "./package.json"
     },
     "files": [
@@ -57,7 +61,8 @@
     "sideEffects": [
         "*.css",
         "./dist/state.js",
-        "./dist/presses.js"
+        "./dist/presses.js",
+        "./dist/arrival-presses.js"
     ],
     "engines": {
         "node": ">=22.12"

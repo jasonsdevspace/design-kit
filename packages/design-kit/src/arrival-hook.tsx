@@ -11,7 +11,8 @@ import { focusWas } from './request.js';
 /*
  * The hook that moves focus as a view arrives, by `focusOnArrival`. It is the one hook that reads
  * the presses, so a page that imports it starts their listeners as it loads, and one that loads its
- * arrival views in a later chunk imports it in its first, so the press that brings them is heard.
+ * arrival views in a later chunk imports the `./arrival-presses` entry in its first, so the press
+ * that brings them is heard.
  */
 
 /** What a view's arrival is told apart by, compared by value, such as a round's number. */
