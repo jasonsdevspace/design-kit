@@ -1271,6 +1271,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':is(th, td):nth-child(1 of :not(HIDDEN))': PASSES,
     ':is(th, td):nth-last-child(1 of :not(HIDDEN))': PASSES,
     'li:not(HIDDEN) ~ li': PASSES,
+    // The rule between a description list's pairs, from any pair in sight before.
+    'div:not(HIDDEN) ~ div:not(HIDDEN)': PASSES,
     // The button grid's counts of its keys, each matched by a key in sight at that place and none
     // past it, so a key out of sight leaves the columns as they were.
     ':nth-child(4 of :not(HIDDEN))': PASSES,
