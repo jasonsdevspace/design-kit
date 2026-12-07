@@ -543,12 +543,13 @@ list ([#1126]), figures of one width ([#1128]), a picture shown in one theme onl
 field that takes its measure without a wrapper ([#1149]). Applied together they add 1,015 bytes,
 more than the 928 they add one by one, since the compressor finds less to share between them, and
 the picture in one theme adds 438 of those, 298 of it for its entries in every list of pieces out of
-sight. A summary kept at the target size ([#1148]) sits in `base.css`, which holds it with 37 to
-spare under 3.5 KB. The batch's design set the limit once, to 43.5 KB, the first quarter step that
-holds the whole batch, in a pull request of its own ahead of it, so each piece's pull request is
-measured against the same limit. With every sheet change of the batch applied, `components.css`
-comes to 44,451 bytes, with 93 to spare, less than one ordinary piece, so the next sheet change
-after the batch will probably need a raise.
+sight. With every sheet change of the batch applied, `components.css` comes to 44,451 bytes. The
+first step that holds it, 43.5 KB, would leave 93 to spare, under the median piece of 183 bytes, so
+the limit rose to the step after, 43.75 KB, with 349 to spare, as it did at 39.75, 40.25 and 42.25
+KB. A summary kept at the target size ([#1148]) sits in `base.css`, and takes it from 3,470 bytes to
+3,547. Its limit of 3.5 KB would leave 37 to spare, under the median piece, so its limit rose by the
+same rule to 3.75 KB, with 293 to spare. The batch's design set both limits once, in a pull request
+of its own ahead of the batch, so each piece's pull request is measured against the same limits.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
