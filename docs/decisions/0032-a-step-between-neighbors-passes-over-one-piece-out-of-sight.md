@@ -93,7 +93,7 @@ write them in a `dk-stack` or another container that spaces what it holds to kee
   so the shown one stands a step low when the hidden one is written before it, first in a container
   that spaces what it holds. That needs a page without the theme script, or with script off.
 - The entries read the screen's theme, not paper's, so in the dark theme a pair first in what holds
-  it prints the light picture a step low.
+  it, the dark picture written first, prints the light picture a step low.
 - A pair beside another piece out of sight, such as a visually hidden heading, is two in a row, and
   a step passes over one alone.
 - The reference writes these as support limits, and a pair written inside an element of its own

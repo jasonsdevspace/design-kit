@@ -2434,18 +2434,17 @@ Give both the same `alt`, since they show the same thing, so the words a screen 
 change with the theme. A picture marked `loading="lazy"` is fetched when its theme first shows,
 or as the page is printed for the light one, in Chromium and Firefox. Safari fetches both at once.
 
-A picture for the other theme is a piece out of sight, so the flow takes no step from it. That
-reads the theme the root names, as the kit's theme script always sets it, and the screen's theme
-rather than paper's. Where that reading is wrong, the shown picture stands a step low when it is
-the first piece of what holds it and the hidden one is written before it. Writing the pair inside
-an element of its own, such as the `p` above, avoids each of these support limits:
+A picture for the other theme is a piece out of sight, so the flow takes no step from it. The flow
+reads the theme the root names, which the kit's theme script always sets, on paper as on screen.
+Writing the pair inside an element of its own, such as the `p` above, avoids each of these support
+limits:
 
-- On a page with no theme on the root, a page without the theme script, whichever picture is
-  hidden still counts as a piece, under either scheme.
-- In the dark theme on paper, the light picture prints while the flow still reads it as out of
-  sight, so a pair first in what holds it prints a step low.
-- A pair beside another piece out of sight, such as a visually hidden heading, has two pieces out
-  of sight in a row, and a step passes over one alone.
+- With no theme on the root, on a page without the theme script, the hidden picture counts as a
+  piece, so the shown one written after it, first in what holds it, stands a step low.
+- In the dark theme on paper, the light picture prints a step low when the dark one is written
+  before it, first in what holds it.
+- After another piece out of sight, such as a visually hidden heading, the shown picture takes the
+  step it would after any piece, not one that differs, such as the short step under a title.
 
 ### Copy button
 
