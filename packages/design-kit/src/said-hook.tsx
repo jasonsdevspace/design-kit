@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { type Part, unsay } from './line.js';
 import type { SayOptions } from './status.js';
-import { useSpeaker } from './status-hooks.js';
-
+import { Speaker } from './status-hooks.js';
 /*
  * The hook that says a line worked out from a page's state, apart from the others, so only a page
  * that keeps one sends its code.
@@ -20,18 +20,22 @@ import { useSpeaker } from './status-hooks.js';
  * its words would reach no one.
  */
 export const useSaid = (words: string, options: SayOptions = {}): void => {
-    const say = useSpeaker('useSaid', undefined, false);
+    const speak = useContext(Speaker);
+    const [part] = useState<Part>({});
+    if (!speak) throw new Error('useSaid needs a StatusProvider above it');
     const how = useRef(options);
     useLayoutEffect(() => {
         how.current = options;
     });
     useEffect(() => {
         if (words === '') return;
-        let live = true;
         const { settle, polite } = how.current;
-        say(() => (live ? words : null), { settle, polite });
+        speak(part, words, { settle, polite });
+        // The words leave the line and every wait as they change or the part unmounts, so a count
+        // the visitor has moved past holds nothing up and is never said.
         return () => {
-            live = false;
+            const line = speak(part, null);
+            if (line) unsay(line, part);
         };
-    }, [say, words]);
+    }, [speak, part, words]);
 };

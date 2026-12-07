@@ -26,6 +26,8 @@ type Page = {
     late?: () => void;
     said: Partial<Record<'page' | 'panel', Saying>>;
     hideSaid?: () => void;
+    /** Polite words said through `useStatus` by a part of the page that stays. */
+    polite?: (words: string) => void;
 };
 const page = window as unknown as Page;
 page.functions = new Set();
@@ -67,6 +69,15 @@ const Inner = () => {
             Inside
         </button>
     );
+};
+
+/** A part of the page that says polite words through `useStatus`, for the spec to call. */
+const Polite = () => {
+    const say = useStatus();
+    page.polite = (words) => {
+        say(words, { polite: true });
+    };
+    return null;
 };
 
 /** A part whose words come from its state, said by `useSaid`, set by the spec under the name. */
@@ -156,6 +167,7 @@ const App = () => {
                         <Counter />
                         <Filters />
                         {saying ? <Said name="page" /> : null}
+                        <Polite />
                         <div id="dialog">
                             <StatusProvider>
                                 <Inner />

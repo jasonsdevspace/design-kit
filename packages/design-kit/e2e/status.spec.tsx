@@ -305,7 +305,17 @@ type Saying = {
     how: (options: { settle?: number; polite?: boolean }) => void;
     withFirm: (words: string, firm: string) => void;
 };
-type SaidPage = Drawn & { said: Record<'page' | 'panel', Saying>; hideSaid: () => void };
+type SaidPage = Drawn & {
+    said: Record<'page' | 'panel', Saying>;
+    hideSaid: () => void;
+    polite: (words: string) => void;
+};
+
+/** Says polite words through `useStatus` from another part of the page. */
+const sayPolite = (page: Page, words: string): Promise<void> =>
+    page.evaluate((said) => {
+        (window as unknown as SaidPage).polite(said);
+    }, words);
 
 /** Sets the words of the page's `useSaid` part, and runs the clock the time given after. */
 const sayWords = async (page: Page, words: string, after = 300): Promise<void> => {
@@ -341,19 +351,47 @@ test("hears a run of changes inside useSaid's settle once, as it ends", async ({
     expect(await heardOn(page)).toEqual(['Loaded.', '3 still to enter.']);
 });
 
-test('drops words useSaid still waits to say once the words empty, and once its part unmounts', async ({
+test("drops words useSaid still waits to say once the words empty, holding up no one else's", async ({
     page,
 }) => {
     await drawStill(page);
+    // Polite words wait for the firm words on the line, so the page's own leave first.
+    await page.clock.runFor(3000);
     await sayHow(page, { settle: 400 });
     await sayWords(page, '4 results.', 100);
-    await sayWords(page, '', 1000);
+    await sayWords(page, '', 0);
+    // Polite words said inside the dropped words' settle are free to go.
+    await sayPolite(page, 'Saving.');
+    await page.clock.runFor(1000);
+    expect(await heardOn(page)).toEqual(['Loaded.', 'Saving.']);
+});
+
+test("drops words useSaid still waits to say once its part unmounts, holding up no one else's", async ({
+    page,
+}) => {
+    await drawStill(page);
+    // Polite words wait for the firm words on the line, so the page's own leave first.
+    await page.clock.runFor(3000);
+    await sayHow(page, { settle: 400 });
     await sayWords(page, '5 results.', 100);
     await page.evaluate(() => {
         (window as unknown as SaidPage).hideSaid();
     });
+    await sayPolite(page, 'Saving.');
     await page.clock.runFor(1000);
-    expect(await heardOn(page)).toEqual(['Loaded.']);
+    expect(await heardOn(page)).toEqual(['Loaded.', 'Saving.']);
+});
+
+test("says useSaid's polite words as polite words, heard beside another part's", async ({
+    page,
+}) => {
+    await drawStill(page);
+    // Polite words wait for the firm words on the line, so the page's own leave first.
+    await page.clock.runFor(3000);
+    await sayHow(page, { polite: true });
+    await sayPolite(page, 'Saving.');
+    await sayWords(page, '6 results.');
+    expect(await heardOn(page)).toEqual(['Loaded.', 'Saving.', '6 results.']);
 });
 
 test("leaves useSaid's polite words unsaid beside firm words said in the same moment", async ({

@@ -20,11 +20,15 @@ import { attachStatus, type Say, type SayOptions } from './status.js';
  * status line sends this module and the ref it attaches through, and none of the other hooks.
  */
 
-/** How a status provider says a message on its line for a part of the page under it. */
-type Speak = (part: Part, message: Spoken, options?: SayOptions) => void;
+/**
+ * How a status provider says a message on its line for a part of the page under it, or, given null,
+ * drops the part's words held for a line not yet drawn. It returns the line drawn, for a part to
+ * take its words off, so only a hook that drops its words sends the code that does.
+ */
+type Speak = (part: Part, message: Spoken | null, options?: SayOptions) => HTMLElement | null;
 
 /** What a status provider hands the parts of the page under it. */
-const Speaker = createContext<Speak | null>(null);
+export const Speaker = createContext<Speak | null>(null);
 
 /** The props of a status provider. */
 export type StatusProviderProps = {
@@ -45,7 +49,7 @@ export type StatusProviderProps = {
  */
 export const StatusProvider = ({ children }: StatusProviderProps) => {
     const handle = useRef<Say | null>(null);
-    const held = useRef<Parameters<Speak>[]>([]);
+    const held = useRef<[part: Part, message: Spoken, options?: SayOptions | undefined][]>([]);
     const gone = useRef(false);
     const drawn = useRef<HTMLDivElement | null>(null);
     // The moments set to say held words, called off if the line goes before they come.
@@ -89,7 +93,8 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
     // Said on the line the attach holds, as the part that speaks, while that attach is live, so a
     // part's words reach the line through no function of the page's.
     const speak = useCallback<Speak>((part, message, options) => {
-        if (handle.current && drawn.current) sayOn(drawn.current, part, message, options);
+        if (message === null) held.current = held.current.filter(([own]) => own !== part);
+        else if (handle.current && drawn.current) sayOn(drawn.current, part, message, options);
         else if (!gone.current) {
             // The last firm and the last polite words of each part alone, in the order said, since
             // each takes the place of the part's own before it of its kind as it would on the line.
@@ -101,6 +106,7 @@ export const StatusProvider = ({ children }: StatusProviderProps) => {
                 [part, message, options],
             ];
         }
+        return drawn.current;
     }, []);
     return (
         <Speaker.Provider value={speak}>
@@ -133,14 +139,12 @@ export const useStatus = (): Say => {
  * page's `say` where it gives one, as that function's part, else on the status line of the nearest
  * `StatusProvider` as a part of the hook's own. Both are kept current in a layout effect, since a
  * form's refusal is made in one and speaks through the latest. A hook with neither throws, naming
- * itself, since its words would reach no one, and names a `say` of its own only where it takes one.
+ * itself, since its words would reach no one.
  */
-export const useSpeaker = (name: string, say: Say | undefined, ownSay = true): Say => {
+export const useSpeaker = (name: string, say: Say | undefined): Say => {
     const speaker = useContext(Speaker);
     if (!speaker && !say)
-        throw new Error(
-            `${name} needs a StatusProvider above it${ownSay ? ', or a say of its own' : ''}`
-        );
+        throw new Error(`${name} needs a StatusProvider above it, or a say of its own`);
     const [part] = useState<Part>({});
     const latest = useRef({ say, speaker });
     useLayoutEffect(() => {
