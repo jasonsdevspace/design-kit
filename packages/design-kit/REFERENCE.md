@@ -143,15 +143,14 @@ a dialog, a band, a hero or a group of sections that it ends grows by a step. Wh
 wrapper of its own around the link, such as one it hides at some widths, write that wrapper last in
 a section written straight in a content page or an explainer, not in a group's section or a band,
 with another section after it or, last on the page, a `dk-footer` after the page. Its step then
-folds into the room above the next section or the footer. With no footer after the page, the page
-can end a step lower. A section that starts a formatting context of its own, such as one with
-`container-type: inline-size`, `display: flow-root` or an overflow other than visible, keeps the
-step at its end instead, since margins do not collapse through it, so the next section or the
-footer starts a step lower. Do not make it the first thing the keyboard reaches in a
-dialog, since a dialog moves focus there as it opens and would show it to every visitor. While
-hidden it takes no width, as `dk-visually-hidden` does, so it scrolls nothing and a screen reader
-reads it in its place. Safari 17 does not let the keyboard reach it while it is hidden, and Safari
-18 and later do.
+folds into the room above the next section or the footer. With no footer after an explainer, the
+explainer can end a step lower. A section that starts a formatting context of its own, such as one
+with `container-type: inline-size`, `display: flow-root` or an overflow other than visible, keeps
+the step at its end instead, since margins do not collapse through it, so the next section or the
+footer starts a step lower. Do not make it the first thing the keyboard reaches in a dialog, since a
+dialog moves focus there as it opens and would show it to every visitor. While hidden it takes no
+width, as `dk-visually-hidden` does, so it scrolls nothing and a screen reader reads it in its
+place. Safari 17 does not let the keyboard reach it while it is hidden, and Safari 18 and later do.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
@@ -624,7 +623,8 @@ footer is never under the address bar and stays put as the bars show and hide wh
 scrolls, and an on-screen keyboard leaves it where it was. On a page longer than the screen the
 footer follows the content, `--dk-space-6` under it as on any page, with nothing pinned. The last
 piece in sight in `main` drops its end margin, so the footer's step alone stands under it, as in
-block flow wherever that margin is no larger.
+block flow wherever that margin is no larger. A content page as `main` keeps the band's room under
+its last piece, as [content pages](#content-pages) set out.
 
 The column's direct children are the page's parts, and anything else written straight in it is
 stretched to the column's width, apart from a link hidden until focus, which shows at its words'
@@ -3367,19 +3367,31 @@ title, its lead, its one action and its sections, spaced by the kit with no rule
 
 `dk-page` spaces what it holds by `--dk-flow-step`, `--dk-space-4`, as an explainer does, with
 `--dk-space-6` above its first child under the header's rule and nothing added by a child out of
-sight, and stands its sections `--dk-space-7` apart, with no rule between them. Its `h1` is at the
-display size, with the lead `--dk-space-2` under it, as an explainer's is, a section's `h2` at the
-title size, `--dk-space-3` over its text, and a section's `h3` at the body size, `--dk-space-5`
-under a piece in sight before it, with no room of its own as the section's first piece in sight, and
-`--dk-space-1` over its text, as an explainer's is. It starts its text at the strip's inset, by the
-same band insets, so the page reads as one column from the strip to the footer and keeps clear of a
-phone's sides. Only its prose holds to the measure, its paragraphs, its plain lists and a quote, and
-its [fields](#a-fields-width), so a table, a grid of tiles or a figure takes the column. The spacing
-is set on the page, between what it holds, never on a paragraph's own margin, so a reader's own
-sheet that adds room under a paragraph adds the room it asks for and breaks nothing, and nothing is
-reordered, so focus and reading follow the markup. `dk-lead` is the lead, in the page's text color
-at the lead size and held to the measure, the explainer's lead under a name of its own, and
-`dk-lead dk-muted` is a muted lead. [Decision
+sight, and stands its sections `--dk-space-7` apart, with no rule between them. It ends on a band's
+room before the footer, `--dk-band-room`, `--dk-space-7` until a page sets it, as a margin of that
+room and the footer's step under its last piece in sight, which the footer's own step and a step out
+of sight fold into, so with no footer after it a content page ends a footer's step further down than
+a band. A band last in the page keeps its own room and takes no more. A page in a `dk-picture`, or
+one that is the picture, has no footer after it, so it ends at its last piece. In a [footer
+page](#a-footer-at-the-foot-of-a-short-page), as its `main` or inside it, the column keeps the
+margin from folding, so its last piece keeps the band's room alone and the footer's own step stands
+under it, and the page ends the same. Write a toast, a script or a template before a content page's
+last piece in sight or outside the page, since the room goes to its last piece and one of those
+draws nothing, so the page would end with no room. A link hidden until focus last in a content page
+belongs in a paragraph of its own, as [the sheets](#the-sheets) show, since a bare one takes the
+page's end room when it is focused. Its `h1` is at the display size, with the lead `--dk-space-2`
+under it, as an explainer's is, a section's `h2` at the title size, `--dk-space-3` over its text,
+and a section's `h3` at the body size, `--dk-space-5` under a piece in sight before it, with no room
+of its own as the section's first piece in sight, and `--dk-space-1` over its text, as an
+explainer's is. It starts its text at the strip's inset, by the same band insets, so the page reads
+as one column from the strip to the footer and keeps clear of a phone's sides. Only its prose holds
+to the measure, its paragraphs, its plain lists and a quote, and its [fields](#a-fields-width), so a
+table, a grid of tiles or a figure takes the column. The spacing is set on the page, between what it
+holds, never on a paragraph's own margin, so a reader's own sheet that adds room under a paragraph
+adds the room it asks for and breaks nothing, and nothing is reordered, so focus and reading follow
+the markup. `dk-lead` is the lead, in the page's text color at the lead size and held to the
+measure, the explainer's lead under a name of its own, and `dk-lead dk-muted` is a muted lead.
+[Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 

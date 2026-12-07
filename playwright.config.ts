@@ -158,6 +158,9 @@ export default defineConfig({
                 'design-kit/e2e/empty.spec.tsx',
                 // A heading broken between words only, by each engine's line breaks.
                 'design-kit/e2e/hero.spec.ts',
+                // A content page's room at its end, matched with a band's, in each engine's
+                // layout.
+                'design-kit/e2e/bands.spec.ts',
                 // A field's named measure, held to its width in each engine's layout.
                 'design-kit/e2e/field-measure.spec.tsx',
                 // A page that ends in a footer, its column and its footer's place, in each engine's
@@ -324,6 +327,9 @@ export default defineConfig({
                 // A look's text, leading and fields, by each engine's inheritance of a font into
                 // its form controls.
                 'design-kit/e2e/look.spec.ts',
+                // A content page's room at its end, matched with a band's, in each engine's
+                // layout.
+                'design-kit/e2e/bands.spec.ts',
                 // A field's named measure, held to its width in each engine's layout.
                 'design-kit/e2e/field-measure.spec.tsx',
                 // A picture for one theme, by the theme, the scheme and paper, and when each

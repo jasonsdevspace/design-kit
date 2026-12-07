@@ -20,8 +20,7 @@ const bottom = (drawn: { y: number; height: number }): number => drawn.y + drawn
  * hidden until focus at its own width once shown.
  */
 
-const SHORT =
-    '<main id="main-content" class="dk-page"><h1>About</h1><p>It keeps the score.</p></main>';
+const SHORT = '<main id="main-content" class="dk-page"><h1>About</h1></main>';
 const LONG_MAIN = `<main id="main-content" class="dk-page"><h1>About</h1>${'<p>One phone passed around the table keeps the score for every player, round after round.</p>'.repeat(30)}</main>`;
 
 /** Where the column's class goes: on the body, or on a script's root inside it. */
@@ -83,6 +82,33 @@ const roomBeforeFooter = async (page: Page): Promise<number> =>
             bottom(await box(page.locator('main'), 'the main content'))
     );
 
+/**
+ * Checks the page given is short: drawn in plain block flow, without the column's class, its
+ * footer ends above the screen's foot, so the footer's place at the foot is the column's doing.
+ */
+const expectShort = async (
+    page: Page,
+    browserName: string,
+    {
+        mount,
+        width = 1280,
+        height = 800,
+        double = false,
+    }: {
+        readonly mount: Mount;
+        readonly width?: number;
+        readonly height?: number;
+        readonly double?: boolean;
+    }
+): Promise<void> => {
+    await openColumn(page, { mount, width, height, classes: '' });
+    if (double) await doubled(page, browserName);
+    expect(
+        await footerFoot(page),
+        "the short page's footer ends above the screen's foot"
+    ).toBeLessThan(height);
+};
+
 for (const mount of ['body', 'root'] as const) {
     for (const [width, height] of [
         [320, 640],
@@ -90,7 +116,9 @@ for (const mount of ['body', 'root'] as const) {
     ] as const) {
         test(`stands a short page's footer at the screen's foot, the class on the ${mount}, at ${String(width)} by ${String(height)}`, async ({
             page,
+            browserName,
         }) => {
+            await expectShort(page, browserName, { mount, width, height });
             await openColumn(page, { mount, width, height });
             expect(await footerFoot(page)).toBe(height);
             expect(await pageLength(page)).toBe(height);
@@ -171,6 +199,7 @@ for (const mount of ['body', 'root'] as const) {
         page,
         browserName,
     }) => {
+        await expectShort(page, browserName, { mount, double: true });
         await openColumn(page, { mount });
         await doubled(page, browserName);
         expect(await footerFoot(page)).toBe(800);
