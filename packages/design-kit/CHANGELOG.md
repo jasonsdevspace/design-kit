@@ -7,6 +7,94 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.11-rc.1
+
+A page can hold the room of any part a script draws after it, as the strip holds its switches'.
+Words can take the muted color at the size around them, and an eyebrow can keep its words as
+written. A page that ends in a footer can hold that footer at the foot of a short screen, and a
+content page ends on a band's room before the footer. A description list has a piece of its own, and
+a figure among words can take figures of one width. A picture drawn in a light and a dark version
+can show each in its own theme alone. A React page says a line worked out from its state with a hook
+of the kit's. A summary without padding of its own stands at least the target tall, and every
+summary at least the target wide. A field takes a named measure, short or full, as a class or as a
+React prop. The README opens with the kit's mark and gives the theme script a section of its own.
+Upgrading names the rule and the effect a page can drop, and the summary that grows. No public token
+is added or renamed. The theme script is unchanged, so `themeScriptHash` is the same. size-limit
+holds the budgets 0.9.11-rc.0 held. The limits of `tokens.css`, from 7.75 KB to 8 KB, `base.css`,
+from 3.5 KB to 3.75 KB, and `components.css`, from 42.5 KB to 44.25 KB, rise for this release's
+rules. `tokens.css` is within 8 KB, at 7,886 bytes, up from 7,628, `base.css` within 3.75 KB, at
+3,610, up from 3,470, and `components.css` within 44.25 KB, at 44,977, up from 43,436. Every
+function of the controls is within 18.25 KB, at 18,656 bytes, `attachTable` alone within 2.25 KB, at
+1,298, the status hooks alone within 2.25 KB, at 2,199, the status hooks with the focus pair within
+4 KB, at 3,993, and the same with `useArrivalFocus` within 6 KB, at 6,123. Every other figure is the
+one 0.9.11-rc.0 gives.
+
+- **Upgrading.** A `dk-page`'s last piece in sight gains a band's room and the footer's step as its
+  margin, so a page that added its own room at a content page's end can drop that rule. A page that
+  wrote its own effect to say a line from state, saying nothing for empty words and dropping words
+  still waiting, can drop it for `useSaid`. A summary with no padding of its own grows from one line
+  to the target. Padding a page sets for its summary in rules outside any layer, or in a layer after
+  the kit's, keeps it.
+- **Sheets.** `dk-room-copy` on the wrapper of a part's copy holds the part's room unseen and out of
+  reach until the part comes, by the strip's own room copy rules, whatever a page's own rules show.
+  Without script the copy takes no room. `dk-muted` sets the muted color and nothing else, so a line
+  at the body size, a lead as `dk-lead dk-muted` or a section's paragraph is muted with no rule of a
+  page's own, and a link inside keeps the accent. `dk-eyebrow-as-written` on an eyebrow keeps its
+  words' case and spaces them as the text the eyebrow sits in, so a version reads as npm writes it,
+  at the eyebrow's size, color, weight and steps. `dk-footer-page`, on the `body` or a script's
+  root, makes a column at least `100svh` tall whose `main` grows, so a short page's footer stands at
+  the screen's foot and a long page's follows its content with nothing pinned. A link hidden until
+  focus in the column shows at its words' width. In a picture and on paper the column is as long as
+  what it holds. `dk-page` ends on `--dk-band-room`, `--dk-space-7` until a page sets it, before the
+  footer, as a band does. The room is a margin under its last piece in sight, so the footer's step
+  and a step out of sight fold into it, and a content page with no footer after it ends a footer's
+  step further down than a band. A band last in the page keeps its own room and takes no more. A
+  content page in a `dk-picture`, or one that is the picture, ends at its last piece, and one in a
+  `dk-footer-page`, as its `main` or inside it, ends the same as anywhere else. `dk-terms` on a `dl`
+  draws each term over its descriptions, the term at the medium weight and each description a small
+  step under it with no indent, and rules its pairs apart in the line color, each pair in a `div`. A
+  pair out of sight adds no rule and takes none away. The list carries no margin of its own and
+  holds to the measure on a page, a band or a stack. `dk-figures` beside a note or a row's detail,
+  or on a `span` around a figure, sets figures of one width, so a round that changes keeps the words
+  after it in place and seats line up down a list. Nothing else changes, and a note, a detail or a
+  field's mark without it keeps the font's own figures. `dk-only-light` and `dk-only-dark` hide an
+  element in the other theme, read from the theme on the root, the system's scheme where the root
+  names none, and the light theme on paper. The hidden one is out of the accessibility tree, the
+  rule is important in the kit's layer, and the flow takes no step from a picture for the theme the
+  root does not name. The base pads every `summary` above and below by half of what one line lacks
+  of `--dk-target`, so it stands at least the target tall at any text size with its marker and words
+  level. It gives every summary the target's width at least, and draws a heading that is a summary's
+  child inline, on the marker's line. `dk-field-short` sets `--dk-field-measure` to 8rem and
+  `dk-field-full` sets it to `none`, on a field's frame, or on each field inside what holds them, so
+  a page that wrapped a field to set the measure for a short answer can drop the wrapper and its
+  rule. A class on a field's frame wins over one on what holds it.
+- **React.** `useSaid(words, options)` says its words on the nearest `StatusProvider`'s line each
+  time they change, nothing for empty words, and drops its words, on the line or still waiting to
+  settle or to be put on it, once the words change or empty, or its component unmounts. It takes
+  `settle` and `polite`, read as the words change, and with no provider above it throws. Every field
+  takes `measure`, `'short'` or `'full'`, which puts the class on the field's frame and never on the
+  control. A field without it draws the same markup as before.
+- **Docs.** The reference gains Keeping a part's room under Page chrome, and the strip's room links
+  to it. It names `dk-muted` beside `dk-note`, and `dk-lead dk-muted` as the muted lead. Its
+  Eyebrows example shows a version written as npm writes it beside the caps label. Its Page chrome
+  section says where `dk-footer-page` goes and how it draws, and its Content pages section says
+  where a content page ends. It gains Description lists, after split rows, notes and numerals, with
+  an example, and names `dk-figures` under split rows, notes and numerals, and beside a row's
+  figure. Its Theme switch section says how to write a pair of `dk-only-light` and `dk-only-dark`,
+  to give both the same `alt`, and when a lazy picture is fetched. It names as support limits a pair
+  standing a step low with no theme on the root or in the dark theme on paper, and a pair beside
+  another piece out of sight, each avoided by writing the pair inside an element of its own. The
+  flow's list of pieces that add no step names the picture. Decision record 32 lists the two classes
+  among the pieces out of sight, with the same limits. The reference's Status line section and its
+  list of exports name `useSaid`. Decision record 20 says a hook may act on a value a page gives it
+  rather than return a function. The reference gains Disclosures, after Callouts, and the callout
+  example holds one. It names `dk-field-short` and `dk-field-full` beside `--dk-field-measure`, and
+  the `measure` prop in each field's table. The README shows the kit's mark above its title, reads
+  its checks badge from shields.io beside the version and license badges, and opens with the install
+  command in a code block. Setup now holds only the install, the peers and the stylesheets, and the
+  Vite plugin, the marker and Lightning CSS move to a new section, The theme script, after A first
+  example.
+
 ## 0.9.11-rc.0
 
 A text button can be small, for an action under a list, and every text button stands at its words'
