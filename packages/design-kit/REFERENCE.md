@@ -3309,7 +3309,7 @@ beside a label's, is a `dk-note`, and a figure read from across a table, such as
 <div class="dk-stack dk-stack-pair">
     <div class="dk-split">
         <h2>Ana</h2>
-        <p class="dk-note">Round 4 of 10</p>
+        <p class="dk-note dk-figures">Round 4 of 10</p>
     </div>
     <p class="dk-numeral">212<span class="dk-visually-hidden"> points</span></p>
     <p class="dk-note">The first to 300 points wins.</p>

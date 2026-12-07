@@ -36,6 +36,22 @@ describe('the engine projects', () => {
             }
         });
 
+    it('run a test tagged to leave Chromium in an engine that lists its spec', () => {
+        const others = (config.projects ?? []).filter(
+            ({ name }) => !String(name).startsWith('chromium')
+        );
+        const listed = (file: URL) =>
+            others.some((project) =>
+                [project.testMatch ?? []]
+                    .flat()
+                    .some((pattern) => matchesGlob(fileURLToPath(file), `**/${String(pattern)}`))
+            );
+        const tagged = SPECS.filter((file) => readFileSync(file, 'utf8').includes('@no-chromium'));
+        expect(tagged.filter((file) => !listed(file)).map((file) => fileURLToPath(file))).toEqual(
+            []
+        );
+    });
+
     it('tag a test only by an engine they run', () => {
         const tags = SPECS.flatMap((file) =>
             (readFileSync(file, 'utf8').match(/@no-[\w-]+|'@[\w-]+'/g) ?? []).map((tag) =>

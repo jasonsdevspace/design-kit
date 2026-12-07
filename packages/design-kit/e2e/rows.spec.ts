@@ -1993,12 +1993,15 @@ const drawSeats = (page: Page) =>
         title: 'Seats',
         body:
             '<main><h1>Seats</h1>' +
-            '<p class="dk-note" id="plain"><span id="plain-ones">1111</span> <span id="plain-zeros">0000</span></p>' +
+            '<p class="dk-note" id="plain">Round 4</p>' +
             '<p class="dk-note dk-figures" id="figures"><span id="ones">1111</span> <span id="zeros">0000</span></p>' +
             '<ul class="dk-rows" role="list" aria-label="Plain seats"><li><div class="dk-row"><span class="dk-row-text">' +
-            '<span class="dk-row-title" id="title">Player 1</span><span class="dk-row-detail" id="detail">Seat 1</span>' +
+            '<span class="dk-row-title" id="title">Player 1</span><span class="dk-row-detail" id="detail">' +
+            '<span id="plain-ones">1111</span> <span id="plain-zeros">0000</span></span>' +
             '</span></div></li></ul>' +
-            `<ul class="dk-rows" role="list" aria-label="Seats">${seatRows}</ul></main>`,
+            `<ul class="dk-rows" role="list" aria-label="Seats">${seatRows}</ul>` +
+            '<div class="dk-tabs" role="tablist" aria-label="Rounds"><button type="button" role="tab" ' +
+            'class="dk-tab dk-figures" id="tab" aria-selected="true">Round 12</button></div></main>',
     });
 
 test("sets figures of one width on a note and a detail with dk-figures, and leaves the plain ones the font's own", async ({
@@ -2012,6 +2015,8 @@ test("sets figures of one width on a note and a detail with dk-figures, and leav
             .evaluate((element) => getComputedStyle(element).fontVariantNumeric);
     expect(await numeric('#figures')).toBe('tabular-nums');
     expect(await numeric('.dk-row-detail.dk-figures')).toBe('tabular-nums');
+    // A tab sets its font whole, and the class still holds on it.
+    expect(await numeric('#tab')).toBe('tabular-nums');
     for (const plain of ['#plain', '#detail', '#title'])
         expect(await numeric(plain), plain).toBe('normal');
 });
@@ -2022,7 +2027,8 @@ test(
     async ({ page, browserName }) => {
         await drawSeats(page);
         const width = async (id: string) => (await box(page.locator(`#${id}`))).width;
-        // The font draws a 1 narrower than a 0, so a lining up below says what the class does.
+        // The font draws a 1 narrower than a 0 in a plain detail, so a lining up below says what
+        // the class does.
         expect(
             await width('plain-ones'),
             `the ${browserName} frame's font has figures of one width already, so it shows nothing of the class`

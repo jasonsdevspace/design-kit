@@ -157,11 +157,9 @@ test('draws a note muted at the small size, and a numeral at its size in tabular
 test('sets figures of one width in a note with dk-figures at its size and color, and leaves the rest to the font', async ({
     page,
 }) => {
-    const round = '<p class="dk-note">Round 4 of 10</p>';
-    if (!EXAMPLE.includes(round)) throw new Error('the example draws no round to set');
     await draw(
         page,
-        EXAMPLE.replace(round, '<p class="dk-note dk-figures">Round 4 of 10</p>') +
+        EXAMPLE +
             '<div class="dk-field"><label class="dk-field-label" for="seats">Seats ' +
             '<span class="dk-field-mark">(optional)</span></label>' +
             '<input class="dk-input" id="seats" aria-describedby="seats-hint">' +
