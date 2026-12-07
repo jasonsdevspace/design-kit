@@ -69,8 +69,8 @@ as Vite.
 @import '@jasonsdevspace/design-kit/components.css';
 ```
 
-[The theme script](#the-theme-script), after the first example, sets up the Vite plugin, or the
-script for a page without Vite.
+[The theme script](#the-theme-script) sets up the Vite plugin that writes it into the head, or the
+script itself for a page without Vite.
 
 ## A first example
 

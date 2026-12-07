@@ -11,7 +11,8 @@ import { FAINT, GROUND_RADIUS, TILES } from './mark.js';
  * home screen icon are drawn from the SVG, and a browser test holds their colors to it. The
  * repository's README shows the mark by the viewer's GitHub theme, which an SVG's own rule for the
  * scheme cannot follow, so it has a file for each theme, held here to the same drawing and colors.
- * The package README on npm, which shows only light, takes the light one from the site's root.
+ * The package README on npm, which shows only light, uses its own light-colored copy,
+ * `readme-mark.svg`, served from the site's root.
  */
 
 const tokens = readFileSync(
