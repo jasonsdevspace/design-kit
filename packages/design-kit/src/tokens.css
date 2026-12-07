@@ -761,6 +761,18 @@
         --dk-flow-step: var(--dk-space-3);
     }
 
+    /*
+     * A field's named measure, on its frame or on what holds it: short for a few figures, full for
+     * the column.
+     */
+    :where(.dk-field-short) {
+        --dk-field-measure: 8rem;
+    }
+
+    :where(.dk-field-full) {
+        --dk-field-measure: none;
+    }
+
     /* A theme set on the root wins over the system's. */
     :where(:root[data-theme='light']) {
         color-scheme: light;

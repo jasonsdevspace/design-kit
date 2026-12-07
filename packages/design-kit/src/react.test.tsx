@@ -24,6 +24,7 @@ import {
     SkipLink,
     StatusLine,
     StatusProvider,
+    StepperField,
     TextareaField,
     ThemeSwitch,
     useFormRefusal,
@@ -1387,6 +1388,68 @@ describe('a field marked required or optional', () => {
         );
         expect(boxes).not.toContain('aria-required');
     });
+});
+
+describe("a field's named measure", () => {
+    /** Each field as a page draws it, with the measure given or none. */
+    const FIELDS: Readonly<Record<string, (measure?: 'short' | 'full') => string>> = {
+        InputField: (measure) =>
+            renderToStaticMarkup(<InputField id="f" label="Quantity" measure={measure} />),
+        SelectField: (measure) =>
+            renderToStaticMarkup(
+                <SelectField id="f" label="Size" measure={measure}>
+                    <option>Small</option>
+                </SelectField>
+            ),
+        'a read-only SelectField': (measure) =>
+            renderToStaticMarkup(
+                <SelectField id="f" label="Size" defaultValue="s" readOnly measure={measure}>
+                    <option value="s">Small</option>
+                </SelectField>
+            ),
+        TextareaField: (measure) =>
+            renderToStaticMarkup(<TextareaField id="f" label="Note" measure={measure} />),
+        ValueField: (measure) =>
+            renderToStaticMarkup(
+                <ValueField id="f" label="Round" defaultValue="3" measure={measure} />
+            ),
+        ChoiceField: (measure) =>
+            renderToStaticMarkup(
+                <ChoiceField
+                    id="f"
+                    label="Pick"
+                    name="f"
+                    choices={[{ value: 'a', label: 'A' }]}
+                    measure={measure}
+                />
+            ),
+        CheckboxField: (measure) =>
+            renderToStaticMarkup(
+                <CheckboxField id="f" name="f" label="Double" measure={measure} />
+            ),
+        'a read-only CheckboxField': (measure) =>
+            renderToStaticMarkup(
+                <CheckboxField id="f" name="f" label="Double" readOnly checked measure={measure} />
+            ),
+        StepperField: (measure) =>
+            renderToStaticMarkup(
+                <StepperField id="f" label="Bid" min={0} max={10} measure={measure} />
+            ),
+    };
+
+    for (const [name, draw] of Object.entries(FIELDS))
+        it(`sets the measure on ${name}'s frame alone, and draws as before without it`, () => {
+            for (const measure of ['short', 'full'] as const) {
+                const drawn = draw(measure);
+                const frame = /^<(?:div|fieldset) class="([^"]*)"/.exec(drawn)?.[1] ?? '';
+                expect(frame.split(' '), `${name} ${measure}`).toContain(`dk-field-${measure}`);
+                // Only the frame holds it, never the control or anything else drawn.
+                expect(drawn.split(`dk-field-${measure}`), `${name} ${measure}`).toHaveLength(2);
+                // Without the measure, the markup is the same less the class.
+                expect(drawn.replace(` dk-field-${measure}`, '')).toBe(draw());
+            }
+            expect(draw()).not.toMatch(/dk-field-(?:short|full)/);
+        });
 });
 
 describe("a choice's words", () => {
