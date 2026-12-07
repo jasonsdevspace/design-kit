@@ -13,6 +13,7 @@ import {
     useFormRefusal,
     useProgress,
     useRoving,
+    useSaid,
     useStatus,
 } from '../src/react.js';
 
@@ -44,6 +45,8 @@ const Pieces = () => {
     const row = useRoving<HTMLDivElement>();
     const save = useBusy<HTMLButtonElement>();
     const bar = useProgress({ done: 'Imported 40 products.' });
+    const [count, setCount] = useState('');
+    useSaid(count, { settle: 700 });
     const [form] = useFormRefusal<HTMLFormElement>({
         invalid: (failures) => {
             setErrors(Object.fromEntries(failures.map(({ field, words }) => [field.id, words])));
@@ -55,6 +58,7 @@ const Pieces = () => {
         flushSync(() => {
             setBusy(true);
             setDone(30);
+            setCount('12 results.');
         });
         document.getElementById('make')?.click();
         const cell = document.getElementById('cell-one');

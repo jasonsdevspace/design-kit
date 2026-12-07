@@ -17,7 +17,11 @@ import { hear, hearing, servePage, stillClock } from './page.js';
  * two parts on one line, each heard: words that settle said after another part's words rather than
  * dropped, two parts' words in one moment both said, a part's words replacing only its own, words
  * held before the line is attached kept for each part, and React's second run of an effect heard
- * once.
+ * once. `useSaid` says a line worked out from state each time it changes and nothing for empty
+ * words, says the same words once, hears a run of changes inside its settle once, drops words still
+ * waiting once the words empty or its part unmounts, leaves its polite words unsaid beside firm
+ * words, takes a change to its options alone as nothing to say, and speaks on a dialog's own line
+ * while the dialog is open.
  */
 
 const LINE =
@@ -295,6 +299,90 @@ test('says nothing and throws nothing for a call made after its provider has gon
     expect(errors).toEqual([]);
 });
 
+/** What the spec sets of a part that says its words by `useSaid`. */
+type Saying = {
+    words: (words: string) => void;
+    how: (options: { settle?: number; polite?: boolean }) => void;
+    withFirm: (words: string, firm: string) => void;
+};
+type SaidPage = Drawn & { said: Record<'page' | 'panel', Saying>; hideSaid: () => void };
+
+/** Sets the words of the page's `useSaid` part, and runs the clock the time given after. */
+const sayWords = async (page: Page, words: string, after = 300): Promise<void> => {
+    await page.evaluate((next) => {
+        (window as unknown as SaidPage).said.page.words(next);
+    }, words);
+    await page.clock.runFor(after);
+};
+
+/** Sets the options of the page's `useSaid` part. */
+const sayHow = (page: Page, how: { settle?: number; polite?: boolean }): Promise<void> =>
+    page.evaluate((options) => {
+        (window as unknown as SaidPage).said.page.how(options);
+    }, how);
+
+test('says the words useSaid is given each time they change, nothing for empty words, and the same words once', async ({
+    page,
+}) => {
+    await drawStill(page);
+    await sayWords(page, '2 results.');
+    await sayWords(page, '2 results.');
+    await sayWords(page, '');
+    await sayWords(page, '3 results.');
+    expect(await heardOn(page)).toEqual(['Loaded.', '2 results.', '3 results.']);
+});
+
+test("hears a run of changes inside useSaid's settle once, as it ends", async ({ page }) => {
+    await drawStill(page);
+    await sayHow(page, { settle: 400 });
+    await sayWords(page, '1 still to enter.', 100);
+    await sayWords(page, '2 still to enter.', 100);
+    await sayWords(page, '3 still to enter.', 1000);
+    expect(await heardOn(page)).toEqual(['Loaded.', '3 still to enter.']);
+});
+
+test('drops words useSaid still waits to say once the words empty, and once its part unmounts', async ({
+    page,
+}) => {
+    await drawStill(page);
+    await sayHow(page, { settle: 400 });
+    await sayWords(page, '4 results.', 100);
+    await sayWords(page, '', 1000);
+    await sayWords(page, '5 results.', 100);
+    await page.evaluate(() => {
+        (window as unknown as SaidPage).hideSaid();
+    });
+    await page.clock.runFor(1000);
+    expect(await heardOn(page)).toEqual(['Loaded.']);
+});
+
+test("leaves useSaid's polite words unsaid beside firm words said in the same moment", async ({
+    page,
+}) => {
+    await drawStill(page);
+    await sayHow(page, { polite: true });
+    await page.evaluate(() => {
+        (window as unknown as SaidPage).said.page.withFirm('6 results.', 'Saved.');
+    });
+    await page.clock.runFor(3000);
+    expect(await heardOn(page)).toEqual(['Loaded.', 'Saved.']);
+});
+
+test("says nothing again as useSaid's options alone change, and takes the new ones with the next words", async ({
+    page,
+}) => {
+    await drawStill(page);
+    await sayWords(page, '7 results.');
+    await sayHow(page, { settle: 400 });
+    await page.clock.runFor(1000);
+    expect(await heardOn(page)).toEqual(['Loaded.', '7 results.']);
+    // The next words wait the new settle.
+    await sayWords(page, '8 results.', 200);
+    expect(await heardOn(page)).toEqual(['Loaded.', '7 results.']);
+    await page.clock.runFor(500);
+    expect(await heardOn(page)).toEqual(['Loaded.', '7 results.', '8 results.']);
+});
+
 /**
  * Whether Chromium's own accessibility tree, which leaves out what is inert as a screen reader
  * does, where Playwright's role queries count it, keeps the line the selector finds on the page,
@@ -380,6 +468,19 @@ test('says a line inside an open side panel, where the page behind is inert, and
     await expect(page.locator('#filters-button')).toBeFocused();
 });
 
+test("says useSaid's words on an open side panel's own line, under the panel's provider", async ({
+    page,
+}) => {
+    await draw(page);
+    await page.locator('#filters-button').click();
+    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
+    await page.evaluate(() => {
+        (window as unknown as SaidPage).said.panel.words('9 results.');
+    });
+    await expect(page.locator('#filters > [role="log"]')).toHaveText('9 results.');
+    await expect(page.locator('#outer > [role="log"]')).toHaveText('Loaded.');
+});
+
 /** The page of two parts, bundled with React's development build so `StrictMode` runs twice. */
 let parts = '';
 test.beforeAll(async () => {
@@ -441,6 +542,12 @@ test("hears once the firm words an effect says again on React's second run, for 
     page,
 }) => {
     await drawParts(page, 'strict');
+    await page.clock.runFor(300);
+    expect(await heardOn(page)).toEqual(['26 results.', 'Now showing member prices.']);
+});
+
+test("hears once the words useSaid says again on React's second run", async ({ page }) => {
+    await drawParts(page, 'said-strict');
     await page.clock.runFor(300);
     expect(await heardOn(page)).toEqual(['26 results.', 'Now showing member prices.']);
 });

@@ -2596,6 +2596,28 @@ export const Screen = () => (
 );
 ```
 
+A line worked out from the page's state, such as a count of results, is said by `useSaid(words,
+options)`, which takes the words and `useStatus`'s options, `settle` and `polite`, and returns
+nothing. It says the words on the nearest provider's line, as a part of its own, each time they
+change, and nothing for empty words. Words still waiting to settle or to be put on the line are
+dropped once the words change or empty, or the component unmounts, so a count the visitor has moved
+past is never said. It speaks when its words change, so the same words twice in a row are said once.
+A page that must say the same words again for each event, such as "Added to basket" for each press,
+calls `useStatus`'s function from the event instead. The options are read as the words change, so
+they may be written inline, and a change to an option alone says nothing. Words a page draws on a
+server are said once hydration runs the effect, as on any first render, so a page that wants
+nothing said on load starts its words empty and sets them on the first change. With no provider
+above it, it throws.
+
+```tsx
+import { useSaid } from '@jasonsdevspace/design-kit/react';
+
+const Results = ({ count }: { count: number }) => {
+    useSaid(`${String(count)} results.`, { settle: 750 });
+    return <p>{count} results</p>;
+};
+```
+
 ### Moving focus after a change
 
 When a change takes away the control that had focus or brings a visitor somewhere new, focus goes
@@ -5439,10 +5461,10 @@ It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `Se
 `TextareaField`, `ValueField`, `ChoiceField`, `CheckboxField`, `StepperField`, `Callout`,
 `ThemeSwitch`, `CopyButton`, `StatusLine`, which `CopyStatus` also names, `Progress`, `Toast` and
 `StatusProvider`, a props type for each named after it, such as `ButtonProps`, the hooks
-`useStatus()`, `useFocusAfterDraw()`, `useArrivalFocus()`, `useRoving()`, `useFormRefusal()`,
-`useBusy()` and `useProgress()`, the `FocusAfterDraw` and `ArrivalKey` types they use, the `Choice`
-and `CalloutTone` types a page writes a choice or a tone with, and the URLs the chrome links,
-`PORTFOLIO_URL`, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`.
+`useStatus()`, `useSaid()`, `useFocusAfterDraw()`, `useArrivalFocus()`, `useRoving()`,
+`useFormRefusal()`, `useBusy()` and `useProgress()`, the `FocusAfterDraw` and `ArrivalKey` types
+they use, the `Choice` and `CalloutTone` types a page writes a choice or a tone with, and the URLs
+the chrome links, `PORTFOLIO_URL`, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`.
 
 ### `@jasonsdevspace/design-kit/vite`
 

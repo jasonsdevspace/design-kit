@@ -1,23 +1,35 @@
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { attachDialog, type OpenDialog } from '../src/controls.js';
-import { StatusProvider, useStatus } from '../src/react.js';
+import { attachDialog, type OpenDialog, type SayOptions } from '../src/controls.js';
+import { StatusProvider, useSaid, useStatus } from '../src/react.js';
 
 /*
  * The page status.spec.tsx draws with React: a part that speaks in its first effect, a counter whose
  * words settle, a provider inside another, as a dialog's would be, a side panel of filters that
- * says its count on a line of its own while it is open and on the page's as it closes, and a button
- * that takes the outer provider away, for a call made after it has gone. The spec hears the outer
- * line through `hearing`.
+ * says its count on a line of its own while it is open and on the page's as it closes, a line worked
+ * out from state said by `useSaid` on the page and in the panel, and a button that takes the outer
+ * provider away, for a call made after it has gone. The spec hears the outer line through
+ * `hearing`, and sets the words and options of each `useSaid` through `said`.
  */
+
+/** What the spec sets of a part that says its words by `useSaid`. */
+type Saying = {
+    words: (words: string) => void;
+    how: (options: SayOptions) => void;
+    /** The words given, and firm words said through `useStatus` in the same task. */
+    withFirm: (words: string, firm: string) => void;
+};
 
 type Page = {
     functions: Set<unknown>;
     late?: () => void;
+    said: Partial<Record<'page' | 'panel', Saying>>;
+    hideSaid?: () => void;
 };
 const page = window as unknown as Page;
 page.functions = new Set();
+page.said = {};
 
 const Early = () => {
     const say = useStatus();
@@ -55,6 +67,23 @@ const Inner = () => {
             Inside
         </button>
     );
+};
+
+/** A part whose words come from its state, said by `useSaid`, set by the spec under the name. */
+const Said = ({ name }: { readonly name: 'page' | 'panel' }) => {
+    const [words, setWords] = useState('');
+    const [how, setHow] = useState<SayOptions>({});
+    const say = useStatus();
+    page.said[name] = {
+        words: setWords,
+        how: setHow,
+        withFirm: (next, firm) => {
+            setWords(next);
+            say(firm);
+        },
+    };
+    useSaid(words, how);
+    return null;
 };
 
 /** A choice in the panel, which says the count of results it leaves once the choices settle. */
@@ -95,6 +124,7 @@ const Filters = () => {
                 </h2>
                 <StatusProvider>
                     <Choice />
+                    <Said name="panel" />
                 </StatusProvider>
                 <form method="dialog" className="dk-dialog-actions">
                     <button
@@ -113,6 +143,10 @@ const Filters = () => {
 
 const App = () => {
     const [shown, setShown] = useState(true);
+    const [saying, setSaying] = useState(true);
+    page.hideSaid = () => {
+        setSaying(false);
+    };
     return (
         <main>
             {shown ? (
@@ -121,6 +155,7 @@ const App = () => {
                         <Early />
                         <Counter />
                         <Filters />
+                        {saying ? <Said name="page" /> : null}
                         <div id="dialog">
                             <StatusProvider>
                                 <Inner />

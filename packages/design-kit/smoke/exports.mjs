@@ -33,6 +33,7 @@ export const VALUE_EXPORTS = {
         'useFormRefusal',
         'useProgress',
         'useRoving',
+        'useSaid',
         'useStatus',
         'ValueField',
     ],

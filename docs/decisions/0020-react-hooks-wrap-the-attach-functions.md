@@ -10,7 +10,8 @@ and attribute of a field, in 0.9.5 for hooks and components in modules a bundler
 in 0.9.9 by record 15's section on two parts on one line, under which each component's `useStatus`
 function is a part of its own and held words are kept for each part, and for `Callout`, drawn
 through a client component of its own that holds a live callout's words back as it mounts, since
-when React draws is a React matter, as it is for the focus hooks
+when React draws is a React matter, as it is for the focus hooks, and in 0.9.11 for `useSaid`,
+which acts on a value a page gives it rather than return a function
 
 ## Context
 
@@ -97,16 +98,18 @@ it uses. Each hook follows the same rules.
 
 Where a function acts once rather than attaching to an element, as `moveFocus` does, its hook
 returns the function, the same across renders, and keeps only what calls off a request not yet done,
-so a component that unmounts leaves nothing behind. A request whose landing reads what the page
-draws, as `useFocusAfterDraw` and the refusal `useFormRefusal` returns do, is held until the hook's
-own component next commits. React draws state set after an await in a task of its own, which a frame
-can come before, so a request made at once found the control not yet drawn or still off, or no field
-in error. The hook keeps the request owed and a count it raises as it is asked, which renders its
-component in the same batch as the page's change, and a layout effect makes the request as that
-render commits, so it lands in the frame that paints the change, whichever component drew it. That
-holds for a change set in the same tick as the request, in the same lane and the same React root, so
-a change made in a transition is asked for inside the same `startTransition`, and one drawn in
-another root is not waited for. Where focus was is read as the request is asked, followed into a
+so a component that unmounts leaves nothing behind. A hook may instead act on a value a page gives
+it rather than return a function, as `useSaid` says its words on the status line each time they
+change, and it keeps only what calls off words not yet said. A request whose landing reads what the
+page draws, as `useFocusAfterDraw` and the refusal `useFormRefusal` returns do, is held until the
+hook's own component next commits. React draws state set after an await in a task of its own, which
+a frame can come before, so a request made at once found the control not yet drawn or still off, or
+no field in error. The hook keeps the request owed and a count it raises as it is asked, which
+renders its component in the same batch as the page's change, and a layout effect makes the request
+as that render commits, so it lands in the frame that paints the change, whichever component drew
+it. That holds for a change set in the same tick as the request, in the same lane and the same React
+root, so a change made in a transition is asked for inside the same `startTransition`, and one drawn
+in another root is not waited for. Where focus was is read as the request is asked, followed into a
 shadow root by `activeOf` from `./controls`, so a visitor who moves focus before the commit is not
 pulled back. Each request takes the place of one not yet landed, and what it returns calls off that
 request alone. A request asked as the component first draws, from a ref on its own markup or a
@@ -140,8 +143,8 @@ a press does, and it lands with any view first drawn for the same press and spen
 Whether a press stands for a view, rather than a key that moves or typing, is decided by
 `focusOnArrival` in `./controls`, which notes on the document the visitor's last press and the
 inputs since, so a page without React gets the same arrival from the same function. A request the
-effect calls off as it is cleaned up hands its press back, so React's second run in development
-asks again, as a first draw still.
+effect calls off as it is cleaned up hands its press back, so React's second run in development asks
+again, as a first draw still.
 
 Where a piece needs one line for a whole page, as the status line does, a provider draws it and a
 hook finds it through context. `StatusProvider` attaches its line through a ref as the line lands,

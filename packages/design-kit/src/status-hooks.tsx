@@ -133,12 +133,14 @@ export const useStatus = (): Say => {
  * page's `say` where it gives one, as that function's part, else on the status line of the nearest
  * `StatusProvider` as a part of the hook's own. Both are kept current in a layout effect, since a
  * form's refusal is made in one and speaks through the latest. A hook with neither throws, naming
- * itself, since its words would reach no one.
+ * itself, since its words would reach no one, and names a `say` of its own only where it takes one.
  */
-export const useSpeaker = (name: string, say: Say | undefined): Say => {
+export const useSpeaker = (name: string, say: Say | undefined, ownSay = true): Say => {
     const speaker = useContext(Speaker);
     if (!speaker && !say)
-        throw new Error(`${name} needs a StatusProvider above it, or a say of its own`);
+        throw new Error(
+            `${name} needs a StatusProvider above it${ownSay ? ', or a say of its own' : ''}`
+        );
     const [part] = useState<Part>({});
     const latest = useRef({ say, speaker });
     useLayoutEffect(() => {
