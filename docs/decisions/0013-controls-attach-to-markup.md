@@ -574,6 +574,14 @@ KB, leaves 254 to spare, over the median piece of 183 bytes, so by the same rule
 45 KB. It rose in a pull request of its own ahead of the batch, so no pull request of the batch
 fails on size whatever order they merge in.
 
+Review then grew two of those pieces past their designs. The tools in the site header came to hang
+their open list from the button and take a row of their own on a phone, and the tile with actions
+came to hold a copy button's room only when its markup asks with `data-waits`. With every piece but
+the command block merged at once, `components.css` measured 46,105 bytes, 25 over 45 KB, and the
+command block's design adds 289 more, about 46,394. The next step, 45.25 KB, would not hold it, and
+45.5 KB leaves about 198 to spare, over the median piece of 183 bytes, so the limit rose once for
+the rest of the batch to 45.5 KB, again in a pull request of its own.
+
 In 0.9.11 the fixes to a polite part's settle behind firm words ([#1181]) and to held words a newer
 message gives way to ([#1189]) take every function of the controls from 18,683 bytes to 18,706, 18
 over 18.25 KB, and the status hooks with the focus pair and `useArrivalFocus` from 6,135 to 6,167,
