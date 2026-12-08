@@ -56,26 +56,15 @@
     margin-top: 0;
 }
 
-/* The landing page's heading is at the display size, as a content page's title is. */
+/*
+ * The landing page's heading is at the display size, as a content page's title is. The version over
+ * it is the kit's eyebrow as written, since npm reads a prerelease's name in its own case, and the
+ * heading stands from it by the kit's step.
+ */
 .site-hero h1 {
-    margin-block: var(--dk-space-2) var(--dk-space-4);
+    margin-block-end: var(--dk-space-4);
     font-size: var(--dk-text-display);
     line-height: var(--dk-leading-tight);
-}
-
-/* The version keeps its case, since npm reads a prerelease's name as written. */
-.site-eyebrow {
-    margin: 0;
-    font-size: var(--dk-text-small);
-    font-weight: var(--dk-weight-strong);
-}
-
-.site-eyebrow a {
-    text-decoration: none;
-}
-
-.site-eyebrow a:hover {
-    text-decoration: underline;
 }
 
 /*
@@ -1303,12 +1292,8 @@ section:has(> .site-roles) {
     padding-bottom: var(--dk-space-4);
 }
 
-/*
- * The summary takes a click across its padding, a thumb's size on a phone, and keeps its marker.
- * The kit's base gives it the pointer.
- */
+/* The summary steps back in the muted text. The kit's base gives it the target and the pointer. */
 .site-code > summary {
-    padding-block: var(--dk-space-2);
     color: var(--dk-muted);
 }
 
@@ -1358,7 +1343,6 @@ section:has(> .site-roles) {
 .site-held > summary,
 .site-reading > summary,
 .site-worked > summary {
-    padding-block: var(--dk-space-1);
     color: var(--dk-muted);
 }
 
@@ -1470,13 +1454,6 @@ section:has(> .site-roles) {
 
     .site-toc-words > ul > li {
         break-inside: avoid;
-    }
-
-    .site-code > summary,
-    .site-held > summary,
-    .site-reading > summary,
-    .site-worked > summary {
-        padding-block: var(--dk-space-3);
     }
 
     /*

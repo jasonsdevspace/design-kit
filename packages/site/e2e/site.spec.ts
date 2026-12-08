@@ -555,7 +555,7 @@ test.describe('the landing page', () => {
     }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto(BASE);
-        const version = await page.locator('.site-eyebrow a').evaluate((link) => {
+        const version = await page.locator('.site-hero .dk-eyebrow a').evaluate((link) => {
             const text = link.textContent;
             return {
                 text,
@@ -579,6 +579,43 @@ test.describe('the landing page', () => {
         await page.keyboard.press('Enter');
         await expect(page.locator(STATUS)).toHaveText('Copied.');
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
+    });
+
+    test("draws the version over the heading as the kit's eyebrow that keeps its words as written, its link underlined in both themes", async ({
+        page,
+    }) => {
+        for (const scheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme: scheme });
+            await page.goto(BASE);
+            const line = page.locator('.site-hero-text > :first-child');
+            await expect(line, scheme).toHaveClass('dk-eyebrow dk-eyebrow-as-written');
+            const drawn = await line.evaluate((eyebrow) => {
+                const own = getComputedStyle(eyebrow);
+                const around = getComputedStyle(eyebrow.parentElement ?? eyebrow);
+                const link = eyebrow.querySelector('a');
+                const heading = eyebrow.nextElementSibling;
+                // The kit's smallest step, read from a probe that takes it.
+                const probe = document.createElement('div');
+                probe.style.marginTop = 'var(--dk-space-1)';
+                eyebrow.after(probe);
+                const step = getComputedStyle(probe).marginTop;
+                probe.remove();
+                return {
+                    transform: own.textTransform,
+                    spacedAsAround: own.letterSpacing === around.letterSpacing,
+                    underlined: link ? getComputedStyle(link).textDecorationLine : '',
+                    heading: heading?.localName,
+                    step: heading ? getComputedStyle(heading).marginTop === step : false,
+                };
+            });
+            expect(drawn, scheme).toEqual({
+                transform: 'none',
+                spacedAsAround: true,
+                underlined: 'underline',
+                heading: 'h1',
+                step: true,
+            });
+        }
     });
 
     test('selects the install command where the browser has no clipboard', async ({ page }) => {
@@ -2253,6 +2290,36 @@ test.describe('the page chrome page', () => {
         ).toHaveText(['Built at commit abc1234.', 'Built at commit abc1234.']);
     });
 
+    test('pictures a short page with its strip, header, main and footer in the footer page column, as tall as what it holds, its main a div', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto('/page-chrome/');
+        // The picture's main is drawn as a div, so the page keeps its one main.
+        await expect(page.locator('main')).toHaveCount(1);
+        const card = stateCard(page, 'A short page with its footer at the foot of the screen');
+        await expect(card.locator('.site-state-says')).toContainText('Then comes the footer.');
+        const copies = await card.locator('.site-copy').evaluateAll((all) =>
+            all.map((copy) => {
+                const column = copy.querySelector(':scope > .dk-footer-page');
+                return {
+                    pictured: copy.matches('.dk-picture[inert]'),
+                    parts: [...(column?.children ?? [])].map(
+                        (part) => `${part.localName}.${part.classList[0] ?? ''}`
+                    ),
+                    // In a picture the column is as tall as what it holds, not the screen.
+                    shorter: (column?.getBoundingClientRect().height ?? Infinity) < innerHeight,
+                };
+            })
+        );
+        const copy = {
+            pictured: true,
+            parts: ['div.dk-strip', 'header.dk-site-header', 'div.dk-page', 'footer.dk-footer'],
+            shorter: true,
+        };
+        expect(copies).toEqual([copy, copy]);
+    });
+
     test('shows the skip link with its target, in markup and in React, and says what the target takes', async ({
         page,
     }) => {
@@ -2757,6 +2824,87 @@ test.describe('the controls page', () => {
                 'href',
                 '/behavior/#a-refused-form'
             );
+        }
+    });
+
+    test('draws an eyebrow that keeps its words as written beside the caps one, in both copies', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const section = page.locator('section:has(> h2#eyebrows)');
+        const read = (name: string) =>
+            section
+                .locator('.site-state', {
+                    has: page.getByRole('heading', { level: 3, name, exact: true }),
+                })
+                .locator('.site-copy .dk-eyebrow')
+                .evaluateAll((all) =>
+                    all.map((eyebrow) => {
+                        const own = getComputedStyle(eyebrow);
+                        const around = getComputedStyle(eyebrow.parentElement ?? eyebrow);
+                        return {
+                            text: eyebrow instanceof HTMLElement ? eyebrow.innerText : '',
+                            transform: own.textTransform,
+                            spacedAsAround: own.letterSpacing === around.letterSpacing,
+                        };
+                    })
+                );
+        const caps = {
+            text: 'SIGNED IN AS A GUEST',
+            transform: 'uppercase',
+            spacedAsAround: false,
+        };
+        expect(await read('A caps label over a heading')).toEqual([caps, caps]);
+        const written = { text: 'Version 2.4.0', transform: 'none', spacedAsAround: true };
+        expect(await read('A label that keeps its words as written, such as a version')).toEqual([
+            written,
+            written,
+        ]);
+    });
+
+    test('shows each copy of the picture for each theme the picture of its own theme, as the theme changes', async ({
+        page,
+    }) => {
+        const other = { light: 'dark', dark: 'light' } as const;
+        const name = { light: 'Light', dark: 'Dark' } as const;
+        for (const scheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme: scheme });
+            await page.goto('/controls/');
+            const card = page.locator('.site-state', {
+                has: page.getByRole('heading', {
+                    level: 3,
+                    name: 'A picture for each theme, each shown in its own',
+                    exact: true,
+                }),
+            });
+            /** The pictures each copy shows, the live copy's first, each loaded whole. */
+            const shown = () =>
+                card.locator('.site-copy').evaluateAll((copies) =>
+                    copies.map((copy) =>
+                        [...copy.querySelectorAll('img')]
+                            .filter((img) => img.getBoundingClientRect().width > 0)
+                            .map((img) => ({
+                                file: new URL(img.src).pathname.split('/').pop(),
+                                loaded: img.complete && img.naturalWidth > 0,
+                            }))
+                    )
+                );
+            const picture = (theme: 'light' | 'dark') => [
+                { file: `flow-${theme}.svg`, loaded: true },
+            ];
+            await expect.poll(shown, scheme).toEqual([picture(scheme), picture(other[scheme])]);
+            // A screen reader hears one picture in the live copy.
+            await expect(
+                card.locator('.site-copy:not([inert])').getByRole('img'),
+                scheme
+            ).toHaveCount(1);
+            // The footer's switch turns the page to the other theme, and each copy follows.
+            await page
+                .locator('body > .dk-footer')
+                .getByRole('radio', { name: name[other[scheme]] })
+                .check();
+            await expect.poll(shown, scheme).toEqual([picture(other[scheme]), picture(scheme)]);
+            await page.evaluate(() => localStorage.clear());
         }
     });
 });
@@ -4722,12 +4870,14 @@ test.describe('the code of each state', () => {
                         .replaceAll(/-yours(?=[-"\s])/g, '')
                         .replaceAll(`src="${base}`, 'src="');
                     // A page's main is drawn as a div with the main's class, so this page keeps
-                    // its one main, where the code prints the main a page writes.
+                    // its one main, where the code prints the main a page writes. A main inside
+                    // the element that holds a whole page is drawn as a div with all its own
+                    // attributes.
                     const written = shown.startsWith('<main id="main-content" tabindex="-1"')
                         ? shown
                               .replace(/^<main id="main-content" tabindex="-1"/, '<div')
                               .replace(/<\/main>(\s*)$/, '</div>$1')
-                        : shown;
+                        : shown.replace('<main ', '<div ').replace('</main>', '</div>');
                     const laidOut = code.dataset['layout'] === 'laid-out';
                     return read(written, laidOut) === read(drawn, laidOut)
                         ? []
@@ -6692,6 +6842,61 @@ test.describe('how each state is shown', () => {
         await expect(panel).toBeVisible();
     });
 
+    test("stands each summary on a page of states at least the kit's target tall and wide, with the kit's padding and none of the site's own", async ({
+        page,
+    }) => {
+        for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const path of ['/controls/', '/tokens/']) {
+                await page.goto(path);
+                const at = `${path} at ${String(width)}`;
+                const summaries = await page
+                    .locator(
+                        ':is(.site-code, .site-held, .site-reading, .site-worked) > summary:visible'
+                    )
+                    .evaluateAll((all) =>
+                        all.map((summary) => {
+                            const probe = document.createElement('div');
+                            probe.style.height = 'var(--dk-target)';
+                            summary.append(probe);
+                            const target = probe.getBoundingClientRect().height;
+                            probe.remove();
+                            const style = getComputedStyle(summary);
+                            const { width, height } = summary.getBoundingClientRect();
+                            return {
+                                what: summary.textContent.trim().slice(0, 40),
+                                lineHeight: style.lineHeight,
+                                top: parseFloat(style.paddingTop),
+                                bottom: parseFloat(style.paddingBottom),
+                                width,
+                                height,
+                                target,
+                            };
+                        })
+                    );
+                expect(summaries.length, at).toBeGreaterThan(0);
+                for (const { what, lineHeight, top, bottom, width, height, target } of summaries) {
+                    const name = `${at}: ${what}`;
+                    expect(target, name).toBeGreaterThan(0);
+                    expect(height, name).toBeGreaterThanOrEqual(target - 0.5);
+                    expect(width, name).toBeGreaterThanOrEqual(target - 0.5);
+                    // The kit pads a summary above and below by what its line lacks of the
+                    // target, so padding of the site's own shows as any other figure.
+                    expect(
+                        lineHeight,
+                        `${name}: its line height is a length the kit's padding is worked out from`
+                    ).toMatch(/^\d+(\.\d+)?px$/);
+                    const kits = Math.max(0, (target - parseFloat(lineHeight)) / 2);
+                    expect(top, `${name}: the padding above it is the kit's`).toBeCloseTo(kits, 1);
+                    expect(bottom, `${name}: the padding below it is the kit's`).toBeCloseTo(
+                        kits,
+                        1
+                    );
+                }
+            }
+        }
+    });
+
     test('gives each thing that is clicked a pointer, a chosen tab the arrow where the kit gives one, and a target the size the kit holds to', async ({
         page,
     }) => {
@@ -7056,7 +7261,7 @@ test.describe('the links back to the contents', () => {
 
     /**
      * Where the heading of the next section starts in the page, or after the last section where
-     * the footer after the main content starts, whatever the page has scrolled to. A section after
+     * the page's own footer after its main content starts, whatever the page has scrolled to. A section after
      * it with no heading of its own is an error, not a reason to measure the footer.
      */
     const nextAfter = (section: Locator) =>
@@ -7065,7 +7270,7 @@ test.describe('the links back to the contents', () => {
             while (sibling && sibling.localName !== 'section') sibling = sibling.nextElementSibling;
             const next = sibling
                 ? sibling.querySelector(':scope > h2')
-                : document.querySelector('main + .dk-footer');
+                : document.querySelector('body > main + .dk-footer');
             if (!next) {
                 throw new Error(
                     sibling

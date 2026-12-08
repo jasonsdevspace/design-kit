@@ -121,6 +121,45 @@ export const footerPage: State = {
     name: 'A short page with its footer at the foot of the screen',
     attribute: 'class="dk-footer-page"',
     says: 'A screen reader finds the strip’s links, then the site’s header, then the main content, with the heading “Scorekeeper” and the line “Keep score for any card game on one phone.” Then comes the footer.',
+    react: `<div className="dk-footer-page">
+    <PortfolioStrip about="./about/" source="https://github.com/jasonsdevspace/example" />
+    <header className="dk-site-header">
+        <a className="dk-site-brand" href="/">
+            <svg className="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="8" fill="currentColor" />
+            </svg>
+            Scorekeeper
+        </a>
+        <nav aria-label="Site">
+            <ul className="dk-pills" role="list">
+                <li>
+                    <a className="dk-pill" href="/" aria-current="page">
+                        Home
+                    </a>
+                </li>
+                <li>
+                    <a className="dk-pill" href="/about/">
+                        About
+                    </a>
+                </li>
+                <li>
+                    <a className="dk-pill" href="/app/">
+                        Open the app
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+    <main id="main-content" tabIndex={-1} className="dk-page">
+        <h1>Scorekeeper</h1>
+        <p>Keep score for any card game on one phone.</p>
+    </main>
+    <DemoFooter
+        name="Example"
+        about="./about/"
+        source="https://github.com/jasonsdevspace/example"
+    />
+</div>`,
     draw: (kit, id) => (
         <div className="dk-footer-page">
             <kit.PortfolioStrip about={ABOUT} source={SOURCE} />
@@ -245,6 +284,13 @@ export const CHROME: readonly Control[] = [
                 ),
             },
         ],
+    },
+    {
+        name: 'Footer page',
+        lead: 'The footer page holds a short page’s footer at the foot of the screen, while a long page’s footer follows its content. Put it on the body, or on the element a script draws the page into, around the strip, the header, the main content and the footer.',
+        laidOut: true,
+        pictured: true,
+        states: [footerPage],
     },
 ];
 
