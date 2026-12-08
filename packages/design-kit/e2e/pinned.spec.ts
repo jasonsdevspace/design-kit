@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { box, forceColors, style, writePage } from './page.js';
+import { tableDetails } from '../examples/examples.js';
+import { box, colorOf, forceColors, style, writePage } from './page.js';
 import { textSize } from './text-size.js';
 
 /*
@@ -9,8 +11,9 @@ import { textSize } from './text-size.js';
  * while the rest scrolls sideways, the cells passing under it never showing through, its head
  * included, on the page's ground, a panel's or one a page sets, in both themes and in forced
  * colors, its rule traveling with it, what the keyboard reaches in a cell kept clear of it, its
- * frame named and scrolled by the keyboard, a table without the class unchanged, and no audit
- * findings in either theme.
+ * frame named and scrolled by the keyboard, a detail under a header's words and a muted cell as
+ * the reference writes them, a table without the class unchanged, and no audit findings in either
+ * theme.
  */
 
 const PLAYERS = ['Ana', 'Ben', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal'];
@@ -248,6 +251,84 @@ test('takes the keyboard into its frame, named, and scrolls by the arrow keys', 
     // A screen reader still reads it as one table, with its heads.
     await expect(page.getByRole('table', { name: 'Scores by round' })).toBeVisible();
     await expect(page.getByRole('rowheader')).toHaveCount(PLAYERS.length);
+});
+
+/** The reference's table with a detail under a header's words and a muted cell. */
+const details = (page: Page, theme: 'light' | 'dark' = 'light'): Promise<void> =>
+    writePage(page, {
+        width: 360,
+        theme,
+        title: 'Scores',
+        body: `<main><h1>Scores</h1>${renderToStaticMarkup(tableDetails)}</main>`,
+    });
+
+const header = (page: Page, name: string): Locator => page.locator('th').filter({ hasText: name });
+
+/** Where the first line of a cell's words ends, its line box rather than the drawn glyphs. */
+const firstLineEnd = (cell: Locator): Promise<number> =>
+    cell.evaluate((element) => {
+        const read = getComputedStyle(element);
+        const leading = parseFloat(read.lineHeight);
+        if (Number.isNaN(leading))
+            throw new Error(`expected a line height in pixels, got ${read.lineHeight}`);
+        return (
+            element.getBoundingClientRect().top +
+            parseFloat(read.borderTopWidth) +
+            parseFloat(read.paddingTop) +
+            leading
+        );
+    });
+
+for (const theme of ['light', 'dark'] as const) {
+    test(`draws a detail under a header's words and a muted cell in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await details(page, theme);
+        const muted = await colorOf(page, 'var(--dk-muted)');
+        for (const name of ['Ana', 'Round 3']) {
+            const detail = header(page, name).locator('.dk-note');
+            expect((await box(detail, 'the detail')).y, name).toBeGreaterThanOrEqual(
+                await firstLineEnd(header(page, name))
+            );
+            // The header's words are at the medium weight, and the detail under them at the normal.
+            expect((await style(header(page, name), 'font-weight'))['font-weight'], name).not.toBe(
+                '400'
+            );
+            expect((await style(detail, 'font-weight'))['font-weight'], name).toBe('400');
+        }
+        // A row's header is in the text color, so the muted color comes from the detail's class.
+        expect(
+            await style(header(page, 'Ana').locator('.dk-note'), 'font-variant-numeric', 'color')
+        ).toEqual({ 'font-variant-numeric': 'tabular-nums', color: muted });
+        expect((await style(page.getByRole('cell', { name: 'Out' }), 'color'))['color']).toBe(
+            muted
+        );
+        // The pinned cell keeps its place and its ground with a detail inside.
+        expect(await style(header(page, 'Ana'), 'position', 'background-color')).toEqual({
+            position: 'sticky',
+            'background-color': await ground(page.locator('body')),
+        });
+    });
+
+    test(`has no audit findings in a table with details in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await details(page, theme);
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+}
+
+test('keeps the ground and the rule of a pinned cell holding a detail in forced colors', async ({
+    page,
+}) => {
+    await forceColors(page);
+    await details(page);
+    const pinned = header(page, 'Ana');
+    expect(await style(pinned, 'position', 'border-inline-end-style')).toEqual({
+        position: 'sticky',
+        'border-inline-end-style': 'solid',
+    });
+    expect(await ground(pinned)).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test('leaves a table without the class as it was', async ({ page }) => {

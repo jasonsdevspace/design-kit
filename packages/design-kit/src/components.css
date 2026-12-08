@@ -3741,7 +3741,12 @@
         margin-block-end: 0;
     }
 
-    :where(.dk-footer-page > .dk-hidden-until-focus) {
+    /*
+     * A page column stretches its items across it, so a link hidden until focus would span the
+     * column. It starts at the column's start at its words' width, in a footer page and a tab bar
+     * page alike.
+     */
+    :where(.dk-footer-page > .dk-hidden-until-focus, .dk-tabbar-page > .dk-hidden-until-focus) {
         align-self: start;
     }
 
@@ -4503,6 +4508,16 @@
         display: grid;
         min-width: 0;
         overflow-wrap: anywhere;
+    }
+
+    /*
+     * A row's words written as a heading and paragraphs, as a card that leads nowhere writes them,
+     * keep no room or line height of their own, so they stand as the spans of a link row do. A list
+     * or any other piece a page puts there keeps its own.
+     */
+    :where(.dk-row-text > :is(h1, h2, h3, h4, h5, h6, p)) {
+        margin: 0;
+        line-height: inherit;
     }
 
     :where(.dk-row-title) {
