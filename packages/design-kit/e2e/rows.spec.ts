@@ -40,8 +40,10 @@ import { doubled, textSize } from './text-size.js';
  * grounds set, and its words at 4.5 to 1 and its sign and ring at 3 to 1 on each of them and on the
  * surface. A list of options draws each row, a button row's included, across its column in the
  * accent with no rule between them, a count in the muted color, a title underlined and a ring
- * inside after the keyboard, each named by its words, and a button row in the links' color in
- * forced colors, and a button row in a plain list is as wide as a link row beside it.
+ * inside after the keyboard, each named by its words, and no audit findings with its words at 4.5
+ * to 1 on the page and in a panel. A button row is as wide as a link row in a plain list and in a
+ * table's cell, in the links' color in forced colors, underlined under a pointer and a press, ringed
+ * outside as a tile, and drawn off, with no underline, when disabled or marked so.
  */
 
 const GAMES = [
@@ -348,18 +350,167 @@ test('names an option by its title and its count or summary', async ({ page }) =
     ).toBeVisible();
 });
 
-test("draws a button option in the links' color in forced colors, as the link rows beside it", async ({
+test("draws a button row in the links' color in forced colors, as the link rows beside it", async ({
     page,
     browserName,
 }) => {
     test.skip(browserName === 'webkit', 'WebKit has no forced colors to draw');
     await forceColors(page);
     await writePage(page, { title: 'Results', body: OPTIONS_PAGE });
-    const options = page.getByRole('list', { name: 'Options' });
     const links = await colorOf(page, 'LinkText');
-    await expect(options.getByRole('link').first()).toHaveCSS('color', links);
-    await expect(options.getByRole('button')).toHaveCSS('color', links);
+    for (const name of ['Options', 'Plain']) {
+        const list = page.getByRole('list', { name });
+        await expect(list.getByRole('link').first(), name).toHaveCSS('color', links);
+        await expect(list.getByRole('button'), name).toHaveCSS('color', links);
+    }
 });
+
+/** Button rows a visitor cannot use, disabled and marked aria-disabled, in each kind of list. */
+const OFF_PAGE =
+    '<main class="dk-page"><h1>Results</h1>' +
+    '<ul class="dk-rows dk-rows-options" role="list" aria-label="Options">' +
+    optionLink('Books', '1,204') +
+    optionButton('Boost new books', 'Raises books from this year by two').replace(
+        '<button',
+        '<button disabled'
+    ) +
+    optionButton('Hide old books', 'Lowers books from before 1990').replace(
+        '<button',
+        '<button aria-disabled="true"'
+    ) +
+    '</ul><ul class="dk-rows" role="list" aria-label="Plain">' +
+    optionButton('Pin a book', 'Keeps it at the top').replace('<button', '<button disabled') +
+    '</ul></main>';
+
+test('draws a button row that is off as an off button is, with no underline under a pointer or a press', async ({
+    page,
+    browserName,
+}) => {
+    await writePage(page, { title: 'Results', body: OFF_PAGE });
+    const muted = await colorOf(page, 'var(--dk-muted)');
+    for (const row of await page.locator('button.dk-row').all()) {
+        await expect(row).toHaveCSS('color', muted);
+        await expect(row).toHaveCSS('cursor', 'default');
+        const title = row.locator('.dk-row-title');
+        const drawn = await box(row, 'an off row');
+        await page.mouse.move(drawn.x + 20, drawn.y + 10);
+        await expect(title, 'under a pointer').toHaveCSS('text-decoration-line', 'none');
+        await page.mouse.down();
+        await expect(title, 'pressed').toHaveCSS('text-decoration-line', 'none');
+        await page.mouse.up();
+    }
+    // The one marked aria-disabled keeps its stop, with no underline after the keyboard.
+    const marked = page.getByRole('button', { name: /^Hide old books/ });
+    await ringByKeyboard(marked, browserName);
+    await expect(marked.locator('.dk-row-title')).toHaveCSS('text-decoration-line', 'none');
+    if (browserName !== 'webkit') {
+        await forceColors(page);
+        const gray = await colorOf(page, 'GrayText');
+        for (const row of await page.locator('button.dk-row').all())
+            await expect(row, 'forced colors').toHaveCSS('color', gray);
+    }
+});
+
+test('fills a table cell with a button row, as a link row fills one', async ({ page }) => {
+    const cell = (row: string) => `<tr><th scope="row">Rule</th><td>${row}</td></tr>`;
+    await writePage(page, {
+        title: 'Rules',
+        body:
+            '<main class="dk-page"><h1>Rules</h1><div class="dk-table-scroll"><table class="dk-table">' +
+            `<tbody>${cell(optionLink('Books', '1,204').replace(/<\/?li>/g, ''))}` +
+            `${cell(optionButton('Boost new books', 'Raises books').replace(/<\/?li>/g, ''))}</tbody>` +
+            '</table></div></main>',
+    });
+    const link = await box(page.locator('a.dk-row'), 'the link row');
+    const button = await box(page.locator('button.dk-row'), 'the button row');
+    expect([button.x, button.width]).toEqual([link.x, link.width]);
+});
+
+test("rings a button tile outside it, as a link tile's ring is", async ({ page, browserName }) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Play',
+        body:
+            '<main><h1>Play</h1><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Play">' +
+            optionLink('Flip 7', '3') +
+            optionButton('Skyjo', 'In play') +
+            '</ul></main>',
+    });
+    const tiles = page.getByRole('list', { name: 'Play' });
+    const ringOf = async (tile: Locator) => {
+        await ringByKeyboard(tile, browserName);
+        return style(tile, 'outline-offset', 'scroll-margin-top');
+    };
+    const link = await ringOf(tiles.getByRole('link'));
+    expect(parseFloat(link['outline-offset'] ?? '')).toBeGreaterThan(0);
+    expect(await ringOf(tiles.getByRole('button'))).toEqual(link);
+});
+
+test("underlines a plain list's button row title under a pointer and under a pressing thumb", async ({
+    page,
+    browser,
+}) => {
+    await writePage(page, { title: 'Results', body: OPTIONS_PAGE });
+    const plain = page.getByRole('list', { name: 'Plain' }).getByRole('button');
+    await plain.hover();
+    await expect(plain.locator('.dk-row-title')).toHaveCSS('text-decoration-line', 'underline');
+    const context = await browser.newContext({ hasTouch: true, isMobile: true });
+    try {
+        const phone = await context.newPage();
+        await writePage(phone, { width: 390, title: 'Results', body: OPTIONS_PAGE });
+        expect(await phone.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
+        const row = phone.getByRole('list', { name: 'Plain' }).getByRole('button');
+        const title = row.locator('.dk-row-title');
+        await expect(title).toHaveCSS('text-decoration-line', 'none');
+        const drawn = await box(row);
+        await phone.mouse.move(drawn.x + 20, drawn.y + 10);
+        await phone.mouse.down();
+        await expect(title, 'pressed').toHaveCSS('text-decoration-line', 'underline');
+        await phone.mouse.up();
+    } finally {
+        await context.close();
+    }
+});
+
+for (const theme of ['light', 'dark'] as const)
+    test(`has no audit findings for lists of options, and holds their words at 4.5 to 1, in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            theme,
+            title: 'Results',
+            body: OPTIONS_PAGE.replace('</main>', '<div class="dk-panel">') + '</div></main>',
+        });
+        // The same lists again in a panel, on the ground it steps to.
+        await page.evaluate(() => {
+            const panel = document.querySelector('.dk-panel');
+            for (const list of document.querySelectorAll('.dk-rows')) {
+                const copy = list.cloneNode(true) as HTMLElement;
+                copy.setAttribute(
+                    'aria-label',
+                    `${list.getAttribute('aria-label') ?? ''} in a panel`
+                );
+                panel?.append(copy);
+            }
+        });
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        for (const name of ['Options', 'Options in a panel']) {
+            const list = page.getByRole('list', { name, exact: true });
+            for (const part of await list
+                .locator('.dk-row-title, .dk-row-figure, .dk-row-detail')
+                .all()) {
+                const ground = await groundOf(part);
+                expect(
+                    contrast((await style(part, 'color'))['color'] ?? '', ground),
+                    `${name}, ${(await part.textContent()) ?? ''} on ${ground}`
+                ).toBeGreaterThanOrEqual(4.5);
+            }
+        }
+        // The panel's ground is a step off the page's.
+        expect(await groundOf(page.locator('.dk-panel'))).not.toBe(
+            await groundOf(page.locator('main'))
+        );
+    });
 
 test("makes a button at a row's end its own stop, named for what it does and to which row", async ({
     page,

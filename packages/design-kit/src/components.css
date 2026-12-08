@@ -4785,14 +4785,14 @@
      * separate control's does, on the ground the kit holds the ring to, rather than on a ground the
      * page chooses for the tile.
      */
-    :where(.dk-rows-tiles a.dk-row):focus-visible {
+    :where(.dk-rows-tiles :is(a, button).dk-row):focus-visible {
         outline-offset: var(--dk-ring-offset);
     }
 
     /*
      * A tile brought into view by the keyboard stops short of the edge by its ring, so none is cut.
      */
-    :where(.dk-rows-tiles a.dk-row) {
+    :where(.dk-rows-tiles :is(a, button).dk-row) {
         scroll-margin: calc(var(--dk-ring-width) + var(--dk-ring-offset));
     }
 
@@ -4807,15 +4807,14 @@
     }
 
     /*
-     * A row may be a button, which acts where a link row goes somewhere, across its row with its
-     * words at the start, as a link row is. Its item is a grid, since a button fills its row only
-     * as a grid's item, the row's reach past the column included.
+     * A row may be a button, which acts where a link row goes somewhere, across what holds it with
+     * its words at the start, as a link row is, the row's reach past the column included. A
+     * button sizes to its words in a block, so it stretches to fill instead, under the prefixed
+     * name where an engine knows only that one.
      */
-    :where(.dk-rows > li:has(> button.dk-row)) {
-        display: grid;
-    }
-
     :where(button.dk-row) {
+        width: -webkit-fill-available;
+        width: stretch;
         border: 0;
         background: none;
         font: inherit;
@@ -4847,10 +4846,27 @@
         color: var(--dk-muted);
     }
 
-    /* In forced colors a button row takes the links' color, as the link rows beside it do. */
+    /*
+     * A button row that is off is drawn as an off button is, in the muted color with nothing to
+     * press, and takes no underline. In forced colors a button row takes the links' color, as the
+     * link rows beside it do, or the system's gray while off.
+     */
+    :where(button.dk-row:is(:disabled, [aria-disabled='true'])) {
+        color: var(--dk-muted);
+        cursor: default;
+    }
+
+    :where(button.dk-row:is(:disabled, [aria-disabled='true']) .dk-row-title) {
+        text-decoration: none;
+    }
+
     @media (forced-colors: active) {
-        :where(.dk-rows-options button.dk-row) {
+        :where(button.dk-row) {
             color: LinkText;
+        }
+
+        :where(button.dk-row:is(:disabled, [aria-disabled='true'])) {
+            color: GrayText;
         }
     }
 

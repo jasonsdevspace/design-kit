@@ -1892,12 +1892,12 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
 A list of choices that each act at once, a category to go to or a rule to open, is a list of rows
 with `.dk-rows-options` beside `.dk-rows`. Each row is a link row that goes somewhere, or a
 `button.dk-row` that opens something, drawn in the accent at the small size with no rule between
-rows. A count goes at the row's end in `.dk-row-figure`, in the muted color, and a summary under
-the title in `.dk-row-detail`. The title is underlined under a pointer and after the keyboard, so
-an option reads as a link however it is reached. A row is named by its words with the title first,
-with the hidden commas and units the [rows](#rows) write, so the link above is read as "Books, 1,204
-results" and the button as "Boost new books, Raises books from this year by two". Each list is named
-by its `aria-label`.
+rows. A count goes at the row's end in `.dk-row-figure`, in the muted color, and a summary under the
+title in `.dk-row-detail`. The title is underlined under a pointer and after the keyboard, so an
+option reads as a link however it is reached. A row is named by its words with the title first, with
+the hidden commas and units the [Rows](#rows) section writes, so the link above is read as "Books,
+1,204 results" and the button as "Boost new books, Raises books from this year by two". Each list is
+named, here by its `aria-label`, so a screen reader tells one list from another.
 
 A list of options fits where picking goes somewhere or does something at once, with no value held
 to submit and nothing to undo but going back. A [radio group](#choice-fields) fits a value a form
@@ -1908,9 +1908,9 @@ above a list, is a list of one row.
 <summary>How a list of options is drawn</summary>
 
 A row keeps the rows' target height at every width, its ring inside it, and its reach past the
-column in what pads its content. A figure stands at the row's end on the title's first line, so a
-long title wraps with the figure still beside where it starts. In forced colors a button row takes
-`LinkText`, as the link rows beside it do.
+column in a container that pads its content. A figure stands at the row's end on the title's first
+line, so a long title wraps with the figure still beside where it starts. In forced colors a button
+row takes `LinkText`, as the link rows beside it do.
 
 </details>
 
@@ -5272,6 +5272,16 @@ buttons, with a rule between rows. It is classes alone, since a row holds no sta
             <span class="dk-row-sign" aria-hidden="true">›</span>
         </a>
     </li>
+    <li>
+        <button type="button" class="dk-row">
+            <span class="dk-row-text">
+                <span class="dk-row-title">Skyjo</span>
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-row-detail">Three players, in play</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </button>
+    </li>
     <li>...</li>
 </ul>
 <ul class="dk-rows" role="list">
@@ -5295,20 +5305,23 @@ The list is a `ul` with `role="list"`, since Safari drops a list's role from one
 bullets, and with it the number of rows a screen reader says. A list with no rows is not drawn, so
 a page puts an empty state in its place, as below.
 
-A row is a link or holds a button, never both, so a tap never does two things. A row that leads
-somewhere is one `a.dk-row` across its width, one stop for the keyboard, ending in a chevron, a
-`dk-row-sign` hidden from a screen reader, that says so on a phone, where nothing hovers. A row may
-be a button that acts at once, a `button.dk-row` with `type="button"`, across its width as a link
-row is, as [a list of options](#a-list-of-options) writes it. It is
-named by all of its words with the title first, so a screen reader says the title before the rest,
-and a visitor who speaks to their device can say any of what they see. A comma out of sight after
-the title and before the figure makes a pause between them when read aloud, and a figure's unit out
-of sight says what it counts. A row with an action of its own, such as removing it, is a
-`div.dk-row` with the button at its end, named for what it does and to which row, with the row's
-name out of sight where the button's face says only the action. An action that removes a row acts at
-once with a toast that offers Undo, as the kit's app does in place of asking first. A figure at the
-end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose figures line up down the rows, such
-as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals) beside `dk-row-detail`.
+A row is a link, is a button or holds a button, never more than one, so a tap never does two things.
+A row that leads somewhere is one `a.dk-row` across its width, one stop for the keyboard, ending in
+a chevron, a `dk-row-sign` hidden from a screen reader, that says so on a phone, where nothing
+hovers. It is named by all of its words with the title first, so a screen reader says the title
+before the rest, and a visitor who speaks to their device can say any of what they see. A comma out
+of sight after the title and before the figure makes a pause between them when read aloud, and a
+figure's unit out of sight says what it counts. A row that acts at once, such as opening a game's
+scores, is a `button.dk-row` with `type="button"`, across its width and named by its words as a link
+row is. In a plain list it ends in a `dk-row-sign` as a link row does, so it reads as something to
+tap on a phone, while [a list of options](#a-list-of-options) writes its rows with none. A button
+row a visitor cannot use takes `disabled` and is drawn off, as a button is. A row with an action of
+its own, such as removing it, is a `div.dk-row` with the button at its end, named for what it does
+and to which row, with the row's name out of sight where the button's face says only the action. An
+action that removes a row acts at once with a toast that offers Undo, as the kit's app does in place
+of asking first. A figure at the end is a `dk-row-figure`, and a tag a `dk-pill`. A detail whose
+figures line up down the rows, such as a seat, takes [`dk-figures`](#split-rows-notes-and-numerals)
+beside `dk-row-detail`.
 
 <details>
 <summary>How the rows are drawn</summary>

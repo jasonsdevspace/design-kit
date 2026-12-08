@@ -1136,8 +1136,8 @@ export const buttonGrid: ReactElement = (
 );
 
 /**
- * A list of games played, each row a link named by its words, title first, and a list of players,
- * each row with a button of its own at its end.
+ * A list of games played, each row a link named by its words, title first, or a button that opens
+ * a game still in play, and a list of players, each row with a button of its own at its end.
  */
 export const rows: ReactElement = (
     <>
@@ -1157,6 +1157,18 @@ export const rows: ReactElement = (
                         ›
                     </span>
                 </a>
+            </li>
+            <li>
+                <button type="button" className="dk-row">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">Skyjo</span>
+                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-row-detail">Three players, in play</span>
+                    </span>
+                    <span className="dk-row-sign" aria-hidden="true">
+                        ›
+                    </span>
+                </button>
             </li>
             <li>...</li>
         </ul>
