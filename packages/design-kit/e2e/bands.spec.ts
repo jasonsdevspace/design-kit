@@ -498,7 +498,13 @@ for (const [width, scale] of [
     test(`ends a band's heading row in its action at ${String(width)}px and ${String(scale)} times the text size, and puts it the step of what holds it under the heading where it wraps`, async ({
         page,
     }) => {
-        await writePage(page, { width, title: "A band's heading row", body: SPLITS });
+        // A heading size unlike a browser's own 1.5em, so a heading the kit does not size shows.
+        await writePage(page, {
+            width,
+            title: "A band's heading row",
+            body: SPLITS,
+            css: ':root { --dk-text-heading: 2rem; }',
+        });
         await textSize(page, scale);
         const heading = await lengthOf(page, 'var(--dk-text-heading)');
         for (const [holder, step] of [
