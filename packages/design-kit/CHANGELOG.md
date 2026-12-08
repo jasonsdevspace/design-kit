@@ -7,6 +7,29 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.11-rc.2
+
+An `img` or a `video` in a page's flow fits its column. Upgrading names the rule a page can drop,
+and what changes for a picture that sets its own size or sits in a flex item or a table cell. No
+public token is added or renamed. The theme script is unchanged, so `themeScriptHash` is the same.
+size-limit holds the budgets 0.9.11-rc.1 held. `base.css` is within 3.75 KB, at 3,810 bytes, up
+from 3,610. Every other figure is the one 0.9.11-rc.1 gives.
+
+- **Upgrading.** A page that wrote its own `max-width` rule, or sized its pictures down, to fit a
+  phone can drop it. Once its file arrives, an `img` or a `video` with a `width` and a `height`
+  takes the file's shape, so a box of another shape, such as a square avatar of a 4:3 photo with
+  `object-fit: cover`, sets its height in CSS. A picture given a `height` alone keeps it, so one
+  wider than its column narrows out of shape, and takes a `width` as well. A picture inside a flex
+  item or a table cell sized by its content now shrinks with it rather than overflowing, and a page
+  that wants it held gives it a `min-width`.
+- **Sheets.** The base caps an `img` or a `video` at its container's width, and one with a
+  `width` attribute not in percent takes an automatic height, so it keeps its shape as it shrinks.
+  The ratio its attributes give holds its room until the file arrives, and the file's own ratio
+  holds after. One narrower than its column keeps its own size, and a `height` given alone or
+  beside a `width` in percent is kept.
+- **Docs.** The reference's section The sheets says how a picture or a video fits its column and
+  where that stops.
+
 ## 0.9.11-rc.1
 
 A page can hold the room of any part a script draws after it, as the strip holds its switches'.
