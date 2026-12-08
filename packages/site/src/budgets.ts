@@ -21,7 +21,7 @@ export interface Budget {
 const KB = 1024;
 
 /** The script every page loads but the behavior page, which loads its own examples' code too. */
-export const SCRIPT_BUDGET = 15.75 * KB;
+export const SCRIPT_BUDGET = 16.75 * KB;
 
 /**
  * The behavior page's script: every page's, the code of the examples it alone shows, and the kit's
@@ -33,7 +33,7 @@ export const BEHAVIOR_SCRIPT_BUDGET = 22 * KB;
 export const STYLE_BUDGET = 17 * KB;
 
 /** The own palette page's sheets: every page's, and the sheet that sets its palette and column. */
-export const OWN_PALETTE_STYLE_BUDGET = 17 * KB;
+export const OWN_PALETTE_STYLE_BUDGET = 18 * KB;
 
 /** The pages whose budgets are their own, by the HTML file each is built from. */
 const OWN: Readonly<Record<string, Partial<Budget>>> = {

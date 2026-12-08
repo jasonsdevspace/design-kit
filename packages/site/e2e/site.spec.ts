@@ -4352,39 +4352,26 @@ test.describe("the site's header", () => {
         }
     });
 
-    test('draws the theme as one segmented control of three radios, the chosen one raised', async ({
+    test("opens the switch's list inside the screen on a small phone, at the text size and at twice it", async ({
         page,
     }) => {
-        // The explainer's footer draws the switch as a row, where the header collapses it.
-        await page.goto(ABOUT);
-        const group = ownSwitch(page).getByRole('radiogroup', { name: 'Theme' });
-        await expect(group.getByRole('radio')).toHaveCount(3);
-        const segments = await group.locator('label').evaluateAll((labels) =>
-            labels.map((label) => {
-                const radio = label.querySelector('input');
-                const segment = label.querySelector('span');
-                return {
-                    checked: radio?.checked ?? false,
-                    raised:
-                        segment !== null &&
-                        getComputedStyle(segment).backgroundColor !== 'rgba(0, 0, 0, 0)',
-                    // The radio is kept for the keyboard and a screen reader, and drawn as its segment.
-                    hidden: radio !== null && getComputedStyle(radio).opacity === '0',
-                };
-            })
-        );
-        expect(segments.filter(({ checked, raised }) => checked !== raised)).toEqual([]);
-        expect(segments.filter(({ hidden }) => !hidden)).toEqual([]);
-        // The keyboard moves between the choices as between radios, and the ring shows on the
-        // segment it reaches.
-        await group.getByRole('radio', { name: 'System' }).focus();
-        await page.keyboard.press('ArrowRight');
-        await expect(group.getByRole('radio', { name: 'Light' })).toBeChecked();
-        const ring = await group
-            .locator('label', { hasText: 'Light' })
-            .locator('span')
-            .evaluate((segment) => getComputedStyle(segment).outlineStyle);
-        expect(ring).not.toBe('none');
+        await page.setViewportSize({ width: 320, height: 900 });
+        for (const scale of [1, 2]) {
+            await textSize(page, scale);
+            await page.goto('/');
+            await ownSwitch(page).locator('.dk-theme-switch-button').click();
+            const list = ownSwitch(page).locator('.dk-theme-switch-choices');
+            await expect(list.getByRole('radio', { name: 'Dark' })).toBeVisible();
+            const box = await list.evaluate((element) => {
+                const { left, right, top, bottom } = element.getBoundingClientRect();
+                return { left, right, top, bottom, width: innerWidth };
+            });
+            const at = `at text ${String(scale)}`;
+            expect(box.left, at).toBeGreaterThanOrEqual(0);
+            expect(box.right, at).toBeLessThanOrEqual(box.width);
+            expect(box.bottom, at).toBeGreaterThan(box.top);
+            expect(await sideways(page), at).toBe(0);
+        }
     });
 
     test("leaves room at the pills' sides for the kit's focus ring, and clips none of it", async ({
@@ -4445,6 +4432,43 @@ test.describe("the site's header", () => {
                 )
                 .not.toContain(false);
         }
+    });
+});
+
+test.describe("the explainer's footer switch, the site's one row of choices", () => {
+    test('draws the theme as one segmented control of three radios, the chosen one raised', async ({
+        page,
+    }) => {
+        // The explainer's footer draws the switch as a row, where the header collapses it.
+        await page.goto(ABOUT);
+        const group = ownSwitch(page).getByRole('radiogroup', { name: 'Theme' });
+        await expect(group.getByRole('radio')).toHaveCount(3);
+        const segments = await group.locator('label').evaluateAll((labels) =>
+            labels.map((label) => {
+                const radio = label.querySelector('input');
+                const segment = label.querySelector('span');
+                return {
+                    checked: radio?.checked ?? false,
+                    raised:
+                        segment !== null &&
+                        getComputedStyle(segment).backgroundColor !== 'rgba(0, 0, 0, 0)',
+                    // The radio is kept for the keyboard and a screen reader, and drawn as its segment.
+                    hidden: radio !== null && getComputedStyle(radio).opacity === '0',
+                };
+            })
+        );
+        expect(segments.filter(({ checked, raised }) => checked !== raised)).toEqual([]);
+        expect(segments.filter(({ hidden }) => !hidden)).toEqual([]);
+        // The keyboard moves between the choices as between radios, and the ring shows on the
+        // segment it reaches.
+        await group.getByRole('radio', { name: 'System' }).focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(group.getByRole('radio', { name: 'Light' })).toBeChecked();
+        const ring = await group
+            .locator('label', { hasText: 'Light' })
+            .locator('span')
+            .evaluate((segment) => getComputedStyle(segment).outlineStyle);
+        expect(ring).not.toBe('none');
     });
 
     test('keeps each segment one width as the choice moves', async ({ page }) => {
@@ -4654,6 +4678,35 @@ test.describe('the theme switch', () => {
         });
         await expect(ownChoice(page, 'Dark')).toBeChecked();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    });
+
+    test("takes the header's Settings section away where the switch fails to attach, says why, and attaches the page's other pieces", async ({
+        page,
+        context,
+    }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        // Any listener added inside the header's tools is refused, so the kit's attach throws there
+        // and nowhere else.
+        await page.addInitScript(() => {
+            // An element's own listener method, over the one it would take from EventTarget.
+            Object.defineProperty(Element.prototype, 'addEventListener', {
+                configurable: true,
+                value(this: Element, ...args: Parameters<EventTarget['addEventListener']>) {
+                    if (this.closest('.dk-site-header-tools'))
+                        throw new Error('A listener refused in the header tools');
+                    EventTarget.prototype.addEventListener.apply(this, args);
+                },
+            });
+        });
+        await page.goto('/');
+        await expect(page.locator('.dk-site-header-tools')).toHaveCount(0);
+        await expect(page.getByRole('region', { name: 'Settings' })).toHaveCount(0);
+        await expect.poll(() => errors).toContain('A listener refused in the header tools');
+        // The install command's copy button comes and copies, so the rest of the script ran.
+        await page.getByRole('button', { name: 'Copy install command' }).click();
+        await expect(page.locator(STATUS)).toHaveText('Copied.');
     });
 
     test('fits the switch as it comes, and moves nothing on the page, at any width or text size', async ({
@@ -6991,11 +7044,18 @@ test.describe('how each state is shown', () => {
             for (const [path, selector] of [
                 [
                     '/controls/',
-                    '.site-code > summary, .site-code [role="tab"], main .dk-theme-switch label, .dk-site-header a, .dk-site-header-tools > .dk-theme-switch > button',
+                    '.site-code > summary, .site-code [role="tab"], main .dk-theme-switch label, .dk-site-header a, .dk-site-header-tools > .dk-theme-switch > button, .dk-site-header-tools .dk-theme-switch label',
                 ],
                 [TOGETHER, '.site-together a, .site-masthead button'],
             ] as const) {
                 await page.goto(path);
+                // The header's list of choices is open, so its choices are measured as drawn.
+                if (path === '/controls/') {
+                    await ownSwitch(page).locator('.dk-theme-switch-button').click();
+                    await expect(
+                        ownSwitch(page).getByRole('radio', { name: 'System' })
+                    ).toBeVisible();
+                }
                 const found = await page.evaluate((within) => {
                     // Whether the kit the site loads gives a chosen tab the arrow, read from a bare
                     // selected tab drawn with it and taken away, since a release from before that
