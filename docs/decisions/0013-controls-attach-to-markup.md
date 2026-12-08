@@ -596,6 +596,16 @@ with 745. A picture or a video that fits its column ([#1185]) takes `base.css` f
 3,810, with 30 to spare under 3.75 KB, under the median piece, so a rule added to the base will
 need its limit raised.
 
+In 0.9.11 the fourth batch of pieces, a label inside a button, a pill or a tab so a long word breaks
+inside it ([#1031]), a removable filter chip ([#1113]), a tab row that meets its container's edges,
+draws compact on a phone and sits on a padded foot's rule ([#1112]), and a collapsed theme switch
+that keeps one size whatever the choice ([#1202], [#1203]), together take `components.css` from
+46,378 bytes to 47,037 with every sheet change of the batch applied at once, 445 over 45.5 KB. The
+first step that holds it, 46 KB, would leave 67 to spare, under the median piece of 183 bytes, so by
+the same rule the limit rose to the step after, 46.25 KB, with 323 to spare. It rose in a pull
+request of its own ahead of the batch, so no pull request of the batch fails on size whatever order
+they merge in.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -615,6 +625,11 @@ need its limit raised.
 [#1127]: https://github.com/jasonsdevspace/design-kit/issues/1127
 [#1181]: https://github.com/jasonsdevspace/design-kit/issues/1181
 [#1189]: https://github.com/jasonsdevspace/design-kit/issues/1189
+[#1031]: https://github.com/jasonsdevspace/design-kit/issues/1031
+[#1113]: https://github.com/jasonsdevspace/design-kit/issues/1113
+[#1112]: https://github.com/jasonsdevspace/design-kit/issues/1112
+[#1202]: https://github.com/jasonsdevspace/design-kit/issues/1202
+[#1203]: https://github.com/jasonsdevspace/design-kit/issues/1203
 [#1185]: https://github.com/jasonsdevspace/design-kit/issues/1185
 
 ## The sheets beside other systems
