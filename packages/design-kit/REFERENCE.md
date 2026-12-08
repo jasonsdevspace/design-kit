@@ -3510,12 +3510,13 @@ holding the heading's stack and then the action:
 `dk-band-split` sets the two on one line across the band, rather than held to the measure, the
 action at the end and centered on the heading's stack, `--dk-space-5` apart, and its heading at a
 band heading's size. Where they do not fit, the action stands under the heading at the start, the
-step of what holds the row apart, a band's in a band and a panel's in a panel. The class can sit on
-an element inside a band or on the band itself, as the hero's can, and written on the band the row
-takes a band's step. What it holds keeps no margin of its own, so the flow's step never lowers the
-action, and each piece breaks a word too long for the line rather than push the page sideways. The
-row is written in a band, a content page, a panel or a dialog, which give it its step, and outside
-them the action stands under the heading with no room between them.
+step of what holds the row apart, a band's in a band or a content page and a panel's in a panel or a
+dialog. The class can sit on an element inside a band or on the band itself, as the hero's can, and
+written on the band the row takes a band's step. What it holds keeps no margin of its own, so the
+flow's step never lowers the action, and each piece breaks a word too long for the line rather than
+push the page sideways. The row is written in a band, a content page, a panel or a dialog, which
+give it its step, and anywhere else the action stands right under the heading with no room between
+the two.
 
 ### Stacks
 
