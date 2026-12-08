@@ -50,6 +50,7 @@ each piece live in both themes.
         - [A picture for each theme](#a-picture-for-each-theme)
     - [Copy button](#copy-button)
         - [A copy button for a code block](#a-copy-button-for-a-code-block)
+        - [A copy button beside a command](#a-copy-button-beside-a-command)
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
     - [Status line](#status-line)
     - [Moving focus after a change](#moving-focus-after-a-change)
