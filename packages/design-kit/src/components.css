@@ -8,14 +8,15 @@
  * classes, the focus rules and those pseudo-elements carry weight.
  *
  * The page chrome and a site header with its tools come first, then a link hidden until focused,
- * then the buttons and a row of them, the fields, a field with a button beside it, the sets of
- * choices, the callouts and a loading line, then the explainer page and the steps, panel, table and
- * code block it holds, then the theme switch, the eyebrow, the pills, the tabs and the copy
- * button's words, and then the pieces an app is made of: its frame, the tab bar, the toast, the
- * grid of buttons, the rows, the stepper and the dialog with its sheet. Each piece keeps its rules
- * together, at rest, under a pointer, in its states, on a phone and in forced colors, in that
- * order. The flow that spaces the pieces in a container follows them all, then the print rules for
- * every piece at once, and last the rule that hides a kit element a page marks hidden.
+ * then the buttons and a row of them, the fields, a field with a button beside it, a file field and
+ * a drop zone, the sets of choices, the callouts and a loading line, then the explainer page and
+ * the steps, panel, table and code block it holds, then the theme switch, the eyebrow, the pills,
+ * the tabs and the copy button's words, and then the pieces an app is made of: its frame, the tab
+ * bar, the toast, the grid of buttons, the rows, the stepper and the dialog with its sheet. Each
+ * piece keeps its rules together, at rest, under a pointer, in its states, on a phone and in forced
+ * colors, in that order. The flow that spaces the pieces in a container follows them all, then the
+ * print rules for every piece at once, and last the rule that hides a kit element a page marks
+ * hidden.
  *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
@@ -589,10 +590,10 @@
 
     /*
      * Off, drawn the same whether the button is disabled or marked aria-disabled, which keeps it
-     * in the tab order. The accent is dropped too, so the muted words never sit on the accent.
+     * in the tab order, and on a file field whose input is disabled. The accent is dropped too, so the muted words never sit on the accent.
      * Off has colors of its own rather than a fade, so its words keep a ratio that is measured.
      */
-    :where(.dk-button:disabled, .dk-button[aria-disabled='true']) {
+    :where(.dk-button:disabled, .dk-button[aria-disabled='true'], .dk-file:has(> input:disabled)) {
         border-color: var(--dk-line);
         background: transparent;
         /* Off, a button offers nothing to press, so it has no shadow and does not move. */
@@ -884,7 +885,11 @@
             outline-color: Highlight;
         }
 
-        :where(.dk-button:disabled, .dk-button[aria-disabled='true']) {
+        :where(
+            .dk-button:disabled,
+            .dk-button[aria-disabled='true'],
+            .dk-file:has(> input:disabled)
+        ) {
             border-color: GrayText;
             background: Canvas;
             color: GrayText;
@@ -1106,6 +1111,53 @@
         flex: 0 1 auto;
     }
 
+    /*
+     * A file field: a kit button, a label holding the native file input. The input lies over the
+     * whole button out of sight, so its frame in the accessibility tree is the button's, and lets
+     * a click through to the label, which hands it to the input. The ring is drawn on the button,
+     * since the input cannot be seen. In a field it keeps its words' width.
+     */
+    :where(.dk-file) {
+        position: relative;
+        justify-self: start;
+    }
+
+    :where(.dk-file > input) {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    :where(.dk-file:has(> input:focus-visible)) {
+        outline: var(--dk-ring-width) solid var(--dk-focus, var(--dk-accent));
+        outline-offset: var(--dk-ring-offset);
+    }
+
+    /*
+     * A zone a file can be dropped on, edged in a dashed line and inset as a panel is. While the
+     * page marks a file dragged over it with data-over, its edge turns solid in the accent on the
+     * highlight, so the state is told by more than its color.
+     */
+    :where(.dk-drop) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--dk-space-3);
+        padding: var(--dk-card-inset);
+        border: 2px dashed var(--dk-control);
+        border-radius: var(--dk-radius-large);
+    }
+
+    :where(.dk-drop > *) {
+        margin: 0;
+    }
+
+    :where(.dk-drop[data-over]) {
+        border: 2px solid var(--dk-accent);
+        background: var(--dk-highlight);
+    }
+
     :where(.dk-field-label) {
         font-size: var(--dk-text-small);
         font-weight: var(--dk-weight-medium);
@@ -1287,6 +1339,11 @@
      * a keyboard sees where it landed.
      */
     @media (forced-colors: active) {
+        /* The highlight is gone, so a drop zone's state is its solid edge in the system's own. */
+        :where(.dk-drop[data-over]) {
+            border-color: Highlight;
+        }
+
         /* A clear edge shows in forced colors, so a read-only field's takes the ground's color. */
         :where(
             .dk-input[readonly]:not(:disabled, [aria-invalid='true']),
