@@ -2164,12 +2164,12 @@ each line starts on the column's start and a row the page sets at the column's e
 word there, in either direction of writing. The chosen line of the first or last tab, and the row's
 own rule where it draws one, run that padding past the column, so the rule and the line start
 together. A tab's focus ring is drawn inside it. It suits a column that pads its sides by at least
-16px and draws no border at them, such as a page, a band or a masthead, since in a bordered card
-the rule would stop just short of the border. In a column of the page's own marked `dk-padded`,
-which only promises 4px, the page pads by 16px or leaves the class off. Limits: a short word that
-opens a wrapped line after the first sits in the middle of its tab on a phone, and at 1.5 times the
-text or more on a screen wider than 48rem the reach stays 16px, so the words stand up to 2px in at
-1.5 times and 8px in at twice.
+16px and draws no border at them, such as a page, a band or a masthead, since in a bordered card the
+rule would stop just short of the border. In a column the page marks `dk-padded`, which only
+promises 4px, the page pads by 16px or leaves the class off. Limits: a short word that opens a
+wrapped line after the first sits in the middle of its tab on a phone, and at 1.5 times the text or
+more on a screen wider than 48rem the reach stays 16px, so the words stand up to 2px in at 1.5 times
+and 8px in at twice, as they do on a phone past twice the text.
 
 #### A tab row on its container's rule
 
@@ -2188,13 +2188,16 @@ text or more on a screen wider than 48rem the reach stays 16px, so the words sta
 Where the row sits at the foot of a container that draws a rule of its own, such as a masthead,
 `dk-tabs-on-rule` beside `dk-tabs` draws no rule and stands a pixel lower, so the chosen tab's line
 lies over the container's rule and the resting tabs' edges lie on it, rather than two rules
-stacking. The container draws its rule as a border of the kit's 1px line, and a container that pads
-its foot sets `--dk-tabs-rule-inset` to that padding, on itself or the row, and the row reaches down
-through it to the rule. Without it the row stands that far above the rule. The row keeps to that
-foot in a bar that centers what it holds. It suits a container whose rule sits right under the row,
-so a bar where something can wrap under the row, such as a copy button beside it on a phone, gives
-the row the room it has left and lets the row draw its own rule instead. In forced colors the row
-draws no rule of its own there either, and the chosen tab's mark reaches the container's.
+stacking. The container draws its rule as a border of the kit's 1px line. A container that pads its
+foot sets `--dk-tabs-rule-inset` to that padding, on itself or the row, and the row reaches down
+through it to the rule. Without it the row stands that far above the rule. Write the value with its
+unit, such as `0px`, never a bare `0`, which leaves the row off the rule. The property passes down,
+so where another row on a rule nests deeper in that container, the page sets it on that row itself.
+The row keeps to that foot in a bar that centers what it holds. It suits a container whose rule sits
+right under the row, so a bar where something can wrap under the row, such as a copy button beside
+it on a phone, gives the row the room it has left and lets the row draw its own rule instead. In
+forced colors the row draws no rule of its own there either, and the chosen tab's mark reaches the
+container's.
 
 ### Icons
 

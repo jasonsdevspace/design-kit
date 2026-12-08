@@ -542,11 +542,17 @@ const flushEdges = (page: Page) =>
             const box = words(id, 'last');
             return rtl ? box.left - left : right - box.right;
         };
+        // The most any row reaches past the column at either side.
+        const reach = Math.max(
+            ...[...document.querySelectorAll('.dk-tabs-flush')].flatMap((row) => {
+                const box = row.getBoundingClientRect();
+                return [left - box.left, box.right - right];
+            })
+        );
         return {
-            three: start('three'),
-            one: start('one'),
-            hidden: start('hidden'),
+            words: { three: start('three'), one: start('one'), hidden: start('hidden') },
             bar: end('bar'),
+            reach,
             sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         };
     });
@@ -560,6 +566,7 @@ test(
             [1280, 1],
             [320, 1],
             [320, 2],
+            [320, 3],
         ] as const)
             for (const dir of ['ltr', 'rtl'] as const) {
                 await writePage(page, {
@@ -575,9 +582,14 @@ test(
                 }, dir);
                 await textSize(page, scale);
                 const what = `${String(width)}px at ${String(scale)}x, ${dir}`;
-                const { bar, ...edges } = await flushEdges(page);
+                const { words, bar, reach, sideways } = await flushEdges(page);
+                // The reach is held at 16px, the page's least padding, so nothing scrolls sideways
+                // at any text size, and past twice the text the words stand in instead.
+                expect(sideways, what).toBe(0);
+                expect(reach, what).toBeLessThan(16.5);
+                if (scale > 2) continue;
                 // Within half a pixel, as an engine sets a word on a fraction of one.
-                for (const [name, gap] of Object.entries(edges))
+                for (const [name, gap] of Object.entries(words))
                     expect(Math.abs(gap), `${what}, ${name}`).toBeLessThan(0.5);
                 // On a phone the nav takes a row of its own under the title, so its words wrap
                 // from the start and the bar's end is a wide screen's.
@@ -642,12 +654,19 @@ test(
             ],
             ['app body', `<div class="dk-app"><main class="dk-app-body">${row}</main></div>`],
         ] as const)
-            for (const dir of ['ltr', 'rtl'] as const) {
+            for (const [dir, scale, forced] of [
+                ['ltr', 2, false],
+                ['rtl', 2, false],
+                ['ltr', 3, false],
+                ['rtl', 3, false],
+                ['ltr', 2, true],
+            ] as const) {
+                await forceColors(page, forced);
                 await writePage(page, { width: 320, title: 'A flush row', body });
                 await page.evaluate((written) => {
                     document.documentElement.dir = written;
                 }, dir);
-                await textSize(page, 2);
+                await textSize(page, scale);
                 const first = page.getByRole('link', { name: 'All' });
                 await ringByKeyboard(first, browserName);
                 const ring = await first.evaluate((tab) => {
@@ -666,13 +685,23 @@ test(
                         drawn: style.outlineStyle !== 'none',
                         left: box.left - reach - left,
                         right: right - (box.right + reach),
+                        // From the ring's foot up to the chosen line's top, which it must clear.
+                        line:
+                            box.bottom -
+                            Number.parseFloat(style.borderBottomWidth) -
+                            (box.bottom + reach),
+                        ring: style.outlineColor,
+                        words: style.color,
                     };
                 });
-                const what = `${place}, ${dir}`;
+                const what = `${place}, ${dir}, ${String(scale)}x${forced ? ', forced colors' : ''}`;
                 expect(ring.drawn, what).toBe(true);
                 // Within half a pixel, as an engine places a box on a fraction of one.
                 expect(ring.left, what).toBeGreaterThan(-0.5);
                 expect(ring.right, what).toBeGreaterThan(-0.5);
+                expect(ring.line, what).toBeGreaterThan(-0.5);
+                // On the chosen tab's selection fill the ring takes the selection's text.
+                if (forced) expect(ring.ring, what).toBe(ring.words);
             }
     }
 );
