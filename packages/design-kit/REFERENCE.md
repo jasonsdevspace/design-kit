@@ -65,6 +65,7 @@ each piece live in both themes.
 - [Content pages](#content-pages)
     - [Bands and groups of sections](#bands-and-groups-of-sections)
         - [A hero](#a-hero)
+        - [A band's heading with its action](#a-bands-heading-with-its-action)
     - [Stacks](#stacks)
     - [Split rows, notes and numerals](#split-rows-notes-and-numerals)
     - [Description lists](#description-lists)
@@ -3486,6 +3487,38 @@ keeps its subject in frame, with an `object-position` of the page's own or `obje
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
 uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
 
+#### A band's heading with its action
+
+A band's heading with its action at the end, such as a closing call to act, is a `dk-band-split`
+holding the heading's stack and then the action:
+
+<!-- example: bandSplit -->
+
+```html
+<section class="dk-band" aria-labelledby="another">
+    <div class="dk-band-split">
+        <div class="dk-stack">
+            <p class="dk-eyebrow">Another round?</p>
+            <h2 id="another">Good company, great games</h2>
+        </div>
+        <p class="dk-actions">
+            <a class="dk-button dk-button-accent dk-button-large" href="/app/">Open the app</a>
+        </p>
+    </div>
+</section>
+```
+
+`dk-band-split` sets the two on one line across the band, rather than held to the measure, the
+action at the end and centered on the heading's stack, `--dk-space-5` apart, and its heading at a
+band heading's size. Where they do not fit, the action stands under the heading at the start, the
+step of what holds the row apart, a band's in a band or a content page and a panel's in a panel or a
+dialog. The class can sit on an element inside a band or on the band itself, as the hero's can, and
+written on the band the row takes a band's step. What it holds keeps no margin of its own, so the
+flow's step never lowers the action, and each piece breaks a word too long for the line rather than
+push the page sideways. The row is written in a band, a content page, a panel or a dialog, which
+give it its step, and anywhere else the action stands right under the heading with no room between
+the two.
+
 ### Stacks
 
 A stack, a split row, a note and a numeral work the same in a content page, a band, a panel, a
@@ -3542,9 +3575,10 @@ the page's rhythm rather than a piece's.
 ### Split rows, notes and numerals
 
 A title with a figure or a control at its end, such as a player's name and the round, is a
-`dk-split`. A note that is not a field's hint or error, such as the round under a name or a word
-beside a label's, is a `dk-note`, and a figure read from across a table, such as a score, is a
-`dk-numeral`:
+`dk-split`, held to the measure with the prose, and a band's heading with its action, such as a
+closing call to act, is a [`dk-band-split`](#a-bands-heading-with-its-action) across the band. A
+note that is not a field's hint or error, such as the round under a name or a word beside a label's,
+is a `dk-note`, and a figure read from across a table, such as a score, is a `dk-numeral`:
 
 <!-- example: splitRow -->
 

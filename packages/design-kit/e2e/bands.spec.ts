@@ -466,3 +466,98 @@ for (const theme of ['light', 'dark'] as const) {
         expect(results.violations.map(({ id }) => id)).toEqual([]);
     });
 }
+
+/*
+ * A band's heading with its action: written inside a band, on the band itself, inside a content
+ * page, inside a panel and inside a stack in a panel, the row spans what holds it, its heading at a
+ * band heading's size, the heading's stack at its start and the action at its end, centered on the
+ * stack, on one line, and the action under the heading at its start, the step of what holds the
+ * row below it, where the two do not fit. A band written with the class inside a stack in a panel
+ * stands the panel's step from the piece before it, and a heading with a word too long for the
+ * line breaks it rather than push the page sideways.
+ */
+const SPLIT_ROW = (id: string, heading = 'Good company, great games') =>
+    `<div class="dk-stack" id="${id}-stack"><p class="dk-eyebrow">Another round?</p><h2 id="${id}-heading">${heading}</h2></div>` +
+    `<p class="dk-actions"><a class="dk-button dk-button-accent dk-button-large" id="${id}-button" href="/app/">Open the app</a></p>`;
+
+const SPLITS = `<main id="main-content">
+<section class="dk-band" id="in-band" aria-label="Inside a band"><div class="dk-band-split">${SPLIT_ROW('in-band')}</div></section>
+<section class="dk-band dk-band-split" id="on-band" aria-label="On a band">${SPLIT_ROW('on-band')}</section>
+<div class="dk-page" id="in-page"><div class="dk-band-split">${SPLIT_ROW('in-page')}</div></div>
+<div class="dk-panel" id="in-panel"><div class="dk-band-split">${SPLIT_ROW('in-panel')}</div></div>
+<div class="dk-panel"><div class="dk-stack" id="in-stack"><div class="dk-band-split">${SPLIT_ROW('in-stack')}</div></div></div>
+<div class="dk-panel"><div class="dk-stack"><p id="before-band">Last round</p><section class="dk-band dk-band-split" id="stack-band" aria-label="A band in a stack">${SPLIT_ROW('stack-band')}</section></div></div>
+<section class="dk-band" aria-label="A long word"><div class="dk-band-split">${SPLIT_ROW('long', 'Scorekeepingforeverygamenightatthetable')}</div></section>
+</main>`;
+
+for (const [width, scale] of [
+    [320, 1],
+    [1280, 1],
+    [320, 2],
+] as const) {
+    test(`ends a band's heading row in its action at ${String(width)}px and ${String(scale)} times the text size, and puts it the step of what holds it under the heading where it wraps`, async ({
+        page,
+    }) => {
+        // A heading size unlike a browser's own 1.5em, so a heading the kit does not size shows.
+        await writePage(page, {
+            width,
+            title: "A band's heading row",
+            body: SPLITS,
+            css: ':root { --dk-text-heading: 2rem; }',
+        });
+        await textSize(page, scale);
+        const heading = await lengthOf(page, 'var(--dk-text-heading)');
+        for (const [holder, step] of [
+            ['in-band', 'var(--dk-space-4)'],
+            ['on-band', 'var(--dk-space-4)'],
+            ['in-page', 'var(--dk-space-4)'],
+            ['in-panel', 'var(--dk-space-3)'],
+            ['in-stack', 'var(--dk-space-3)'],
+        ] as const) {
+            expect(
+                await read(page.locator(`#${holder}-heading`), 'font-size'),
+                `${holder}'s heading at a band heading's size`
+            ).toBeCloseTo(heading, 1);
+            const stack = await box(page.locator(`#${holder}-stack`), `${holder}'s stack`);
+            const button = await box(page.locator(`#${holder}-button`), `${holder}'s button`);
+            if (width === 1280) {
+                const content = await page.locator(`#${holder}`).evaluate((element) => {
+                    const own = getComputedStyle(element);
+                    const frame = element.getBoundingClientRect();
+                    return {
+                        start:
+                            frame.left +
+                            Number.parseFloat(own.borderLeftWidth) +
+                            Number.parseFloat(own.paddingLeft),
+                        end:
+                            frame.right -
+                            Number.parseFloat(own.borderRightWidth) -
+                            Number.parseFloat(own.paddingRight),
+                    };
+                });
+                expect(stack.x, `${holder}'s stack at the start`).toBeCloseTo(content.start, 0);
+                expect(button.x + button.width, `${holder}'s button at the end`).toBeCloseTo(
+                    content.end,
+                    0
+                );
+                expect(
+                    Math.abs(button.y + button.height / 2 - (stack.y + stack.height / 2)),
+                    `${holder}'s button centered on the stack`
+                ).toBeLessThanOrEqual(1);
+            } else {
+                expect(button.y - (stack.y + stack.height), `${holder}'s step`).toBeCloseTo(
+                    await lengthOf(page, step),
+                    0
+                );
+                expect(button.x, `${holder}'s button at the start`).toBeCloseTo(stack.x, 0);
+            }
+        }
+        const before = await box(page.locator('#before-band'), 'the piece before the band');
+        const band = await box(page.locator('#stack-band'), 'the band in a stack');
+        expect(band.y - (before.y + before.height), "the band's step in a panel").toBeCloseTo(
+            await lengthOf(page, 'var(--dk-space-3)'),
+            0
+        );
+        expect(await sideways(page)).toBe(0);
+    });
+}
