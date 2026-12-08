@@ -2602,6 +2602,33 @@
     }
 
     /*
+     * A command on one line with its copy button at its end, in one frame on a code block's ground,
+     * the button wrapping under the command where the line has no room for both. The command
+     * scrolls inside its block rather than widen the page. The block drops only its ground color,
+     * since its scroll shade is a background image, and drops its edge, so forced colors and paper
+     * draw one edge, the frame's.
+     */
+    :where(.dk-command) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--dk-space-2);
+        padding: var(--dk-space-2);
+        border: 1px solid transparent;
+        border-radius: var(--dk-radius);
+        background: var(--dk-ground-step, var(--dk-surface));
+    }
+
+    :where(.dk-command > .dk-code) {
+        flex: 1 1 14rem;
+        min-width: 0;
+        margin: 0;
+        padding: var(--dk-space-2);
+        border: 0;
+        background-color: transparent;
+    }
+
+    /*
      * A raised panel sits on the raised ground, a step above the cards on a page, for the one
      * thing to pick up again above a list. It casts the resting shadow, which lifts it where the
      * raised ground is the page's own, and a page's own shadow replaces that by a property.
@@ -5735,15 +5762,16 @@
     }
 
     /*
-     * Paper is light and the browser drops backgrounds, so on paper a callout and a code block keep
-     * an edge in the line color, where the screen's transparent edge would vanish with the ground.
-     * A code block and a scrolling table show whole up to the paper's width rather than cut at the
-     * frame, their code and figures wrapping, and what does nothing on paper does not print: the
-     * theme switch, the copy button, the skip link, a tab bar, a toast, and a strip's section of
-     * switches with the room it keeps for them. An app's frame prints as a page, as long as what it holds.
+     * Paper is light and the browser drops backgrounds, so on paper a callout, a code block and a
+     * command's frame keep an edge in the line color, where the screen's transparent edge would
+     * vanish with the ground. A code block and a scrolling table show whole up to the paper's width
+     * rather than cut at the frame, their code and figures wrapping, and what does nothing on paper
+     * does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, and a
+     * strip's section of switches with the room it keeps for them. An app's frame prints as a page,
+     * as long as what it holds.
      */
     @media print {
-        :where(.dk-callout, .dk-code) {
+        :where(.dk-callout, .dk-code, .dk-command) {
             border-color: var(--dk-line);
         }
 
