@@ -2695,14 +2695,15 @@
     }
 
     /*
-     * The button of the collapsed form, drawn in every switch for one markup and sized as the
-     * chosen word is, and its group of choices. The button stays out of the layout until a
+     * The button of the collapsed form, drawn in every switch for one markup and sized as its
+     * words are, and its group of choices. The button stays out of the layout until a
      * collapsed form below shows it, and the group makes no box of its own and lays its choices out
      * as the switch's own.
      */
     :where(.dk-theme-switch-button) {
         display: none;
         align-items: center;
+        justify-items: center;
         min-height: var(--dk-field-height);
         padding: var(--dk-space-1) var(--dk-space-2);
         border-width: 1px;
@@ -2710,6 +2711,19 @@
         border-radius: var(--dk-radius-pill);
         font: inherit;
         cursor: pointer;
+    }
+
+    /*
+     * Once attached, the button holds every choice's word, one over another, with the words not
+     * chosen kept out of sight, so it is as wide as the widest word whatever the choice, and the
+     * chosen word sits in its middle.
+     */
+    :where(.dk-theme-switch-button > *) {
+        grid-area: 1 / 1;
+    }
+
+    :where(.dk-theme-switch-button > [aria-hidden='true']) {
+        visibility: hidden;
     }
 
     :where(.dk-theme-switch-choices) {
@@ -2829,7 +2843,7 @@
         }
 
         :where(.dk-strip-tools .dk-theme-switch-button) {
-            display: inline-flex;
+            display: inline-grid;
         }
 
         :where(.dk-strip-tools .dk-theme-switch-choices) {
@@ -2870,7 +2884,7 @@
     }
 
     :where(.dk-site-header-tools .dk-theme-switch-button) {
-        display: inline-flex;
+        display: inline-grid;
         min-height: var(--dk-target);
         anchor-name: --dk-theme-button;
     }

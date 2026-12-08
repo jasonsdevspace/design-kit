@@ -244,6 +244,39 @@ export const box = async (
 export const height = async (locator: Locator): Promise<number> =>
     Math.round((await locator.boundingBox())?.height ?? 0);
 
+/**
+ * Where a collapsed theme switch's button and its open list are drawn on the page, beside anything
+ * else the test names, wherever focus has scrolled it, and how far the middle of the word seen on
+ * the button sits sideways from the button's middle. The word is read from the text not hidden from
+ * a screen reader, so it reads alike whether the button holds one word or every choice's.
+ */
+export const switchPlaces = (group: Locator, others: readonly string[] = []) =>
+    group.evaluate((element, selectors) => {
+        const place = (part: Element | null) => {
+            if (!part) throw new Error('expected the part to be drawn');
+            const { x, y, width, height } = part.getBoundingClientRect();
+            return { x: x + scrollX, y: y + scrollY, width, height };
+        };
+        const button = element.querySelector('.dk-theme-switch-button');
+        const seen = document.createTreeWalker(button ?? element, NodeFilter.SHOW_TEXT);
+        const words: DOMRect[] = [];
+        for (let text = seen.nextNode(); text; text = seen.nextNode()) {
+            if (text.parentElement?.closest('[aria-hidden="true"]')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            words.push(range.getBoundingClientRect());
+        }
+        const word = words.find(({ width }) => width > 0);
+        if (!button || !word) throw new Error('expected the button to show a word');
+        const drawn = button.getBoundingClientRect();
+        return {
+            button: place(button),
+            list: place(element.querySelector('.dk-theme-switch-choices')),
+            others: selectors.map((selector) => place(document.querySelector(selector))),
+            off: Math.abs(word.left + word.width / 2 - (drawn.left + drawn.width / 2)),
+        };
+    }, others);
+
 /** How far the page itself scrolls sideways, which is nothing when it reflows. */
 export const sideways = (page: Page): Promise<number> =>
     page.evaluate(

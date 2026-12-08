@@ -428,12 +428,13 @@ and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of
 [Keeping a part's room](#keeping-a-parts-room) describes, so the browser wraps them as it will wrap
 the ones that come, at any width and text size. React still mounts them and runs their effects, so
 `toolsRoom` is plain markup drawn as the switches are, with no state, effects or handlers of its
-own. Their words stay in the strip's text, though no screen reader reads them. Without script the
-switches never come, so the room holds nothing, whatever it was handed, and the line for that
-visitor takes its place. On a wide screen the room has no width of its own, so a demo whose switches
-would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text size,
-such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches come
-as after. Under 40rem they take a row of their own and the width is left aside.
+own. A theme switch in the room puts the word that draws widest on its button, as `ThemeSwitch` does
+with System. Their words stay in the strip's text, though no screen reader reads them. Without
+script the switches never come, so the room holds nothing, whatever it was handed, and the line for
+that visitor takes its place. On a wide screen the room has no width of its own, so a demo whose
+switches would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text
+size, such as `:root { --dk-strip-tools: 20em; }`. The strip then wraps the same before the switches
+come as after. Under 40rem they take a row of their own and the width is left aside.
 
 </details>
 
@@ -773,10 +774,11 @@ at a large text size on a phone, the button drops onto a line of its own under t
 start, and the room copy drops its button too, so the room it keeps is as tall.
 
 Beside the switch the page writes a room copy of it, as [Keeping a part's
-room](#keeping-a-parts-room) describes, holding the name and a button with the longest choice word,
-System, and no choices. The copy shares the switch's place and stays once the switch shows, as a
-sizer, so the section is one width before the script, after it and whatever word the button names,
-and nothing in the header moves. A switch worded by hand puts its own longest word on the copy's
+room](#keeping-a-parts-room) describes, holding the name and a button with the choice word that
+draws widest in the page's font, System in the kit's words, which is not always the word with the
+most letters, and no choices. The copy shares the switch's place and stays once the switch shows, as
+a sizer, so the section is one width before the script, after it and whatever word the button names,
+and nothing in the header moves. A switch worded by hand puts its own widest word on the copy's
 button. Since the copy holds no choices, `attachThemeSwitch` leaves it unattached, so a page that
 attaches every switch it finds never wires it. Without script the copy takes no room and the line in
 `noscript` shows in its place. The section is named Settings in the markup from the start. Where the
@@ -812,8 +814,9 @@ in one box stands one flow step short of the part, since the step lands on the p
 copy has none. As the first piece it stands none short, since the first piece takes no step. One
 that holds several pieces stands a step shorter for each piece after the first, so the part is best
 written in one box. The strip's `toolsRoom` is one use, in a `.dk-strip-room-copy`, as [Page
-chrome](#page-chrome) shows. In a [site's header](#site-header) the copy stays beside the switch it
-sizes, once the switch shows, so the tools keep one width whatever word the switch's button names.
+chrome](#page-chrome) shows. In a [site's header](#site-header) the copy, its button holding the
+word that draws widest, stays beside the switch it sizes, once the switch shows, so the tools keep
+one width whatever word the switch's button names.
 
 ## Buttons, fields and callouts
 
@@ -2600,16 +2603,19 @@ last cell, it stays inside, so nothing scrolls sideways.
 In a demo's strip on a screen narrower than 20rem, which is a phone with the browser's text set
 larger, three choices at a thumb's target no longer fit the row, so the sheet collapses the switch
 to its name and the button, as it does at every width in a [site's header](#site-header), where the
-button stands the target tall. The button names the current choice, is drawn as the chosen word is,
-and is heard as the switch's name and the choice, "Theme System". It is in every switch's markup and
-shown by the sheet alone, so the markup is one whatever the width, and the strip's room of one row
-holds the switch either way. Pressed, the button opens the group under itself, over the page, one
-choice to a row at a thumb's target and focus on the chosen one, so the arrow keys move the choice
-without closing it. A choice picked by a pointer closes the group with focus back on the button, as
-Escape does, and a tap outside or focus leaving the switch closes it where it is, while a swipe
-beside it leaves it open so a touch can scroll to choices below the screen's edge. At 20rem and
-wider, and outside a strip or a site's header at any width, the button stays hidden and the choices
-keep their row, wrapping as they do outside a strip where the column is narrower.
+button stands the target tall. The button names the current choice, is drawn as the chosen word is
+and is as wide as the widest of the switch's words whatever the choice, the chosen word in its
+middle, so the button and its open list keep one size and place as the choice moves, as a native
+select does, and is heard as the switch's name and the choice, "Theme System". It is in every
+switch's markup and shown by the sheet alone, so the markup is one whatever the width, and the
+strip's room of one row holds the switch either way. Pressed, the button opens the group under
+itself, over the page, one choice to a row at a thumb's target and focus on the chosen one, so the
+arrow keys move the choice without closing it. A choice picked by a pointer closes the group with
+focus back on the button, as Escape does, and a tap outside or focus leaving the switch closes it
+where it is, while a swipe beside it leaves it open so a touch can scroll to choices below the
+screen's edge. At 20rem and wider, and outside a strip or a site's header at any width, the button
+stays hidden and the choices keep their row, wrapping as they do outside a strip where the column is
+narrower.
 
 `attachThemeSwitch(element, { signal })` attaches a switch once however often it is called before it
 is taken down, and taking it down, by the function it returns or by its `signal`, as [Taking a
