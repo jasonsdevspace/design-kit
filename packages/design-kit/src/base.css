@@ -106,6 +106,20 @@
         overflow-x: auto;
     }
 
+    /*
+     * A picture or a video wider than its column shrinks to fit. The automatic height keeps
+     * its shape as it does, where its height attribute would otherwise hold and squash it, and
+     * the ratio its width and height give still holds its room until the file arrives. A
+     * height given alone, or beside a width in percent, which gives no ratio, is kept.
+     */
+    :where(img, video) {
+        max-inline-size: 100%;
+    }
+
+    :where(:is(img, video)[width]:not([width*='%'])) {
+        block-size: auto;
+    }
+
     /* A control takes the page's type and color, not the browser's own. */
     :where(button, input, select, textarea) {
         font: inherit;

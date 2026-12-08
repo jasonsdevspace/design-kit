@@ -1,6 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { KIT, sheet } from './page.js';
+import { themePictures } from '../examples/examples.js';
+import { box, frames, KIT, ORIGIN, sheet, sideways } from './page.js';
 
 /*
  * The tokens and the base as a browser draws them: the theme a page saved, or the system's when it
@@ -8,8 +10,10 @@ import { KIT, sheet } from './page.js';
  * kit's wherever its sheets load, the order of a page's own layers places the kit's, a reset in a
  * layer after the kit's clears a button's edge until the components sheet is imported into a layer
  * after the reset's, selected text stands on the accent, the focus ring lands where it should
- * in both themes, and a kit piece a page marks hidden, or anything hidden inside one, is gone under
- * the page's own display rules.
+ * in both themes, a kit piece a page marks hidden, or anything hidden inside one, is gone under
+ * the page's own display rules, and a picture or a video wider than a content page's column fits it
+ * in its own shape, before its file arrives and after, while one narrower keeps its own size and
+ * one with a width in percent or a height alone keeps its height.
  */
 
 /** The tokens and the base alone, since the components are held by their own specs. */
@@ -542,4 +546,91 @@ test("hides every kit piece a page marks hidden, and anything hidden inside one,
     expect(
         await page.locator('#theirs').evaluate((element) => getComputedStyle(element).display)
     ).toBe('grid');
+});
+
+/** A picture made at the size given, drawn in a flat color. */
+const drawing = (width: number, height: number) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}">` +
+    `<rect width="${String(width)}" height="${String(height)}" fill="#888"/></svg>`;
+
+test("fits a picture or a video wider than a content page's column to it, in its own shape", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    // Each file, the video's poster among them, is held until the boxes have been read, so the room
+    // the width and height keep until it arrives is measured as well as the picture drawn.
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => {
+        arrive = resolve;
+    });
+    const sizes: Readonly<Record<string, readonly [number, number]>> = {
+        '/small.svg': [200, 100],
+        '/poster.svg': [640, 360],
+    };
+    const served: string[] = [];
+    await page.route(`${ORIGIN}/**`, async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith('.svg')) {
+            await held;
+            const [width, height] = sizes[path] ?? [640, 320];
+            await route.fulfill({ body: drawing(width, height), contentType: 'image/svg+xml' });
+            served.push(path);
+            return;
+        }
+        return route.fulfill({
+            contentType: 'text/html',
+            body:
+                `<!doctype html><html lang="en" data-theme="light"><head><title>Pictures</title>` +
+                `<style>${KIT}</style></head><body><main class="dk-page">` +
+                renderToStaticMarkup(themePictures) +
+                '<p><video id="video" width="640" height="360" poster="poster.svg"></video></p>' +
+                '<p><img id="small" src="small.svg" width="200" height="100" alt=""></p>' +
+                '<p><img id="percent" src="wide.svg" width="100%" height="400" alt=""></p>' +
+                '<p><img id="tall" src="tall.svg" height="50" alt=""></p>' +
+                '</main></body></html>',
+        });
+    });
+    await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
+    const column = await page.locator('main').evaluate((main) => {
+        const frame = main.getBoundingClientRect();
+        const style = getComputedStyle(main);
+        return {
+            left: frame.left + Number.parseFloat(style.paddingLeft),
+            right: frame.right - Number.parseFloat(style.paddingRight),
+        };
+    });
+    const measure = async () => {
+        for (const [what, locator, ratio] of [
+            ['the picture', page.locator('img.dk-only-light'), 640 / 320],
+            ['the video', page.locator('#video'), 640 / 360],
+        ] as const) {
+            const drawn = await box(locator, what);
+            expect(drawn.x, what).toBeGreaterThanOrEqual(column.left);
+            expect(drawn.x + drawn.width, what).toBeLessThanOrEqual(column.right);
+            expect(Math.abs(drawn.height - drawn.width / ratio), what).toBeLessThanOrEqual(1);
+        }
+        const small = await box(page.locator('#small'), 'the small picture');
+        expect([small.width, small.height]).toEqual([200, 100]);
+        // A width in percent gives no ratio, so the height beside it is kept.
+        expect((await box(page.locator('#percent'), 'the picture in percent')).height).toBe(400);
+        // A height given alone is kept, here on a picture narrow enough not to be squashed.
+        expect((await box(page.locator('#tall'), 'the picture with a height alone')).height).toBe(
+            50
+        );
+        expect(await sideways(page)).toBe(0);
+    };
+    await measure();
+    arrive();
+    await expect
+        .poll(() =>
+            page.evaluate(() =>
+                [...document.querySelectorAll<HTMLImageElement>('img:not(.dk-only-dark)')].every(
+                    (picture) => picture.complete && picture.naturalWidth > 0
+                )
+            )
+        )
+        .toBe(true);
+    await expect.poll(() => served.includes('/poster.svg')).toBe(true);
+    await frames(page);
+    await measure();
 });
