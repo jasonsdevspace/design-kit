@@ -306,24 +306,45 @@ for (const group of document.querySelectorAll<HTMLElement>(
 )) {
     attachThemeSwitch(group);
 }
-const pictured = document.querySelectorAll<HTMLElement>('main .site-copy[inert] .dk-theme-switch');
+const pictured = [
+    ...document.querySelectorAll<HTMLElement>('main .site-copy[inert] .dk-theme-switch'),
+].map((group) => {
+    const radios = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    // The button holds every choice's word, as the kit's attach writes them, so the sheet sets
+    // them one over another and the picture is as wide as the widest, as the live switch is.
+    const words = radios.map((radio) => {
+        const word = document.createElement('span');
+        word.textContent = radio.nextElementSibling?.textContent ?? '';
+        return word;
+    });
+    group.querySelector('.dk-theme-switch-button')?.replaceChildren(...words);
+    // A picture that offers no radio for its theme keeps the word it last showed, or its first,
+    // as the kit's switch does, so its button shows one word.
+    return { group, radios, words, seen: 0 };
+});
 /**
- * Shows each pictured switch with its copy's theme chosen, its button naming it, again on every
- * change of the page's theme, so a picture never shows a choice its colors are not in.
+ * Shows each pictured switch with its copy's theme chosen, its button showing that choice's word
+ * alone, again on every change of the page's theme, so a picture never shows a choice its colors
+ * are not in.
  */
 const pictureSwitches = () => {
     const shown = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     const other = shown === 'dark' ? 'light' : 'dark';
-    for (const group of pictured) {
+    for (const picture of pictured) {
+        const { group, radios, words } = picture;
         group.hidden = false;
         const choice = group.closest('.site-other') ? other : shown;
-        const radio = group.querySelector<HTMLInputElement>(`input[value="${choice}"]`);
-        if (!radio) continue;
-        radio.checked = true;
-        // The button names the choice, as the kit draws it where the choices fold under it.
-        const button = group.querySelector('.dk-theme-switch-button');
-        const word = radio.closest('label')?.textContent.trim();
-        if (button && word) button.textContent = word;
+        const chosen = radios.findIndex((radio) => radio.value === choice);
+        if (chosen >= 0) {
+            picture.seen = chosen;
+            radios.forEach((radio, at) => {
+                radio.checked = at === chosen;
+            });
+        }
+        words.forEach((word, at) => {
+            if (at === picture.seen) word.removeAttribute('aria-hidden');
+            else word.setAttribute('aria-hidden', 'true');
+        });
     }
 };
 if (pictured.length > 0) {
