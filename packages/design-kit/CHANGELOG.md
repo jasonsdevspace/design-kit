@@ -19,18 +19,18 @@ focus. A table's header can hold a detail under its words, and a cell can step b
 that settle wait out their settle behind another part's firm words, and a part's polite words that
 give way to firm words drop its own words held for the line. Upgrading names the rule a page can
 drop, and what changes for a picture that sets its own size or sits in a flex item or a table cell.
-No public token is added or renamed. The theme script is unchanged, so `themeScriptHash` is the
-same. size-limit holds the budgets 0.9.11-rc.1 held but for three, whose limits rise.
-`components.css` rises from 44.25 KB to 45.5 KB, so it keeps at least the median piece's room over
-this release's rules, and every function of the controls rises from 18.25 KB to 20.25 KB and the
-status hooks with the focus pair and `useArrivalFocus` from 6 KB to 6.75 KB, each the size and a
-tenth more rounded up to the next quarter of a kilobyte, as record 13 gives. `components.css` is
-within 45.5 KB, at 46,378 bytes, up from 44,977, and `base.css` within 3.75 KB, at 3,810, up from
-3,610. Every function of the controls is within 20.25 KB, at 18,717 bytes, up from 18,656,
-`attachForm` alone within 8 KB, at 6,946, up from 6,896, the status hooks alone within 2.25 KB, at
-2,249, up from 2,199, the status hooks with the focus pair within 4 KB, at 4,042, up from 3,993, and
-the same with `useArrivalFocus` within 6.75 KB, at 6,167, up from 6,123. Every other figure is the
-one 0.9.11-rc.1 gives.
+No public token is added or renamed. The theme script is unchanged, so
+`themeScriptHash` is the same. size-limit holds the budgets 0.9.11-rc.1 held but for three, whose
+limits rise. `components.css` rises from 44.25 KB to 45.5 KB, so it keeps at least the median
+piece's room over this release's rules, and every function of the controls rises from 18.25 KB to
+20.25 KB and the status hooks with the focus pair and `useArrivalFocus` from 6 KB to 6.75 KB, each
+the size and a tenth more rounded up to the next quarter of a kilobyte, as record 13 gives.
+`components.css` is within 45.5 KB, at 46,378 bytes, up from 44,977, and `base.css` within 3.75 KB,
+at 3,810, up from 3,610. Every function of the controls is within 20.25 KB, at 18,717 bytes, up from
+18,656, `attachForm` alone within 8 KB, at 6,946, up from 6,896, the status hooks alone within 2.25
+KB, at 2,249, up from 2,199, the status hooks with the focus pair within 4 KB, at 4,042, up from
+3,993, and the same with `useArrivalFocus` within 6.75 KB, at 6,167, up from 6,123. Every other
+figure is the one 0.9.11-rc.1 gives.
 
 - **Upgrading.** A page that wrote its own `max-width` rule, or sized its pictures down, to fit a
   phone can drop it. Once its file arrives, an `img` or a `video` with a `width` and a `height`
