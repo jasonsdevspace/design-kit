@@ -30,6 +30,7 @@ each piece live in both themes.
         - [A refused form](#a-refused-form)
     - [Choice fields](#choice-fields)
     - [A checkbox field](#a-checkbox-field)
+    - [A list of options](#a-list-of-options)
     - [Callouts](#callouts)
         - [A failure with Try again](#a-failure-with-try-again)
     - [Disclosures](#disclosures)
@@ -1855,6 +1856,61 @@ box and the gap, so it reads as a note on the setting, while the error stays in 
 The label is the field's height, and a thumb's target on a phone and in an app's frame, as a choice
 is. In a row of fields it takes a line of its own, so its hint never pushes the box out of line with
 the controls beside it. A box that is off is in the muted text, and in `GrayText` in forced colors.
+
+</details>
+
+### A list of options
+
+<!-- example: rowsOptions -->
+
+```html
+<ul class="dk-rows dk-rows-options" role="list" aria-label="Categories">
+    <li>
+        <a class="dk-row" href="./books/">
+            <span class="dk-row-text"><span class="dk-row-title">Books</span></span>
+            <span class="dk-visually-hidden">, </span>
+            <span class="dk-row-figure">
+                1,204
+                <span class="dk-visually-hidden"> results</span>
+            </span>
+        </a>
+    </li>
+</ul>
+<ul class="dk-rows dk-rows-options" role="list" aria-label="Rules that apply">
+    <li>
+        <button type="button" class="dk-row">
+            <span class="dk-row-text">
+                <span class="dk-row-title">Boost new books</span>
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-row-detail">Raises books from this year by two</span>
+            </span>
+        </button>
+    </li>
+</ul>
+```
+
+A list of choices that each act at once, a category to go to or a rule to open, is a list of rows
+with `.dk-rows-options` beside `.dk-rows`. Each row is a link row that goes somewhere, or a
+`button.dk-row` that opens something, drawn in the accent at the small size with no rule between
+rows. A count goes at the row's end in `.dk-row-figure`, in the muted color, and a summary under
+the title in `.dk-row-detail`. The title is underlined under a pointer and after the keyboard, so
+an option reads as a link however it is reached. A row is named by its words with the title first,
+with the hidden commas and units the [rows](#rows) write, so the link above is read as "Books, 1,204
+results" and the button as "Boost new books, Raises books from this year by two". Each list is named
+by its `aria-label`.
+
+A list of options fits where picking goes somewhere or does something at once, with no value held
+to submit and nothing to undo but going back. A [radio group](#choice-fields) fits a value a form
+keeps, and choices as cards fit a value where a figure decides it. A lone option, such as a way up
+above a list, is a list of one row.
+
+<details>
+<summary>How a list of options is drawn</summary>
+
+A row keeps the rows' target height at every width, its ring inside it, and its reach past the
+column in what pads its content. A figure stands at the row's end on the title's first line, so a
+long title wraps with the figure still beside where it starts. In forced colors a button row takes
+`LinkText`, as the link rows beside it do.
 
 </details>
 
@@ -5241,7 +5297,9 @@ a page puts an empty state in its place, as below.
 
 A row is a link or holds a button, never both, so a tap never does two things. A row that leads
 somewhere is one `a.dk-row` across its width, one stop for the keyboard, ending in a chevron, a
-`dk-row-sign` hidden from a screen reader, that says so on a phone, where nothing hovers. It is
+`dk-row-sign` hidden from a screen reader, that says so on a phone, where nothing hovers. A row may
+be a button that acts at once, a `button.dk-row` with `type="button"`, across its width as a link
+row is, as [a list of options](#a-list-of-options) writes it. It is
 named by all of its words with the title first, so a screen reader says the title before the rest,
 and a visitor who speaks to their device can say any of what they see. A comma out of sight after
 the title and before the figure makes a pause between them when read aloud, and a figure's unit out

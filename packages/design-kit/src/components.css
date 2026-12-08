@@ -4776,7 +4776,7 @@
         color: var(--dk-muted);
     }
 
-    :where(a.dk-row):focus-visible {
+    :where(:is(a, button).dk-row):focus-visible {
         outline-offset: calc(-1 * var(--dk-ring-width));
     }
 
@@ -4796,13 +4796,61 @@
         scroll-margin: calc(var(--dk-ring-width) + var(--dk-ring-offset));
     }
 
-    :where(a.dk-row:active .dk-row-title) {
+    :where(:is(a, button).dk-row:active .dk-row-title) {
         text-decoration: underline;
     }
 
     @media (hover: hover) {
-        :where(a.dk-row:hover .dk-row-title) {
+        :where(:is(a, button).dk-row:hover .dk-row-title) {
             text-decoration: underline;
+        }
+    }
+
+    /*
+     * A row may be a button, which acts where a link row goes somewhere, across its row with its
+     * words at the start, as a link row is. Its item is a grid, since a button fills its row only
+     * as a grid's item, the row's reach past the column included.
+     */
+    :where(.dk-rows > li:has(> button.dk-row)) {
+        display: grid;
+    }
+
+    :where(button.dk-row) {
+        border: 0;
+        background: none;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+    }
+
+    /*
+     * A list of options: rows that each act at once, such as a category to go to or a rule to
+     * open, with no rule between them, in the accent at the small size, as a text button is. A
+     * row's title is underlined after the keyboard as well as under a pointer, so it reads as a
+     * link however it is reached, and a figure at its end keeps the muted color.
+     */
+    :where(.dk-rows-options > li) {
+        border-top: 0;
+    }
+
+    :where(.dk-rows-options .dk-row) {
+        padding-block: var(--dk-space-1);
+        color: var(--dk-accent);
+        font-size: var(--dk-text-small);
+    }
+
+    :where(.dk-rows-options .dk-row:focus-visible .dk-row-title) {
+        text-decoration: underline;
+    }
+
+    :where(.dk-rows-options .dk-row-figure) {
+        color: var(--dk-muted);
+    }
+
+    /* In forced colors a button row takes the links' color, as the link rows beside it do. */
+    @media (forced-colors: active) {
+        :where(.dk-rows-options button.dk-row) {
+            color: LinkText;
         }
     }
 
