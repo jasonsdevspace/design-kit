@@ -143,12 +143,13 @@ const attachedSwitches = new WeakMap<HTMLElement, Kept<() => void>>();
  * so a switch not yet attached stays hidden and one already attached stays as it is.
  *
  * Where the sheet collapses the switch to its name and one button, in a demo's strip on a screen
- * narrower than 20rem, the button names the choice shown and opens the choices under itself, with
- * focus on the chosen one so the arrow keys move the choice without closing them. They close, with
- * focus back on the button, when a choice is picked by a pointer or on Escape, and close where they
- * are when focus leaves the switch or on a tap anywhere else, though not on a swipe, so a touch can
- * scroll to choices below the screen's edge. The button is wired on every switch, since the sheet
- * alone decides where it shows. A switch with no choices yet is left hidden and unattached.
+ * narrower than 20rem and in a site's header, the button names the choice shown and opens the
+ * choices under itself, with focus on the chosen one so the arrow keys move the choice without
+ * closing them. They close, with focus back on the button, when a choice is picked by a pointer or
+ * on Escape, and close where they are when focus leaves the switch or on a tap anywhere else,
+ * though not on a swipe, so a touch can scroll to choices below the screen's edge. The button is
+ * wired on every switch, since the sheet alone decides where it shows. A switch with no choices yet
+ * is left hidden and unattached.
  */
 export const attachThemeSwitch = (element: HTMLElement, options?: AttachOptions): (() => void) => {
     const group = element.matches('.dk-theme-switch')

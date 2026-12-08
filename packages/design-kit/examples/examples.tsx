@@ -56,6 +56,9 @@ export const footerPage: ReactElement = pieces.footerPage.draw(kit, pieces.asWri
 /** A site's header: its brand with its mark and name, and its pages as pills in a nav named Site. */
 export const siteHeader: ReactElement = pieces.siteHeader.draw(kit, pieces.asWritten);
 
+/** A site's header holding the theme switch in its tools, with the room copy that sizes them. */
+export const siteHeaderTools: ReactElement = pieces.siteHeaderTools.draw(kit, pieces.asWritten);
+
 /** A save that is running, its button busy and saying so in its own words. */
 export const busyButton: ReactElement = (
     <Button accent busy="Saving the rule.">
@@ -1253,6 +1256,7 @@ export const EXAMPLES = {
     footer,
     footerPage,
     siteHeader,
+    siteHeaderTools,
     buttons,
     busyButton,
     currentButton,

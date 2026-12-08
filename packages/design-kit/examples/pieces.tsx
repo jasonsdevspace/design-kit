@@ -55,6 +55,37 @@ export const SKIP_LINK: Control = {
     states: [skipLink],
 };
 
+/** A site's brand, with its mark and name, and its pages as pills in a nav named Site. */
+const siteLinks = (
+    <>
+        <a className="dk-site-brand" href="/">
+            <svg className="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="8" fill="currentColor" />
+            </svg>
+            Scorekeeper
+        </a>
+        <nav aria-label="Site">
+            <ul className="dk-pills" role="list">
+                <li>
+                    <a className="dk-pill" href="/" aria-current="page">
+                        Home
+                    </a>
+                </li>
+                <li>
+                    <a className="dk-pill" href="/about/">
+                        About
+                    </a>
+                </li>
+                <li>
+                    <a className="dk-pill" href="/app/">
+                        Open the app
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </>
+);
+
 /**
  * A site's header: its brand with its mark and name, and its pages as pills in a nav named Site,
  * the current one marked.
@@ -62,38 +93,36 @@ export const SKIP_LINK: Control = {
 export const siteHeader: State = {
     name: 'A site’s header on a wide screen, its current page marked',
     attribute: 'class="dk-site-header"',
-    draw: () => (
+    draw: () => <header className="dk-site-header">{siteLinks}</header>,
+};
+
+/**
+ * A site's header holding its tools, the theme switch in a section named Settings after the pages,
+ * collapsed to its name and one button. A room copy of the switch beside it, its longest word on
+ * the button and no choices, holds the section's width before the script and after it.
+ */
+export const siteHeaderTools: State = {
+    name: 'A site’s header with its tools, the theme switch at its end',
+    attribute: 'class="dk-site-header-tools"',
+    draw: ({ ThemeSwitch }, id) => (
         <header className="dk-site-header">
-            <a className="dk-site-brand" href="/">
-                <svg
-                    className="dk-site-mark"
-                    aria-hidden="true"
-                    focusable="false"
-                    viewBox="0 0 32 32"
-                >
-                    <rect width="32" height="32" rx="8" fill="currentColor" />
-                </svg>
-                Scorekeeper
-            </a>
-            <nav aria-label="Site">
-                <ul className="dk-pills" role="list">
-                    <li>
-                        <a className="dk-pill" href="/" aria-current="page">
-                            Home
-                        </a>
-                    </li>
-                    <li>
-                        <a className="dk-pill" href="/about/">
-                            About
-                        </a>
-                    </li>
-                    <li>
-                        <a className="dk-pill" href="/app/">
-                            Open the app
-                        </a>
-                    </li>
-                </ul>
-            </nav>
+            {siteLinks}
+            <section className="dk-site-header-tools" aria-label="Settings">
+                <ThemeSwitch id={id('header-theme')} name={id('header-theme')} noscript="" />
+                <div className="dk-room-copy" aria-hidden="true" inert>
+                    <div className="dk-theme-switch">
+                        <span className="dk-theme-switch-name">Theme</span>
+                        <button type="button" className="dk-theme-switch-button">
+                            System
+                        </button>
+                    </div>
+                </div>
+                <noscript>
+                    <p className="dk-theme-switch-noscript">
+                        With scripts on, a Theme switch sits here.
+                    </p>
+                </noscript>
+            </section>
         </header>
     ),
 };

@@ -173,6 +173,7 @@
      * names its language, rather than pushing the page sideways. The brand and each page are the
      * target tall, the pages by the rule that sets an app's pills, and the pills give back the room
      * they keep for the ring, as they do anywhere, so a page that wraps starts on the strip's edge.
+     * The brand keeps the free room after it, so the pages and a site's tools pack at the row's end.
      */
     :where(.dk-site-header) {
         display: flex;
@@ -189,6 +190,7 @@
         align-items: center;
         gap: var(--dk-space-2);
         min-height: var(--dk-target);
+        margin-inline-end: auto;
         color: var(--dk-fg);
         font-weight: var(--dk-weight-strong);
         text-decoration: none;
@@ -213,6 +215,23 @@
         flex: none;
         width: 1.75em;
         height: 1.75em;
+    }
+
+    /*
+     * A site's tools, such as the theme switch, after the pages at the header's end, a target
+     * tall, in a section named for what they hold. A room copy of the switch written beside it,
+     * its longest word on the button, shares its cell and stays, so the section is one width
+     * before the script, after it and whatever choice the button names, and nothing moves.
+     */
+    :where(.dk-site-header-tools) {
+        display: grid;
+        align-items: center;
+        justify-items: start;
+        min-height: var(--dk-target);
+    }
+
+    :where(.dk-site-header-tools > *, .dk-site-header-tools > .dk-room-copy > *) {
+        grid-area: 1 / 1;
     }
 
     /*
@@ -2575,7 +2594,8 @@
      * phone, the choices wrap onto as many rows as they need rather than scroll out of sight, and
      * only a word wider than the column on its own scrolls. In a demo's strip on a screen narrower
      * than 20rem, which is a phone with the browser's text set larger, the switch collapses to its
-     * name and one button instead, below, so it stays one row tall in the room the strip keeps.
+     * name and one button instead, below, as it does in a site's header, so it stays one row tall
+     * in the room the strip keeps.
      */
     :where(.dk-theme-switch) {
         display: flex;
@@ -2621,16 +2641,39 @@
     }
 
     /*
-     * The button of the collapsed form, drawn in every switch for one markup, and its group of
-     * choices: the group lays its choices out as the switch's own, and the button stays out of the
-     * layout until the strip's rule below shows it.
+     * The button of the collapsed form, drawn in every switch for one markup and sized as the
+     * chosen word is, and its group of choices, which opens under the button's end, one to a row,
+     * over the page. Neither draws anything until a collapsed form below shows it: the button stays
+     * out of the layout, and the group makes no box of its own and lays its choices out as the
+     * switch's own. The switch's padding leaves room for the ring, so the list's end lands on the
+     * button's.
      */
     :where(.dk-theme-switch-button) {
         display: none;
+        align-items: center;
+        min-height: var(--dk-field-height);
+        padding: var(--dk-space-1) var(--dk-space-2);
+        border-width: 1px;
+        border-style: solid;
+        border-radius: var(--dk-radius-pill);
+        font: inherit;
+        cursor: pointer;
     }
 
     :where(.dk-theme-switch-choices) {
+        position: absolute;
+        inset-inline-end: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+        top: calc(100% + var(--dk-space-1));
+        z-index: var(--dk-stack-raised);
         display: contents;
+        flex-direction: column;
+        gap: var(--dk-space-1);
+        min-width: max-content;
+        padding: var(--dk-space-2);
+        border: 1px solid var(--dk-line);
+        border-radius: var(--dk-radius-large);
+        background: var(--dk-raised);
+        box-shadow: var(--dk-shadow-raised);
     }
 
     :where(.dk-theme-switch-name) {
@@ -2711,11 +2754,11 @@
     /*
      * In a demo's strip on a screen narrower than 20rem, three choices at a thumb's target no
      * longer fit a row, so the switch shows its name and one button that names the current choice,
-     * drawn as the chosen word is, and the button opens the choices under itself, one to a row,
-     * each a thumb's target the width of the list, over the page rather than in the strip, so
-     * opening them moves nothing. The width is in rem, so the threshold follows the browser's text
-     * size and is decided before any script runs. The switch stands as tall as the room the strip
-     * keeps, a thumb's target, so the strip is one height either way.
+     * and the button opens the choices, each a thumb's target the width of the list, over the page
+     * rather than in the strip, so opening them moves nothing. The width is in rem, so the
+     * threshold follows the browser's text size and is decided before any script runs. The switch
+     * stands as tall as the room the strip keeps, a thumb's target, so the strip is one height
+     * either way.
      */
     @media (width < 20rem) {
         :where(.dk-strip-tools .dk-theme-switch) {
@@ -2725,37 +2768,12 @@
             overflow: visible;
         }
 
-        /* Sized as the chosen word is, inside the row the switch keeps at a thumb's target. */
         :where(.dk-strip-tools .dk-theme-switch-button) {
             display: inline-flex;
-            align-items: center;
-            min-height: var(--dk-field-height);
-            padding: var(--dk-space-1) var(--dk-space-2);
-            border-width: 1px;
-            border-style: solid;
-            border-radius: var(--dk-radius-pill);
-            font: inherit;
-            cursor: pointer;
         }
 
         :where(.dk-strip-tools .dk-theme-switch-choices) {
-            position: absolute;
-            /*
-             * The switch's padding leaves room for the ring, so the list's end lands on the
-             * button's.
-             */
-            inset-inline-end: calc(var(--dk-ring-width) + var(--dk-ring-offset));
-            top: calc(100% + var(--dk-space-1));
-            z-index: var(--dk-stack-raised);
             display: none;
-            flex-direction: column;
-            gap: var(--dk-space-1);
-            min-width: max-content;
-            padding: var(--dk-space-2);
-            border: 1px solid var(--dk-line);
-            border-radius: var(--dk-radius-large);
-            background: var(--dk-raised);
-            box-shadow: var(--dk-shadow-raised);
         }
 
         :where(
@@ -2774,6 +2792,42 @@
             display: flex;
             align-items: center;
         }
+    }
+
+    /* In a site's header the switch is collapsed at every width, its button a target tall. */
+    :where(.dk-site-header-tools .dk-theme-switch) {
+        position: relative;
+        flex-wrap: nowrap;
+        min-height: var(--dk-target);
+        overflow: visible;
+    }
+
+    :where(.dk-site-header-tools .dk-theme-switch-button) {
+        display: inline-flex;
+        min-height: var(--dk-target);
+    }
+
+    :where(.dk-site-header-tools .dk-theme-switch-choices) {
+        display: none;
+    }
+
+    :where(
+        .dk-site-header-tools
+            .dk-theme-switch-button[aria-expanded='true']
+            + .dk-theme-switch-choices
+    ) {
+        display: flex;
+    }
+
+    :where(.dk-site-header-tools .dk-theme-switch-choices > .dk-theme-switch-choice) {
+        display: flex;
+        min-height: var(--dk-target);
+    }
+
+    :where(.dk-site-header-tools .dk-theme-switch-choices > .dk-theme-switch-choice > span) {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
     }
 
     /*
@@ -5640,7 +5694,7 @@
             overflow-wrap: anywhere;
         }
 
-        :where(.dk-theme-switch, .dk-copy, .dk-skip, .dk-tabbar, .dk-toast) {
+        :where(.dk-theme-switch, .dk-copy, .dk-skip, .dk-tabbar, .dk-toast, .dk-site-header-tools) {
             display: none;
         }
 
