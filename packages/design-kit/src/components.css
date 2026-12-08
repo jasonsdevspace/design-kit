@@ -3069,8 +3069,16 @@
      */
     :where(.dk-tabs-on-rule) {
         align-self: end;
-        margin-bottom: -1px;
+        margin-bottom: calc(-1px - var(--dk-tabs-rule-inset, 0px));
         border-bottom: 0;
+    }
+
+    /*
+     * A flush row reaches past its container's column by a tab's padding, so the first and last
+     * words of each line meet the column's edges, as the page's text does.
+     */
+    :where(.dk-tabs-flush) {
+        margin-inline: calc(-1 * min(var(--dk-space-3), var(--dk-space-4-held)));
     }
 
     :where(.dk-tab) {
@@ -3088,6 +3096,82 @@
         text-decoration: none;
         cursor: pointer;
         transition: color var(--dk-duration-short);
+    }
+
+    /*
+     * In a flush row a short word on a phone keeps to the row's ends, and a tab's ring is drawn
+     * inside it, so a container that scrolls keeps every side.
+     */
+    :where(
+        .dk-tabs-flush
+            > :nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            ),
+        .dk-tabs-flush
+            > :nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            )
+            > .dk-tab
+    ) {
+        justify-content: end;
+    }
+
+    :where(
+        .dk-tabs-flush
+            > :nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            ),
+        .dk-tabs-flush
+            > :nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            )
+            > .dk-tab
+    ) {
+        justify-content: start;
+    }
+
+    :where(.dk-tabs-flush .dk-tab) {
+        outline-offset: calc(-1 * var(--dk-ring-width));
     }
 
     :where(.dk-tab:active) {
@@ -3122,6 +3206,11 @@
         :where(.dk-tab) {
             min-width: var(--dk-target);
             min-height: var(--dk-target);
+            padding-inline: var(--dk-space-2);
+        }
+
+        :where(.dk-tabs-flush) {
+            margin-inline: calc(-1 * var(--dk-space-2));
         }
     }
 
