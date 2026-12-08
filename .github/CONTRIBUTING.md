@@ -53,12 +53,12 @@ rather than hidden. A test goes into quarantine in the engine it is flaky in whe
 on a retry in CI twice, or when it has failed with the code unchanged and shows nothing a person
 could notice. It is tagged `@quarantine-` and that engine's name, such as `@quarantine-webkit`,
 which leaves it out of that engine's blocking run, keeps it blocking in the other engines, and runs
-it in that engine in a CI job that reports and does not block. That job runs on each push to main,
-not on a pull request, so its results are read from main's runs. The test is listed with its engine
-and an end date on the issue that holds the parked findings and quarantined tests. A quarantined
-test is settled, never made to pass by widening a tolerance, a timeout or a retry. On its end date
-it leaves quarantine, fixed with its assertions, tolerances and timeouts as they were, or with an
-issue of its own.
+it in that engine in a job that reports and does not block. That job runs in a quarantine workflow
+of its own on each push to main, not on a pull request, so its results are read from main's runs.
+The test is listed with its engine and an end date on the issue that holds the parked findings and
+quarantined tests. A quarantined test is settled, never made to pass by widening a tolerance, a
+timeout or a retry. On its end date it leaves quarantine, fixed with its assertions, tolerances and
+timeouts as they were, or with an issue of its own.
 
 ## Writing
 

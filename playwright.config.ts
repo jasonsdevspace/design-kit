@@ -12,8 +12,8 @@ import { defineConfig, devices, type PlaywrightTestProject } from '@playwright/t
  * WebKit as well. The site's tests open the built site, which the config builds and serves under
  * the path GitHub Pages gives it. A test tagged `@quarantine-` and an engine's name, such as
  * `@quarantine-webkit`, is left out of that engine's project and runs in that engine's quarantine
- * project, the same specs in the same engine, which CI runs on main in a job that reports and does
- * not block.
+ * project, the same specs in the same engine, which the quarantine workflow runs on each push to
+ * main in a job that reports and does not block.
  */
 /** The preview's port, and the origin the site's policy is written for, so its scripts load. */
 const PORT = 4180;
