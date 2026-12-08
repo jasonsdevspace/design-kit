@@ -3270,8 +3270,10 @@ test.describe('the app pieces page', () => {
         await expect(page.locator('.site-copy[inert] > .dk-panel-raised')).toHaveCount(1);
         await expect(page.locator('.dk-app .dk-panel-raised')).toHaveCount(0);
         await expect(live.getByRole('group', { name: 'Cards in hand' })).toBeVisible();
-        await expect(live.locator('.dk-rows')).toHaveCount(5);
+        await expect(live.locator('.dk-rows')).toHaveCount(6);
         await expect(live.locator('.dk-rows-tiles > li > a.dk-row')).toHaveCount(3);
+        // The cards that lead nowhere, each a heading over its details, with no link.
+        await expect(live.locator('.dk-rows-tiles > li > div.dk-row h4')).toHaveCount(3);
         await expect(live.getByRole('table', { name: 'Scores by round' })).toBeVisible();
         // A toast is shown only in a picture of a screen, so no live one waits on the page.
         await expect(page.locator('.dk-toast:not([inert] *)')).toHaveCount(0);
