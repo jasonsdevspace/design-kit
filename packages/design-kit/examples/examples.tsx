@@ -56,6 +56,9 @@ export const footerPage: ReactElement = pieces.footerPage.draw(kit, pieces.asWri
 /** A site's header: its brand with its mark and name, and its pages as pills in a nav named Site. */
 export const siteHeader: ReactElement = pieces.siteHeader.draw(kit, pieces.asWritten);
 
+/** A site's header holding the theme switch in its tools, with the room copy that sizes them. */
+export const siteHeaderTools: ReactElement = pieces.siteHeaderTools.draw(kit, pieces.asWritten);
+
 /** A save that is running, its button busy and saying so in its own words. */
 export const busyButton: ReactElement = (
     <Button accent busy="Saving the rule.">
@@ -434,6 +437,26 @@ export const bands: ReactElement = (
 );
 
 /**
+ * A closing band: an eyebrow and a heading in a stack with a large button at the end of the row,
+ * and the button under the heading where the two do not fit on one line.
+ */
+export const bandSplit: ReactElement = (
+    <section className="dk-band" aria-labelledby="another">
+        <div className="dk-band-split">
+            <div className="dk-stack">
+                <p className="dk-eyebrow">Another round?</p>
+                <h2 id="another">Good company, great games</h2>
+            </div>
+            <p className="dk-actions">
+                <a className="dk-button dk-button-accent dk-button-large" href="/app/">
+                    Open the app
+                </a>
+            </p>
+        </div>
+    </section>
+);
+
+/**
  * A label drawn as a note a pair's step over its value, and a round's heading a heading's step over
  * the list of scores it heads, the list drawn as a stack with its role kept.
  */
@@ -577,6 +600,61 @@ export const pinnedTable: ReactElement = (
                         <td className="dk-table-number">24</td>
                         <td className="dk-table-number">31</td>
                         <td className="dk-table-number">...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </>
+);
+
+/**
+ * A pinned table with a detail under a header's words, a player's total and a round not yet
+ * counted, and a cell that steps back.
+ */
+export const tableDetails: ReactElement = (
+    <>
+        <p className="dk-table-title" id="totals-title">
+            Scores and totals
+        </p>
+        <div className="dk-table-scroll" role="region" aria-labelledby="totals-title" tabIndex={0}>
+            <table className="dk-table dk-table-pinned" aria-labelledby="totals-title">
+                <thead>
+                    <tr>
+                        <th scope="col">Player</th>
+                        <th scope="col" className="dk-table-number">
+                            Round 1
+                        </th>
+                        <th scope="col" className="dk-table-number">
+                            Round 2
+                        </th>
+                        <th scope="col" className="dk-table-number">
+                            Round 3<span className="dk-visually-hidden">{', '}</span>
+                            <div className="dk-note">not yet counted</div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">
+                            Ana<span className="dk-visually-hidden">{', '}</span>
+                            <div className="dk-note">
+                                212<span className="dk-visually-hidden"> in all</span>
+                            </div>
+                        </th>
+                        <td className="dk-table-number">104</td>
+                        <td className="dk-table-number">108</td>
+                        <td className="dk-table-number">30</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">
+                            Ben<span className="dk-visually-hidden">{', '}</span>
+                            <div className="dk-note">
+                                95<span className="dk-visually-hidden"> in all</span>
+                            </div>
+                        </th>
+                        <td className="dk-table-number">95</td>
+                        <td className="dk-table-number dk-muted">Out</td>
+                        <td className="dk-table-number">41</td>
                     </tr>
                 </tbody>
             </table>
@@ -1165,17 +1243,79 @@ export const tilePicturesBeside: ReactElement = (
     </ul>
 );
 
+/** A list of cards that lead nowhere, in columns, each game's name a heading over its details. */
+export const tileCards: ReactElement = (
+    <>
+        <h2 id="games">The games it scores</h2>
+        <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
+            <li>
+                <div className="dk-row game-flip-7">
+                    <div className="dk-row-text">
+                        <h3 className="dk-row-title">Flip 7</h3>
+                        <p className="dk-row-detail">Push your luck to 200.</p>
+                        <p className="dk-row-detail">3 or more players</p>
+                    </div>
+                </div>
+            </li>
+            <li>...</li>
+        </ul>
+    </>
+);
+
+/**
+ * A list of tiles in columns, a tile with an address and its actions beside a link tile, its copy
+ * button marked to keep its room before a page attaches it, and the page's status line after the
+ * list.
+ */
+export const tileActions: ReactElement = (
+    <>
+        <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+            <li>
+                <div className="dk-row">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">Email</span>
+                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-row-detail">name@example.com</span>
+                    </span>
+                    <span className="dk-row-actions">
+                        <a className="dk-button" href="mailto:name@example.com">
+                            Email me
+                        </a>
+                        <CopyButton name="email address" waits />
+                    </span>
+                </div>
+            </li>
+            <li>
+                <a className="dk-row" href="https://github.com/jasonsdevspace">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">GitHub</span>
+                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-row-detail">github.com/jasonsdevspace</span>
+                    </span>
+                    <span className="dk-row-sign" aria-hidden="true">
+                        ›
+                    </span>
+                </a>
+            </li>
+        </ul>
+        <CopyStatus />
+    </>
+);
+
 /** The theme switch, as the component draws it before a page attaches it. */
 export const themeSwitch: ReactElement = <ThemeSwitch id="theme" />;
 
-/** A code block's head, its title with a copy button at its end, before the button is attached. */
+/**
+ * A code block's head, its title with a copy button at its end, before the button is attached, the
+ * button marked to keep its room until then.
+ */
 export const codeHead: ReactElement = (
     <>
         <div className="dk-code-head">
             <p className="dk-code-title" id="install-title">
                 Install the kit
             </p>
-            <CopyButton name="install command" />
+            <CopyButton name="install command" waits />
         </div>
         <pre
             className="dk-code"
@@ -1187,6 +1327,28 @@ export const codeHead: ReactElement = (
             <code>npm install @jasonsdevspace/design-kit</code>
         </pre>
     </>
+);
+
+/**
+ * A command on one line with its copy button at its end, named by words hidden from the page, the
+ * button marked to keep its room until a page attaches it.
+ */
+export const command: ReactElement = (
+    <div className="dk-command">
+        <span id="install-name" hidden>
+            The install command
+        </span>
+        <pre
+            className="dk-code"
+            role="region"
+            aria-labelledby="install-name"
+            tabIndex={0}
+            translate="no"
+        >
+            <code>npm install @jasonsdevspace/design-kit</code>
+        </pre>
+        <CopyButton name="install command" waits />
+    </div>
 );
 
 /** A screen's own status line, out of sight, on the page from the start. */
@@ -1253,6 +1415,7 @@ export const EXAMPLES = {
     footer,
     footerPage,
     siteHeader,
+    siteHeaderTools,
     buttons,
     busyButton,
     currentButton,
@@ -1277,8 +1440,10 @@ export const EXAMPLES = {
     loadingByLine,
     progress,
     codeHead,
+    command,
     contentPage,
     bands,
+    bandSplit,
     stacks,
     splitRow,
     terms,
@@ -1288,6 +1453,7 @@ export const EXAMPLES = {
     panelRaised,
     table,
     pinnedTable,
+    tableDetails,
     code,
     appFrame,
     dockInline,
@@ -1303,6 +1469,8 @@ export const EXAMPLES = {
     rowTiles,
     tileColumns,
     tilePicturesBeside,
+    tileCards,
+    tileActions,
     dialog,
     sidePanel,
     cornerClose,

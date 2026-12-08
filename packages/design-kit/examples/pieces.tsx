@@ -55,6 +55,37 @@ export const SKIP_LINK: Control = {
     states: [skipLink],
 };
 
+/** A site's brand, with its mark and name, and its pages as pills in a nav named Site. */
+const siteLinks = (
+    <>
+        <a className="dk-site-brand" href="/">
+            <svg className="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="8" fill="currentColor" />
+            </svg>
+            Scorekeeper
+        </a>
+        <nav aria-label="Site">
+            <ul className="dk-pills" role="list">
+                <li>
+                    <a className="dk-pill" href="/" aria-current="page">
+                        Home
+                    </a>
+                </li>
+                <li>
+                    <a className="dk-pill" href="/about/">
+                        About
+                    </a>
+                </li>
+                <li>
+                    <a className="dk-pill" href="/app/">
+                        Open the app
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </>
+);
+
 /**
  * A site's header: its brand with its mark and name, and its pages as pills in a nav named Site,
  * the current one marked.
@@ -62,38 +93,36 @@ export const SKIP_LINK: Control = {
 export const siteHeader: State = {
     name: 'A site’s header on a wide screen, its current page marked',
     attribute: 'class="dk-site-header"',
-    draw: () => (
+    draw: () => <header className="dk-site-header">{siteLinks}</header>,
+};
+
+/**
+ * A site's header holding its tools, the theme switch in a section named Settings after the pages,
+ * collapsed to its name and one button. A room copy of the switch beside it, its longest word on
+ * the button and no choices, holds the section's width before the script and after it.
+ */
+export const siteHeaderTools: State = {
+    name: 'A site’s header with its tools, the theme switch at its end',
+    attribute: 'class="dk-site-header-tools"',
+    draw: ({ ThemeSwitch }, id) => (
         <header className="dk-site-header">
-            <a className="dk-site-brand" href="/">
-                <svg
-                    className="dk-site-mark"
-                    aria-hidden="true"
-                    focusable="false"
-                    viewBox="0 0 32 32"
-                >
-                    <rect width="32" height="32" rx="8" fill="currentColor" />
-                </svg>
-                Scorekeeper
-            </a>
-            <nav aria-label="Site">
-                <ul className="dk-pills" role="list">
-                    <li>
-                        <a className="dk-pill" href="/" aria-current="page">
-                            Home
-                        </a>
-                    </li>
-                    <li>
-                        <a className="dk-pill" href="/about/">
-                            About
-                        </a>
-                    </li>
-                    <li>
-                        <a className="dk-pill" href="/app/">
-                            Open the app
-                        </a>
-                    </li>
-                </ul>
-            </nav>
+            {siteLinks}
+            <section className="dk-site-header-tools" aria-label="Settings">
+                <ThemeSwitch id={id('header-theme')} name={id('header-theme')} noscript="" />
+                <div className="dk-room-copy" aria-hidden="true" inert>
+                    <div className="dk-theme-switch">
+                        <span className="dk-theme-switch-name">Theme</span>
+                        <button type="button" className="dk-theme-switch-button">
+                            System
+                        </button>
+                    </div>
+                </div>
+                <noscript>
+                    <p className="dk-theme-switch-noscript">
+                        With scripts on, a Theme switch sits here.
+                    </p>
+                </noscript>
+            </section>
         </header>
     ),
 };
@@ -601,6 +630,28 @@ const TILE_GROUNDS = `.ground-peach {
     --dk-tile-ground: light-dark(rgb(232 245 222), rgb(30 56 20));
 }`;
 
+/** The games a list of cards that lead nowhere names, each on a ground the page sets by a class. */
+const SCORED = [
+    {
+        name: 'Flip 7',
+        rule: 'Push your luck to 200.',
+        players: '3 or more players',
+        ground: 'ground-peach',
+    },
+    {
+        name: 'Skyjo',
+        rule: 'The lowest score wins.',
+        players: '2 to 8 players',
+        ground: 'ground-sky',
+    },
+    {
+        name: 'Wizard',
+        rule: 'Call the tricks you take.',
+        players: '3 to 6 players',
+        ground: 'ground-leaf',
+    },
+] as const;
+
 /**
  * A list of rows that each lead to a page, as plain rows or, given `dk-rows-tiles`, as tiles, a
  * page's own ground class on each row that has one, and each page's detail under its title unless
@@ -803,7 +854,7 @@ export const APP: readonly Control[] = [
     },
     {
         name: 'Tiles',
-        lead: 'Tiles are rows for a few places to go, such as the games to start, each on a background color the page chooses.',
+        lead: 'Tiles are rows for a few places to go, such as the games to start, each on a background color the page chooses. A card that leads nowhere, such as a game an app scores, sits on the same kind of background with no arrow.',
         laidOut: true,
         states: [
             {
@@ -813,6 +864,31 @@ export const APP: readonly Control[] = [
                 // the markup.
                 css: TILE_GROUNDS,
                 draw: () => pageRows('dk-rows dk-rows-tiles', GROUNDED),
+            },
+            {
+                name: 'Cards that lead nowhere, in columns',
+                attribute: 'class="dk-rows dk-rows-tiles dk-rows-columns"',
+                css: TILE_GROUNDS,
+                // Each card's name is a heading a level under the state's own.
+                draw: () => (
+                    <ul
+                        className="dk-rows dk-rows-tiles dk-rows-columns"
+                        role="list"
+                        aria-label="The games it scores"
+                    >
+                        {SCORED.map(({ name, rule, players, ground }) => (
+                            <li key={name}>
+                                <div className={`dk-row ${ground}`}>
+                                    <div className="dk-row-text">
+                                        <h4 className="dk-row-title">{name}</h4>
+                                        <p className="dk-row-detail">{rule}</p>
+                                        <p className="dk-row-detail">{players}</p>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                ),
             },
         ],
     },

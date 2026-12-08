@@ -2,9 +2,16 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { buttons, codeHead, dialog, fieldAction, themeSwitch } from '../examples/examples.js';
+import {
+    buttons,
+    codeHead,
+    command,
+    dialog,
+    fieldAction,
+    themeSwitch,
+} from '../examples/examples.js';
 import { Button, InputField, SelectField } from '../src/react.js';
-import { box, settle, sideways, writePage } from './page.js';
+import { box, forceColors, ringByKeyboard, settle, sideways, style, writePage } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
 
@@ -13,9 +20,10 @@ import { textSize } from './text-size.js';
  * of buttons that wraps with the kit's step, a field's control and its button at one height, drawn
  * by hand and by React's input and select fields, the button under the control on a narrow phone at
  * twice the text size and reached after the control, a code block's head with its copy button on
- * the title's line, a dialog's stacked actions filling their row on a phone and in an app and
- * wrapping their words, the theme switch's first word on the column's line in what pads and inside
- * a bare page, and an eyebrow the smallest step over its heading.
+ * the title's line and its room kept while it waits, a command with its copy button at its end in
+ * one frame, under it where the line has no room, a dialog's stacked actions filling their row on a
+ * phone and in an app and wrapping their words, the theme switch's first word on the column's line
+ * in what pads and inside a bare page, and an eyebrow the smallest step over its heading.
  */
 
 /** A control shown, as a page's script shows it once attached. */
@@ -186,6 +194,225 @@ test("sets a code block's copy button on its title's line, and the block a short
     expect(copy.x + copy.width).toBeCloseTo(head.x + head.width, 0);
     expect(copy.y + copy.height / 2).toBeCloseTo(title.y + title.height / 2, 0);
     expect(block.y - bottom(head)).toBeCloseTo(8, 0);
+});
+
+/** Shows every copy button on the page, as a page's script shows it once attached. */
+const showCopies = (page: Page): Promise<void> =>
+    page
+        .locator('.dk-copy')
+        .evaluateAll((buttons) => buttons.forEach((button) => button.removeAttribute('hidden')));
+
+/** The widths and text sizes a waiting copy button is held at, twice the size only in Chromium. */
+const WAITING_AT = [
+    [320, 1],
+    [1280, 1],
+    [320, 2],
+    [1280, 2],
+] as const;
+
+test("holds a code block's head as tall while its copy button waits as once it shows", async ({
+    page,
+    browserName,
+}) => {
+    for (const [width, size] of WAITING_AT) {
+        if (size === 2 && browserName !== 'chromium') continue;
+        const at = `${String(width)}px, text ${String(size)}`;
+        await writePage(page, {
+            width,
+            title: 'Install',
+            body: `<main>${renderToStaticMarkup(codeHead)}</main>`,
+        });
+        await textSize(page, size);
+        const head = page.locator('.dk-code-head');
+        const block = page.locator('.dk-code');
+        const waiting = [await box(head), await box(block)];
+        await showCopies(page);
+        await expect(page.getByRole('button', { name: 'Copy install command' }), at).toBeVisible();
+        expect([await box(head), await box(block)], at).toEqual(waiting);
+    }
+});
+
+/** The command block as the reference writes it, a paragraph after it to show what moves. */
+const COMMAND_PAGE = `<main>${renderToStaticMarkup(command)}<p id="after">After the command</p></main>`;
+
+for (const theme of ['light', 'dark'] as const)
+    test(`sets a command's copy button at its end, under it where the line has no room, and keeps its room, in the ${theme} theme`, async ({
+        page,
+        browserName,
+    }) => {
+        for (const [width, size] of WAITING_AT) {
+            if (size === 2 && browserName !== 'chromium') continue;
+            const at = `${String(width)}px, text ${String(size)}, ${theme}`;
+            await writePage(page, { width, theme, title: 'Install', body: COMMAND_PAGE });
+            await textSize(page, size);
+            const frame = page.locator('.dk-command');
+            const block = page.getByRole('region', { name: 'The install command' });
+            const after = page.locator('#after');
+            await expect(block, at).toBeVisible();
+            // The frame as tall, and nothing after it moved, before and after the button shows.
+            const waiting = [await box(frame), await box(after)];
+            await showCopies(page);
+            const copy = page.getByRole('button', { name: 'Copy install command' });
+            await expect(copy, at).toBeVisible();
+            expect([await box(frame), await box(after)], at).toEqual(waiting);
+            const edge = await frame.evaluate((element) => {
+                const own = getComputedStyle(element);
+                const drawn = element.getBoundingClientRect();
+                return {
+                    right:
+                        drawn.right -
+                        Number.parseFloat(own.borderRightWidth) -
+                        Number.parseFloat(own.paddingRight),
+                };
+            });
+            const code = await box(block);
+            const button = await box(copy);
+            if (width === 320) {
+                // Under the command, which scrolls inside its block rather than widen the page.
+                expect(button.y, at).toBeGreaterThanOrEqual(bottom(code) - 0.5);
+                const scroll = await block.evaluate((element) => ({
+                    scroll: element.scrollWidth,
+                    client: element.clientWidth,
+                }));
+                expect(scroll.scroll, at).toBeGreaterThan(scroll.client);
+            } else {
+                // Beside the command on its line, at the frame's end.
+                expect(button.x, at).toBeGreaterThanOrEqual(code.x + code.width - 0.5);
+                expect(
+                    Math.abs(button.y + button.height / 2 - (code.y + code.height / 2)),
+                    at
+                ).toBeLessThanOrEqual(1);
+                expect(Math.abs(button.x + button.width - edge.right), at).toBeLessThanOrEqual(1);
+            }
+            expect(await sideways(page), at).toBe(0);
+            // The block's ring, drawn whole inside the frame, with nothing around it cutting it.
+            await ringByKeyboard(block, browserName);
+            const ring = await block.evaluate((element) => {
+                const own = getComputedStyle(element);
+                const reach =
+                    Number.parseFloat(own.outlineWidth) + Number.parseFloat(own.outlineOffset);
+                const drawn = element.getBoundingClientRect();
+                const holder = element.parentElement;
+                const room = holder?.getBoundingClientRect();
+                if (!holder || !room) return null;
+                const cuts: string[] = [];
+                for (let up: Element | null = holder; up; up = up.parentElement) {
+                    const { overflowX, overflowY } = getComputedStyle(up);
+                    if (overflowX !== 'visible' || overflowY !== 'visible') {
+                        const clip = up.getBoundingClientRect();
+                        if (
+                            drawn.left - reach < clip.left ||
+                            drawn.right + reach > clip.right ||
+                            drawn.top - reach < clip.top ||
+                            drawn.bottom + reach > clip.bottom
+                        )
+                            cuts.push(up.localName);
+                    }
+                }
+                return {
+                    style: own.outlineStyle,
+                    width: Number.parseFloat(own.outlineWidth),
+                    inside:
+                        drawn.left - reach >= room.left &&
+                        drawn.right + reach <= room.right &&
+                        drawn.top - reach >= room.top &&
+                        drawn.bottom + reach <= room.bottom,
+                    cuts,
+                };
+            });
+            expect(ring, at).toEqual({ style: 'solid', width: 2, inside: true, cuts: [] });
+        }
+    });
+
+for (const theme of ['light', 'dark'] as const)
+    test(`shades the end a command scrolls toward on a phone, over the frame's ground, in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await writePage(page, { width: 320, theme, title: 'Install', body: COMMAND_PAGE });
+        const block = page.locator('.dk-command > .dk-code');
+        const drawn = await block.evaluate((element) => {
+            const own = getComputedStyle(element);
+            const frame = element.parentElement;
+            return {
+                scrolls: element.scrollWidth > element.clientWidth,
+                shades: own.backgroundImage.match(/linear-gradient/g)?.length ?? 0,
+                sizes: own.backgroundSize,
+                ground: own.backgroundColor,
+                frame: frame ? getComputedStyle(frame).backgroundColor : '',
+            };
+        });
+        expect(drawn.scrolls).toBe(true);
+        // A shade at each end, the start's at nothing and the end's drawn, at rest at the start.
+        expect(drawn.shades).toBe(2);
+        expect(drawn.sizes).toBe('0px 100%, 16px 100%');
+        // No ground of the block's own over the frame's, so no band shows at rest.
+        expect(drawn.ground).toBe('rgba(0, 0, 0, 0)');
+        expect(drawn.frame).not.toBe('rgba(0, 0, 0, 0)');
+    });
+
+test("draws one edge around a command in forced colors, the frame's, in the system's text color", async ({
+    page,
+}) => {
+    await writePage(page, { title: 'Install', body: COMMAND_PAGE });
+    await forceColors(page);
+    const text = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'CanvasText';
+        document.body.append(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+    });
+    expect(
+        await style(
+            page.locator('.dk-command'),
+            'border-top-style',
+            'border-top-width',
+            'border-top-color'
+        )
+    ).toEqual({ 'border-top-style': 'solid', 'border-top-width': '1px', 'border-top-color': text });
+    expect(await style(page.locator('.dk-command > .dk-code'), 'border-top-style')).toEqual({
+        'border-top-style': 'none',
+    });
+});
+
+test('names a command for a screen reader by its hidden words, read once, and its copy button by what it copies', async ({
+    page,
+}) => {
+    await writePage(page, { title: 'Install', body: COMMAND_PAGE });
+    await showCopies(page);
+    await expect(page.locator('main')).toMatchAriaSnapshot(`
+      - region "The install command":
+        - code: npm install @jasonsdevspace/design-kit
+      - button "Copy install command"
+      - paragraph: After the command
+    `);
+    expect(await page.locator('main').ariaSnapshot()).not.toContain('text: The install command');
+});
+
+test("gives a waiting copy button no room without script, beside a command or in a code block's head", async ({
+    browser,
+}) => {
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    try {
+        const page = await plain.newPage();
+        await writePage(page, {
+            width: 320,
+            title: 'Install',
+            body: `${COMMAND_PAGE}${renderToStaticMarkup(codeHead)}`,
+        });
+        for (const button of await page.locator('.dk-copy').all())
+            await expect(button).toHaveCSS('display', 'none');
+        // The head as tall as its title alone, and the command alone in its frame.
+        expect((await box(page.locator('.dk-code-head'))).height).toBe(
+            (await box(page.locator('.dk-code-title'))).height
+        );
+        const frame = await box(page.locator('.dk-command'));
+        const code = await box(page.locator('.dk-command > .dk-code'));
+        expect(frame.height - code.height).toBeCloseTo(18, 0);
+    } finally {
+        await plain.close();
+    }
 });
 
 test("fills the row with each of a dialog's actions on a phone, and leaves them at the end on a wide screen", async ({

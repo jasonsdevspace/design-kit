@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { command } from '../examples/examples.js';
 import { CopyButton, ThemeSwitch } from '../src/react.js';
 import { KIT, style } from './page.js';
 
@@ -8,7 +9,8 @@ import { KIT, style } from './page.js';
  * The components on paper, where the browser drops backgrounds: a callout and a
  * code block keep an edge in the line color, a code block and a scrolling table show whole rather
  * than cut at the frame, and what does nothing on paper, the theme switch, the copy button, the
- * skip link and a strip's switches, does not print.
+ * skip link, a strip's switches and a site header's tools, does not print. A command prints whole
+ * in one edge of the line color without its copy button.
  */
 
 const LONG = 'const answer = '.repeat(20);
@@ -22,6 +24,7 @@ const PAGE = `<!doctype html><html lang="en" data-theme="light"><head><title>Pri
 <ol class="dk-steps"><li>The first step</li></ol>
 <div class="dk-table-scroll"><table class="dk-table"><tbody><tr><td><code>${'--dk-'.repeat(40)}</code></td><td class="dk-table-number">1234567890</td></tr></tbody></table></div>
 <div class="dk-strip"><section class="dk-strip-tools" aria-label="Settings"><button type="button" class="dk-button">Members</button></section></div>
+<header class="dk-site-header"><section class="dk-site-header-tools" aria-label="Settings"></section></header>
 ${renderToStaticMarkup(
     <>
         <ThemeSwitch id="theme" />
@@ -88,9 +91,48 @@ test('prints a code block and a scrolling table whole, rather than cut at the fr
 test('prints none of the controls that do nothing on paper', async ({ page }) => {
     await page.setContent(PAGE);
     await page.emulateMedia({ media: 'print' });
-    for (const selector of ['.dk-theme-switch', '.dk-copy', '.dk-skip', '.dk-strip-tools']) {
+    for (const selector of [
+        '.dk-theme-switch',
+        '.dk-copy',
+        '.dk-skip',
+        '.dk-strip-tools',
+        '.dk-site-header-tools',
+    ]) {
         expect(await style(first(page, selector), 'display'), selector).toEqual({
             display: 'none',
         });
     }
+});
+
+test('prints a command whole, wrapping its line, in one edge of the line color, with its waiting copy button gone', async ({
+    page,
+}) => {
+    await page.setContent(
+        `<!doctype html><html lang="en" data-theme="light"><head><title>Print</title>` +
+            `<style>${KIT} main { width: 320px; }</style></head><body><main>` +
+            `${renderToStaticMarkup(command)}</main></body></html>`
+    );
+    const block = page.locator('.dk-command > .dk-code');
+    const fits = () => block.evaluate((element) => element.scrollWidth <= element.clientWidth);
+    // On screen the copy button keeps its room and the command scrolls.
+    expect(await style(page.locator('.dk-copy'), 'display')).not.toEqual({ display: 'none' });
+    expect(await fits()).toBe(false);
+    await page.emulateMedia({ media: 'print' });
+    expect(await style(page.locator('.dk-copy'), 'display')).toEqual({ display: 'none' });
+    expect(await style(block, 'white-space')).toEqual({ 'white-space': 'pre-wrap' });
+    expect(await fits()).toBe(true);
+    // One edge, the frame's, in the line color, where paper drops the ground.
+    expect(
+        await style(
+            page.locator('.dk-command'),
+            'border-top-style',
+            'border-top-width',
+            'border-top-color'
+        )
+    ).toEqual({
+        'border-top-style': 'solid',
+        'border-top-width': '1px',
+        'border-top-color': await lineColor(page),
+    });
+    expect(await style(block, 'border-top-style')).toEqual({ 'border-top-style': 'none' });
 });

@@ -50,6 +50,7 @@ each piece live in both themes.
         - [A picture for each theme](#a-picture-for-each-theme)
     - [Copy button](#copy-button)
         - [A copy button for a code block](#a-copy-button-for-a-code-block)
+        - [A copy button beside a command](#a-copy-button-beside-a-command)
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
     - [Status line](#status-line)
     - [Moving focus after a change](#moving-focus-after-a-change)
@@ -65,6 +66,7 @@ each piece live in both themes.
 - [Content pages](#content-pages)
     - [Bands and groups of sections](#bands-and-groups-of-sections)
         - [A hero](#a-hero)
+        - [A band's heading with its action](#a-bands-heading-with-its-action)
     - [Stacks](#stacks)
     - [Split rows, notes and numerals](#split-rows-notes-and-numerals)
     - [Description lists](#description-lists)
@@ -89,6 +91,8 @@ each piece live in both themes.
     - [A row with a picture](#a-row-with-a-picture)
     - [Tiles](#tiles)
         - [Tiles in columns](#tiles-in-columns)
+        - [Cards that lead nowhere](#cards-that-lead-nowhere)
+        - [A tile with actions](#a-tile-with-actions)
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
@@ -688,6 +692,98 @@ rows stand `--dk-space-3` apart and `--dk-space-5` across. The brand and each pa
 target tall. The kit ships no component for it, since each site renders its links through its own
 router.
 
+<!-- example: siteHeaderTools -->
+
+```html
+<header class="dk-site-header">
+    <a class="dk-site-brand" href="/"
+        ><svg class="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="8" fill="currentColor"></rect></svg
+        >Scorekeeper</a
+    >
+    <nav aria-label="Site">
+        <ul class="dk-pills" role="list">
+            <li><a class="dk-pill" href="/" aria-current="page">Home</a></li>
+            <li><a class="dk-pill" href="/about/">About</a></li>
+            <li><a class="dk-pill" href="/app/">Open the app</a></li>
+        </ul>
+    </nav>
+    <section class="dk-site-header-tools" aria-label="Settings">
+        <div class="dk-theme-switch" hidden="">
+            <span class="dk-theme-switch-name" id="header-theme-name">Theme</span
+            ><button
+                type="button"
+                class="dk-theme-switch-button"
+                id="header-theme-button"
+                aria-labelledby="header-theme-name header-theme-button"
+                aria-expanded="false"
+                aria-controls="header-theme-choices"
+            >
+                System
+            </button>
+            <div
+                class="dk-theme-switch-choices"
+                id="header-theme-choices"
+                role="radiogroup"
+                aria-labelledby="header-theme-name"
+                aria-describedby="header-theme-note"
+            >
+                <label class="dk-theme-switch-choice"
+                    ><input type="radio" name="header-theme" value="system" /><span
+                        >System</span
+                    ></label
+                ><label class="dk-theme-switch-choice"
+                    ><input type="radio" name="header-theme" value="light" /><span
+                        >Light</span
+                    ></label
+                ><label class="dk-theme-switch-choice"
+                    ><input type="radio" name="header-theme" value="dark" /><span>Dark</span></label
+                >
+            </div>
+            <span class="dk-visually-hidden" id="header-theme-note"
+                >Your choice is saved for every page of this site.</span
+            >
+        </div>
+        <div class="dk-room-copy" aria-hidden="true" inert="">
+            <div class="dk-theme-switch">
+                <span class="dk-theme-switch-name">Theme</span
+                ><button type="button" class="dk-theme-switch-button">System</button>
+            </div>
+        </div>
+        <noscript
+            ><p class="dk-theme-switch-noscript">
+                With scripts on, a Theme switch sits here.
+            </p></noscript
+        >
+    </section>
+</header>
+```
+
+A site's tools, such as the theme switch, go after the nav in a `section
+class="dk-site-header-tools"` named Settings, with the switch first, since
+`attachThemeSwitch(section)` attaches the first switch it finds. In a header with tools the brand
+keeps the free room after it, so the pages and the tools pack at the row's end, and a header with no
+tools draws as before. Under 40rem, as on a phone, the tools take a row of their own after the
+pills, at that row's start, so the header grows by one target row and the order on screen stays the
+keyboard's. At 40rem and wider the tools follow the pages and wrap with them, after the last pill on
+its row where they fit. In the section the switch is collapsed at every width, to its name and one
+button a target tall that names the current choice and opens the choices under itself, as the [Theme
+switch](#theme-switch) section describes. Where the name and the button do not fit side by side, as
+at a large text size on a phone, the button drops onto a line of its own under the name, at its
+start, and the room copy drops its button too, so the room it keeps is as tall.
+
+Beside the switch the page writes a room copy of it, as [Keeping a part's
+room](#keeping-a-parts-room) describes, holding the name and a button with the longest choice word,
+System, and no choices. The copy shares the switch's place and stays once the switch shows, as a
+sizer, so the section is one width before the script, after it and whatever word the button names,
+and nothing in the header moves. A switch worded by hand puts its own longest word on the copy's
+button. Since the copy holds no choices, `attachThemeSwitch` leaves it unattached, so a page that
+attaches every switch it finds never wires it. Without script the copy takes no room and the line in
+`noscript` shows in its place. The section is named Settings in the markup from the start. Where the
+page's script never runs, as when the controls fail to load, the switch stays hidden and the section
+keeps the room copy's room out of sight, so the Settings region holds nothing a visitor can use. On
+paper the section does not print.
+
 ### Keeping a part's room
 
 A part a script draws after the page, such as a form that waits on a request, keeps its room while
@@ -716,7 +812,8 @@ in one box stands one flow step short of the part, since the step lands on the p
 copy has none. As the first piece it stands none short, since the first piece takes no step. One
 that holds several pieces stands a step shorter for each piece after the first, so the part is best
 written in one box. The strip's `toolsRoom` is one use, in a `.dk-strip-room-copy`, as [Page
-chrome](#page-chrome) shows.
+chrome](#page-chrome) shows. In a [site's header](#site-header) the copy stays beside the switch it
+sizes, once the switch shows, so the tools keep one width whatever word the switch's button names.
 
 ## Buttons, fields and callouts
 
@@ -2502,16 +2599,17 @@ last cell, it stays inside, so nothing scrolls sideways.
 
 In a demo's strip on a screen narrower than 20rem, which is a phone with the browser's text set
 larger, three choices at a thumb's target no longer fit the row, so the sheet collapses the switch
-to its name and the button. The button names the current choice, is drawn as the chosen word is, and
-is heard as the switch's name and the choice, "Theme System". It is in every switch's markup and
+to its name and the button, as it does at every width in a [site's header](#site-header), where the
+button stands the target tall. The button names the current choice, is drawn as the chosen word is,
+and is heard as the switch's name and the choice, "Theme System". It is in every switch's markup and
 shown by the sheet alone, so the markup is one whatever the width, and the strip's room of one row
 holds the switch either way. Pressed, the button opens the group under itself, over the page, one
 choice to a row at a thumb's target and focus on the chosen one, so the arrow keys move the choice
 without closing it. A choice picked by a pointer closes the group with focus back on the button, as
 Escape does, and a tap outside or focus leaving the switch closes it where it is, while a swipe
 beside it leaves it open so a touch can scroll to choices below the screen's edge. At 20rem and
-wider, and outside a strip at any width, the button stays hidden and the choices keep their row,
-wrapping as they do outside a strip where the column is narrower.
+wider, and outside a strip or a site's header at any width, the button stays hidden and the choices
+keep their row, wrapping as they do outside a strip where the column is narrower.
 
 `attachThemeSwitch(element, { signal })` attaches a switch once however often it is called before it
 is taken down, and taking it down, by the function it returns or by its `signal`, as [Taking a
@@ -2633,6 +2731,16 @@ last source back to Copy where the new source gives another element, and returns
 returned the first time. Taking a button down, by that function or by its `signal`, as [Taking a
 control down](#taking-a-control-down) has it, hides it and puts it back to Copy.
 
+A page that wants the button to keep its room while it waits, so what holds it does not grow when
+it shows, writes `data-waits` on it, as [A tile with actions](#a-tile-with-actions) does. The button
+then takes its room out of sight on a screen where script runs, and none without script or on paper.
+Attaching it clears the mark, so a button taken down, or hidden again on purpose, takes no room. In
+React, `CopyButton` writes the mark when given `waits`:
+
+```tsx
+<CopyButton name="email address" waits />
+```
+
 **`CopyButton` props**
 
 | `CopyButton` | Default  | What it does                    |
@@ -2640,6 +2748,7 @@ control down](#taking-a-control-down) has it, hides it and puts it back to Copy.
 | `name`       | required | What it copies, read after Copy |
 | `className`  | none     | A page's class, after the kit's |
 | `ref`        | none     | The button drawn                |
+| `waits`      | `false`  | Keeps its room while it waits   |
 
 `CopyStatus` takes `className` and `ref` the same way, its ref the line drawn, for a page that hands
 it to a copy button's attach function.
@@ -2651,7 +2760,7 @@ it to a copy button's attach function.
 ```html
 <div class="dk-code-head">
     <p class="dk-code-title" id="install-title">Install the kit</p>
-    <button type="button" class="dk-button dk-copy" hidden="">
+    <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
         <span class="dk-copy-words">
             <span>Copy</span>
             <span aria-hidden="true">Copied</span>
@@ -2672,7 +2781,47 @@ it to a copy button's attach function.
 A code block's copy button sits in a `dk-code-head` with the block's title, at the end of the
 title's line, and wraps under the title where the line has no room. The block follows the head as
 it follows a title on its own. The button is hidden until it is attached, so without script the
-head shows the title alone, as an explainer's block does.
+head shows the title alone, as an explainer's block does. Marked `data-waits`, it keeps its room on
+a screen where script runs, so the head is as tall before the button shows as after.
+
+#### A copy button beside a command
+
+<!-- example: command -->
+
+```html
+<div class="dk-command">
+    <span id="install-name" hidden="">The install command</span>
+    <pre
+        class="dk-code"
+        role="region"
+        aria-labelledby="install-name"
+        tabindex="0"
+        translate="no"
+    ><code>npm install @jasonsdevspace/design-kit</code></pre>
+    <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
+        <span class="dk-copy-words">
+            <span>Copy</span>
+            <span aria-hidden="true">Copied</span>
+            <span aria-hidden="true">Selected</span>
+        </span>
+        <span class="dk-visually-hidden"> install command</span>
+    </button>
+</div>
+```
+
+One command, such as an install line, sits in a `dk-command` with its copy button at the end of its
+line, in one frame on a code block's ground, and the button wraps under the command where the line
+has no room for both. The command scrolls inside its block rather than widen the page, with the
+shade a code block shows at the end it scrolls toward. The block drops its own ground and edge, so
+forced colors and paper draw one edge, the frame's. With no title shown, the block is a region named
+by a span through `aria-labelledby`, rather than `aria-label`, since the block is `translate="no"`
+and a label written on it would not be translated. The span is `hidden`, so a screen reader reading
+the page line by line does not hear the name once as text and again as the region's name. The copy
+button is marked `data-waits`, so it keeps its room, out of sight, while it waits for its script,
+and nothing below the frame moves when it shows. Without script the button takes no room and the
+command stands alone, and on paper the button is gone and the command wraps whole. As with any copy
+button marked `data-waits`, the room stays empty where the module fails to load or
+`attachCopyButton` is given a signal already aborted.
 
 ## Status, focus, waits and progress
 
@@ -2749,13 +2898,15 @@ they leave as every message there does.
 
 Words that should give way to a result, such as a progress's steps and its end, or a busy button's
 notice that work goes on, ask to be polite, as `say(words, { polite: true })`. Polite words said in
-the same moment as firm words, or while firm words settle, are left unsaid, so a result said with
-them is heard in their place. Polite words said while firm words are being said wait for them to
-leave and are said then, the last of them alone, so the end of a progress is heard after a
-stepper's press or a copy, however many follow, and polite words not yet put in when firm words
-come wait for those in turn. Polite words given as a function, such as the busy notice, wait for
-any words on the line, polite ones too, and are read as they are put in, so they never put out the
-end of a progress and say nothing once the work is done.
+the same moment as firm words are left unsaid, so a result said with them is heard in their place,
+and so are polite words said at once while firm words settle. Polite words that settle are held behind another part's firm words settling instead, and said after them. Polite words said while firm words are
+being said wait for them to leave and are said then, the last of them alone, so the end of a
+progress is heard after a stepper's press or a copy, however many follow, and polite words not yet
+put in when firm words come wait for those in turn. Polite words that settle wait out their settle
+as well, so a count still changing behind firm words is heard once it holds still. Polite words
+given as a function, such as the busy notice, wait for any words on the line, polite ones too, and
+are read as they are put in, so they never put out the end of a progress and say nothing once the
+work is done.
 
 Words given as a function that throws as it is read, such as a stepper's `words`, are not said. The
 line is left free, so polite words waiting for it are said in their turn, and the error is reported
@@ -3485,6 +3636,38 @@ keeps its subject in frame, with an `object-position` of the page's own or `obje
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
 uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
 
+#### A band's heading with its action
+
+A band's heading with its action at the end, such as a closing call to act, is a `dk-band-split`
+holding the heading's stack and then the action:
+
+<!-- example: bandSplit -->
+
+```html
+<section class="dk-band" aria-labelledby="another">
+    <div class="dk-band-split">
+        <div class="dk-stack">
+            <p class="dk-eyebrow">Another round?</p>
+            <h2 id="another">Good company, great games</h2>
+        </div>
+        <p class="dk-actions">
+            <a class="dk-button dk-button-accent dk-button-large" href="/app/">Open the app</a>
+        </p>
+    </div>
+</section>
+```
+
+`dk-band-split` sets the two on one line across the band, rather than held to the measure, the
+action at the end and centered on the heading's stack, `--dk-space-5` apart, and its heading at a
+band heading's size. Where they do not fit, the action stands under the heading at the start, the
+step of what holds the row apart, a band's in a band or a content page and a panel's in a panel or a
+dialog. The class can sit on an element inside a band or on the band itself, as the hero's can, and
+written on the band the row takes a band's step. What it holds keeps no margin of its own, so the
+flow's step never lowers the action, and each piece breaks a word too long for the line rather than
+push the page sideways. The row is written in a band, a content page, a panel or a dialog, which
+give it its step, and anywhere else the action stands right under the heading with no room between
+the two.
+
 ### Stacks
 
 A stack, a split row, a note and a numeral work the same in a content page, a band, a panel, a
@@ -3541,9 +3724,10 @@ the page's rhythm rather than a piece's.
 ### Split rows, notes and numerals
 
 A title with a figure or a control at its end, such as a player's name and the round, is a
-`dk-split`. A note that is not a field's hint or error, such as the round under a name or a word
-beside a label's, is a `dk-note`, and a figure read from across a table, such as a score, is a
-`dk-numeral`:
+`dk-split`, held to the measure with the prose, and a band's heading with its action, such as a
+closing call to act, is a [`dk-band-split`](#a-bands-heading-with-its-action) across the band. A
+note that is not a field's hint or error, such as the round under a name or a word beside a label's,
+is a `dk-note`, and a figure read from across a table, such as a score, is a `dk-numeral`:
 
 <!-- example: splitRow -->
 
@@ -3935,6 +4119,56 @@ since a long one widens the column wherever it stays pinned, and the wider text 
 set narrows what is left beside it. No cell in the first column spans rows, since the cell after it
 would be the one pinned.
 
+A detail under a header's words, such as a player's total or a round not yet counted, is a `div`
+with `dk-note` in the cell, on a line of its own at the normal weight in the muted text, its figures
+of one width as every cell's are. A visually hidden comma before it makes a screen reader pause
+between the words and the detail. A bare figure takes hidden words that say what it is, as " in all"
+does in the example, so the header reads as "Ana, 212 in all" rather than "Ana, 212". A cell that
+steps back, such as Out, takes `dk-muted`. Both hold 4.5 to 1 on the kit's own grounds, the page, a
+panel and a dialog, in both themes, and a page that sets `--dk-table-ground` checks its own. Keep
+the detail short in a pinned column, since it widens the column as a long name does.
+
+<!-- example: tableDetails -->
+
+```html
+<p class="dk-table-title" id="totals-title">Scores and totals</p>
+<div class="dk-table-scroll" role="region" aria-labelledby="totals-title" tabindex="0">
+    <table class="dk-table dk-table-pinned" aria-labelledby="totals-title">
+        <thead>
+            <tr>
+                <th scope="col">Player</th>
+                <th scope="col" class="dk-table-number">Round 1</th>
+                <th scope="col" class="dk-table-number">Round 2</th>
+                <th scope="col" class="dk-table-number">
+                    Round 3<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">not yet counted</div>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">
+                    Ana<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">212<span class="dk-visually-hidden"> in all</span></div>
+                </th>
+                <td class="dk-table-number">104</td>
+                <td class="dk-table-number">108</td>
+                <td class="dk-table-number">30</td>
+            </tr>
+            <tr>
+                <th scope="row">
+                    Ben<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">95<span class="dk-visually-hidden"> in all</span></div>
+                </th>
+                <td class="dk-table-number">95</td>
+                <td class="dk-table-number dk-muted">Out</td>
+                <td class="dk-table-number">41</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+```
+
 ### Code blocks
 
 <!-- example: code -->
@@ -4212,7 +4446,7 @@ such a page the body grows with what it holds and the page scrolls whole, so it 
 0 as a frame's body does. Such a page says `viewport-fit=cover` in its viewport meta, as a frame's
 does, which is what gives the safe area tokens their values. `dk-tabbar-page` makes its element a
 column, so the page's other children are that column's items, each as wide as the column unless it
-sets a width of its own.
+sets a width of its own, apart from a link hidden until focus, which shows at its words' width.
 
 <details>
 <summary>How the bar is drawn</summary>
@@ -5098,20 +5332,20 @@ A list of tiles offers a few places to go, such as the games to start, each on a
 }
 ```
 
-A list of tiles is a list of rows with `dk-rows-tiles` beside `dk-rows`, each a link row on a ground
-of its own. The page sets the ground with `--dk-tile-ground` by a class of its own on the row, never
-a style attribute, which a strict `style-src` refuses, and chooses a ground that holds the title and
-the muted detail at 4.5 to 1, and the muted sign at 3 to 1, in both themes, such as with
-`light-dark()`. A ground that holds the title can still leave the detail or the sign faint, so the
-page checks each. The focus ring sits outside the tile, on the ground the kit holds it to, so a
-tile's ground asks nothing of it. In a table's first or last cell, found by the table's `dir`, the
-list keeps that room on the frame's side, so the ring is never cut, and the tile there stands in
-from the column's line by it. A tile keeps what a link row has: the sign that says it leads
-somewhere on a phone, where nothing hovers, its title underlined under a pointer and under a
-pressing thumb, and its focus ring, drawn outside it, as a separate control's is. A tile casts no
-shadow, so a raised panel above the list stays the one thing lifted, and a page that wants its tiles
-lifted sets `--dk-tile-shadow`, such as to `var(--dk-shadow-resting)`. A list with no tiles is not
-drawn, as a list of rows is not.
+A list of tiles is a list of rows with `dk-rows-tiles` beside `dk-rows`, each a row on a ground of
+its own, a link row or, as below, a card that leads nowhere or a tile with actions. The page sets
+the ground with `--dk-tile-ground` by a class of its own on the row, never a style attribute, which
+a strict `style-src` refuses, and chooses a ground that holds the title and the muted detail at 4.5
+to 1, and the muted sign at 3 to 1, in both themes, such as with `light-dark()`. A ground that holds
+the title can still leave the detail or the sign faint, so the page checks each. The focus ring sits
+outside the tile, on the ground the kit holds it to, so a tile's ground asks nothing of it. In a
+table's first or last cell, found by the table's `dir`, the list keeps that room on the frame's
+side, so the ring is never cut, and the tile there stands in from the column's line by it. A tile
+keeps what a link row has: the sign that says it leads somewhere on a phone, where nothing hovers,
+its title underlined under a pointer and under a pressing thumb, and its focus ring, drawn outside
+it, as a separate control's is. A tile casts no shadow, so a raised panel above the list stays the
+one thing lifted, and a page that wants its tiles lifted sets `--dk-tile-shadow`, such as to
+`var(--dk-shadow-resting)`. A list with no tiles is not drawn, as a list of rows is not.
 
 A tile takes a picture at its start as a row does. Where it sits in a panel and the page sets no
 ground, a tile steps off the panel's ground, as a code block does, to the page's ground in a plain
@@ -5239,6 +5473,98 @@ colors the edge stays, in the system's color, and the ground and any shadow give
 system's.
 
 </details>
+
+#### Cards that lead nowhere
+
+<!-- example: tileCards -->
+
+```html
+<h2 id="games">The games it scores</h2>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
+    <li>
+        <div class="dk-row game-flip-7">
+            <div class="dk-row-text">
+                <h3 class="dk-row-title">Flip 7</h3>
+                <p class="dk-row-detail">Push your luck to 200.</p>
+                <p class="dk-row-detail">3 or more players</p>
+            </div>
+        </div>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+```css
+.game-flip-7 {
+    --dk-tile-ground: light-dark(rgb(255 236 214), rgb(74 46 20));
+}
+```
+
+A card that leads nowhere, such as a game an app scores, is a `div.dk-row` in a list of tiles, with
+no sign. Its words are a heading at the page's next level and paragraphs in a `div.dk-row-text`,
+since a heading may not sit in a `span`, and they keep no margin or line height of their own, so
+each line of a card stands as tall as a line of a link tile. The heading takes `dk-row-title`, so it
+is drawn at a tile's title size and weight, and each paragraph takes `dk-row-detail`. The page sets
+its ground and its shadow with `--dk-tile-ground` and `--dk-tile-shadow`, as for a link tile, and
+the card flows into columns and ends level with the tiles beside it in the same way. It is no stop
+for the keyboard and has no underline or ring, since nothing happens when it is pressed. Keep cards
+that lead nowhere and link tiles in separate lists.
+
+#### A tile with actions
+
+<!-- example: tileActions -->
+
+```html
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+    <li>
+        <div class="dk-row">
+            <span class="dk-row-text">
+                <span class="dk-row-title">Email</span>
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-row-detail">name@example.com</span>
+            </span>
+            <span class="dk-row-actions">
+                <a class="dk-button" href="mailto:name@example.com">Email me</a>
+                <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
+                    <span class="dk-copy-words">
+                        <span>Copy</span>
+                        <span aria-hidden="true">Copied</span>
+                        <span aria-hidden="true">Selected</span>
+                    </span>
+                    <span class="dk-visually-hidden"> email address</span>
+                </button>
+            </span>
+        </div>
+    </li>
+    <li>
+        <a class="dk-row" href="https://github.com/jasonsdevspace">
+            <span class="dk-row-text">
+                <span class="dk-row-title">GitHub</span>
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-row-detail">github.com/jasonsdevspace</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+</ul>
+<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
+```
+
+A tile that is not a link and holds its own actions, such as an address with a mail link and a copy
+button, is a `div.dk-row` with a `dk-row-actions` group, in the same list as link tiles, unlike a
+card that leads nowhere. Its words are plain text a visitor can select, outside any link or button,
+and it has no sign, since pressing its face does nothing. Its actions stand beside the words,
+centered on the words, where the tile has room for them and twelve characters of words, and under
+the words at the tile's end where it does not, such as in a tile among three on a line. A link tile
+beside it on the same line stands as tall as it does. Its copy button waits hidden for its script,
+as any copy button does, and marked `data-waits` it keeps its room on a screen where script runs,
+out of sight, so the tile does not grow or move when the button shows. Without script, and on paper,
+the button takes no room.
+
+A copy button holds its room only with `data-waits`, which attaching it clears, so one taken down or
+hidden on purpose leaves no gap, while one whose script fails to load or whose signal was already
+aborted keeps its room out of sight. A copy button without `data-waits` takes no room until it
+shows, so what holds it grows then.
 
 ## Dialog
 

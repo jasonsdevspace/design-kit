@@ -3,14 +3,16 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { siteHeader, SOURCE } from '../examples/examples.js';
+import { siteHeader, siteHeaderTools, SOURCE } from '../examples/examples.js';
 import { Button, DemoFooter, PortfolioStrip, SkipLink, ThemeSwitch } from '../src/react.js';
+import { THEME_KEY } from '../src/theme.js';
 import {
     box,
     colorOf,
     contrast,
     forceColors,
     KIT,
+    servePage,
     SIDES,
     SIDES_CSS,
     sideways,
@@ -34,9 +36,12 @@ import { textSize } from './text-size.js';
  * focus and then at the top of its box, the footer's rule the width of the page with its text in
  * the column, the link to the current page on an explainer drawn apart from the others by its
  * weight in each theme and in forced colors with the strip laid out as on the demo, and no audit
- * findings in either theme, the room and the explainer's chrome included. The same markup is drawn
- * again from an origin of its own under `style-src 'self'`, where any inline style would be
- * refused.
+ * findings in either theme, the room and the explainer's chrome included. A site's header holding
+ * its tools keeps its brand, its pages and the text below still as the switch arrives, whatever the
+ * choice, at 320 wide and twice the text size too, with the tools on a row of their own on a phone,
+ * nothing cut off, no audit findings, and without script the room copy gone and the line for that
+ * visitor in its place. The same markup is drawn again from an origin of its own under `style-src
+ * 'self'`, where any inline style would be refused.
  */
 
 /**
@@ -1310,4 +1315,237 @@ test("cuts nothing off a site's header at 320 wide, twice the text size and the 
     expect(await cutOff(page, '.dk-site-header a')).toEqual([]);
     const { edge, brand } = await headerLayout(page);
     expect(Math.round(brand.x)).toBe(Math.round(edge));
+});
+
+/** A site's own page whose header holds the theme switch in its tools, beside its room copy. */
+const toolsPage = renderToStaticMarkup(
+    <>
+        <SkipLink />
+        <PortfolioStrip about="./about/" source={SOURCE} />
+        {siteHeaderTools}
+        <main id="main-content" tabIndex={-1}>
+            <h1>Scorekeeper</h1>
+            <p>Keep score for any card game.</p>
+        </main>
+        <DemoFooter name="Scorekeeper" about="./about/" source={SOURCE} />
+    </>
+);
+
+/**
+ * A wide font, Verdana where the machine has it and DejaVu Sans as CI's Linux does, so the name and
+ * the button that fit side by side in a narrow system font are tested where they do not.
+ */
+const WIDE_FONT = 'body { font-family: Verdana, "DejaVu Sans", sans-serif; }';
+
+/** The page's script, which attaches the header's tools only once the test asks it to. */
+const ATTACH_TOOLS = `import { attachThemeSwitch } from './controls.js';
+window.attachTools = () => attachThemeSwitch(document.querySelector('.dk-site-header-tools'));`;
+
+/** Serves the site's page with its tools, scripted, and attaches them once the page is measured. */
+const serveTools = (
+    page: Page,
+    options: { readonly css?: string; readonly theme?: 'light' | 'dark' } = {}
+) => servePage(page, { title: 'Scorekeeper', body: toolsPage, script: ATTACH_TOOLS, ...options });
+
+const attachTools = (page: Page) =>
+    page.evaluate(() => {
+        (window as unknown as { attachTools: () => void }).attachTools();
+    });
+
+/** The switch in the header's tools, not the room copy beside it. */
+const toolsSwitch = (page: Page) => page.locator('.dk-site-header-tools > .dk-theme-switch');
+
+/** Where the brand, each page, the tools and the text under the header are drawn. */
+const headerPlaces = (page: Page) =>
+    page.evaluate(() =>
+        ['.dk-site-brand', '.dk-site-header .dk-pill', '.dk-site-header-tools', 'main p'].flatMap(
+            (selector) =>
+                [...document.querySelectorAll(selector)].map((element) => {
+                    const { x, y, width, height } = element.getBoundingClientRect();
+                    return { selector, x, y, width, height };
+                })
+        )
+    );
+
+for (const { width, scale, spaced } of [
+    { width: 1280, scale: 1, spaced: false },
+    { width: 320, scale: 1, spaced: false },
+    { width: 320, scale: 2, spaced: false },
+    { width: 320, scale: 2, spaced: true },
+])
+    for (const choice of ['system', 'dark'] as const)
+        test(`keeps a site's header still as the switch in its tools arrives, at ${String(width)} wide and ${String(scale)} times the text size${spaced ? ' with the wider spacing in a wide font' : ''}, the choice ${choice}`, async ({
+            page,
+        }) => {
+            await page.addInitScript(
+                ({ key, value }) => {
+                    localStorage.setItem(key, value);
+                },
+                { key: THEME_KEY, value: choice }
+            );
+            await page.setViewportSize({ width, height: 900 });
+            await serveTools(page, spaced ? { css: SPACED + WIDE_FONT } : {});
+            await textSize(page, scale);
+            await expect(toolsSwitch(page)).toBeHidden();
+            const before = await headerPlaces(page);
+            await attachTools(page);
+            await expect(toolsSwitch(page).getByRole('button')).toHaveAccessibleName(
+                choice === 'dark' ? 'Theme Dark' : 'Theme System'
+            );
+            expect(await headerPlaces(page)).toEqual(before);
+            expect(await sideways(page)).toBe(0);
+            const brand = before.find(({ selector }) => selector === '.dk-site-brand');
+            const pills = before.filter(({ selector }) => selector.endsWith('.dk-pill'));
+            const tools = before.find(({ selector }) => selector === '.dk-site-header-tools');
+            const last = pills.at(-1);
+            if (!brand || !tools || !last) throw new Error('expected the brand, pages and tools');
+            if (width === 320) {
+                // On a phone the tools take a row of their own after the pages, at its start.
+                expect(Math.round(tools.x)).toBe(Math.round(brand.x));
+                expect(tools.y).toBeGreaterThanOrEqual(last.y + last.height);
+            } else {
+                // On a wide screen the pages and the tools share the brand's row, at its end.
+                expect(tools.y).toBeLessThan(brand.y + brand.height);
+                expect(tools.x).toBeGreaterThan(last.x + last.width);
+                const end = await page.locator('.dk-strip').evaluate((strip) => {
+                    const drawn = strip.getBoundingClientRect();
+                    return drawn.right - parseFloat(getComputedStyle(strip).paddingRight);
+                });
+                expect(Math.round(tools.x + tools.width)).toBe(Math.round(end));
+            }
+        });
+
+test("cuts nothing off a site's header with its tools at 320 wide, twice the text size and the wider spacing in a wide font", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await serveTools(page, { css: SPACED + WIDE_FONT });
+    await textSize(page, 2);
+    await attachTools(page);
+    // The switch collapsed to its name and its button, as at any width in the header.
+    await expect(toolsSwitch(page).getByRole('button')).toBeVisible();
+    expect(await sideways(page)).toBe(0);
+    expect(await cutOff(page, '.dk-site-header a, .dk-site-header-tools button')).toEqual([]);
+});
+
+for (const theme of ['light', 'dark'] as const)
+    test(`finds nothing to audit in a site's header with its tools, in the ${theme} theme`, async ({
+        page,
+    }) => {
+        // The choice is saved as the theme, so attaching the switch draws the theme the page has.
+        await page.addInitScript(
+            ({ key, value }) => {
+                localStorage.setItem(key, value);
+            },
+            { key: THEME_KEY, value: theme }
+        );
+        for (const width of [1280, 320]) {
+            await page.setViewportSize({ width, height: 900 });
+            await serveTools(page, { theme });
+            await attachTools(page);
+            await expect(toolsSwitch(page).getByRole('button')).toBeVisible();
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(
+                results.violations.map(({ id }) => id),
+                `${String(width)}px`
+            ).toEqual([]);
+        }
+    });
+
+test("drops the room copy from a site's header without script, and shows the line for that visitor", async ({
+    browser,
+}) => {
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    const page = await plain.newPage();
+    await writePage(page, { width: 320, title: 'Scorekeeper', body: toolsPage });
+    const tools = page.locator('.dk-site-header-tools');
+    await expect(tools.locator('.dk-theme-switch-noscript')).toBeVisible();
+    await expect(tools.locator('.dk-theme-switch-noscript')).toHaveText(
+        'With scripts on, a Theme switch sits here.'
+    );
+    // Neither the switch nor its copy takes any room, so the section, a row of its own on a phone,
+    // is as tall as the line alone, and at least the target tall, as it is with script.
+    expect(await tools.locator('.dk-room-copy .dk-theme-switch').boundingBox()).toBeNull();
+    await expect(toolsSwitch(page)).toBeHidden();
+    const [section, line] = await Promise.all([
+        box(tools),
+        box(tools.locator('.dk-theme-switch-noscript')),
+    ]);
+    expect(Math.round(section.height)).toBe(Math.round(Math.max(44, line.height)));
+    expect(Math.round(line.x)).toBe(Math.round(section.x));
+    await plain.close();
+});
+
+test("hangs a site header's open list from its button where the button drops under the name, at 320 wide, twice the text size and the wider spacing in a wide font", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await serveTools(page, { css: SPACED + WIDE_FONT });
+    await textSize(page, 2);
+    await attachTools(page);
+    const button = toolsSwitch(page).getByRole('button');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const [name, held, list] = await Promise.all([
+        box(toolsSwitch(page).locator('.dk-theme-switch-name')),
+        box(button),
+        box(toolsSwitch(page).locator('.dk-theme-switch-choices')),
+    ]);
+    // The button is on a line of its own under the name, at the row's start.
+    expect(held.y).toBeGreaterThanOrEqual(name.y + name.height);
+    // The list opens under the button, across it, and inside the screen.
+    expect(list.y).toBeGreaterThanOrEqual(held.y + held.height);
+    expect(list.x).toBeLessThanOrEqual(held.x + 1);
+    expect(list.x + list.width).toBeGreaterThanOrEqual(held.x + held.width - 1);
+    expect(list.x).toBeGreaterThanOrEqual(0);
+    expect(list.x + list.width).toBeLessThanOrEqual(320);
+    expect(await sideways(page)).toBe(0);
+});
+
+/** The site's page with two short pages in its header, which leave room beside them on a phone. */
+const shortPage = toolsPage.replace(
+    /<li><a class="dk-pill" href="\/app\/">Open the app<\/a><\/li>/,
+    ''
+);
+
+for (const width of [360, 600])
+    test(`puts a site header's tools on a row of their own under 40rem, at ${String(width)} wide, even beside two short pages`, async ({
+        page,
+    }) => {
+        await writePage(page, { width, title: 'Scorekeeper', body: shortPage });
+        await expect(page.locator('.dk-site-header .dk-pill')).toHaveCount(2);
+        const [brand, nav, tools] = await Promise.all([
+            box(page.locator('.dk-site-brand')),
+            box(page.getByRole('navigation', { name: 'Site', exact: true })),
+            box(page.locator('.dk-site-header-tools')),
+        ]);
+        expect(tools.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+        expect(Math.round(tools.x)).toBe(Math.round(brand.x));
+    });
+
+test("keeps a site header with no tools spread across its row, a third piece after the pages at the row's end", async ({
+    page,
+}) => {
+    // A header written before the tools, its own button after the nav, keeps the brand at the
+    // start and the pages between it and the button.
+    const third = sitePage.replace(
+        '</nav></header>',
+        '</nav><button type="button" class="dk-button">Sign in</button></header>'
+    );
+    expect(third).not.toBe(sitePage);
+    await writePage(page, { width: 1280, title: 'Scorekeeper', body: third });
+    const [brand, nav, button] = await Promise.all([
+        box(page.locator('.dk-site-brand')),
+        box(page.getByRole('navigation', { name: 'Site', exact: true })),
+        box(page.getByRole('button', { name: 'Sign in' })),
+    ]);
+    const end = await page.locator('.dk-strip').evaluate((strip) => {
+        const drawn = strip.getBoundingClientRect();
+        return drawn.right - parseFloat(getComputedStyle(strip).paddingRight);
+    });
+    expect(Math.round(button.x + button.width)).toBe(Math.round(end));
+    // The free room splits on either side of the pages, as space-between leaves it.
+    const before = nav.x - (brand.x + brand.width);
+    const after = button.x - (nav.x + nav.width);
+    expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
 });

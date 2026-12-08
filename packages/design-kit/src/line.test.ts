@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SAID_FOR, say, unsay } from './line.js';
+import { SAID_FOR, say, sayOn, unsay } from './line.js';
 import { PUT_IN_AFTER } from './put-in.js';
 
 /*
@@ -129,5 +129,135 @@ describe('a status line', () => {
         say(line, upload, 'Upload done.', { polite: true });
         vi.advanceTimersByTime(PUT_IN_AFTER + SAID_FOR + PUT_IN_AFTER);
         expect(line.added).toEqual(['Saved.', 'Upload done.']);
+    });
+
+    /*
+     * A polite count that settles for 400, said by one part while another part's firm words are on
+     * the line, said at 0, put in at 100 and leaving at 2100. Each row says what it says at the
+     * times given, and expects the words put in and when.
+     */
+    const [counter, copier] = [{}, {}];
+    const settled = { settle: 400, polite: true };
+    /** Another part's firm words, and the count's new words said in the same moment. */
+    const savedWith = (speak: (line: HTMLElement) => unknown) => (line: HTMLElement) => {
+        say(line, {}, 'Saved.');
+        speak(line);
+    };
+    const rows: readonly {
+        readonly name: string;
+        readonly said: readonly (readonly [number, (line: HTMLElement) => unknown])[];
+        readonly heard: readonly string[];
+    }[] = [
+        {
+            name: 'a run of changes inside the firm words, said once they leave',
+            said: [200, 300, 400].map((at, index) => [
+                at,
+                (line: HTMLElement) => sayOn(line, counter, `${String(index + 1)} left`, settled),
+            ]),
+            heard: ['2200 3 left'],
+        },
+        {
+            name: 'a run ending inside its settle as the firm words leave, said once it ends',
+            said: [1800, 1900, 2000].map((at, index) => [
+                at,
+                (line: HTMLElement) => sayOn(line, counter, `${String(index + 1)} left`, settled),
+            ]),
+            heard: ['2500 3 left'],
+        },
+        {
+            name: 'changes held behind the firm words and then settling, the newest said once',
+            said: [1500, 2000].map((at, index) => [
+                at,
+                (line: HTMLElement) => sayOn(line, counter, `${String(index + 1)} left`, settled),
+            ]),
+            heard: ['2500 2 left'],
+        },
+        {
+            name: "a settle ending while another part's firm words settle, held, not dropped",
+            said: [
+                [1000, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+                [1200, (line: HTMLElement) => sayOn(line, {}, 'Copied.', { settle: 400 })],
+            ],
+            heard: ['1700 Copied.', '3800 1 left'],
+        },
+        {
+            name: "a settle ending in the task another part's firm words are said, held",
+            said: [
+                [1000, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+                [1400, (line: HTMLElement) => say(line, {}, 'Copied.')],
+            ],
+            heard: ['1500 Copied.', '3600 1 left'],
+        },
+        {
+            name: 'a settle ending while firm words said during it are on the line, held',
+            said: [
+                [2200, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+                [2400, (line: HTMLElement) => say(line, {}, 'Copied.')],
+            ],
+            heard: ['2500 Copied.', '4600 1 left'],
+        },
+        {
+            name: 'a polite notice that settles, read once its settle ends and the line is free',
+            said: [[1800, (line: HTMLElement) => sayOn(line, counter, () => 'Saving.', settled)]],
+            heard: ['2300 Saving.'],
+        },
+        {
+            name: "settled words that give way drop the part's own held, and keep another part's",
+            said: [
+                [1000, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+                [1000, (line: HTMLElement) => say(line, {}, 'Upload done.', { polite: true })],
+                [1600, savedWith((line) => sayOn(line, counter, '2 left', settled))],
+            ],
+            heard: ['1700 Saved.', '3800 Upload done.'],
+        },
+        {
+            name: "words said at once that give way drop the part's own held",
+            said: [
+                [1000, (line: HTMLElement) => say(line, counter, '1 left', { polite: true })],
+                [1600, savedWith((line) => say(line, counter, '2 left', { polite: true }))],
+            ],
+            heard: ['1700 Saved.'],
+        },
+        {
+            name: "a settled notice that gives way drops the part's own notice held",
+            said: [
+                [1000, (line: HTMLElement) => sayOn(line, counter, () => 'Saving 1.', settled)],
+                [1600, savedWith((line) => sayOn(line, counter, () => 'Saving 2.', settled))],
+            ],
+            heard: ['1700 Saved.'],
+        },
+        {
+            name: "a change said while another part's firm words settle, held and said after them",
+            said: [
+                [2200, (line: HTMLElement) => sayOn(line, copier, 'Copied.', { settle: 1000 })],
+                [2400, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+            ],
+            heard: ['3300 Copied.', '5400 1 left'],
+        },
+        {
+            name: 'words held behind a firm settle taken back, said once it is',
+            said: [
+                [2200, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+                [2300, (line: HTMLElement) => sayOn(line, copier, 'Copied.', { settle: 1000 })],
+                [2800, (line: HTMLElement) => unsay(line, copier)],
+            ],
+            heard: ['2900 1 left'],
+        },
+    ];
+
+    it.each(rows)('waits out a polite settle behind firm words: $name', ({ said, heard }) => {
+        vi.setSystemTime(0);
+        const line = lineFor();
+        const put: string[] = [];
+        const append = line.append.bind(line);
+        line.append = (node: Node) => {
+            append(node);
+            put.push(`${String(Date.now())} ${String(node.textContent)}`);
+        };
+        // Set before the count's own timers, so words due at the same time are said first.
+        for (const [at, speak] of said) window.setTimeout(() => speak(line), at);
+        say(line, page, 'Loaded.');
+        vi.advanceTimersByTime(6000);
+        expect(put).toEqual(['100 Loaded.', ...heard]);
     });
 });

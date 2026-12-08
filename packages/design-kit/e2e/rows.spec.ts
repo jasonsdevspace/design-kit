@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
+import { tileActions, tileCards } from '../examples/examples.js';
 import {
     box,
     colorOf,
@@ -1391,6 +1393,335 @@ test('flows tiles into columns on a wide page, one column on a phone, in reading
         expect(title.y, `${String(width)}px`).toBeGreaterThanOrEqual(picture.y + picture.height);
         expect((await style(tile.locator('.dk-row-title'), 'font-size'))['font-size']).toBe('16px');
     }
+});
+
+const SCORED = [
+    ['Flip 7', 'Push your luck to 200.', '3 or more players'],
+    ['Skyjo', 'The lowest score wins.', '2 to 8 players'],
+    ['Wizard', 'Call the tricks you take.', '3 to 6 players'],
+] as const;
+
+/**
+ * Cards in columns that lead nowhere, each game's name a heading over two paragraphs, then the same
+ * words as link tiles written in spans, the next stop for the keyboard after the cards' heading.
+ */
+const cards = (): string =>
+    '<main><h1>Scorekeeper</h1><h2 id="games">The games it scores</h2>' +
+    '<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">' +
+    SCORED.map(
+        ([name, rule, players]) =>
+            `<li><div class="dk-row"><div class="dk-row-text"><h3 class="dk-row-title">${name}</h3>` +
+            `<p class="dk-row-detail">${rule}</p><p class="dk-row-detail">${players}</p></div></div></li>`
+    ).join('') +
+    '</ul><h2>Start a game</h2><ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-label="Start">' +
+    SCORED.map(
+        ([name, rule, players], at) =>
+            `<li><a class="dk-row" href="#start-${String(at)}"><span class="dk-row-text"><span class="dk-row-title">${name}</span>` +
+            `<span class="dk-visually-hidden">, </span><span class="dk-row-detail">${rule}</span>` +
+            `<span class="dk-row-detail">${players}</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li>`
+    ).join('') +
+    '</ul></main>';
+
+for (const [width, scale] of [
+    [320, 1],
+    [1280, 1],
+    [1280, 2],
+] as const)
+    test(`draws a card that leads nowhere as a tile with no sign, press or stop, its words as tall as a link tile's, at ${String(width)}px and ${String(scale)} times the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        const at = `${String(width)}px at ${String(scale)}x`;
+        await writePage(page, { width, title: 'Scorekeeper', body: cards() });
+        if (scale === 2) await doubled(page, browserName);
+        const list = page.getByRole('list', { name: 'The games it scores' });
+        const card = list.locator('.dk-row');
+        await expect(card, at).toHaveCount(SCORED.length);
+        // A heading and paragraphs keep no margin of their own in a row's words.
+        const margins = await list
+            .locator('.dk-row-text > *')
+            .evaluateAll((words) => words.map((word) => getComputedStyle(word).margin));
+        expect(margins, at).toEqual(Array<string>(SCORED.length * 3).fill('0px'));
+        // So the words stand as tall as the same words written as a link tile's spans.
+        const [cardWords, tileWords] = await Promise.all([
+            box(card.first().locator('.dk-row-text')),
+            box(page.getByRole('list', { name: 'Start' }).locator('.dk-row-text').first()),
+        ]);
+        expect(Math.round(cardWords.height), at).toBe(Math.round(tileWords.height));
+        await expect(list.locator('.dk-row-sign'), at).toHaveCount(0);
+        const drawn = await card.evaluateAll((rows) =>
+            rows.map((row) => {
+                const tile = row.getBoundingClientRect();
+                const text = row.querySelector('.dk-row-text')?.getBoundingClientRect();
+                return {
+                    x: Math.round(tile.x),
+                    y: Math.round(tile.y),
+                    height: Math.round(tile.height),
+                    // How far the words start below the card's top, and whether they end inside it.
+                    top: Math.round((text?.top ?? 0) - tile.top),
+                    inside: (text?.right ?? Infinity) <= tile.right + 0.5,
+                };
+            })
+        );
+        if (width === 320) expect(new Set(drawn.map(({ x }) => x)).size, at).toBe(1);
+        if (scale === 1 && width === 1280) {
+            // Three on a line at one height.
+            expect(new Set(drawn.map(({ y }) => y)).size, at).toBe(1);
+            expect(new Set(drawn.map(({ height }) => height)).size, at).toBe(1);
+        }
+        // The words start at each card's top, alike in each, and are whole inside it.
+        expect(new Set(drawn.map(({ top }) => top)).size, at).toBe(1);
+        expect(
+            drawn.every(({ inside }) => inside),
+            at
+        ).toBe(true);
+        expect(await cutOff(page, '[aria-labelledby="games"] .dk-row-text > *'), at).toEqual([]);
+        expect(await sideways(page), at).toBe(0);
+        // Under a pointer and a pressing finger, nothing says the card does anything.
+        const title = card.first().locator('.dk-row-title');
+        await title.hover();
+        await page.mouse.down();
+        expect(await style(title, 'text-decoration-line'), at).toEqual({
+            'text-decoration-line': 'none',
+        });
+        expect((await style(card.first(), 'cursor'))['cursor'], at).toBe('auto');
+        await page.mouse.up();
+        // From the cards' heading the keyboard goes past them to the first link tile.
+        await page.getByRole('heading', { name: 'The games it scores' }).click();
+        await page.keyboard.press(tabKey(browserName));
+        expect(
+            await page.evaluate(() => document.activeElement?.getAttribute('href') ?? null),
+            at
+        ).toBe('#start-0');
+    });
+
+test("leaves a quote a page puts among a row's words its own margin, beside a heading with none", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Scorekeeper',
+        body:
+            '<main><h1>Scorekeeper</h1><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Games">' +
+            '<li><div class="dk-row"><div class="dk-row-text"><h2 class="dk-row-title">Flip 7</h2>' +
+            '<blockquote id="rules">Push your luck to 200.</blockquote></div></div></li></ul></main>',
+    });
+    const rules = await style(page.locator('#rules'), 'margin-top', 'margin-bottom');
+    expect(rules['margin-top']).not.toBe('0px');
+    expect(rules['margin-bottom']).not.toBe('0px');
+    expect((await style(page.getByRole('heading', { name: 'Flip 7' }), 'margin'))['margin']).toBe(
+        '0px'
+    );
+});
+
+test("names each card's heading by its words, at the level under the list's own", async ({
+    page,
+}) => {
+    await writePage(page, { width: 1280, title: 'Scorekeeper', body: cards() });
+    await expect(page.getByRole('list', { name: 'The games it scores' })).toMatchAriaSnapshot(`
+        - list "The games it scores":
+          - listitem:
+            - heading "Flip 7" [level=3]
+            - paragraph: Push your luck to 200.
+            - paragraph: 3 or more players
+          - listitem:
+            - heading "Skyjo" [level=3]
+            - paragraph: The lowest score wins.
+            - paragraph: 2 to 8 players
+          - listitem:
+            - heading "Wizard" [level=3]
+            - paragraph: Call the tricks you take.
+            - paragraph: 3 to 6 players
+    `);
+});
+
+for (const theme of ['light', 'dark'] as const)
+    test(
+        `has no audit findings for the reference's cards that lead nowhere in the ${theme} theme`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await writePage(page, {
+                width: 1280,
+                theme,
+                title: 'Scorekeeper',
+                body: `<main><h1>Scorekeeper</h1>${renderToStaticMarkup(tileCards)}</main>`,
+            });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
+
+const ADDRESS = 'name@example.com';
+
+/** The reference's copy button, still hidden as it waits for its script, marked to keep its room. */
+const WAITING_COPY =
+    '<button type="button" class="dk-button dk-copy" hidden="" data-waits=""><span class="dk-copy-words">' +
+    '<span>Copy</span><span aria-hidden="true">Copied</span><span aria-hidden="true">Selected</span>' +
+    '</span><span class="dk-visually-hidden"> email address</span></button>';
+
+/** The reference's tile with actions on its own in one column, as a tile with room. */
+const actionsTile = (classes: string): string =>
+    `<ul class="${classes}" role="list"><li><div class="dk-row"><span class="dk-row-text">` +
+    `<span class="dk-row-title">Email</span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-detail">${ADDRESS}</span></span><span class="dk-row-actions">` +
+    `<a class="dk-button" href="mailto:${ADDRESS}">Email me</a>${WAITING_COPY}</span></div></li></ul>`;
+
+/**
+ * The reference's tile with actions beside a link tile in columns, the same tile alone in a list of
+ * tiles in one column, and the same row in a plain list of rows.
+ */
+const contact = (): string =>
+    '<main><h1>Contact</h1>' +
+    `<section id="columns">${renderToStaticMarkup(tileActions)}</section>` +
+    `<section id="alone">${actionsTile('dk-rows dk-rows-tiles')}</section>` +
+    `<section id="plain">${actionsTile('dk-rows')}</section></main>`;
+
+/** Each row's height and its group of buttons' place, by the section it stands in. */
+const rowsDrawn = (page: Page) =>
+    page.locator('.dk-row').evaluateAll((rows) =>
+        rows.map((row) => {
+            const group = row.querySelector('.dk-row-actions')?.getBoundingClientRect();
+            return {
+                at: row.closest('section')?.id ?? '',
+                height: row.getBoundingClientRect().height,
+                group: group ? [group.x, group.y, group.width, group.height] : [],
+            };
+        })
+    );
+
+for (const [width, scale] of [
+    [320, 1],
+    [1280, 1],
+    [1280, 2],
+] as const)
+    test(`draws a tile with actions, its address selectable and its copy button's room kept, beside a link tile as tall, at ${String(width)}px and ${String(scale)} times the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        const at = `${String(width)}px at ${String(scale)}x`;
+        await writePage(page, { width, title: 'Contact', body: contact() });
+        if (scale === 2) await doubled(page, browserName);
+        // The rows stand as tall, their groups where they were, before and after the button shows.
+        const waiting = await rowsDrawn(page);
+        await page
+            .locator('.dk-copy')
+            .evaluateAll((buttons) =>
+                buttons.forEach((button) => button.removeAttribute('hidden'))
+            );
+        await expect(page.locator('.dk-copy').first(), at).toBeVisible();
+        expect(await rowsDrawn(page), at).toEqual(waiting);
+        // Beside the words and centered on the tile's line where it has room, under them at its
+        // end where it does not.
+        const tile = page.locator('#alone .dk-row');
+        const place = await tile.evaluate((row) => {
+            const frame = row.getBoundingClientRect();
+            const own = getComputedStyle(row);
+            const words = row.querySelector('.dk-row-text')?.getBoundingClientRect();
+            const group = row.querySelector('.dk-row-actions')?.getBoundingClientRect();
+            const last = row
+                .querySelector('.dk-row-actions > :last-child')
+                ?.getBoundingClientRect();
+            if (!words || !group || !last) return null;
+            return {
+                beside: group.left >= words.right - 0.5 && group.top < words.bottom,
+                under: group.top >= words.bottom - 0.5,
+                offCenter: Math.abs(group.top + group.height / 2 - (frame.top + frame.height / 2)),
+                fromEnd: Math.abs(
+                    frame.right -
+                        parseFloat(own.borderRightWidth) -
+                        parseFloat(own.paddingRight) -
+                        last.right
+                ),
+            };
+        });
+        expect(place, at).not.toBeNull();
+        if (width === 320) {
+            expect(place?.under, at).toBe(true);
+            expect(place?.fromEnd, at).toBeLessThanOrEqual(1);
+        } else {
+            expect(place?.beside, at).toBe(true);
+            expect(place?.offCenter, at).toBeLessThanOrEqual(1);
+        }
+        await expect(tile.locator('.dk-row-sign'), at).toHaveCount(0);
+        // A link tile beside it on its line stands as tall.
+        const [actions, link] = await page
+            .locator('#columns .dk-row')
+            .evaluateAll((rows) =>
+                rows.map((row) => row.getBoundingClientRect().toJSON() as DOMRect)
+            );
+        if (actions && link && Math.round(actions.y) === Math.round(link.y))
+            expect(Math.round(link.height), at).toBe(Math.round(actions.height));
+        else expect(width, `${at}: the two tiles share a line on a wide page`).toBe(320);
+        // The address is plain text a visitor can select, in no link or button.
+        const address = page.locator('#columns .dk-row-detail').first();
+        expect(
+            await address.evaluate((words) => ({
+                select: getComputedStyle(words).userSelect,
+                inside: words.closest('a, button') !== null,
+            })),
+            at
+        ).toEqual({ select: 'auto', inside: false });
+        await address.selectText();
+        expect(await page.evaluate(() => window.getSelection()?.toString()), at).toBe(ADDRESS);
+        expect(await sideways(page), at).toBe(0);
+    });
+
+test('gives a copy button waiting in a tile with actions no room without script, and none on paper', async ({
+    browser,
+    page,
+}) => {
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    try {
+        const scriptless = await plain.newPage();
+        await writePage(scriptless, { title: 'Contact', body: contact() });
+        for (const button of await scriptless.locator('.dk-copy').all())
+            await expect(button, 'without script').toHaveCSS('display', 'none');
+    } finally {
+        await plain.close();
+    }
+    await writePage(page, { title: 'Contact', body: contact() });
+    await page.emulateMedia({ media: 'print' });
+    for (const button of await page.locator('.dk-copy').all())
+        await expect(button, 'on paper').toHaveCSS('display', 'none');
+});
+
+/** Attaches every copy button on the page to its row's detail, all taken down by one signal. */
+const ATTACH_COPIES = `import { attachCopyButton } from './controls.js';
+const stop = new AbortController();
+for (const button of document.querySelectorAll('.dk-copy'))
+    attachCopyButton(button, {
+        source: () => button.closest('.dk-row').querySelector('.dk-row-detail'),
+        status: document.querySelector('[role="log"]'),
+        signal: stop.signal,
+    });
+window.takeDown = () => stop.abort();`;
+
+test('leaves no room for a copy button taken down in a tile with actions, so the tile grows short again', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await servePage(page, { title: 'Contact', body: contact(), script: ATTACH_COPIES });
+    const tile = page.locator('#alone .dk-row');
+    const copy = tile.locator('.dk-copy');
+    await expect(copy).toBeVisible();
+    await expect(copy).not.toHaveAttribute('data-waits');
+    const shown = (await box(tile)).height;
+    await page.evaluate(() => (window as unknown as { takeDown: () => void }).takeDown());
+    await expect(copy).toBeHidden();
+    await expect(copy).toHaveCSS('display', 'none');
+    expect((await box(tile)).height).toBeLessThan(shown);
+});
+
+test("gives a hidden copy button with no mark no room in a row's group of buttons", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Contact',
+        body: `<main><h1>Contact</h1>${actionsTile('dk-rows dk-rows-tiles').replace(' data-waits=""', '')}</main>`,
+    });
+    await expect(page.locator('.dk-copy')).not.toHaveAttribute('data-waits');
+    await expect(page.locator('.dk-copy')).toHaveCSS('display', 'none');
 });
 
 test(
