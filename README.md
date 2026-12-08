@@ -423,9 +423,9 @@ and does not block. The Lighthouse audit runs in a job of its own. A push to mai
 checks from a deploy workflow of its own, and once every job passes, a job with read access alone
 builds the site, and a job that runs only GitHub's Pages actions deploys it, so a release that runs
 CI grants its checks read access alone. Each job runs on a named image, Ubuntu but for the WebKit
-jobs, within a time limit, which a test holds. Playwright's own reporter marks each failed browser
-test on the run's page on GitHub, and the package's size and the Lighthouse scores go to its summary
-from `scripts/summary.mjs`.
+jobs, within a time limit. Playwright's own reporter marks each failed browser test on the run's
+page on GitHub, and the package's size and the Lighthouse scores go to its summary from
+`scripts/summary.mjs`.
 
 </details>
 

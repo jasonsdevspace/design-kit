@@ -286,9 +286,9 @@ jobs:
     # which would bring that job to about 9.7 minutes, just inside its 10 minute limit. They are the
     # only jobs on a Mac in a pull request's run, five of them. A push to main starts two more
     # beside them, each in a workflow of its own, the quarantined tests in WebKit and the job that
-    # keeps their dependencies, so where an account may use only five Mac runners at once, two of
-    # the seven wait for a runner on main, which delays a run but takes nothing from a job's time
-    # limit.
+    # keeps the Mac jobs' dependencies, so where an account may use only five Mac runners at once,
+    # two of the seven wait for a runner on main, which delays a run but takes nothing from a job's
+    # time limit.
     webkit:
         name: Browser tests in WebKit, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         runs-on: macos-26
