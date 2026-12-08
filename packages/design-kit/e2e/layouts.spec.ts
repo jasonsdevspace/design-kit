@@ -21,9 +21,9 @@ import { textSize } from './text-size.js';
  * by hand and by React's input and select fields, the button under the control on a narrow phone at
  * twice the text size and reached after the control, a code block's head with its copy button on
  * the title's line and its room kept while it waits, a command with its copy button at its end in
- * one frame, under it where the line has no room, a dialog's stacked actions filling their row on a phone and in an app and
- * wrapping their words, the theme switch's first word on the column's line in what pads and inside
- * a bare page, and an eyebrow the smallest step over its heading.
+ * one frame, under it where the line has no room, a dialog's stacked actions filling their row on a
+ * phone and in an app and wrapping their words, the theme switch's first word on the column's line
+ * in what pads and inside a bare page, and an eyebrow the smallest step over its heading.
  */
 
 /** A control shown, as a page's script shows it once attached. */

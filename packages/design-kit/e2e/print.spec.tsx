@@ -9,8 +9,8 @@ import { KIT, style } from './page.js';
  * The components on paper, where the browser drops backgrounds: a callout and a
  * code block keep an edge in the line color, a code block and a scrolling table show whole rather
  * than cut at the frame, and what does nothing on paper, the theme switch, the copy button, the
- * skip link and a strip's switches, does not print. A command prints whole without its copy
- * button.
+ * skip link and a strip's switches, does not print. A command prints whole in one edge of the line
+ * color without its copy button.
  */
 
 const LONG = 'const answer = '.repeat(20);
@@ -97,7 +97,7 @@ test('prints none of the controls that do nothing on paper', async ({ page }) =>
     }
 });
 
-test('prints a command whole, wrapping its line, with its waiting copy button gone', async ({
+test('prints a command whole, wrapping its line, in one edge of the line color, with its waiting copy button gone', async ({
     page,
 }) => {
     await page.setContent(
@@ -114,4 +114,18 @@ test('prints a command whole, wrapping its line, with its waiting copy button go
     expect(await style(page.locator('.dk-copy'), 'display')).toEqual({ display: 'none' });
     expect(await style(block, 'white-space')).toEqual({ 'white-space': 'pre-wrap' });
     expect(await fits()).toBe(true);
+    // One edge, the frame's, in the line color, where paper drops the ground.
+    expect(
+        await style(
+            page.locator('.dk-command'),
+            'border-top-style',
+            'border-top-width',
+            'border-top-color'
+        )
+    ).toEqual({
+        'border-top-style': 'solid',
+        'border-top-width': '1px',
+        'border-top-color': await lineColor(page),
+    });
+    expect(await style(block, 'border-top-style')).toEqual({ 'border-top-style': 'none' });
 });

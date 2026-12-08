@@ -2719,15 +2719,15 @@ One command, such as an install line, sits in a `dk-command` with its copy butto
 line, in one frame on a code block's ground, and the button wraps under the command where the line
 has no room for both. The command scrolls inside its block rather than widen the page, with the
 shade a code block shows at the end it scrolls toward. The block drops its own ground and edge, so
-forced colors draw one edge, the frame's. With no title shown, the
-block is a region named by a span through `aria-labelledby`, rather than `aria-label`, since the
-block is `translate="no"` and a label written on it would not be translated. The span is `hidden`,
-so a screen reader reading the page line by line does not hear the name once as text and again as
-the region's name. The copy button is marked `data-waits`, so it keeps its room, out of sight, while
-it waits for its script, and nothing below the frame moves when it shows. Without script the button
-takes no room and the command stands alone, and on paper the button is gone and the command wraps
-whole. As with any copy button marked `data-waits`, the room stays empty where the module fails to
-load or `attachCopyButton` is given a signal already aborted.
+forced colors and paper draw one edge, the frame's. With no title shown, the block is a region named
+by a span through `aria-labelledby`, rather than `aria-label`, since the block is `translate="no"`
+and a label written on it would not be translated. The span is `hidden`, so a screen reader reading
+the page line by line does not hear the name once as text and again as the region's name. The copy
+button is marked `data-waits`, so it keeps its room, out of sight, while it waits for its script,
+and nothing below the frame moves when it shows. Without script the button takes no room and the
+command stands alone, and on paper the button is gone and the command wraps whole. As with any copy
+button marked `data-waits`, the room stays empty where the module fails to load or
+`attachCopyButton` is given a signal already aborted.
 
 ## Status, focus, waits and progress
 
