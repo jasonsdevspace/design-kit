@@ -583,11 +583,12 @@ test(
                 await textSize(page, scale);
                 const what = `${String(width)}px at ${String(scale)}x, ${dir}`;
                 const { words, bar, reach, sideways } = await flushEdges(page);
-                // The reach is held at 16px, the page's least padding, so nothing scrolls sideways
-                // at any text size, and past twice the text the words stand in instead.
-                expect(sideways, what).toBe(0);
+                // The reach is held at 16px, the page's least padding, so no row passes it at any
+                // text size, and past twice the text the words stand in instead. The page's own
+                // title may outgrow a phone there, so the row's box is measured, not the page.
                 expect(reach, what).toBeLessThan(16.5);
                 if (scale > 2) continue;
+                expect(sideways, what).toBe(0);
                 // Within half a pixel, as an engine sets a word on a fraction of one.
                 for (const [name, gap] of Object.entries(words))
                     expect(Math.abs(gap), `${what}, ${name}`).toBeLessThan(0.5);
