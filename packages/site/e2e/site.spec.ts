@@ -2252,11 +2252,13 @@ test.describe('the page chrome page', () => {
             const card = stateCard(page, 'The strip with a demo’s switches');
             const at = `at text ${String(scale)}`;
             await expect(
-                card.locator('.site-copy:not(.site-other) .dk-theme-switch-button'),
+                card.locator(
+                    '.site-copy:not(.site-other) .dk-theme-switch-button > :not([aria-hidden])'
+                ),
                 at
             ).toHaveText('Dark');
             await expect(
-                card.locator('.site-copy.site-other .dk-theme-switch-button'),
+                card.locator('.site-copy.site-other .dk-theme-switch-button > :not([aria-hidden])'),
                 at
             ).toHaveText('Light');
             if (scale === 2)
@@ -2379,6 +2381,76 @@ test.describe('the page chrome page', () => {
                     .map((copy) => copy.textContent.slice(0, 60))
             )
         ).toEqual([]);
+    });
+});
+
+test.describe('the pictured theme switches', () => {
+    test("write every choice's word into the button, as the kit's attach does, at the widest word's width", async ({
+        page,
+    }) => {
+        // On a phone at twice the text size, where the strip collapses its switch to the button.
+        await page.setViewportSize({ width: 320, height: 900 });
+        await textSize(page, 2);
+        for (const scheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme: scheme });
+            for (const path of ['/controls/', '/page-chrome/']) {
+                await page.goto(path);
+                const switches = page.locator('main .site-copy[inert] .dk-theme-switch');
+                expect(await switches.count(), `${path} in ${scheme}`).toBeGreaterThan(0);
+                const drawn = await switches.evaluateAll((all) =>
+                    all.map((group) => {
+                        const button = group.querySelector('.dk-theme-switch-button');
+                        const radios = [
+                            ...group.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+                        ];
+                        return {
+                            words: [...(button?.childNodes ?? [])].map((node) =>
+                                node instanceof HTMLSpanElement
+                                    ? {
+                                          word: node.textContent,
+                                          hidden: node.getAttribute('aria-hidden'),
+                                      }
+                                    : { node: node.nodeName }
+                            ),
+                            choices: radios.map((radio) => ({
+                                word: radio.nextElementSibling?.textContent ?? '',
+                                hidden: radio.checked ? null : 'true',
+                            })),
+                        };
+                    })
+                );
+                for (const { words, choices } of drawn)
+                    expect(words, `${path} in ${scheme}`).toEqual(choices);
+            }
+            // The strip's two pictures, one choosing each theme, draw their buttons alike, each as
+            // wide as its widest word.
+            const buttons = page.locator('main .site-copy[inert] .dk-theme-switch-button');
+            await expect(buttons).toHaveCount(2);
+            const widths = await buttons.evaluateAll((all) =>
+                all.map((button) => {
+                    const style = getComputedStyle(button);
+                    const inner =
+                        button.getBoundingClientRect().width -
+                        parseFloat(style.paddingLeft) -
+                        parseFloat(style.paddingRight) -
+                        parseFloat(style.borderLeftWidth) -
+                        parseFloat(style.borderRightWidth);
+                    const widest = Math.max(
+                        ...[...button.children].map((word) => word.getBoundingClientRect().width)
+                    );
+                    return {
+                        width: Math.round(button.getBoundingClientRect().width),
+                        fits: Math.abs(inner - widest) < 1,
+                    };
+                })
+            );
+            expect(widths[0]?.width, scheme).toBeGreaterThan(0);
+            expect(widths, scheme).toEqual([widths[0], widths[0]]);
+            expect(
+                widths.map(({ fits }) => fits),
+                scheme
+            ).toEqual([true, true]);
+        }
     });
 });
 
