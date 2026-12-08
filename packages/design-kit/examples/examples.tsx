@@ -694,6 +694,34 @@ export const pills: ReactElement = (
 );
 
 /**
+ * Removable chips: the filters that are on, each a button that takes its filter away, named by the
+ * words written out of sight before it, then a text button that clears them all.
+ */
+export const removableChips: ReactElement = (
+    <ul className="dk-pills" role="list" aria-label="Filters on" id="filters-on">
+        <li>
+            <button type="button" className="dk-pill">
+                <span className="dk-visually-hidden">Remove brand </span>
+                <span className="dk-pill-label">Acme</span>
+                <span aria-hidden="true">×</span>
+            </button>
+        </li>
+        <li>
+            <button type="button" className="dk-pill">
+                <span className="dk-visually-hidden">Remove price </span>
+                <span className="dk-pill-label">Under $50</span>
+                <span aria-hidden="true">×</span>
+            </button>
+        </li>
+        <li>
+            <button type="button" className="dk-button dk-button-text">
+                <span className="dk-button-label">Clear all</span>
+            </button>
+        </li>
+    </ul>
+);
+
+/**
  * Tabs: a row the page owns the roles and keys of, a row of links among pages, and a row of
  * toggles that is one choice, named as a group, the chosen one of each drawn alike.
  */
@@ -1455,6 +1483,7 @@ export const EXAMPLES = {
     callout,
     tryAgain,
     pills,
+    removableChips,
     tabs,
     tabsFlush,
     eyebrow,

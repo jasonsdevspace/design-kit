@@ -114,6 +114,12 @@ const PIECES: readonly (readonly [string, ReactElement | string, string, string]
         '.dk-pill-label',
     ],
     [
+        'a removable chip',
+        `<ul class="dk-pills" role="list" aria-label="Filters on"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove column </span><span class="dk-pill-label">${WORD}</span><span aria-hidden="true">×</span></button></li></ul>`,
+        '.dk-pill',
+        '.dk-pill-label',
+    ],
+    [
         'a tab',
         `<div class="dk-tabs" role="tablist" aria-label="Columns"><button type="button" class="dk-tab" role="tab" aria-selected="true"><span class="dk-tab-label">${WORD}</span></button></div>`,
         '.dk-tab',
@@ -140,6 +146,7 @@ const LABELED = [
     'a button with an icon and a label',
     'a pill',
     'a link pill',
+    'a removable chip',
     'a tab',
     'a tab link',
     "a dock's main action",
@@ -412,6 +419,43 @@ for (const dir of ['ltr', 'rtl'] as const) {
             expect(drawn.corner, `the corners of ${kind}`).toBeCloseTo(target / 2, 1);
             expect(await sideways(page)).toBe(0);
         });
+
+    /*
+     * A removable chip's words wrap as a link pill's do, each line from the pill's start, though a
+     * button centers its words by default.
+     */
+    test(`starts each line of a removable chip's broken word where a link pill's start, in a 200px column, ${way}`, async ({
+        page,
+    }) => {
+        const starts = async (item: string) => {
+            await draw(
+                page,
+                `<div class="column" style="width: 200px"><ul class="dk-pills" role="list">${item}</ul></div>`,
+                { dir, width: 1280 }
+            );
+            return page.locator('.dk-pill').evaluate((pill, written) => {
+                const box = pill.getBoundingClientRect();
+                const range = document.createRange();
+                const label = pill.querySelector('.dk-pill-label');
+                if (!label) throw new Error('expected a label');
+                range.selectNodeContents(label);
+                return [...range.getClientRects()].map((line) =>
+                    written === 'ltr' ? line.left - box.left : box.right - line.right
+                );
+            }, dir);
+        };
+        const link = await starts(
+            `<li><a class="dk-pill" href="./"><span class="dk-pill-label">${WORD}</span></a></li>`
+        );
+        const chip = await starts(
+            `<li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove column </span><span class="dk-pill-label">${WORD}</span><span aria-hidden="true">×</span></button></li>`
+        );
+        expect(link.length, 'the link pill several lines').toBeGreaterThan(1);
+        expect(chip.length, 'the chip several lines').toBeGreaterThan(1);
+        const start = link[0] ?? 0;
+        for (const [at, line] of [...link, ...chip].entries())
+            expect(Math.abs(line - start), `line ${String(at)}`).toBeLessThanOrEqual(0.5);
+    });
 }
 
 /** A callout with a short word, which a frame or a row that sizes itself by its content keeps whole. */
