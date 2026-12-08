@@ -3065,12 +3065,22 @@
      * A row at the foot of a container that draws a rule of its own, such as a masthead, draws no
      * rule and stands a pixel lower, so the chosen tab's line lies over the container's rule and
      * the resting tabs' edges lie on it, where two rules would stack. In a bar that centers what it
-     * holds, the row still keeps to the foot.
+     * holds, the row still keeps to the foot. It reaches down through the padding a container names
+     * in --dk-tabs-rule-inset.
      */
     :where(.dk-tabs-on-rule) {
         align-self: end;
-        margin-bottom: -1px;
+        margin-bottom: calc(-1px - var(--dk-tabs-rule-inset, 0px));
         border-bottom: 0;
+    }
+
+    /*
+     * A flush row reaches past its container's column by a tab's padding, so the first and last
+     * words of each line meet the column's edges, as the page's text does. The reach is held at
+     * 16px, the least a kit container pads at a large text size, so nothing scrolls sideways.
+     */
+    :where(.dk-tabs-flush) {
+        margin-inline: calc(-1 * min(var(--dk-space-3), var(--dk-space-4-held)));
     }
 
     :where(.dk-tab) {
@@ -3088,6 +3098,82 @@
         text-decoration: none;
         cursor: pointer;
         transition: color var(--dk-duration-short);
+    }
+
+    /*
+     * In a flush row a short word on a phone keeps to the row's ends, and a tab's ring is drawn
+     * inside it, above the chosen line, so a container that scrolls keeps every side.
+     */
+    :where(
+        .dk-tabs-flush
+            > :nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            ),
+        .dk-tabs-flush
+            > :nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            )
+            > .dk-tab
+    ) {
+        justify-content: end;
+    }
+
+    :where(
+        .dk-tabs-flush
+            > :nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            ),
+        .dk-tabs-flush
+            > :nth-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            )
+            > .dk-tab
+    ) {
+        justify-content: start;
+    }
+
+    :where(.dk-tabs-flush .dk-tab) {
+        outline-offset: calc(-1 * (var(--dk-ring-width) + var(--dk-indicator-width)));
     }
 
     :where(.dk-tab:active) {
@@ -3122,6 +3208,11 @@
         :where(.dk-tab) {
             min-width: var(--dk-target);
             min-height: var(--dk-target);
+            padding-inline: var(--dk-space-2);
+        }
+
+        :where(.dk-tabs-flush) {
+            margin-inline: calc(-1 * min(var(--dk-space-2), var(--dk-space-4-held)));
         }
     }
 
@@ -5696,8 +5787,8 @@
         }
 
         /*
-         * The tab bar's line over its current place, its focus ring drawn inside it and a current
-         * button's foot line stay in sight in the selection's text.
+         * The tab bar's line over its current place and a current button's foot line stay in sight
+         * in the selection's text.
          */
         :where(.dk-tabbar a[aria-current]:not([aria-current='false'], [aria-current=''])) {
             border-color: HighlightText;
@@ -5716,12 +5807,6 @@
         }
 
         :where(
-            .dk-tabbar a[aria-current]:not([aria-current='false'], [aria-current=''])
-        ):focus-visible {
-            outline-color: HighlightText;
-        }
-
-        :where(
             .dk-button:is(
                 [aria-pressed='true'],
                 :not(.dk-button-text):is(
@@ -5736,6 +5821,19 @@
             .dk-tab[aria-pressed='true']
         ):focus-visible {
             outline-color: CanvasText;
+        }
+
+        /* A tab bar's or a flush row's ring inside the selection's fill takes its text. */
+        :where(
+            .dk-tabbar a[aria-current]:not([aria-current='false'], [aria-current='']),
+            .dk-tabs-flush
+                .dk-tab:is(
+                    [aria-selected='true'],
+                    [aria-current]:not([aria-current='false'], [aria-current='']),
+                    [aria-pressed='true']
+                )
+        ):focus-visible {
+            outline-color: HighlightText;
         }
 
         /*

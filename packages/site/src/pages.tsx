@@ -2054,6 +2054,8 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-band-room': 'The room above and below a band, inside its ground',
     '--dk-sections-least': 'The least width of a section in a group of sections, 20rem unless set',
     '--dk-band-hero-picture': 'The width of a hero’s picture beside its words',
+    '--dk-tabs-rule-inset':
+        'The padding a container keeps at its foot under a tab row on its rule, none unless set',
 };
 
 /** What a property a page sets changes, or a build that fails for one with no words. */

@@ -388,9 +388,13 @@ test(
  */
 const ON_RULE = `<main><header class="masthead"><h1>Shelf</h1><ul class="dk-tabs dk-tabs-on-rule" role="list" aria-label="Categories"><li><a class="dk-tab" href="#all" aria-current="page">All</a></li><li><a class="dk-tab" href="#books">Books</a></li></ul></header><div class="dk-tabs" id="plain"><button type="button" class="dk-tab" aria-pressed="true">Open</button><button type="button" class="dk-tab" aria-current="date">Today</button></div><div class="dk-tabs" role="tablist" aria-label="Views"><button type="button" class="dk-tab" role="tab" aria-selected="true">Grid</button></div></main>`;
 
-/** The masthead's rule, and a bar that centers a row beside a taller button, as a code bar does. */
+/**
+ * The masthead's rule, a masthead that pads its foot and says by how much, and a bar that centers
+ * a row beside a taller button, as a code bar does.
+ */
 const MASTHEAD = {
     block: '.masthead { border-bottom: 1px solid var(--dk-line); }',
+    padded: '.masthead { padding-bottom: var(--dk-space-3); border-bottom: 1px solid var(--dk-line); --dk-tabs-rule-inset: var(--dk-space-3); }',
     bar: '.masthead { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--dk-line); } .masthead h1 { min-height: 4rem; margin: 0; }',
 };
 
@@ -489,8 +493,217 @@ test(
     async ({ page }) => {
         for (const forced of [false, true])
             for (const theme of ['light', 'dark'] as const)
-                for (const shape of ['block', 'bar'] as const)
+                for (const shape of ['block', 'padded', 'bar'] as const)
                     await holdsOnRule(page, { theme, shape, forced });
+    }
+);
+
+/** A flush row of links among pages, its items written in the order given. */
+const flushRow = (id: string, items: string, rule = '') =>
+    `<nav aria-label="${id}"><ul class="dk-tabs dk-tabs-flush${rule}" id="${id}" role="list">${items}</ul></nav>`;
+/** A tab in a list item, the chosen one when it is All. */
+const flushTab = (name: string) =>
+    `<li><a class="dk-tab" href="#${name}"${name === 'All' ? ' aria-current="page"' : ''}>${name}</a></li>`;
+const FLUSH_ROWS = {
+    three: ['All', 'Books', 'Games'].map(flushTab).join(''),
+    one: flushTab('All'),
+    hidden: `<li hidden><a class="dk-tab" href="#hidden">Hidden</a></li>${flushTab('All')}`,
+};
+
+/**
+ * Where the first word of each flush row starts and where the bar's last word ends, against the
+ * column's content edges, in the direction of writing: 0 where they meet.
+ */
+const flushEdges = (page: Page) =>
+    page.evaluate(() => {
+        const rtl = document.documentElement.dir === 'rtl';
+        const column = document.querySelector('.dk-page');
+        if (!column) throw new Error('expected a page column');
+        const style = getComputedStyle(column);
+        const outer = column.getBoundingClientRect();
+        const left = outer.left + Number.parseFloat(style.paddingLeft);
+        const right = outer.right - Number.parseFloat(style.paddingRight);
+        /** The box of the words in the row's tab in sight at that end. */
+        const words = (id: string, end: 'first' | 'last') => {
+            const tabs = [...document.querySelectorAll(`#${id} .dk-tab`)].filter(
+                (tab) => tab.getClientRects().length > 0
+            );
+            const tab = end === 'first' ? tabs[0] : tabs.at(-1);
+            if (!tab) throw new Error(`expected a tab in sight in ${id}`);
+            const range = document.createRange();
+            range.selectNodeContents(tab);
+            return range.getBoundingClientRect();
+        };
+        const start = (id: string) => {
+            const box = words(id, 'first');
+            return rtl ? right - box.right : box.left - left;
+        };
+        const end = (id: string) => {
+            const box = words(id, 'last');
+            return rtl ? box.left - left : right - box.right;
+        };
+        // The most any row reaches past the column at either side.
+        const reach = Math.max(
+            ...[...document.querySelectorAll('.dk-tabs-flush')].flatMap((row) => {
+                const box = row.getBoundingClientRect();
+                return [left - box.left, box.right - right];
+            })
+        );
+        return {
+            words: { three: start('three'), one: start('one'), hidden: start('hidden') },
+            bar: end('bar'),
+            reach,
+            sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+    });
+
+test(
+    "sets a flush row's words on its column's edges",
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
+        for (const [width, scale] of [
+            [1280, 1],
+            [320, 1],
+            [320, 2],
+            [320, 3],
+        ] as const)
+            for (const dir of ['ltr', 'rtl'] as const) {
+                await writePage(page, {
+                    width,
+                    title: 'Flush rows',
+                    // A masthead bar with its nav at the row's end, on a row of its own where the
+                    // title leaves it no room.
+                    css: '.masthead { display: flex; flex-wrap: wrap; align-items: end; } .masthead h1 { margin: 0; } .masthead nav { margin-inline-start: auto; }',
+                    body: `<main class="dk-page">${flushRow('three', FLUSH_ROWS.three)}${flushRow('one', FLUSH_ROWS.one)}${flushRow('hidden', FLUSH_ROWS.hidden)}<header class="masthead"><h1>Shelf</h1>${flushRow('bar', FLUSH_ROWS.three, ' dk-tabs-on-rule')}</header></main>`,
+                });
+                await page.evaluate((written) => {
+                    document.documentElement.dir = written;
+                }, dir);
+                await textSize(page, scale);
+                const what = `${String(width)}px at ${String(scale)}x, ${dir}`;
+                const { words, bar, reach, sideways } = await flushEdges(page);
+                // The reach is held at 16px, the page's least padding, so no row passes it at any
+                // text size, and past twice the text the words stand in instead. The page's own
+                // title may outgrow a phone there, so the row's box is measured, not the page.
+                expect(reach, what).toBeLessThan(16.5);
+                if (scale > 2) continue;
+                expect(sideways, what).toBe(0);
+                // Within half a pixel, as an engine sets a word on a fraction of one.
+                for (const [name, gap] of Object.entries(words))
+                    expect(Math.abs(gap), `${what}, ${name}`).toBeLessThan(0.5);
+                // On a phone the nav takes a row of its own under the title, so its words wrap
+                // from the start and the bar's end is a wide screen's.
+                if (width === 1280) expect(Math.abs(bar), `${what}, bar`).toBeLessThan(0.5);
+            }
+    }
+);
+
+test(
+    'pads every tab by a smaller step on a phone and keeps the target',
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
+        for (const scale of [1, 2]) {
+            await writePage(page, {
+                width: 320,
+                title: 'Tabs on a phone',
+                css: '.probe { position: absolute; width: var(--dk-space-2); height: var(--dk-target); }',
+                body: `<main><div class="probe"></div><div class="dk-tabs" role="group" aria-label="Show"><button type="button" class="dk-tab" aria-pressed="true">Open</button><button type="button" class="dk-tab" aria-pressed="false">Closed</button><button type="button" class="dk-tab" aria-pressed="false">All</button></div></main>`,
+            });
+            await textSize(page, scale);
+            const drawn = await page.evaluate(() => {
+                const probe = document.querySelector('.probe')?.getBoundingClientRect();
+                return {
+                    step: probe?.width ?? 0,
+                    target: probe?.height ?? 0,
+                    tabs: [...document.querySelectorAll('.dk-tab')].map((tab) => {
+                        const style = getComputedStyle(tab);
+                        const box = tab.getBoundingClientRect();
+                        return {
+                            start: Number.parseFloat(style.paddingInlineStart),
+                            end: Number.parseFloat(style.paddingInlineEnd),
+                            width: box.width,
+                            height: box.height,
+                        };
+                    }),
+                };
+            });
+            const what = `320px at ${String(scale)}x`;
+            expect(drawn.step, what).toBeGreaterThan(0);
+            for (const [at, tab] of drawn.tabs.entries()) {
+                const which = `${what}, tab ${String(at)}`;
+                expect(tab.start, which).toBeCloseTo(drawn.step, 1);
+                expect(tab.end, which).toBeCloseTo(drawn.step, 1);
+                expect(tab.width, which).toBeGreaterThanOrEqual(drawn.target - 0.05);
+                expect(tab.height, which).toBeGreaterThanOrEqual(drawn.target - 0.05);
+            }
+        }
+    }
+);
+
+test(
+    "keeps a flush row's focus ring inside a container that scrolls",
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
+        const row = flushRow('categories', FLUSH_ROWS.three);
+        for (const [place, body] of [
+            [
+                'dialog',
+                `<main><p>A page.</p></main><dialog class="dk-dialog" open aria-label="Categories">${row}</dialog>`,
+            ],
+            ['app body', `<div class="dk-app"><main class="dk-app-body">${row}</main></div>`],
+        ] as const)
+            for (const [dir, scale, forced] of [
+                ['ltr', 2, false],
+                ['rtl', 2, false],
+                ['ltr', 3, false],
+                ['rtl', 3, false],
+                ['ltr', 2, true],
+            ] as const) {
+                await forceColors(page, forced);
+                await writePage(page, { width: 320, title: 'A flush row', body });
+                await page.evaluate((written) => {
+                    document.documentElement.dir = written;
+                }, dir);
+                await textSize(page, scale);
+                const first = page.getByRole('link', { name: 'All' });
+                await ringByKeyboard(first, browserName);
+                const ring = await first.evaluate((tab) => {
+                    const style = getComputedStyle(tab);
+                    const reach =
+                        Number.parseFloat(style.outlineWidth) +
+                        Number.parseFloat(style.outlineOffset);
+                    const box = tab.getBoundingClientRect();
+                    const container = tab.closest('.dk-dialog, .dk-app-body');
+                    if (!container) throw new Error('expected the row in a container');
+                    const outer = container.getBoundingClientRect();
+                    // The container's padding box, which is where what it holds is clipped.
+                    const left = outer.left + container.clientLeft;
+                    const right = left + container.clientWidth;
+                    return {
+                        drawn: style.outlineStyle !== 'none',
+                        left: box.left - reach - left,
+                        right: right - (box.right + reach),
+                        // From the ring's foot up to the chosen line's top, which it must clear.
+                        line:
+                            box.bottom -
+                            Number.parseFloat(style.borderBottomWidth) -
+                            (box.bottom + reach),
+                        ring: style.outlineColor,
+                        words: style.color,
+                    };
+                });
+                const what = `${place}, ${dir}, ${String(scale)}x${forced ? ', forced colors' : ''}`;
+                expect(ring.drawn, what).toBe(true);
+                // Within half a pixel, as an engine places a box on a fraction of one.
+                expect(ring.left, what).toBeGreaterThan(-0.5);
+                expect(ring.right, what).toBeGreaterThan(-0.5);
+                expect(ring.line, what).toBeGreaterThan(-0.5);
+                // On the chosen tab's selection fill the ring takes the selection's text.
+                if (forced) expect(ring.ring, what).toBe(ring.words);
+            }
     }
 );
 

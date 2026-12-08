@@ -749,6 +749,27 @@ export const tabs: ReactElement = (
     </>
 );
 
+/** A row of links among pages on a masthead's rule, its words on the column's edges. */
+export const tabsFlush: ReactElement = (
+    <header className="masthead">
+        <h1>Shelf</h1>
+        <nav aria-label="Categories">
+            <ul className="dk-tabs dk-tabs-on-rule dk-tabs-flush" role="list">
+                <li>
+                    <a className="dk-tab" href="./" aria-current="page">
+                        All
+                    </a>
+                </li>
+                <li>
+                    <a className="dk-tab" href="./books/">
+                        Books
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+);
+
 /** A button with an icon beside its words, and a toggle whose only face is a filled icon. */
 export const icon: ReactElement = (
     <div className="dk-actions">
@@ -1431,6 +1452,7 @@ export const EXAMPLES = {
     tryAgain,
     pills,
     tabs,
+    tabsFlush,
     eyebrow,
     themeSwitch,
     themePictures,
