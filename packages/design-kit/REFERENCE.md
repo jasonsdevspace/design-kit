@@ -4212,7 +4212,7 @@ such a page the body grows with what it holds and the page scrolls whole, so it 
 0 as a frame's body does. Such a page says `viewport-fit=cover` in its viewport meta, as a frame's
 does, which is what gives the safe area tokens their values. `dk-tabbar-page` makes its element a
 column, so the page's other children are that column's items, each as wide as the column unless it
-sets a width of its own.
+sets a width of its own, apart from a link hidden until focus, which shows at its words' width.
 
 <details>
 <summary>How the bar is drawn</summary>
