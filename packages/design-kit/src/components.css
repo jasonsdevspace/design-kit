@@ -5729,4 +5729,16 @@
         display: grid !important;
         visibility: hidden;
     }
+
+    /*
+     * A copy button that waits hidden for its script in a row's group of buttons keeps its room on
+     * a screen where script runs, out of sight, so the row does not grow or move when it shows.
+     * It comes after the rule for hidden, and important as that is, to win over it.
+     */
+    @media screen and (scripting: enabled) {
+        :where(.dk-row-actions > .dk-copy[hidden]) {
+            display: inline-flex !important;
+            visibility: hidden;
+        }
+    }
 }

@@ -90,6 +90,7 @@ each piece live in both themes.
     - [Tiles](#tiles)
         - [Tiles in columns](#tiles-in-columns)
         - [Cards that lead nowhere](#cards-that-lead-nowhere)
+        - [A tile with actions](#a-tile-with-actions)
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
@@ -5150,18 +5151,18 @@ A list of tiles offers a few places to go, such as the games to start, each on a
 ```
 
 A list of tiles is a list of rows with `dk-rows-tiles` beside `dk-rows`, each a row on a ground of
-its own, a link row or, as below, a card that leads nowhere. The page sets the ground with
-`--dk-tile-ground` by a class of its own on the row, never a style attribute, which a strict
-`style-src` refuses, and chooses a ground that holds the title and the muted detail at 4.5 to 1, and
-the muted sign at 3 to 1, in both themes, such as with `light-dark()`. A ground that holds the title
-can still leave the detail or the sign faint, so the page checks each. The focus ring sits outside
-the tile, on the ground the kit holds it to, so a tile's ground asks nothing of it. In a table's
-first or last cell, found by the table's `dir`, the list keeps that room on the frame's side, so the
-ring is never cut, and the tile there stands in from the column's line by it. A tile keeps what a
-link row has: the sign that says it leads somewhere on a phone, where nothing hovers, its title
-underlined under a pointer and under a pressing thumb, and its focus ring, drawn outside it, as a
-separate control's is. A tile casts no shadow, so a raised panel above the list stays the one thing
-lifted, and a page that wants its tiles lifted sets `--dk-tile-shadow`, such as to
+its own, a link row or, as below, a card that leads nowhere or a tile with actions. The page sets
+the ground with `--dk-tile-ground` by a class of its own on the row, never a style attribute, which
+a strict `style-src` refuses, and chooses a ground that holds the title and the muted detail at 4.5
+to 1, and the muted sign at 3 to 1, in both themes, such as with `light-dark()`. A ground that holds
+the title can still leave the detail or the sign faint, so the page checks each. The focus ring sits
+outside the tile, on the ground the kit holds it to, so a tile's ground asks nothing of it. In a
+table's first or last cell, found by the table's `dir`, the list keeps that room on the frame's
+side, so the ring is never cut, and the tile there stands in from the column's line by it. A tile
+keeps what a link row has: the sign that says it leads somewhere on a phone, where nothing hovers,
+its title underlined under a pointer and under a pressing thumb, and its focus ring, drawn outside
+it, as a separate control's is. A tile casts no shadow, so a raised panel above the list stays the
+one thing lifted, and a page that wants its tiles lifted sets `--dk-tile-shadow`, such as to
 `var(--dk-shadow-resting)`. A list with no tiles is not drawn, as a list of rows is not.
 
 A tile takes a picture at its start as a row does. Where it sits in a panel and the page sets no
@@ -5326,6 +5327,62 @@ its ground and its shadow with `--dk-tile-ground` and `--dk-tile-shadow`, as for
 the card flows into columns and ends level with the tiles beside it in the same way. It is no stop
 for the keyboard and has no underline or ring, since nothing happens when it is pressed. Keep cards
 that lead nowhere and link tiles in separate lists.
+
+#### A tile with actions
+
+<!-- example: tileActions -->
+
+```html
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+    <li>
+        <div class="dk-row">
+            <span class="dk-row-text">
+                <span class="dk-row-title">Email</span>
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-row-detail">name@example.com</span>
+            </span>
+            <span class="dk-row-actions">
+                <a class="dk-button" href="mailto:name@example.com">Email me</a>
+                <button type="button" class="dk-button dk-copy" hidden="">
+                    <span class="dk-copy-words">
+                        <span>Copy</span>
+                        <span aria-hidden="true">Copied</span>
+                        <span aria-hidden="true">Selected</span>
+                    </span>
+                    <span class="dk-visually-hidden"> email address</span>
+                </button>
+            </span>
+        </div>
+    </li>
+    <li>
+        <a class="dk-row" href="https://github.com/name">
+            <span class="dk-row-text">
+                <span class="dk-row-title">GitHub</span>
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-row-detail">github.com/name</span>
+            </span>
+            <span class="dk-row-sign" aria-hidden="true">›</span>
+        </a>
+    </li>
+</ul>
+<div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
+```
+
+A tile that is not a link and holds its own actions, such as an address with a mail link and a copy
+button, is a `div.dk-row` with a `dk-row-actions` group, in the same list as link tiles. Its words
+are plain text a visitor can select, outside any link or button, and it has no sign, since pressing
+its face does nothing. Its actions stand beside the words, centered on the tile's height, where the
+tile has room for them and twelve characters of words, and under the words at the tile's end where
+it does, such as in a tile among three on a line. A link tile beside it on the same line stands as
+tall as it does. Its copy button waits hidden for its script, as any copy button does, and in a
+row's group of buttons it keeps its room on a screen where script runs, out of sight, so the tile
+does not grow or move when the button shows. Without script, and on paper, the button takes no room.
+
+The room is held only while the button waits for a script that comes. It stays empty where the
+module fails to load, where `attachCopyButton` is given a signal already aborted, where a page
+leaves a copy button hidden on purpose, and after the button is taken down, since it is hidden again
+and keeps its room. A copy button beside a tab list outside a code head is not covered, and the row
+still grows when it shows.
 
 ## Dialog
 

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { tileCards } from '../examples/examples.js';
+import { tileActions, tileCards } from '../examples/examples.js';
 import {
     box,
     colorOf,
@@ -1550,6 +1550,140 @@ for (const theme of ['light', 'dark'] as const)
             expect(results.violations.map(({ id }) => id)).toEqual([]);
         }
     );
+
+const ADDRESS = 'name@example.com';
+
+/** The reference's copy button, still hidden as it waits for its script. */
+const WAITING_COPY =
+    '<button type="button" class="dk-button dk-copy" hidden=""><span class="dk-copy-words">' +
+    '<span>Copy</span><span aria-hidden="true">Copied</span><span aria-hidden="true">Selected</span>' +
+    '</span><span class="dk-visually-hidden"> email address</span></button>';
+
+/** The reference's tile with actions on its own in one column, as a tile with room. */
+const actionsTile = (classes: string): string =>
+    `<ul class="${classes}" role="list"><li><div class="dk-row"><span class="dk-row-text">` +
+    `<span class="dk-row-title">Email</span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-detail">${ADDRESS}</span></span><span class="dk-row-actions">` +
+    `<a class="dk-button" href="mailto:${ADDRESS}">Email me</a>${WAITING_COPY}</span></div></li></ul>`;
+
+/**
+ * The reference's tile with actions beside a link tile in columns, the same tile alone in a list of
+ * tiles in one column, and the same row in a plain list of rows.
+ */
+const contact = (): string =>
+    '<main><h1>Contact</h1>' +
+    `<section id="columns">${renderToStaticMarkup(tileActions)}</section>` +
+    `<section id="alone">${actionsTile('dk-rows dk-rows-tiles')}</section>` +
+    `<section id="plain">${actionsTile('dk-rows')}</section></main>`;
+
+/** Each row's height and its group of buttons' place, by the section it stands in. */
+const rowsDrawn = (page: Page) =>
+    page.locator('.dk-row').evaluateAll((rows) =>
+        rows.map((row) => {
+            const group = row.querySelector('.dk-row-actions')?.getBoundingClientRect();
+            return {
+                at: row.closest('section')?.id ?? '',
+                height: row.getBoundingClientRect().height,
+                group: group ? [group.x, group.y, group.width, group.height] : [],
+            };
+        })
+    );
+
+for (const [width, scale] of [
+    [320, 1],
+    [1280, 1],
+    [1280, 2],
+] as const)
+    test(`draws a tile with actions, its address selectable and its copy button's room kept, beside a link tile as tall, at ${String(width)}px and ${String(scale)} times the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        const at = `${String(width)}px at ${String(scale)}x`;
+        await writePage(page, { width, title: 'Contact', body: contact() });
+        if (scale === 2) await doubled(page, browserName);
+        // The rows stand as tall, their groups where they were, before and after the button shows.
+        const waiting = await rowsDrawn(page);
+        await page
+            .locator('.dk-copy')
+            .evaluateAll((buttons) =>
+                buttons.forEach((button) => button.removeAttribute('hidden'))
+            );
+        await expect(page.locator('.dk-copy').first(), at).toBeVisible();
+        expect(await rowsDrawn(page), at).toEqual(waiting);
+        // Beside the words and centered on the tile's line where it has room, under them at its
+        // end where it does not.
+        const tile = page.locator('#alone .dk-row');
+        const place = await tile.evaluate((row) => {
+            const frame = row.getBoundingClientRect();
+            const own = getComputedStyle(row);
+            const words = row.querySelector('.dk-row-text')?.getBoundingClientRect();
+            const group = row.querySelector('.dk-row-actions')?.getBoundingClientRect();
+            const last = row
+                .querySelector('.dk-row-actions > :last-child')
+                ?.getBoundingClientRect();
+            if (!words || !group || !last) return null;
+            return {
+                beside: group.left >= words.right - 0.5 && group.top < words.bottom,
+                under: group.top >= words.bottom - 0.5,
+                offCenter: Math.abs(group.top + group.height / 2 - (frame.top + frame.height / 2)),
+                fromEnd: Math.abs(
+                    frame.right -
+                        parseFloat(own.borderRightWidth) -
+                        parseFloat(own.paddingRight) -
+                        last.right
+                ),
+            };
+        });
+        expect(place, at).not.toBeNull();
+        if (width === 320) {
+            expect(place?.under, at).toBe(true);
+            expect(place?.fromEnd, at).toBeLessThanOrEqual(1);
+        } else {
+            expect(place?.beside, at).toBe(true);
+            expect(place?.offCenter, at).toBeLessThanOrEqual(1);
+        }
+        await expect(tile.locator('.dk-row-sign'), at).toHaveCount(0);
+        // A link tile beside it on its line stands as tall.
+        const [actions, link] = await page
+            .locator('#columns .dk-row')
+            .evaluateAll((rows) =>
+                rows.map((row) => row.getBoundingClientRect().toJSON() as DOMRect)
+            );
+        if (actions && link && Math.round(actions.y) === Math.round(link.y))
+            expect(Math.round(link.height), at).toBe(Math.round(actions.height));
+        else expect(width, `${at}: the two tiles share a line on a wide page`).toBe(320);
+        // The address is plain text a visitor can select, in no link or button.
+        const address = page.locator('#columns .dk-row-detail').first();
+        expect(
+            await address.evaluate((words) => ({
+                select: getComputedStyle(words).userSelect,
+                inside: words.closest('a, button') !== null,
+            })),
+            at
+        ).toEqual({ select: 'auto', inside: false });
+        await address.selectText();
+        expect(await page.evaluate(() => window.getSelection()?.toString()), at).toBe(ADDRESS);
+        expect(await sideways(page), at).toBe(0);
+    });
+
+test('gives a copy button waiting in a tile with actions no room without script, and none on paper', async ({
+    browser,
+    page,
+}) => {
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    try {
+        const scriptless = await plain.newPage();
+        await writePage(scriptless, { title: 'Contact', body: contact() });
+        for (const button of await scriptless.locator('.dk-copy').all())
+            await expect(button, 'without script').toHaveCSS('display', 'none');
+    } finally {
+        await plain.close();
+    }
+    await writePage(page, { title: 'Contact', body: contact() });
+    await page.emulateMedia({ media: 'print' });
+    for (const button of await page.locator('.dk-copy').all())
+        await expect(button, 'on paper').toHaveCSS('display', 'none');
+});
 
 test(
     'starts each title, and each picture, on one line across tiles in columns, a short tile beside a tall one',
