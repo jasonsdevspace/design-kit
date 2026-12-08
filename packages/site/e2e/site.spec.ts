@@ -59,6 +59,29 @@ const PAGES = ROUTES.map(({ path }) => path);
 /** The page that stacks the newer pieces together. */
 const TOGETHER = ROUTES.find(({ file }) => file === 'together/index.html')?.path ?? BASE;
 
+/**
+ * The page's own theme switch, not one in a picture: the first in its site header's tools section,
+ * or in its footer on the explainer, which has no site header.
+ */
+const ownSwitch = (page: Page) =>
+    page.locator(
+        'body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch, body > .dk-footer > .dk-theme-switch'
+    );
+
+/** The radio for a choice in the page's own switch, whether its list of choices is open or not. */
+const ownChoice = (page: Page, name: 'System' | 'Light' | 'Dark') =>
+    ownSwitch(page).locator(`input[value="${name.toLowerCase()}"]`);
+
+/**
+ * Chooses a theme on the page's own switch, opening its list first where it is collapsed to one
+ * button, as it is in the site's header.
+ */
+const chooseOwn = async (page: Page, name: 'System' | 'Light' | 'Dark') => {
+    const button = ownSwitch(page).locator('.dk-theme-switch-button');
+    if (await button.isVisible()) await button.click();
+    await ownSwitch(page).getByRole('radio', { name }).check();
+};
+
 /** The widths of a small phone, a phone, a tablet and a laptop. */
 const WIDTHS = [320, 390, 768, 1280] as const;
 
@@ -375,10 +398,9 @@ for (const path of PAGES) {
         await page.goto(path);
         // The script sets the theme only when the policy lets it run, so the theme proves its hash.
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        // The site's own script shows the footer's switch only when the policy lets it load.
-        await expect(
-            page.locator('body > .dk-footer').getByRole('radio', { name: 'System' })
-        ).toBeChecked();
+        // The site's own script shows the page's switch only when the policy lets it load.
+        await expect(ownSwitch(page)).toBeVisible();
+        await expect(ownChoice(page, 'System')).toBeChecked();
         const policy = await page
             .locator('meta[http-equiv="Content-Security-Policy"]')
             .getAttribute('content');
@@ -575,7 +597,7 @@ test.describe('the landing page', () => {
         // The keyboard reaches the command and then the button that copies it, as they are drawn.
         await block.focus();
         await page.keyboard.press('Tab');
-        await expect(page.getByRole('button', { name: 'Copy The install command' })).toBeFocused();
+        await expect(page.getByRole('button', { name: 'Copy install command' })).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(page.locator(STATUS)).toHaveText('Copied.');
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
@@ -623,7 +645,7 @@ test.describe('the landing page', () => {
             Object.defineProperty(navigator, 'clipboard', { value: undefined });
         });
         await page.goto(BASE);
-        await page.getByRole('button', { name: 'Copy The install command' }).click();
+        await page.getByRole('button', { name: 'Copy install command' }).click();
         expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
             await page.getByRole('region', { name: 'The install command' }).textContent()
         );
@@ -1078,10 +1100,10 @@ test.describe('the words each page opens with', () => {
                         .map((paragraph) => paragraph.textContent)
                         .join(' ')
                 );
-            // Theme names the switch in both its forms, the row of choices and the one button it
-            // collapses to below 20rem, so the words hold at any width and text size.
+            // Theme names the switch in the header's one button, so the words hold at any width
+            // and text size.
             expect(opening.replaceAll(/\s+/g, ' '), path).toContain(
-                'To see the other theme live, choose it from Theme at the foot of the page.'
+                'To see the other theme live, choose it from Theme at the top of the page.'
             );
         }
         // The tokens page says where the theme is chosen in its section on the theme, in words that
@@ -1092,7 +1114,7 @@ test.describe('the words each page opens with', () => {
             .first()
             .evaluate((paragraph) => paragraph.textContent.replaceAll(/\s+/g, ' '));
         expect(theme).toContain(
-            'With scripts on, you choose Light, Dark or System from Theme at the foot of the page.'
+            'With scripts on, you choose Light, Dark or System from Theme at the top of the page.'
         );
     });
 
@@ -2898,14 +2920,67 @@ test.describe('the controls page', () => {
                 card.locator('.site-copy:not([inert])').getByRole('img'),
                 scheme
             ).toHaveCount(1);
-            // The footer's switch turns the page to the other theme, and each copy follows.
-            await page
-                .locator('body > .dk-footer')
-                .getByRole('radio', { name: name[other[scheme]] })
-                .check();
+            // The page's switch turns the page to the other theme, and each copy follows.
+            await chooseOwn(page, name[other[scheme]]);
             await expect.poll(shown, scheme).toEqual([picture(other[scheme]), picture(scheme)]);
             await page.evaluate(() => localStorage.clear());
         }
+    });
+
+    test("draws the pictures for each theme at the reference's size, each fit to its copy's column on a phone with its proportions kept", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 360, height: 900 });
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.goto('/controls/');
+        const card = page.locator('.site-state', {
+            has: page.getByRole('heading', {
+                level: 3,
+                name: 'A picture for each theme, each shown in its own',
+                exact: true,
+            }),
+        });
+        await expect
+            .poll(() =>
+                card
+                    .locator('.site-copy img')
+                    .evaluateAll((all) =>
+                        all.every((img) => img instanceof HTMLImageElement && img.complete)
+                    )
+            )
+            .toBe(true);
+        const drawn = await card.locator('.site-copy').evaluateAll((copies) =>
+            copies.flatMap((copy) => {
+                const column = copy.getBoundingClientRect();
+                return [...copy.querySelectorAll('img')].map((img) => {
+                    const box = img.getBoundingClientRect();
+                    return {
+                        size: `${img.getAttribute('width') ?? ''} ${img.getAttribute('height') ?? ''}`,
+                        natural: `${String(img.naturalWidth)} ${String(img.naturalHeight)}`,
+                        shown: box.width > 0,
+                        inside:
+                            box.width === 0 ||
+                            (box.left >= column.left - 0.5 && box.right <= column.right + 0.5),
+                        // Narrower than its own size, and as tall as half its width.
+                        shrunk: box.width === 0 || box.width < 640,
+                        kept: box.width === 0 || Math.abs(box.height - box.width / 2) < 1,
+                    };
+                });
+            })
+        );
+        // Each written and drawn at 640 by 320, and the one each copy shows within its column. The
+        // copy in the other theme shows the other file, its pictures' classes swapped.
+        const shown = {
+            size: '640 320',
+            natural: '640 320',
+            shown: true,
+            inside: true,
+            shrunk: true,
+            kept: true,
+        };
+        const hidden = { ...shown, shown: false };
+        expect(drawn).toEqual([shown, hidden, hidden, shown]);
+        expect(await sideways(page)).toBe(0);
     });
 });
 
@@ -4280,8 +4355,9 @@ test.describe("the site's header", () => {
     test('draws the theme as one segmented control of three radios, the chosen one raised', async ({
         page,
     }) => {
-        await page.goto('/');
-        const group = page.getByRole('radiogroup', { name: 'Theme' });
+        // The explainer's footer draws the switch as a row, where the header collapses it.
+        await page.goto(ABOUT);
+        const group = ownSwitch(page).getByRole('radiogroup', { name: 'Theme' });
         await expect(group.getByRole('radio')).toHaveCount(3);
         const segments = await group.locator('label').evaluateAll((labels) =>
             labels.map((label) => {
@@ -4373,8 +4449,8 @@ test.describe("the site's header", () => {
 
     test('keeps each segment one width as the choice moves', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
-        await page.goto('/');
-        const group = page.getByRole('radiogroup', { name: 'Theme' });
+        await page.goto(ABOUT);
+        const group = ownSwitch(page).getByRole('radiogroup', { name: 'Theme' });
         const widths = () =>
             group
                 .locator('label')
@@ -4440,13 +4516,6 @@ test.describe("the browser's bar", () => {
 });
 
 test.describe('the theme switch', () => {
-    /** The page's own footer, which holds the page's own switch. */
-    const footer = (page: Page) => page.locator('body > .dk-footer');
-
-    /** The radio for each choice, in the footer's switch. */
-    const choice = (page: Page, name: 'System' | 'Light' | 'Dark') =>
-        footer(page).getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name });
-
     /** What the page saved under the theme's key. */
     const saved = (page: Page) => page.evaluate(() => localStorage.getItem('theme'));
 
@@ -4464,7 +4533,7 @@ test.describe('the theme switch', () => {
         await expect(live.getByRole('radio', { name: 'System' })).toBeChecked();
         await live.getByRole('radio', { name: 'Dark' }).check();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await expect(choice(page, 'Dark')).toBeChecked();
+        await expect(ownChoice(page, 'Dark')).toBeChecked();
         expect(await saved(page)).toBe('dark');
         // The other theme's copy shows that theme chosen, as a picture, and takes no press.
         const other = state.locator('.site-other .dk-theme-switch');
@@ -4476,15 +4545,20 @@ test.describe('the theme switch', () => {
         ).toBe(true);
     });
 
-    test("shows the theme saved on this site, in the footer's landmark", async ({ page }) => {
+    test("shows the theme saved on this site, in the header's Settings section", async ({
+        page,
+    }) => {
         await page.addInitScript(() => {
             localStorage.setItem('theme', 'dark');
         });
         await page.goto('/');
-        await expect(choice(page, 'Dark')).toBeChecked();
+        await expect(ownChoice(page, 'Dark')).toBeChecked();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await expect(page.getByRole('contentinfo')).toContainText('Theme');
-        const theme = footer(page).getByRole('radiogroup', { name: 'Theme' });
+        const settings = page.getByRole('banner').getByRole('region', { name: 'Settings' });
+        const button = settings.getByRole('button', { name: 'Theme Dark' });
+        await expect(button).toBeVisible();
+        await button.click();
+        const theme = settings.getByRole('radiogroup', { name: 'Theme' });
         await expect(theme).toHaveAccessibleDescription(/design-kit\.dev/);
         await expect(theme).not.toHaveAccessibleDescription(/portfolio|jasonsdevspace/i);
     });
@@ -4494,11 +4568,11 @@ test.describe('the theme switch', () => {
     }) => {
         await page.emulateMedia({ colorScheme: 'dark' });
         await page.goto('/tokens/');
-        await choice(page, 'Light').check();
+        await chooseOwn(page, 'Light');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         expect(await saved(page)).toBe('light');
         await page.reload();
-        await expect(choice(page, 'Light')).toBeChecked();
+        await expect(ownChoice(page, 'Light')).toBeChecked();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     });
 
@@ -4509,7 +4583,7 @@ test.describe('the theme switch', () => {
         await page.emulateMedia({ colorScheme: 'dark' });
         await page.goto('/controls/');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-        await choice(page, 'System').check();
+        await chooseOwn(page, 'System');
         expect(await saved(page)).toBe('system');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await page.emulateMedia({ colorScheme: 'light' });
@@ -4520,17 +4594,19 @@ test.describe('the theme switch', () => {
         await page.goto('/');
         const other = await context.newPage();
         await other.goto('/how-it-works/');
-        await choice(other, 'Dark').check();
-        await expect(choice(page, 'Dark')).toBeChecked();
+        await chooseOwn(other, 'Dark');
+        await expect(ownChoice(page, 'Dark')).toBeChecked();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     });
 
     test('moves between its choices with the arrow keys, as radios do', async ({ page }) => {
         await page.goto('/');
-        await choice(page, 'System').focus();
+        // The header's button opens the choices with the focus on the chosen one.
+        await ownSwitch(page).getByRole('button', { name: 'Theme System' }).click();
+        await expect(ownSwitch(page).getByRole('radio', { name: 'System' })).toBeFocused();
         await page.keyboard.press('ArrowRight');
-        await expect(choice(page, 'Light')).toBeFocused();
-        await expect(choice(page, 'Light')).toBeChecked();
+        await expect(ownChoice(page, 'Light')).toBeFocused();
+        await expect(ownChoice(page, 'Light')).toBeChecked();
         expect(await saved(page)).toBe('light');
     });
 
@@ -4544,8 +4620,8 @@ test.describe('the theme switch', () => {
         });
         await page.emulateMedia({ colorScheme: 'light' });
         await page.goto('/');
-        await expect(choice(page, 'System')).toBeChecked();
-        await choice(page, 'Dark').check();
+        await expect(ownChoice(page, 'System')).toBeChecked();
+        await chooseOwn(page, 'Dark');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         // The theme script cannot know the choice, and redraws the system's when it changes. A
         // listener added now hears the change after the page's own, so once it has heard it every
@@ -4562,7 +4638,7 @@ test.describe('the theme switch', () => {
         await page.emulateMedia({ colorScheme: 'light' });
         await expect(page.locator('body')).toHaveAttribute('data-heard', 'light');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await expect(choice(page, 'Dark')).toBeChecked();
+        await expect(ownChoice(page, 'Dark')).toBeChecked();
     });
 
     test('catches up with a choice saved while the page was in the back and forward cache', async ({
@@ -4570,28 +4646,30 @@ test.describe('the theme switch', () => {
     }) => {
         await page.emulateMedia({ colorScheme: 'light' });
         await page.goto('/');
-        await expect(choice(page, 'System')).toBeChecked();
+        await expect(ownChoice(page, 'System')).toBeChecked();
         // A choice saved elsewhere while this page was away, which it never heard, and its return.
         await page.evaluate(() => {
             localStorage.setItem('theme', 'dark');
             window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
         });
-        await expect(choice(page, 'Dark')).toBeChecked();
+        await expect(ownChoice(page, 'Dark')).toBeChecked();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     });
 
-    test('fits the footer as it comes, and moves nothing on the page, at any width or text size', async ({
+    test('fits the switch as it comes, and moves nothing on the page, at any width or text size', async ({
         browser,
     }) => {
         // Before the switch comes, the page has run the theme script but not the site's own, which
-        // is what shows the switch, so the page stands as it is served. The tokens page has code
-        // whose copy buttons the script adds, and the explainer is drawn in a layout of its own.
+        // is what shows the switch and the install command's copy button, so the page stands as it
+        // is served. The landing page's install row and the tokens page's code take copy buttons
+        // from the script, and the explainer is drawn in a layout of its own, its switch in its
+        // footer since it has no site header.
         const moved: string[] = [];
         for (const came of [false, true]) {
             const context = await browser.newContext();
             if (!came) await context.route('**/assets/script-*.js', (route) => route.abort());
             const page = await context.newPage();
-            for (const [path, width, scale] of ['/tokens/', ABOUT].flatMap((each) =>
+            for (const [path, width, scale] of ['/', '/tokens/', ABOUT].flatMap((each) =>
                 [320, 390, 768, 769, 820, 1280].flatMap((wide) =>
                     [1, 2].map((size) => [each, wide, size] as const)
                 )
@@ -4601,14 +4679,15 @@ test.describe('the theme switch', () => {
                 await textSize(page, scale);
                 await page.goto(path);
                 if (came) {
-                    await expect(choice(page, 'Dark'), at).toBeVisible();
+                    await expect(ownSwitch(page), at).toBeVisible();
                     // The switch keeps the focus ring's room at its sides, so what fits is
-                    // the switch inside that room, within the footer's padding.
-                    const spills = await footer(page).evaluate((element) => {
-                        const style = getComputedStyle(element);
-                        const outer = element.getBoundingClientRect();
-                        const group = element.querySelector('.dk-theme-switch');
-                        if (!group) return true;
+                    // the switch inside that room, within the padding of the header or the footer
+                    // that holds it.
+                    const spills = await ownSwitch(page).evaluate((group) => {
+                        const holder = group.closest('.dk-site-header, .dk-footer');
+                        if (!holder) return true;
+                        const style = getComputedStyle(holder);
+                        const outer = holder.getBoundingClientRect();
                         const box = group.getBoundingClientRect();
                         const own = getComputedStyle(group);
                         return (
@@ -4621,17 +4700,21 @@ test.describe('the theme switch', () => {
                     expect(spills, at).toBe(false);
                     expect(await sideways(page), at).toBe(0);
                 } else {
-                    await expect(choice(page, 'Dark'), at).toBeHidden();
+                    await expect(ownSwitch(page), at).toBeHidden();
                 }
-                // Where the main content and the footer start on the page, and the footer's
-                // text and its own line, so a shift anywhere above them shows.
+                // Where the header's parts, the main content and the footer start on the page,
+                // and the footer's text and its own line, so a shift anywhere above them shows.
                 const places = await page.evaluate(() =>
-                    ['body > main', 'body > .dk-footer', 'body > .dk-footer > p'].flatMap(
-                        (selector) =>
-                            [...document.querySelectorAll(selector)].map((element) => {
-                                const box = element.getBoundingClientRect();
-                                return `${String(box.left)} ${String(box.top + window.scrollY)}`;
-                            })
+                    [
+                        'body > .dk-site-header > *',
+                        'body > main',
+                        'body > .dk-footer',
+                        'body > .dk-footer > p',
+                    ].flatMap((selector) =>
+                        [...document.querySelectorAll(selector)].map((element) => {
+                            const box = element.getBoundingClientRect();
+                            return `${String(box.left)} ${String(box.top + window.scrollY)}`;
+                        })
                     )
                 );
                 moved.push(`${at}: ${places.join(', ')}`);
@@ -6584,13 +6667,11 @@ test.describe('how each state is shown', () => {
         await expect(note).toHaveCount(1);
         await page.getByRole('heading', { level: 1 }).click();
         await expect(note).toHaveCount(0);
-        // Its button switches the page, as the footer's switch does.
+        // Its button switches the page, as the page's own switch does.
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await note.getByRole('button', { name: 'switch to dark' }).click();
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await expect(
-            page.locator('body > .dk-footer').getByRole('radio', { name: 'Dark' })
-        ).toBeChecked();
+        await expect(ownChoice(page, 'Dark')).toBeChecked();
         await expect(note).toHaveCount(0);
         await expect(page.locator(STATUS)).toHaveText('The theme is dark now.');
         // Focus goes to the live copy beside it, rather than back to the start of the page.
@@ -6910,7 +6991,7 @@ test.describe('how each state is shown', () => {
             for (const [path, selector] of [
                 [
                     '/controls/',
-                    '.site-code > summary, .site-code [role="tab"], .dk-theme-switch label, .dk-site-header a',
+                    '.site-code > summary, .site-code [role="tab"], main .dk-theme-switch label, .dk-site-header a, .dk-site-header-tools > .dk-theme-switch > button',
                 ],
                 [TOGETHER, '.site-together a, .site-masthead button'],
             ] as const) {
@@ -7028,16 +7109,16 @@ test.describe('how each state is shown', () => {
 test.describe(() => {
     test.use({ javaScriptEnabled: false });
 
-    test("keeps the switch's line for a visitor without script inside the footer, on a phone with larger text", async ({
+    test("keeps the switch's line for a visitor without script inside the header, on a phone with larger text", async ({
         page,
     }) => {
         await page.setViewportSize({ width: 320, height: 900 });
         await textSize(page, 2);
         await page.goto('/');
-        const line = page.locator('body > .dk-footer .dk-theme-switch-noscript');
+        const line = page.locator('body > .dk-site-header .dk-theme-switch-noscript');
         await expect(line).toBeVisible();
         const fit = await line.evaluate((element) => {
-            const section = element.closest('.dk-footer')?.getBoundingClientRect();
+            const section = element.closest('.dk-site-header')?.getBoundingClientRect();
             const own = element.getBoundingClientRect();
             return {
                 inside:
@@ -7054,8 +7135,11 @@ test.describe(() => {
     test('says the switch needs scripts, where scripts are off', async ({ page }) => {
         await page.goto('/tokens/');
         await expect(page.locator('#theme + p')).toBeVisible();
-        const note = page.locator('body > .dk-footer .dk-theme-switch-noscript');
+        const note = page.locator(
+            'body > .dk-site-header .dk-theme-switch-noscript, body > .dk-footer .dk-theme-switch-noscript'
+        );
         await expect(note).toHaveText('With scripts on, a Theme switch sits here.');
+        // The explainer has no site header, so its footer holds the switch and its line.
         await page.goto(ABOUT);
         await expect(note).toHaveText('With scripts on, a Theme switch sits here.');
     });
@@ -7710,7 +7794,7 @@ test.describe('the pages of states, each opened and each section led the same wa
                     : 'Each state is shown live in your theme, marked Live, and as a preview in the other theme.'
             );
             expect(words, path).toContain(
-                'To see the other theme live, choose it from Theme at the foot of the page.'
+                'To see the other theme live, choose it from Theme at the top of the page.'
             );
             expect(words, path).toContain(
                 'Each state\u2019s name is followed by the class or attribute that makes it.'

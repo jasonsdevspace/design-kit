@@ -13,7 +13,7 @@ import {
 import { countVisit } from './analytics.js';
 
 /*
- * The site's own script, which attaches the kit's theme switch in the footer, puts a copy button
+ * The site's own script, which attaches the kit's theme switch in the header, puts a copy button
  * beside each block of code, attaches the kit's steppers, dialogs, panels, toast and arrow keys
  * where a page shows them, and adds what the kit does not ship: tabs drawn where a state's code has
  * two blocks, the live copies of the states a reader can change, and the note a tap on a preview or
@@ -27,11 +27,22 @@ import { countVisit } from './analytics.js';
 void countVisit();
 
 /**
- * Shows the kit's switch in the page's own footer, not one in a picture of a footer, and attaches
- * it. The footer is the page's content information landmark, so the switch sits inside a landmark.
+ * Shows the kit's switch in the page's own header, the first in its tools section, not one in a
+ * picture of a header, and attaches it. The explainer has no site header, so its switch is in the
+ * page's own footer. Each sits inside a landmark. A header's section whose switch does not come is
+ * taken away, so no Settings region stays holding only the room copy's empty room.
  */
-const themeSwitch = document.querySelector<HTMLElement>('body > .dk-footer > .dk-theme-switch');
-if (themeSwitch) attachThemeSwitch(themeSwitch);
+const tools = document.querySelector<HTMLElement>('body > .dk-site-header > .dk-site-header-tools');
+const themeSwitch = document.querySelector<HTMLElement>(
+    tools
+        ? 'body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch'
+        : 'body > .dk-footer > .dk-theme-switch'
+);
+try {
+    if (themeSwitch) attachThemeSwitch(themeSwitch);
+} finally {
+    if (tools && themeSwitch?.hidden !== false) tools.remove();
+}
 
 /*
  * Where the contents list sits beside the content, on a screen as wide as the sheet's side column,
@@ -100,8 +111,11 @@ wide.addEventListener('change', markHere);
  * which on one status line out of sight, and the button says it for a moment too.
  */
 
-/** Each state's code on the page, and the landing page's install command, its blocks one panel each. */
-const codes = document.querySelectorAll<HTMLElement>('.site-code, .site-install');
+/** Each state's code on the page, its blocks one panel each. */
+const codes = document.querySelectorAll<HTMLElement>('.site-code');
+
+/** The landing page's install command, the kit's command with its own copy button at its end. */
+const command = document.querySelector<HTMLElement>('.site-install > .dk-command');
 
 /**
  * The status line's roles: `log` as the kit draws it from 0.9.9, and `status` before, so the page
@@ -119,7 +133,9 @@ const statusToCopy = copyParts?.querySelector<HTMLElement>(LINE);
  * since a screen reader may not hear a line added at the moment it speaks.
  */
 const status =
-    codes.length === 0 || !statusToCopy ? undefined : document.importNode(statusToCopy, true);
+    (codes.length === 0 && !command) || !statusToCopy
+        ? undefined
+        : document.importNode(statusToCopy, true);
 if (status) (document.querySelector('main') ?? document.body).append(status);
 
 /**
@@ -234,6 +250,12 @@ const tabsFor = (code: HTMLElement, blocks: readonly Block[], showing: (block: B
         });
     return { list, keys };
 };
+
+/** The install command's copy button, which copies the command and says so on the status line. */
+const commandCopy = command?.querySelector<HTMLButtonElement>(':scope > .dk-copy');
+const commandBlock = command?.querySelector<HTMLElement>(':scope > pre.dk-code');
+if (status && commandCopy && commandBlock)
+    attachCopyButton(commandCopy, { source: () => commandBlock, status });
 
 for (const code of codes) {
     const blocks = blocksOf(code);
@@ -486,7 +508,7 @@ if (toast && toastShow) {
  * live copy by its theme, since the Live mark is hidden from it. The keyboard never reaches a
  * preview, so the note is never needed there, and it adds nothing to the keyboard's path until a
  * tap brings it. It closes on Escape, on a tap anywhere else, and whenever the page's theme
- * changes, by its button, the footer's switch, the system or another tab, so it never names a theme
+ * changes, by its button, the page's own switch, the system or another tab, so it never names a theme
  * the preview is not in. A picture is a picture in either theme, so a tap on a button or a link in
  * one brings the same note saying only that it is a picture, and a tap anywhere else on it is left
  * alone, as a tap on a page's words is.
