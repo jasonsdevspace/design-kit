@@ -23,7 +23,9 @@ arrival, the entry that only gathers the parts, the hooks that import the module
 entries of the status line, the focus hooks, the set a store page uses and `Callout` alone, the
 limits of `tokens.css`, `useArrivalFocus` alone and `components.css`, and a limit a batch's design
 sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses` entry, with a size
-entry of its own, and for the limits of `components.css`, `base.css` and `tokens.css`
+entry of its own, for the limits of `components.css`, `base.css` and `tokens.css`, and for the
+limits of every function of the controls and of the status hooks with the focus pair and
+`useArrivalFocus`
 
 ## Context
 
@@ -587,6 +589,10 @@ message gives way to ([#1189]) take every function of the controls from 18,683 b
 over 18.25 KB, and the status hooks with the focus pair and `useArrivalFocus` from 6,135 to 6,167,
 23 over 6 KB. The size and a tenth more, 20,577 bytes and 6,784, rounded up to the next quarter of a
 kilobyte gives 20.25 KB with 2,030 to spare and 6.75 KB with 745.
+
+As released in 0.9.11-rc.2, `components.css` is 46,378 bytes with 214 to spare, every function of
+the controls 18,717 with 2,019, and the status hooks with the focus pair and `useArrivalFocus` 6,167
+with 745.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
