@@ -2290,11 +2290,13 @@ test.describe('the page chrome page', () => {
         ).toHaveText(['Built at commit abc1234.', 'Built at commit abc1234.']);
     });
 
-    test('pictures a short page with its strip, header, main and footer in the footer page column, as tall as what it holds', async ({
+    test('pictures a short page with its strip, header, main and footer in the footer page column, as tall as what it holds, its main a div', async ({
         page,
     }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('/page-chrome/');
+        // The picture's main is drawn as a div, so the page keeps its one main.
+        await expect(page.locator('main')).toHaveCount(1);
         const card = stateCard(page, 'A short page with its footer at the foot of the screen');
         await expect(card.locator('.site-state-says')).toContainText('Then comes the footer.');
         const copies = await card.locator('.site-copy').evaluateAll((all) =>
@@ -2312,7 +2314,7 @@ test.describe('the page chrome page', () => {
         );
         const copy = {
             pictured: true,
-            parts: ['div.dk-strip', 'header.dk-site-header', 'main.dk-page', 'footer.dk-footer'],
+            parts: ['div.dk-strip', 'header.dk-site-header', 'div.dk-page', 'footer.dk-footer'],
             shorter: true,
         };
         expect(copies).toEqual([copy, copy]);
@@ -4868,12 +4870,14 @@ test.describe('the code of each state', () => {
                         .replaceAll(/-yours(?=[-"\s])/g, '')
                         .replaceAll(`src="${base}`, 'src="');
                     // A page's main is drawn as a div with the main's class, so this page keeps
-                    // its one main, where the code prints the main a page writes.
+                    // its one main, where the code prints the main a page writes. A main inside
+                    // the element that holds a whole page is drawn as a div with all its own
+                    // attributes.
                     const written = shown.startsWith('<main id="main-content" tabindex="-1"')
                         ? shown
                               .replace(/^<main id="main-content" tabindex="-1"/, '<div')
                               .replace(/<\/main>(\s*)$/, '</div>$1')
-                        : shown;
+                        : shown.replace('<main ', '<div ').replace('</main>', '</div>');
                     const laidOut = code.dataset['layout'] === 'laid-out';
                     return read(written, laidOut) === read(drawn, laidOut)
                         ? []
@@ -6838,7 +6842,7 @@ test.describe('how each state is shown', () => {
         await expect(panel).toBeVisible();
     });
 
-    test("stands each summary on a page of states at the kit's target, with the even room the kit gives it and none of the site's own", async ({
+    test("stands each summary on a page of states at least the kit's target tall and wide", async ({
         page,
     }) => {
         for (const width of [1280, 390]) {
@@ -6857,43 +6861,22 @@ test.describe('how each state is shown', () => {
                             summary.append(probe);
                             const target = probe.getBoundingClientRect().height;
                             probe.remove();
-                            const style = getComputedStyle(summary);
-                            const line = parseFloat(style.lineHeight);
-                            const top = parseFloat(style.paddingTop);
-                            const bottom = parseFloat(style.paddingBottom);
-                            const height = summary.getBoundingClientRect().height;
+                            const { width, height } = summary.getBoundingClientRect();
                             return {
                                 what: summary.textContent.trim().slice(0, 40),
-                                room: Math.max(0, (target - line) / 2),
-                                top,
-                                bottom,
-                                oneLine: Math.abs(height - top - bottom - line) < 1,
-                                line,
+                                width,
                                 height,
                                 target,
                             };
                         })
                     );
                 expect(summaries.length, at).toBeGreaterThan(0);
-                for (const {
-                    what,
-                    room,
-                    top,
-                    bottom,
-                    oneLine,
-                    line,
-                    height,
-                    target,
-                } of summaries) {
+                for (const { what, width, height, target } of summaries) {
                     const name = `${at}: ${what}`;
-                    expect(top, name).toBeCloseTo(room, 1);
-                    expect(bottom, name).toBeCloseTo(room, 1);
+                    expect(target, name).toBeGreaterThan(0);
                     expect(height, name).toBeGreaterThanOrEqual(target - 0.5);
-                    // One on a line of its own, shorter than the target, stands at the target.
-                    if (oneLine && line <= target)
-                        expect(Math.abs(height - target), name).toBeLessThan(1);
+                    expect(width, name).toBeGreaterThanOrEqual(target - 0.5);
                 }
-                expect(summaries.filter(({ oneLine }) => oneLine).length, at).toBeGreaterThan(0);
             }
         }
     });

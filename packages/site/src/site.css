@@ -57,8 +57,9 @@
 }
 
 /*
- * The landing page's heading is at the display size, as a content page's title is. It stands from
- * the eyebrow over it by the kit's step.
+ * The landing page's heading is at the display size, as a content page's title is. The version over
+ * it is the kit's eyebrow as written, since npm reads a prerelease's name in its own case, and the
+ * heading stands from it by the kit's step.
  */
 .site-hero h1 {
     margin-block-end: var(--dk-space-4);

@@ -1,12 +1,5 @@
 import * as kit from 'design-kit-release/react';
-import {
-    Children,
-    cloneElement,
-    Fragment,
-    isValidElement,
-    type ReactElement,
-    type ReactNode,
-} from 'react';
+import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import { type Group, HELD } from '../../design-kit/examples/held.js';
 import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
@@ -716,31 +709,44 @@ const OTHER_THEMES: Readonly<Record<string, string>> = {
     'dk-only-dark': 'dk-only-light',
 };
 
+/** A class list with each picture of one theme marked for the other. */
+const swappedIn = (className: unknown) =>
+    typeof className === 'string'
+        ? className
+              .split(' ')
+              .map((name) => OTHER_THEMES[name] ?? name)
+              .join(' ')
+        : className;
+
+/** The props of an element this reads: its class list and its children. */
+type Drawn = { readonly className?: unknown; readonly children?: ReactNode };
+
+/** Whether a node holds a picture of one theme among the elements written in it. */
+const holdsPicture = (node: ReactNode): boolean =>
+    Array.isArray(node)
+        ? node.some(holdsPicture)
+        : isValidElement<Drawn>(node) &&
+          (swappedIn(node.props.className) !== node.props.className ||
+              holdsPicture(node.props.children));
+
 /**
  * A copy in the other theme, each picture of one theme marked for the other, so the copy shows the
  * picture of the theme it is drawn in. The kit shows a picture by the theme on the page's root,
  * which the copy in the other theme is not drawn in. The copy is a preview, which the keyboard and
- * a screen reader pass over, and its code is the live copy's.
+ * a screen reader pass over, and its code is the live copy's. An element holding no such picture
+ * is kept as it is, children and keys included. Only the elements a state writes in its children
+ * are read, so a picture passed in another prop, such as a strip's tools, or drawn inside a kit
+ * component, would keep its own theme's class.
  */
-const inOtherTheme = <Node extends ReactNode>(node: Node): Node => {
-    if (!isValidElement<{ readonly className?: unknown; readonly children?: ReactNode }>(node))
-        return node;
+const inOtherTheme = (node: ReactNode): ReactNode => {
+    if (Array.isArray(node)) return node.map(inOtherTheme);
+    if (!holdsPicture(node) || !isValidElement<Drawn>(node)) return node;
     const { className, children } = node.props;
-    const swapped =
-        typeof className === 'string'
-            ? className
-                  .split(' ')
-                  .map((name) => OTHER_THEMES[name] ?? name)
-                  .join(' ')
-            : className;
-    const inner = children === undefined ? [] : Children.toArray(children);
-    const drawn = inner.map(inOtherTheme);
-    if (swapped === className && drawn.every((child, index) => child === inner[index])) return node;
-    return cloneElement(
-        node,
-        swapped === className ? {} : { className: swapped },
-        ...(children === undefined ? [] : drawn)
-    ) as Node;
+    const props = swappedIn(className) === className ? {} : { className: swappedIn(className) };
+    if (!holdsPicture(children)) return cloneElement(node, props);
+    return Array.isArray(children)
+        ? cloneElement(node, props, ...children.map(inOtherTheme))
+        : cloneElement(node, props, inOtherTheme(children));
 };
 
 /**
@@ -785,7 +791,7 @@ const StateChip = ({
  * A copy's drawing, inside the kit's explainer where `by` is set, or as it is. The explainer is the
  * page's frame rather than the state's, so its code leaves it out.
  */
-const Explained = ({ by, children }: { readonly by: boolean; readonly children: ReactElement }) =>
+const Explained = ({ by, children }: { readonly by: boolean; readonly children: ReactNode }) =>
     by ? <div className="site-explained dk-explainer">{children}</div> : children;
 
 /**

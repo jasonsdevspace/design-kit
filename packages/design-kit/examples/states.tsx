@@ -1,4 +1,10 @@
-import type { HTMLAttributes, ReactElement } from 'react';
+import {
+    cloneElement,
+    type HTMLAttributes,
+    isValidElement,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
 
 import type * as React from '../src/react.js';
 
@@ -97,16 +103,32 @@ export interface State {
     ) => ReactElement;
 }
 
+/** Whether a node is a main element. */
+const isMain = (node: ReactNode): node is ReactElement<HTMLAttributes<HTMLElement>> =>
+    isValidElement(node) && node.type === 'main';
+
 /**
  * A state as a page that shows it draws it: a page's main drawn as a div with the main's own
  * attributes but its id and its place in the focus order, so
- * the page it is shown on keeps the one main and the one target for its skip link it has. The code
- * a reader copies keeps the main.
+ * the page it is shown on keeps the one main and the one target for its skip link it has. A main
+ * inside the element that holds a whole page, such as a footer page or an app's frame, is drawn as
+ * a div with all its attributes, since its id is the copy's own, so the page holds no main inside
+ * its own. The code a reader copies keeps the main.
  */
 export const asShown = (drawn: ReactElement): ReactElement => {
-    if (drawn.type !== 'main') return drawn;
-    const { id: _id, tabIndex: _tabIndex, ...rest } = drawn.props as HTMLAttributes<HTMLElement>;
-    return <div {...rest} />;
+    if (isMain(drawn)) {
+        const { id: _id, tabIndex: _tabIndex, ...rest } = drawn.props;
+        return <div {...rest} />;
+    }
+    const { children } = drawn.props as { readonly children?: ReactNode };
+    if (!Array.isArray(children) || !children.some(isMain)) return drawn;
+    return cloneElement(
+        drawn,
+        {},
+        ...children.map((child: ReactNode) =>
+            isMain(child) ? <div key={child.key} {...child.props} /> : child
+        )
+    );
 };
 
 /** A control and its states, in the order a page shows them. */
