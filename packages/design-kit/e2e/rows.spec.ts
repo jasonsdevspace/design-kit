@@ -394,7 +394,8 @@ const pictureAt = async (
     if (!drawn) throw new Error(`expected a row to measure, ${where}`);
     const problems: string[] = [];
     const place = placeOf(drawn, floor, where, problems);
-    expect(problems).toEqual([]);
+    expect(problems, where).toEqual([]);
+    if (!place) throw new Error(`expected a picture, ${where}`);
     return place;
 };
 
@@ -425,6 +426,8 @@ interface DrawnRow {
     readonly level: boolean;
     /** How wide seven times the row's text size, and twelve of its characters, are. */
     readonly floors: Readonly<Record<Floor, number>>;
+    /** The role and the name of the list the row is in, so a test can tell which list it read. */
+    readonly list: { readonly role: string | null; readonly name: string | null };
 }
 
 /**
@@ -464,6 +467,10 @@ const drawnRows = (rows: Locator): Promise<DrawnRow[]> =>
                 rtl: getComputedStyle(row).direction === 'rtl',
                 level: row.matches('.dk-rows-columns.dk-rows-pictures-beside *'),
                 floors,
+                list: {
+                    role: row.closest('ul, ol')?.getAttribute('role') ?? null,
+                    name: row.closest('ul, ol')?.getAttribute('aria-label') ?? null,
+                },
             };
         })
     );
@@ -483,15 +490,21 @@ const check = (problems: string[], holds: boolean, what: () => string): void => 
 const across = (part: Drawn, start: 'x' | 'y', length: 'width' | 'height'): string =>
     `${part[start].toFixed(1)}px to ${(part[start] + part[length]).toFixed(1)}px`;
 
-/** Where a measured row's picture is drawn, as pictureAt says, adding what fails to problems. */
+/**
+ * Where a measured row's picture is drawn, as pictureAt says, adding what fails to problems. A row
+ * with no picture is a problem too, and has no place.
+ */
 const placeOf = (
     drawn: DrawnRow,
     floor: Floor,
     where: string,
     problems: string[]
-): 'beside' | 'above' => {
+): 'beside' | 'above' | null => {
     const { picture, text, title, rtl } = drawn;
-    if (!picture) throw new Error(`expected a picture, ${where}`);
+    if (!picture) {
+        problems.push(`${where}, no picture drawn`);
+        return null;
+    }
     if (bottom(picture) <= title.y + 0.5) {
         const start = rtl ? picture.x + picture.width - (text.x + text.width) : picture.x - text.x;
         check(
@@ -532,9 +545,12 @@ const placeOf = (
     return 'beside';
 };
 
-/** A part of a row drawn inside the row's own box, adding what fails to problems. */
+/** A part of a row drawn inside the row's own box, adding what fails or is missing to problems. */
 const inside = (part: Drawn | null, row: Drawn, where: string, problems: string[]): void => {
-    if (!part) throw new Error(`expected the part to be drawn, ${where}`);
+    if (!part) {
+        problems.push(`${where}, not drawn`);
+        return;
+    }
     check(
         problems,
         part.x >= row.x - 0.5 &&
@@ -2096,6 +2112,13 @@ for (const scale of [1, 2])
                         (list + 1) * STAYS.length
                     )) {
                         const { figure, sign, text } = drawn;
+                        // Each tile read in this list's place is in the list of that name.
+                        check(
+                            problems,
+                            drawn.list.role === 'list' && drawn.list.name === label,
+                            () =>
+                                `${at}, a tile is in the ${String(drawn.list.role)} named ${String(drawn.list.name)}`
+                        );
                         // Beside the figure, the title keeps room for twelve characters.
                         check(
                             problems,
@@ -2117,8 +2140,9 @@ for (const scale of [1, 2])
                                     `${at}, the sign runs ${across(sign, 'y', 'height')} and the figure ${across(figure, 'y', 'height')}`
                             );
                         // A picture is beside the text at its floor, or above it at its start.
-                        if (label !== 'No picture')
-                            places.add(placeOf(drawn, '12ch', at, problems));
+                        const place =
+                            label === 'No picture' ? null : placeOf(drawn, '12ch', at, problems);
+                        if (place) places.add(place);
                     }
                     // Every tile in the list makes the same choice, and across its top the
                     // picture is always above.
@@ -2127,7 +2151,10 @@ for (const scale of [1, 2])
                         label === 'Across'
                             ? places.size === 1 && places.has('above')
                             : places.size <= 1,
-                        () => `${at}, the pictures are drawn ${[...places].join(' and ')}`
+                        () =>
+                            places.size === 0
+                                ? `${at}, no picture measured`
+                                : `${at}, the pictures are drawn ${[...places].join(' and ')}`
                     );
                 }
                 expect(problems, `at ${String(width)}px`).toEqual([]);
@@ -2190,7 +2217,8 @@ for (const scale of [1, 2])
                         );
                         const problems: string[] = [];
                         for (const drawn of rows) {
-                            places.add(placeOf(drawn, '7em', at, problems));
+                            const place = placeOf(drawn, '7em', at, problems);
+                            if (place) places.add(place);
                             // The sign stays inside the row.
                             inside(drawn.sign, drawn.row, `${at}, the sign`, problems);
                         }
