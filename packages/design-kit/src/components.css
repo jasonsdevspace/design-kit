@@ -1904,7 +1904,7 @@
         font-size: var(--dk-text-display);
     }
 
-    :where(.dk-band > h2) {
+    :where(.dk-band > h2, .dk-band-split > .dk-stack > h2) {
         font-size: var(--dk-text-heading);
     }
 
@@ -2011,15 +2011,21 @@
 
     /*
      * A band's heading with its action at the end of the row, across the band rather than held to
-     * the measure, centered on each other, and the action a step of the flow under the heading
-     * where the two do not fit on one line.
+     * the measure, centered on each other, and the action the step of what holds the row under the
+     * heading where the two do not fit on one line. Written on a band itself, which takes no step
+     * of its own outside a page, the row takes a band's step.
      */
     :where(.dk-band-split) {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: var(--dk-flow-step) var(--dk-space-5);
+        row-gap: var(--dk-flow-step);
+        column-gap: var(--dk-space-5);
+    }
+
+    :where(.dk-band.dk-band-split) {
+        row-gap: var(--dk-space-4);
     }
 
     :where(.dk-split > *, .dk-band-split > *) {
