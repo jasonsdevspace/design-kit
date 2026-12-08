@@ -89,6 +89,7 @@ each piece live in both themes.
     - [A row with a picture](#a-row-with-a-picture)
     - [Tiles](#tiles)
         - [Tiles in columns](#tiles-in-columns)
+        - [Cards that lead nowhere](#cards-that-lead-nowhere)
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
@@ -5098,20 +5099,20 @@ A list of tiles offers a few places to go, such as the games to start, each on a
 }
 ```
 
-A list of tiles is a list of rows with `dk-rows-tiles` beside `dk-rows`, each a link row on a ground
-of its own. The page sets the ground with `--dk-tile-ground` by a class of its own on the row, never
-a style attribute, which a strict `style-src` refuses, and chooses a ground that holds the title and
-the muted detail at 4.5 to 1, and the muted sign at 3 to 1, in both themes, such as with
-`light-dark()`. A ground that holds the title can still leave the detail or the sign faint, so the
-page checks each. The focus ring sits outside the tile, on the ground the kit holds it to, so a
-tile's ground asks nothing of it. In a table's first or last cell, found by the table's `dir`, the
-list keeps that room on the frame's side, so the ring is never cut, and the tile there stands in
-from the column's line by it. A tile keeps what a link row has: the sign that says it leads
-somewhere on a phone, where nothing hovers, its title underlined under a pointer and under a
-pressing thumb, and its focus ring, drawn outside it, as a separate control's is. A tile casts no
-shadow, so a raised panel above the list stays the one thing lifted, and a page that wants its tiles
-lifted sets `--dk-tile-shadow`, such as to `var(--dk-shadow-resting)`. A list with no tiles is not
-drawn, as a list of rows is not.
+A list of tiles is a list of rows with `dk-rows-tiles` beside `dk-rows`, each a row on a ground of
+its own, a link row or, as below, a card that leads nowhere. The page sets the ground with
+`--dk-tile-ground` by a class of its own on the row, never a style attribute, which a strict
+`style-src` refuses, and chooses a ground that holds the title and the muted detail at 4.5 to 1, and
+the muted sign at 3 to 1, in both themes, such as with `light-dark()`. A ground that holds the title
+can still leave the detail or the sign faint, so the page checks each. The focus ring sits outside
+the tile, on the ground the kit holds it to, so a tile's ground asks nothing of it. In a table's
+first or last cell, found by the table's `dir`, the list keeps that room on the frame's side, so the
+ring is never cut, and the tile there stands in from the column's line by it. A tile keeps what a
+link row has: the sign that says it leads somewhere on a phone, where nothing hovers, its title
+underlined under a pointer and under a pressing thumb, and its focus ring, drawn outside it, as a
+separate control's is. A tile casts no shadow, so a raised panel above the list stays the one thing
+lifted, and a page that wants its tiles lifted sets `--dk-tile-shadow`, such as to
+`var(--dk-shadow-resting)`. A list with no tiles is not drawn, as a list of rows is not.
 
 A tile takes a picture at its start as a row does. Where it sits in a panel and the page sets no
 ground, a tile steps off the panel's ground, as a code block does, to the page's ground in a plain
@@ -5239,6 +5240,42 @@ colors the edge stays, in the system's color, and the ground and any shadow give
 system's.
 
 </details>
+
+#### Cards that lead nowhere
+
+<!-- example: tileCards -->
+
+```html
+<h2 id="games">The games it scores</h2>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
+    <li>
+        <div class="dk-row game-flip-7">
+            <div class="dk-row-text">
+                <h3 class="dk-row-title">Flip 7</h3>
+                <p class="dk-row-detail">Push your luck to 200.</p>
+                <p class="dk-row-detail">3 or more players</p>
+            </div>
+        </div>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+```css
+.game-flip-7 {
+    --dk-tile-ground: light-dark(rgb(255 236 214), rgb(74 46 20));
+}
+```
+
+A card that leads nowhere, such as a game an app scores, is a `div.dk-row` in a list of tiles, with
+no sign. Its words are a heading at the page's next level and paragraphs in a `div.dk-row-text`,
+since a heading may not sit in a `span`, and they keep no margin or line height of their own, so
+each line of a card stands as tall as a line of a link tile. The heading takes `dk-row-title`, so it
+is drawn at a tile's title size and weight, and each paragraph takes `dk-row-detail`. The page sets
+its ground and its shadow with `--dk-tile-ground` and `--dk-tile-shadow`, as for a link tile, and
+the card flows into columns and ends level with the tiles beside it in the same way. It is no stop
+for the keyboard and has no underline or ring, since nothing happens when it is pressed. Keep cards
+that lead nowhere and link tiles in separate lists.
 
 ## Dialog
 

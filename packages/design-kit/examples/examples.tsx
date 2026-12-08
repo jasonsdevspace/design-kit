@@ -1165,6 +1165,25 @@ export const tilePicturesBeside: ReactElement = (
     </ul>
 );
 
+/** A list of cards that lead nowhere, in columns, each game's name a heading over its details. */
+export const tileCards: ReactElement = (
+    <>
+        <h2 id="games">The games it scores</h2>
+        <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
+            <li>
+                <div className="dk-row game-flip-7">
+                    <div className="dk-row-text">
+                        <h3 className="dk-row-title">Flip 7</h3>
+                        <p className="dk-row-detail">Push your luck to 200.</p>
+                        <p className="dk-row-detail">3 or more players</p>
+                    </div>
+                </div>
+            </li>
+            <li>...</li>
+        </ul>
+    </>
+);
+
 /** The theme switch, as the component draws it before a page attaches it. */
 export const themeSwitch: ReactElement = <ThemeSwitch id="theme" />;
 
@@ -1303,6 +1322,7 @@ export const EXAMPLES = {
     rowTiles,
     tileColumns,
     tilePicturesBeside,
+    tileCards,
     dialog,
     sidePanel,
     cornerClose,

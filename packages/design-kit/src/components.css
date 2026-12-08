@@ -4510,6 +4510,16 @@
         overflow-wrap: anywhere;
     }
 
+    /*
+     * A row's words written as a heading and paragraphs, as a card that leads nowhere writes them,
+     * keep no room or line height of their own, so they stand as the spans of a link row do. A list
+     * or any other piece a page puts there keeps its own.
+     */
+    :where(.dk-row-text > :is(h1, h2, h3, h4, h5, h6, p)) {
+        margin: 0;
+        line-height: inherit;
+    }
+
     :where(.dk-row-title) {
         font-weight: var(--dk-weight-medium);
     }
