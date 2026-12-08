@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -16,6 +18,15 @@ import {
     writePage,
 } from './page.js';
 import { doubled } from './text-size.js';
+
+/** The drop zone's handler as the reference prints it, the first script under its heading. */
+const HANDLER = (() => {
+    const reference = readFileSync(new URL('../REFERENCE.md', import.meta.url), 'utf8');
+    const section = reference.slice(reference.indexOf('#### A drop zone'));
+    const script = /^```js\n([\s\S]*?)^```/m.exec(section)?.[1];
+    if (!script) throw new Error("expected the reference to print the drop zone's handler");
+    return script;
+})();
 
 /*
  * A file field and a drop zone, as the reference writes them: the field's input named by the
@@ -298,4 +309,79 @@ test('passes the audit with the zone at rest and with a file over it', async ({
         });
         expect((await new AxeBuilder({ page }).analyze()).violations, theme).toEqual([]);
     }
+});
+
+test('draws a drop zone whose input is off with the line color edge, marked or not, and in GrayText in forced colors', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'the zone is drawn by rules every engine reads');
+    await draw(page, browserName);
+    const zone = page.locator('.dk-drop');
+    await zone.locator('input').evaluate((input: HTMLInputElement) => {
+        input.disabled = true;
+    });
+    const off = {
+        'border-top-style': 'dashed',
+        'border-top-color': await colorOf(page, 'var(--dk-line)'),
+    };
+    const edge = () => style(zone, 'border-top-style', 'border-top-color');
+    expect(await edge()).toEqual(off);
+    await zone.evaluate((element) => {
+        element.setAttribute('data-over', '');
+    });
+    expect(await edge()).toEqual(off);
+    await forceColors(page);
+    expect(await edge()).toEqual({
+        'border-top-style': 'dashed',
+        'border-top-color': await colorOf(page, 'GrayText'),
+    });
+});
+
+test("marks the zone by the reference's handler only for a file, and never while its input is off", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'the drag events are built by the page in Chromium');
+    await draw(page, browserName);
+    await page.addScriptTag({ content: HANDLER });
+    /** Sends a drag event of the kind given to the zone's words, and says whether it was taken. */
+    const drag = (type: string, kind: 'file' | 'text') =>
+        page.evaluate(
+            ([type, kind]) => {
+                const carried = new DataTransfer();
+                if (kind === 'file') carried.items.add(new File(['name\n'], 'products.csv'));
+                else carried.setData('text/plain', 'Tea');
+                const event = new DragEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    dataTransfer: carried,
+                });
+                document.querySelector('.dk-drop p')?.dispatchEvent(event);
+                return event.defaultPrevented;
+            },
+            [type, kind] as const
+        );
+    const zone = page.locator('.dk-drop');
+    // Selected text dragged over the zone leaves it as it is, and is not taken.
+    await drag('dragenter', 'text');
+    expect(await drag('dragover', 'text')).toBe(false);
+    await expect(zone).not.toHaveAttribute('data-over');
+    await drag('dragleave', 'text');
+    // A file marks it, holds the mark across a child's leave, and a drop takes it off.
+    await drag('dragenter', 'file');
+    expect(await drag('dragover', 'file')).toBe(true);
+    await expect(zone).toHaveAttribute('data-over', '');
+    await drag('dragenter', 'file');
+    await drag('dragleave', 'file');
+    await expect(zone).toHaveAttribute('data-over', '');
+    await drag('drop', 'file');
+    await expect(zone).not.toHaveAttribute('data-over');
+    // With its input off, a file dragged over the zone leaves it unmarked and is not taken.
+    await zone.locator('input').evaluate((input: HTMLInputElement) => {
+        input.disabled = true;
+    });
+    await drag('dragenter', 'file');
+    expect(await drag('dragover', 'file')).toBe(false);
+    await expect(zone).not.toHaveAttribute('data-over');
 });

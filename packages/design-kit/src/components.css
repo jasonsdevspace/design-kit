@@ -589,8 +589,9 @@
     }
 
     /*
-     * Off, drawn the same whether the button is disabled or marked aria-disabled, which keeps it
-     * in the tab order, and on a file field whose input is disabled. The accent is dropped too, so the muted words never sit on the accent.
+     * Off, drawn the same whether the button is disabled, marked aria-disabled, which keeps it in
+     * the tab order, or a file field whose input is off. The accent is dropped too, so the muted
+     * words never sit on the accent.
      * Off has colors of its own rather than a fade, so its words keep a ratio that is measured.
      */
     :where(.dk-button:disabled, .dk-button[aria-disabled='true'], .dk-file:has(> input:disabled)) {
@@ -1137,7 +1138,8 @@
     /*
      * A zone a file can be dropped on, edged in a dashed line and inset as a panel is. While the
      * page marks a file dragged over it with data-over, its edge turns solid in the accent on the
-     * highlight, so the state is told by more than its color.
+     * highlight, so the state is told by more than its color. A zone whose input is off is drawn
+     * off as a field is, below, and keeps that look whatever the page marks.
      */
     :where(.dk-drop) {
         display: flex;
@@ -1153,7 +1155,7 @@
         margin: 0;
     }
 
-    :where(.dk-drop[data-over]) {
+    :where(.dk-drop[data-over]:not(:has(input:disabled))) {
         border: 2px solid var(--dk-accent);
         background: var(--dk-highlight);
     }
@@ -1288,7 +1290,12 @@
         border-color: var(--dk-danger);
     }
 
-    :where(.dk-input:disabled, .dk-select:disabled, .dk-textarea:disabled) {
+    :where(
+        .dk-input:disabled,
+        .dk-select:disabled,
+        .dk-textarea:disabled,
+        .dk-drop:has(input:disabled)
+    ) {
         border-color: var(--dk-line);
         background-color: var(--dk-surface);
         color: var(--dk-muted);
@@ -1342,6 +1349,11 @@
         /* The highlight is gone, so a drop zone's state is its solid edge in the system's own. */
         :where(.dk-drop[data-over]) {
             border-color: Highlight;
+        }
+
+        /* A zone whose input is off draws its edge in the system's color for what is off. */
+        :where(.dk-drop:has(input:disabled)) {
+            border-color: GrayText;
         }
 
         /* A clear edge shows in forced colors, so a read-only field's takes the ground's color. */

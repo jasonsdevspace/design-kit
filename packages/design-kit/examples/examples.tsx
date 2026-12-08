@@ -132,7 +132,7 @@ export const fieldAction: ReactElement = (
  */
 export const fileField: ReactElement = (
     <div className="dk-field">
-        <label className="dk-field-label" htmlFor="products" id="products-label">
+        <label className="dk-field-label" htmlFor="products">
             Products
         </label>
         <p className="dk-field-hint" id="products-hint">
@@ -151,14 +151,19 @@ export const fileField: ReactElement = (
     </div>
 );
 
-/** A zone a file can be dropped on, holding its words and a file field, the way in without a drag. */
+/**
+ * A zone a file can be dropped on, in a field so it keeps a field's measure, holding its words and a
+ * file field, the way in without a drag.
+ */
 export const dropZone: ReactElement = (
-    <div className="dk-drop">
-        <p>Drop a file here, or</p>
-        <label className="dk-button dk-file">
-            <span className="dk-button-label">Choose a file</span>
-            <input type="file" name="products" accept=".csv" />
-        </label>
+    <div className="dk-field">
+        <div className="dk-drop">
+            <p>Drop a file here, or</p>
+            <label className="dk-button dk-file">
+                <span className="dk-button-label">Choose a file</span>
+                <input type="file" name="upload" accept=".csv" />
+            </label>
+        </div>
     </div>
 );
 

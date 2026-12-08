@@ -1422,7 +1422,7 @@ screen, and is named by its own words, not the field's label.
 
 ```html
 <div class="dk-field">
-    <label class="dk-field-label" for="products" id="products-label">Products</label>
+    <label class="dk-field-label" for="products">Products</label>
     <p class="dk-field-hint" id="products-hint">A CSV file with a row for each product</p>
     <label class="dk-button dk-file">
         <span class="dk-button-label">Choose a file</span>
@@ -1448,48 +1448,73 @@ The browser's own words for a chosen file are not drawn. A screen reader still r
 file's name as the input's value, so a page that keeps the file for a form to send shows its name
 beside the button for the eye, and adds it to no description or live region, which would say it
 twice. An error is written above the button as for any field, and the button keeps its edge.
-Reading or checking the file stays the page's.
+A file field takes no busy state, since its label is never disabled, so a page shows an upload's
+progress in its status line. Reading or checking the file stays the page's.
 
 #### A drop zone
 
 <!-- example: dropZone -->
 
 ```html
-<div class="dk-drop">
-    <p>Drop a file here, or</p>
-    <label class="dk-button dk-file">
-        <span class="dk-button-label">Choose a file</span>
-        <input type="file" accept=".csv" name="products" />
-    </label>
+<div class="dk-field">
+    <div class="dk-drop">
+        <p>Drop a file here, or</p>
+        <label class="dk-button dk-file">
+            <span class="dk-button-label">Choose a file</span>
+            <input type="file" accept=".csv" name="upload" />
+        </label>
+    </div>
 </div>
 ```
 
 A `dk-drop` is a zone a file can be dropped on, edged in a dashed line and inset as a panel is,
-with its words and its file field in a row that wraps. While a file is dragged over it, the page
-marks it with `data-over`, and its edge turns solid in the accent on the highlight. The kit draws
-the mark and adds no script, so the page's own handler sets it. A drag that crosses the zone's
-words or its button fires a `dragleave` on the way, so the handler counts each `dragenter` and
-`dragleave`, which holds the mark wherever the drag enters, and takes it off at none or on a drop:
+with its words and its file field in a row that wraps. A page writes it in a `dk-field` wherever it
+sits, in a page, a band, a stack or a form, so it keeps a field's measure rather than running the
+column's width, and a form with no class spaces it as a field. While a file is dragged over it, the
+page marks it with `data-over`, and its edge turns solid in the accent on the highlight. A zone
+whose input is disabled is drawn off as a disabled field is, its edge in the line color, and keeps
+that look whatever the page marks.
+
+The kit draws the mark and adds no script, so the page's own handler sets it. The handler takes a
+drag only while it holds a file and the zone's input is not disabled, so selected text or a link
+dragged over the zone leaves it as it is. A drag that crosses the zone's words or its button fires
+a `dragleave` on the way, so the handler counts each `dragenter` and `dragleave`, which holds the
+mark wherever the drag enters, and takes it off at none or on a drop:
 
 ```js
 const zone = document.querySelector('.dk-drop');
+const input = zone.querySelector('input');
 let over = 0;
-zone.addEventListener('dragenter', () => {
+const takes = (event) => !input.disabled && event.dataTransfer.types.includes('Files');
+zone.addEventListener('dragenter', (event) => {
+    if (!takes(event)) return;
     over += 1;
     zone.dataset.over = '';
 });
 zone.addEventListener('dragleave', () => {
+    if (over === 0) return;
     over -= 1;
     if (over === 0) delete zone.dataset.over;
 });
-zone.addEventListener('dragover', (event) => event.preventDefault());
+zone.addEventListener('dragover', (event) => {
+    if (takes(event)) event.preventDefault();
+});
 zone.addEventListener('drop', (event) => {
     event.preventDefault();
     over = 0;
     delete zone.dataset.over;
     const [file] = event.dataTransfer.files;
+    if (!file) return;
     // Read or keep the file, and say what was done with it in the page's status line.
 });
+```
+
+A file let go just outside the zone would open in the browser in place of the page, so the page
+also turns the browser's own drop off for the whole window:
+
+```js
+window.addEventListener('dragover', (event) => event.preventDefault());
+window.addEventListener('drop', (event) => event.preventDefault());
 ```
 
 A visitor on a phone, by keyboard or by a screen reader may not be able to drag, so the zone always
@@ -1497,9 +1522,6 @@ holds a file field. The button is the way in, and the drop is only a shortcut. T
 focus and no role, and its words say "Drop a file here, or" before the button rather than asking
 for a drag alone. The page says what it did with a dropped file in its status line, as it does for
 a chosen one.
-
-In a form with no class, the zone is not one of the blocks the form spaces, so a page writes it
-inside a `dk-field` there.
 
 #### Fields side by side
 
