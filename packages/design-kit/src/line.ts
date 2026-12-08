@@ -288,18 +288,25 @@ export const sayOn = (
     }
     const state = lineOf(line);
     if (state.released) return;
-    if (polite && !admit(state, part, message)) {
+    // Polite words give way to firm words said in this moment or still settling. Behind firm words
+    // on the line they still wait out their settle.
+    if (polite && (settling(state) || state.firmNow)) {
         // The part's polite words settling before these are dropped, so the last said is the one
         // heard.
         if (!state.settles.get(part)?.firm) unsettle(state, part);
         return;
     }
-    // Waits on a timer of its own, so words already said are still put in and leave as ever, and
-    // the part's next message drops these, while another part's leaves them waiting.
+    // Settles on a timer of its own, so words already said are still put in and leave as ever.
+    // These take the place of the part's words settling and its words held for the line, so the
+    // newest are the ones said, while another part's are left waiting.
+    state.words.delete(part);
     unsettle(state, part);
     const timer = window.setTimeout(() => {
         state.settles.delete(part);
-        say(line, part, message, { polite });
+        // Words that have held still are never dropped for firm words that came during their
+        // settle. Where the line is not free for them they are held, and said once it is.
+        if (polite && (settling(state) || state.firmNow)) hold(state, part, message);
+        else say(line, part, message, { polite });
     }, settle);
     state.settles.set(part, { timer, firm: !polite });
 };

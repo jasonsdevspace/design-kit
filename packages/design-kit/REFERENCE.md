@@ -2753,7 +2753,8 @@ the same moment as firm words, or while firm words settle, are left unsaid, so a
 them is heard in their place. Polite words said while firm words are being said wait for them to
 leave and are said then, the last of them alone, so the end of a progress is heard after a
 stepper's press or a copy, however many follow, and polite words not yet put in when firm words
-come wait for those in turn. Polite words given as a function, such as the busy notice, wait for
+come wait for those in turn. Polite words that settle wait out their settle as well, so a count still
+changing behind firm words is heard once it holds still. Polite words given as a function, such as the busy notice, wait for
 any words on the line, polite ones too, and are read as they are put in, so they never put out the
 end of a progress and say nothing once the work is done.
 
