@@ -20,7 +20,7 @@ page writes where a word may be too long for a phone, and what changes for a tes
 reads a button's inner markup. No public token is added or renamed, and a page can set a new
 property, `--dk-tabs-rule-inset`. The theme script is unchanged, so `themeScriptHash` is the same.
 size-limit holds the budgets 0.9.11-rc.2 held but one, whose limit rises. `components.css` rises
-from 45.5 KB to 46.25 KB, the step record 13 gives for this release's rules, and is within it at
+from 45.5 KB to 46.25 KB, the step record 13 gives for this release's rules, and is within it, at
 47,229 bytes, up from 46,378. Every function of the controls is within 20.25 KB, at 18,763 bytes, up
 from 18,717. Every other figure is the one 0.9.11-rc.2 gives.
 
