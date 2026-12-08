@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { box, forceColors, style, writePage } from './page.js';
+import { tableDetails } from '../examples/examples.js';
+import { box, colorOf, forceColors, style, writePage } from './page.js';
 import { textSize } from './text-size.js';
 
 /*
@@ -9,8 +11,9 @@ import { textSize } from './text-size.js';
  * while the rest scrolls sideways, the cells passing under it never showing through, its head
  * included, on the page's ground, a panel's or one a page sets, in both themes and in forced
  * colors, its rule traveling with it, what the keyboard reaches in a cell kept clear of it, its
- * frame named and scrolled by the keyboard, a table without the class unchanged, and no audit
- * findings in either theme.
+ * frame named and scrolled by the keyboard, a detail under a header's words and a muted cell as
+ * the reference writes them, a table without the class unchanged, and no audit findings in either
+ * theme.
  */
 
 const PLAYERS = ['Ana', 'Ben', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal'];
@@ -249,6 +252,48 @@ test('takes the keyboard into its frame, named, and scrolls by the arrow keys', 
     await expect(page.getByRole('table', { name: 'Scores by round' })).toBeVisible();
     await expect(page.getByRole('rowheader')).toHaveCount(PLAYERS.length);
 });
+
+for (const theme of ['light', 'dark'] as const) {
+    test(`draws a detail under a header's words and a muted cell in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            width: 360,
+            theme,
+            title: 'Scores',
+            body: `<main><h1>Scores</h1>${renderToStaticMarkup(tableDetails)}</main>`,
+        });
+        const muted = await colorOf(page, 'var(--dk-muted)');
+        const looks = ['font-weight', 'font-variant-numeric', 'color'];
+        for (const name of ['Ana', 'Round 3']) {
+            const header = page.locator('th').filter({ hasText: name });
+            const detail = header.locator('.dk-note');
+            // The words' own text node, whose bottom the detail sits at or below.
+            const words = await header.evaluate((cell) => {
+                const range = document.createRange();
+                range.selectNodeContents(cell.firstChild ?? cell);
+                return range.getBoundingClientRect().bottom;
+            });
+            expect((await box(detail, 'the detail')).y, name).toBeGreaterThanOrEqual(words);
+            expect(await style(detail, ...looks), name).toEqual({
+                'font-weight': '400',
+                'font-variant-numeric': 'tabular-nums',
+                color: muted,
+            });
+        }
+        expect((await style(page.getByRole('cell', { name: 'Out' }), 'color'))['color']).toBe(
+            muted
+        );
+        // The pinned cell keeps its place and its ground with a detail inside.
+        expect(
+            await style(
+                page.locator('th').filter({ hasText: 'Ana' }),
+                'position',
+                'background-color'
+            )
+        ).toEqual({ position: 'sticky', 'background-color': await ground(page.locator('body')) });
+    });
+}
 
 test('leaves a table without the class as it was', async ({ page }) => {
     await open(page, { pinned: false });
