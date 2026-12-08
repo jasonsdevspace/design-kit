@@ -20,8 +20,7 @@ export type SayOptions = {
     /**
      * For words that should give way to a result, such as progress or a busy button's notice:
      * left unsaid where firm words are said in the same moment, and said once the line is free,
-     * after any settle of their own, where firm words are on it. Behind firm words still settling,
-     * words that settle are held and said after them, and words said at once are left unsaid. Given
+     * after any settle of their own, where firm words are on it. Behind another part's firm words still settling, words that settle are held and said after them, and words said at once are left unsaid. Given
      * as a function, they wait for any words.
      */
     readonly polite?: boolean | undefined;
@@ -50,8 +49,7 @@ const attachedLines = new WeakMap<HTMLElement, Kept<Say>>();
  * a part of the page, as each piece that speaks on the line is, and a part's words replace only its
  * own earlier words, said or settling, so words still settling are said after another part's
  * message rather than dropped. Polite words give way to firm words said with them, and wait for
- * firm words being said, after any settle of their own. Behind firm words still settling, polite
- * words that settle are held and said after them, and others are left unsaid. A screen keeps a line
+ * firm words being said, after any settle of their own. Behind another part's firm words still settling, polite words that settle are held and said after them, and others are left unsaid. A screen keeps a line
  * of its own for this, as a toast and a stepper keep theirs. Attached again, a line returns the
  * function it returned first, its `signal` one more holder, unless the line was let go of, when it
  * returns one afresh and the old attach is taken down at once. Taken down by its `signal`, as

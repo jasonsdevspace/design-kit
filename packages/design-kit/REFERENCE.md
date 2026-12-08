@@ -2751,8 +2751,7 @@ they leave as every message there does.
 Words that should give way to a result, such as a progress's steps and its end, or a busy button's
 notice that work goes on, ask to be polite, as `say(words, { polite: true })`. Polite words said in
 the same moment as firm words are left unsaid, so a result said with them is heard in their place,
-and so are polite words said at once while firm words settle. Polite words that settle are held
-behind firm words settling instead, and said after them. Polite words said while firm words are
+and so are polite words said at once while firm words settle. Polite words that settle are held behind another part's firm words settling instead, and said after them. Polite words said while firm words are
 being said wait for them to leave and are said then, the last of them alone, so the end of a
 progress is heard after a stepper's press or a copy, however many follow, and polite words not yet
 put in when firm words come wait for those in turn. Polite words that settle wait out their settle
