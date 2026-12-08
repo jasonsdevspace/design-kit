@@ -56,6 +56,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'rowTiles',
     'tileColumns',
     'tilePicturesBeside',
+    'tileCards',
     'dialog',
     'sidePanel',
 ]);

@@ -1923,7 +1923,7 @@
         font-size: var(--dk-text-display);
     }
 
-    :where(.dk-band > h2) {
+    :where(.dk-band > h2, .dk-band-split > .dk-stack > h2) {
         font-size: var(--dk-text-heading);
     }
 
@@ -2028,7 +2028,26 @@
         gap: var(--dk-space-1) var(--dk-space-3);
     }
 
-    :where(.dk-split > *) {
+    /*
+     * A band's heading with its action at the end of the row, across the band rather than held to
+     * the measure, centered on each other, and the action the step of what holds the row under the
+     * heading where the two do not fit on one line. Written on a band itself, which takes no step
+     * of its own outside a page, the row takes a band's step.
+     */
+    :where(.dk-band-split) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        row-gap: var(--dk-flow-step);
+        column-gap: var(--dk-space-5);
+    }
+
+    :where(.dk-band.dk-band-split) {
+        row-gap: var(--dk-space-4);
+    }
+
+    :where(.dk-split > *, .dk-band-split > *) {
         min-width: 0;
         margin: 0;
         overflow-wrap: anywhere;
@@ -3797,7 +3816,12 @@
         margin-block-end: 0;
     }
 
-    :where(.dk-footer-page > .dk-hidden-until-focus) {
+    /*
+     * A page column stretches its items across it, so a link hidden until focus would span the
+     * column. It starts at the column's start at its words' width, in a footer page and a tab bar
+     * page alike.
+     */
+    :where(.dk-footer-page > .dk-hidden-until-focus, .dk-tabbar-page > .dk-hidden-until-focus) {
         align-self: start;
     }
 
@@ -4561,6 +4585,16 @@
         overflow-wrap: anywhere;
     }
 
+    /*
+     * A row's words written as a heading and paragraphs, as a card that leads nowhere writes them,
+     * keep no room or line height of their own, so they stand as the spans of a link row do. A list
+     * or any other piece a page puts there keeps its own.
+     */
+    :where(.dk-row-text > :is(h1, h2, h3, h4, h5, h6, p)) {
+        margin: 0;
+        line-height: inherit;
+    }
+
     :where(.dk-row-title) {
         font-weight: var(--dk-weight-medium);
     }
@@ -5009,7 +5043,8 @@
      * short step under a title, a heading's own, the further step above a dialog's actions, an
      * explainer's sections and a content page's, and the smallest step under an eyebrow, a
      * section's number and a section's subheading. The pieces that space by their own gaps, a hero,
-     * a group of sections and a split row, then take no step, wherever they are written.
+     * a group of sections, a split row and a band's heading row, then take no step, wherever they
+     * are written.
      */
     :where(
         :is(
@@ -5302,11 +5337,12 @@
     }
 
     /*
-     * A hero, a group of sections and a split row space what they hold by their own gaps, so
-     * written on a band, a content page or a stack, as well as inside one, the flow's step never
-     * stands one of their pieces lower than the others. This comes after the flow so it wins.
+     * A hero, a group of sections, a split row and a band's heading row space what they hold by
+     * their own gaps, so written on a band, a content page or a stack, as well as inside one, the
+     * flow's step never stands one of their pieces lower than the others. This comes after the flow
+     * so it wins.
      */
-    :where(:is(.dk-band-hero, .dk-sections, .dk-split) > *) {
+    :where(:is(.dk-band-hero, .dk-sections, .dk-split, .dk-band-split) > *) {
         margin-block: 0;
     }
 

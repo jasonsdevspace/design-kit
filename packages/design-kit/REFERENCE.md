@@ -65,6 +65,7 @@ each piece live in both themes.
 - [Content pages](#content-pages)
     - [Bands and groups of sections](#bands-and-groups-of-sections)
         - [A hero](#a-hero)
+        - [A band's heading with its action](#a-bands-heading-with-its-action)
     - [Stacks](#stacks)
     - [Split rows, notes and numerals](#split-rows-notes-and-numerals)
     - [Description lists](#description-lists)
@@ -89,6 +90,7 @@ each piece live in both themes.
     - [A row with a picture](#a-row-with-a-picture)
     - [Tiles](#tiles)
         - [Tiles in columns](#tiles-in-columns)
+        - [Cards that lead nowhere](#cards-that-lead-nowhere)
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
@@ -3577,6 +3579,38 @@ keeps its subject in frame, with an `object-position` of the page's own or `obje
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
 uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
 
+#### A band's heading with its action
+
+A band's heading with its action at the end, such as a closing call to act, is a `dk-band-split`
+holding the heading's stack and then the action:
+
+<!-- example: bandSplit -->
+
+```html
+<section class="dk-band" aria-labelledby="another">
+    <div class="dk-band-split">
+        <div class="dk-stack">
+            <p class="dk-eyebrow">Another round?</p>
+            <h2 id="another">Good company, great games</h2>
+        </div>
+        <p class="dk-actions">
+            <a class="dk-button dk-button-accent dk-button-large" href="/app/">Open the app</a>
+        </p>
+    </div>
+</section>
+```
+
+`dk-band-split` sets the two on one line across the band, rather than held to the measure, the
+action at the end and centered on the heading's stack, `--dk-space-5` apart, and its heading at a
+band heading's size. Where they do not fit, the action stands under the heading at the start, the
+step of what holds the row apart, a band's in a band or a content page and a panel's in a panel or a
+dialog. The class can sit on an element inside a band or on the band itself, as the hero's can, and
+written on the band the row takes a band's step. What it holds keeps no margin of its own, so the
+flow's step never lowers the action, and each piece breaks a word too long for the line rather than
+push the page sideways. The row is written in a band, a content page, a panel or a dialog, which
+give it its step, and anywhere else the action stands right under the heading with no room between
+the two.
+
 ### Stacks
 
 A stack, a split row, a note and a numeral work the same in a content page, a band, a panel, a
@@ -3633,9 +3667,10 @@ the page's rhythm rather than a piece's.
 ### Split rows, notes and numerals
 
 A title with a figure or a control at its end, such as a player's name and the round, is a
-`dk-split`. A note that is not a field's hint or error, such as the round under a name or a word
-beside a label's, is a `dk-note`, and a figure read from across a table, such as a score, is a
-`dk-numeral`:
+`dk-split`, held to the measure with the prose, and a band's heading with its action, such as a
+closing call to act, is a [`dk-band-split`](#a-bands-heading-with-its-action) across the band. A
+note that is not a field's hint or error, such as the round under a name or a word beside a label's,
+is a `dk-note`, and a figure read from across a table, such as a score, is a `dk-numeral`:
 
 <!-- example: splitRow -->
 
@@ -4027,6 +4062,56 @@ since a long one widens the column wherever it stays pinned, and the wider text 
 set narrows what is left beside it. No cell in the first column spans rows, since the cell after it
 would be the one pinned.
 
+A detail under a header's words, such as a player's total or a round not yet counted, is a `div`
+with `dk-note` in the cell, on a line of its own at the normal weight in the muted text, its figures
+of one width as every cell's are. A visually hidden comma before it makes a screen reader pause
+between the words and the detail. A bare figure takes hidden words that say what it is, as " in all"
+does in the example, so the header reads as "Ana, 212 in all" rather than "Ana, 212". A cell that
+steps back, such as Out, takes `dk-muted`. Both hold 4.5 to 1 on the kit's own grounds, the page, a
+panel and a dialog, in both themes, and a page that sets `--dk-table-ground` checks its own. Keep
+the detail short in a pinned column, since it widens the column as a long name does.
+
+<!-- example: tableDetails -->
+
+```html
+<p class="dk-table-title" id="totals-title">Scores and totals</p>
+<div class="dk-table-scroll" role="region" aria-labelledby="totals-title" tabindex="0">
+    <table class="dk-table dk-table-pinned" aria-labelledby="totals-title">
+        <thead>
+            <tr>
+                <th scope="col">Player</th>
+                <th scope="col" class="dk-table-number">Round 1</th>
+                <th scope="col" class="dk-table-number">Round 2</th>
+                <th scope="col" class="dk-table-number">
+                    Round 3<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">not yet counted</div>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">
+                    Ana<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">212<span class="dk-visually-hidden"> in all</span></div>
+                </th>
+                <td class="dk-table-number">104</td>
+                <td class="dk-table-number">108</td>
+                <td class="dk-table-number">30</td>
+            </tr>
+            <tr>
+                <th scope="row">
+                    Ben<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">95<span class="dk-visually-hidden"> in all</span></div>
+                </th>
+                <td class="dk-table-number">95</td>
+                <td class="dk-table-number dk-muted">Out</td>
+                <td class="dk-table-number">41</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+```
+
 ### Code blocks
 
 <!-- example: code -->
@@ -4304,7 +4389,7 @@ such a page the body grows with what it holds and the page scrolls whole, so it 
 0 as a frame's body does. Such a page says `viewport-fit=cover` in its viewport meta, as a frame's
 does, which is what gives the safe area tokens their values. `dk-tabbar-page` makes its element a
 column, so the page's other children are that column's items, each as wide as the column unless it
-sets a width of its own.
+sets a width of its own, apart from a link hidden until focus, which shows at its words' width.
 
 <details>
 <summary>How the bar is drawn</summary>
@@ -5190,20 +5275,20 @@ A list of tiles offers a few places to go, such as the games to start, each on a
 }
 ```
 
-A list of tiles is a list of rows with `dk-rows-tiles` beside `dk-rows`, each a link row on a ground
-of its own. The page sets the ground with `--dk-tile-ground` by a class of its own on the row, never
-a style attribute, which a strict `style-src` refuses, and chooses a ground that holds the title and
-the muted detail at 4.5 to 1, and the muted sign at 3 to 1, in both themes, such as with
-`light-dark()`. A ground that holds the title can still leave the detail or the sign faint, so the
-page checks each. The focus ring sits outside the tile, on the ground the kit holds it to, so a
-tile's ground asks nothing of it. In a table's first or last cell, found by the table's `dir`, the
-list keeps that room on the frame's side, so the ring is never cut, and the tile there stands in
-from the column's line by it. A tile keeps what a link row has: the sign that says it leads
-somewhere on a phone, where nothing hovers, its title underlined under a pointer and under a
-pressing thumb, and its focus ring, drawn outside it, as a separate control's is. A tile casts no
-shadow, so a raised panel above the list stays the one thing lifted, and a page that wants its tiles
-lifted sets `--dk-tile-shadow`, such as to `var(--dk-shadow-resting)`. A list with no tiles is not
-drawn, as a list of rows is not.
+A list of tiles is a list of rows with `dk-rows-tiles` beside `dk-rows`, each a row on a ground of
+its own, a link row or, as below, a card that leads nowhere. The page sets the ground with
+`--dk-tile-ground` by a class of its own on the row, never a style attribute, which a strict
+`style-src` refuses, and chooses a ground that holds the title and the muted detail at 4.5 to 1, and
+the muted sign at 3 to 1, in both themes, such as with `light-dark()`. A ground that holds the title
+can still leave the detail or the sign faint, so the page checks each. The focus ring sits outside
+the tile, on the ground the kit holds it to, so a tile's ground asks nothing of it. In a table's
+first or last cell, found by the table's `dir`, the list keeps that room on the frame's side, so the
+ring is never cut, and the tile there stands in from the column's line by it. A tile keeps what a
+link row has: the sign that says it leads somewhere on a phone, where nothing hovers, its title
+underlined under a pointer and under a pressing thumb, and its focus ring, drawn outside it, as a
+separate control's is. A tile casts no shadow, so a raised panel above the list stays the one thing
+lifted, and a page that wants its tiles lifted sets `--dk-tile-shadow`, such as to
+`var(--dk-shadow-resting)`. A list with no tiles is not drawn, as a list of rows is not.
 
 A tile takes a picture at its start as a row does. Where it sits in a panel and the page sets no
 ground, a tile steps off the panel's ground, as a code block does, to the page's ground in a plain
@@ -5331,6 +5416,42 @@ colors the edge stays, in the system's color, and the ground and any shadow give
 system's.
 
 </details>
+
+#### Cards that lead nowhere
+
+<!-- example: tileCards -->
+
+```html
+<h2 id="games">The games it scores</h2>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
+    <li>
+        <div class="dk-row game-flip-7">
+            <div class="dk-row-text">
+                <h3 class="dk-row-title">Flip 7</h3>
+                <p class="dk-row-detail">Push your luck to 200.</p>
+                <p class="dk-row-detail">3 or more players</p>
+            </div>
+        </div>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+```css
+.game-flip-7 {
+    --dk-tile-ground: light-dark(rgb(255 236 214), rgb(74 46 20));
+}
+```
+
+A card that leads nowhere, such as a game an app scores, is a `div.dk-row` in a list of tiles, with
+no sign. Its words are a heading at the page's next level and paragraphs in a `div.dk-row-text`,
+since a heading may not sit in a `span`, and they keep no margin or line height of their own, so
+each line of a card stands as tall as a line of a link tile. The heading takes `dk-row-title`, so it
+is drawn at a tile's title size and weight, and each paragraph takes `dk-row-detail`. The page sets
+its ground and its shadow with `--dk-tile-ground` and `--dk-tile-shadow`, as for a link tile, and
+the card flows into columns and ends level with the tiles beside it in the same way. It is no stop
+for the keyboard and has no underline or ring, since nothing happens when it is pressed. Keep cards
+that lead nowhere and link tiles in separate lists.
 
 ## Dialog
 
