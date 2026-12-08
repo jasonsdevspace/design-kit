@@ -6842,7 +6842,7 @@ test.describe('how each state is shown', () => {
         await expect(panel).toBeVisible();
     });
 
-    test("stands each summary on a page of states at least the kit's target tall and wide", async ({
+    test("stands each summary on a page of states at least the kit's target tall and wide, with the kit's padding and none of the site's own", async ({
         page,
     }) => {
         for (const width of [1280, 390]) {
@@ -6861,9 +6861,13 @@ test.describe('how each state is shown', () => {
                             summary.append(probe);
                             const target = probe.getBoundingClientRect().height;
                             probe.remove();
+                            const style = getComputedStyle(summary);
                             const { width, height } = summary.getBoundingClientRect();
                             return {
                                 what: summary.textContent.trim().slice(0, 40),
+                                lineHeight: style.lineHeight,
+                                top: parseFloat(style.paddingTop),
+                                bottom: parseFloat(style.paddingBottom),
                                 width,
                                 height,
                                 target,
@@ -6871,11 +6875,23 @@ test.describe('how each state is shown', () => {
                         })
                     );
                 expect(summaries.length, at).toBeGreaterThan(0);
-                for (const { what, width, height, target } of summaries) {
+                for (const { what, lineHeight, top, bottom, width, height, target } of summaries) {
                     const name = `${at}: ${what}`;
                     expect(target, name).toBeGreaterThan(0);
                     expect(height, name).toBeGreaterThanOrEqual(target - 0.5);
                     expect(width, name).toBeGreaterThanOrEqual(target - 0.5);
+                    // The kit pads a summary above and below by what its line lacks of the
+                    // target, so padding of the site's own shows as any other figure.
+                    expect(
+                        lineHeight,
+                        `${name}: its line height is a length the kit's padding is worked out from`
+                    ).toMatch(/^\d+(\.\d+)?px$/);
+                    const kits = Math.max(0, (target - parseFloat(lineHeight)) / 2);
+                    expect(top, `${name}: the padding above it is the kit's`).toBeCloseTo(kits, 1);
+                    expect(bottom, `${name}: the padding below it is the kit's`).toBeCloseTo(
+                        kits,
+                        1
+                    );
                 }
             }
         }
