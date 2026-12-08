@@ -610,7 +610,7 @@ As released in 0.9.11-rc.3, `components.css` is 47,229 bytes with 131 to spare, 
 piece, so a sheet rule the next batch adds will need its limit raised. Every function of the
 controls is 18,763 bytes with 1,973 to spare, and the other figures are as 0.9.11-rc.2 released them.
 
-The fifth batch of pieces, a list of options whose rows each go somewhere or open something at once
+In 0.9.11 the fifth batch of pieces, a list of options whose rows each go somewhere or open something when chosen
 ([#1141]), choices drawn as cards with a figure ([#1150]) and a file field with a drop zone
 ([#1114]), together take `components.css` from 47,229 bytes to 48,569 with every sheet change of
 the batch applied at once, 1,209 over 46.25 KB. The first step that holds it, 47.5 KB, would leave
