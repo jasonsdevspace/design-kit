@@ -80,7 +80,9 @@ const HEADED = renderToStaticMarkup(
         {siteHeaderTools}
         <main>
             <h1>Scorekeeper</h1>
-            <p>Keep score for any card game.</p>
+            <p>
+                Keep score for any card game. <a href="/about/">How it works</a>
+            </p>
         </main>
     </>
 );
@@ -149,7 +151,8 @@ test(
         await expect(held(opened)).toBeHidden();
         await expect(opened.locator('.dk-copy')).toBeHidden();
         // With scripts on and the switch not attached, the line for a visitor without script stays
-        // out of sight, since the browser keeps a noscript element's words as text where it runs script.
+        // out of sight, since the browser keeps a noscript element's words as text where it runs
+        // script.
         await expect(opened.locator('.dk-theme-switch-noscript')).toHaveCount(0);
         await context.close();
     }
@@ -168,8 +171,8 @@ test(
         await expect(lines.first()).toHaveText('With scripts on, a Theme switch sits here.');
         await expect(first(opened)).toBeHidden();
         await context.close();
-        // With script on, the browser keeps the words as text inside the noscript element, so no page
-        // that runs script draws them, attached or not.
+        // With script on, the browser keeps the words as text inside the noscript element, so no
+        // page that runs script draws them, attached or not.
         const scripted = await browser.newContext();
         const attached = await tab(scripted);
         await expect(first(attached)).toBeVisible();
@@ -424,7 +427,8 @@ test(
             line.setAttribute('role', 'log');
             line.setAttribute('aria-relevant', 'additions');
             found('main').append(other, line);
-            // A page that draws the button again with a new source and line attaches it again with them.
+            // A page that draws the button again with a new source and line attaches it again with
+            // them.
             kit.attachCopyButton(found('.dk-copy'), { source: () => other, status: line });
             // The word shown at once, before the first copy's moment is up.
             return [...found('.dk-copy').querySelectorAll('.dk-copy-words > *')].findIndex(
@@ -503,7 +507,8 @@ test(
 
 /**
  * Where a switch is collapsed to one button: a strip's section on a screen narrower than 20rem, and
- * a site header's tools at any width, a wide screen and a phone. A test of the strip keeps its name.
+ * a site header's tools at any width, a wide screen and a phone. A test of the strip keeps its
+ * name.
  */
 const HOLDERS = [
     { header: false, width: 300, suffix: '' },
@@ -589,7 +594,9 @@ for (const holder of HOLDERS)
         const { opened, button } = await collapsed(context, holder);
         await button.click();
         await expect(button).toHaveAttribute('aria-expanded', 'true');
-        /** A touch beside the list, as a browser reports it: lifted for a tap, canceled for a swipe. */
+        /**
+         * A touch beside the list, as a browser reports it: lifted for a tap, canceled for a swipe.
+         */
         const touch = (end: 'pointerup' | 'pointercancel') =>
             opened.evaluate((type) => {
                 const beside = document.querySelector('main > h1') ?? document.body;
@@ -710,8 +717,9 @@ for (const holder of HOLDERS)
         browser,
         browserName,
     }) => {
-        // A browser that gives a pressed button no focus blurs the open choices as the press begins,
-        // which would close them for the click to open again, so the press moves no focus at all.
+        // A browser that gives a pressed button no focus blurs the open choices as the press
+        // begins, which would close them for the click to open again, so the press moves no focus
+        // at all.
         const context = await browser.newContext();
         const { opened, button, radio } = await collapsed(context, holder);
         await button.click();
@@ -871,8 +879,8 @@ test(
         const context = await browser.newContext({ colorScheme: 'light' });
         const opened = await tab(context, true, BARE);
         // Storage that reads but will not take this page's choice, as a full quota does, while the
-        // other tab's saves still go through. Set on the prototype, since WebKit, as the standard says,
-        // takes a property defined on the storage itself as an item saved under that name.
+        // other tab's saves still go through. Set on the prototype, since WebKit, as the standard
+        // says, takes a property defined on the storage itself as an item saved under that name.
         await opened.evaluate(() => {
             Storage.prototype.setItem = () => {
                 throw new Error('full');
@@ -983,8 +991,8 @@ test(
     { tag: '@no-webkit' },
     async ({ browser }) => {
         const context = await browser.newContext();
-        // On a stand-in clock, so the moment before a message and the time it holds are stepped through
-        // exactly rather than waited out.
+        // On a stand-in clock, so the moment before a message and the time it holds are stepped
+        // through exactly rather than waited out.
         await stillClock(context.clock);
         const opened = await tab(
             context,

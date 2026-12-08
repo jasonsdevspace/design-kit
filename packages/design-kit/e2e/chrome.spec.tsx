@@ -1522,3 +1522,30 @@ for (const width of [360, 600])
         expect(tools.y).toBeGreaterThanOrEqual(nav.y + nav.height);
         expect(Math.round(tools.x)).toBe(Math.round(brand.x));
     });
+
+test("keeps a site header with no tools spread across its row, a third piece after the pages at the row's end", async ({
+    page,
+}) => {
+    // A header written before the tools, its own button after the nav, keeps the brand at the
+    // start and the pages between it and the button.
+    const third = sitePage.replace(
+        '</nav></header>',
+        '</nav><button type="button" class="dk-button">Sign in</button></header>'
+    );
+    expect(third).not.toBe(sitePage);
+    await writePage(page, { width: 1280, title: 'Scorekeeper', body: third });
+    const [brand, nav, button] = await Promise.all([
+        box(page.locator('.dk-site-brand')),
+        box(page.getByRole('navigation', { name: 'Site', exact: true })),
+        box(page.getByRole('button', { name: 'Sign in' })),
+    ]);
+    const end = await page.locator('.dk-strip').evaluate((strip) => {
+        const drawn = strip.getBoundingClientRect();
+        return drawn.right - parseFloat(getComputedStyle(strip).paddingRight);
+    });
+    expect(Math.round(button.x + button.width)).toBe(Math.round(end));
+    // The free room splits on either side of the pages, as space-between leaves it.
+    const before = nav.x - (brand.x + brand.width);
+    const after = button.x - (nav.x + nav.width);
+    expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
+});

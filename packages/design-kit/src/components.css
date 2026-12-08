@@ -7,15 +7,15 @@
  * pseudo-element reaches, or by the ::after a busy button draws its dots of work in. So only the
  * classes, the focus rules and those pseudo-elements carry weight.
  *
- * The page chrome and a site header with its tools come first, then a link hidden until focused, then the buttons and a row of
- * them, the fields, a field with a button beside it, the sets of choices, the callouts and a
- * loading line, then the explainer page and the steps, panel, table and code block it holds, then
- * the theme switch, the eyebrow, the pills, the tabs and the copy button's words, and then the
- * pieces an app is made of: its frame, the tab bar, the toast, the grid of buttons, the rows, the
- * stepper and the dialog with its sheet. Each piece keeps its rules together, at rest, under a
- * pointer, in its states, on a phone and in forced colors, in that order. The flow that spaces the
- * pieces in a container follows them all, then the print rules for every piece at once, and last
- * the rule that hides a kit element a page marks hidden.
+ * The page chrome and a site header with its tools come first, then a link hidden until focused,
+ * then the buttons and a row of them, the fields, a field with a button beside it, the sets of
+ * choices, the callouts and a loading line, then the explainer page and the steps, panel, table and
+ * code block it holds, then the theme switch, the eyebrow, the pills, the tabs and the copy
+ * button's words, and then the pieces an app is made of: its frame, the tab bar, the toast, the
+ * grid of buttons, the rows, the stepper and the dialog with its sheet. Each piece keeps its rules
+ * together, at rest, under a pointer, in its states, on a phone and in forced colors, in that
+ * order. The flow that spaces the pieces in a container follows them all, then the print rules for
+ * every piece at once, and last the rule that hides a kit element a page marks hidden.
  *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
@@ -173,7 +173,8 @@
      * names its language, rather than pushing the page sideways. The brand and each page are the
      * target tall, the pages by the rule that sets an app's pills, and the pills give back the room
      * they keep for the ring, as they do anywhere, so a page that wraps starts on the strip's edge.
-     * The brand keeps the free room after it, so the pages and a site's tools pack at the row's end.
+     * In a header with tools the brand keeps the free room after it, so the pages and the tools
+     * pack at the row's end.
      */
     :where(.dk-site-header) {
         display: flex;
@@ -190,7 +191,6 @@
         align-items: center;
         gap: var(--dk-space-2);
         min-height: var(--dk-target);
-        margin-inline-end: auto;
         color: var(--dk-fg);
         font-weight: var(--dk-weight-strong);
         text-decoration: none;
@@ -232,6 +232,10 @@
 
     :where(.dk-site-header-tools > *, .dk-site-header-tools > .dk-room-copy > *) {
         grid-area: 1 / 1;
+    }
+
+    :where(.dk-site-header:has(> .dk-site-header-tools) > .dk-site-brand) {
+        margin-inline-end: auto;
     }
 
     /*
@@ -2761,15 +2765,6 @@
     }
 
     /*
-     * In a demo's strip on a screen narrower than 20rem, three choices at a thumb's target no
-     * longer fit a row, so the switch shows its name and one button that names the current choice,
-     * and the button opens the choices, each a thumb's target the width of the list, over the page
-     * rather than in the strip, so opening them moves nothing. The width is in rem, so the
-     * threshold follows the browser's text size and is decided before any script runs. The switch
-     * stands as tall as the room the strip keeps, a thumb's target, so the strip is one height
-     * either way.
-     */
-    /*
      * The open list of either collapsed form, under the button's end, one to a row, over the page.
      * Until a collapsed form shows it, the group makes no box, so none of this draws. The switch's
      * padding leaves room for the ring, so the list's end lands on the button's.
@@ -2789,6 +2784,15 @@
         box-shadow: var(--dk-shadow-raised);
     }
 
+    /*
+     * In a demo's strip on a screen narrower than 20rem, three choices at a thumb's target no
+     * longer fit a row, so the switch shows its name and one button that names the current choice,
+     * and the button opens the choices, each a thumb's target the width of the list, over the page
+     * rather than in the strip, so opening them moves nothing. The width is in rem, so the
+     * threshold follows the browser's text size and is decided before any script runs. The switch
+     * stands as tall as the room the strip keeps, a thumb's target, so the strip is one height
+     * either way.
+     */
     @media (width < 20rem) {
         :where(.dk-strip-tools .dk-theme-switch) {
             position: relative;
@@ -2827,7 +2831,9 @@
      * In a site's header the switch is collapsed at every width, its button a target tall, and the
      * button drops under the name where the two do not fit side by side, as at a large text size.
      * The list hangs from the button's end, so it stays under the button when the button drops to
-     * the row's start, and starts at the button's start where it is wider than the room before.
+     * the row's start, and starts at the switch's start where it is wider than the room before the
+     * button's end. A browser without anchor positioning drops those lines and keeps the list under
+     * the switch's end.
      */
     :where(.dk-site-header-tools .dk-theme-switch) {
         position: relative;
