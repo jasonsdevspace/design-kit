@@ -610,6 +610,14 @@ As released in 0.9.11-rc.3, `components.css` is 47,229 bytes with 131 to spare, 
 piece, so a sheet rule the next batch adds will need its limit raised. Every function of the
 controls is 18,763 bytes with 1,973 to spare, and the other figures are as 0.9.11-rc.2 released them.
 
+The fifth batch of pieces, a list of options whose rows each go somewhere or open something at once
+([#1141]), choices drawn as cards with a figure ([#1150]) and a file field with a drop zone
+([#1114]), together take `components.css` from 47,229 bytes to 48,569 with every sheet change of
+the batch applied at once, 1,209 over 46.25 KB. The first step that holds it, 47.5 KB, would leave
+71 to spare, under the median piece of 183 bytes, so by the same rule the limit rose to the step
+after, 47.75 KB, with 327 to spare. It rose in a pull request of its own ahead of the batch, so no
+pull request of the batch fails on size whatever order they merge in.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -635,6 +643,9 @@ controls is 18,763 bytes with 1,973 to spare, and the other figures are as 0.9.1
 [#1112]: https://github.com/jasonsdevspace/design-kit/issues/1112
 [#1202]: https://github.com/jasonsdevspace/design-kit/issues/1202
 [#1203]: https://github.com/jasonsdevspace/design-kit/issues/1203
+[#1141]: https://github.com/jasonsdevspace/design-kit/issues/1141
+[#1150]: https://github.com/jasonsdevspace/design-kit/issues/1150
+[#1114]: https://github.com/jasonsdevspace/design-kit/issues/1114
 
 ## The sheets beside other systems
 
