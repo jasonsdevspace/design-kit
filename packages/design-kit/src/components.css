@@ -7,7 +7,7 @@
  * pseudo-element reaches, or by the ::after a busy button draws its dots of work in. So only the
  * classes, the focus rules and those pseudo-elements carry weight.
  *
- * The page chrome comes first, then a link hidden until focused, then the buttons and a row of
+ * The page chrome and a site header with its tools come first, then a link hidden until focused, then the buttons and a row of
  * them, the fields, a field with a button beside it, the sets of choices, the callouts and a
  * loading line, then the explainer page and the steps, panel, table and code block it holds, then
  * the theme switch, the eyebrow, the pills, the tabs and the copy button's words, and then the
@@ -339,7 +339,7 @@
     /*
      * On a phone the links are smaller and closer, and wrap to rows of their own where they must,
      * and under 40rem the switches take a row below them, at its start and its full width whatever
-     * width a demo names.
+     * width a demo names, as a site header's tools take a row of their own after its pages.
      */
     @media (width <= 48rem) {
         .dk-strip {
@@ -366,6 +366,10 @@
             justify-content: flex-start;
             inline-size: auto;
             margin-inline-start: 0;
+        }
+
+        :where(.dk-site-header-tools) {
+            flex-basis: 100%;
         }
     }
 
@@ -2661,11 +2665,9 @@
 
     /*
      * The button of the collapsed form, drawn in every switch for one markup and sized as the
-     * chosen word is, and its group of choices, which opens under the button's end, one to a row,
-     * over the page. Neither draws anything until a collapsed form below shows it: the button stays
-     * out of the layout, and the group makes no box of its own and lays its choices out as the
-     * switch's own. The switch's padding leaves room for the ring, so the list's end lands on the
-     * button's.
+     * chosen word is, and its group of choices. The button stays out of the layout until a
+     * collapsed form below shows it, and the group makes no box of its own and lays its choices out
+     * as the switch's own.
      */
     :where(.dk-theme-switch-button) {
         display: none;
@@ -2680,19 +2682,7 @@
     }
 
     :where(.dk-theme-switch-choices) {
-        position: absolute;
-        inset-inline-end: calc(var(--dk-ring-width) + var(--dk-ring-offset));
-        top: calc(100% + var(--dk-space-1));
-        z-index: var(--dk-stack-raised);
         display: contents;
-        flex-direction: column;
-        gap: var(--dk-space-1);
-        min-width: max-content;
-        padding: var(--dk-space-2);
-        border: 1px solid var(--dk-line);
-        border-radius: var(--dk-radius-large);
-        background: var(--dk-raised);
-        box-shadow: var(--dk-shadow-raised);
     }
 
     :where(.dk-theme-switch-name) {
@@ -2779,6 +2769,26 @@
      * stands as tall as the room the strip keeps, a thumb's target, so the strip is one height
      * either way.
      */
+    /*
+     * The open list of either collapsed form, under the button's end, one to a row, over the page.
+     * Until a collapsed form shows it, the group makes no box, so none of this draws. The switch's
+     * padding leaves room for the ring, so the list's end lands on the button's.
+     */
+    :where(:is(.dk-strip-tools, .dk-site-header-tools) .dk-theme-switch-choices) {
+        position: absolute;
+        inset-inline-end: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+        top: calc(100% + var(--dk-space-1));
+        z-index: var(--dk-stack-raised);
+        flex-direction: column;
+        gap: var(--dk-space-1);
+        min-width: max-content;
+        padding: var(--dk-space-2);
+        border: 1px solid var(--dk-line);
+        border-radius: var(--dk-radius-large);
+        background: var(--dk-raised);
+        box-shadow: var(--dk-shadow-raised);
+    }
+
     @media (width < 20rem) {
         :where(.dk-strip-tools .dk-theme-switch) {
             position: relative;
@@ -2816,19 +2826,27 @@
     /*
      * In a site's header the switch is collapsed at every width, its button a target tall, and the
      * button drops under the name where the two do not fit side by side, as at a large text size.
+     * The list hangs from the button's end, so it stays under the button when the button drops to
+     * the row's start, and starts at the button's start where it is wider than the room before.
      */
     :where(.dk-site-header-tools .dk-theme-switch) {
         position: relative;
         min-height: var(--dk-target);
         overflow: visible;
+        anchor-scope: --dk-theme-button;
     }
 
     :where(.dk-site-header-tools .dk-theme-switch-button) {
         display: inline-flex;
         min-height: var(--dk-target);
+        anchor-name: --dk-theme-button;
     }
 
     :where(.dk-site-header-tools .dk-theme-switch-choices) {
+        position-anchor: --dk-theme-button;
+        inset-inline: calc(var(--dk-ring-width) + var(--dk-ring-offset)) anchor(end);
+        top: calc(anchor(bottom) + var(--dk-space-1));
+        justify-self: safe end;
         display: none;
     }
 

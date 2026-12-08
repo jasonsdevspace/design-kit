@@ -1463,15 +1463,62 @@ test("drops the room copy from a site's header without script, and shows the lin
     await expect(tools.locator('.dk-theme-switch-noscript')).toHaveText(
         'With scripts on, a Theme switch sits here.'
     );
-    // Neither the switch nor its copy takes any room, so the section is the line alone.
+    // Neither the switch nor its copy takes any room, so the section, a row of its own on a phone,
+    // is as tall as the line alone, and at least the target tall, as it is with script.
     expect(await tools.locator('.dk-room-copy .dk-theme-switch').boundingBox()).toBeNull();
     await expect(toolsSwitch(page)).toBeHidden();
     const [section, line] = await Promise.all([
         box(tools),
         box(tools.locator('.dk-theme-switch-noscript')),
     ]);
-    expect(Math.round(section.width)).toBe(Math.round(line.width));
-    // Still the target tall, as the section is with script.
-    expect(section.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round(section.height)).toBe(Math.round(Math.max(44, line.height)));
+    expect(Math.round(line.x)).toBe(Math.round(section.x));
     await plain.close();
 });
+
+test("hangs a site header's open list from its button where the button drops under the name, at 320 wide, twice the text size and the wider spacing in a wide font", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await serveTools(page, { css: SPACED + WIDE_FONT });
+    await textSize(page, 2);
+    await attachTools(page);
+    const button = toolsSwitch(page).getByRole('button');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const [name, held, list] = await Promise.all([
+        box(toolsSwitch(page).locator('.dk-theme-switch-name')),
+        box(button),
+        box(toolsSwitch(page).locator('.dk-theme-switch-choices')),
+    ]);
+    // The button is on a line of its own under the name, at the row's start.
+    expect(held.y).toBeGreaterThanOrEqual(name.y + name.height);
+    // The list opens under the button, across it, and inside the screen.
+    expect(list.y).toBeGreaterThanOrEqual(held.y + held.height);
+    expect(list.x).toBeLessThanOrEqual(held.x + 1);
+    expect(list.x + list.width).toBeGreaterThanOrEqual(held.x + held.width - 1);
+    expect(list.x).toBeGreaterThanOrEqual(0);
+    expect(list.x + list.width).toBeLessThanOrEqual(320);
+    expect(await sideways(page)).toBe(0);
+});
+
+/** The site's page with two short pages in its header, which leave room beside them on a phone. */
+const shortPage = toolsPage.replace(
+    /<li><a class="dk-pill" href="\/app\/">Open the app<\/a><\/li>/,
+    ''
+);
+
+for (const width of [360, 600])
+    test(`puts a site header's tools on a row of their own under 40rem, at ${String(width)} wide, even beside two short pages`, async ({
+        page,
+    }) => {
+        await writePage(page, { width, title: 'Scorekeeper', body: shortPage });
+        await expect(page.locator('.dk-site-header .dk-pill')).toHaveCount(2);
+        const [brand, nav, tools] = await Promise.all([
+            box(page.locator('.dk-site-brand')),
+            box(page.getByRole('navigation', { name: 'Site', exact: true })),
+            box(page.locator('.dk-site-header-tools')),
+        ]);
+        expect(tools.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+        expect(Math.round(tools.x)).toBe(Math.round(brand.x));
+    });

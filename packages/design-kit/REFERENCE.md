@@ -760,14 +760,14 @@ router.
 A site's tools, such as the theme switch, go after the nav in a `section
 class="dk-site-header-tools"` named Settings, with the switch first, since
 `attachThemeSwitch(section)` attaches the first switch it finds. The brand keeps the free room after
-it, so the pages and the tools pack at the row's end, and a header with no tools draws as before. On
-a phone, or wherever the pages wrap under the brand, the tools take a row of their own after the
-pills, at its start, so the header grows by one target row and the order on screen stays the
-keyboard's. In the section the switch is collapsed at every width, to its name and one button a
-target tall that names the current choice and opens the choices under itself, as the [Theme
-switch](#theme-switch) section describes. Where the name and the button do not fit side by side, as
-at a large text size on a phone, the button drops onto a line of its own under the name, at its
-start, and the room copy drops its button too, so the room it keeps is as tall.
+it, so the pages and the tools pack at the row's end, and a header with no tools draws as before.
+Under 40rem, as on a phone, and wherever the pages wrap under the brand, the tools take a row of
+their own after the pills, at that row's start, so the header grows by one target row and the order
+on screen stays the keyboard's. In the section the switch is collapsed at every width, to its name
+and one button a target tall that names the current choice and opens the choices under itself, as
+the [Theme switch](#theme-switch) section describes. Where the name and the button do not fit side
+by side, as at a large text size on a phone, the button drops onto a line of its own under the name,
+at its start, and the room copy drops its button too, so the room it keeps is as tall.
 
 Beside the switch the page writes a room copy of it, as [Keeping a part's
 room](#keeping-a-parts-room) describes, holding the name and a button with the longest choice word,
@@ -776,8 +776,9 @@ sizer, so the section is one width before the script, after it and whatever word
 and nothing in the header moves. A switch worded by hand puts its own longest word on the copy's
 button. Since the copy holds no choices, `attachThemeSwitch` leaves it unattached, so a page that
 attaches every switch it finds never wires it. Without script the copy takes no room and the line in
-`noscript` shows in its place. The section is named Settings in the markup from the start, so a page
-whose script fails to load takes the section away rather than leave an empty Settings region. On
+`noscript` shows in its place. The section is named Settings in the markup from the start. Where the
+page's script never runs, as when the controls fail to load, the switch stays hidden and the section
+keeps the room copy's room out of sight, so the Settings region holds nothing a visitor can use. On
 paper the section does not print.
 
 ### Keeping a part's room
