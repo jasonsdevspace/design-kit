@@ -4951,10 +4951,13 @@ test.describe('the code of each state', () => {
                  * The switches of a copy as the markup draws them. The site's script writes every
                  * choice's word into a switch's button as it attaches it, and a pictured switch's
                  * button shows the choice the script shows it with, where the markup draws the
-                 * button before any choice, naming System.
+                 * button before any choice, naming System. A room copy's button, which holds no
+                 * choices and is never attached, is read as it is drawn.
                  */
                 const switchesAsWritten = (copy: HTMLElement) => {
-                    for (const button of copy.querySelectorAll('.dk-theme-switch-button'))
+                    for (const button of copy.querySelectorAll(
+                        '.dk-theme-switch:has(input[type="radio"]) > .dk-theme-switch-button'
+                    ))
                         button.textContent = 'System';
                 };
                 /**

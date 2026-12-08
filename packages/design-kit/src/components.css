@@ -2695,10 +2695,10 @@
     }
 
     /*
-     * The button of the collapsed form, drawn in every switch for one markup and sized as its
-     * words are, and its group of choices. The button stays out of the layout until a
-     * collapsed form below shows it, and the group makes no box of its own and lays its choices out
-     * as the switch's own.
+     * The button of the collapsed form, drawn in every switch for one markup and sized as its words
+     * are, and its group of choices. The button stays out of the layout until a collapsed form
+     * below shows it, and the group makes no box of its own and lays its choices out as the
+     * switch's own.
      */
     :where(.dk-theme-switch-button) {
         display: none;

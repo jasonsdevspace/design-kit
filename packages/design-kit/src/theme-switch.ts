@@ -176,12 +176,17 @@ export const attachThemeSwitch = (element: HTMLElement, options?: AttachOptions)
         return word;
     });
     button?.replaceChildren(...words);
+    // A switch that offers no radio for the choice saved, such as one worded by hand with Light and
+    // Dark alone, keeps the word it last showed, or its first, so the button never draws blank.
+    let seen = 0;
     const show = () => {
         const choice = current();
-        radios.forEach((radio, at) => {
-            radio.checked = radio.value === choice;
-            if (radio.checked) words[at]?.removeAttribute('aria-hidden');
-            else words[at]?.setAttribute('aria-hidden', 'true');
+        for (const radio of radios) radio.checked = radio.value === choice;
+        const chosen = radios.findIndex((radio) => radio.checked);
+        if (chosen >= 0) seen = chosen;
+        words.forEach((word, at) => {
+            if (at === seen) word.removeAttribute('aria-hidden');
+            else word.setAttribute('aria-hidden', 'true');
         });
     };
     const onChange = (event: Event) => {

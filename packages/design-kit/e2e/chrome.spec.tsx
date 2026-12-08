@@ -1509,24 +1509,18 @@ test("hangs a site header's open list from its button where the button drops und
 
 test("keeps a site header's open switch one size and place as the arrow keys move the choice, its word in the middle", async ({
     page,
-    browserName,
 }) => {
     // Each page starts on System, whatever the last one chose.
     await page.addInitScript(() => {
         localStorage.clear();
     });
-    // A wide screen and a phone, where the tools take a row of their own, in every engine, and a
-    // phone at twice the text size, where the button drops under the name, in Chromium, which takes
-    // the setting.
+    // A wide screen, a phone where the tools take a row of their own, and a phone at twice the
+    // text size, where the button drops under the name.
     for (const { width, scale } of [
         { width: 1280, scale: 1 },
         { width: 320, scale: 1 },
-        ...(browserName === 'chromium'
-            ? [
-                  { width: 320, scale: 2 },
-                  { width: 360, scale: 2 },
-              ]
-            : []),
+        { width: 320, scale: 2 },
+        { width: 360, scale: 2 },
     ])
         for (const dir of ['ltr', 'rtl'] as const) {
             const where = `${String(width)}px at text ${String(scale)}, ${dir}`;

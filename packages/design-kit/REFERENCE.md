@@ -2603,19 +2603,18 @@ last cell, it stays inside, so nothing scrolls sideways.
 In a demo's strip on a screen narrower than 20rem, which is a phone with the browser's text set
 larger, three choices at a thumb's target no longer fit the row, so the sheet collapses the switch
 to its name and the button, as it does at every width in a [site's header](#site-header), where the
-button stands the target tall. The button names the current choice, is drawn as the chosen word is
-and is as wide as the widest of the switch's words whatever the choice, the chosen word in its
-middle, so the button and its open list keep one size and place as the choice moves, as a native
-select does, and is heard as the switch's name and the choice, "Theme System". It is in every
-switch's markup and shown by the sheet alone, so the markup is one whatever the width, and the
-strip's room of one row holds the switch either way. Pressed, the button opens the group under
-itself, over the page, one choice to a row at a thumb's target and focus on the chosen one, so the
-arrow keys move the choice without closing it. A choice picked by a pointer closes the group with
-focus back on the button, as Escape does, and a tap outside or focus leaving the switch closes it
-where it is, while a swipe beside it leaves it open so a touch can scroll to choices below the
-screen's edge. At 20rem and wider, and outside a strip or a site's header at any width, the button
-stays hidden and the choices keep their row, wrapping as they do outside a strip where the column is
-narrower.
+button stands the target tall. The button names the current choice, is drawn as the chosen word is,
+and is heard as the switch's name and the choice, "Theme System". It is as wide as the widest of the
+switch's words whatever the choice, the chosen word in its middle, so the button and its open list
+keep one size and place as the choice moves, as a native select does. It is in every switch's markup
+and shown by the sheet alone, so the markup is one whatever the width, and the strip's room of one
+row holds the switch either way. Pressed, the button opens the group under itself, over the page,
+one choice to a row at a thumb's target and focus on the chosen one, so the arrow keys move the
+choice without closing it. A choice picked by a pointer closes the group with focus back on the
+button, as Escape does, and a tap outside or focus leaving the switch closes it where it is, while a
+swipe beside it leaves it open so a touch can scroll to choices below the screen's edge. At 20rem
+and wider, and outside a strip or a site's header at any width, the button stays hidden and the
+choices keep their row, wrapping as they do outside a strip where the column is narrower.
 
 `attachThemeSwitch(element, { signal })` attaches a switch once however often it is called before it
 is taken down, and taking it down, by the function it returns or by its `signal`, as [Taking a
@@ -2625,7 +2624,9 @@ browser would not save it. Every switch on a page shows one choice, each with ra
 own id. The theme is the page's, so a switch belongs on the page and not inside a frame it drives.
 After the switch the component draws a line inside `noscript`, "With scripts on, a Theme switch sits
 here.", which only a visitor without script sees, and which a page words for itself or turns off
-with an empty `noscript`. A page that writes the switch by hand adds the line as it likes.
+with an empty `noscript`. A page that writes the switch by hand adds the line as it likes. A page
+with React attaches the switch in an effect, as below, which runs after hydration, so the words the
+switch writes into its button never meet the markup the server drew.
 
 ```tsx
 import { attachThemeSwitch } from '@jasonsdevspace/design-kit/controls';
