@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { command } from '../examples/examples.js';
 import { CopyButton, ThemeSwitch } from '../src/react.js';
 import { KIT, style } from './page.js';
 
@@ -8,7 +9,8 @@ import { KIT, style } from './page.js';
  * The components on paper, where the browser drops backgrounds: a callout and a
  * code block keep an edge in the line color, a code block and a scrolling table show whole rather
  * than cut at the frame, and what does nothing on paper, the theme switch, the copy button, the
- * skip link and a strip's switches, does not print.
+ * skip link and a strip's switches, does not print. A command prints whole without its copy
+ * button.
  */
 
 const LONG = 'const answer = '.repeat(20);
@@ -93,4 +95,23 @@ test('prints none of the controls that do nothing on paper', async ({ page }) =>
             display: 'none',
         });
     }
+});
+
+test('prints a command whole, wrapping its line, with its waiting copy button gone', async ({
+    page,
+}) => {
+    await page.setContent(
+        `<!doctype html><html lang="en" data-theme="light"><head><title>Print</title>` +
+            `<style>${KIT} main { width: 320px; }</style></head><body><main>` +
+            `${renderToStaticMarkup(command)}</main></body></html>`
+    );
+    const block = page.locator('.dk-command > .dk-code');
+    const fits = () => block.evaluate((element) => element.scrollWidth <= element.clientWidth);
+    // On screen the copy button keeps its room and the command scrolls.
+    expect(await style(page.locator('.dk-copy'), 'display')).not.toEqual({ display: 'none' });
+    expect(await fits()).toBe(false);
+    await page.emulateMedia({ media: 'print' });
+    expect(await style(page.locator('.dk-copy'), 'display')).toEqual({ display: 'none' });
+    expect(await style(block, 'white-space')).toEqual({ 'white-space': 'pre-wrap' });
+    expect(await fits()).toBe(true);
 });

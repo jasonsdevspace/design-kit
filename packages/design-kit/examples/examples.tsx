@@ -1302,14 +1302,17 @@ export const tileActions: ReactElement = (
 /** The theme switch, as the component draws it before a page attaches it. */
 export const themeSwitch: ReactElement = <ThemeSwitch id="theme" />;
 
-/** A code block's head, its title with a copy button at its end, before the button is attached. */
+/**
+ * A code block's head, its title with a copy button at its end, before the button is attached, the
+ * button marked to keep its room until then.
+ */
 export const codeHead: ReactElement = (
     <>
         <div className="dk-code-head">
             <p className="dk-code-title" id="install-title">
                 Install the kit
             </p>
-            <CopyButton name="install command" />
+            <CopyButton name="install command" waits />
         </div>
         <pre
             className="dk-code"
@@ -1321,6 +1324,28 @@ export const codeHead: ReactElement = (
             <code>npm install @jasonsdevspace/design-kit</code>
         </pre>
     </>
+);
+
+/**
+ * A command on one line with its copy button at its end, named by words hidden from the page, the
+ * button marked to keep its room until a page attaches it.
+ */
+export const command: ReactElement = (
+    <div className="dk-command">
+        <span id="install-name" hidden>
+            The install command
+        </span>
+        <pre
+            className="dk-code"
+            role="region"
+            aria-labelledby="install-name"
+            tabIndex={0}
+            translate="no"
+        >
+            <code>npm install @jasonsdevspace/design-kit</code>
+        </pre>
+        <CopyButton name="install command" waits />
+    </div>
 );
 
 /** A screen's own status line, out of sight, on the page from the start. */
@@ -1411,6 +1436,7 @@ export const EXAMPLES = {
     loadingByLine,
     progress,
     codeHead,
+    command,
     contentPage,
     bands,
     bandSplit,

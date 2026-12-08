@@ -2665,7 +2665,7 @@ it to a copy button's attach function.
 ```html
 <div class="dk-code-head">
     <p class="dk-code-title" id="install-title">Install the kit</p>
-    <button type="button" class="dk-button dk-copy" hidden="">
+    <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
         <span class="dk-copy-words">
             <span>Copy</span>
             <span aria-hidden="true">Copied</span>
@@ -2686,7 +2686,47 @@ it to a copy button's attach function.
 A code block's copy button sits in a `dk-code-head` with the block's title, at the end of the
 title's line, and wraps under the title where the line has no room. The block follows the head as
 it follows a title on its own. The button is hidden until it is attached, so without script the
-head shows the title alone, as an explainer's block does.
+head shows the title alone, as an explainer's block does. Marked `data-waits`, it keeps its room on
+a screen where script runs, so the head is as tall before the button shows as after.
+
+#### A copy button beside a command
+
+<!-- example: command -->
+
+```html
+<div class="dk-command">
+    <span id="install-name" hidden="">The install command</span>
+    <pre
+        class="dk-code"
+        role="region"
+        aria-labelledby="install-name"
+        tabindex="0"
+        translate="no"
+    ><code>npm install @jasonsdevspace/design-kit</code></pre>
+    <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
+        <span class="dk-copy-words">
+            <span>Copy</span>
+            <span aria-hidden="true">Copied</span>
+            <span aria-hidden="true">Selected</span>
+        </span>
+        <span class="dk-visually-hidden"> install command</span>
+    </button>
+</div>
+```
+
+One command, such as an install line, sits in a `dk-command` with its copy button at the end of its
+line, in one frame on a code block's ground, and the button wraps under the command where the line
+has no room for both. The command scrolls inside its block rather than widen the page, with the
+shade a code block shows at the end it scrolls toward. The block drops its own ground and edge, so
+forced colors draw one edge, the frame's. With no title shown, the
+block is a region named by a span through `aria-labelledby`, rather than `aria-label`, since the
+block is `translate="no"` and a label written on it would not be translated. The span is `hidden`,
+so a screen reader reading the page line by line does not hear the name once as text and again as
+the region's name. The copy button is marked `data-waits`, so it keeps its room, out of sight, while
+it waits for its script, and nothing below the frame moves when it shows. Without script the button
+takes no room and the command stands alone, and on paper the button is gone and the command wraps
+whole. As with any copy button marked `data-waits`, the room stays empty where the module fails to
+load or `attachCopyButton` is given a signal already aborted.
 
 ## Status, focus, waits and progress
 
@@ -5428,8 +5468,8 @@ the button takes no room.
 
 A copy button holds its room only with `data-waits`, which attaching it clears, so one taken down or
 hidden on purpose leaves no gap, while one whose script fails to load or whose signal was already
-aborted keeps its room out of sight. A copy button without `data-waits`, such as one in a code head,
-takes no room until it shows, so what holds it grows then.
+aborted keeps its room out of sight. A copy button without `data-waits` takes no room until it
+shows, so what holds it grows then.
 
 ## Dialog
 

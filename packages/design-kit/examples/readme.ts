@@ -36,6 +36,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'progress',
     'stacks',
     'codeHead',
+    'command',
     'steps',
     'panel',
     'panelRaised',

@@ -2575,6 +2575,31 @@
     }
 
     /*
+     * A command on one line with its copy button at its end, in one frame on a code block's ground,
+     * the button wrapping under the command where the line has no room for both. The command
+     * scrolls inside its block rather than widen the page, and the frame's edge is the one drawn.
+     */
+    :where(.dk-command) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--dk-space-2);
+        padding: var(--dk-space-2);
+        border: 1px solid transparent;
+        border-radius: var(--dk-radius);
+        background: var(--dk-ground-step, var(--dk-surface));
+    }
+
+    :where(.dk-command > .dk-code) {
+        flex: 1 1 14rem;
+        min-width: 0;
+        margin: 0;
+        padding: var(--dk-space-2);
+        border: 0;
+        background-color: transparent;
+    }
+
+    /*
      * A raised panel sits on the raised ground, a step above the cards on a page, for the one
      * thing to pick up again above a list. It casts the resting shadow, which lifts it where the
      * raised ground is the page's own, and a page's own shadow replaces that by a property.
