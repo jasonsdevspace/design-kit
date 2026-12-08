@@ -2385,72 +2385,112 @@ test.describe('the page chrome page', () => {
 });
 
 test.describe('the pictured theme switches', () => {
-    test("write every choice's word into the button, as the kit's attach does, at the widest word's width", async ({
+    /** The words in each button a locator finds, each with whether it is hidden from view. */
+    const wordsOf = (buttons: Locator) =>
+        buttons.evaluateAll((all) =>
+            all.map((button) =>
+                [...button.childNodes].map((node) =>
+                    node instanceof HTMLSpanElement
+                        ? { word: node.textContent, hidden: node.getAttribute('aria-hidden') }
+                        : { node: node.nodeName }
+                )
+            )
+        );
+
+    test("write every choice's word into the button as the kit's attach writes the live switch's, at the widest word's width", async ({
         page,
     }) => {
         // On a phone at twice the text size, where the strip collapses its switch to the button.
         await page.setViewportSize({ width: 320, height: 900 });
         await textSize(page, 2);
-        for (const scheme of ['light', 'dark'] as const) {
-            await page.emulateMedia({ colorScheme: scheme });
-            for (const path of ['/controls/', '/page-chrome/']) {
-                await page.goto(path);
-                const switches = page.locator('main .site-copy[inert] .dk-theme-switch');
-                expect(await switches.count(), `${path} in ${scheme}`).toBeGreaterThan(0);
-                const drawn = await switches.evaluateAll((all) =>
-                    all.map((group) => {
-                        const button = group.querySelector('.dk-theme-switch-button');
-                        const radios = [
-                            ...group.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
-                        ];
-                        return {
-                            words: [...(button?.childNodes ?? [])].map((node) =>
-                                node instanceof HTMLSpanElement
-                                    ? {
-                                          word: node.textContent,
-                                          hidden: node.getAttribute('aria-hidden'),
-                                      }
-                                    : { node: node.nodeName }
-                            ),
-                            choices: radios.map((radio) => ({
-                                word: radio.nextElementSibling?.textContent ?? '',
-                                hidden: radio.checked ? null : 'true',
-                            })),
-                        };
-                    })
-                );
-                for (const { words, choices } of drawn)
-                    expect(words, `${path} in ${scheme}`).toEqual(choices);
-            }
-            // The strip's two pictures, one choosing each theme, draw their buttons alike, each as
-            // wide as its widest word.
-            const buttons = page.locator('main .site-copy[inert] .dk-theme-switch-button');
-            await expect(buttons).toHaveCount(2);
-            const widths = await buttons.evaluateAll((all) =>
-                all.map((button) => {
-                    const style = getComputedStyle(button);
-                    const inner =
-                        button.getBoundingClientRect().width -
-                        parseFloat(style.paddingLeft) -
-                        parseFloat(style.paddingRight) -
-                        parseFloat(style.borderLeftWidth) -
-                        parseFloat(style.borderRightWidth);
-                    const widest = Math.max(
-                        ...[...button.children].map((word) => word.getBoundingClientRect().width)
-                    );
-                    return {
-                        width: Math.round(button.getBoundingClientRect().width),
-                        fits: Math.abs(inner - widest) < 1,
-                    };
-                })
-            );
-            expect(widths[0]?.width, scheme).toBeGreaterThan(0);
-            expect(widths, scheme).toEqual([widths[0], widths[0]]);
-            expect(
-                widths.map(({ fits }) => fits),
-                scheme
-            ).toEqual([true, true]);
+        await page.goto('/controls/');
+        const live = page.locator('main .site-copy:not([inert]) .dk-theme-switch');
+        const picture = page.locator('main .site-copy[inert] .dk-theme-switch-button');
+        await expect(picture).toHaveCount(1);
+        // The live switch as the kit attaches it, and the picture, which shows the other theme,
+        // for each choice in turn.
+        const kit: Record<string, unknown> = {};
+        const pictured: Record<string, unknown> = {};
+        for (const [choice, other] of [
+            ['Light', 'Dark'],
+            ['Dark', 'Light'],
+        ] as const) {
+            await live.locator(`input[value="${choice.toLowerCase()}"]`).check();
+            await expect(page.locator('html')).toHaveAttribute('data-theme', choice.toLowerCase());
+            kit[choice] = (await wordsOf(live.locator('.dk-theme-switch-button')))[0];
+            pictured[other] = (await wordsOf(picture))[0];
         }
+        expect(kit['Light'], "the live switch's words").toEqual([
+            { word: 'System', hidden: 'true' },
+            { word: 'Light', hidden: null },
+            { word: 'Dark', hidden: 'true' },
+        ]);
+        expect(pictured).toEqual(kit);
+        // The strip's two pictures, one choosing each theme, written as the live switch is, and
+        // drawn alike, each as wide as its widest word.
+        await page.goto('/page-chrome/');
+        const theme = await page.locator('html').getAttribute('data-theme');
+        const shown = theme === 'dark' ? 'Dark' : 'Light';
+        const otherShown = shown === 'Dark' ? 'Light' : 'Dark';
+        const buttons = page.locator('main .site-copy[inert] .dk-theme-switch-button');
+        await expect(buttons).toHaveCount(2);
+        expect(await wordsOf(buttons)).toEqual([kit[shown], kit[otherShown]]);
+        const widths = await buttons.evaluateAll((all) =>
+            all.map((button) => {
+                const style = getComputedStyle(button);
+                const width = button.getBoundingClientRect().width;
+                const inner =
+                    width -
+                    parseFloat(style.paddingLeft) -
+                    parseFloat(style.paddingRight) -
+                    parseFloat(style.borderLeftWidth) -
+                    parseFloat(style.borderRightWidth);
+                const widest = Math.max(
+                    ...[...button.children].map((word) => word.getBoundingClientRect().width)
+                );
+                return { width, fits: Math.abs(inner - widest) < 1 };
+            })
+        );
+        const [first, second] = widths;
+        expect(first?.width ?? 0).toBeGreaterThan(0);
+        expect(Math.abs((first?.width ?? 0) - (second?.width ?? Infinity))).toBeLessThan(1);
+        expect(widths.map(({ fits }) => fits)).toEqual([true, true]);
+    });
+
+    test('show one word in a picture that offers no radio for its theme, the last it showed or its first', async ({
+        page,
+    }) => {
+        // The strip's copy in the other theme drawn without its Dark choice, so on a light page
+        // it has no radio for the theme it shows.
+        await page.route('**/page-chrome/', async (route) => {
+            const response = await route.fetch();
+            const html = (await response.text()).replace(
+                /<label class="dk-theme-switch-choice"><input type="radio" name="theme-other" value="dark"\/><span>Dark<\/span><\/label>/,
+                ''
+            );
+            await route.fulfill({ response, body: html });
+        });
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.goto('/page-chrome/');
+        const button = page.locator('main .site-copy.site-other .dk-theme-switch-button');
+        expect(
+            await page
+                .locator('main .site-copy.site-other .dk-theme-switch input[value="dark"]')
+                .count()
+        ).toBe(0);
+        expect((await wordsOf(button))[0], 'its first').toEqual([
+            { word: 'System', hidden: null },
+            { word: 'Light', hidden: 'true' },
+        ]);
+        // Light on a dark page, then kept when the page is light again.
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await page.emulateMedia({ colorScheme: 'light' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+        expect((await wordsOf(button))[0], 'the last it showed').toEqual([
+            { word: 'System', hidden: 'true' },
+            { word: 'Light', hidden: null },
+        ]);
     });
 });
 

@@ -318,7 +318,9 @@ const pictured = [
         return word;
     });
     group.querySelector('.dk-theme-switch-button')?.replaceChildren(...words);
-    return { group, radios, words };
+    // A picture that offers no radio for its theme keeps the word it last showed, or its first,
+    // as the kit's switch does, so its button shows one word.
+    return { group, radios, words, seen: 0 };
 });
 /**
  * Shows each pictured switch with its copy's theme chosen, its button showing that choice's word
@@ -328,16 +330,19 @@ const pictured = [
 const pictureSwitches = () => {
     const shown = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     const other = shown === 'dark' ? 'light' : 'dark';
-    for (const { group, radios, words } of pictured) {
+    for (const picture of pictured) {
+        const { group, radios, words } = picture;
         group.hidden = false;
         const choice = group.closest('.site-other') ? other : shown;
         const chosen = radios.findIndex((radio) => radio.value === choice);
-        if (chosen < 0) continue;
-        radios.forEach((radio, at) => {
-            radio.checked = at === chosen;
-        });
+        if (chosen >= 0) {
+            picture.seen = chosen;
+            radios.forEach((radio, at) => {
+                radio.checked = at === chosen;
+            });
+        }
         words.forEach((word, at) => {
-            if (at === chosen) word.removeAttribute('aria-hidden');
+            if (at === picture.seen) word.removeAttribute('aria-hidden');
             else word.setAttribute('aria-hidden', 'true');
         });
     }
