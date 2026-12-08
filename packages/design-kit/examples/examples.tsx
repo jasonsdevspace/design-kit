@@ -1261,8 +1261,8 @@ export const tileCards: ReactElement = (
 
 /**
  * A list of tiles in columns, a tile with an address and its actions beside a link tile, its copy
- * button marked to keep its room before a page attaches it, written as a page without React writes
- * it since the component draws no mark, and the page's status line after the list.
+ * button marked to keep its room before a page attaches it, and the page's status line after the
+ * list.
  */
 export const tileActions: ReactElement = (
     <>
@@ -1278,14 +1278,7 @@ export const tileActions: ReactElement = (
                         <a className="dk-button" href="mailto:name@example.com">
                             Email me
                         </a>
-                        <button type="button" className="dk-button dk-copy" hidden data-waits="">
-                            <span className="dk-copy-words">
-                                <span>Copy</span>
-                                <span aria-hidden="true">Copied</span>
-                                <span aria-hidden="true">Selected</span>
-                            </span>
-                            <span className="dk-visually-hidden"> email address</span>
-                        </button>
+                        <CopyButton name="email address" waits />
                     </span>
                 </div>
             </li>

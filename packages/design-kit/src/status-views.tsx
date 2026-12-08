@@ -21,10 +21,21 @@ export type CopyButtonProps = {
     readonly className?: string | undefined;
     /** The button drawn, for a page that hands it to its attach function. */
     readonly ref?: Ref<HTMLButtonElement> | undefined;
+    /**
+     * Whether it keeps its room, out of sight, while it waits for its script, marked `data-waits`,
+     * which attaching it clears.
+     */
+    readonly waits?: boolean | undefined;
 };
 
-export const CopyButton = ({ name, className, ref }: CopyButtonProps) => (
-    <button ref={ref} type="button" className={spaced('dk-button', 'dk-copy', className)} hidden>
+export const CopyButton = ({ name, className, ref, waits }: CopyButtonProps) => (
+    <button
+        ref={ref}
+        type="button"
+        className={spaced('dk-button', 'dk-copy', className)}
+        hidden
+        data-waits={waits ? '' : undefined}
+    >
         <span className="dk-copy-words">
             <span>Copy</span>
             <span aria-hidden="true">Copied</span>

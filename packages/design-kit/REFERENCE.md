@@ -2639,8 +2639,12 @@ control down](#taking-a-control-down) has it, hides it and puts it back to Copy.
 A page that wants the button to keep its room while it waits, so what holds it does not grow when
 it shows, writes `data-waits` on it, as [A tile with actions](#a-tile-with-actions) does. The button
 then takes its room out of sight on a screen where script runs, and none without script or on paper.
-Attaching it clears the mark, so a button taken down, or hidden again on purpose, takes no room.
-`CopyButton` draws no mark, so a page that wants one writes the button's markup itself.
+Attaching it clears the mark, so a button taken down, or hidden again on purpose, takes no room. In
+React, `CopyButton` writes the mark when given `waits`:
+
+```tsx
+<CopyButton name="email address" waits />
+```
 
 **`CopyButton` props**
 
@@ -2649,6 +2653,7 @@ Attaching it clears the mark, so a button taken down, or hidden again on purpose
 | `name`       | required | What it copies, read after Copy |
 | `className`  | none     | A page's class, after the kit's |
 | `ref`        | none     | The button drawn                |
+| `waits`      | `false`  | Keeps its room while it waits   |
 
 `CopyStatus` takes `className` and `ref` the same way, its ref the line drawn, for a page that hands
 it to a copy button's attach function.
