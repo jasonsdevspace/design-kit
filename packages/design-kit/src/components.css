@@ -3259,7 +3259,8 @@
         .dk-button:has(> .dk-button-label),
         .dk-pill:has(> .dk-pill-label),
         .dk-tab:has(> .dk-tab-label),
-        .dk-tabs > li:has(> .dk-tab > .dk-tab-label)
+        .dk-tabs > li:has(> .dk-tab > .dk-tab-label),
+        .dk-pills > li:has(> .dk-pill > .dk-pill-label)
     ) {
         max-width: 100%;
     }
@@ -3811,7 +3812,7 @@
     }
 
     /* At least the target and its own longest word, so the pair takes two rows before a word is
-     * cut, unless a label's word is wider than the dock. */
+     * cut. */
     :where(
         .dk-app-dock-inline
             > :nth-last-child(
@@ -3829,6 +3830,26 @@
             )
     ) {
         flex: 1 0 var(--dk-target);
+        min-width: min-content;
+    }
+
+    /* A main action with a label is held to the dock, so a word wider than the dock breaks in it. */
+    :where(
+        .dk-app-dock-inline
+            > :nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            ):has(> .dk-button-label)
+    ) {
         min-width: auto;
     }
 

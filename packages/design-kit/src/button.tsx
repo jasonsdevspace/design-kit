@@ -139,12 +139,15 @@ export type ButtonProps = NativeButton & {
 const busyWords = (busy: ButtonProps['busy']): string | undefined =>
     busy === true ? '' : typeof busy === 'string' ? busy : undefined;
 
-/** Whether a button's children are words alone, strings and numbers with no element among them. */
+/**
+ * Whether a button's children are words alone, numbers and strings with no element among them, at
+ * least one of them not empty, so an empty string draws no empty label.
+ */
 const wordsAlone = (children: ReactNode): boolean => {
-    const all = Children.toArray(children);
+    const words = Children.toArray(children).filter((child) => child !== '');
     return (
-        all.length > 0 &&
-        all.every((child) => typeof child === 'string' || typeof child === 'number')
+        words.length > 0 &&
+        words.every((child) => typeof child === 'string' || typeof child === 'number')
     );
 };
 

@@ -2098,9 +2098,9 @@ that switches what one part of a page shows, or pages or toggles underlined wher
 below.
 
 A pill's words go in a `dk-pill-label` span, so a word too long for the screen, such as a column's
-name in a chip, breaks inside the pill, and a chip with one wraps onto more lines inside its column,
-on a wide screen too, with corners the target's half. A pill written without it keeps a long word
-whole and wider than its place.
+name in a chip, breaks inside the pill, and a chip with such a word wraps onto more lines inside its
+column, on a wide screen too, with corners the target's half. A pill written without it keeps a long
+word whole and wider than its place.
 
 ### Tabs
 

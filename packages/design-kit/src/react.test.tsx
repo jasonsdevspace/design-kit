@@ -482,6 +482,9 @@ describe('the button', () => {
         ).not.toContain('dk-button-label');
         expect(renderToStaticMarkup(<Button icon>+</Button>)).not.toContain('dk-button-label');
         expect(renderToStaticMarkup(<Button text quiet />)).not.toContain('dk-button-label');
+        expect(renderToStaticMarkup(<Button>{''}</Button>)).toBe(
+            '<button type="button" class="dk-button"></button>'
+        );
     });
 
     it('takes neither a style nor accent, pressed and current together', () => {

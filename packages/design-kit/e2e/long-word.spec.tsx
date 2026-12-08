@@ -281,9 +281,9 @@ for (const dir of ['ltr', 'rtl'] as const) {
 }
 
 /**
- * Each piece whose word breaks inside it, held to what holds it, and the box its focus ring must
- * stay inside: a button in a panel, inside the panel's padding, and a tab in its row, inside the
- * page.
+ * Each piece whose word breaks inside it, held to what holds it, and the box whose padding box its
+ * focus ring must stay inside: a button in a panel, inside the panel's border, and a tab in its row
+ * above its panel, inside the page.
  */
 const RINGED: readonly (readonly [string, string, string, string])[] = [
     [
@@ -294,19 +294,31 @@ const RINGED: readonly (readonly [string, string, string, string])[] = [
     ],
     [
         'a tab in its row',
-        `<div class="dk-tabs" role="tablist" aria-label="Columns"><button type="button" class="dk-tab" role="tab" aria-selected="true"><span class="dk-tab-label">${WORD}</span></button></div>`,
+        `<div class="dk-tabs" role="tablist" aria-label="Columns"><button type="button" class="dk-tab" role="tab" aria-selected="true"><span class="dk-tab-label">${WORD}</span></button></div><div role="tabpanel">Rows</div>`,
         '.dk-tab',
         'main',
     ],
 ];
 
-/** How far the ring of the piece the selector names is drawn past the box around it or the screen. */
+/**
+ * How far the ring of the piece the selector names is drawn past the padding box of the box around
+ * it, or past the screen, on any side.
+ */
 const ringPast = (page: Page, piece: string, around: string) =>
     page.evaluate(
         ({ piece, around }) => {
             const element = document.querySelector(piece);
-            const outer = document.querySelector(around)?.getBoundingClientRect();
-            if (!element || !outer) throw new Error(`expected ${piece} in ${around}`);
+            const holder = document.querySelector(around);
+            if (!element || !holder) throw new Error(`expected ${piece} in ${around}`);
+            const edge = getComputedStyle(holder);
+            const border = holder.getBoundingClientRect();
+            // The padding box, inside the holder's border, where a ring may reach into its padding.
+            const outer = {
+                left: border.left + Number.parseFloat(edge.borderLeftWidth),
+                right: border.right - Number.parseFloat(edge.borderRightWidth),
+                top: border.top + Number.parseFloat(edge.borderTopWidth),
+                bottom: border.bottom - Number.parseFloat(edge.borderBottomWidth),
+            };
             const style = getComputedStyle(element);
             const reach =
                 Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
@@ -317,12 +329,25 @@ const ringPast = (page: Page, piece: string, around: string) =>
                 top: box.top - reach,
                 bottom: box.bottom + reach,
             };
-            const past = (rect: { left: number; right: number }) =>
-                Math.max(0, rect.left - ring.left, ring.right - rect.right);
+            const past = (rect: typeof ring) =>
+                Math.max(
+                    0,
+                    rect.left - ring.left,
+                    ring.right - rect.right,
+                    rect.top - ring.top,
+                    ring.bottom - rect.bottom
+                );
+            // The screen in the page's coordinates, scrolled to wherever the ring was brought.
+            const screen = {
+                left: 0,
+                right: document.documentElement.clientWidth,
+                top: 0,
+                bottom: document.documentElement.clientHeight,
+            };
             return {
                 shown: style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) > 0,
                 around: past(outer),
-                screen: past({ left: 0, right: document.documentElement.clientWidth }),
+                screen: past(screen),
             };
         },
         { piece, around }
@@ -349,33 +374,44 @@ for (const dir of ['ltr', 'rtl'] as const) {
     }
 
     /*
-     * A labeled chip wraps on a wide screen too, where a chip keeps its words on one line, so a
-     * long word breaks inside a narrow column and the chip stands several lines tall, its corners
-     * the target's half so its words stay clear of them.
+     * A labeled chip or link pill wraps on a wide screen too, where a pill keeps its words on one
+     * line, so a long word breaks inside a narrow column and the pill stands several lines tall
+     * inside it, its corners the target's half so its words stay clear of them.
      */
-    test(`breaks a long word inside a chip in a 200px column on a wide screen, ${way}, its corners the target's half`, async ({
-        page,
-    }) => {
-        await draw(
+    for (const [kind, item] of [
+        ['a chip', `<li class="dk-pill"><span class="dk-pill-label">${WORD}</span></li>`],
+        [
+            'a link pill',
+            `<li><a class="dk-pill" href="./"><span class="dk-pill-label">${WORD}</span></a></li>`,
+        ],
+    ] as const)
+        test(`breaks a long word inside ${kind} in a 200px column on a wide screen, ${way}, its corners the target's half`, async ({
             page,
-            `<div class="column" style="width: 200px"><ul class="dk-pills" role="list"><li class="dk-pill"><span class="dk-pill-label">${WORD}</span></li></ul></div>`,
-            { dir, width: 1280 }
-        );
-        const chip = await pastBox(page, '.dk-pill', '.dk-pill-label');
-        expect(chip.words, 'the words past the chip').toBeLessThanOrEqual(0.5);
-        expect(chip.own, 'the words past their label').toBeLessThanOrEqual(0.5);
-        expect((await pastBox(page, '.column', '.dk-pill')).words, 'the chip past the column').toBe(
-            0
-        );
-        const target = await lengthOf(page, 'var(--dk-target)');
-        const drawn = await page.locator('.dk-pill').evaluate((pill) => ({
-            height: pill.getBoundingClientRect().height,
-            corner: Number.parseFloat(getComputedStyle(pill).borderStartStartRadius),
-        }));
-        expect(drawn.height, 'the chip several lines tall').toBeGreaterThan(target);
-        expect(drawn.corner, "the chip's corners").toBeCloseTo(target / 2, 1);
-        expect(await sideways(page)).toBe(0);
-    });
+        }) => {
+            await draw(
+                page,
+                `<div class="column" style="width: 200px"><ul class="dk-pills" role="list">${item}</ul></div>`,
+                { dir, width: 1280 }
+            );
+            const words = await pastBox(page, '.dk-pill', '.dk-pill-label');
+            expect(words.words, `the words past ${kind}`).toBeLessThanOrEqual(0.5);
+            expect(words.own, 'the words past their label').toBeLessThanOrEqual(0.5);
+            const target = await lengthOf(page, 'var(--dk-target)');
+            const drawn = await page.locator('.dk-pill').evaluate((pill) => {
+                const box = pill.getBoundingClientRect();
+                const column = pill.closest('.column')?.getBoundingClientRect();
+                if (!column) throw new Error('expected a column');
+                return {
+                    past: Math.max(0, column.left - box.left, box.right - column.right),
+                    height: box.height,
+                    corner: Number.parseFloat(getComputedStyle(pill).borderStartStartRadius),
+                };
+            });
+            expect(drawn.past, `${kind} past the column`).toBeLessThanOrEqual(0.5);
+            expect(drawn.height, `${kind} several lines tall`).toBeGreaterThan(target);
+            expect(drawn.corner, `the corners of ${kind}`).toBeCloseTo(target / 2, 1);
+            expect(await sideways(page)).toBe(0);
+        });
 }
 
 /** A callout with a short word, which a frame or a row that sizes itself by its content keeps whole. */
