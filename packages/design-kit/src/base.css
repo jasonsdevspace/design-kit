@@ -106,6 +106,18 @@
         overflow-x: auto;
     }
 
+    /*
+     * A picture or a video wider than its column shrinks to fit, keeping its shape, and the ratio
+     * its width and height give still holds its room while it loads. A height given alone is kept.
+     */
+    :where(img, video) {
+        max-inline-size: 100%;
+    }
+
+    :where(img[width], video[width]) {
+        block-size: auto;
+    }
+
     /* A control takes the page's type and color, not the browser's own. */
     :where(button, input, select, textarea) {
         font: inherit;
