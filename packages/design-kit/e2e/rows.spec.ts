@@ -1553,9 +1553,9 @@ for (const theme of ['light', 'dark'] as const)
 
 const ADDRESS = 'name@example.com';
 
-/** The reference's copy button, still hidden as it waits for its script. */
+/** The reference's copy button, still hidden as it waits for its script, marked to keep its room. */
 const WAITING_COPY =
-    '<button type="button" class="dk-button dk-copy" hidden=""><span class="dk-copy-words">' +
+    '<button type="button" class="dk-button dk-copy" hidden="" data-waits=""><span class="dk-copy-words">' +
     '<span>Copy</span><span aria-hidden="true">Copied</span><span aria-hidden="true">Selected</span>' +
     '</span><span class="dk-visually-hidden"> email address</span></button>';
 
@@ -1683,6 +1683,45 @@ test('gives a copy button waiting in a tile with actions no room without script,
     await page.emulateMedia({ media: 'print' });
     for (const button of await page.locator('.dk-copy').all())
         await expect(button, 'on paper').toHaveCSS('display', 'none');
+});
+
+/** Attaches every copy button on the page to its row's detail, all taken down by one signal. */
+const ATTACH_COPIES = `import { attachCopyButton } from './controls.js';
+const stop = new AbortController();
+for (const button of document.querySelectorAll('.dk-copy'))
+    attachCopyButton(button, {
+        source: () => button.closest('.dk-row').querySelector('.dk-row-detail'),
+        status: document.querySelector('[role="log"]'),
+        signal: stop.signal,
+    });
+window.takeDown = () => stop.abort();`;
+
+test('leaves no room for a copy button taken down in a tile with actions, so the tile grows short again', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await servePage(page, { title: 'Contact', body: contact(), script: ATTACH_COPIES });
+    const tile = page.locator('#alone .dk-row');
+    const copy = tile.locator('.dk-copy');
+    await expect(copy).toBeVisible();
+    await expect(copy).not.toHaveAttribute('data-waits');
+    const shown = (await box(tile)).height;
+    await page.evaluate(() => (window as unknown as { takeDown: () => void }).takeDown());
+    await expect(copy).toBeHidden();
+    await expect(copy).toHaveCSS('display', 'none');
+    expect((await box(tile)).height).toBeLessThan(shown);
+});
+
+test("gives a hidden copy button with no mark no room in a row's group of buttons", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Contact',
+        body: `<main><h1>Contact</h1>${actionsTile('dk-rows dk-rows-tiles').replace(' data-waits=""', '')}</main>`,
+    });
+    await expect(page.locator('.dk-copy')).not.toHaveAttribute('data-waits');
+    await expect(page.locator('.dk-copy')).toHaveCSS('display', 'none');
 });
 
 test(

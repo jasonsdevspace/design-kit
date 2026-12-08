@@ -53,7 +53,8 @@ const copied = async (text: string): Promise<boolean> => {
  * last source back to Copy where the new source gives another element, and returns what it
  * returned the first time. Its `signal` takes it down as the function it returns does. A signal
  * already aborted does nothing, so a button not yet attached stays hidden and one already attached
- * stays as it is.
+ * stays as it is. Showing the button clears its `data-waits`, so the room that mark keeps while it
+ * waits is gone once it is taken down.
  */
 export const attachCopyButton = (button: HTMLButtonElement, options: CopyOptions): (() => void) => {
     // A signal already aborted does nothing, so even new options for a button already attached are
@@ -115,6 +116,7 @@ export const attachCopyButton = (button: HTMLButtonElement, options: CopyOptions
         showWord(0);
     };
     button.addEventListener('click', onClick, { signal: down.signal });
+    button.removeAttribute('data-waits');
     button.hidden = false;
     down.add(() => {
         window.clearTimeout(timer);

@@ -5752,12 +5752,13 @@
     }
 
     /*
-     * A copy button that waits hidden for its script in a row's group of buttons keeps its room on
-     * a screen where script runs, out of sight, so the row does not grow or move when it shows.
-     * It comes after the rule for hidden, and important as that is, to win over it.
+     * A copy button marked data-waits keeps its room while it waits hidden for its script, on a
+     * screen where script runs, out of sight, so what holds it does not grow or move when it shows.
+     * Attaching it clears the mark, so one taken down or hidden on purpose leaves no gap. It comes
+     * after the rule for hidden, and important as that is, to win over it.
      */
     @media screen and (scripting: enabled) {
-        :where(.dk-row-actions > .dk-copy[hidden]) {
+        :where(.dk-copy[hidden][data-waits]) {
             display: inline-flex !important;
             visibility: hidden;
         }

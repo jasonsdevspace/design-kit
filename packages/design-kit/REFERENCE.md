@@ -2636,6 +2636,12 @@ last source back to Copy where the new source gives another element, and returns
 returned the first time. Taking a button down, by that function or by its `signal`, as [Taking a
 control down](#taking-a-control-down) has it, hides it and puts it back to Copy.
 
+A page that wants the button to keep its room while it waits, so what holds it does not grow when
+it shows, writes `data-waits` on it, as [A tile with actions](#a-tile-with-actions) does. The button
+then takes its room out of sight on a screen where script runs, and none without script or on paper.
+Attaching it clears the mark, so a button taken down, or hidden again on purpose, takes no room.
+`CopyButton` draws no mark, so a page that wants one writes the button's markup itself.
+
 **`CopyButton` props**
 
 | `CopyButton` | Default  | What it does                    |
@@ -5377,7 +5383,7 @@ that lead nowhere and link tiles in separate lists.
             </span>
             <span class="dk-row-actions">
                 <a class="dk-button" href="mailto:name@example.com">Email me</a>
-                <button type="button" class="dk-button dk-copy" hidden="">
+                <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
                     <span class="dk-copy-words">
                         <span>Copy</span>
                         <span aria-hidden="true">Copied</span>
@@ -5389,11 +5395,11 @@ that lead nowhere and link tiles in separate lists.
         </div>
     </li>
     <li>
-        <a class="dk-row" href="https://github.com/name">
+        <a class="dk-row" href="https://github.com/jasonsdevspace">
             <span class="dk-row-text">
                 <span class="dk-row-title">GitHub</span>
                 <span class="dk-visually-hidden">, </span>
-                <span class="dk-row-detail">github.com/name</span>
+                <span class="dk-row-detail">github.com/jasonsdevspace</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
         </a>
@@ -5403,20 +5409,20 @@ that lead nowhere and link tiles in separate lists.
 ```
 
 A tile that is not a link and holds its own actions, such as an address with a mail link and a copy
-button, is a `div.dk-row` with a `dk-row-actions` group, in the same list as link tiles. Its words
-are plain text a visitor can select, outside any link or button, and it has no sign, since pressing
-its face does nothing. Its actions stand beside the words, centered on the tile's height, where the
-tile has room for them and twelve characters of words, and under the words at the tile's end where
-it does, such as in a tile among three on a line. A link tile beside it on the same line stands as
-tall as it does. Its copy button waits hidden for its script, as any copy button does, and in a
-row's group of buttons it keeps its room on a screen where script runs, out of sight, so the tile
-does not grow or move when the button shows. Without script, and on paper, the button takes no room.
+button, is a `div.dk-row` with a `dk-row-actions` group, in the same list as link tiles, unlike a
+card that leads nowhere. Its words are plain text a visitor can select, outside any link or button,
+and it has no sign, since pressing its face does nothing. Its actions stand beside the words,
+centered on the words, where the tile has room for them and twelve characters of words, and under
+the words at the tile's end where it does not, such as in a tile among three on a line. A link tile
+beside it on the same line stands as tall as it does. Its copy button waits hidden for its script,
+as any copy button does, and marked `data-waits` it keeps its room on a screen where script runs,
+out of sight, so the tile does not grow or move when the button shows. Without script, and on paper,
+the button takes no room.
 
-The room is held only while the button waits for a script that comes. It stays empty where the
-module fails to load, where `attachCopyButton` is given a signal already aborted, where a page
-leaves a copy button hidden on purpose, and after the button is taken down, since it is hidden again
-and keeps its room. A copy button beside a tab list outside a code head is not covered, and the row
-still grows when it shows.
+A copy button holds its room only with `data-waits`, which attaching it clears, so one taken down or
+hidden on purpose leaves no gap, while one whose script fails to load or whose signal was already
+aborted keeps its room out of sight. A copy button without `data-waits`, such as one in a code head,
+takes no room until it shows, so what holds it grows then.
 
 ## Dialog
 
