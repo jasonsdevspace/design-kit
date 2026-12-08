@@ -758,12 +758,15 @@
      * a container inside another stands its parent's step from what is around it and gives its own
      * to what it holds: a whole step in an explainer, a content page, a band, each of their
      * sections, a section in a group and an app's body, and a smaller one in a panel and a dialog,
-     * whose room is tighter. A stack gives what it holds the step of what holds it.
+     * whose room is tighter. A stack gives what it holds the step of what holds it. A band's
+     * heading row takes a whole step of its own, so written on a band outside a page it still has
+     * one, and inside a panel or a dialog the smaller step that follows wins.
      */
     :where(
         :is(.dk-explainer, .dk-page, .dk-band) > *,
         :is(.dk-explainer, .dk-page, .dk-band, .dk-sections) > section > *,
-        .dk-app-body > *
+        .dk-app-body > *,
+        .dk-band-split
     ) {
         --dk-flow-step: var(--dk-space-4);
     }

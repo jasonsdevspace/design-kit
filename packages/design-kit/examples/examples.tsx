@@ -434,6 +434,26 @@ export const bands: ReactElement = (
 );
 
 /**
+ * A closing band: an eyebrow and a heading in a stack with a large button at the end of the row,
+ * and the button under the heading where the two do not fit on one line.
+ */
+export const bandSplit: ReactElement = (
+    <section className="dk-band" aria-labelledby="another">
+        <div className="dk-band-split">
+            <div className="dk-stack">
+                <p className="dk-eyebrow">Another round?</p>
+                <h2 id="another">Good company, great games</h2>
+            </div>
+            <p className="dk-actions">
+                <a className="dk-button dk-button-accent dk-button-large" href="/app/">
+                    Open the app
+                </a>
+            </p>
+        </div>
+    </section>
+);
+
+/**
  * A label drawn as a note a pair's step over its value, and a round's heading a heading's step over
  * the list of scores it heads, the list drawn as a stack with its role kept.
  */
@@ -1279,6 +1299,7 @@ export const EXAMPLES = {
     codeHead,
     contentPage,
     bands,
+    bandSplit,
     stacks,
     splitRow,
     terms,

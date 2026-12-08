@@ -2009,7 +2009,20 @@
         gap: var(--dk-space-1) var(--dk-space-3);
     }
 
-    :where(.dk-split > *) {
+    /*
+     * A band's heading with its action at the end of the row, across the band rather than held to
+     * the measure, centered on each other, and the action a step of the flow under the heading
+     * where the two do not fit on one line.
+     */
+    :where(.dk-band-split) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--dk-flow-step) var(--dk-space-5);
+    }
+
+    :where(.dk-split > *, .dk-band-split > *) {
         min-width: 0;
         margin: 0;
         overflow-wrap: anywhere;
@@ -4953,7 +4966,8 @@
      * short step under a title, a heading's own, the further step above a dialog's actions, an
      * explainer's sections and a content page's, and the smallest step under an eyebrow, a
      * section's number and a section's subheading. The pieces that space by their own gaps, a hero,
-     * a group of sections and a split row, then take no step, wherever they are written.
+     * a group of sections, a split row and a band's heading row, then take no step, wherever they
+     * are written.
      */
     :where(
         :is(
@@ -5246,11 +5260,12 @@
     }
 
     /*
-     * A hero, a group of sections and a split row space what they hold by their own gaps, so
-     * written on a band, a content page or a stack, as well as inside one, the flow's step never
-     * stands one of their pieces lower than the others. This comes after the flow so it wins.
+     * A hero, a group of sections, a split row and a band's heading row space what they hold by
+     * their own gaps, so written on a band, a content page or a stack, as well as inside one, the
+     * flow's step never stands one of their pieces lower than the others. This comes after the flow
+     * so it wins.
      */
-    :where(:is(.dk-band-hero, .dk-sections, .dk-split) > *) {
+    :where(:is(.dk-band-hero, .dk-sections, .dk-split, .dk-band-split) > *) {
         margin-block: 0;
     }
 
