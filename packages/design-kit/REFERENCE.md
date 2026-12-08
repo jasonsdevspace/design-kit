@@ -123,13 +123,14 @@ cursor on a `<summary>`, and on a checkbox or radio and the label around it.
 
 An `img` or a `video` in a page's flow is never wider than its column, and keeps its shape as it
 shrinks, while one narrower than its column keeps its own size. The ratio its `width` and `height`
-attributes give holds its room until the file arrives, so nothing moves when it does. From then on
-it takes the file's own shape, so a page that wants a box of another shape, such as a square avatar
-of a 4:3 photo with `object-fit: cover`, sets its height in CSS. A `height` given alone is kept, as
-is one beside a `width` in percent, which gives no ratio, so a picture with a height alone that is
-wider than its column narrows out of shape, and takes a `width` as well to keep it. An `img` or a
-`video` inside a flex item or a table cell sized by its content shrinks with it rather than running
-past it, and a page that wants it held at its size gives it a min width.
+attributes give holds its room until the file arrives, so a file of that shape moves nothing when
+it does. From then on it takes the file's own shape, so a page that wants a box of another shape,
+such as a square avatar of a 4:3 photo with `object-fit: cover`, sets its height in CSS. A `height`
+given alone is kept, and so is one beside a `width` in percent, which gives no ratio. A picture
+with a height alone that is wider than its column narrows out of shape, so it takes a `width` as
+well. An `img` or a `video` inside a flex item or a table cell sized by its content shrinks with it
+rather than running past it, and a page that wants it held at its size gives it a `min-width`. An
+inline `svg` and a `canvas` are not capped, and keep the size the page gives them.
 
 `dk-visually-hidden` keeps words out of sight and still read by a screen reader. The box stays
 where its words are, with no width and a pixel of height, so it widens and scrolls nothing in a page

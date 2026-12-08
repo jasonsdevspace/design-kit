@@ -13,7 +13,7 @@ import { box, frames, KIT, ORIGIN, sheet, sideways } from './page.js';
  * in both themes, a kit piece a page marks hidden, or anything hidden inside one, is gone under
  * the page's own display rules, and a picture or a video wider than a content page's column fits it
  * in its own shape, before its file arrives and after, while one narrower keeps its own size and
- * one with a width in percent keeps its height.
+ * one with a width in percent or a height alone keeps its height.
  */
 
 /** The tokens and the base alone, since the components are held by their own specs. */
@@ -586,6 +586,7 @@ test("fits a picture or a video wider than a content page's column to it, in its
                 '<p><video id="video" width="640" height="360" poster="poster.svg"></video></p>' +
                 '<p><img id="small" src="small.svg" width="200" height="100" alt=""></p>' +
                 '<p><img id="percent" src="wide.svg" width="100%" height="400" alt=""></p>' +
+                '<p><img id="tall" src="tall.svg" height="50" alt=""></p>' +
                 '</main></body></html>',
         });
     });
@@ -612,6 +613,10 @@ test("fits a picture or a video wider than a content page's column to it, in its
         expect([small.width, small.height]).toEqual([200, 100]);
         // A width in percent gives no ratio, so the height beside it is kept.
         expect((await box(page.locator('#percent'), 'the picture in percent')).height).toBe(400);
+        // A height given alone is kept, here on a picture narrow enough not to be squashed.
+        expect((await box(page.locator('#tall'), 'the picture with a height alone')).height).toBe(
+            50
+        );
         expect(await sideways(page)).toBe(0);
     };
     await measure();
