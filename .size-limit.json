@@ -4,7 +4,7 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "*",
         "gzip": true,
-        "limit": "18.25 KiB"
+        "limit": "20.25 KiB"
     },
     {
         "name": "attachTable alone",
@@ -80,7 +80,7 @@
         },
         "gzip": true,
         "ignore": ["react"],
-        "limit": "6 KiB"
+        "limit": "6.75 KiB"
     },
     {
         "name": "Callout alone",
@@ -109,6 +109,6 @@
         "path": "packages/design-kit/dist/components.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "45 KiB"
+        "limit": "45.5 KiB"
     }
 ]

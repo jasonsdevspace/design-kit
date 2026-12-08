@@ -574,6 +574,20 @@ KB, leaves 254 to spare, over the median piece of 183 bytes, so by the same rule
 45 KB. It rose in a pull request of its own ahead of the batch, so no pull request of the batch
 fails on size whatever order they merge in.
 
+Review then grew two of those pieces past their designs. The tools in the site header came to hang
+their open list from the button and take a row of their own on a phone, and the tile with actions
+came to hold a copy button's room only when its markup asks with `data-waits`. With every piece but
+the command block merged at once, `components.css` measured 46,105 bytes, 25 over 45 KB, and the
+command block's design adds 289 more, about 46,394. The next step, 45.25 KB, would not hold it, and
+45.5 KB leaves about 198 to spare, over the median piece of 183 bytes, so the limit rose once for
+the rest of the batch to 45.5 KB, again in a pull request of its own.
+
+In 0.9.11 the fixes to a polite part's settle behind firm words ([#1181]) and to held words a newer
+message gives way to ([#1189]) take every function of the controls from 18,683 bytes to 18,706, 18
+over 18.25 KB, and the status hooks with the focus pair and `useArrivalFocus` from 6,135 to 6,167,
+23 over 6 KB. The size and a tenth more, 20,577 bytes and 6,784, rounded up to the next quarter of a
+kilobyte gives 20.25 KB with 2,030 to spare and 6.75 KB with 745.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -591,6 +605,8 @@ fails on size whatever order they merge in.
 [#1162]: https://github.com/jasonsdevspace/design-kit/issues/1162
 [#1167]: https://github.com/jasonsdevspace/design-kit/issues/1167
 [#1127]: https://github.com/jasonsdevspace/design-kit/issues/1127
+[#1181]: https://github.com/jasonsdevspace/design-kit/issues/1181
+[#1189]: https://github.com/jasonsdevspace/design-kit/issues/1189
 
 ## The sheets beside other systems
 

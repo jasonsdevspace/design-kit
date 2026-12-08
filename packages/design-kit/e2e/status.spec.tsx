@@ -406,6 +406,26 @@ test("leaves useSaid's polite words unsaid beside firm words said in the same mo
     expect(await heardOn(page)).toEqual(['Loaded.', 'Saved.']);
 });
 
+test("hears useSaid's polite settled count once, after its settle, while another part's firm words are on the line", async ({
+    page,
+}) => {
+    await drawStill(page);
+    await sayHow(page, { settle: 400, polite: true });
+    // The page's firm words were said at the clock's start and leave at 2100, so the count's
+    // changes run from inside their time on the line to past it.
+    await page.clock.runFor(1750);
+    await sayWords(page, '1 still to enter.', 100);
+    await sayWords(page, '2 still to enter.', 200);
+    await sayWords(page, '3 still to enter.', 100);
+    // Each change runs the clock on by the time given after it. Words said as the last settle ends,
+    // 400 after the last change, are put in 100 later, so a millisecond before then nothing but the
+    // page's words has been heard, and words said any earlier would have been.
+    await sayWords(page, '4 still to enter.', 499);
+    expect(await heardOn(page)).toEqual(['Loaded.']);
+    await page.clock.runFor(3000);
+    expect(await heardOn(page)).toEqual(['Loaded.', '4 still to enter.']);
+});
+
 test("says nothing again as useSaid's options alone change, and takes the new ones with the next words", async ({
     page,
 }) => {

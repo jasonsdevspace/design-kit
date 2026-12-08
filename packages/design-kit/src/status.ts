@@ -19,8 +19,9 @@ export type SayOptions = {
     readonly settle?: number | undefined;
     /**
      * For words that should give way to a result, such as progress or a busy button's notice:
-     * left unsaid where firm words are said in the same moment or still settle, and said once the
-     * line is free where firm words are on it. Given as a function, they wait for any words.
+     * left unsaid where firm words are said in the same moment, and said once the line is free,
+     * after any settle of their own, where firm words are on it. Behind another part's firm words still settling, words that settle are held and said after them, and words said at once are left unsaid. Given
+     * as a function, they wait for any words.
      */
     readonly polite?: boolean | undefined;
 };
@@ -47,15 +48,15 @@ const attachedLines = new WeakMap<HTMLElement, Kept<Say>>();
  * unless it asks to settle, when it waits that long for its words to stop changing. The function is
  * a part of the page, as each piece that speaks on the line is, and a part's words replace only its
  * own earlier words, said or settling, so words still settling are said after another part's
- * message rather than dropped. Polite words give way to firm words said with them or still
- * settling, and wait for firm words being said. A screen keeps a line of its own for this, as a
- * toast and a stepper keep theirs. Attached again, a line returns the function it returned first,
- * its `signal` one more holder, unless the line was let go of, when it returns one afresh and the
- * old attach is taken down at once. Taken down by its `signal`, as `StatusProvider` takes its line down when it
- * unmounts, it lets the line go, so no piece says anything on it until it is attached again. The
- * function an attach returned says nothing once that attach is taken down, while a piece given the
- * line itself speaks on its next attach. A signal already aborted returns a function that says
- * nothing.
+ * message rather than dropped. Polite words give way to firm words said with them, and wait for
+ * firm words being said, after any settle of their own. Behind another part's firm words still settling, polite words that settle are held and said after them, and others are left unsaid. A screen keeps a line
+ * of its own for this, as a toast and a stepper keep theirs. Attached again, a line returns the
+ * function it returned first, its `signal` one more holder, unless the line was let go of, when it
+ * returns one afresh and the old attach is taken down at once. Taken down by its `signal`, as
+ * `StatusProvider` takes its line down when it unmounts, it lets the line go, so no piece says
+ * anything on it until it is attached again. The function an attach returned says nothing once that
+ * attach is taken down, while a piece given the line itself speaks on its next attach. A signal
+ * already aborted returns a function that says nothing.
  */
 export const attachStatus = (line: HTMLElement, options?: AttachOptions): Say => {
     // A signal already aborted does nothing, even to a line already attached.

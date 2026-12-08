@@ -1262,6 +1262,46 @@ export const tileCards: ReactElement = (
     </>
 );
 
+/**
+ * A list of tiles in columns, a tile with an address and its actions beside a link tile, its copy
+ * button marked to keep its room before a page attaches it, and the page's status line after the
+ * list.
+ */
+export const tileActions: ReactElement = (
+    <>
+        <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+            <li>
+                <div className="dk-row">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">Email</span>
+                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-row-detail">name@example.com</span>
+                    </span>
+                    <span className="dk-row-actions">
+                        <a className="dk-button" href="mailto:name@example.com">
+                            Email me
+                        </a>
+                        <CopyButton name="email address" waits />
+                    </span>
+                </div>
+            </li>
+            <li>
+                <a className="dk-row" href="https://github.com/jasonsdevspace">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">GitHub</span>
+                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-row-detail">github.com/jasonsdevspace</span>
+                    </span>
+                    <span className="dk-row-sign" aria-hidden="true">
+                        ›
+                    </span>
+                </a>
+            </li>
+        </ul>
+        <CopyStatus />
+    </>
+);
+
 /** The theme switch, as the component draws it before a page attaches it. */
 export const themeSwitch: ReactElement = <ThemeSwitch id="theme" />;
 
@@ -1404,6 +1444,7 @@ export const EXAMPLES = {
     tileColumns,
     tilePicturesBeside,
     tileCards,
+    tileActions,
     dialog,
     sidePanel,
     cornerClose,
