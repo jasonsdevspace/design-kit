@@ -250,7 +250,7 @@ describe('the chrome', () => {
 describe('the button', () => {
     it('is a plain button unless a page says otherwise, never a form submit by default', () => {
         expect(renderToStaticMarkup(<Button>Filters</Button>)).toBe(
-            '<button type="button" class="dk-button">Filters</button>'
+            '<button type="button" class="dk-button"><span class="dk-button-label">Filters</span></button>'
         );
         expect(renderToStaticMarkup(<Button type="submit">Save</Button>)).toContain(
             'type="submit"'
@@ -264,15 +264,17 @@ describe('the button', () => {
                     Save rule
                 </Button>
             )
-        ).toBe('<button type="button" class="dk-button dk-button-accent wide">Save rule</button>');
+        ).toBe(
+            '<button type="button" class="dk-button dk-button-accent wide"><span class="dk-button-label">Save rule</span></button>'
+        );
     });
 
     it('draws a large button and a text button by a class each', () => {
         expect(renderToStaticMarkup(<Button large>Try it</Button>)).toBe(
-            '<button type="button" class="dk-button dk-button-large">Try it</button>'
+            '<button type="button" class="dk-button dk-button-large"><span class="dk-button-label">Try it</span></button>'
         );
         expect(renderToStaticMarkup(<Button text>Show the markup</Button>)).toBe(
-            '<button type="button" class="dk-button dk-button-text">Show the markup</button>'
+            '<button type="button" class="dk-button dk-button-text"><span class="dk-button-label">Show the markup</span></button>'
         );
         expect(
             renderToStaticMarkup(
@@ -304,7 +306,7 @@ describe('the button', () => {
                 </Button>
             )
         ).toBe(
-            '<button type="button" class="dk-button dk-button-text dk-button-quiet">Done</button>'
+            '<button type="button" class="dk-button dk-button-text dk-button-quiet"><span class="dk-button-label">Done</span></button>'
         );
         expect(renderToStaticMarkup(<Button text quiet={false} />)).toBe(
             '<button type="button" class="dk-button dk-button-text"></button>'
@@ -334,13 +336,13 @@ describe('the button', () => {
                 </Button>
             )
         ).toBe(
-            '<button type="button" class="dk-button dk-button-text dk-button-small">Show more</button>'
+            '<button type="button" class="dk-button dk-button-text dk-button-small"><span class="dk-button-label">Show more</span></button>'
         );
     });
 
     it('draws a tall button by its class, with the large button or without', () => {
         expect(renderToStaticMarkup(<Button tall>Save the round</Button>)).toBe(
-            '<button type="button" class="dk-button dk-button-tall">Save the round</button>'
+            '<button type="button" class="dk-button dk-button-tall"><span class="dk-button-label">Save the round</span></button>'
         );
         expect(
             renderToStaticMarkup(
@@ -366,7 +368,7 @@ describe('the button', () => {
                 </Button>
             )
         ).toBe(
-            '<button type="button" class="dk-button dk-button-accent dk-button-large dk-button-tall dk-button-full">Continue</button>'
+            '<button type="button" class="dk-button dk-button-accent dk-button-large dk-button-tall dk-button-full"><span class="dk-button-label">Continue</span></button>'
         );
     });
 
@@ -382,7 +384,7 @@ describe('the button', () => {
 
     it('marks the current place by aria-current, false included, and leaves any other alone', () => {
         expect(renderToStaticMarkup(<Button current="page">2</Button>)).toBe(
-            '<button type="button" class="dk-button" aria-current="page">2</button>'
+            '<button type="button" class="dk-button" aria-current="page"><span class="dk-button-label">2</span></button>'
         );
         expect(renderToStaticMarkup(<Button current>2</Button>)).toContain('aria-current="true"');
         expect(
@@ -408,7 +410,7 @@ describe('the button', () => {
     it('stays in the tab order when off, rather than dropping focus as disabled does', () => {
         const off = renderToStaticMarkup(<Button off>Previous</Button>);
         expect(off).toBe(
-            '<button type="button" class="dk-button" aria-disabled="true">Previous</button>'
+            '<button type="button" class="dk-button" aria-disabled="true"><span class="dk-button-label">Previous</span></button>'
         );
         expect(renderToStaticMarkup(<Button off={false}>Previous</Button>)).not.toContain(
             'aria-disabled'
@@ -439,7 +441,50 @@ describe('the button', () => {
         const Opener = ({ ref: handed }: { readonly ref?: Ref<HTMLButtonElement> | undefined }) => (
             <Button ref={handed}>Tour</Button>
         );
-        expect(renderToStaticMarkup(<Opener />)).toContain('>Tour</button>');
+        expect(renderToStaticMarkup(<Opener />)).toContain(
+            '><span class="dk-button-label">Tour</span></button>'
+        );
+    });
+
+    it('writes words alone and a number in a label, and leaves an element among them as written', () => {
+        const name = 'Ana';
+        expect(renderToStaticMarkup(<Button>Skip {name} this round</Button>)).toBe(
+            '<button type="button" class="dk-button"><span class="dk-button-label">Skip Ana this round</span></button>'
+        );
+        expect(renderToStaticMarkup(<Button>{12}</Button>)).toBe(
+            '<button type="button" class="dk-button"><span class="dk-button-label">12</span></button>'
+        );
+        const icon = <svg className="dk-icon" aria-hidden="true" />;
+        expect(
+            renderToStaticMarkup(
+                <Button>
+                    {icon}
+                    Add a player
+                </Button>
+            )
+        ).toBe(
+            '<button type="button" class="dk-button"><svg class="dk-icon" aria-hidden="true"></svg>Add a player</button>'
+        );
+        expect(
+            renderToStaticMarkup(
+                <Button>
+                    <>Add a player</>
+                </Button>
+            )
+        ).toBe('<button type="button" class="dk-button">Add a player</button>');
+        expect(
+            renderToStaticMarkup(
+                <Button icon>
+                    {icon}
+                    <span className="dk-visually-hidden">Add a player</span>
+                </Button>
+            )
+        ).not.toContain('dk-button-label');
+        expect(renderToStaticMarkup(<Button icon>+</Button>)).not.toContain('dk-button-label');
+        expect(renderToStaticMarkup(<Button text quiet />)).not.toContain('dk-button-label');
+        expect(renderToStaticMarkup(<Button>{''}</Button>)).toBe(
+            '<button type="button" class="dk-button"></button>'
+        );
     });
 
     it('takes neither a style nor accent, pressed and current together', () => {
@@ -539,7 +584,7 @@ describe('the field', () => {
         ).toBe(
             '<div class="dk-field"><label class="dk-field-label" for="search" id="search-label">Search the products</label>' +
                 '<div class="dk-field-action"><input class="dk-input" type="search" id="search" name="q"/>' +
-                '<button type="submit" class="dk-button">Search</button></div></div>'
+                '<button type="submit" class="dk-button"><span class="dk-button-label">Search</span></button></div></div>'
         );
         expect(
             renderToStaticMarkup(
@@ -551,7 +596,7 @@ describe('the field', () => {
             '<div class="dk-field"><label class="dk-field-label" for="sort" id="sort-label">Sort by</label>' +
                 '<div class="dk-field-action"><select class="dk-select" id="sort">' +
                 '<option value="price">Price</option></select>' +
-                '<button type="button" class="dk-button">Apply</button></div></div>'
+                '<button type="button" class="dk-button"><span class="dk-button-label">Apply</span></button></div></div>'
         );
     });
 
@@ -577,7 +622,7 @@ describe('the field', () => {
             '<input class="dk-input" id="name" aria-describedby="name-hint name-error" aria-invalid="true"/>'
         );
         // The action is named by its own words, outside the label.
-        expect(wired).toMatch(/<\/label>.*<div class="dk-field-action">.*>Add<\/button>/);
+        expect(wired).toMatch(/<\/label>.*<div class="dk-field-action">.*>Add<\/span><\/button>/);
     });
 
     it('describes the control by its hint, then its error, and marks it invalid only with one', () => {
@@ -1083,7 +1128,7 @@ describe('the callout', () => {
             '<div class="dk-callout dk-callout-danger"><div class="dk-callout-body" role="alert">' +
                 '<span class="dk-visually-hidden">Error: </span>Not loaded.</div>' +
                 '<div class="dk-callout-actions">' +
-                '<button type="button" class="dk-button">Try again</button></div></div>'
+                '<button type="button" class="dk-button"><span class="dk-button-label">Try again</span></button></div></div>'
         );
     });
 

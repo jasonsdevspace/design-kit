@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef } from 'react';
+import { Children, type ComponentPropsWithRef, type ReactNode } from 'react';
 
 import { spaced } from './react-parts.js';
 
@@ -139,6 +139,18 @@ export type ButtonProps = NativeButton & {
 const busyWords = (busy: ButtonProps['busy']): string | undefined =>
     busy === true ? '' : typeof busy === 'string' ? busy : undefined;
 
+/**
+ * Whether a button's children are words alone, numbers and strings with no element among them, at
+ * least one of them not empty, so an empty string draws no empty label.
+ */
+const wordsAlone = (children: ReactNode): boolean => {
+    const words = Children.toArray(children).filter((child) => child !== '');
+    return (
+        words.length > 0 &&
+        words.every((child) => typeof child === 'string' || typeof child === 'number')
+    );
+};
+
 /** The classes of a button's forms, then the page's own. */
 const formClasses = ({
     accent,
@@ -172,7 +184,11 @@ const formClasses = ({
  * Off, it is marked aria-disabled rather than disabled, since a disabled button that has focus
  * drops it, and a press of it runs no click handler of the page's and stops the form it would
  * submit. The page's other handlers, for keys or a pointer, still run, and check `off` themselves.
- * Busy, it is off in the same way, and marked `data-busy` with the words `attachBusy` says.
+ * Busy, it is off in the same way, and marked `data-busy` with the words `attachBusy` says. Its
+ * words alone, strings and numbers, go in a `dk-button-label`, so a word too long for the screen
+ * breaks inside the button. An icon button's face, and children with an element among them, such
+ * as an icon beside words, are drawn as the page wrote them, and the page writes the label around
+ * its words itself.
  */
 export const Button = ({
     accent,
@@ -226,13 +242,16 @@ export const Button = ({
                     : onClick
             }
         >
-            {children ??
-                (quiet === true ? (
-                    <>
-                        <span aria-hidden="true">×</span>
-                        <span className="dk-visually-hidden">Close</span>
-                    </>
-                ) : null)}
+            {icon !== true && wordsAlone(children) ? (
+                <span className="dk-button-label">{children}</span>
+            ) : quiet === true && (children ?? null) === null ? (
+                <>
+                    <span aria-hidden="true">×</span>
+                    <span className="dk-visually-hidden">Close</span>
+                </>
+            ) : (
+                children
+            )}
         </button>
     );
 };

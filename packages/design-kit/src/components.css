@@ -2974,7 +2974,7 @@
         align-items: center;
         padding: var(--dk-space-1) var(--dk-space-3);
         border: 1px solid var(--dk-line);
-        border-radius: var(--dk-radius-pill);
+        border-radius: min(var(--dk-radius-pill), var(--dk-target) / 2);
         color: var(--dk-fg);
         font-size: var(--dk-text-caption);
         line-height: var(--dk-leading-tight);
@@ -3242,6 +3242,27 @@
     ) {
         min-width: var(--dk-target);
         min-height: var(--dk-target);
+    }
+
+    /*
+     * A piece's words in a label of their own, a flex item a rule can reach, break a word wider
+     * than the piece, which is no wider than what holds it. Breaks a label allows do not count in
+     * its least width, so a frame that sizes the piece by its content keeps a short word whole.
+     */
+    :where(.dk-button-label, .dk-pill-label, .dk-tab-label) {
+        min-width: 0;
+        overflow-wrap: break-word;
+        white-space: normal;
+    }
+
+    :where(
+        .dk-button:has(> .dk-button-label),
+        .dk-pill:has(> .dk-pill-label),
+        .dk-tab:has(> .dk-tab-label),
+        .dk-tabs > li:has(> .dk-tab > .dk-tab-label),
+        .dk-pills > li:has(> .dk-pill > .dk-pill-label)
+    ) {
+        max-width: 100%;
     }
 
     /*
@@ -3810,6 +3831,26 @@
     ) {
         flex: 1 0 var(--dk-target);
         min-width: min-content;
+    }
+
+    /* A main action with a label is held to the dock, so a word wider than the dock breaks in it. */
+    :where(
+        .dk-app-dock-inline
+            > :nth-last-child(
+                1
+                    of
+                    :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog
+                    )
+            ):has(> .dk-button-label)
+    ) {
+        min-width: auto;
     }
 
     /* A text button spanning the dock, or growing as its main action, keeps its words centered. */
