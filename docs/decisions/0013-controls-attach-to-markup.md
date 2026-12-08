@@ -564,6 +564,16 @@ leaves 113 to spare under 7.75 KB, under the median piece, so by the same rule i
 step, to 8 KB, with about 369 to spare. As released in 0.9.11-rc.1, after the batch's last pull
 requests, `components.css` is 44,977 bytes with 335 to spare and `tokens.css` 7,886 with 306.
 
+Batch B's designs, a card that is not a link ([#1118]), a tile with actions that is not a link
+([#1144]), a one-line command block with its copy button ([#1132]), a band's heading with its action
+at the end of the row ([#1142]), tools in the site header ([#1162]), a link hidden until focus kept
+to its width on a tab bar page ([#1167]), and a detail line under a table's header cell with a muted
+cell ([#1127]), together take `components.css` from 44,977 bytes to 45,826 once formatted. A limit
+of 44.5 KB does not hold them, and 44.75 KB, 45,824 bytes, falls 2 short, so by the same rule the
+limit rose to 45 KB, the first step that leaves at least the median piece of 183 bytes, with about
+254 to spare. It rose in a pull request of its own ahead of the batch, so no pull request of the
+batch fails on size whatever order they merge in.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -574,6 +584,13 @@ requests, `components.css` is 44,977 bytes with 335 to spare and `tokens.css` 7,
 [#1129]: https://github.com/jasonsdevspace/design-kit/issues/1129
 [#1149]: https://github.com/jasonsdevspace/design-kit/issues/1149
 [#1148]: https://github.com/jasonsdevspace/design-kit/issues/1148
+[#1118]: https://github.com/jasonsdevspace/design-kit/issues/1118
+[#1144]: https://github.com/jasonsdevspace/design-kit/issues/1144
+[#1132]: https://github.com/jasonsdevspace/design-kit/issues/1132
+[#1142]: https://github.com/jasonsdevspace/design-kit/issues/1142
+[#1162]: https://github.com/jasonsdevspace/design-kit/issues/1162
+[#1167]: https://github.com/jasonsdevspace/design-kit/issues/1167
+[#1127]: https://github.com/jasonsdevspace/design-kit/issues/1127
 
 ## The sheets beside other systems
 
