@@ -1165,7 +1165,7 @@ export const tilePicturesBeside: ReactElement = (
     </ul>
 );
 
-/** A list of cards in columns that lead nowhere, each game's name a heading over its details. */
+/** A list of cards that lead nowhere, in columns, each game's name a heading over its details. */
 export const tileCards: ReactElement = (
     <>
         <h2 id="games">The games it scores</h2>

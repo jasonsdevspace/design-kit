@@ -825,7 +825,7 @@ export const APP: readonly Control[] = [
     },
     {
         name: 'Tiles',
-        lead: 'Tiles are rows for a few places to go, such as the games to start, each on a background color the page chooses. A card that leads nowhere, such as a game an app scores, stands on the same ground with no arrow.',
+        lead: 'Tiles are rows for a few places to go, such as the games to start, each on a background color the page chooses. A card that leads nowhere, such as a game an app scores, sits on the same kind of background with no arrow.',
         laidOut: true,
         states: [
             {
@@ -842,7 +842,11 @@ export const APP: readonly Control[] = [
                 css: TILE_GROUNDS,
                 // Each card's name is a heading a level under the state's own.
                 draw: () => (
-                    <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+                    <ul
+                        className="dk-rows dk-rows-tiles dk-rows-columns"
+                        role="list"
+                        aria-label="The games it scores"
+                    >
                         {SCORED.map(({ name, rule, players, ground }) => (
                             <li key={name}>
                                 <div className={`dk-row ${ground}`}>

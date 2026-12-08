@@ -1495,6 +1495,25 @@ for (const [width, scale] of [
         ).toBe('#start-0');
     });
 
+test("leaves a quote a page puts among a row's words its own margin, beside a heading with none", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Scorekeeper',
+        body:
+            '<main><h1>Scorekeeper</h1><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Games">' +
+            '<li><div class="dk-row"><div class="dk-row-text"><h2 class="dk-row-title">Flip 7</h2>' +
+            '<blockquote id="rules">Push your luck to 200.</blockquote></div></div></li></ul></main>',
+    });
+    const rules = await style(page.locator('#rules'), 'margin-top', 'margin-bottom');
+    expect(rules['margin-top']).not.toBe('0px');
+    expect(rules['margin-bottom']).not.toBe('0px');
+    expect((await style(page.getByRole('heading', { name: 'Flip 7' }), 'margin'))['margin']).toBe(
+        '0px'
+    );
+});
+
 test("names each card's heading by its words, at the level under the list's own", async ({
     page,
 }) => {
