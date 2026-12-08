@@ -227,6 +227,14 @@ describe('a status line', () => {
             heard: ['1700 Saved.'],
         },
         {
+            name: "a change said while another part's firm words settle, held and said after them",
+            said: [
+                [2200, (line: HTMLElement) => sayOn(line, copier, 'Copied.', { settle: 1000 })],
+                [2400, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+            ],
+            heard: ['3300 Copied.', '5400 1 left'],
+        },
+        {
             name: 'words held behind a firm settle taken back, said once it is',
             said: [
                 [2200, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],

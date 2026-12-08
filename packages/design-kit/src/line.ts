@@ -135,8 +135,8 @@ const hold = (line: Line, part: Part, message: Spoken) => {
 
 /**
  * Whether polite words give way, to firm words said in this moment or still settling. Words that
- * give way take the place of the part's own of their kind held for the line, so the part never
- * says words older than its last.
+ * give way drop the part's own of their kind held for the line, so the part never says words older
+ * than its last.
  */
 const givesWay = (line: Line, part: Part, message: Spoken) => {
     const way = settling(line) || line.firmNow;
@@ -282,7 +282,7 @@ export const unsay = (status: HTMLElement, part: Part) => {
     unsettle(line, part);
     const own = line.said.filter((said) => said.part === part);
     for (const said of own) drop(line, said);
-    // Said whether or not the part had words on the line, since a settle of firm words taken back
+    // Runs whether or not the part had words on the line, since taking back a settle of firm words
     // frees the line for polite words held behind it.
     leave(status);
 };
@@ -305,12 +305,15 @@ export const sayOn = (
     }
     const state = lineOf(line);
     if (state.released) return;
-    // Polite words give way to firm words said in this moment or still settling. Behind firm words
-    // on the line they still wait out their settle.
-    if (polite && givesWay(state, part, message)) {
+    // Polite words give way to firm words said in this moment, and to the part's own firm words
+    // settling. Behind another part's firm words, on the line or settling, they still wait out
+    // their settle, and are held once it ends.
+    const firm = state.settles.get(part)?.firm;
+    if (polite && (state.firmNow || firm)) {
+        keptFor(state, message).delete(part);
         // The part's polite words settling before these are dropped, so the last said is the one
         // heard.
-        if (!state.settles.get(part)?.firm) unsettle(state, part);
+        if (!firm) unsettle(state, part);
         return;
     }
     // Settles on a timer of its own, so words already said are still put in and leave as ever.

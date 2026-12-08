@@ -565,10 +565,10 @@ step, to 8 KB, with about 369 to spare. As released in 0.9.11-rc.1, after the ba
 requests, `components.css` is 44,977 bytes with 335 to spare and `tokens.css` 7,886 with 306.
 
 In 0.9.11 the fixes to a polite part's settle behind firm words ([#1181]) and to held words a newer
-message gives way to ([#1189]) take every function of the controls from 18,683 bytes to 18,694, 6
-over 18.25 KB, and the status hooks with the focus pair and `useArrivalFocus` from 6,135 to 6,158,
-14 over 6 KB. Each rose a quarter step, to 18.5 KB with 250 to spare and to 6.25 KB with 242, both
-over the median piece of 183 bytes.
+message gives way to ([#1189]) take every function of the controls from 18,683 bytes to 18,706, 18
+over 18.25 KB, and the status hooks with the focus pair and `useArrivalFocus` from 6,135 to 6,167,
+23 over 6 KB. The size and a tenth more, 20,577 bytes and 6,784, rounded up to the next quarter of a
+kilobyte gives 20.25 KB with 2,030 to spare and 6.75 KB with 745.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117

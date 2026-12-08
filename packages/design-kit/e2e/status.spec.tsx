@@ -417,7 +417,10 @@ test("hears useSaid's polite settled count once, after its settle, while another
     await sayWords(page, '1 still to enter.', 100);
     await sayWords(page, '2 still to enter.', 200);
     await sayWords(page, '3 still to enter.', 100);
-    await sayWords(page, '4 still to enter.', 350);
+    // Each change runs the clock on by the time given after it. Words said as the last settle ends,
+    // 400 after the last change, are put in 100 later, so a millisecond before then nothing but the
+    // page's words has been heard, and words said any earlier would have been.
+    await sayWords(page, '4 still to enter.', 499);
     expect(await heardOn(page)).toEqual(['Loaded.']);
     await page.clock.runFor(3000);
     expect(await heardOn(page)).toEqual(['Loaded.', '4 still to enter.']);
