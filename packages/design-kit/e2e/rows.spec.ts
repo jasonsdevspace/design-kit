@@ -392,7 +392,10 @@ const pictureAt = async (
 ): Promise<'beside' | 'above'> => {
     const [drawn] = await drawnRows(row);
     if (!drawn) throw new Error(`expected a row to measure, ${where}`);
-    return placeOf(drawn, floor, where);
+    const problems: string[] = [];
+    const place = placeOf(drawn, floor, where, problems);
+    expect(problems).toEqual([]);
+    return place;
 };
 
 /**
@@ -465,39 +468,80 @@ const drawnRows = (rows: Locator): Promise<DrawnRow[]> =>
         })
     );
 
-/** Where a measured row's picture is drawn, as pictureAt says. */
-const placeOf = (drawn: DrawnRow, floor: Floor, where: string): 'beside' | 'above' => {
+/*
+ * The measured checks below add what fails to a list rather than expect each part, and a test
+ * expects the list empty. A sweep of every width makes thousands of these checks, and an expect
+ * for each one took the sweep past its time limit on a hosted Mac runner.
+ */
+
+/** Adds what fails to the problems, where a check does not hold. */
+const check = (problems: string[], holds: boolean, what: () => string): void => {
+    if (!holds) problems.push(what());
+};
+
+/** Where a drawn part starts and ends along one axis, for a failure to say. */
+const across = (part: Drawn, start: 'x' | 'y', length: 'width' | 'height'): string =>
+    `${part[start].toFixed(1)}px to ${(part[start] + part[length]).toFixed(1)}px`;
+
+/** Where a measured row's picture is drawn, as pictureAt says, adding what fails to problems. */
+const placeOf = (
+    drawn: DrawnRow,
+    floor: Floor,
+    where: string,
+    problems: string[]
+): 'beside' | 'above' => {
     const { picture, text, title, rtl } = drawn;
     if (!picture) throw new Error(`expected a picture, ${where}`);
     if (bottom(picture) <= title.y + 0.5) {
         const start = rtl ? picture.x + picture.width - (text.x + text.width) : picture.x - text.x;
-        expect(Math.abs(start), `${where}, the picture above`).toBeLessThanOrEqual(0.5);
+        check(
+            problems,
+            Math.abs(start) <= 0.5,
+            () => `${where}, the picture above starts ${start.toFixed(1)}px off the text's start`
+        );
         return 'above';
     }
     // Tiles in columns given dk-rows-pictures-beside set its top level with the title's, and a
     // row sets it in the middle of its height, beside the text either way.
     if (drawn.level)
-        expect(Math.abs(picture.y - title.y), `${where}, the picture beside`).toBeLessThanOrEqual(
-            1
+        check(
+            problems,
+            Math.abs(picture.y - title.y) <= 1,
+            () =>
+                `${where}, the picture beside starts ${(picture.y - title.y).toFixed(1)}px off the title's top`
         );
-    else {
-        expect(picture.y, `${where}, the picture beside`).toBeLessThan(bottom(text));
-        expect(bottom(picture), `${where}, the picture beside`).toBeGreaterThan(text.y);
-    }
-    if (rtl) expect(picture.x, where).toBeGreaterThanOrEqual(text.x + text.width - 0.5);
-    else expect(picture.x + picture.width, where).toBeLessThanOrEqual(text.x + 0.5);
-    expect(text.width, `${where}, the text beside`).toBeGreaterThanOrEqual(
-        drawn.floors[floor] - 0.5
+    else
+        check(
+            problems,
+            picture.y < bottom(text) && bottom(picture) > text.y,
+            () =>
+                `${where}, the picture beside runs ${across(picture, 'y', 'height')} and the text ${across(text, 'y', 'height')}`
+        );
+    check(
+        problems,
+        rtl ? picture.x >= text.x + text.width - 0.5 : picture.x + picture.width <= text.x + 0.5,
+        () =>
+            `${where}, the picture beside runs ${across(picture, 'x', 'width')} and the text ${across(text, 'x', 'width')}`
+    );
+    check(
+        problems,
+        text.width >= drawn.floors[floor] - 0.5,
+        () =>
+            `${where}, the text beside is ${text.width.toFixed(1)}px of ${drawn.floors[floor].toFixed(1)}px`
     );
     return 'beside';
 };
 
-/** A part of a row drawn inside the row's own box. */
-const inside = (part: Drawn | null, row: Drawn, where: string): void => {
+/** A part of a row drawn inside the row's own box, adding what fails to problems. */
+const inside = (part: Drawn | null, row: Drawn, where: string, problems: string[]): void => {
     if (!part) throw new Error(`expected the part to be drawn, ${where}`);
-    expect(part.x, where).toBeGreaterThanOrEqual(row.x - 0.5);
-    expect(part.x + part.width, where).toBeLessThanOrEqual(row.x + row.width + 0.5);
-    expect(bottom(part), where).toBeLessThanOrEqual(bottom(row) + 0.5);
+    check(
+        problems,
+        part.x >= row.x - 0.5 &&
+            part.x + part.width <= row.x + row.width + 0.5 &&
+            bottom(part) <= bottom(row) + 0.5,
+        () => `${where}, drawn at ${JSON.stringify(part)} outside the row at ${JSON.stringify(row)}`
+    );
 };
 
 /** Every button of a row inside it, and nothing pushing the page sideways. */
@@ -2036,37 +2080,57 @@ for (const scale of [1, 2])
             // least width the columns give it as well as wider.
             for (let width = 320; width <= 1280; width += 20) {
                 await page.setViewportSize({ width, height: 900 });
-                for (const [label] of PRICED) {
+                const problems: string[] = [];
+                // Every list's tiles in one pass, in the order the lists are written.
+                const lists = await drawnRows(page.locator('.dk-rows .dk-row'));
+                check(
+                    problems,
+                    lists.length === PRICED.length * STAYS.length,
+                    () => `at ${String(width)}px, ${String(lists.length)} tiles drawn`
+                );
+                for (const [list, [label]] of PRICED.entries()) {
                     const places = new Set<string>();
                     const at = `${label} at ${String(width)}px`;
-                    for (const drawn of await drawnRows(
-                        page.getByRole('list', { name: label }).locator('.dk-row')
+                    for (const drawn of lists.slice(
+                        list * STAYS.length,
+                        (list + 1) * STAYS.length
                     )) {
-                        const { figure, text } = drawn;
-                        if (figure && figure.y < bottom(text) - 0.5)
-                            // Beside the figure, the title keeps room for twelve characters.
-                            expect(text.width, at).toBeGreaterThanOrEqual(
-                                drawn.floors['12ch'] - 0.5
-                            );
+                        const { figure, sign, text } = drawn;
+                        // Beside the figure, the title keeps room for twelve characters.
+                        check(
+                            problems,
+                            !figure ||
+                                figure.y >= bottom(text) - 0.5 ||
+                                text.width >= drawn.floors['12ch'] - 0.5,
+                            () =>
+                                `${at}, the text beside the figure is ${text.width.toFixed(1)}px of ${drawn.floors['12ch'].toFixed(1)}px`
+                        );
                         // The figure and the sign stay inside the tile.
-                        inside(figure, drawn.row, `${at}, the figure`);
-                        inside(drawn.sign, drawn.row, `${at}, the sign`);
+                        inside(figure, drawn.row, `${at}, the figure`, problems);
+                        inside(sign, drawn.row, `${at}, the sign`, problems);
                         // The sign stays on the figure's line, beside it or under the words with it.
-                        if (figure && drawn.sign) {
-                            expect(drawn.sign.y, `${at}, the sign`).toBeLessThan(bottom(figure));
-                            expect(figure.y, `${at}, the sign`).toBeLessThan(bottom(drawn.sign));
-                        }
+                        if (figure && sign)
+                            check(
+                                problems,
+                                sign.y < bottom(figure) && figure.y < bottom(sign),
+                                () =>
+                                    `${at}, the sign runs ${across(sign, 'y', 'height')} and the figure ${across(figure, 'y', 'height')}`
+                            );
                         // A picture is beside the text at its floor, or above it at its start.
-                        if (label !== 'No picture') places.add(placeOf(drawn, '12ch', at));
+                        if (label !== 'No picture')
+                            places.add(placeOf(drawn, '12ch', at, problems));
                     }
                     // Every tile in the list makes the same choice, and across its top the
                     // picture is always above.
-                    if (label === 'Across') expect([...places], label).toEqual(['above']);
-                    else
-                        expect(places.size, `${label} at ${String(width)}px`).toBeLessThanOrEqual(
-                            1
-                        );
+                    check(
+                        problems,
+                        label === 'Across'
+                            ? places.size === 1 && places.has('above')
+                            : places.size <= 1,
+                        () => `${at}, the pictures are drawn ${[...places].join(' and ')}`
+                    );
                 }
+                expect(problems, `at ${String(width)}px`).toEqual([]);
                 expect(await brokenWords(page, '.dk-row-title'), `at ${String(width)}px`).toEqual(
                     []
                 );
@@ -2124,11 +2188,13 @@ for (const scale of [1, 2])
                         const rows = await drawnRows(
                             page.getByRole('list', { name: label }).locator('.dk-row')
                         );
+                        const problems: string[] = [];
                         for (const drawn of rows) {
-                            places.add(placeOf(drawn, '7em', at));
+                            places.add(placeOf(drawn, '7em', at, problems));
                             // The sign stays inside the row.
-                            inside(drawn.sign, drawn.row, `${at}, the sign`);
+                            inside(drawn.sign, drawn.row, `${at}, the sign`, problems);
                         }
+                        expect(problems, at).toEqual([]);
                         // No word of a title breaks, and a failure says how wide each text is
                         // against its floor.
                         const measures = rows
