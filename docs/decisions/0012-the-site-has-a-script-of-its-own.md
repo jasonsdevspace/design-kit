@@ -2,8 +2,8 @@
 
 **Status:** accepted, amended by record 13, from which the switch and the copy buttons come, in
 0.9.4 for the kit's controls in parts, which keep the code only the examples use on their page,
-when the site moved to design-kit.dev, where the switch sat in the site's own footer, and at its pin
-to 0.9.11-rc.2, where the switch moved to the tools section of the site's header
+when the site moved to design-kit.dev, where the switch sat in the site's own footer, and in 0.9.11
+for the switch in the tools section of the site's header
 
 ## Context
 
@@ -39,25 +39,27 @@ Option D. Since record 13 the switch is the kit's: each page draws the kit's `Th
 `dk-site-header-tools` section named Settings at the end of the site's header, hidden as the kit
 draws it, and the script attaches it with the kit's `attachThemeSwitch`, which shows it. In the
 section the switch is collapsed to its name and one button that opens the choices, and a room copy
-beside it, holding the longest choice word, keeps the section one width before the script and after
-it. Where the switch does not show once the script runs, the script takes the section away, so no
-Settings region stays holding only the copy's empty room. The explainer has no site header, so it
-draws the switch at the end of its footer. Until the site moved to design-kit.dev the switch sat in
-the strip, in the room the strip kept for it, and from then until its pin to 0.9.11-rc.2 at the end
-of every page's footer. It is three native radios, System, Light and Dark, in a radio group named
-Theme by a visible name and described by a note that the choice is saved for every page on
-design-kit.dev, so a screen reader hears both as the keyboard reaches the radios. The header is the
-page's banner landmark, and the explainer's footer its content information landmark, so the switch
-sits in a landmark. A keyboard reaches it after the links to the site's pages rather than at the
-foot of a long page. With no script the switch stays hidden, and the kit's line in its place says it
-needs scripts, so the page holds no switch that does nothing. The kit's function shows the saved
-choice, saves a new one under the portfolio's key, and draws it at once, since the theme script
-hears only a choice saved in another tab. It moves to a choice another tab saves, and catches up
-with one saved while the page sat in the browser's back and forward cache. When the system's theme
-changes it draws the choice again after the theme script draws, so a browser that refuses the page
-its storage still draws a choice until the page is left, where the theme script, which cannot know
-of it, draws the system's. A choice the browser refused to save is not read over by what storage
-holds.
+beside it, holding the longest choice word, keeps the section one width before the script and
+after it. Where the switch does not show once the script runs, the script takes the section away,
+so no Settings region stays holding only the copy's empty room. An attach that throws leaves the
+switch hidden. The script reports its error as the browser reports an uncaught one, so it still
+reaches the console, and goes on to attach the page's other pieces. The explainer has no site
+header, so it draws the switch at the end of its footer. Until the site moved to design-kit.dev
+the switch sat in the strip, in the room the strip kept for it, and from then until 0.9.11 at the
+end of every page's footer. It is three native radios, System, Light and Dark, in a radio group
+named Theme by a visible name and described by a note that the choice is saved for every page on
+design-kit.dev, so a screen reader hears both as the keyboard reaches the radios. The header is
+the page's banner landmark, and the explainer's footer its content information landmark, so the
+switch sits in a landmark. A keyboard reaches it after the links to the site's pages rather than
+at the foot of a long page. With no script the switch stays hidden, and the kit's line in its
+place says it needs scripts, so the page holds no switch that does nothing. The kit's function
+shows the saved choice, saves a new one under the portfolio's key, and draws it at once, since the
+theme script hears only a choice saved in another tab. It moves to a choice another tab saves, and
+catches up with one saved while the page sat in the browser's back and forward cache. When the
+system's theme changes it draws the choice again after the theme script draws, so a browser that
+refuses the page its storage still draws a choice until the page is left, where the theme script,
+which cannot know of it, draws the system's. A choice the browser refused to save is not read over
+by what storage holds.
 
 The same script puts a copy button beside the title of each block of code, or beside the tabs where
 a state has Markup and React, in the markup the kit's `CopyButton` draws, and attaches it with the
@@ -136,16 +138,18 @@ The paths are in `packages/site`.
   from the origin and nothing else by default.
 - `e2e/site.spec.ts` finds the switch in every page under its policy, with scripts allowed from the
   site's own path alone, nothing the policy refuses and no style attribute. It finds the choice the
-  portfolio saved checked and drawn, in the header's Settings section, the group named Theme and described
-  as saved for design-kit.dev, and a new choice drawn at once, saved with the portfolio's value, and
-  kept after a reload. Under System it finds the page following the system's theme as it changes. It
-  finds a choice saved in another tab checked and drawn, and one saved while the page was away
-  checked and drawn when the page is shown again as if from the back and forward cache, and the
-  arrow keys moving between the choices as radios do. Where the browser refuses storage it finds a
-  choice drawn, and still drawn once every listener has heard the system's theme change. It finds
-  the header's parts, the main content and the footer's text in the same place with the script and
-  without it, and the switch within the header, or the explainer's footer, from a small phone to a
-  laptop and at twice the text size, with the header's open list inside the screen.
+  portfolio saved checked and drawn, in the header's Settings section, the group named Theme and
+  described as saved for design-kit.dev, and a new choice drawn at once, saved with the portfolio's
+  value, and kept after a reload. Under System it finds the page following the system's theme as it
+  changes. It finds a choice saved in another tab checked and drawn, and one saved while the page
+  was away checked and drawn when the page is shown again as if from the back and forward cache,
+  and the arrow keys moving between the choices as radios do. Where the browser refuses storage it
+  finds a choice drawn, and still drawn once every listener has heard the system's theme change. It
+  finds the header's parts, the main content and the footer's text in the same place with the
+  script and without it, and the switch within the header, or the explainer's footer, from a small
+  phone to a laptop and at twice the text size, with the header's open list inside the screen.
+- `e2e/site.spec.ts` also finds the header's Settings section taken away where the switch fails to
+  attach, the error reported, and the page's other pieces attached.
 - `e2e/site.spec.ts` also finds a block copied to the clipboard with the status saying so, and
   saying so again for a second block. Where the browser refuses to write to the clipboard, or has
   none, it finds the block's text selected, with the status saying how to copy it. It finds no copy
