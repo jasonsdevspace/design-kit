@@ -49,10 +49,10 @@ const attachedLines = new WeakMap<HTMLElement, Kept<Say>>();
  * a part of the page, as each piece that speaks on the line is, and a part's words replace only its
  * own earlier words, said or settling, so words still settling are said after another part's
  * message rather than dropped. Polite words give way to firm words said with them or still
- * settling, and wait for firm words being said, after their settle. A screen keeps a line of its
- * own for this, as a toast and a stepper keep theirs. Attached again, a line returns the function
- * it returned first, its `signal` one more holder, unless the line was let go of, when it returns
- * one afresh and the old attach is taken down at once. Taken down by its `signal`, as
+ * settling, and wait for firm words being said, once their own settle ends. A screen keeps a line
+ * of its own for this, as a toast and a stepper keep theirs. Attached again, a line returns the
+ * function it returned first, its `signal` one more holder, unless the line was let go of, when it
+ * returns one afresh and the old attach is taken down at once. Taken down by its `signal`, as
  * `StatusProvider` takes its line down when it unmounts, it lets the line go, so no piece says
  * anything on it until it is attached again. The function an attach returned says nothing once that
  * attach is taken down, while a piece given the line itself speaks on its next attach. A signal

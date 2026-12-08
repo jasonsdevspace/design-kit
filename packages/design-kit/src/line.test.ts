@@ -136,8 +136,13 @@ describe('a status line', () => {
      * the line, said at 0, put in at 100 and leaving at 2100. Each row says what it says at the
      * times given, and expects the words put in and when.
      */
-    const counter = {};
+    const [counter, copier] = [{}, {}];
     const settled = { settle: 400, polite: true };
+    /** Another part's firm words, and the count's new words said in the same moment. */
+    const savedWith = (speak: (line: HTMLElement) => unknown) => (line: HTMLElement) => {
+        say(line, {}, 'Saved.');
+        speak(line);
+    };
     const rows: readonly {
         readonly name: string;
         readonly said: readonly (readonly [number, (line: HTMLElement) => unknown])[];
@@ -195,6 +200,40 @@ describe('a status line', () => {
             name: 'a polite notice that settles, read once its settle ends and the line is free',
             said: [[1800, (line: HTMLElement) => sayOn(line, counter, () => 'Saving.', settled)]],
             heard: ['2300 Saving.'],
+        },
+        {
+            name: "settled words that give way drop the part's own held, and keep another part's",
+            said: [
+                [1000, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+                [1000, (line: HTMLElement) => say(line, {}, 'Upload done.', { polite: true })],
+                [1600, savedWith((line) => sayOn(line, counter, '2 left', settled))],
+            ],
+            heard: ['1700 Saved.', '3800 Upload done.'],
+        },
+        {
+            name: "words said at once that give way drop the part's own held",
+            said: [
+                [1000, (line: HTMLElement) => say(line, counter, '1 left', { polite: true })],
+                [1600, savedWith((line) => say(line, counter, '2 left', { polite: true }))],
+            ],
+            heard: ['1700 Saved.'],
+        },
+        {
+            name: "a settled notice that gives way drops the part's own notice held",
+            said: [
+                [1000, (line: HTMLElement) => sayOn(line, counter, () => 'Saving 1.', settled)],
+                [1600, savedWith((line) => sayOn(line, counter, () => 'Saving 2.', settled))],
+            ],
+            heard: ['1700 Saved.'],
+        },
+        {
+            name: 'words held behind a firm settle taken back, said once it is',
+            said: [
+                [2200, (line: HTMLElement) => sayOn(line, counter, '1 left', settled)],
+                [2300, (line: HTMLElement) => sayOn(line, copier, 'Copied.', { settle: 1000 })],
+                [2800, (line: HTMLElement) => unsay(line, copier)],
+            ],
+            heard: ['2900 1 left'],
         },
     ];
 
