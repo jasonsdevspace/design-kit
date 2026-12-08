@@ -89,6 +89,7 @@ each piece live in both themes.
     - [A row with a picture](#a-row-with-a-picture)
     - [Tiles](#tiles)
         - [Tiles in columns](#tiles-in-columns)
+        - [Cards that lead nowhere](#cards-that-lead-nowhere)
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
@@ -5239,6 +5240,36 @@ colors the edge stays, in the system's color, and the ground and any shadow give
 system's.
 
 </details>
+
+#### Cards that lead nowhere
+
+<!-- example: tileCards -->
+
+```html
+<h2 id="games">The games it scores</h2>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
+    <li>
+        <div class="dk-row game-flip-7">
+            <div class="dk-row-text">
+                <h3 class="dk-row-title">Flip 7</h3>
+                <p class="dk-row-detail">Push your luck to 200.</p>
+                <p class="dk-row-detail">3 or more players</p>
+            </div>
+        </div>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+A card that leads nowhere, such as a game an app scores, is a `div.dk-row` in a list of tiles, with
+no sign, since it goes nowhere. Its words are a heading at the page's next level and paragraphs, in
+a `div.dk-row-text`, since a heading may not sit in a `span`, and they stand as a link tile's spans
+do, with no room of their own. The heading takes `dk-row-title`, so it is drawn at a tile's title
+size and weight, and each paragraph takes `dk-row-detail`. The page sets its ground and its shadow
+with `--dk-tile-ground` and `--dk-tile-shadow`, as for a link tile, and it lines up, flows into
+columns and ends level with the cards beside it in the same way. It is no stop for the keyboard and
+has no underline or ring, since nothing happens when it is pressed. Keep cards that lead nowhere and
+link tiles in separate lists.
 
 ## Dialog
 

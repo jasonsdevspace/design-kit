@@ -601,6 +601,28 @@ const TILE_GROUNDS = `.ground-peach {
     --dk-tile-ground: light-dark(rgb(232 245 222), rgb(30 56 20));
 }`;
 
+/** The games a list of cards that lead nowhere names, each on a ground the page sets by a class. */
+const SCORED = [
+    {
+        name: 'Flip 7',
+        rule: 'Push your luck to 200.',
+        players: '3 or more players',
+        ground: 'ground-peach',
+    },
+    {
+        name: 'Skyjo',
+        rule: 'The lowest score wins.',
+        players: '2 to 8 players',
+        ground: 'ground-sky',
+    },
+    {
+        name: 'Wizard',
+        rule: 'Call the tricks you take.',
+        players: '3 to 6 players',
+        ground: 'ground-leaf',
+    },
+] as const;
+
 /**
  * A list of rows that each lead to a page, as plain rows or, given `dk-rows-tiles`, as tiles, a
  * page's own ground class on each row that has one, and each page's detail under its title unless
@@ -803,7 +825,7 @@ export const APP: readonly Control[] = [
     },
     {
         name: 'Tiles',
-        lead: 'Tiles are rows for a few places to go, such as the games to start, each on a background color the page chooses.',
+        lead: 'Tiles are rows for a few places to go, such as the games to start, each on a background color the page chooses. A card that leads nowhere, such as a game an app scores, stands on the same ground with no arrow.',
         laidOut: true,
         states: [
             {
@@ -813,6 +835,27 @@ export const APP: readonly Control[] = [
                 // the markup.
                 css: TILE_GROUNDS,
                 draw: () => pageRows('dk-rows dk-rows-tiles', GROUNDED),
+            },
+            {
+                name: 'Cards that lead nowhere, in columns',
+                attribute: 'class="dk-rows dk-rows-tiles dk-rows-columns"',
+                css: TILE_GROUNDS,
+                // Each card's name is a heading a level under the state's own.
+                draw: () => (
+                    <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list">
+                        {SCORED.map(({ name, rule, players, ground }) => (
+                            <li key={name}>
+                                <div className={`dk-row ${ground}`}>
+                                    <div className="dk-row-text">
+                                        <h4 className="dk-row-title">{name}</h4>
+                                        <p className="dk-row-detail">{rule}</p>
+                                        <p className="dk-row-detail">{players}</p>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                ),
             },
         ],
     },
