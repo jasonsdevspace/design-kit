@@ -22,8 +22,8 @@ the limit of `components.css`, in 0.9.8 for the limits of `tokens.css`, `base.cs
 arrival, the entry that only gathers the parts, the hooks that import the modules they use, the size
 entries of the status line, the focus hooks, the set a store page uses and `Callout` alone, the
 limits of `tokens.css`, `useArrivalFocus` alone and `components.css`, and a limit a batch's design
-sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses` entry, with a
-size entry of its own
+sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses` entry, with a size
+entry of its own, and for the limits of `components.css`, `base.css` and `tokens.css`
 
 ## Context
 
@@ -535,21 +535,22 @@ alone, 3,791 bytes.
 | ----------------------------------------------- | ------ | ----------- | ----- |
 | The presses for focus on arrival, imported bare | none   | 1,780 bytes | 2 KB  |
 
-After 0.9.11-rc.0 the second batch of pieces came to more than 42.5 KB in its design, from 43,436
-bytes. Its sheet rules are room copy that keeps a part's place outside the strip ([#1116]), a muted
-line at the body size ([#1117]), an eyebrow that keeps its case ([#1120]), a footer held at the foot
-of a short page ([#1123]), the room a content page keeps at its end ([#1124]), a styled description
-list ([#1126]), figures of one width ([#1128]), a picture shown in one theme only ([#1129]), and a
-field that takes its measure without a wrapper ([#1149]). Applied together they add 1,015 bytes,
-more than the 928 they add one by one, since the compressor finds less to share between them, and
-the picture in one theme adds 438 of those, 298 of it for its entries in every list of pieces out of
-sight. With every sheet change of the batch applied, `components.css` comes to 44,451 bytes. The
-first step that holds it, 43.5 KB, would leave 93 to spare, under the median piece of 183 bytes, so
-the limit rose to the step after, 43.75 KB, with 349 to spare, as it did at 39.75, 40.25 and 42.25
-KB. A summary kept at the target size ([#1148]) sits in `base.css`, and takes it from 3,470 bytes to
-3,547. Its limit of 3.5 KB would leave 37 to spare, under the median piece, so its limit rose by the
-same rule to 3.75 KB, with 293 to spare. The batch's design set both limits once, in a pull request
-of its own ahead of the batch, so each piece's pull request is measured against the same limits.
+In 0.9.11 the second batch of pieces came to more than 42.5 KB in its design, from the 43,436 bytes
+of 0.9.11-rc.0. Its sheet rules are room copy that keeps a part's place outside the strip ([#1116]),
+a muted line at the body size ([#1117]), an eyebrow that keeps its case ([#1120]), a footer held at
+the foot of a short page ([#1123]), the room a content page keeps at its end ([#1124]), a styled
+description list ([#1126]), figures of one width ([#1128]), a picture shown in one theme only
+([#1129]), and a field that takes its measure without a wrapper ([#1149]). Applied together they add
+1,015 bytes, more than the 928 they add one by one, since the compressor finds less to share between
+them, and the picture in one theme adds 438 of those, 298 of it for its entries in every list of
+pieces out of sight. With every sheet change of the batch applied, `components.css` comes to 44,451
+bytes. The first step that holds it, 43.5 KB, would leave 93 to spare, under the median piece of 183
+bytes, so the limit rose to the step after, 43.75 KB, with 349 to spare, as it did at 39.75, 40.25
+and 42.25 KB. A summary kept at the target size ([#1148]) sits in `base.css`, and takes it from
+3,470 bytes to 3,547. Its limit of 3.5 KB would leave 37 to spare, under the median piece, so its
+limit rose by the same rule to 3.75 KB, with 293 to spare. The batch's design set both limits once,
+in a pull request of its own ahead of the batch, so each piece's pull request is measured against
+the same limits.
 
 The batch's build and review then grew the sheet past the limit with no new scope. The fixes to the
 footer held at the foot of a short page ([#1123]), for a shown toast's room and for a plain page,
@@ -560,7 +561,8 @@ would leave 110 to spare, under the median piece of 183 bytes, so by the same ru
 the step after, 44.25 KB, with 366 to spare. The theme entries of a picture shown in one theme only
 ([#1129]), 63 bytes, and a field's measures ([#1149]) take `tokens.css` to about 7,823 bytes, which
 leaves 113 to spare under 7.75 KB, under the median piece, so by the same rule its limit rose one
-step, to 8 KB, with about 369 to spare.
+step, to 8 KB, with about 369 to spare. As released in 0.9.11-rc.1, after the batch's last pull
+requests, `components.css` is 44,977 bytes with 335 to spare and `tokens.css` 7,886 with 306.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
