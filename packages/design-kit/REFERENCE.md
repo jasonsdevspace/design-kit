@@ -2130,11 +2130,11 @@ A removable chip is a `button` pill in a `.dk-pills` list named for what it hold
 `dk-pill-label`, which it needs for its pointer and press states and so a long name breaks inside
 it, and a × hidden from a screen reader. Its name says what pressing it does, written out of sight
 before the words, so it is "Remove brand Acme" from what the button holds, as the quiet Close is
-named, and a page the browser translates translates it. The visible filter is inside the name, which
-voice control needs, and naming the facet tells apart two filters alike in different facets. It
-stands on the highlight with an accent edge, the field height, and a thumb's on a phone, and a
-pointer or a press underlines its words, which forced colors keep. A chip written without the label
-shows no state under a pointer or a press.
+named, and a browser that translates the page translates the name too. The visible filter is inside
+the name, which voice control needs, and naming the facet tells apart two filters alike in different
+facets. It stands on the highlight with an accent edge, the field height, and a thumb's on a phone,
+and a pointer or a press underlines its words, which forced colors keep. A chip written without the
+label shows no state under a pointer or a press.
 
 Once a chip is gone, focus goes to the chip that takes its place, then the one before where it was
 the last, or else the heading the list sits under, which carries `tabindex="-1"`. Clear all sends
@@ -2148,24 +2148,29 @@ earlier the function would find the pressed chip still there and focus would dro
 ```js
 import { moveFocus } from '@jasonsdevspace/design-kit/controls';
 
-// Read as the chip is pressed, its place among the chips, before the page takes it away.
 const chips = () => document.querySelectorAll('#filters-on button.dk-pill');
-const at = [...chips()].indexOf(chip);
-moveFocus(
-    () => {
-        const left = chips();
-        return left[Math.min(at, left.length - 1)] ?? null;
-    },
-    { fallbacks: ['results-heading'] }
-);
+document.addEventListener('click', (event) => {
+    const chip = event.target.closest('#filters-on button.dk-pill');
+    if (!chip) return;
+    // Read as the chip is pressed, its place among the chips, before the page takes it away.
+    const at = [...chips()].indexOf(chip);
+    // The page takes the filter away here, in the same press, and draws the list without it.
+    moveFocus(
+        () => {
+            const left = chips();
+            return left[Math.min(at, left.length - 1)] ?? null;
+        },
+        { fallbacks: ['results-heading'] }
+    );
+});
 ```
 
 React asks the same through `useFocusAfterDraw`. On pressing, a screen reader hears nothing from the
 chip itself. Focus lands on the next chip and its name is read, "Remove price Under $50, button",
-which tells the visitor the one they pressed is gone and where they are, and where the last chip
+which tells the visitor the one they pressed is gone and where they are, and where the only chip
 goes, the heading is read. The change to the results is the page's to say on its status line, such
-as "12 results", which a results page already says after any filter change, so the chip adds no
-live region of its own. Where focus lands on the heading, a page whose status line would repeat the
+as "12 results", which a results page already says after any filter change, so the chip adds no live
+region of its own. Where focus lands on the heading, a page whose status line would repeat the
 heading's words may leave that message out.
 
 ### Tabs
