@@ -114,6 +114,12 @@ const PIECES: readonly (readonly [string, ReactElement | string, string, string]
         '.dk-pill-label',
     ],
     [
+        'a removable chip',
+        `<ul class="dk-pills" role="list" aria-label="Filters on"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove column </span><span class="dk-pill-label">${WORD}</span><span aria-hidden="true">×</span></button></li></ul>`,
+        '.dk-pill',
+        '.dk-pill-label',
+    ],
+    [
         'a tab',
         `<div class="dk-tabs" role="tablist" aria-label="Columns"><button type="button" class="dk-tab" role="tab" aria-selected="true"><span class="dk-tab-label">${WORD}</span></button></div>`,
         '.dk-tab',
@@ -140,6 +146,7 @@ const LABELED = [
     'a button with an icon and a label',
     'a pill',
     'a link pill',
+    'a removable chip',
     'a tab',
     'a tab link',
     "a dock's main action",

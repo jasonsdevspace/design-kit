@@ -2102,6 +2102,72 @@ name in a chip, breaks inside the pill, and a chip with such a word wraps onto m
 column, on a wide screen too, with corners the target's half. A pill written without it keeps a long
 word whole and wider than its place.
 
+<!-- example: removableChips -->
+
+```html
+<ul class="dk-pills" role="list" aria-label="Filters on" id="filters-on">
+    <li>
+        <button type="button" class="dk-pill">
+            <span class="dk-visually-hidden">Remove brand </span
+            ><span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span>
+        </button>
+    </li>
+    <li>
+        <button type="button" class="dk-pill">
+            <span class="dk-visually-hidden">Remove price </span
+            ><span class="dk-pill-label">Under $50</span><span aria-hidden="true">×</span>
+        </button>
+    </li>
+    <li>
+        <button type="button" class="dk-button dk-button-text">
+            <span class="dk-button-label">Clear all</span>
+        </button>
+    </li>
+</ul>
+```
+
+A removable chip is a `button` pill in a `.dk-pills` list named for what it holds, its words in
+`dk-pill-label`, which it needs for its pointer and press states and so a long name breaks inside
+it, and a × hidden from a screen reader. Its name says what pressing it does, written out of sight
+before the words, so it is "Remove brand Acme" from what the button holds, as the quiet Close is
+named, and a page the browser translates translates it. The visible filter is inside the name, which
+voice control needs, and naming the facet tells apart two filters alike in different facets. It
+stands on the highlight with an accent edge, the field height, and a thumb's on a phone, and a
+pointer or a press underlines its words, which forced colors keep. A chip written without the label
+shows no state under a pointer or a press.
+
+Once a chip is gone, focus goes to the chip that takes its place, then the one before where it was
+the last, or else the heading the list sits under, which carries `tabindex="-1"`. Clear all sends
+focus to that heading. A keyboard is never left on nothing, as WCAG 2.4.3 asks. Ask with `moveFocus`
+given a function that looks the list up again by its id once the change is drawn, so a list the
+page draws anew still finds its chip. Ask in the press's handler only where the chip leaves the list
+in that same press. A page that takes it away after a request, once the answer comes, asks once the
+new list is drawn, as [Moving focus after a change](#moving-focus-after-a-change) says, since asked
+earlier the function would find the pressed chip still there and focus would drop when it goes:
+
+```js
+import { moveFocus } from '@jasonsdevspace/design-kit/controls';
+
+// Read as the chip is pressed, its place among the chips, before the page takes it away.
+const chips = () => document.querySelectorAll('#filters-on button.dk-pill');
+const at = [...chips()].indexOf(chip);
+moveFocus(
+    () => {
+        const left = chips();
+        return left[Math.min(at, left.length - 1)] ?? null;
+    },
+    { fallbacks: ['results-heading'] }
+);
+```
+
+React asks the same through `useFocusAfterDraw`. On pressing, a screen reader hears nothing from the
+chip itself. Focus lands on the next chip and its name is read, "Remove price Under $50, button",
+which tells the visitor the one they pressed is gone and where they are, and where the last chip
+goes, the heading is read. The change to the results is the page's to say on its status line, such
+as "12 results", which a results page already says after any filter change, so the chip adds no
+live region of its own. Where focus lands on the heading, a page whose status line would repeat the
+heading's words may leave that message out.
+
 ### Tabs
 
 <!-- example: tabs -->

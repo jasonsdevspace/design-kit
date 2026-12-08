@@ -2951,13 +2951,14 @@
     }
 
     /*
-     * A pill: a chip that names something, or a link among others in a row. A chip has a faint
+     * A pill: a chip that names something, a link among others in a row, or a button that removes
+     * a filter. A chip has a faint
      * edge and no states, so it never reads as a control. A link has no edge, steps back in the
      * muted text as the strip's links do, and the one that is the current page stands on the
      * highlight at the heading's weight, which forced colors keep. The row keeps room for the
      * focus ring at its sides, and none above or below, so a container's step stands it from its
-     * neighbors and the ring reaches into that step. A link's target is the field height, and a
-     * thumb's on a phone.
+     * neighbors and the ring reaches into that step. A link's or a button's target is the field
+     * height, and a thumb's on a phone.
      */
     :where(.dk-pills) {
         display: flex;
@@ -3008,12 +3009,41 @@
         font-weight: var(--dk-weight-strong);
     }
 
+    /*
+     * A removable chip: a button pill that takes a filter away. It stands on the highlight with an
+     * accent edge, and a pointer or a press underlines its words, which forced colors keep. The ×
+     * after them is muted and hidden from a screen reader, so the name says the action.
+     */
+    :where(button.dk-pill) {
+        gap: var(--dk-space-2);
+        min-height: var(--dk-field-height);
+        border-color: var(--dk-accent);
+        background: var(--dk-highlight);
+        font-size: var(--dk-text-small);
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    :where(button.dk-pill > [aria-hidden]) {
+        color: var(--dk-muted);
+    }
+
+    :where(button.dk-pill:active > .dk-pill-label) {
+        text-decoration: underline;
+    }
+
+    @media (hover: hover) {
+        :where(button.dk-pill:hover > .dk-pill-label) {
+            text-decoration: underline;
+        }
+    }
+
     @media (width <= 48rem) {
         :where(.dk-pill) {
             white-space: normal;
         }
 
-        :where(a.dk-pill) {
+        :where(:is(a, button).dk-pill) {
             min-height: var(--dk-target);
         }
 
@@ -3030,7 +3060,7 @@
                 .dk-dialog:has(~ :is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *)),
                 .dk-dialog-app
             )
-            a.dk-pill,
+            :is(a, button).dk-pill,
         .dk-site-header a.dk-pill
     ) {
         min-height: var(--dk-target);

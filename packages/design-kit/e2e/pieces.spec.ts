@@ -3,13 +3,21 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { copyButton, eyebrow, pills, tabs, themeSwitch } from '../examples/examples.js';
+import {
+    copyButton,
+    eyebrow,
+    pills,
+    removableChips,
+    tabs,
+    themeSwitch,
+} from '../examples/examples.js';
 import {
     backplateUnderWords,
     box,
     colorOf,
     forceColors,
     height,
+    lengthOf,
     pixels,
     ringByKeyboard,
     servePage,
@@ -57,6 +65,7 @@ const withLight = (markup: string) => {
 const PIECES = [
     withLight(shown(drawn(themeSwitch))),
     drawn(pills),
+    drawn(removableChips),
     drawn(tabs),
     drawn(eyebrow),
     shown(drawn(copyButton)),
@@ -1228,7 +1237,7 @@ test(
 );
 
 test(
-    'underlines a pill and a tab under a press in forced colors, where their color is replaced',
+    "underlines a pill, a tab and a removable chip's words under a press in forced colors, where their color is replaced",
     { tag: '@no-webkit' },
     async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'only Chromium draws forced colors here');
@@ -1236,25 +1245,165 @@ test(
             title: 'Pressed',
             body:
                 '<main><nav aria-label="Site"><ul class="dk-pills" role="list"><li><a class="dk-pill" href="#about" id="pill">About</a></li></ul></nav>' +
-                '<nav aria-label="Categories"><ul class="dk-tabs" role="list"><li><a class="dk-tab" href="#books" id="tab">Books</a></li></ul></nav></main>',
+                '<nav aria-label="Categories"><ul class="dk-tabs" role="list"><li><a class="dk-tab" href="#books" id="tab">Books</a></li></ul></nav>' +
+                `${drawn(removableChips)}</main>`,
         });
         await forceColors(page);
-        for (const selector of ['#pill', '#tab']) {
+        // A chip's words are underlined in their label, so the label is read where it is pressed.
+        for (const [selector, words] of [
+            ['#pill', '#pill'],
+            ['#tab', '#tab'],
+            ['button.dk-pill >> nth=0', 'button.dk-pill >> nth=0 >> .dk-pill-label'],
+        ] as const) {
             const target = page.locator(selector);
-            expect((await style(target, 'text-decoration-line'))['text-decoration-line']).toBe(
-                'none'
-            );
+            const underlined = page.locator(words);
+            expect(
+                (await style(underlined, 'text-decoration-line'))['text-decoration-line'],
+                selector
+            ).toBe('none');
             const drawn = await target.boundingBox();
             if (!drawn) throw new Error(`${selector} is not drawn`);
             await page.mouse.move(drawn.x + 4, drawn.y + drawn.height / 2);
             await page.mouse.down();
             expect(
-                (await style(target, 'text-decoration-line'))['text-decoration-line'],
+                (await style(underlined, 'text-decoration-line'))['text-decoration-line'],
                 selector
             ).toBe('underline');
             await page.mouse.up();
             await page.mouse.move(0, 0);
         }
+    }
+);
+
+/** The removable chips as the reference prints them, under the heading focus falls back to. */
+const openChips = async (
+    page: Page,
+    { width = 1280, theme = 'light' }: { width?: number; theme?: 'light' | 'dark' } = {},
+    around = (chips: string) =>
+        `<main><h1 id="results-heading" tabindex="-1">Results</h1>${chips}</main>`
+) => {
+    await writePage(page, { width, theme, title: 'Results', body: around(drawn(removableChips)) });
+};
+
+const firstChip = (page: Page) => page.locator('button.dk-pill').first();
+
+test(
+    'draws a removable chip on the highlight with an accent edge and a muted ×, in both themes',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            await openChips(page, { theme });
+            const chip = await style(
+                firstChip(page),
+                'border-top-color',
+                'border-top-style',
+                'background-color'
+            );
+            expect(chip['border-top-color'], theme).toBe(await colorOf(page, 'var(--dk-accent)'));
+            expect(chip['border-top-style'], theme).toBe('solid');
+            expect(chip['background-color'], theme).toBe(
+                await colorOf(page, 'var(--dk-highlight)')
+            );
+            const mark = firstChip(page).locator('[aria-hidden]');
+            expect((await style(mark, 'color'))['color'], theme).toBe(
+                await colorOf(page, 'var(--dk-muted)')
+            );
+        }
+    }
+);
+
+test(
+    'stands a removable chip the field height on a wide screen and the target on a phone and in an app, level with Clear all',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const [what, width, around, size] of [
+            ['a wide screen', 1280, undefined, 'var(--dk-field-height)'],
+            ['a phone', 360, undefined, 'var(--dk-target)'],
+            [
+                'an app on a wide screen',
+                1280,
+                (chips: string) =>
+                    `<div class="dk-app"><main class="dk-app-body">${chips}</main></div>`,
+                'var(--dk-target)',
+            ],
+        ] as const) {
+            await openChips(page, { width }, around);
+            const least = await lengthOf(page, size);
+            const clear = await box(page.getByRole('button', { name: 'Clear all' }), 'Clear all');
+            for (const chip of await page.locator('button.dk-pill').all()) {
+                const drawn = await box(chip, 'the chip');
+                expect(drawn.height, what).toBeGreaterThanOrEqual(least - 0.05);
+                expect(drawn.width, what).toBeGreaterThanOrEqual(24);
+                expect(drawn.y, what).toBeCloseTo(clear.y, 1);
+                expect(drawn.y + drawn.height, what).toBeCloseTo(clear.y + clear.height, 1);
+            }
+        }
+    }
+);
+
+/** Whether a chip's words and its × are underlined. */
+const chipLines = async (chip: Locator) => ({
+    label: (await style(chip.locator('.dk-pill-label'), 'text-decoration-line'))[
+        'text-decoration-line'
+    ],
+    mark: (await style(chip.locator('[aria-hidden]'), 'text-decoration-line'))[
+        'text-decoration-line'
+    ],
+});
+
+test(
+    "underlines a removable chip's words, not its ×, under a pointer",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await openChips(page);
+        const chip = firstChip(page);
+        expect(await chipLines(chip)).toEqual({ label: 'none', mark: 'none' });
+        await chip.hover();
+        expect(await chipLines(chip)).toEqual({ label: 'underline', mark: 'none' });
+    }
+);
+
+thumbTest(
+    "underlines a removable chip's words, not its ×, under a pressing thumb, where nothing hovers",
+    async ({ thumb }) => {
+        const page = await thumb();
+        await openChips(page, { width: 390 });
+        const chip = firstChip(page);
+        const drawn = await box(chip, 'the chip');
+        await page.mouse.move(drawn.x + drawn.width / 2, drawn.y + drawn.height / 2);
+        expect(await chipLines(chip), 'touched, not pressed').toEqual({
+            label: 'none',
+            mark: 'none',
+        });
+        await page.mouse.down();
+        expect(await chipLines(chip), 'pressed').toEqual({ label: 'underline', mark: 'none' });
+        await page.mouse.up();
+    }
+);
+
+test(
+    'rings a removable chip by the keyboard, keeps its edge in forced colors, and names it by its action with no ×',
+    { tag: '@no-webkit' },
+    async ({ page, browserName }) => {
+        await openChips(page);
+        await ringByKeyboard(firstChip(page), browserName);
+        expect((await style(firstChip(page), 'outline-style'))['outline-style']).not.toBe('none');
+        expect(await page.getByRole('list', { name: 'Filters on' }).ariaSnapshot()).toBe(
+            [
+                '- list "Filters on":',
+                '  - listitem:',
+                '    - button "Remove brand Acme"',
+                '  - listitem:',
+                '    - button "Remove price Under $50"',
+                '  - listitem:',
+                '    - button "Clear all"',
+            ].join('\n')
+        );
+        if (browserName !== 'chromium') return;
+        await forceColors(page);
+        const edge = await style(firstChip(page), 'border-top-style', 'border-top-width');
+        expect(edge['border-top-style']).toBe('solid');
+        expect(pixels(edge['border-top-width'])).toBeGreaterThanOrEqual(1);
     }
 );
 
