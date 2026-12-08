@@ -2794,10 +2794,12 @@
         }
     }
 
-    /* In a site's header the switch is collapsed at every width, its button a target tall. */
+    /*
+     * In a site's header the switch is collapsed at every width, its button a target tall, and the
+     * button drops under the name where the two do not fit side by side, as at a large text size.
+     */
     :where(.dk-site-header-tools .dk-theme-switch) {
         position: relative;
-        flex-wrap: nowrap;
         min-height: var(--dk-target);
         overflow: visible;
     }

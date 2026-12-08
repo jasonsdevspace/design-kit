@@ -763,7 +763,9 @@ a phone, or wherever the pages wrap under the brand, the tools take a row of the
 pills, at its start, so the header grows by one target row and the order on screen stays the
 keyboard's. In the section the switch is collapsed at every width, to its name and one button a
 target tall that names the current choice and opens the choices under itself, as the [Theme
-switch](#theme-switch) section describes.
+switch](#theme-switch) section describes. Where the name and the button do not fit side by side, as
+at a large text size on a phone, the button drops onto a line of its own under the name, at its
+start, and the room copy drops its button too, so the room it keeps is as tall.
 
 Beside the switch the page writes a room copy of it, as [Keeping a part's
 room](#keeping-a-parts-room) describes, holding the name and a button with the longest choice word,

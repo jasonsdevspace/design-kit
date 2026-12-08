@@ -1331,6 +1331,12 @@ const toolsPage = renderToStaticMarkup(
     </>
 );
 
+/**
+ * A wide font, Verdana where the machine has it and DejaVu Sans as CI's Linux does, so the name and
+ * the button that fit side by side in a narrow system font are tested where they do not.
+ */
+const WIDE_FONT = 'body { font-family: Verdana, "DejaVu Sans", sans-serif; }';
+
 /** The page's script, which attaches the header's tools only once the test asks it to. */
 const ATTACH_TOOLS = `import { attachThemeSwitch } from './controls.js';
 window.attachTools = () => attachThemeSwitch(document.querySelector('.dk-site-header-tools'));`;
@@ -1361,13 +1367,14 @@ const headerPlaces = (page: Page) =>
         )
     );
 
-for (const { width, scale } of [
-    { width: 1280, scale: 1 },
-    { width: 320, scale: 1 },
-    { width: 320, scale: 2 },
+for (const { width, scale, spaced } of [
+    { width: 1280, scale: 1, spaced: false },
+    { width: 320, scale: 1, spaced: false },
+    { width: 320, scale: 2, spaced: false },
+    { width: 320, scale: 2, spaced: true },
 ])
     for (const choice of ['system', 'dark'] as const)
-        test(`keeps a site's header still as the switch in its tools arrives, at ${String(width)} wide and ${String(scale)} times the text size, the choice ${choice}`, async ({
+        test(`keeps a site's header still as the switch in its tools arrives, at ${String(width)} wide and ${String(scale)} times the text size${spaced ? ' with the wider spacing in a wide font' : ''}, the choice ${choice}`, async ({
             page,
         }) => {
             await page.addInitScript(
@@ -1377,7 +1384,7 @@ for (const { width, scale } of [
                 { key: THEME_KEY, value: choice }
             );
             await page.setViewportSize({ width, height: 900 });
-            await serveTools(page);
+            await serveTools(page, spaced ? { css: SPACED + WIDE_FONT } : {});
             await textSize(page, scale);
             await expect(toolsSwitch(page)).toBeHidden();
             const before = await headerPlaces(page);
@@ -1386,6 +1393,7 @@ for (const { width, scale } of [
                 choice === 'dark' ? 'Theme Dark' : 'Theme System'
             );
             expect(await headerPlaces(page)).toEqual(before);
+            expect(await sideways(page)).toBe(0);
             const brand = before.find(({ selector }) => selector === '.dk-site-brand');
             const pills = before.filter(({ selector }) => selector.endsWith('.dk-pill'));
             const tools = before.find(({ selector }) => selector === '.dk-site-header-tools');
@@ -1407,11 +1415,11 @@ for (const { width, scale } of [
             }
         });
 
-test("cuts nothing off a site's header with its tools at 320 wide, twice the text size and the wider spacing", async ({
+test("cuts nothing off a site's header with its tools at 320 wide, twice the text size and the wider spacing in a wide font", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 320, height: 900 });
-    await serveTools(page, { css: SPACED });
+    await serveTools(page, { css: SPACED + WIDE_FONT });
     await textSize(page, 2);
     await attachTools(page);
     // The switch collapsed to its name and its button, as at any width in the header.
