@@ -119,10 +119,17 @@ muted color. A piece that is a link, such as a button, a pill, a tab, a row or a
 takes the underline off in its own class, since its edge, its sign or its place in a row of links
 marks it instead, and the site header's brand stands at the header's start, where a link home is
 looked for. A text button puts the underline back, having no edge. The base also puts a pointer
-cursor on a `<summary>`, and on a checkbox or radio and the label around it. A picture or a video in
-a page's flow is never wider than its column, and keeps its shape as it shrinks, while one narrower
-than its column keeps its own size. The ratio its `width` and `height` attributes give holds its
-room while it loads, so nothing moves when it arrives, and a `height` given alone is kept.
+cursor on a `<summary>`, and on a checkbox or radio and the label around it.
+
+An `img` or a `video` in a page's flow is never wider than its column, and keeps its shape as it
+shrinks, while one narrower than its column keeps its own size. The ratio its `width` and `height`
+attributes give holds its room until the file arrives, so nothing moves when it does. From then on
+it takes the file's own shape, so a page that wants a box of another shape, such as a square avatar
+of a 4:3 photo with `object-fit: cover`, sets its height in CSS. A `height` given alone is kept, as
+is one beside a `width` in percent, which gives no ratio, so a picture with a height alone that is
+wider than its column narrows out of shape, and takes a `width` as well to keep it. An `img` or a
+`video` inside a flex item or a table cell sized by its content shrinks with it rather than running
+past it, and a page that wants it held at its size gives it a min width.
 
 `dk-visually-hidden` keeps words out of sight and still read by a screen reader. The box stays
 where its words are, with no width and a pixel of height, so it widens and scrolls nothing in a page

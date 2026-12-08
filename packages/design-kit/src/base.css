@@ -108,13 +108,14 @@
 
     /*
      * A picture or a video wider than its column shrinks to fit, keeping its shape, and the ratio
-     * its width and height give still holds its room while it loads. A height given alone is kept.
+     * its width and height give holds its room until the file arrives. A height given alone, or
+     * beside a width in percent, which gives no ratio, is kept.
      */
     :where(img, video) {
         max-inline-size: 100%;
     }
 
-    :where(img[width], video[width]) {
+    :where(:is(img, video)[width]:not([width*='%'])) {
         block-size: auto;
     }
 
