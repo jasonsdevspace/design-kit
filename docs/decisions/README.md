@@ -194,3 +194,10 @@ costs, and the test behind it.
     nested in a cell cost, and why logical rules with physical ones for turned cells, taking the
     table out of the outer cells' rules and forcing the table's direction on its cells were turned
     down, narrowed on 2026-12-06 to tables that read the same way as their frame.
+36. [A piece's words that may hold a long word are a label of their
+    own](0036-a-pieces-words-that-may-hold-a-long-word-are-a-label-of-their-own.md): a button's, a
+    pill's and a tab's words in a label that breaks a word wider than the piece, the piece held to
+    what holds it, a short word kept whole where content sizes it, a labeled chip that wraps on a
+    wide screen, the React `Button` writing the label around words alone, the limit of a full
+    button as the dock's main action, and why caps on each piece and a label that breaks anywhere
+    were turned down.

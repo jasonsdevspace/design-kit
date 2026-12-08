@@ -834,28 +834,38 @@ explains.
 
 ```html
 <div class="dk-actions">
-    <button type="button" class="dk-button">Filters</button>
-    <button type="button" class="dk-button dk-button-accent">Save rule</button>
-    <button type="button" class="dk-button dk-button-large">Try it with your own products</button>
-    <button type="button" class="dk-button dk-button-accent dk-button-large dk-button-tall">
-        Save the round
+    <button type="button" class="dk-button"><span class="dk-button-label">Filters</span></button>
+    <button type="button" class="dk-button dk-button-accent">
+        <span class="dk-button-label">Save rule</span>
     </button>
-    <button type="button" class="dk-button dk-button-text">Show the markup</button>
-    <button type="button" class="dk-button dk-button-text dk-button-small">Show more</button>
+    <button type="button" class="dk-button dk-button-large">
+        <span class="dk-button-label">Try it with your own products</span>
+    </button>
+    <button type="button" class="dk-button dk-button-accent dk-button-large dk-button-tall">
+        <span class="dk-button-label">Save the round</span>
+    </button>
+    <button type="button" class="dk-button dk-button-text">
+        <span class="dk-button-label">Show the markup</span>
+    </button>
+    <button type="button" class="dk-button dk-button-text dk-button-small">
+        <span class="dk-button-label">Show more</span>
+    </button>
     <button type="button" class="dk-button dk-button-text dk-button-quiet">
         <span aria-hidden="true">×</span>
         <span class="dk-visually-hidden">Close</span>
     </button>
-    <button type="button" class="dk-button" aria-pressed="true">Members only</button>
+    <button type="button" class="dk-button" aria-pressed="true">
+        <span class="dk-button-label">Members only</span>
+    </button>
     <button aria-describedby="previous-why" type="button" class="dk-button" aria-disabled="true">
-        Previous
+        <span class="dk-button-label">Previous</span>
     </button>
 </div>
 <p id="previous-why" class="dk-field-hint">This is the first page.</p>
 <div class="dk-panel dk-panel-raised">
     <h3 class="dk-panel-title">Flip 7, round 4</h3>
     <button type="button" class="dk-button dk-button-accent dk-button-full">
-        Continue the game
+        <span class="dk-button-label">Continue the game</span>
     </button>
 </div>
 ```
@@ -900,6 +910,15 @@ each on a row a step apart. A text button sets words that wrap at its start, whe
 the lines of a `<button>`'s words, since it reads as a link, and it is never full, since it keeps
 its link's width.
 
+A button's words go in a `dk-button-label` span, as above, so a word too long for the screen, such
+as a name from a file, breaks inside the button, which is never wider than what holds it. `Button`
+writes the label around words alone, and a page writes it around the words of a button that holds
+an icon or another element, as [Icons](#icons) shows. A button written without it keeps a long word
+whole and wider than its place. A frame that sizes the button by its content, such as a table's
+cell, a float or an inline block, keeps a short word such as Remove whole. A track the page makes
+narrower than a short word, such as a `minmax(0, 1fr)` column beside others or in a table's cell,
+squeezes the button, and the word breaks inside it rather than running past its track.
+
 Mark an unavailable button `aria-disabled="true"`, never `disabled`. This reference calls such a
 button off, as the React prop does. A disabled button drops focus and leaves the tab order, while an
 aria-disabled one stays where the keyboard can reach it and find out why. The sheet draws a
@@ -918,9 +937,15 @@ a press shows the errors rather than doing nothing.
 
 ```html
 <nav class="dk-actions" aria-label="Pages">
-    <button aria-label="Page 1" type="button" class="dk-button">1</button>
-    <button aria-label="Page 2" type="button" class="dk-button" aria-current="page">2</button>
-    <button aria-label="Page 3" type="button" class="dk-button">3</button>
+    <button aria-label="Page 1" type="button" class="dk-button">
+        <span class="dk-button-label">1</span>
+    </button>
+    <button aria-label="Page 2" type="button" class="dk-button" aria-current="page">
+        <span class="dk-button-label">2</span>
+    </button>
+    <button aria-label="Page 3" type="button" class="dk-button">
+        <span class="dk-button-label">3</span>
+    </button>
 </nav>
 ```
 
@@ -955,7 +980,7 @@ pointer.
     aria-disabled="true"
     data-busy="Saving the rule."
 >
-    Save rule
+    <span class="dk-button-label">Save rule</span>
 </button>
 ```
 
@@ -1359,7 +1384,7 @@ leaves in its row.
     <label class="dk-field-label" for="search" id="search-label">Search the products</label>
     <div class="dk-field-action">
         <input class="dk-input" type="search" id="search" name="q" />
-        <button type="submit" class="dk-button">Search</button>
+        <button type="submit" class="dk-button"><span class="dk-button-label">Search</span></button>
     </div>
 </form>
 ```
@@ -1847,7 +1872,11 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
             <p>The file has no column named Price.</p>
         </details>
     </div>
-    <div class="dk-callout-actions"><button type="button" class="dk-button">Try again</button></div>
+    <div class="dk-callout-actions">
+        <button type="button" class="dk-button">
+            <span class="dk-button-label">Try again</span>
+        </button>
+    </div>
 </div>
 ```
 
@@ -2037,13 +2066,19 @@ above it.
 
 ```html
 <ul class="dk-pills" role="list">
-    <li class="dk-pill">TypeScript</li>
-    <li class="dk-pill">React</li>
+    <li class="dk-pill"><span class="dk-pill-label">TypeScript</span></li>
+    <li class="dk-pill"><span class="dk-pill-label">React</span></li>
 </ul>
 <nav aria-label="Pages">
     <ul class="dk-pills" role="list">
-        <li><a class="dk-pill" href="./" aria-current="page">Home</a></li>
-        <li><a class="dk-pill" href="./tokens/">Tokens</a></li>
+        <li>
+            <a class="dk-pill" href="./" aria-current="page">
+                <span class="dk-pill-label">Home</span>
+            </a>
+        </li>
+        <li>
+            <a class="dk-pill" href="./tokens/"><span class="dk-pill-label">Tokens</span></a>
+        </li>
     </ul>
 </nav>
 ```
@@ -2059,6 +2094,11 @@ no margin above or below, so a container's step stands it from what is around it
 that switches what one part of a page shows, or pages or toggles underlined where chosen, is tabs,
 below.
 
+A pill's words go in a `dk-pill-label` span, so a word too long for the screen, such as a column's
+name in a chip, breaks inside the pill, and a chip with one wraps onto more lines inside its column,
+on a wide screen too, with corners the target's half. A pill written without it keeps a long word
+whole and wider than its place.
+
 ### Tabs
 
 <!-- example: tabs -->
@@ -2073,7 +2113,7 @@ below.
         aria-selected="true"
         aria-controls="markup"
     >
-        Markup
+        <span class="dk-tab-label">Markup</span>
     </button>
     <button
         type="button"
@@ -2084,20 +2124,30 @@ below.
         aria-controls="react"
         tabindex="-1"
     >
-        React
+        <span class="dk-tab-label">React</span>
     </button>
 </div>
 <div id="markup" role="tabpanel" aria-labelledby="markup-tab">…</div>
 <div id="react" role="tabpanel" aria-labelledby="react-tab" hidden="">…</div>
 <nav aria-label="Categories">
     <ul class="dk-tabs" role="list">
-        <li><a class="dk-tab" href="./" aria-current="page">All</a></li>
-        <li><a class="dk-tab" href="./books/">Books</a></li>
+        <li>
+            <a class="dk-tab" href="./" aria-current="page">
+                <span class="dk-tab-label">All</span>
+            </a>
+        </li>
+        <li>
+            <a class="dk-tab" href="./books/"><span class="dk-tab-label">Books</span></a>
+        </li>
     </ul>
 </nav>
 <div class="dk-tabs" role="group" aria-label="Show">
-    <button type="button" class="dk-tab" aria-pressed="true">Open</button>
-    <button type="button" class="dk-tab" aria-pressed="false">Closed</button>
+    <button type="button" class="dk-tab" aria-pressed="true">
+        <span class="dk-tab-label">Open</span>
+    </button>
+    <button type="button" class="dk-tab" aria-pressed="false">
+        <span class="dk-tab-label">Closed</span>
+    </button>
 </div>
 ```
 
@@ -2114,6 +2164,10 @@ is the strip's height, and a thumb wide and tall on a phone, with a smaller step
 sides there, so more tabs share a line. Its first word sits in from the rule's end by its padding,
 as a pill's does, and a flush row, below, sets its words on the column's edges. A row of links keeps
 `role="list"`, as the pills do, and each link fills its item down to the rule.
+
+A tab's words go in a `dk-tab-label` span, so a word too long for the screen, such as a category's
+name from a catalog, breaks inside the tab. A tab written without it keeps a long word whole and
+wider than its place.
 
 A row of toggles where pressing one releases the one that was on is one choice, though a screen
 reader hears each toggle as a control of its own and cannot tell that the others let go. The page
@@ -2152,8 +2206,14 @@ attachRoving(document.querySelector('[role="tablist"]'), {
     <h1>Shelf</h1>
     <nav aria-label="Categories">
         <ul class="dk-tabs dk-tabs-on-rule dk-tabs-flush" role="list">
-            <li><a class="dk-tab" href="./" aria-current="page">All</a></li>
-            <li><a class="dk-tab" href="./books/">Books</a></li>
+            <li>
+                <a class="dk-tab" href="./" aria-current="page"
+                    ><span class="dk-tab-label">All</span></a
+                >
+            </li>
+            <li>
+                <a class="dk-tab" href="./books/"><span class="dk-tab-label">Books</span></a>
+            </li>
         </ul>
     </nav>
 </header>
@@ -2178,8 +2238,14 @@ and 8px in at twice, as they do on a phone past twice the text.
     <h1>Shelf</h1>
     <nav aria-label="Categories">
         <ul class="dk-tabs dk-tabs-on-rule" role="list">
-            <li><a class="dk-tab" href="./" aria-current="page">All</a></li>
-            <li><a class="dk-tab" href="./books/">Books</a></li>
+            <li>
+                <a class="dk-tab" href="./" aria-current="page"
+                    ><span class="dk-tab-label">All</span></a
+                >
+            </li>
+            <li>
+                <a class="dk-tab" href="./books/"><span class="dk-tab-label">Books</span></a>
+            </li>
         </ul>
     </nav>
 </header>
@@ -2209,7 +2275,7 @@ container's.
         <svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
             <path d="M12 5v14M5 12h14"></path>
         </svg>
-        Add a player
+        <span class="dk-button-label">Add a player</span>
     </button>
     <button type="button" class="dk-button dk-button-icon" aria-pressed="false">
         <svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
@@ -2236,6 +2302,11 @@ it needs in a helper of its own. A button whose face is an icon alone, such as t
 reads in a square the target wide and still grows with the text. A tab bar's icons are drawn at
 1.5rem. Both are sized by `--dk-icon-size` and stroked at two in twenty four of it,
 `max(1.5px, var(--dk-icon-size) / 12)`, so an icon weighs no more than the words beside it.
+
+The words beside an icon go in a `dk-button-label` span, so a word too long for the screen breaks
+inside the button. `Button` leaves a button with an icon among its words as the page wrote it, so
+the page writes the span. A button written without it keeps a long word whole and wider than its
+place.
 
 An icon says nothing to a screen reader. The markup carries `aria-hidden="true"`, which a sheet
 cannot set, and `focusable="false"`, and every icon sits beside words, in sight or out of it, so an
@@ -4399,9 +4470,11 @@ as wide as what it holds and the body prints whole.
 ```html
 <section class="dk-app-dock" aria-label="Actions">
     <div class="dk-app-dock-inline">
-        <button type="button" class="dk-button dk-button-tall">Scores</button>
+        <button type="button" class="dk-button dk-button-tall">
+            <span class="dk-button-label">Scores</span>
+        </button>
         <button type="button" class="dk-button dk-button-accent dk-button-tall">
-            Save the round
+            <span class="dk-button-label">Save the round</span>
         </button>
     </div>
 </section>
@@ -4415,8 +4488,9 @@ its least width, with a step less padding at its sides, so at twice the text siz
 compact word such as Scores still shares the row, and the main action can be narrower than it is
 tall, though never under the target. Where the two cannot share it, as a compact word as long as
 Scoreboard or a compact action of several words cannot at that size, they take two rows rather than
-scroll the page sideways or cut a word. Keep the compact action to a short word. The main action is
-last, so it sits nearest the thumb and comes last in the keyboard's order, after the one used now
+scroll the page sideways or cut a word. A main action whose words are in its label, as above, lets a
+word wider than the dock break inside it. Keep the compact action to a short word. The main action
+is last, so it sits nearest the thumb and comes last in the keyboard's order, after the one used now
 and then.
 
 ## Tab bar
@@ -4948,14 +5022,22 @@ alone, since the cells' state is the page's.
 
 ```html
 <div class="dk-button-grid" role="group" aria-label="Cards in hand">
-    <button type="button" class="dk-button" aria-pressed="true">7</button>
-    <button type="button" class="dk-button" aria-pressed="false">8</button>
-    <button type="button" class="dk-button" aria-pressed="true">9</button>
-    <button type="button" class="dk-button" aria-pressed="false" aria-disabled="true">10</button>
+    <button type="button" class="dk-button" aria-pressed="true">
+        <span class="dk-button-label">7</span>
+    </button>
+    <button type="button" class="dk-button" aria-pressed="false">
+        <span class="dk-button-label">8</span>
+    </button>
+    <button type="button" class="dk-button" aria-pressed="true">
+        <span class="dk-button-label">9</span>
+    </button>
+    <button type="button" class="dk-button" aria-pressed="false" aria-disabled="true">
+        <span class="dk-button-label">10</span>
+    </button>
 </div>
 <div class="dk-button-grid dk-button-grid-tall" role="group" aria-label="Score">
-    <button type="button" class="dk-button">1</button>
-    <button type="button" class="dk-button">2</button>
+    <button type="button" class="dk-button"><span class="dk-button-label">1</span></button>
+    <button type="button" class="dk-button"><span class="dk-button-label">2</span></button>
     <button type="button" class="dk-button dk-button-icon">
         <svg class="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
             <path d="M8 4h13v16H8l-6-8z"></path>
@@ -5147,7 +5229,9 @@ missing, in words, and the next step as a button under it, with no picture neede
 ```html
 <div class="dk-empty">
     <p>No players yet.</p>
-    <button type="button" class="dk-button">Add a player</button>
+    <button type="button" class="dk-button">
+        <span class="dk-button-label">Add a player</span>
+    </button>
 </div>
 ```
 

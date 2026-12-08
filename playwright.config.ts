@@ -148,10 +148,10 @@ export default defineConfig({
                 // font and each engine's rounding of a least width, a select's own width, and a
                 // label's list in each engine's tree.
                 'design-kit/e2e/field-width.spec.tsx',
-                // A long word broken inside a choice and a callout at a phone's width in the Mac's
-                // system font, a short word kept whole where content sizes it, by each engine's
-                // rounding of its least width, and a choice's box passing under a table's pinned
-                // column.
+                // A long word broken inside a choice, a callout and a label at a phone's width in the
+                // Mac's system font, a short word kept whole where content sizes it, by each
+                // engine's rounding of its least width, and a choice's box passing under a table's
+                // pinned column.
                 'design-kit/e2e/long-word.spec.tsx',
                 // Focus back on the search field as the list comes back, and words measured in the
                 // Mac's system font.
@@ -310,9 +310,9 @@ export default defineConfig({
                 // engine's rounding of its least width, a select's own width, no word broken at any
                 // root size, and a label's list in each engine's tree.
                 'design-kit/e2e/field-width.spec.tsx',
-                // A short word kept whole in a choice and a callout where content sizes it, by each
-                // engine's rounding of its least width, and a choice's box passing under a table's
-                // pinned column.
+                // A short word kept whole in a choice, a callout and a label where content sizes it,
+                // by each engine's rounding of its least width, a long word broken inside a label,
+                // and a choice's box passing under a table's pinned column.
                 'design-kit/e2e/long-word.spec.tsx',
                 // A date or a time field's ring, drawn once where the field is focused two ways.
                 'design-kit/e2e/dated.spec.ts',

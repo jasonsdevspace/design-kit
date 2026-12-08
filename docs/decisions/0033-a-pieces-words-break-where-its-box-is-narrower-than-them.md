@@ -137,7 +137,9 @@ long word too. Buttons, pills, tabs and a dock's main action are left as they ar
 - A choice with a count, an icon or anything else after its words stays out of the promise to keep
   a short word whole where a frame sizes its field by content, as record 34 states. Its words may
   break a short word there, while its words and its count stay inside the field.
-- A word too long for a button, a pill, a tab or a dock's main action still runs past it.
+- A word too long for a button, a pill, a tab or a dock's main action still runs past it, unless
+  the piece writes its words in a label of their own, as [record
+  36](0036-a-pieces-words-that-may-hold-a-long-word-are-a-label-of-their-own.md) settles.
 - No sheet works out a piece's width from the root size by hand, so nothing rounds apart from the
   words. The marked choice's words repeat the box's size in their room, as the checkbox's hint
   does, so a change to the box's size changes all three together.

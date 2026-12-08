@@ -2,24 +2,29 @@ import { expect, type Page, test } from '@playwright/test';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { Callout, CheckboxField, ChoiceField } from '../src/react.js';
-import { lengthOf, servePage, sheet, sideways, withoutHas } from './page.js';
+import { Button, Callout, CheckboxField, ChoiceField } from '../src/react.js';
+import { lengthOf, ringByKeyboard, servePage, sheet, sideways, withoutHas } from './page.js';
 import { doubled } from './text-size.js';
 
 /*
  * A word with no place to break, such as a column name from a spreadsheet, in a column of choices,
- * a row of choices, a checkbox field, a choice that does not mark its words and a callout, each
- * drawn alone at 320 wide and at once and twice the text size, left to right and right to left.
- * The choices are drawn without :has() as well, and every piece on a page that loads the
- * components without the base sheet. The word breaks inside its piece, so its words stay inside
- * the piece and the box around it, a choice reaches past its field by no more than its highlight's
- * padding, and the page never scrolls sideways. A short word stays whole in a callout in each
- * frame or row that sizes it by its content, and in a choice that does not mark its words in each
- * frame that sizes its field by content, as the field width spec has the kit's own choices. A count
- * after a choice's words keeps its size beside a long word, and a choice with a count, which may
- * break a short word where a frame sizes its field by content, keeps its words and its count
- * inside the field there. A piece out of sight after a choice's words leaves a short word whole,
- * and a choice that scrolls under a table's pinned column passes under the pinned cell.
+ * a row of choices, a checkbox field, a choice that does not mark its words, a callout, and a
+ * button, a link button, a button with an icon, a pill, a link pill, a tab, a tab link and a dock's
+ * main action with their words in a label, each drawn alone at 320 wide and at once and twice the
+ * text size, left to right and right to left. The choices are drawn without :has() as well, and
+ * every choice and callout on a page that loads the components without the base sheet. The word
+ * breaks inside its piece, so its words stay inside the piece and the box around it, a choice
+ * reaches past its field by no more than its highlight's padding, and the page never scrolls
+ * sideways. The ring of a button in a panel and a tab in its row, held to what holds them, is drawn
+ * whole, and a labeled chip in a narrow column on a wide screen wraps inside the column with its
+ * corners the target's half. A short word stays whole in a callout in each frame or row that sizes
+ * it by its content, in a choice that does not mark its words in each frame that sizes its field
+ * by content, as the field width spec has the kit's own choices, and in a button's, a pill's and a
+ * tab's label in each of those frames and in a page's own column. A count after a choice's words
+ * keeps its size beside a long word, and a choice with a count, which may break a short word where
+ * a frame sizes its field by content, keeps its words and its count inside the field there. A
+ * piece out of sight after a choice's words leaves a short word whole, and a choice that scrolls
+ * under a table's pinned column passes under the pinned cell.
  */
 
 const WORD = 'Warehouse_reference_for_the_supplier_who_sends_this_product_each_season';
@@ -78,6 +83,66 @@ const PIECES: readonly (readonly [string, ReactElement | string, string, string]
         '.dk-choice-field',
         '.dk-choice > span',
     ],
+    ['a button', <Button>{WORD}</Button>, '.dk-button', '.dk-button-label'],
+    [
+        'a link button',
+        `<a class="dk-button" href="./"><span class="dk-button-label">${WORD}</span></a>`,
+        '.dk-button',
+        '.dk-button-label',
+    ],
+    [
+        'a button with an icon and a label',
+        <Button>
+            <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span className="dk-button-label">{WORD}</span>
+        </Button>,
+        '.dk-button',
+        '.dk-button-label',
+    ],
+    [
+        'a pill',
+        `<ul class="dk-pills" role="list"><li class="dk-pill"><span class="dk-pill-label">${WORD}</span></li></ul>`,
+        '.dk-pill',
+        '.dk-pill-label',
+    ],
+    [
+        'a link pill',
+        `<ul class="dk-pills" role="list"><li><a class="dk-pill" href="./"><span class="dk-pill-label">${WORD}</span></a></li></ul>`,
+        '.dk-pill',
+        '.dk-pill-label',
+    ],
+    [
+        'a tab',
+        `<div class="dk-tabs" role="tablist" aria-label="Columns"><button type="button" class="dk-tab" role="tab" aria-selected="true"><span class="dk-tab-label">${WORD}</span></button></div>`,
+        '.dk-tab',
+        '.dk-tab-label',
+    ],
+    [
+        'a tab link',
+        `<nav aria-label="Columns"><ul class="dk-tabs" role="list"><li><a class="dk-tab" href="./" aria-current="page"><span class="dk-tab-label">${WORD}</span></a></li></ul></nav>`,
+        '.dk-tab',
+        '.dk-tab-label',
+    ],
+    [
+        "a dock's main action",
+        `<section class="dk-app-dock" aria-label="Actions"><div class="dk-app-dock-inline"><button type="button" class="dk-button dk-button-tall"><span class="dk-button-label">Scores</span></button><button type="button" class="dk-button dk-button-accent dk-button-tall"><span class="dk-button-label">${WORD}</span></button></div></section>`,
+        '.dk-app-dock-inline > :last-child',
+        '.dk-app-dock-inline > :last-child > .dk-button-label',
+    ],
+];
+
+/** The pieces that write their words in a label, measured in every engine. */
+const LABELED = [
+    'a button',
+    'a link button',
+    'a button with an icon and a label',
+    'a pill',
+    'a link pill',
+    'a tab',
+    'a tab link',
+    "a dock's main action",
 ];
 
 /** The pieces a browser without :has() draws by the rules a choice keeps without it. */
@@ -172,11 +237,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
     const way = dir === 'ltr' ? 'left to right' : 'right to left';
     for (const [name, piece, holder, words] of PIECES) {
         for (const scale of [1, 2] as const) {
-            // Kept in WebKit, which breaks the word in the Mac's system font. Firefox breaks it in
-            // Chromium's fonts.
+            // Kept in WebKit, which breaks the word in the Mac's system font. Firefox breaks a
+            // choice's or a callout's word in Chromium's fonts, and measures a label in its own.
             test(
                 `breaks a long word inside ${name} at 320 wide and ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}, with nothing pushed sideways`,
-                { tag: '@no-firefox' },
+                { tag: LABELED.includes(name) ? [] : '@no-firefox' },
                 async ({ page, browserName }) => {
                     await draw(page, piece, { dir });
                     if (scale === 2) await doubled(page, browserName);
@@ -213,6 +278,104 @@ for (const dir of ['ltr', 'rtl'] as const) {
                 }
             );
     }
+}
+
+/**
+ * Each piece whose word breaks inside it, held to what holds it, and the box its focus ring must
+ * stay inside: a button in a panel, inside the panel's padding, and a tab in its row, inside the
+ * page.
+ */
+const RINGED: readonly (readonly [string, string, string, string])[] = [
+    [
+        'a button in a panel',
+        `<div class="dk-panel"><h2 class="dk-panel-title">Columns</h2><button type="button" class="dk-button"><span class="dk-button-label">${WORD}</span></button></div>`,
+        '.dk-button',
+        '.dk-panel',
+    ],
+    [
+        'a tab in its row',
+        `<div class="dk-tabs" role="tablist" aria-label="Columns"><button type="button" class="dk-tab" role="tab" aria-selected="true"><span class="dk-tab-label">${WORD}</span></button></div>`,
+        '.dk-tab',
+        'main',
+    ],
+];
+
+/** How far the ring of the piece the selector names is drawn past the box around it or the screen. */
+const ringPast = (page: Page, piece: string, around: string) =>
+    page.evaluate(
+        ({ piece, around }) => {
+            const element = document.querySelector(piece);
+            const outer = document.querySelector(around)?.getBoundingClientRect();
+            if (!element || !outer) throw new Error(`expected ${piece} in ${around}`);
+            const style = getComputedStyle(element);
+            const reach =
+                Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+            const box = element.getBoundingClientRect();
+            const ring = {
+                left: box.left - reach,
+                right: box.right + reach,
+                top: box.top - reach,
+                bottom: box.bottom + reach,
+            };
+            const past = (rect: { left: number; right: number }) =>
+                Math.max(0, rect.left - ring.left, ring.right - rect.right);
+            return {
+                shown: style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) > 0,
+                around: past(outer),
+                screen: past({ left: 0, right: document.documentElement.clientWidth }),
+            };
+        },
+        { piece, around }
+    );
+
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    for (const [name, markup, piece, around] of RINGED) {
+        for (const scale of [1, 2] as const) {
+            test(`draws the focus ring whole around ${name} holding a long word at 320 wide and ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
+                page,
+                browserName,
+            }) => {
+                await draw(page, markup, { dir });
+                if (scale === 2) await doubled(page, browserName);
+                await ringByKeyboard(page.locator(piece), browserName);
+                const ring = await ringPast(page, piece, around);
+                expect(ring.shown, 'the ring drawn').toBe(true);
+                expect(ring.around, `the ring past ${around}`).toBeLessThanOrEqual(0.5);
+                expect(ring.screen, 'the ring past the screen').toBeLessThanOrEqual(0.5);
+                expect(await sideways(page)).toBe(0);
+            });
+        }
+    }
+
+    /*
+     * A labeled chip wraps on a wide screen too, where a chip keeps its words on one line, so a
+     * long word breaks inside a narrow column and the chip stands several lines tall, its corners
+     * the target's half so its words stay clear of them.
+     */
+    test(`breaks a long word inside a chip in a 200px column on a wide screen, ${way}, its corners the target's half`, async ({
+        page,
+    }) => {
+        await draw(
+            page,
+            `<div class="column" style="width: 200px"><ul class="dk-pills" role="list"><li class="dk-pill"><span class="dk-pill-label">${WORD}</span></li></ul></div>`,
+            { dir, width: 1280 }
+        );
+        const chip = await pastBox(page, '.dk-pill', '.dk-pill-label');
+        expect(chip.words, 'the words past the chip').toBeLessThanOrEqual(0.5);
+        expect(chip.own, 'the words past their label').toBeLessThanOrEqual(0.5);
+        expect((await pastBox(page, '.column', '.dk-pill')).words, 'the chip past the column').toBe(
+            0
+        );
+        const target = await lengthOf(page, 'var(--dk-target)');
+        const drawn = await page.locator('.dk-pill').evaluate((pill) => ({
+            height: pill.getBoundingClientRect().height,
+            corner: Number.parseFloat(getComputedStyle(pill).borderStartStartRadius),
+        }));
+        expect(drawn.height, 'the chip several lines tall').toBeGreaterThan(target);
+        expect(drawn.corner, "the chip's corners").toBeCloseTo(target / 2, 1);
+        expect(await sideways(page)).toBe(0);
+    });
 }
 
 /** A callout with a short word, which a frame or a row that sizes itself by its content keeps whole. */
@@ -483,6 +646,55 @@ for (const [kind, after] of OUT_OF_SIGHT) {
             expect(await brokenWords(page, '.dk-choices'), frame).toEqual([]);
         }
     });
+}
+
+/** A button, a pill and a tab, each with its words in its label, and the box each word is in. */
+const SHORT_LABELED: readonly (readonly [string, string])[] = [
+    [
+        '<button type="button" class="dk-button"><span class="dk-button-label">Remove</span></button>',
+        '.dk-button',
+    ],
+    [
+        '<ul class="dk-pills" role="list"><li class="dk-pill"><span class="dk-pill-label">Remove</span></li></ul>',
+        '.dk-pill',
+    ],
+    [
+        '<div class="dk-tabs" role="tablist" aria-label="Rows"><button type="button" class="dk-tab" role="tab" aria-selected="true"><span class="dk-tab-label">Remove</span></button></div>',
+        '.dk-tab',
+    ],
+];
+
+/** Each frame that sizes what it holds by its content, and a page's column that gives way. */
+const KEEPS_WHOLE: readonly (readonly [string, number, (piece: string) => string])[] = [
+    ...CONTENT_SIZED.map(([frame, width, around]) => [frame, width, around] as const),
+    [
+        "a page's minmax(0, 1fr) column",
+        320,
+        (piece) =>
+            `<div style="display: grid; grid-template-columns: minmax(0, 1fr)"><div>${piece}</div></div>`,
+    ],
+];
+
+/*
+ * A short word in a button's, a pill's or a tab's label stays whole where a frame sizes the piece
+ * by its content, since the breaks a label allows do not count in its least width.
+ */
+for (const dir of ['ltr', 'rtl'] as const) {
+    const way = dir === 'ltr' ? 'left to right' : 'right to left';
+    for (const scale of [1, 2] as const) {
+        test(`keeps a short word whole in a button's, a pill's and a tab's label in every frame that sizes it by its content, at ${scale === 1 ? 'the usual' : 'twice the'} text size, ${way}`, async ({
+            page,
+            browserName,
+        }) => {
+            for (const [frame, width, around] of KEEPS_WHOLE) {
+                for (const [piece, holder] of SHORT_LABELED) {
+                    await framed(page, around(piece), { width, dir });
+                    if (scale === 2) await doubled(page, browserName);
+                    expect(await brokenWords(page, holder), `${holder} in ${frame}`).toEqual([]);
+                }
+            }
+        });
+    }
 }
 
 /** A table whose first column is pinned, a set of choices in its second, and a wide third. */

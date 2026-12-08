@@ -669,19 +669,23 @@ export const code: ReactElement = pieces.code.draw(kit, pieces.asWritten);
 export const pills: ReactElement = (
     <>
         <ul className="dk-pills" role="list">
-            <li className="dk-pill">TypeScript</li>
-            <li className="dk-pill">React</li>
+            <li className="dk-pill">
+                <span className="dk-pill-label">TypeScript</span>
+            </li>
+            <li className="dk-pill">
+                <span className="dk-pill-label">React</span>
+            </li>
         </ul>
         <nav aria-label="Pages">
             <ul className="dk-pills" role="list">
                 <li>
                     <a className="dk-pill" href="./" aria-current="page">
-                        Home
+                        <span className="dk-pill-label">Home</span>
                     </a>
                 </li>
                 <li>
                     <a className="dk-pill" href="./tokens/">
-                        Tokens
+                        <span className="dk-pill-label">Tokens</span>
                     </a>
                 </li>
             </ul>
@@ -704,7 +708,7 @@ export const tabs: ReactElement = (
                 aria-selected="true"
                 aria-controls="markup"
             >
-                Markup
+                <span className="dk-tab-label">Markup</span>
             </button>
             <button
                 type="button"
@@ -715,7 +719,7 @@ export const tabs: ReactElement = (
                 aria-controls="react"
                 tabIndex={-1}
             >
-                React
+                <span className="dk-tab-label">React</span>
             </button>
         </div>
         <div id="markup" role="tabpanel" aria-labelledby="markup-tab">
@@ -728,22 +732,22 @@ export const tabs: ReactElement = (
             <ul className="dk-tabs" role="list">
                 <li>
                     <a className="dk-tab" href="./" aria-current="page">
-                        All
+                        <span className="dk-tab-label">All</span>
                     </a>
                 </li>
                 <li>
                     <a className="dk-tab" href="./books/">
-                        Books
+                        <span className="dk-tab-label">Books</span>
                     </a>
                 </li>
             </ul>
         </nav>
         <div className="dk-tabs" role="group" aria-label="Show">
             <button type="button" className="dk-tab" aria-pressed="true">
-                Open
+                <span className="dk-tab-label">Open</span>
             </button>
             <button type="button" className="dk-tab" aria-pressed="false">
-                Closed
+                <span className="dk-tab-label">Closed</span>
             </button>
         </div>
     </>
@@ -757,12 +761,12 @@ export const tabsFlush: ReactElement = (
             <ul className="dk-tabs dk-tabs-on-rule dk-tabs-flush" role="list">
                 <li>
                     <a className="dk-tab" href="./" aria-current="page">
-                        All
+                        <span className="dk-tab-label">All</span>
                     </a>
                 </li>
                 <li>
                     <a className="dk-tab" href="./books/">
-                        Books
+                        <span className="dk-tab-label">Books</span>
                     </a>
                 </li>
             </ul>
@@ -777,7 +781,7 @@ export const icon: ReactElement = (
             <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
                 <path d="M12 5v14M5 12h14" />
             </svg>
-            Add a player
+            <span className="dk-button-label">Add a player</span>
         </button>
         <button type="button" className="dk-button dk-button-icon" aria-pressed="false">
             <svg className="dk-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
