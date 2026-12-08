@@ -1150,6 +1150,12 @@ describe('the switch, the copy button and the status line', () => {
         expect(
             renderToStaticMarkup(<CopyButton name="email address" ref={button} className="wide" />)
         ).toContain('<button type="button" class="dk-button dk-copy wide" hidden="">');
+        expect(renderToStaticMarkup(<CopyButton name="email address" waits />)).toContain(
+            '<button type="button" class="dk-button dk-copy" hidden="" data-waits="">'
+        );
+        expect(
+            renderToStaticMarkup(<CopyButton name="email address" waits={false} />)
+        ).not.toContain('data-waits');
         const line = createRef<HTMLDivElement>();
         expect(renderToStaticMarkup(<CopyStatus ref={line} className="site" />)).toBe(
             '<div class="dk-visually-hidden site" role="log" aria-relevant="additions"></div>'
