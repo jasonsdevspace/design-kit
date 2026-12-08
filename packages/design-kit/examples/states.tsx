@@ -1255,15 +1255,15 @@ export const Settings = () => {
     <img
         className="dk-only-light"
         src="flow-light.svg"
-        width="200"
-        height="100"
+        width="640"
+        height="320"
         alt="An order waits its turn behind any order for the same product."
     />
     <img
         className="dk-only-dark"
         src="flow-dark.svg"
-        width="200"
-        height="100"
+        width="640"
+        height="320"
         alt="An order waits its turn behind any order for the same product."
     />
 </p>`,
@@ -1272,15 +1272,15 @@ export const Settings = () => {
                         <img
                             className="dk-only-light"
                             src={asset('flow-light.svg')}
-                            width="200"
-                            height="100"
+                            width="640"
+                            height="320"
                             alt="An order waits its turn behind any order for the same product."
                         />
                         <img
                             className="dk-only-dark"
                             src={asset('flow-dark.svg')}
-                            width="200"
-                            height="100"
+                            width="640"
+                            height="320"
                             alt="An order waits its turn behind any order for the same product."
                         />
                     </p>

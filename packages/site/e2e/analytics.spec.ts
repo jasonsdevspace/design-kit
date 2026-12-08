@@ -87,11 +87,16 @@ const answeringPlausible = async (context: BrowserContext) => {
     return reached;
 };
 
-/** What a page's own script does as it starts: the footer's theme switch attached and chosen. */
+/**
+ * What a page's own script does as it starts: the page's theme switch attached and chosen, in its
+ * header's tools, or in its footer on the explainer, which has no site header.
+ */
 const startedAsUsual = async (page: Page) => {
-    await expect(
-        page.locator('body > .dk-footer').getByRole('radio', { name: 'System' })
-    ).toBeChecked();
+    const own = page.locator(
+        'body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch, body > .dk-footer > .dk-theme-switch'
+    );
+    await expect(own).toBeVisible();
+    await expect(own.locator('input[value="system"]')).toBeChecked();
 };
 
 /** Whatever the page's policy refused, as the console says it. */
@@ -266,8 +271,9 @@ test.describe('on the live address', () => {
             await page.goto(`${LIVE}/`, { waitUntil: 'networkidle' });
             await expect.poll(() => stopped.length).toBeGreaterThan(0);
             await startedAsUsual(page);
-            const footer = page.locator('body > .dk-footer');
-            await footer.getByRole('radio', { name: 'Dark' }).check();
+            const header = page.locator('body > .dk-site-header');
+            await header.getByRole('button', { name: 'Theme System' }).click();
+            await header.getByRole('radio', { name: 'Dark' }).check();
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
             expect(errors).toEqual([]);
         });

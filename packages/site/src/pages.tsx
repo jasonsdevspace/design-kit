@@ -143,25 +143,33 @@ const BackToContents = () => (
 );
 
 /**
+ * The note under the theme switch, which names design-kit.dev, since the choice is saved for the
+ * origin and holds on every page of the site.
+ */
+const THEME_NOTE = 'Your choice is saved for every page on design-kit.dev.';
+
+/**
  * The site's own footer, drawn in the kit's footer style, as a site of its own draws one rather
  * than a demo's: a line of links to how it works, its source, its license and its package on npm,
  * with no portfolio, so the site reads as the kit's own, then one line on what the site counts of a
  * visit, which leads to the privacy page that says it in full. The version of the kit the page is
- * drawn from and the commit it was built at are the build line under them. The kit's theme
- * switch stacks under that, hidden until the site's script attaches it, so a visitor without script
- * reads the kit's line in its place. It sits at the end of the page, so nothing moves below it as
- * it comes. The note names design-kit.dev, since the choice is saved for the origin and holds on
- * every page of the site. The dots between the links are left to the eye, so a screen reader hears
- * the links alone, and each is held to the link before it by a space that does not break, so a
- * wrapped line never starts with one.
+ * drawn from and the commit it was built at are the build line under them. On the explainer, which
+ * has no site header, the kit's theme switch stacks under that, hidden until the site's script
+ * attaches it, so a visitor without script reads the kit's line in its place. It sits at the end of
+ * the page, so nothing moves below it as it comes. The dots between the links are left to the eye,
+ * so a screen reader hears the links alone, and each is held to the link before it by a space that
+ * does not break, so a wrapped line never starts with one.
  */
 const SiteFooter = ({
     build,
     current,
+    theme = false,
 }: {
     readonly build: Build;
     /** The page the footer sits on, whose link in the footer, if it has one, is marked as the page. */
     readonly current: Route['file'];
+    /** Whether the footer holds the theme switch, on a page with no site header to hold it. */
+    readonly theme?: boolean;
 }) => (
     <footer className="dk-footer">
         <p>
@@ -192,11 +200,7 @@ const SiteFooter = ({
             </a>
             .
         </p>
-        <kit.ThemeSwitch
-            id="site-theme"
-            name="site-theme"
-            note="Your choice is saved for every page on design-kit.dev."
-        />
+        {theme ? <kit.ThemeSwitch id="site-theme" name="site-theme" note={THEME_NOTE} /> : null}
     </footer>
 );
 
@@ -207,7 +211,11 @@ const SiteFooter = ({
  * that moves to the banner finds the way around the site on every page. The mark is the site's icon
  * in the kit's slot, its tiles drawn in the text on the accent and in the page's own theme, in the
  * site's own markup, so the policy that refuses outside styles holds. It is hidden from a screen
- * reader, which hears the name.
+ * reader, which hears the name. The kit's theme switch ends the header in its tools section, named
+ * Settings, so a keyboard reaches it after the pages rather than at the foot of a long page. The
+ * switch is hidden until the site's script attaches it, and a room copy beside it, holding the
+ * longest choice word, keeps the section one width before the script and after it, so nothing in
+ * the header moves as the switch comes. A visitor without script reads the kit's line in its place.
  */
 const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
     <header className="dk-site-header">
@@ -257,6 +265,22 @@ const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
                 ))}
             </ul>
         </nav>
+        <section className="dk-site-header-tools" aria-label="Settings">
+            <kit.ThemeSwitch id="site-theme" name="site-theme" note={THEME_NOTE} noscript="" />
+            <div className="dk-room-copy" aria-hidden="true" inert>
+                <div className="dk-theme-switch">
+                    <span className="dk-theme-switch-name">Theme</span>
+                    <button type="button" className="dk-theme-switch-button">
+                        System
+                    </button>
+                </div>
+            </div>
+            <noscript>
+                <p className="dk-theme-switch-noscript">
+                    With scripts on, a Theme switch sits here.
+                </p>
+            </noscript>
+        </section>
     </header>
 );
 
@@ -317,8 +341,8 @@ const ListedLinks = ({ sections }: { readonly sections: readonly Listed[] }) => 
 );
 
 /**
- * A page of the site: the kit's own skip link and site header, the page's content and the site's
- * own footer, which holds the theme switch, and in the footer's own line the version of the kit it
+ * A page of the site: the kit's own skip link and site header, which holds the theme switch, the
+ * page's content and the site's own footer, with in the footer's own line the version of the kit it
  * is drawn from and the commit it was built at. A page with a title opens with it and its lead, a
  * page with sections lists them right after the lead, so the map of a long page is in a phone's
  * first screen, and any introduction follows, so every such page opens the same way and its column
@@ -375,7 +399,7 @@ const Explainer = ({ build }: { readonly build: Build }) => (
         <main id="main-content" tabIndex={-1} className="dk-explainer">
             <HowItWorks commit={build.commit} version={build.version} />
         </main>
-        <SiteFooter build={build} current="how-it-works/index.html" />
+        <SiteFooter build={build} current="how-it-works/index.html" theme />
     </>
 );
 
@@ -559,14 +583,19 @@ const OWN_PALETTE = ROUTES.find(({ file }) => file === 'own-palette/index.html')
 const TOGETHER = ROUTES.find(({ file }) => file === 'together/index.html')?.path ?? BASE;
 
 /**
- * The install command, the block first and its copy button after it, as they are drawn, so the
- * keyboard and a screen reader meet them in that order. It names the version the page draws, so
- * what a reader installs is what they see. A prerelease, one with a hyphen, is named by npm's
- * `next` tag, which holds it while the page pins it, so its longer number never crowds the block.
+ * The install command, the kit's command on one line with its copy button at its end, the block
+ * first and the button after it, as they are drawn, so the keyboard and a screen reader meet them
+ * in that order. The button keeps its room while it waits for the site's script, so nothing under
+ * the row moves when it shows. It names the version the page draws, so what a reader installs is
+ * what they see. A prerelease, one with a hyphen, is named by npm's `next` tag, which holds it
+ * while the page pins it, so its longer number never crowds the block.
  */
 const Install = ({ version }: { readonly version: string }) => (
     <div className="site-install">
-        <div className="site-code-panel">
+        <div className="dk-command">
+            <span id="install" hidden>
+                The install command
+            </span>
             <pre
                 className="dk-code"
                 role="region"
@@ -576,11 +605,7 @@ const Install = ({ version }: { readonly version: string }) => (
             >
                 <code>{`npm i -E @jasonsdevspace/design-kit@${version.includes('-') ? 'next' : version}`}</code>
             </pre>
-            <div className="dk-code-head">
-                <span className="dk-visually-hidden site-code-name" id="install">
-                    The install command
-                </span>
-            </div>
+            <kit.CopyButton name="install command" waits />
         </div>
     </div>
 );
@@ -1168,9 +1193,9 @@ const TOAST_SHOW = {
 
 /**
  * How to see the other theme live, which every page whose look the theme changes says. Theme is
- * the name the switch in the footer shows at any width and text size.
+ * the name the switch in the site's header shows at any width and text size.
  */
-const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the foot of the page.';
+const THEME_CHOICE = 'To see the other theme live, choose it from Theme at the top of the page.';
 
 /** How a page of states shows each state, which it opens with unless it says so in its own words. */
 const SHOWN_LIVE_AND_PREVIEW =
@@ -1779,7 +1804,7 @@ export const Tokens = ({ build }: { readonly build: Build }) => {
                 <p>
                     The kit&rsquo;s theme script runs before anything is drawn, so a page never
                     flashes the wrong theme. With scripts on, you choose Light, Dark or System from
-                    Theme at the foot of the page. Your choice is saved for every page on
+                    Theme at the top of the page. Your choice is saved for every page on
                     design-kit.dev and reaches your other tabs. System, or no saved choice, follows
                     your system&rsquo;s setting. With scripts off, the page follows your
                     system&rsquo;s setting and does not use a saved choice.

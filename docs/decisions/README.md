@@ -39,8 +39,8 @@ costs, and the test behind it.
     pages written by hand were turned down.
 12. [The site has a script of its own, from its own path, beside the kit's theme
     script](0012-the-site-has-a-script-of-its-own.md): a script of the site's own, allowed from its
-    own path alone, that puts the kit's theme switch in the room the strip keeps and copy buttons
-    beside the code, and why React in the browser and a second inline script were turned down.
+    own path alone, that puts the kit's theme switch in the site's header and copy buttons beside
+    the code, and why React in the browser and a second inline script were turned down.
 13. [The kit's controls ship their behavior as a module a page attaches to their
     markup](0013-controls-attach-to-markup.md): the theme switch, the copy button, the stepper, the
     toast, the dialog, the panel and the table as markup from a component and a function a page
