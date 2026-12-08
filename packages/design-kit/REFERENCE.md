@@ -3936,6 +3936,56 @@ since a long one widens the column wherever it stays pinned, and the wider text 
 set narrows what is left beside it. No cell in the first column spans rows, since the cell after it
 would be the one pinned.
 
+A detail under a header's words, such as a player's total or a round not yet counted, is a `div`
+with `dk-note` in the cell, on a line of its own at the normal weight in the muted text, its figures
+of one width as every cell's are. A visually hidden comma before it makes a screen reader pause
+between the words and the detail. A bare figure takes hidden words that say what it is, as " in all"
+does in the example, so the header reads as "Ana, 212 in all" rather than "Ana, 212". A cell that
+steps back, such as Out, takes `dk-muted`. Both hold 4.5 to 1 on the kit's own grounds, the page, a
+panel and a dialog, in both themes, and a page that sets `--dk-table-ground` checks its own. Keep
+the detail short in a pinned column, since it widens the column as a long name does.
+
+<!-- example: tableDetails -->
+
+```html
+<p class="dk-table-title" id="totals-title">Scores and totals</p>
+<div class="dk-table-scroll" role="region" aria-labelledby="totals-title" tabindex="0">
+    <table class="dk-table dk-table-pinned" aria-labelledby="totals-title">
+        <thead>
+            <tr>
+                <th scope="col">Player</th>
+                <th scope="col" class="dk-table-number">Round 1</th>
+                <th scope="col" class="dk-table-number">Round 2</th>
+                <th scope="col" class="dk-table-number">
+                    Round 3<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">not yet counted</div>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">
+                    Ana<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">212<span class="dk-visually-hidden"> in all</span></div>
+                </th>
+                <td class="dk-table-number">104</td>
+                <td class="dk-table-number">108</td>
+                <td class="dk-table-number">30</td>
+            </tr>
+            <tr>
+                <th scope="row">
+                    Ben<span class="dk-visually-hidden">, </span>
+                    <div class="dk-note">95<span class="dk-visually-hidden"> in all</span></div>
+                </th>
+                <td class="dk-table-number">95</td>
+                <td class="dk-table-number dk-muted">Out</td>
+                <td class="dk-table-number">41</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+```
+
 ### Code blocks
 
 <!-- example: code -->

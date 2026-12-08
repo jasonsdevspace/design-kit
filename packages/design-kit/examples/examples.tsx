@@ -584,6 +584,61 @@ export const pinnedTable: ReactElement = (
     </>
 );
 
+/**
+ * A pinned table with a detail under a header's words, a player's total and a round not yet
+ * counted, and a cell that steps back.
+ */
+export const tableDetails: ReactElement = (
+    <>
+        <p className="dk-table-title" id="totals-title">
+            Scores and totals
+        </p>
+        <div className="dk-table-scroll" role="region" aria-labelledby="totals-title" tabIndex={0}>
+            <table className="dk-table dk-table-pinned" aria-labelledby="totals-title">
+                <thead>
+                    <tr>
+                        <th scope="col">Player</th>
+                        <th scope="col" className="dk-table-number">
+                            Round 1
+                        </th>
+                        <th scope="col" className="dk-table-number">
+                            Round 2
+                        </th>
+                        <th scope="col" className="dk-table-number">
+                            Round 3<span className="dk-visually-hidden">{', '}</span>
+                            <div className="dk-note">not yet counted</div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">
+                            Ana<span className="dk-visually-hidden">{', '}</span>
+                            <div className="dk-note">
+                                212<span className="dk-visually-hidden"> in all</span>
+                            </div>
+                        </th>
+                        <td className="dk-table-number">104</td>
+                        <td className="dk-table-number">108</td>
+                        <td className="dk-table-number">30</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">
+                            Ben<span className="dk-visually-hidden">{', '}</span>
+                            <div className="dk-note">
+                                95<span className="dk-visually-hidden"> in all</span>
+                            </div>
+                        </th>
+                        <td className="dk-table-number">95</td>
+                        <td className="dk-table-number dk-muted">Out</td>
+                        <td className="dk-table-number">41</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </>
+);
+
 /** A block of code, titled, that keeps its lines and scrolls inside itself. */
 export const code: ReactElement = pieces.code.draw(kit, pieces.asWritten);
 
@@ -1307,6 +1362,7 @@ export const EXAMPLES = {
     panelRaised,
     table,
     pinnedTable,
+    tableDetails,
     code,
     appFrame,
     dockInline,
