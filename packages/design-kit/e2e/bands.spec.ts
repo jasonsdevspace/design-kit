@@ -468,10 +468,11 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 /*
- * A band's heading with its action: written inside a band, on the band itself and inside a panel,
- * the row spans what holds it, the action at its end and centered on the heading's stack on one
- * line, and under the heading at its start, the step of the flow below it, where the two do not
- * fit. A heading with a word too long for the line breaks it rather than push the page sideways.
+ * A band's heading with its action: written inside a band, on the band itself, inside a panel and
+ * inside a stack in a panel, the row spans what holds it, the action at its end and centered on
+ * the heading's stack on one line, and under the heading at its start, the step of the flow below
+ * it, where the two do not fit. A heading with a word too long for the line breaks it rather than
+ * push the page sideways.
  */
 const SPLIT_ROW = (id: string, heading = 'Good company, great games') =>
     `<div class="dk-stack" id="${id}-stack"><p class="dk-eyebrow">Another round?</p><h2>${heading}</h2></div>` +
@@ -481,6 +482,7 @@ const SPLITS = `<main id="main-content">
 <section class="dk-band" id="in-band" aria-label="Inside a band"><div class="dk-band-split" id="in-band-row">${SPLIT_ROW('in-band')}</div></section>
 <section class="dk-band dk-band-split" id="on-band" aria-label="On a band">${SPLIT_ROW('on-band')}</section>
 <div class="dk-panel" id="in-panel"><div class="dk-band-split">${SPLIT_ROW('in-panel')}</div></div>
+<div class="dk-panel"><div class="dk-stack" id="in-stack"><div class="dk-band-split">${SPLIT_ROW('in-stack')}</div></div></div>
 <section class="dk-band" aria-label="A long word"><div class="dk-band-split">${SPLIT_ROW('long', 'Scorekeepingforeverygamenightatthetable')}</div></section>
 </main>`;
 
@@ -498,6 +500,7 @@ for (const [width, scale] of [
             ['in-band', 'var(--dk-space-4)'],
             ['on-band', 'var(--dk-space-4)'],
             ['in-panel', 'var(--dk-space-3)'],
+            ['in-stack', 'var(--dk-space-3)'],
         ] as const) {
             const stack = await box(page.locator(`#${holder}-stack`), `${holder}'s stack`);
             const button = await box(page.locator(`#${holder}-button`), `${holder}'s button`);
