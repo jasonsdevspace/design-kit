@@ -606,6 +606,10 @@ the same rule the limit rose to the step after, 46.25 KB, with 323 to spare. It 
 request of its own ahead of the batch, so no pull request of the batch fails on size whatever order
 they merge in.
 
+As released in 0.9.11-rc.3, `components.css` is 47,229 bytes with 131 to spare, under the median
+piece, so a sheet rule the next batch adds will need its limit raised. Every function of the
+controls is 18,763 bytes with 1,973 to spare, and the other figures are as 0.9.11-rc.2 released them.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120

@@ -7,6 +7,74 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.11-rc.3
+
+A button, a pill and a tab can write their words in a label of their own, so a long word such as a
+name from a file breaks inside the piece on a phone rather than widening the page. A pill can be a
+removable chip, a button that takes a filter away, so a results page draws the filters that are on
+from the kit's classes alone. A tab row can set its words on its column's edges, a row on a
+container's rule reaches through the padding at the container's foot, and every tab row fits more
+tabs to a line on a phone. The theme switch's collapsed button and its open list keep one size and
+place as the choice moves, in a site's header and in a demo's strip. Upgrading names the label a
+page writes where a word may be too long for a phone, and what changes for a test or a rule that
+reads a button's inner markup. No public token is added or renamed, and a page can set a new
+property, `--dk-tabs-rule-inset`. The theme script is unchanged, so `themeScriptHash` is the same.
+size-limit holds the budgets 0.9.11-rc.2 held but one, whose limit rises. `components.css` rises
+from 45.5 KB to 46.25 KB, the step record 13 gives for this release's rules, and is within it at
+47,229 bytes, up from 46,378. Every function of the controls is within 20.25 KB, at 18,763 bytes, up
+from 18,717. Every other figure is the one 0.9.11-rc.2 gives.
+
+- **Upgrading.** A button, a link drawn as a button, a pill or a tab whose words may hold a word too
+  long for a phone, such as a name from a file, writes its words in a `dk-button-label`,
+  `dk-pill-label` or `dk-tab-label` span, so the word breaks inside the piece. The React `Button`
+  writes it around words alone. A button with an icon, a fragment or another element among its words
+  writes the span around the words itself. Markup without the span draws as before, but a pill that
+  wraps onto several lines, with the span or without, keeps corners of half the target. A test that
+  reads a React button's inner markup, or a page rule on a button's first child or on
+  `.dk-button > *`, now finds the span.
+- **Sheets.** `dk-button-label`, `dk-pill-label` and `dk-tab-label` break a word wider than the
+  piece, and a piece that holds its label is never wider than what holds it, while a frame that
+  sizes it by its content keeps a short word whole. A labeled chip or link pill wraps on a wide
+  screen too. A pill's corners are at most the target's half, so a pill that wraps keeps its words
+  clear of them, and a pill of one line stays round. A dock's main action beside a compact one
+  breaks a word wider than the dock inside its label. A `button.dk-pill` stands on the highlight
+  with an accent edge and a muted × after its words, the field height, and the target on a phone and
+  in an app's frame, a tab bar's page and their dialogs. A pointer or a press underlines the words
+  in its `dk-pill-label`, which forced colors keep. `dk-tabs-flush` beside `dk-tabs` reaches past
+  its column by a tab's padding, held at 16px, so the first and last words of each line meet the
+  column's edges in either direction of writing, a short first or last word on a phone keeps to the
+  row's end, and a tab's focus ring is drawn inside it, above the chosen line, in the selection's
+  text in forced colors. `--dk-tabs-rule-inset`, set to the padding a container keeps at its foot,
+  lets a row with `dk-tabs-on-rule` reach down through it to the container's rule. On a phone every
+  tab pads its sides by `--dk-space-2`, and each still keeps the target. The collapsed button, in a
+  site's header and in a strip under 20rem, is an inline grid that sets its words one over another,
+  hides the words not chosen and centers the chosen one, so it is as wide as the widest word
+  whatever the choice. The button's text before the script, one word, still centers as the grid's
+  one item.
+- **Controls.** `attachThemeSwitch` writes every choice's word into the button, each as the switch
+  writes it, and hides the words not chosen with `aria-hidden`, so the button is still heard as the
+  switch's name and the choice. A switch that offers no radio for the choice saved keeps the word it
+  last showed, or its first. Taking the switch down leaves the words in the button, and attaching it
+  again writes them anew.
+- **React.** `Button` writes its children in a `dk-button-label` when they are words alone, numbers
+  and strings that are not all empty, and it is not an icon button. Its props do not change.
+- **Docs.** The reference writes the label in its buttons, pills and tabs, says so under Buttons,
+  Pills, Tabs, Icons and the dock's compact action, and states that a track a page makes narrower
+  than a short word breaks it inside the button. Decision record 36 says why the label beat caps on
+  each piece and a label that breaks anywhere. The reference adds removable chips under Pills: a
+  `button` pill in a named `.dk-pills` list, its words in `dk-pill-label`, its name written out of
+  sight before them, such as "Remove brand Acme", and its × hidden from a screen reader. It says
+  where focus goes once a chip is gone, to the chip that takes its place, then the one before, then
+  the heading, asked with `moveFocus` given a function that looks the list up again once the change
+  is drawn. The reference adds "A tab row on its column's edges", names the inset in "A tab row on
+  its container's rule" and in the properties a page sets, and says a tab pads by a smaller step on
+  a phone. The reference's Site header and Keeping a part's room sections say the room copy's button
+  holds the choice word that draws widest in the page's font, which is not always the word with the
+  most letters. Theme switch says the collapsed button is as wide as the widest word with the chosen
+  word in its middle, so it keeps one size and place as a native select does, and Page chrome says a
+  theme switch in `toolsRoom` puts the widest word on its button. Theme switch also says a page with
+  React attaches the switch in an effect, which runs after hydration.
+
 ## 0.9.11-rc.2
 
 An `img` or a `video` in a page's flow fits its column. A list of tiles holds cards that lead
