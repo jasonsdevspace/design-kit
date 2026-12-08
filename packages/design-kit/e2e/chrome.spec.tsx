@@ -17,6 +17,7 @@ import {
     SIDES_CSS,
     sideways,
     style,
+    switchPlaces,
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
@@ -1344,7 +1345,11 @@ window.attachTools = () => attachThemeSwitch(document.querySelector('.dk-site-he
 /** Serves the site's page with its tools, scripted, and attaches them once the page is measured. */
 const serveTools = (
     page: Page,
-    options: { readonly css?: string; readonly theme?: 'light' | 'dark' } = {}
+    options: {
+        readonly css?: string;
+        readonly theme?: 'light' | 'dark';
+        readonly dir?: 'ltr' | 'rtl';
+    } = {}
 ) => servePage(page, { title: 'Scorekeeper', body: toolsPage, script: ATTACH_TOOLS, ...options });
 
 const attachTools = (page: Page) =>
@@ -1500,6 +1505,45 @@ test("hangs a site header's open list from its button where the button drops und
     expect(list.x).toBeGreaterThanOrEqual(0);
     expect(list.x + list.width).toBeLessThanOrEqual(320);
     expect(await sideways(page)).toBe(0);
+});
+
+test("keeps a site header's open switch one size and place as the arrow keys move the choice, its word in the middle", async ({
+    page,
+}) => {
+    // Each page starts on System, whatever the last one chose.
+    await page.addInitScript(() => {
+        localStorage.clear();
+    });
+    // A wide screen, a phone where the tools take a row of their own, and a phone at twice the
+    // text size, where the button drops under the name.
+    for (const { width, scale } of [
+        { width: 1280, scale: 1 },
+        { width: 320, scale: 1 },
+        { width: 320, scale: 2 },
+        { width: 360, scale: 2 },
+    ])
+        for (const dir of ['ltr', 'rtl'] as const) {
+            const where = `${String(width)}px at text ${String(scale)}, ${dir}`;
+            await page.setViewportSize({ width, height: 900 });
+            await serveTools(page, { dir });
+            await textSize(page, scale);
+            await attachTools(page);
+            const button = toolsSwitch(page).getByRole('button');
+            await button.click();
+            await expect(button).toHaveAttribute('aria-expanded', 'true');
+            const places = [];
+            for (const name of ['System', 'Light', 'Dark']) {
+                if (name !== 'System') await page.keyboard.press('ArrowDown');
+                await expect(page.getByRole('radio', { name }), where).toBeChecked();
+                await expect(button, where).toHaveAttribute('aria-expanded', 'true');
+                await expect(button, where).toHaveAccessibleName(`Theme ${name}`);
+                const { off, ...drawn } = await switchPlaces(toolsSwitch(page));
+                expect(off, `${name} at ${where}`).toBeLessThanOrEqual(0.5);
+                places.push(drawn);
+            }
+            expect(places[1], where).toEqual(places[0]);
+            expect(places[2], where).toEqual(places[0]);
+        }
 });
 
 /** The site's page with two short pages in its header, which leave room beside them on a phone. */

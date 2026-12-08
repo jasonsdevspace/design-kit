@@ -167,13 +167,27 @@ export const attachThemeSwitch = (element: HTMLElement, options?: AttachOptions)
     const { signal } = down;
     const button = group.querySelector<HTMLButtonElement>('.dk-theme-switch-button');
     const choices = group.querySelector<HTMLElement>('.dk-theme-switch-choices');
+    // The button holds every choice's word as the switch writes it, so a switch worded by hand is
+    // named in its own words, and the sheet sets them one over another, so the button is as wide
+    // as the widest whatever the choice. Only the chosen word is seen and heard.
+    const words = radios.map((radio) => {
+        const word = document.createElement('span');
+        word.textContent = radio.nextElementSibling?.textContent ?? '';
+        return word;
+    });
+    button?.replaceChildren(...words);
+    // A switch that offers no radio for the choice saved, such as one worded by hand with Light and
+    // Dark alone, keeps the word it last showed, or its first, so the button never draws blank.
+    let seen = 0;
     const show = () => {
         const choice = current();
         for (const radio of radios) radio.checked = radio.value === choice;
-        // The button says the chosen word as the switch writes it, so a switch worded by hand is
-        // named in its own words.
-        const word = radios.find((radio) => radio.checked)?.nextElementSibling?.textContent;
-        if (button && word) button.textContent = word;
+        const chosen = radios.findIndex((radio) => radio.checked);
+        if (chosen >= 0) seen = chosen;
+        words.forEach((word, at) => {
+            if (at === seen) word.removeAttribute('aria-hidden');
+            else word.setAttribute('aria-hidden', 'true');
+        });
     };
     const onChange = (event: Event) => {
         const { value } = event.target as HTMLInputElement;
