@@ -441,45 +441,51 @@ test(
     }
 );
 
-test("shows a link hidden until focus in a tab bar page at its words' width, from the column's start", async ({
-    page,
-}) => {
-    await writePage(page, {
-        width: 400,
-        title: 'History',
-        body: `<a class="dk-hidden-until-focus" href="#main-content" id="jump">Skip to the scores</a><main class="dk-app-body" id="main-content"><h1>History</h1>${lines(4)}</main>${tabBar(PLACES.slice(0, 3))}`,
+// At 400 wide the column starts at the screen's edge, and on a wider screen it is centered, so its
+// start tells a link at the column's start from one at the screen's.
+for (const width of [400, 1280])
+    test(`shows a link hidden until focus in a tab bar page at its words' width, from the column's start, at ${String(width)} wide`, async ({
+        page,
+    }) => {
+        await writePage(page, {
+            width,
+            title: 'History',
+            body: `<a class="dk-hidden-until-focus" href="#main-content" id="jump">Skip to the scores</a><main class="dk-app-body" id="main-content"><h1>History</h1>${lines(4)}</main>${tabBar(PLACES.slice(0, 3))}`,
+        });
+        await page.evaluate(() => {
+            document.body.classList.add('dk-tabbar-page');
+        });
+        const column = page.locator('body');
+        await expect(column).toHaveCSS('display', 'flex');
+        const link = page.locator('#jump');
+        await link.focus();
+        await expect(link).toBeFocused();
+        const drawn = await link.evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const { paddingLeft, paddingRight } = getComputedStyle(element);
+            const body = element.parentElement as HTMLElement;
+            const held = getComputedStyle(body);
+            const rect = body.getBoundingClientRect();
+            return {
+                left: element.getBoundingClientRect().left,
+                width: element.getBoundingClientRect().width,
+                words:
+                    range.getBoundingClientRect().width +
+                    Number.parseFloat(paddingLeft) +
+                    Number.parseFloat(paddingRight),
+                start:
+                    rect.left +
+                    Number.parseFloat(held.borderLeftWidth) +
+                    Number.parseFloat(held.paddingLeft),
+                column: rect.width,
+            };
+        });
+        expect(drawn.width).toBeLessThanOrEqual(Math.ceil(drawn.words) + 1);
+        expect(drawn.width).toBeLessThan(drawn.column / 2);
+        expect(drawn.left).toBeCloseTo(drawn.start, 1);
+        if (width > 400) expect(drawn.start).toBeGreaterThan(0);
     });
-    await page.evaluate(() => {
-        document.body.classList.add('dk-tabbar-page');
-    });
-    const column = page.locator('body');
-    await expect(column).toHaveCSS('display', 'flex');
-    const link = page.locator('#jump');
-    await link.focus();
-    await expect(link).toBeFocused();
-    const [width, words] = await link.evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        const { paddingLeft, paddingRight } = getComputedStyle(element);
-        return [
-            element.getBoundingClientRect().width,
-            range.getBoundingClientRect().width +
-                Number.parseFloat(paddingLeft) +
-                Number.parseFloat(paddingRight),
-        ];
-    });
-    expect(width).toBeLessThanOrEqual(Math.ceil(words) + 1);
-    expect(width).toBeLessThan((await box(column)).width / 2);
-    const start = await column.evaluate((element) => {
-        const { borderLeftWidth, paddingLeft } = getComputedStyle(element);
-        return (
-            element.getBoundingClientRect().left +
-            Number.parseFloat(borderLeftWidth) +
-            Number.parseFloat(paddingLeft)
-        );
-    });
-    expect((await box(link, 'the link')).x).toBe(start);
-});
 
 test("is the last row of an app's frame, clear of the home indicator once, and the keyboard's last stops", async ({
     page,

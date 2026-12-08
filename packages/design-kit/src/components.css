@@ -3704,8 +3704,7 @@
 
     /*
      * A page that ends in a footer: a column at least the screen's height whose main grows, so a
-     * short page's footer stands at the foot. A link hidden until focused keeps its own width, in a
-     * tab bar page's column too.
+     * short page's footer stands at the foot. A link hidden until focused keeps its own width.
      */
     :where(.dk-footer-page) {
         display: flex;
@@ -3742,6 +3741,7 @@
         margin-block-end: 0;
     }
 
+    /* A link hidden until focused keeps its words' width in a tab bar page's column too. */
     :where(.dk-footer-page > .dk-hidden-until-focus, .dk-tabbar-page > .dk-hidden-until-focus) {
         align-self: start;
     }
