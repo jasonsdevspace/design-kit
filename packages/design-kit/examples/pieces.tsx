@@ -246,6 +246,13 @@ export const CHROME: readonly Control[] = [
             },
         ],
     },
+    {
+        name: 'Footer page',
+        lead: 'The footer page holds a short page’s footer at the foot of the screen, while a long page’s footer follows its content. Put it on the body, or on the element a script draws the page into, around the strip, the header, the main content and the footer.',
+        laidOut: true,
+        pictured: true,
+        states: [footerPage],
+    },
 ];
 
 /** The steps of a flow, each a title and a note, with an arrow from the step before. */

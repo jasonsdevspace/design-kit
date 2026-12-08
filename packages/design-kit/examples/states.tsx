@@ -1193,7 +1193,7 @@ export const Saved = () => {
     },
     {
         name: 'Theme switch',
-        lead: 'The theme switch lets a visitor choose the light, dark or system theme, and saves the choice for every page of the site.',
+        lead: 'The theme switch lets a visitor choose the light, dark or system theme, and saves the choice for every page of the site. A picture drawn in a light and a dark version shows each in its own theme as the choice changes.',
         laidOut: true,
         states: [
             {
@@ -1224,6 +1224,44 @@ export const Settings = () => {
                         name={id('theme')}
                         note="Your choice is saved for every page on jasonsdevspace.com."
                     />
+                ),
+            },
+            {
+                name: 'A picture for each theme, each shown in its own',
+                attribute: 'class="dk-only-light"',
+                react: `<p>
+    <img
+        className="dk-only-light"
+        src="flow-light.svg"
+        width="200"
+        height="100"
+        alt="An order waits its turn behind any order for the same product."
+    />
+    <img
+        className="dk-only-dark"
+        src="flow-dark.svg"
+        width="200"
+        height="100"
+        alt="An order waits its turn behind any order for the same product."
+    />
+</p>`,
+                draw: (_kit, _id, asset = (name) => name) => (
+                    <p>
+                        <img
+                            className="dk-only-light"
+                            src={asset('flow-light.svg')}
+                            width="200"
+                            height="100"
+                            alt="An order waits its turn behind any order for the same product."
+                        />
+                        <img
+                            className="dk-only-dark"
+                            src={asset('flow-dark.svg')}
+                            width="200"
+                            height="100"
+                            alt="An order waits its turn behind any order for the same product."
+                        />
+                    </p>
                 ),
             },
         ],
@@ -1413,7 +1451,7 @@ export const Install = () => {
     },
     {
         name: 'Eyebrows',
-        lead: 'An eyebrow is a small label in caps over a heading, such as a list’s name. It is text, not a heading, so it adds nothing to the page’s outline.',
+        lead: 'An eyebrow is a small label in caps over a heading, such as a list’s name, or in the words as written where their case matters, such as a version. It is text, not a heading, so it adds nothing to the page’s outline.',
         laidOut: true,
         states: [
             {
@@ -1427,6 +1465,20 @@ export const Install = () => {
                     <>
                         <p className="dk-eyebrow">Signed in as a guest</p>
                         <h4>Your basket</h4>
+                    </>
+                ),
+            },
+            {
+                name: 'A label that keeps its words as written, such as a version',
+                attribute: 'class="dk-eyebrow dk-eyebrow-as-written"',
+                react: `<>
+    <p className="dk-eyebrow dk-eyebrow-as-written">Version 2.4.0</p>
+    <h4>What changed</h4>
+</>`,
+                draw: () => (
+                    <>
+                        <p className="dk-eyebrow dk-eyebrow-as-written">Version 2.4.0</p>
+                        <h4>What changed</h4>
                     </>
                 ),
             },

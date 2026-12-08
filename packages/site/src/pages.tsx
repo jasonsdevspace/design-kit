@@ -1,5 +1,12 @@
 import * as kit from 'design-kit-release/react';
-import { Fragment, type ReactElement, type ReactNode } from 'react';
+import {
+    Children,
+    cloneElement,
+    Fragment,
+    isValidElement,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
 
 import { type Group, HELD } from '../../design-kit/examples/held.js';
 import { declaredIn, pagePropertiesIn } from '../../design-kit/examples/palette.js';
@@ -593,7 +600,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
     <Page build={build} current="index.html">
         <div className="site-hero">
             <div className="site-hero-text">
-                <p className="site-eyebrow">
+                <p className="dk-eyebrow dk-eyebrow-as-written">
                     <a href={`${NPM}/v/${build.version}`}>Version {build.version} on npm</a>
                 </p>
                 <h1>Colors, type and controls for a web page or a small app</h1>
@@ -702,6 +709,39 @@ const Words = ({ of }: { readonly of: string }) =>
 
 /** A file the site serves, such as a picture a state draws, by its address under the site's base. */
 const served = (name: string) => `${BASE}${name}`;
+
+/** The kit's class for a picture of one theme, by the class for the other theme's picture. */
+const OTHER_THEMES: Readonly<Record<string, string>> = {
+    'dk-only-light': 'dk-only-dark',
+    'dk-only-dark': 'dk-only-light',
+};
+
+/**
+ * A copy in the other theme, each picture of one theme marked for the other, so the copy shows the
+ * picture of the theme it is drawn in. The kit shows a picture by the theme on the page's root,
+ * which the copy in the other theme is not drawn in. The copy is a preview, which the keyboard and
+ * a screen reader pass over, and its code is the live copy's.
+ */
+const inOtherTheme = <Node extends ReactNode>(node: Node): Node => {
+    if (!isValidElement<{ readonly className?: unknown; readonly children?: ReactNode }>(node))
+        return node;
+    const { className, children } = node.props;
+    const swapped =
+        typeof className === 'string'
+            ? className
+                  .split(' ')
+                  .map((name) => OTHER_THEMES[name] ?? name)
+                  .join(' ')
+            : className;
+    const inner = children === undefined ? [] : Children.toArray(children);
+    const drawn = inner.map(inOtherTheme);
+    if (swapped === className && drawn.every((child, index) => child === inner[index])) return node;
+    return cloneElement(
+        node,
+        swapped === className ? {} : { className: swapped },
+        ...(children === undefined ? [] : drawn)
+    ) as Node;
+};
 
 /**
  * The class or attribute that makes a state, in a chip under its name, and the other classes of its
@@ -840,7 +880,7 @@ const StateShown = ({
                         {pictured ? ', a picture' : ', preview only'}
                     </p>
                     <Explained by={explained}>
-                        {asShown(state.draw(kit, (name) => `${name}-other`, served))}
+                        {inOtherTheme(asShown(state.draw(kit, (name) => `${name}-other`, served)))}
                     </Explained>
                 </div>
             )}
