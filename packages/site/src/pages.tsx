@@ -214,8 +214,9 @@ const SiteFooter = ({
  * reader, which hears the name. The kit's theme switch ends the header in its tools section, named
  * Settings, so a keyboard reaches it after the pages rather than at the foot of a long page. The
  * switch is hidden until the site's script attaches it, and a room copy beside it, holding the
- * longest choice word, keeps the section one width before the script and after it, so nothing in
- * the header moves as the switch comes. A visitor without script reads the kit's line in its place.
+ * choice word that draws widest, keeps the section one width before the script and after it, so
+ * nothing in the header moves as the switch comes. A visitor without script reads the kit's line
+ * in its place.
  */
 const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
     <header className="dk-site-header">
