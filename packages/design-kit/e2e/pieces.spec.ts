@@ -12,7 +12,9 @@ import {
     height,
     pixels,
     ringByKeyboard,
+    servePage,
     style,
+    switchPlaces,
     tabKey,
     thumbTest,
     writePage,
@@ -227,6 +229,69 @@ test(
         expect(look.height).toBeGreaterThanOrEqual(44);
     }
 );
+
+test("keeps a strip's open theme switch one size and place as the arrow keys move the choice, its word in the middle, alone and beside a Tour button", async ({
+    page,
+    browserName,
+}) => {
+    // Each page starts on System, whatever the last one chose.
+    await page.addInitScript(() => {
+        localStorage.clear();
+    });
+    // Under 20rem at the usual size in every engine, and at twice it in Chromium, which takes the
+    // setting.
+    const sizes = [
+        { width: 300, scale: 1 },
+        ...(browserName === 'chromium' ? [{ width: 320, scale: 2 }] : []),
+    ];
+    const cases = sizes.flatMap((size) =>
+        (['ltr', 'rtl'] as const).flatMap((dir) =>
+            [false, true].map((tour) => ({ ...size, dir, tour }))
+        )
+    );
+    for (const { width, scale, dir, tour } of cases) {
+        const where = `${String(width)}px at text ${String(scale)}, ${dir}${tour ? ', beside Tour' : ''}`;
+        await page.setViewportSize({ width, height: 800 });
+        await servePage(page, {
+            title: 'Pieces',
+            dir,
+            body: `<main><h1>Pieces</h1>${drawn(themeSwitch)}</main>`,
+            script: `import { attachThemeSwitch } from './controls.js';
+window.attachSwitch = () => attachThemeSwitch(document.querySelector('.dk-strip-tools'));`,
+        });
+        await textSize(page, scale);
+        await inStrip(page);
+        // The Tour button after the switch, so it moves if the switch's width does.
+        if (tour)
+            await page.locator('.dk-strip-tools').evaluate((tools) => {
+                tools.insertAdjacentHTML(
+                    'beforeend',
+                    '<button type="button" class="dk-button" aria-pressed="false" id="tour">Tour</button>'
+                );
+            });
+        await page.evaluate(() => {
+            (window as unknown as { attachSwitch: () => void }).attachSwitch();
+        });
+        const button = page.locator('.dk-theme-switch-button');
+        await button.click();
+        await expect(button, where).toHaveAttribute('aria-expanded', 'true');
+        const places = [];
+        for (const name of ['System', 'Light', 'Dark']) {
+            if (name !== 'System') await page.keyboard.press('ArrowDown');
+            await expect(page.getByRole('radio', { name }), where).toBeChecked();
+            await expect(button, where).toHaveAttribute('aria-expanded', 'true');
+            await expect(button, where).toHaveAccessibleName(`Theme ${name}`);
+            const { off, ...drawnNow } = await switchPlaces(
+                page.locator('.dk-strip-tools .dk-theme-switch'),
+                tour ? ['#tour'] : []
+            );
+            expect(off, `${name} at ${where}`).toBeLessThanOrEqual(0.5);
+            places.push(drawnNow);
+        }
+        expect(places[1], where).toEqual(places[0]);
+        expect(places[2], where).toEqual(places[0]);
+    }
+});
 
 test("keeps the row of three choices in a demo's strip at 20rem and wider, and outside the strip at any width", async ({
     page,

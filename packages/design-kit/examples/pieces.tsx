@@ -98,8 +98,8 @@ export const siteHeader: State = {
 
 /**
  * A site's header holding its tools, the theme switch in a section named Settings after the pages,
- * collapsed to its name and one button. A room copy of the switch beside it, its longest word on
- * the button and no choices, holds the section's width before the script and after it.
+ * collapsed to its name and one button. A room copy of the switch beside it, the word that draws
+ * widest on the button and no choices, holds the section's width before the script and after it.
  */
 export const siteHeaderTools: State = {
     name: 'A site’s header with its tools, the theme switch at its end',

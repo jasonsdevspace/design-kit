@@ -564,6 +564,69 @@ for (const holder of HOLDERS)
         await context.close();
     });
 
+test('keeps a word on the button of a switch worded by hand that offers no radio for the choice saved', async ({
+    browser,
+}) => {
+    // A switch with Light and Dark alone, collapsed in a strip under 20rem, with System saved.
+    const markup = renderToStaticMarkup(
+        <main>
+            <div className="dk-strip">
+                <section className="dk-strip-tools">
+                    <ThemeSwitch />
+                </section>
+            </div>
+        </main>
+    ).replace(
+        /<label class="dk-theme-switch-choice">(?:(?!<\/label>).)*value="system"(?:(?!<\/label>).)*<\/label>/,
+        ''
+    );
+    const context = await browser.newContext();
+    await context.addInitScript((key) => {
+        localStorage.setItem(key, 'system');
+    }, THEME_KEY);
+    await servePage(context, {
+        title: 'Controls',
+        head: `<script>${themeScript}</script>`,
+        body: markup,
+        script: `import { attachThemeSwitch, chooseTheme } from './controls.js';
+attachThemeSwitch(document.querySelector('.dk-theme-switch'));
+window.chooseTheme = chooseTheme;`,
+        headers: { 'content-security-policy': POLICY },
+    });
+    const opened = await context.newPage();
+    await opened.setViewportSize({ width: 300, height: 600 });
+    await opened.goto(`${ORIGIN}/`);
+    const button = opened.locator('.dk-theme-switch-button');
+    await expect(opened.locator('input[type="radio"]')).toHaveCount(2);
+    /** The words the button shows, by those not hidden and drawn with a width. */
+    const seen = () =>
+        button.evaluate((element) =>
+            [...element.children]
+                .filter(
+                    (word) =>
+                        !word.hasAttribute('aria-hidden') &&
+                        getComputedStyle(word).visibility !== 'hidden' &&
+                        word.getBoundingClientRect().width > 0
+                )
+                .map((word) => word.textContent)
+        );
+    // No radio matches System, so the button shows its first word.
+    await expect(button).toHaveAccessibleName('Theme Light');
+    expect(await seen()).toEqual(['Light']);
+    // Once a choice is shown, a choice with no radio leaves its word in place.
+    const choose = (choice: string) =>
+        opened.evaluate((value) => {
+            (window as unknown as { chooseTheme: (choice: string) => void }).chooseTheme(value);
+        }, choice);
+    await choose('dark');
+    await expect(button).toHaveAccessibleName('Theme Dark');
+    await choose('system');
+    await expect(opened.locator('input:checked')).toHaveCount(0);
+    await expect(button).toHaveAccessibleName('Theme Dark');
+    expect(await seen()).toEqual(['Dark']);
+    await context.close();
+});
+
 test('collapses the switch in a strip on a screen narrower than 20rem to one button naming the choice shown', async ({
     browser,
 }) => {
