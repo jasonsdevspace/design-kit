@@ -13,23 +13,24 @@ An `img` or a `video` in a page's flow fits its column. A list of tiles holds ca
 nowhere, each a heading over its details, and a tile with actions, its words selectable text beside
 a mail link and a copy button. A command can stand on one line with its copy button at its end, in
 one frame, the button keeping its room while it waits. A band's heading can hold its action at the
-end of the row. A site's header holds its tools, such as the theme switch, after its pages. A link
-hidden until focus in a tab bar page shows at its words' width when it takes focus. A table's header
-can hold a detail under its words, and a cell can step back. Polite words that settle wait out their
-settle behind another part's firm words, and a part's polite words that give way to firm words drop
-its own words held for the line. Upgrading names the rule a page can drop, and what changes for a
-picture that sets its own size or sits in a flex item or a table cell. No public token is added or
-renamed. The theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the
-budgets 0.9.11-rc.1 held but three, whose limits rise. `components.css` rises from 44.25 KB to 45.5
-KB, so it keeps at least the median piece's room over this release's rules, and every function of
-the controls rises from 18.25 KB to 20.25 KB and the status hooks with the focus pair and
-`useArrivalFocus` from 6 KB to 6.75 KB, each the size and a tenth more rounded up to the next
-quarter of a kilobyte, as record 13 gives. `components.css` is within 45.5 KB, at 46,378 bytes, up
-from 44,977, and `base.css` within 3.75 KB, at 3,810, up from 3,610. Every function of the controls
-is within 20.25 KB, at 18,717 bytes, up from 18,656, `attachForm` alone within 8 KB, at 6,946, up
-from 6,896, the status hooks alone within 2.25 KB, at 2,249, up from 2,199, the status hooks with
-the focus pair within 4 KB, at 4,042, up from 3,993, and the same with `useArrivalFocus` within 6.75
-KB, at 6,167, up from 6,123. Every other figure is the one 0.9.11-rc.1 gives.
+end of the row with `dk-band-split`. A site's header holds its tools, such as the theme switch,
+after its pages. A link hidden until focus in a tab bar page shows at its words' width when it takes
+focus. A table's header can hold a detail under its words, and a cell can step back. Polite words
+that settle wait out their settle behind another part's firm words, and a part's polite words that
+give way to firm words drop its own words held for the line. Upgrading names the rule a page can
+drop, and what changes for a picture that sets its own size or sits in a flex item or a table cell.
+No public token is added or renamed. The theme script is unchanged, so `themeScriptHash` is the
+same. size-limit holds the budgets 0.9.11-rc.1 held but for three, whose limits rise.
+`components.css` rises from 44.25 KB to 45.5 KB, so it keeps at least the median piece's room over
+this release's rules, and every function of the controls rises from 18.25 KB to 20.25 KB and the
+status hooks with the focus pair and `useArrivalFocus` from 6 KB to 6.75 KB, each the size and a
+tenth more rounded up to the next quarter of a kilobyte, as record 13 gives. `components.css` is
+within 45.5 KB, at 46,378 bytes, up from 44,977, and `base.css` within 3.75 KB, at 3,810, up from
+3,610. Every function of the controls is within 20.25 KB, at 18,717 bytes, up from 18,656,
+`attachForm` alone within 8 KB, at 6,946, up from 6,896, the status hooks alone within 2.25 KB, at
+2,249, up from 2,199, the status hooks with the focus pair within 4 KB, at 4,042, up from 3,993, and
+the same with `useArrivalFocus` within 6.75 KB, at 6,167, up from 6,123. Every other figure is the
+one 0.9.11-rc.1 gives.
 
 - **Upgrading.** A page that wrote its own `max-width` rule, or sized its pictures down, to fit a
   phone can drop it. Once its file arrives, an `img` or a `video` with a `width` and a `height`
@@ -96,15 +97,17 @@ KB, at 6,167, up from 6,123. Every other figure is the one 0.9.11-rc.1 gives.
   section says what the mark does, shows `waits` in React, and shows a copy button beside a command,
   its block named by a hidden span, its button marked `data-waits` so nothing below moves when it
   shows. The code head's example marks its copy button `data-waits` too, so the head is as tall
-  before the button shows as after. It gains A band's heading with its action after A hero, and
-  Split rows says when to use `dk-band-split` over `dk-split`. Its Site header section shows the
-  tools' markup and says how the room copy sizes the section, that it holds no choices so
+  before the button shows as after. The reference gains A band's heading with its action after A
+  hero, and Split rows says when to use `dk-band-split` over `dk-split`. Its Site header section
+  shows the tools' markup and says how the room copy sizes the section, that it holds no choices so
   `attachThemeSwitch` leaves it unattached, and what a visitor meets where the page's script never
   runs. Theme switch and Keeping a part's room name the header too. Its tab bar section says a link
   hidden until focus shows at its words' width rather than the column's. Its section A pinned first
   column shows a player's total and a round not yet counted as a `dk-note` under the header's words,
   and a cell such as Out muted with `dk-muted`, in a new example. Its status line section says
   polite words that settle wait out their settle as well, and are held behind firm words settling.
+  Record 13 gives the raises of `components.css`, of every function of the controls and of the
+  status hooks with the focus pair and `useArrivalFocus`.
 
 ## 0.9.11-rc.1
 
