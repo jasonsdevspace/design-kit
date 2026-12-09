@@ -11,6 +11,7 @@ import {
     tabs,
     themeSwitch,
 } from '../examples/examples.js';
+import { THEME_KEY } from '../src/theme.js';
 import {
     backplateUnderWords,
     box,
@@ -19,6 +20,7 @@ import {
     height,
     lengthOf,
     pixels,
+    quietThenPressed,
     ringByKeyboard,
     servePage,
     style,
@@ -54,6 +56,12 @@ const drawn = (example: ReactElement) => renderToStaticMarkup(example);
 const shown = (markup: string) => {
     if (!markup.includes(' hidden=""')) throw new Error('the control is not hidden to show');
     return markup.replaceAll(' hidden=""', '');
+};
+/** The switch with its collapsed button's list open, as a press leaves it. */
+const opened = (markup: string) => {
+    const open = markup.replace('aria-expanded="false"', 'aria-expanded="true"');
+    if (open === markup) throw new Error('the switch draws no closed button to open');
+    return open;
 };
 /** The switch with Light chosen as the page is parsed, so no transition is under way when read. */
 const withLight = (markup: string) => {
@@ -206,8 +214,8 @@ test(
         for (const name of ['System', 'Light', 'Dark']) {
             await expect(page.getByRole('radio', { name })).toBeHidden();
         }
-        // The name and the button on one row, inside the strip's section, and drawn as the chosen
-        // word is, with the same edge.
+        // The name and the button on one row, inside the strip's section, and the button at rest
+        // on the control's edge with no shadow.
         const fit = await page.locator('.dk-strip-tools').evaluate((tools) => {
             const room = tools.getBoundingClientRect();
             const parts = [
@@ -232,10 +240,39 @@ test(
                 height: element.offsetHeight,
             };
         });
-        expect(look.edge).toBe('rgb(31, 79, 216)');
-        expect(look.shadow).toContain('inset');
+        expect(look.edge).toBe(await colorOf(page, 'var(--dk-control)'));
+        expect(look.shadow).toBe('none');
         // One control tall, so the room the strip keeps holds it.
         expect(look.height).toBeGreaterThanOrEqual(44);
+    }
+);
+
+test(
+    "rests a strip's collapsed theme button on the control's edge and presses it only while its list is open, in each theme",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        for (const theme of ['light', 'dark'] as const) {
+            // 390px at twice the text size is under 20rem, so the strip collapses the switch.
+            await page.setViewportSize({ width: 390, height: 800 });
+            await servePage(page, {
+                title: 'Pieces',
+                theme,
+                body: `<main><h1>Pieces</h1>${drawn(themeSwitch)}</main>`,
+                script: `import { attachThemeSwitch } from './controls.js';
+window.attachSwitch = () => attachThemeSwitch(document.querySelector('.dk-strip-tools'));`,
+            });
+            await textSize(page, 2);
+            await inStrip(page);
+            // The choice is saved as the theme, so attaching the switch draws the theme the page has.
+            await page.evaluate(
+                ({ key, value }) => {
+                    localStorage.setItem(key, value);
+                    (window as unknown as { attachSwitch: () => void }).attachSwitch();
+                },
+                { key: THEME_KEY, value: theme }
+            );
+            await quietThenPressed(page.locator('.dk-theme-switch-button'), theme);
+        }
     }
 );
 
@@ -1188,12 +1225,13 @@ const CHOSEN = `<main><h1>Chosen</h1>
 <nav class="dk-tabbar" aria-label="Sections"><ul><li><a href="#play" aria-current="page" id="bar">Play</a></li><li><a href="#history">History</a></li></ul></nav></main>`;
 
 /**
- * The theme switch in a demo's strip, which collapses to its name and one button drawn as the
- * chosen word is on a screen under 20rem wide, the width it is written at.
+ * The theme switch in a demo's strip, which collapses to its name and one button on a screen under
+ * 20rem wide, the width it is written at, with its list open, where the button is drawn as the
+ * chosen word is.
  */
 const COLLAPSED = {
     width: 300,
-    body: `<main><h1>Chosen</h1><div class="dk-strip"><section class="dk-strip-tools" aria-label="Theme">${shown(drawn(themeSwitch))}</section></div></main>`,
+    body: `<main><h1>Chosen</h1><div class="dk-strip"><section class="dk-strip-tools" aria-label="Theme">${opened(shown(drawn(themeSwitch)))}</section></div></main>`,
 };
 
 test(

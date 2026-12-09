@@ -370,7 +370,7 @@ section after the links, named for them, and a demo with none leaves the section
     </nav>
     <section class="dk-strip-tools" aria-label="Settings">
         <div class="dk-theme-switch" hidden="">
-            <span class="dk-theme-switch-name" id="theme-name">Theme</span>
+            <span class="dk-theme-switch-name" id="theme-name" aria-hidden="true">Theme</span>
             <button
                 type="button"
                 class="dk-theme-switch-button"
@@ -400,10 +400,10 @@ section after the links, named for them, and a demo with none leaves the section
                     <input type="radio" name="theme" value="dark" />
                     <span>Dark</span>
                 </label>
+                <span class="dk-visually-hidden" id="theme-note">
+                    Your choice is saved for every page of this site.
+                </span>
             </div>
-            <span class="dk-visually-hidden" id="theme-note">
-                Your choice is saved for every page of this site.
-            </span>
         </div>
         <noscript>
             <p class="dk-theme-switch-noscript">With scripts on, a Theme switch sits here.</p>
@@ -717,7 +717,7 @@ router.
     </nav>
     <section class="dk-site-header-tools" aria-label="Settings">
         <div class="dk-theme-switch" hidden="">
-            <span class="dk-theme-switch-name" id="header-theme-name">Theme</span
+            <span class="dk-theme-switch-name" id="header-theme-name" aria-hidden="true">Theme</span
             ><button
                 type="button"
                 class="dk-theme-switch-button"
@@ -745,11 +745,10 @@ router.
                     ></label
                 ><label class="dk-theme-switch-choice"
                     ><input type="radio" name="header-theme" value="dark" /><span>Dark</span></label
+                ><span class="dk-visually-hidden" id="header-theme-note"
+                    >Your choice is saved for every page of this site.</span
                 >
             </div>
-            <span class="dk-visually-hidden" id="header-theme-note"
-                >Your choice is saved for every page of this site.</span
-            >
         </div>
         <div class="dk-room-copy" aria-hidden="true" inert="">
             <div class="dk-theme-switch">
@@ -2948,7 +2947,7 @@ focus on arrival in a production build.
 
 ```html
 <div class="dk-theme-switch" hidden="">
-    <span class="dk-theme-switch-name" id="theme-name">Theme</span>
+    <span class="dk-theme-switch-name" id="theme-name" aria-hidden="true">Theme</span>
     <button
         type="button"
         class="dk-theme-switch-button"
@@ -2978,10 +2977,10 @@ focus on arrival in a production build.
             <input type="radio" name="theme" value="dark" />
             <span>Dark</span>
         </label>
+        <span class="dk-visually-hidden" id="theme-note">
+            Your choice is saved for every page of this site.
+        </span>
     </div>
-    <span class="dk-visually-hidden" id="theme-note">
-        Your choice is saved for every page of this site.
-    </span>
 </div>
 <noscript>
     <p class="dk-theme-switch-noscript">With scripts on, a Theme switch sits here.</p>
@@ -2990,34 +2989,40 @@ focus on arrival in a production build.
 
 The switch is its name, Theme, a button for the collapsed form, and a group named Theme of three
 native radios, System, Light and Dark, described by a note that the choice is saved for every page
-of the site, which a page can word for itself. `attachThemeSwitch(element)` takes the switch, or an
-element that holds it, checks the choice the page draws, shows the switch, and saves and draws a
-choice under the theme contract's key, `system` following the system's scheme. It follows a choice
-saved in another tab and a page restored by Back, and where the browser refuses storage it holds the
-choice for as long as the page is open. The chosen word is drawn as a pressed button is, with an
-edge twice as thick in the accent. The choices keep one row wherever it fits, and wrap onto as many
-as they need where the switch's column is narrower, as at a large text size on a phone, so every
-choice stays in sight. In a demo's strip and footer, an explainer and its header, a site's header, a
-content page, a band, a panel, a callout, an app's bar and body, a dialog or a column marked
-`dk-padded`, the switch reaches past the column by the room it keeps for its ring, so its name
-starts on the column's line. At a page's bare edge, and on the frame's side of a table's first or
-last cell, it stays inside, so nothing scrolls sideways.
+of the site, which a page can word for itself. The name carries `aria-hidden="true"`, since the
+button's name and the group's label both take it through `aria-labelledby`, which reads hidden text,
+so a screen reader hears it once, as part of each. The note sits inside the group, after its
+choices, so it is read with the group it describes, and `aria-describedby` still reaches it while
+the group is collapsed out of sight. A switch written by hand puts them the same way.
+`attachThemeSwitch(element)` takes the switch, or an element that holds it, checks the choice the
+page draws, shows the switch, and saves and draws a choice under the theme contract's key, `system`
+following the system's scheme. It follows a choice saved in another tab and a page restored by Back,
+and where the browser refuses storage it holds the choice for as long as the page is open. The
+chosen word is drawn as a pressed button is, with an edge twice as thick in the accent. The choices
+keep one row wherever it fits, and wrap onto as many as they need where the switch's column is
+narrower, as at a large text size on a phone, so every choice stays in sight. In a demo's strip and
+footer, an explainer and its header, a site's header, a content page, a band, a panel, a callout, an
+app's bar and body, a dialog or a column marked `dk-padded`, the switch reaches past the column by
+the room it keeps for its ring, so its name starts on the column's line. At a page's bare edge, and
+on the frame's side of a table's first or last cell, it stays inside, so nothing scrolls sideways.
 
 In a demo's strip on a screen narrower than 20rem, which is a phone with the browser's text set
 larger, three choices at a thumb's target no longer fit the row, so the sheet collapses the switch
 to its name and the button, as it does at every width in a [site's header](#site-header), where the
-button stands the target tall. The button names the current choice, is drawn as the chosen word is,
-and is heard as the switch's name and the choice, "Theme System". It is as wide as the widest of the
-switch's words whatever the choice, the chosen word in its middle, so the button and its open list
-keep one size and place as the choice moves, as a native select does. It is in every switch's markup
-and shown by the sheet alone, so the markup is one whatever the width, and the strip's room of one
-row holds the switch either way. Pressed, the button opens the group under itself, over the page,
-one choice to a row at a thumb's target and focus on the chosen one, so the arrow keys move the
-choice without closing it. A choice picked by a pointer closes the group with focus back on the
-button, as Escape does, and a tap outside or focus leaving the switch closes it where it is, while a
-swipe beside it leaves it open so a touch can scroll to choices below the screen's edge. At 20rem
-and wider, and outside a strip or a site's header at any width, the button stays hidden and the
-choices keep their row, wrapping as they do outside a strip where the column is narrower.
+button stands the target tall. The button names the current choice and is heard as the switch's name
+and the choice, "Theme System". At rest the button stands on the control's edge with no ground, as a
+quiet button does, and takes the pressed look only while its list is open. It is as wide as the
+widest of the switch's words whatever the choice, the chosen word in its middle, so the button and
+its open list keep one size and place as the choice moves, as a native select does. It is in every
+switch's markup and shown by the sheet alone, so the markup is one whatever the width, and the
+strip's room of one row holds the switch either way. Pressed, the button opens the group under
+itself, over the page, one choice to a row at a thumb's target and focus on the chosen one, so the
+arrow keys move the choice without closing it. A choice picked by a pointer closes the group with
+focus back on the button, as Escape does, and a tap outside or focus leaving the switch closes it
+where it is, while a swipe beside it leaves it open so a touch can scroll to choices below the
+screen's edge. At 20rem and wider, and outside a strip or a site's header at any width, the button
+stays hidden and the choices keep their row, wrapping as they do outside a strip where the column is
+narrower.
 
 `attachThemeSwitch(element, { signal })` attaches a switch once however often it is called before it
 is taken down, and taking it down, by the function it returns or by its `signal`, as [Taking a

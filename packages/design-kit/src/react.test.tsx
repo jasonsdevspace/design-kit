@@ -1251,10 +1251,10 @@ describe('the switch, the copy button and the status line', () => {
         expect(CopyStatus).toBe(StatusLine);
     });
 
-    it('draws the switch as its name, a button naming the choice for the collapsed form, and the group of radios described by the note', () => {
+    it('draws the switch as its hidden name, a button naming the choice for the collapsed form, and the group of radios described by the note inside it', () => {
         expect(renderToStaticMarkup(<ThemeSwitch id="theme" name="t" note="Kept here." />)).toBe(
             '<div class="dk-theme-switch" hidden="">' +
-                '<span class="dk-theme-switch-name" id="theme-name">Theme</span>' +
+                '<span class="dk-theme-switch-name" id="theme-name" aria-hidden="true">Theme</span>' +
                 '<button type="button" class="dk-theme-switch-button" id="theme-button"' +
                 ' aria-labelledby="theme-name theme-button" aria-expanded="false"' +
                 ' aria-controls="theme-choices">System</button>' +
@@ -1265,8 +1265,8 @@ describe('the switch, the copy button and the status line', () => {
                 '<label class="dk-theme-switch-choice"><input type="radio" name="t" value="light"/>' +
                 '<span>Light</span></label>' +
                 '<label class="dk-theme-switch-choice"><input type="radio" name="t" value="dark"/>' +
-                '<span>Dark</span></label></div>' +
-                '<span class="dk-visually-hidden" id="theme-note">Kept here.</span></div>' +
+                '<span>Dark</span></label>' +
+                '<span class="dk-visually-hidden" id="theme-note">Kept here.</span></div></div>' +
                 '<noscript><p class="dk-theme-switch-noscript">With scripts on, a Theme switch sits here.</p></noscript>'
         );
     });

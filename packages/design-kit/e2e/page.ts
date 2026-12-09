@@ -378,6 +378,38 @@ export const shadowOf = (page: Page, value: string): Promise<string> =>
     }, value);
 
 /**
+ * Holds a theme switch's collapsed button, attached and closed, to the quiet look at rest, a 1px
+ * edge in the control's color on no ground with no shadow, then presses it and holds it to the
+ * pressed look while its list is open, the accent edge doubled by an inset shadow on the highlight.
+ * Each is read until it holds, so a theme the attach drew settles first.
+ */
+export const quietThenPressed = async (button: Locator, where: string): Promise<void> => {
+    const page = button.page();
+    await expect(button, where).toHaveAttribute('aria-expanded', 'false');
+    await expect(button, where).toHaveCSS('border-top-width', '1px');
+    await expect(button, where).toHaveCSS(
+        'border-top-color',
+        await colorOf(page, 'var(--dk-control)')
+    );
+    await expect(button, where).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(button, where).toHaveCSS('box-shadow', 'none');
+    await button.click();
+    await expect(button, where).toHaveAttribute('aria-expanded', 'true');
+    await expect(button, where).toHaveCSS(
+        'border-top-color',
+        await colorOf(page, 'var(--dk-accent)')
+    );
+    await expect(button, where).toHaveCSS(
+        'background-color',
+        await colorOf(page, 'var(--dk-highlight)')
+    );
+    await expect(button, where).toHaveCSS(
+        'box-shadow',
+        await shadowOf(page, 'inset 0 0 0 1px var(--dk-accent)')
+    );
+};
+
+/**
  * A length as the page resolves it, a token's or a sum of them, in pixels, from an element asked to
  * stand that far in, so a test compares with what a token draws rather than a figure copied from
  * it. A token the page does not declare fails rather than resolving to nothing.

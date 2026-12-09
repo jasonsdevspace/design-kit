@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -504,6 +505,40 @@ test(
         await context.close();
     }
 );
+
+test("hears a site header's collapsed switch as its button alone, the name hidden and the note read inside the group", async ({
+    browser,
+}) => {
+    const note = 'Your choice is saved for every page of this site.';
+    const context = await browser.newContext();
+    const opened = await headed(context);
+    const tools = opened.getByRole('region', { name: 'Settings' });
+    // The switch itself, not the room copy beside it.
+    const group = tools.locator(':scope > .dk-theme-switch');
+    const button = group.getByRole('button');
+    await expect(button).toHaveAccessibleName('Theme System');
+    // Collapsed, the region holds the button alone, with no name or note read beside it.
+    expect(await tools.ariaSnapshot()).toBe(
+        '- region "Settings":\n  - button "Theme System": System'
+    );
+    await expect(group.locator('.dk-theme-switch-name')).toHaveAttribute('aria-hidden', 'true');
+    await expect(group.locator('.dk-theme-switch-choices > .dk-visually-hidden')).toHaveText(note);
+    // Open, the group takes the name and is described by the note among its radios.
+    await button.click();
+    const choices = group.getByRole('radiogroup');
+    await expect(choices).toHaveAccessibleName('Theme');
+    await expect(choices).toHaveAccessibleDescription(note);
+    await expect(choices.getByRole('radio')).toHaveCount(3);
+    const results = await new AxeBuilder({ page: opened })
+        .include('.dk-site-header-tools > .dk-theme-switch')
+        .analyze();
+    expect(results.violations.map(({ id }) => id)).toEqual([]);
+    // Outside a collapsed form, as in a footer, the group still takes the name over its radios.
+    const plain = await tab(context);
+    await expect(first(plain)).toHaveAccessibleDescription(note);
+    await expect(first(plain).getByRole('radio')).toHaveCount(3);
+    await context.close();
+});
 
 /**
  * Where a switch is collapsed to one button: a strip's section on a screen narrower than 20rem, and

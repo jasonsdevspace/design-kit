@@ -515,6 +515,16 @@
     }
 
     /*
+     * The theme switch's collapsed button rests as a quiet button does, on the control's edge, and
+     * takes the pressed look below only while its list is open, which wins over this by order.
+     */
+    :where(.dk-theme-switch-button) {
+        border-color: var(--dk-control);
+        background: transparent;
+        color: var(--dk-fg);
+    }
+
+    /*
      * A toggle that is on, a button whose panel is open, and the theme switch's chosen word, on the
      * highlight with an edge twice as thick in the accent and its words in the page's text, the
      * accent button's included. The highlight alone is close to the page's own ground, so the
@@ -524,7 +534,7 @@
         .dk-button[aria-pressed='true'],
         .dk-button[aria-expanded='true'],
         .dk-theme-switch-choice > input:checked + span,
-        .dk-theme-switch-button
+        .dk-theme-switch-button[aria-expanded='true']
     ) {
         border-color: var(--dk-accent);
         background: var(--dk-highlight);
@@ -6057,7 +6067,7 @@
                     )
                 ):not(:disabled, [aria-disabled='true']),
             .dk-theme-switch-choice > input:checked + span,
-            .dk-theme-switch-button,
+            .dk-theme-switch-button[aria-expanded='true'],
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
             .dk-tab[aria-current]:not([aria-current='false'], [aria-current='']),
@@ -6099,7 +6109,7 @@
                     [aria-current]:not([aria-current='false'], [aria-current=''])
                 )
             ),
-            .dk-theme-switch-button,
+            .dk-theme-switch-button[aria-expanded='true'],
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
             .dk-tab[aria-current]:not([aria-current='false'], [aria-current='']),
