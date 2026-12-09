@@ -11,12 +11,12 @@ import { doubled } from './text-size.js';
  * A hero, a band's words beside its picture: the words first and the picture after, one over the
  * other a step apart on a phone, side by side and centered on each other from 48rem, the picture at
  * --dk-band-hero-picture and never past 45% of the row, the title at the display size on a phone
- * and at the hero's own size from 48rem, a display heading at 48rem broken between words only, a
- * picture filling its cell in its own proportions, a third part after the picture under the
- * words beside it from 48rem and after the picture on a phone, in the order written, the same
- * spacing written on a band or a content page as inside one, nothing pushed sideways on a 320px
- * phone at twice the text size or under wider spacing, and no audit findings in either theme or in
- * forced colors.
+ * and at the hero's own size from 48rem, or at a size a page names at every width, a display
+ * heading at 48rem broken between words only, a picture filling its cell in its own proportions, a
+ * third part after the picture under the words beside it from 48rem and after the picture on a
+ * phone, in the order written, the same spacing written on a band or a content page as inside one,
+ * nothing pushed sideways on a 320px phone at twice the text size or under wider spacing, and no
+ * audit findings in either theme or in forced colors.
  */
 
 /** A picture made at 800 by 600, drawn in a flat color. */
@@ -262,6 +262,50 @@ test('sets the picture at the width a page names, held to 45% of the row', async
     expect(Math.round((await box(page.locator('#picture'))).width)).toBe(
         Math.round(row.width * 0.45)
     );
+});
+
+test('sets the title at the size a page names, at every width', async ({ page, browserName }) => {
+    const title = async () =>
+        Number.parseFloat((await style(page.locator('#title'), 'font-size'))['font-size'] ?? '');
+    const size = 'clamp(3rem, 2rem + 5vw, 5rem)';
+    for (const width of [390, 1280]) {
+        await draw(page, width, { css: `:root { --dk-hero-title-size: ${size}; }` });
+        expect(await title(), `the hero's own size at ${String(width)}`).toBe(
+            await lengthOf(page, size)
+        );
+        await draw(page, width, { css: ':root { --dk-page-title-size: 3rem; }' });
+        expect(await title(), `a page title's size at ${String(width)}`).toBe(
+            await lengthOf(page, '3rem')
+        );
+    }
+    // A page title set smaller than the hero's own size leaves the hero's from 48rem.
+    await draw(page, 1280, { css: ':root { --dk-page-title-size: 2rem; }' });
+    expect(await title(), 'the hero size over a smaller page title').toBe(
+        await lengthOf(page, 'var(--dk-text-hero)')
+    );
+    await draw(page, 320, { css: `:root { --dk-hero-title-size: ${size}; }` });
+    await doubled(page, browserName);
+    expect(await sideways(page)).toBe(0);
+});
+
+test('sets a title written outside a stack at the display size on a phone and the hero size from 48rem', async ({
+    page,
+}) => {
+    const body = hero().replace('<div class="dk-stack" id="words">', '<div id="words">');
+    // Fails loudly if the fixture changes and the title is still in a stack.
+    expect(body).not.toContain('dk-stack');
+    for (const [width, size] of [
+        [390, '--dk-text-display'],
+        [1280, '--dk-text-hero'],
+    ] as const) {
+        await draw(page, width, { body });
+        expect(
+            Number.parseFloat(
+                (await style(page.locator('#title'), 'font-size'))['font-size'] ?? ''
+            ),
+            `at ${String(width)}`
+        ).toBe(await lengthOf(page, `var(${size})`));
+    }
 });
 
 test('stands the words over the picture a step apart on a phone, in their own proportions', async ({

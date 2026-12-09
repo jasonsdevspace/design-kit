@@ -20,7 +20,8 @@ import { brokenWords, cutOff } from './spacing.js';
 import { textSize } from './text-size.js';
 
 /*
- * A landing page's bands and a group of sections: a band lining its content up with the column and
+ * A landing page's bands and a group of sections: every title and a band's heading in the face,
+ * the weight and the size a page names, a band lining its content up with the column and
  * spacing it by the flow, its room above and below its own unless a page sets --dk-band-room, its
  * prose at the measure, a row and a switch in it reaching past its column by their ring, its sides
  * held on an app's page, nothing cut off on a narrow phone at twice the text size, a grid in a band
@@ -95,6 +96,130 @@ test("sizes a band's title, its heading and its sections, and keeps a group unde
     expect(await read(page.locator('#more'), 'font-size')).toBe(title);
     expect(await read(page.locator('#more-text'), 'margin-top')).toBe(under);
     expect((await style(page.locator('#more-text'), 'margin-bottom'))['margin-bottom']).toBe('0px');
+});
+
+/**
+ * Every title the kit sets and a band's heading, inside a part of the page marked by a class of the
+ * page's own, then a page's title outside it and one in a look with faces of its own.
+ */
+const TITLES = `<main id="main-content">
+<div class="display-part">
+<div class="dk-page"><h1 id="page-title">Install the app</h1></div>
+<div class="dk-explainer"><h1 id="explainer-title">How the score is kept</h1></div>
+<section class="dk-band" aria-labelledby="band-title"><h1 id="band-title">Game Table Tally</h1><h2 id="band-heading">The games it scores</h2></section>
+<section class="dk-band" aria-labelledby="hero-title"><div class="dk-band-hero"><div class="dk-stack"><h1 id="hero-title">Keep score for any card game on one phone</h1></div><div>A picture of the table.</div></div></section>
+<section class="dk-band" aria-labelledby="split-heading"><div class="dk-band-split"><div class="dk-stack"><h2 id="split-heading">Good company, great games</h2></div><p class="dk-actions"><a class="dk-button" href="#open">Open the app</a></p></div></section>
+</div>
+<div class="dk-page"><h1 id="outside-title">About</h1></div>
+<section class="dk-look" style="--dk-font-sans: Georgia, serif; --dk-font-mono: 'Courier New', monospace"><div class="dk-page"><h1 id="look-title">In a look</h1></div></section>
+</main>`;
+
+const INSIDE_TITLES = ['page-title', 'explainer-title', 'band-title', 'hero-title'] as const;
+const HEADINGS = ['band-heading', 'split-heading'] as const;
+const OUTSIDE_TITLES = ['outside-title', 'look-title'] as const;
+
+/**
+ * Each title's and heading's face, weight, size and line wrapping beside its parent's face, and
+ * the faces and the weight a value computes to where it stands, read from a probe set in its
+ * parent, since a token's text quotes differently from the face it computes to.
+ */
+const titles = (page: Page) =>
+    page.evaluate(
+        (ids) =>
+            ids.map((id) => {
+                const element = document.getElementById(id);
+                if (!element?.parentElement) throw new Error(`expected #${id} drawn`);
+                const parent = element.parentElement;
+                const probe = (property: string, value: string) => {
+                    const span = parent.appendChild(document.createElement('span'));
+                    span.style.setProperty(property, value);
+                    const computed = getComputedStyle(span).getPropertyValue(property);
+                    span.remove();
+                    return computed;
+                };
+                const style = getComputedStyle(element);
+                return {
+                    id,
+                    face: style.fontFamily,
+                    weight: style.fontWeight,
+                    size: Number.parseFloat(style.fontSize),
+                    wrap: style.getPropertyValue('text-wrap-style'),
+                    around: getComputedStyle(parent).fontFamily,
+                    display: probe('font-family', 'var(--dk-display-font)'),
+                    mono: probe('font-family', 'var(--dk-font-mono)'),
+                    strong: probe('font-weight', 'var(--dk-weight-strong)'),
+                };
+            }),
+        [...INSIDE_TITLES, ...HEADINGS, ...OUTSIDE_TITLES]
+    );
+
+type Line = Awaited<ReturnType<typeof titles>>[number];
+
+/** The lines among those read whose ids are listed. */
+const among = (lines: readonly Line[], ids: readonly string[]): Line[] =>
+    lines.filter((line) => ids.includes(line.id));
+
+/** The line read for an id, or a failure that names it. */
+const lineOf = (lines: readonly Line[], id: string): Line => {
+    const line = lines.find((each) => each.id === id);
+    if (!line) throw new Error(`expected #${id} read`);
+    return line;
+};
+
+test('sets the titles in the face, the weight and the size a page names', async ({ page }) => {
+    const draw = (css = '') =>
+        writePage(page, { width: 1280, title: 'Titles', body: TITLES, css }).then(() =>
+            titles(page)
+        );
+    // Nothing set: each line in the face around it at the heading's weight, the titles balanced.
+    const unset = await draw();
+    const display = await lengthOf(page, 'var(--dk-text-display)');
+    const heading = await lengthOf(page, 'var(--dk-text-heading)');
+    for (const line of unset) {
+        expect(line.face, line.id).toBe(line.around);
+        expect(line.weight, line.id).toBe(line.strong);
+    }
+    for (const line of among(unset, [...INSIDE_TITLES, ...OUTSIDE_TITLES]))
+        expect(line.wrap, line.id).toBe('balance');
+    for (const line of among(unset, [
+        'page-title',
+        'explainer-title',
+        'band-title',
+        ...OUTSIDE_TITLES,
+    ]))
+        expect(line.size, line.id).toBe(display);
+    expect(lineOf(unset, 'hero-title').size).toBe(await lengthOf(page, 'var(--dk-text-hero)'));
+    for (const line of among(unset, HEADINGS)) expect(line.size, line.id).toBe(heading);
+    expect(lineOf(unset, 'look-title').face, 'the look draws in a face of its own').not.toBe(
+        lineOf(unset, 'outside-title').face
+    );
+
+    // Set on a part of the page by its own class: the lines inside it take the face and the
+    // weight, its titles the size, and a title outside it keeps the sans at the display size.
+    const part = await draw(
+        '.display-part { --dk-display-font: Georgia, serif; --dk-display-weight: 400; --dk-page-title-size: 3rem; }'
+    );
+    const named = await lengthOf(page, '3rem');
+    for (const line of among(part, [...INSIDE_TITLES, ...HEADINGS])) {
+        expect(line.face, line.id).toBe(line.display);
+        expect(line.face, line.id).not.toBe(line.around);
+        expect(line.weight, line.id).toBe('400');
+    }
+    for (const line of among(part, INSIDE_TITLES)) expect(line.size, line.id).toBe(named);
+    for (const line of among(part, HEADINGS)) expect(line.size, line.id).toBe(heading);
+    for (const line of among(part, OUTSIDE_TITLES)) {
+        expect(line.face, line.id).toBe(line.around);
+        expect(line.weight, line.id).toBe(line.strong);
+        expect(line.size, line.id).toBe(display);
+    }
+
+    // Set on the root and a look, as the reference writes it, each look works the face out from
+    // its own token, so a look with a mono face of its own draws its titles in it.
+    const rooted = await draw(':root, .dk-look { --dk-display-font: var(--dk-font-mono); }');
+    for (const line of rooted) expect(line.face, line.id).toBe(line.mono);
+    expect(lineOf(rooted, 'look-title').face, 'the look keeps a mono face of its own').not.toBe(
+        lineOf(rooted, 'outside-title').face
+    );
 });
 
 test("lines a band's content up with the column and spaces it by the flow", async ({ page }) => {

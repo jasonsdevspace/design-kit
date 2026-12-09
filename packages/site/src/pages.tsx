@@ -2072,6 +2072,14 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
         'The padding a container keeps at its foot under a tab row on its rule, none unless set',
     '--dk-pill-font':
         'The face of a pill, a chip, a link or a removable chip, the face around it unless set',
+    '--dk-display-font':
+        'The face of a page’s, an explainer’s and a band’s title, an h1 in a stack, a hero’s title and a band’s heading, a list that ends in a generic family, the face around it unless set',
+    '--dk-display-weight':
+        'The weight of those lines, one the face ships so the browser makes none up, the heading’s weight unless set',
+    '--dk-page-title-size':
+        'The size of a page’s, an explainer’s and a band’s title and an h1 in a stack, and a hero’s on a phone, a length or a clamp(), min() or max() of lengths, the display size unless set',
+    '--dk-hero-title-size':
+        'The size of a hero’s title at every width once set, a length or a clamp(), min() or max() of lengths, a page title’s on a phone and the larger of the hero size and a page title from 48rem unless set',
 };
 
 /** What a property a page sets changes, or a build that fails for one with no words. */
