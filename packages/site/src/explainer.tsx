@@ -9,8 +9,8 @@ export const MAKER = 'https://github.com/jasonsdevspace';
 export const BUILT = 'https://jasonsdevspace.com/projects/design-kit/';
 
 /**
- * The repository at the commit the site was built at, which the footer names, so the docs a reader
- * follows describe the site they came from.
+ * The repository at the commit the site was built at, as each page's tests and the footer's license
+ * link are, so the docs a reader follows describe the site they came from.
  */
 const builtAt = (commit: string) => `${SOURCE}/tree/${commit}`;
 

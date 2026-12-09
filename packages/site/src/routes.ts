@@ -21,7 +21,7 @@ export const PRIVACY = `${BASE}privacy/`;
 export const SOURCE = 'https://github.com/jasonsdevspace/design-kit';
 
 /**
- * The kit's license at the commit the site was built at, which the footer names, as the README and
+ * The kit's license at the commit the site was built at, which the footer links, as the README and
  * the decision records the explainer links are at that commit.
  */
 export const licenseAt = (commit: string) => `${SOURCE}/blob/${commit}/LICENSE`;
