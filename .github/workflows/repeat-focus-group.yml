@@ -1,0 +1,38 @@
+name: Repeat the focus group in WebKit
+
+on:
+    pull_request:
+
+permissions:
+    contents: read
+
+cache-mode: read
+
+jobs:
+    repeat:
+        name: Focus in a frame and a shadow root nested either way, twenty runs in WebKit
+        runs-on: macos-26
+        timeout-minutes: 15
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
+
+            - name: Install WebKit
+              timeout-minutes: 3
+              run: npx --no-install playwright install webkit
+
+            - name: Twenty runs of the group
+              run: npx playwright test packages/design-kit/e2e/focus-grid.spec.tsx --project webkit --workers 2 --retries 0 --repeat-each 20 -g "open shadow root inside a frame|frame inside an open shadow root"
+
+            - name: Keep the report of a failed run
+              if: failure()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: playwright-report-repeat
+                  path: playwright-report
+                  retention-days: 7
