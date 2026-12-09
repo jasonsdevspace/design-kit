@@ -2051,10 +2051,6 @@
         max-width: var(--dk-measure);
     }
 
-    :where(.dk-explainer > h1) {
-        font-size: var(--dk-text-display);
-    }
-
     /*
      * The lead: what a page or a demo does, in a sentence or two, the second thing a reader reads
      * after the title, at the lead size and held to the measure wherever it sits.
@@ -2071,13 +2067,20 @@
      * over its text, its text starting at the strip's inset. Only its prose and its fields hold to
      * the measure, so a table, a grid of tiles or a figure takes the column. The spacing is set on
      * the page, between what it holds, so a reader's own sheet that adds room under a paragraph
-     * adds the room it asks for and breaks nothing.
+     * adds the room it asks for and breaks nothing. Its title takes --dk-display-font,
+     * --dk-display-weight and --dk-page-title-size until a page sets them, the face around it, the
+     * heading's weight and the display size, and its lines are balanced.
      */
-    :where(:is(.dk-page, .dk-band, .dk-stack) > h1) {
-        font-size: var(--dk-text-display);
+    :where(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-band-hero h1) {
+        font-family: var(--dk-display-font, inherit);
+        font-weight: var(--dk-display-weight, var(--dk-weight-strong));
+        font-size: var(--dk-page-title-size, var(--dk-text-display));
+        text-wrap: balance;
     }
 
     :where(.dk-band > h2, .dk-band-split > .dk-stack > h2) {
+        font-family: var(--dk-display-font, inherit);
+        font-weight: var(--dk-display-weight, var(--dk-weight-strong));
         font-size: var(--dk-text-heading);
     }
 
@@ -2114,13 +2117,19 @@
      * command, stands after it on a phone and under the words beside it from 48rem, the words and
      * the part centered on the picture together, so the order read is the order written. Only the
      * parts in sight are counted, and a script, a style, a template or a link written in the hero
-     * is no part either, so a hero of two parts that holds one draws as it did.
+     * is no part either, so a hero of two parts that holds one draws as it did. Its title takes
+     * --dk-hero-title-size at every width once a page sets it, and until then a page title on a
+     * phone and the larger of --dk-text-hero and a page title from 48rem.
      */
     :where(.dk-band-hero) {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         align-items: center;
         gap: var(--dk-space-6);
+    }
+
+    :where(.dk-band-hero h1) {
+        font-size: var(--dk-hero-title-size, var(--dk-page-title-size, var(--dk-text-display)));
     }
 
     :where(.dk-band-hero > * + *) {
@@ -2153,7 +2162,10 @@
         }
 
         :where(.dk-band-hero h1) {
-            font-size: var(--dk-text-hero);
+            font-size: var(
+                --dk-hero-title-size,
+                max(var(--dk-text-hero), var(--dk-page-title-size, 0px))
+            );
         }
 
         :where(
