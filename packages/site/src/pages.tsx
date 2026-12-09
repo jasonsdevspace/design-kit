@@ -488,7 +488,7 @@ const isCarded = (route: Route): route is Extract<Route, { card: string }> => 'c
 
 /**
  * A page's own name, the first part of its title, which a landing tile shows in full where the
- * site's navigation keeps a short label, such as Tokens for Tokens and theme.
+ * site's navigation keeps a short label, such as Chrome for Page chrome.
  */
 const titleOf = (route: Route) => route.title.split(' · ')[0] ?? route.title;
 

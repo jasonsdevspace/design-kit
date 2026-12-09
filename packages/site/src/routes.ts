@@ -78,7 +78,7 @@ export const ROUTES = [
         file: 'page-chrome/index.html',
         path: `${BASE}page-chrome/`,
         title: 'Page chrome · The design kit',
-        nav: 'Page chrome',
+        nav: 'Chrome',
         card: 'The skip link, top strip, site header and footer around a demo.',
         description:
             'The skip link, strip, site header and footer the design kit puts around a demo and its site, with the code behind each and the strip, header and footer in both themes.',
