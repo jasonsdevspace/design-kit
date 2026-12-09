@@ -5,18 +5,41 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 /*
- * Two promises no workflow linter checks: the kit runs nothing of its own when it is installed, and
- * the required Browser tests job waits on every Chromium and site job and fails when any of them
- * did, so a browser job added to CI cannot pass a pull request unseen.
+ * Promises no workflow linter checks: the kit runs nothing of its own when it is installed, the
+ * required Browser tests job waits on every Chromium and site job and fails when any of them did,
+ * so a browser job added to CI cannot pass a pull request unseen, and the deploy puts only the
+ * commit at the head of main on Pages.
  */
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-interface Job {
-    readonly needs?: readonly string[];
+interface Step {
+    readonly id?: string;
+    readonly name?: string;
     readonly if?: string;
-    readonly steps?: readonly { readonly run?: string; readonly env?: Record<string, string> }[];
+    readonly uses?: string;
+    readonly run?: string;
+    readonly env?: Record<string, string>;
 }
+
+interface Job {
+    readonly name?: string;
+    readonly needs?: string | readonly string[];
+    readonly if?: string;
+    readonly uses?: string;
+    readonly permissions?: Record<string, string>;
+    readonly environment?: unknown;
+    readonly outputs?: Record<string, string>;
+    readonly steps?: readonly Step[];
+}
+
+interface Workflow {
+    readonly on: Record<string, unknown>;
+    readonly concurrency?: Record<string, unknown>;
+    readonly jobs: Record<string, Job>;
+}
+
+const workflow = (name: string) => parse(read(`.github/workflows/${name}.yml`)) as Workflow;
 
 describe('the kit and CI', () => {
     it('publish a kit that runs no script of its own when it is installed', () => {
@@ -51,5 +74,70 @@ describe('the kit and CI', () => {
         expect(gate?.if).toBe('always()');
         expect(gate?.steps?.[0]?.env?.['RESULTS']).toBe("${{ join(needs.*.result, ' ') }}");
         expect(gate?.steps?.[0]?.run).toMatch(/\[ "\$result" = success \] \|\| exit 1/);
+    });
+});
+
+describe('the deploy', () => {
+    const { on, concurrency, jobs } = workflow('deploy');
+    const gate = jobs['head'] ?? {};
+    const deploy = jobs['deploy'] ?? {};
+    const steps = deploy.steps ?? [];
+    const IS_HEAD = "steps.head.outputs.head == 'true'";
+
+    it('runs on a push to main, after the checks ci.yml runs when called, and ci.yml on no push', () => {
+        expect(Object.keys(on)).toEqual(['push']);
+        expect(on['push']).toEqual({ branches: ['main'] });
+        expect(Object.keys(workflow('ci').on)).toEqual(['pull_request', 'workflow_call']);
+        expect(jobs['checks']?.uses).toBe('$/.github/workflows/ci.yml');
+    });
+
+    it('runs one deploy at a time for a branch, never canceling one under way', () => {
+        expect(concurrency).toEqual({
+            group: 'deploy-${{ github.ref }}',
+            'cancel-in-progress': false,
+        });
+    });
+
+    it('deploys only the commit at the head of main, checked before the deploy job and again in it', () => {
+        // A job of its own with no environment, so a commit left out records no deployment.
+        expect(gate.name).toBe('Check the commit is the head of main');
+        expect(gate.environment).toBeUndefined();
+        expect(gate.permissions).toEqual({ contents: 'read' });
+        expect(gate.needs).toBe('checks');
+        expect(gate.outputs).toEqual({ head: '${{ steps.head.outputs.head }}' });
+        const check = (gate.steps ?? []).find((step) => step.id === 'head');
+        expect(check?.run).toContain('gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha');
+        expect(check?.run).toContain('echo "head=true" >> "$GITHUB_OUTPUT"');
+        expect(check?.run).toContain('echo "head=false" >> "$GITHUB_OUTPUT"');
+        expect(check?.run).toContain('::notice::');
+
+        expect(deploy.needs).toEqual(['checks', 'site', 'head']);
+        expect(deploy.if).toBe("needs.head.outputs.head == 'true'");
+        expect(deploy.permissions).toEqual({
+            contents: 'read',
+            pages: 'write',
+            'id-token': 'write',
+        });
+        // The same block again as the deploy job's first step, since "Re-run failed jobs" keeps
+        // the check job's first output and a merge can land after that job has run. The two read
+        // exactly alike, so they cannot drift apart, and every step after it waits on its output.
+        const [first, ...later] = steps;
+        expect(first?.id).toBe('head');
+        expect(first?.name).toBe('Check the commit is still the head of main');
+        expect(first?.run).toBe(check?.run);
+        expect(first?.env).toEqual(check?.env);
+        // A commit left out ends with a notice, not a failed run.
+        for (const step of [check, first]) expect(step?.run).not.toMatch(/\bexit 1\b/);
+        expect(later.map((step) => step.name)).toEqual([
+            'Configure Pages',
+            'Deploy to GitHub Pages',
+            'Summarize the deploy',
+        ]);
+        for (const step of later) expect(step.if, step.name).toBe(IS_HEAD);
+    });
+
+    it('checks nothing out in the job that holds the token that deploys', () => {
+        expect(steps.length).toBeGreaterThan(0);
+        expect(steps.filter((step) => /^actions\/checkout@/.test(step.uses ?? ''))).toEqual([]);
     });
 });
