@@ -346,7 +346,8 @@
     /*
      * On a phone the links are smaller and closer, and wrap to rows of their own where they must,
      * and under 40rem the switches take a row below them, at its start and its full width whatever
-     * width a demo names, as a site header's tools written after its nav take a row of their own.
+     * width a demo names, as a site header's tools take a row of their own where no nav follows
+     * them.
      */
     @media (width <= 48rem) {
         .dk-strip {
@@ -375,7 +376,7 @@
             margin-inline-start: 0;
         }
 
-        :where(nav ~ .dk-site-header-tools) {
+        :where(.dk-site-header-tools:not(:has(~ nav))) {
             flex-basis: 100%;
         }
     }
@@ -537,7 +538,7 @@
         .dk-button[aria-expanded='true'],
         .dk-theme-switch-choice > input:checked + span,
         .dk-theme-switch-button[aria-expanded='true'],
-        .dk-site-pages-button:has(+ :popover-open)
+        .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button
     ) {
         border-color: var(--dk-accent);
         background: var(--dk-highlight);
@@ -553,7 +554,7 @@
     :where(
         .dk-button[aria-pressed='true'],
         .dk-button[aria-expanded='true'],
-        .dk-site-pages-button:has(+ :popover-open)
+        .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button
     ) {
         translate: var(--dk-button-press, none);
     }
@@ -6131,7 +6132,7 @@
                 ):not(:disabled, [aria-disabled='true']),
             .dk-theme-switch-choice > input:checked + span,
             .dk-theme-switch-button[aria-expanded='true'],
-            .dk-site-pages-button:has(+ :popover-open),
+            .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
             .dk-tab[aria-current]:not([aria-current='false'], [aria-current='']),
@@ -6174,7 +6175,7 @@
                 )
             ),
             .dk-theme-switch-button[aria-expanded='true'],
-            .dk-site-pages-button:has(+ :popover-open),
+            .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
             .dk-tab[aria-current]:not([aria-current='false'], [aria-current='']),

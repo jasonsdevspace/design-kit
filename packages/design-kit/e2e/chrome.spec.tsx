@@ -1655,6 +1655,20 @@ for (const width of [360, 600])
         expect(Math.round(tools.x)).toBe(Math.round(brand.x));
     });
 
+test("puts a site header's tools on a row of their own under 40rem where no nav follows them", async ({
+    page,
+}) => {
+    const noNav = shortPage.replace(/<nav aria-label="Site">.*?<\/nav>/s, '');
+    expect(noNav).not.toBe(shortPage);
+    await writePage(page, { width: 360, title: 'Scorekeeper', body: noNav });
+    const [brand, tools] = await Promise.all([
+        box(page.locator('.dk-site-brand')),
+        box(page.locator('.dk-site-header-tools')),
+    ]);
+    expect(tools.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+    expect(Math.round(tools.x)).toBe(Math.round(brand.x));
+});
+
 test("puts a site header's tools written before its nav on the brand's row at its end, at 390 wide", async ({
     page,
 }) => {

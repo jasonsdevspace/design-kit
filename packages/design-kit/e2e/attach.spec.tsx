@@ -6,7 +6,16 @@ import { siteHeaderTools } from '../examples/examples.js';
 import { CopyButton, CopyStatus, StatusLine, ThemeSwitch } from '../src/react.js';
 import { THEME_KEY, themeScript } from '../src/theme.js';
 import { themeScriptHash } from '../src/vite.js';
-import { frames, hearing, ORIGIN, servePage, stillClock, tabKey, themeOf } from './page.js';
+import {
+    colorOf,
+    frames,
+    hearing,
+    ORIGIN,
+    servePage,
+    stillClock,
+    tabKey,
+    themeOf,
+} from './page.js';
 import { textSize } from './text-size.js';
 
 /*
@@ -545,7 +554,11 @@ test("hears a site header's collapsed switch as its button alone, the name hidde
  * The site's page with its header's pages attached by the test, a page among them that is a link to
  * a fragment, and the button wrapped in an element of its own where asked.
  */
-const sitePages = async (page: Page, browserName: string, { wrapped = false } = {}) => {
+const sitePages = async (
+    page: Page,
+    browserName: string,
+    { wrapped = false, framed = false } = {}
+) => {
     // Chromium sets the text size, which shows the button on a phone, and the others show it on a
     // screen narrower than 20rem at the usual size.
     await page.setViewportSize({ width: browserName === 'chromium' ? 390 : 300, height: 900 });
@@ -559,6 +572,20 @@ const button = document.querySelector('.dk-site-pages-button');
 document
     .querySelector('.dk-site-header .dk-pills')
     .insertAdjacentHTML('beforeend', '<li><a class="dk-pill" href="#rules">Rules</a></li>');
+// Links a site's router opens in place, and links that open another window or download, each
+// kept from leaving the page.
+const kept = (id, more = '') =>
+    \`<li><a class="dk-pill" href="/rounds/" id="\${id}"\${more}>\${id}</a></li>\`;
+document
+    .querySelector('.dk-site-header .dk-pills')
+    .insertAdjacentHTML('afterbegin', kept('routed') + kept('away', ' target="_blank"') + kept('saved', ' download'));
+for (const id of ['routed', 'away', 'saved'])
+    document.querySelector('#' + id).addEventListener('click', (event) => {
+        event.preventDefault();
+        if (id === 'routed') history.pushState(null, '', '/rounds/');
+    });
+if (${String(framed)})
+    document.querySelector('main').insertAdjacentHTML('afterbegin', '<iframe title="Notes" srcdoc="<button>Inside</button>"></iframe>');
 if (${String(wrapped)}) button.replaceWith(Object.assign(document.createElement('span'), { id: 'wrap' }));
 if (${String(wrapped)}) document.querySelector('#wrap').append(button);
 window.attachPages = (signal) => attachSitePages(button, signal ? { signal } : undefined);
@@ -581,6 +608,9 @@ window.ready = true;`,
     return { button, list, isOpen, open };
 };
 
+/** How many pages the list holds, every one a stop for Tab. */
+const PAGES = 7;
+
 /** Calls what the page offers by name, with no value back. */
 const call = (page: Page, name: string, ...args: unknown[]) =>
     page.evaluate(
@@ -590,7 +620,7 @@ const call = (page: Page, name: string, ...args: unknown[]) =>
         [name, args] as const
     );
 
-test("closes a site header's pages when focus leaves them or a page is picked", async ({
+test("closes a site header's pages when focus leaves the button and the list, or a page is picked", async ({
     page,
     browserName,
 }) => {
@@ -603,7 +633,7 @@ test("closes a site header's pages when focus leaves them or a page is picked", 
     });
     // Tab through every page and once more, and focus lands on the first link in main.
     await open();
-    for (let step = 0; step < 4; step += 1) {
+    for (let step = 0; step < PAGES; step += 1) {
         await page.keyboard.press(tab);
         expect(await isOpen(), `page ${String(step + 1)}`).toBe(true);
     }
@@ -624,14 +654,14 @@ test("closes a site header's pages when focus leaves them or a page is picked", 
     // Tab into the list leaves it open.
     await open();
     await page.keyboard.press(tab);
-    await expect(page.getByRole('link', { name: 'Home' })).toBeFocused();
+    await expect(page.locator('#routed')).toBeFocused();
     expect(await isOpen()).toBe(true);
     await page.keyboard.press('Escape');
     await expect.poll(isOpen).toBe(false);
     // Taken down, Tab past leaves it open, as a bare popover does.
     await call(page, 'detachPages');
     await open();
-    for (let step = 0; step < 5; step += 1) await page.keyboard.press(tab);
+    for (let step = 0; step <= PAGES; step += 1) await page.keyboard.press(tab);
     await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
     expect(await isOpen()).toBe(true);
     await page.keyboard.press('Escape');
@@ -650,7 +680,7 @@ test("closes a site header's pages when focus leaves them or a page is picked", 
     await expect(button).not.toBeFocused();
 });
 
-test("lets Tab into a site header's pages from a button in a wrapper of its own", async ({
+test("presses a site header's pages button in a wrapper of its own, and lets Tab into its pages", async ({
     page,
     browserName,
 }) => {
@@ -659,13 +689,68 @@ test("lets Tab into a site header's pages from a button in a wrapper of its own"
     await expect(page.locator('#wrap > .dk-site-pages-button')).toHaveCount(1);
     await call(page, 'attachPages');
     await open();
+    // The button takes the pressed look while its list is open, wrapped as it is.
+    await expect(page.locator('.dk-site-pages-button')).toHaveCSS(
+        'background-color',
+        await colorOf(page, 'var(--dk-highlight)')
+    );
     await page.keyboard.press(tab);
-    await expect(page.getByRole('link', { name: 'Home' })).toBeFocused();
+    await expect(page.locator('#routed')).toBeFocused();
     expect(await isOpen()).toBe(true);
     // Tab past the last page still closes it.
-    for (let step = 0; step < 4; step += 1) await page.keyboard.press(tab);
+    for (let step = 1; step <= PAGES; step += 1) await page.keyboard.press(tab);
     await expect(page.getByRole('main').getByRole('link').first()).toBeFocused();
     expect(await isOpen()).toBe(false);
+});
+
+test("closes a site header's pages on a pick a router opens in place, letting focus go rather than back to the button", async ({
+    page,
+    browserName,
+}) => {
+    const { button, isOpen, open } = await sitePages(page, browserName);
+    await call(page, 'attachPages');
+    // A keyboard pick of a page the site's router opens in place, its click's default prevented.
+    await open();
+    await page.locator('#routed').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(isOpen).toBe(false);
+    expect(await page.evaluate(() => location.pathname)).toBe('/rounds/');
+    await expect(button).not.toBeFocused();
+    // A keyboard pick of a part of the page, which the page itself scrolls to.
+    await open();
+    await page.getByRole('link', { name: 'Rules' }).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(isOpen).toBe(false);
+    expect(await page.evaluate(() => location.hash)).toBe('#rules');
+    await expect(button).not.toBeFocused();
+    // A link that opens another window, or downloads, leaves the list open.
+    await open();
+    await page.locator('#away').click();
+    expect(await isOpen()).toBe(true);
+    await page.locator('#saved').click();
+    expect(await isOpen()).toBe(true);
+});
+
+test("closes a site header's pages as focus moves into a frame", async ({ page, browserName }) => {
+    const tab = tabKey(browserName);
+    const { isOpen, open } = await sitePages(page, browserName, { framed: true });
+    await call(page, 'attachPages');
+    await open();
+    for (let step = 0; step <= PAGES; step += 1) await page.keyboard.press(tab);
+    await expect(page.frameLocator('iframe').getByRole('button', { name: 'Inside' })).toBeFocused();
+    await expect.poll(isOpen).toBe(false);
+});
+
+test("closes a site header's pages as its button goes out of sight, as when a phone turns", async ({
+    page,
+    browserName,
+}) => {
+    const { isOpen, open } = await sitePages(page, browserName);
+    await call(page, 'attachPages');
+    await open();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.locator('.dk-site-pages-button')).toBeHidden();
+    await expect.poll(isOpen).toBe(false);
 });
 
 /**

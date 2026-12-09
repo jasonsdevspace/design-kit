@@ -707,12 +707,19 @@ The nav starts with a `button class="dk-button dk-site-pages-button"` worded for
 the kit's words, whose `popovertarget` names the pills' list, and the list carries `popover` and
 that id. Under 20rem, a phone with the text set larger, the header shows the button in the pills'
 place, and the list opens under it over the page with no script, and closes on Escape, a tap outside
-or a second press. While the list is open the button takes the pressed look. The button carries no
-`aria-expanded`, since the browser says whether its list is open. `attachSitePages(button)`, from
-`@jasonsdevspace/design-kit/controls`, closes the list as well when focus leaves the nav and when a
-page is picked, a site that changes pages without loading included, and returns the function that
-takes it down. Without it the list works as a bare popover does. Elsewhere the button is out of
-sight and the pills draw as before.
+or a second press. While the list is open the button takes the pressed look, a button the page wraps
+in an element of its own included. The button carries no `aria-expanded`, since the browser says
+whether its list is open. A browser without anchor positioning draws the open list at the screen's
+top start rather than under the button, with every page still in reach.
+
+`attachSitePages(button)`, from `@jasonsdevspace/design-kit/controls`, closes the list as well when
+focus leaves the button and the list for another part of the page or a frame in it, when the button
+goes out of sight, as when a phone turns, and when a page is picked, a site whose router opens the
+page in place included. A pick with a modifier key, or of a link that opens another window or
+downloads, leaves the list open. Focus on a picked page is let go as the list closes rather than
+handed back to the button, so the page the link opens, or the router, settles where it goes. The
+function returns the function that takes it down. Without it the list works as a bare popover does.
+Elsewhere the button is out of sight and the pills draw as before.
 
 ```js
 import { attachSitePages } from '@jasonsdevspace/design-kit/controls';
@@ -795,12 +802,12 @@ class="dk-site-header-tools"` named Settings, with the switch first, since
 keeps the free room after it, so the tools and the pages pack at the row's end, the switch before
 the pages, and a header with no tools draws as before. The tools share the brand's row at its end
 where they fit and wrap under it where they do not, so the order on screen stays the keyboard's. A
-header written with the tools after the nav keeps the layout it had, the tools on a row of their own
-under 40rem. In the section the switch is collapsed at every width, to its name and one
-button a target tall that names the current choice and opens the choices under itself, as the [Theme
-switch](#theme-switch) section describes. Where the name and the button do not fit side by side, as
-at a large text size on a phone, the button drops onto a line of its own under the name, at its
-start, and the room copy drops its button too, so the room it keeps is as tall.
+header written with the tools after the nav, or with no nav, keeps the layout it had, the tools on a
+row of their own under 40rem. In the section the switch is collapsed at every width, to its name and
+one button a target tall that names the current choice and opens the choices under itself, as the
+[Theme switch](#theme-switch) section describes. Where the name and the button do not fit side by
+side, as at a large text size on a phone, the button drops onto a line of its own under the name, at
+its start, and the room copy drops its button too, so the room it keeps is as tall.
 
 Beside the switch the page writes a room copy of it, as [Keeping a part's
 room](#keeping-a-parts-room) describes, holding the name and a button with the choice word that
@@ -6512,12 +6519,13 @@ focus inside a shadow root too, `focusOnArrival()`, which focuses a view's headi
 press brought, `attachRoving()`, which moves among a group's cells by the arrow keys,
 `attachForm()`, which checks a form against the browser's constraints on submit, draws the errors
 and refuses it, `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says
-progress at its steps, `attachSitePages()`, which closes a site header's pages when focus leaves
-them or a page is picked, and the types `AttachOptions`, which carries the `signal` that holds a
-control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`,
-`PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`, `FocusTarget`,
-`MoveFocusOptions`, `ArrivalOptions`, `RovingOptions`, `RovingOrientation`, `FormOptions`,
-`Failure`, `FailureWords`, `FieldFailure`, `Refuse`, `BusyOptions` and `ProgressOptions`.
+progress at its steps, `attachSitePages()`, which closes a site header's pages when focus leaves the
+button and the list, the button goes out of sight or a page is picked, and the types
+`AttachOptions`, which carries the `signal` that holds a control, `CopyOptions`, `ShowToast`,
+`ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`,
+`StepperOptions`, `Say`, `SayOptions`, `FocusTarget`, `MoveFocusOptions`, `ArrivalOptions`,
+`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
+`Refuse`, `BusyOptions` and `ProgressOptions`.
 
 ### `@jasonsdevspace/design-kit/react`
 
