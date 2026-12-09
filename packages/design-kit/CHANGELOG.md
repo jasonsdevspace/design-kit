@@ -7,6 +7,75 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.11-rc.5
+
+A page can set the height of a picture across a tile's top. A link can cover a card, so a press
+anywhere on the card follows it, with the ring drawn around the card and the card's other links
+above it. A code block's head can hold tabs between its title and its copy button. A hero can hold a
+third part, such as an install command. A page can set a display face and weight for its titles, the
+sizes of a page's and a hero's title, and a pill's face, such as the mono face for chips that name
+code. The theme switch's collapsed button rests as a quiet button does, and a screen reader hears a
+collapsed switch as its button alone. A site's header keeps most of a phone's screen for the page at
+a large text size, with its pages behind a button and its tools on the brand's row, and the controls
+gain `attachSitePages`, which closes those pages. Upgrading names what a theme switch written by
+hand changes, and how a site's header is written to stay short. No public token is added or renamed,
+and a page can set new properties, `--dk-tile-picture-height`, `--dk-display-font`,
+`--dk-display-weight`, `--dk-page-title-size`, `--dk-hero-title-size` and `--dk-pill-font`. The
+theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets
+0.9.11-rc.4 held but one, whose limit rises. `components.css` rises from 47.75 KB to 49.5 KB, the
+step record 13 gives for this release's rules, and is within it, at 50,492 bytes, up from 48,824.
+Every function of the controls is within 20.25 KB, at 19,055 bytes, up from 18,763. Every other
+figure is the one 0.9.11-rc.4 gives.
+
+- **Upgrading.** A theme switch written by hand adds `aria-hidden="true"` to its
+  `.dk-theme-switch-name` and moves its note inside `.dk-theme-switch-choices`, after the choices.
+  One drawn by `ThemeSwitch` needs no change. A site's header written with its tools before the nav
+  and its pages' list as a popover of a pages button stays short at a large text size on a phone.
+  One left as it was draws as before.
+- **Sheets.** `--dk-tile-picture-height` sets a picture's height across a tile's top in tiles in
+  columns, an `img` or a `video` filling it cropped. A card covered by one link takes `dk-covered`,
+  its one main link `dk-cover` and each other link or button on it `dk-above-cover`. The link's box
+  reaches over the card, the card draws the link's ring around itself where the browser knows
+  `:has()`, and a raised link keeps its own press and ring. Tabs in a `dk-code-head` take the room
+  its title and copy button leave, so their rule reaches the button, and a button wrapped under the
+  rule keeps to the head's end. A head with a title alone is unchanged. A third part written after a
+  hero's picture stands after the picture on a phone and, from 48rem, under the words beside the
+  picture, the words and the part centered on the picture together, so the order read and reached by
+  the keyboard is the order written. Only the parts in sight are counted, and a `script`, `style`,
+  `template` or `link` is no part, so a visually hidden heading, a `hidden` child or a script leaves
+  a hero of two parts as it was. A page's, an explainer's, a band's and a hero's title, an `h1` in a
+  stack and a band's heading draw in `--dk-display-font` at `--dk-display-weight` where a page sets
+  them, and in the face around them at the heading's weight otherwise. A page's, an explainer's and
+  a band's title take `--dk-page-title-size`, and a hero's title `--dk-hero-title-size` at every
+  width, where a page sets them. Both sizes take a length, or a `clamp()`, `min()` or `max()` of
+  lengths. A title's lines are balanced. A hero's `h1` written outside a stack now takes the display
+  size on a phone, as the reference already said a hero's title does, where it kept the browser's
+  own size. A chip, a link pill and a removable chip draw in `--dk-pill-font` where a page sets it,
+  and in the face around them otherwise. The collapsed theme button rests on the control's edge with
+  no ground and takes the pressed look only while its list is open, in forced colors too. A site
+  header's `dk-site-pages-button` shows under 20rem in place of the pills, with the pills' list as
+  its popover, which opens under the button over the page and takes the pressed look on the button
+  while it is open, in forced colors too.
+- **Controls.** `attachSitePages`, which closes a site header's pages when focus leaves the button
+  and the list, when the button goes out of sight and when a page is picked, a router's in-place
+  pick included.
+- **React.** `ThemeSwitch` hides its visible name from a screen reader, since the button and the
+  group both take it through `aria-labelledby`, and puts its note inside the group, after the
+  choices.
+- **Docs.** The reference lists `--dk-tile-picture-height` under Properties a page sets and says
+  under Tiles in columns when a page sets it. The reference's Tiles section gains A card covered by
+  one link, with when a card should not be covered. The reference gains "A code block with tabs"
+  under A copy button for a code block, with the panels sharing one container after the head, each
+  block a region named by the title and its tab, and the copy button's source reading the chosen
+  panel's block. A hero in the reference says where a third part stands and how it is read, with a
+  `heroThird` example whose third part is a command with its copy button. The reference lists the
+  display face, weight and title sizes among the properties a page sets, and A hero says where a
+  page sets them. The reference lists `--dk-pill-font` among the properties a page sets, and the
+  Pills section says where a page sets it. The reference's Theme switch section says where the note
+  goes and why the name is hidden, so a switch written by hand puts them the same way. The
+  reference's Site header section writes the tools before the nav and the pages behind a button, and
+  the Page chrome section names the site header.
+
 ## 0.9.11-rc.4
 
 A row can be a button, and a list of options draws rows that each act at once. A choice field

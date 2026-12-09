@@ -633,6 +633,11 @@ bytes, so by the same rule the limit rose to the step after, 49.5 KB, with 432 t
 a pull request of its own ahead of the batch, so no pull request of the batch fails on size whatever
 order they merge in.
 
+As released in 0.9.11-rc.5, `components.css` is 50,492 bytes with 196 to spare, room for one more
+piece of the median size, so a batch that adds more than that will need its limit raised. Every
+function of the controls is 19,055 bytes with 1,681 to spare, and the other figures are as
+0.9.11-rc.4 released them.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
