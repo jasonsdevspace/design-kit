@@ -3255,20 +3255,42 @@ a screen where script runs, so the head is as tall before the button shows as af
 
 The tabs sit in the head between the title and the copy button and take the room those leave, so
 their rule reaches the button. Where the line has no room, the button wraps under the rule at the
-head's end, and the title takes a line of its own above the tabs where it needs one. A head may hold
-tabs without a title, with the row named by `aria-label`. Each block stays a region named by the
-title and its tab, inside its tab's panel, since [decision record
+head's end, and the title takes a line of its own above the tabs where it needs one. Each block
+stays a region named by the title and its tab, inside its tab's panel, since [decision record
 0008](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0008-a-scroll-frame-is-always-a-region.md)
 keeps every scroll frame a region. The panels share one `div` after the head, so the block stands
 the head's short step under it whichever tab is chosen, since the flow passes over one piece out of
 sight, not two.
 
-The keys are `attachRoving`'s, and the page chooses the tab in `onMove`, as under [Tabs](#tabs). The
-copy button's `source` returns the chosen panel's block, read at each press, so it copies what the
-visitor sees, and `onMove` attaches the button again, which puts a Copied or Selected still showing
-for the last block back to Copy. A page may also rename the button's hidden words for the chosen
-tab, as the kit's site does. Tabs need the page's script, so a page that may run without it writes
-each block under a head of its own and builds the tabs in its script, as the kit's site does.
+A head may hold tabs without a title. The row is then named by `aria-label` and takes the id each
+block's `aria-labelledby` names in the title's place, so the blocks keep their names:
+
+```html
+<div class="dk-code-head">
+    <div class="dk-tabs" role="tablist" id="counter-tabs" aria-label="A counter">…</div>
+    <button type="button" class="dk-button dk-copy" hidden="" data-waits="">…</button>
+</div>
+<div>
+    <div id="counter-markup" role="tabpanel" aria-labelledby="counter-markup-tab">
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="counter-tabs counter-markup-tab"
+            tabindex="0"
+            translate="no"
+        ><code>…</code></pre>
+    </div>
+    …
+</div>
+```
+
+The keys are `attachRoving`'s, as under [Tabs](#tabs), and it calls `onMove` for the keys alone, so
+the page chooses a tab on a click as well as in `onMove`. The copy button's `source` returns the
+chosen panel's block, read at each press, so it copies what the visitor sees, and wherever the page
+chooses a tab it attaches the button again, which puts a Copied or Selected still showing for the
+last block back to Copy. A page may also rename the button's hidden words for the chosen tab, as the
+kit's site does. Tabs need the page's script, so a page that may run without it writes each block
+under a head of its own and builds the tabs in its script, as the kit's site does.
 
 #### A copy button beside a command
 

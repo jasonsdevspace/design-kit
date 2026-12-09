@@ -210,24 +210,31 @@ test("sets a code block's copy button on its title's line, and the block a short
     expect(block.y - bottom(head)).toBeCloseTo(8, 0);
 });
 
+/** Shows every copy button on the page, as a page's script shows it once attached. */
+const showCopies = (page: Page): Promise<void> =>
+    page
+        .locator('.dk-copy')
+        .evaluateAll((buttons) => buttons.forEach((button) => button.removeAttribute('hidden')));
+
 /**
- * The code head with tabs as the reference writes it, with its title, or without one, the tab row
- * then named by its own label under the title's id, so each block keeps its name.
+ * The code head with tabs as the reference writes it, its copy button waiting, with its title, or
+ * without one, the tab row then named by its own label and taking the id the blocks name in the
+ * title's place, as the reference shows.
  */
 const CODE_TABS = {
-    titled: shown(renderToStaticMarkup(codeTabs)),
-    untitled: shown(renderToStaticMarkup(codeTabs))
+    titled: renderToStaticMarkup(codeTabs),
+    untitled: renderToStaticMarkup(codeTabs)
         .replace('<p class="dk-code-title" id="counter-title">A counter</p>', '')
-        .replace(
-            'role="tablist" aria-labelledby="counter-title"',
-            'role="tablist" id="counter-title" aria-label="A counter"'
-        ),
+        .replace('aria-labelledby="counter-title"', 'id="counter-tabs" aria-label="A counter"')
+        .replaceAll('aria-labelledby="counter-title ', 'aria-labelledby="counter-tabs '),
 } as const;
 
 /**
  * The ways a code head with tabs is drawn: with its title and without, in each direction of writing,
  * at a wide screen's and a phone's width at the usual text size, and on a phone at twice the size,
- * which only Chromium takes from a test.
+ * which only Chromium takes from a test, each in a content page as a real page draws a code block.
+ * A wide screen has room for the whole row, and so does a phone for the tabs and the button alone,
+ * while twice the text on a phone sends the button under the tabs.
  */
 const TABS_AT = Object.keys(CODE_TABS).flatMap((titled) =>
     (['ltr', 'rtl'] as const).flatMap((dir) =>
@@ -237,7 +244,15 @@ const TABS_AT = Object.keys(CODE_TABS).flatMap((titled) =>
                 [320, 1],
                 [320, 2],
             ] as const
-        ).map(([width, size]) => ({ titled: titled as keyof typeof CODE_TABS, dir, width, size }))
+        ).map(([width, size]) => ({
+            titled: titled as keyof typeof CODE_TABS,
+            dir,
+            width,
+            size,
+            // A title, its tabs and the button on a phone at the usual size sit at the wrap point,
+            // so which side they land on depends on the font.
+            wrapped: width === 320 && size === 1 && titled === 'titled' ? undefined : size === 2,
+        }))
     )
 );
 
@@ -245,24 +260,28 @@ test("sets a code head's tabs beside its title and copy button, the button under
     page,
     browserName,
 }) => {
-    for (const { titled, dir, width, size } of TABS_AT) {
+    for (const { titled, dir, width, size, wrapped } of TABS_AT) {
         if (size === 2 && browserName !== 'chromium') continue;
         const at = `${titled}, ${dir}, ${String(width)}px, text ${String(size)}`;
         await writePage(page, {
             width,
             title: 'A counter',
-            body: `<main>${CODE_TABS[titled]}</main>`,
+            body: `<main class="dk-page">${CODE_TABS[titled]}</main>`,
         });
         await page.evaluate((direction) => {
             document.documentElement.dir = direction;
         }, dir);
         await textSize(page, size);
-        const head = await box(page.locator('.dk-code-head'), 'the head');
+        const headed = page.locator('.dk-code-head');
+        // The head as tall while its copy button waits as once it shows.
+        const waiting = await box(headed, 'the head');
+        await showCopies(page);
+        const copied = page.getByRole('button', { name: 'Copy counter code' });
+        await expect(copied, at).toBeVisible();
+        const head = await box(headed, 'the head');
+        expect(head, at).toEqual(waiting);
         const tabs = await box(page.getByRole('tablist'), 'the tabs');
-        const copy = await box(
-            page.getByRole('button', { name: 'Copy counter code' }),
-            'the copy button'
-        );
+        const copy = await box(copied, 'the copy button');
         const block = await box(
             page.getByRole('region', { name: 'A counter Markup' }),
             'the block'
@@ -270,14 +289,30 @@ test("sets a code head's tabs beside its title and copy button, the button under
         // Where a box starts and ends along the line, in the direction of writing.
         const start = (drawn: typeof head) => (dir === 'ltr' ? drawn.x : -(drawn.x + drawn.width));
         const end = (drawn: typeof head) => (dir === 'ltr' ? drawn.x + drawn.width : -drawn.x);
-        const gap = pixels(
-            (await style(page.locator('.dk-code-head'), 'column-gap'))['column-gap']
-        );
-        const wrapped = copy.y >= bottom(tabs) - 1;
-        // A wide screen has room for the whole row, and twice the text on a phone has none.
-        if (width === 1280) expect(wrapped, at).toBe(false);
-        if (size === 2) expect(wrapped, at).toBe(true);
-        if (wrapped) {
+        const gap = pixels((await style(headed, 'column-gap'))['column-gap']);
+        // The room the head has beside the room its row would take on one line, the tabs at their
+        // words, so the report shows how far a case sits from the wrap point.
+        const row = await headed.evaluate((element) => {
+            const tabList = element.querySelector<HTMLElement>('.dk-tabs');
+            if (!tabList) throw new Error('expected the head to hold tabs');
+            tabList.style.flex = 'none';
+            const widths = [...element.children].map(
+                (child) => child.getBoundingClientRect().width
+            );
+            tabList.style.flex = '';
+            const between = Number.parseFloat(getComputedStyle(element).columnGap);
+            return {
+                room: element.getBoundingClientRect().width,
+                needs: widths.reduce((sum, one) => sum + one, 0) + between * (widths.length - 1),
+            };
+        });
+        test.info().annotations.push({
+            type: 'row',
+            description: `${at}: room ${row.room.toFixed(1)}, one line needs ${row.needs.toFixed(1)}`,
+        });
+        const onTwo = copy.y >= bottom(tabs) - 1;
+        if (wrapped !== undefined) expect(onTwo, at).toBe(wrapped);
+        if (onTwo) {
             // Under the tabs' rule, at the head's end, over the block it copies.
             expect(end(copy), at).toBeCloseTo(end(head), 0);
         } else {
@@ -290,6 +325,38 @@ test("sets a code head's tabs beside its title and copy button, the button under
             0
         );
     }
+    // The block the short step under the head with either tab chosen, the first panel out of sight
+    // when the second is, on a plain page and in an explainer's flow.
+    for (const [where, body] of [
+        ['a page', `<main class="dk-page">${CODE_TABS.titled}</main>`],
+        [
+            'an explainer',
+            `<main class="dk-explainer"><h1>How it works</h1><section><h2>The counter</h2><p>It counts.</p>${CODE_TABS.titled}</section></main>`,
+        ],
+    ] as const)
+        for (const tab of ['Markup', 'React'] as const) {
+            const at = `${where}, ${tab}`;
+            await writePage(page, { title: 'A counter', body });
+            await textSize(page, 1);
+            await showCopies(page);
+            await page.evaluate((chosen) => {
+                for (const one of document.querySelectorAll('[role="tab"]')) {
+                    const on = one.textContent.trim() === chosen;
+                    one.setAttribute('aria-selected', String(on));
+                    const panel = document.getElementById(one.getAttribute('aria-controls') ?? '');
+                    if (panel) panel.hidden = !on;
+                }
+            }, tab);
+            const head = await box(page.locator('.dk-code-head'), 'the head');
+            const block = await box(
+                page.getByRole('region', { name: `A counter ${tab}` }),
+                'the block'
+            );
+            expect(block.y - bottom(head), at).toBeCloseTo(
+                await lengthOf(page, 'var(--dk-space-2)'),
+                0
+            );
+        }
     // Each block a region named by the title and its tab, as found above, and no fault in either
     // theme, with the title and without.
     for (const [titled, markup] of Object.entries(CODE_TABS))
@@ -297,21 +364,16 @@ test("sets a code head's tabs beside its title and copy button, the button under
             await writePage(page, {
                 theme,
                 title: 'A counter',
-                body: `<main><h1>A counter</h1>${markup}</main>`,
+                body: `<main class="dk-page"><h1>A counter</h1>${markup}</main>`,
             });
             await textSize(page, 1);
+            await showCopies(page);
             expect(
                 (await new AxeBuilder({ page }).analyze()).violations,
                 `${titled}, ${theme}`
             ).toEqual([]);
         }
 });
-
-/** Shows every copy button on the page, as a page's script shows it once attached. */
-const showCopies = (page: Page): Promise<void> =>
-    page
-        .locator('.dk-copy')
-        .evaluateAll((buttons) => buttons.forEach((button) => button.removeAttribute('hidden')));
 
 /** The widths and text sizes a waiting copy button is held at, twice the size only in Chromium. */
 const WAITING_AT = [
