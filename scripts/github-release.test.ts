@@ -105,3 +105,41 @@ describe('the release on GitHub', () => {
         );
     });
 });
+
+/*
+ * The lead the kit's release workflow writes, read from release.yml and run by bash with the
+ * package's name and a version, so the test holds the line the workflow sends.
+ */
+describe("the kit's release lead", () => {
+    const workflow = readFileSync(
+        join(import.meta.dirname, '..', '.github', 'workflows', 'release.yml'),
+        'utf8'
+    );
+    // A command continued over several lines with a trailing backslash is joined into one.
+    const line = workflow
+        .replace(/\\\n\s*/g, ' ')
+        .split('\n')
+        .find((l) => l.includes('export NOTES_LEAD='));
+    const lead = (): string => {
+        if (line === undefined) throw new Error('release.yml exports no NOTES_LEAD');
+        return execFileSync(
+            'bash',
+            [
+                '-c',
+                `package='@o/kit'; VERSION='1.2.3-rc.4'; ${line.trim()}; printf '%s' "$NOTES_LEAD"`,
+            ],
+            { encoding: 'utf8' }
+        );
+    };
+
+    it("links the package's page on npm and the exact version to its own page there", () => {
+        expect(lead()).toContain('[`@o/kit`](https://www.npmjs.com/package/@o/kit) on npm');
+        expect(lead()).toContain(
+            '[`@o/kit@1.2.3-rc.4`](https://www.npmjs.com/package/@o/kit/v/1.2.3-rc.4)'
+        );
+    });
+
+    it('says the version installs once it is promoted', () => {
+        expect(lead()).toContain('Once this version is promoted there');
+    });
+});
