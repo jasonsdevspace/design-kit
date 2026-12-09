@@ -1748,6 +1748,79 @@ test('flows tiles into columns on a wide page, one column on a phone, in reading
     }
 });
 
+/** A tile whose picture is a drawing written in markup, with no shape of its own. */
+const drawnTile = (at: number): string =>
+    `<li><a class="dk-row" href="#drawn-${String(at)}"><span class="dk-row-picture" aria-hidden="true"></span>` +
+    `<span class="dk-row-text"><span class="dk-row-title">Page ${String(at)}</span></span>` +
+    `<span class="dk-row-sign" aria-hidden="true">›</span></a></li>`;
+
+/** Lists of tiles in columns, with the picture's height set on some and not on another. */
+const tallPictures = (): string =>
+    '<main><h1>Pages</h1>' +
+    `<ul class="dk-rows dk-rows-tiles dk-rows-columns tall" role="list" aria-label="Set">${drawnTile(0)}${pictureRow('Ana', 1, ' width="160" height="90"')}</ul>` +
+    pictureList('Unset', 'dk-rows-tiles dk-rows-columns', ' width="160" height="90"') +
+    pictureList(
+        'Beside',
+        'dk-rows-tiles dk-rows-columns dk-rows-pictures-beside tall',
+        ' width="64" height="64"'
+    ) +
+    '</main>';
+
+test("sets a picture across a tile's top at the height a page sets, an image cropped to fill it", async ({
+    page,
+}) => {
+    for (const width of [320, 1280]) {
+        const at = `${String(width)}px`;
+        await writePage(page, {
+            width,
+            title: 'Pages',
+            body: tallPictures(),
+            css: '.tall { --dk-tile-picture-height: 5rem; }',
+        });
+        const tall = await lengthOf(page, '5rem');
+        const set = page.getByRole('list', { name: 'Set' }).getByRole('link');
+        for (const tile of [set.first(), set.nth(1)]) {
+            const inner = await tile.evaluate((element) => {
+                const drawn = getComputedStyle(element);
+                return (
+                    element.clientWidth -
+                    parseFloat(drawn.paddingLeft) -
+                    parseFloat(drawn.paddingRight)
+                );
+            });
+            const picture = await box(tile.locator('.dk-row-picture'));
+            const title = await box(tile.locator('.dk-row-title'));
+            expect(picture.height, at).toBeCloseTo(tall, 0);
+            expect(picture.width, at).toBeCloseTo(inner, 0);
+            expect(title.y, at).toBeGreaterThanOrEqual(picture.y + picture.height);
+        }
+        expect(
+            (await style(set.nth(1).locator('.dk-row-picture'), 'object-fit'))['object-fit'],
+            at
+        ).toBe('cover');
+        // Without the property an image keeps its own shape.
+        const own = await box(
+            page
+                .getByRole('list', { name: 'Unset' })
+                .getByRole('link')
+                .first()
+                .locator('.dk-row-picture')
+        );
+        expect(Math.abs(own.height - (own.width * 90) / 160), at).toBeLessThanOrEqual(1);
+        // Beside the words the picture keeps the row's size, not the height across the top.
+        const beside = await box(
+            page
+                .getByRole('list', { name: 'Beside' })
+                .getByRole('link')
+                .first()
+                .locator('.dk-row-picture')
+        );
+        const size = await lengthOf(page, 'min(var(--dk-target), 25vw)');
+        expect(beside.width, at).toBeCloseTo(size, 0);
+        expect(beside.height, at).toBeCloseTo(size, 0);
+    }
+});
+
 const SCORED = [
     ['Flip 7', 'Push your luck to 200.', '3 or more players'],
     ['Skyjo', 'The lowest score wins.', '2 to 8 players'],

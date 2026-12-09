@@ -312,6 +312,7 @@ may change in any release.
 | `--dk-tile-shadow`         | none                                                                             | A shadow under a tile                                                                                                                                                          |
 | `--dk-row-picture-size`    | the target                                                                       | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside` |
 | `--dk-tile-least`          | 15rem                                                                            | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                         |
+| `--dk-tile-picture-height` | the picture's own shape                                                          | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one   |
 | `--dk-button-grid-columns` | 3                                                                                | The columns a grid of buttons asks for                                                                                                                                         |
 | `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                 | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                          |
 | `--dk-table-ground`        | the nearest container's, `--dk-ground`                                           | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                         |
@@ -323,6 +324,7 @@ may change in any release.
 | `--dk-sections-least`      | 20rem                                                                            | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                      |
 | `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                 | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                       |
 | `--dk-tabs-rule-inset`     | `0px`                                                                            | The padding a container keeps at its foot under a row on its rule                                                                                                              |
+| `--dk-pill-font`           | the face around it, the sans face                                                | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family            |
 
 ## Page chrome
 
@@ -2327,6 +2329,19 @@ name in a chip, breaks inside the pill, and a chip with such a word wraps onto m
 column, on a wide screen too, with corners the target's half. A pill written without it keeps a long
 word whole and wider than its place.
 
+A pill draws in the face of the text around it, and a page sets `--dk-pill-font` for another, such as
+the mono face for chips that name languages and tools, on a list by a class of its own or on
+`:root, .dk-look` for every pill. It sets a value that names a token on a look as well as the root,
+as `tokens.css` sets its own, since a value is worked out where it is set, and a look with a mono
+face of its own would otherwise keep the root's:
+
+```css
+:root,
+.dk-look {
+    --dk-pill-font: var(--dk-font-mono);
+}
+```
+
 <!-- example: removableChips -->
 
 ```html
@@ -4051,6 +4066,50 @@ loads. A picture that only sets a mood, beside words that already say what the p
 keeps its subject in frame, with an `object-position` of the page's own or `object-fit: contain`,
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
 uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
+
+A hero may hold a third part after the picture, such as an install command or a note on what the
+page needs. On a phone it comes after the picture, so the picture starts inside the first screen,
+and from 48rem it stands under the words beside the picture, the words and the part centered on it
+together. Written third, it is read and reached by the keyboard third at every width, so a link in
+the picture, such as one in its caption, comes before it. A hero's parts are its children, words,
+picture and the third part, and a piece out of sight among them is not counted, nor a `script`,
+`style`, `template` or `link`. A picture drawn for each theme, a `dk-only-light` and a
+`dk-only-dark` image, goes in a `picture` or in one element of its own, since written straight in
+the hero both are counted where the root names no theme.
+
+<!-- example: heroThird -->
+
+```html
+<div class="dk-band-hero">
+    <div class="dk-stack">
+        <h1>Design kit</h1>
+        <p class="dk-lead">Tokens, sheets and controls for pages that work for everyone.</p>
+        <p><a class="dk-button dk-button-accent" href="/start/">Get started</a></p>
+    </div>
+    <img
+        src="controls.png"
+        width="880"
+        height="660"
+        alt="Buttons, fields and switches of the kit in the light theme"
+    />
+    <div class="dk-command">
+        <span id="hero-install-name" hidden="">The install command</span>
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="hero-install-name"
+            tabindex="0"
+            translate="no"
+        ><code>npm install @jasonsdevspace/design-kit</code></pre>
+        <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
+            <span class="dk-copy-words"
+                ><span>Copy</span><span aria-hidden="true">Copied</span
+                ><span aria-hidden="true">Selected</span></span
+            ><span class="dk-visually-hidden"> install command</span>
+        </button>
+    </div>
+</div>
+```
 
 #### A band's heading with its action
 
@@ -5828,13 +5887,22 @@ panel and to the card's, `--dk-surface`, in a raised one.
 they are read. On a phone they fall to one column, and a lone last tile keeps one column's width. A
 tile there sets its title at the body size, and its picture across its top at the picture's own
 shape, which its `width` and `height` attributes give before it loads, with the text and the sign on
-the line under it. A figure at a tile's end, such as a price, keeps twelve characters of the text
-beside it, as a row's group of buttons does, and where the tile is narrower it moves under the words
-to the tile's end, with the sign after it. The tiles on one line end together, and a short tile
-beside a tall one starts its picture and title at its top, level with the tall one's, with the room
-it gains under its text. Without `dk-rows-columns` a list of tiles stays one column. A card that
-leads to several places is not one link tile. Where one of them is the card's own, it is a card
-covered by one link, below, and where none is, a tile with actions.
+the line under it. A page that wants every picture one height, or draws one in markup, which has no
+shape of its own, sets `--dk-tile-picture-height` on the list it sizes, in rem so it grows with the
+text, since set higher up it reaches every list of tiles in columns inside, as the kit's other
+properties do. An `img` or a `video` with `dk-row-picture` fills that height cropped rather than
+stretched. An inline `svg` takes the box and keeps its whole drawing in it, where its
+`preserveAspectRatio` places it, and a `picture` element's image is not sized to the box, whichever
+of the two holds the class. A single column just under two tiles' width is wide, so at 5rem an image
+there is cut to a strip, and a picture with words or figures in it, which the crop could cut, keeps
+its own shape. With `dk-rows-pictures-beside` the picture keeps `--dk-row-picture-size` instead. A
+figure at a tile's end, such as a price, keeps twelve characters of the text beside it, as a row's
+group of buttons does, and where the tile is narrower it moves under the words to the tile's end,
+with the sign after it. The tiles on one line end together, and a short tile beside a tall one
+starts its picture and title at its top, level with the tall one's, with the room it gains under its
+text. Without `dk-rows-columns` a list of tiles stays one column. A card that leads to several
+places is not one link tile. Where one of them is the card's own, it is a card covered by one link,
+below, and where none is, a tile with actions.
 
 <!-- example: tilePicturesBeside -->
 
