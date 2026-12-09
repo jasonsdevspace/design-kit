@@ -18,8 +18,8 @@ code. The theme switch's collapsed button rests as a quiet button does, and a sc
 collapsed switch as its button alone. A site's header keeps most of a phone's screen for the page at
 a large text size, with its pages behind a button and its tools on the brand's row, and the controls
 gain `attachSitePages`, which closes those pages. Upgrading names what a theme switch written by
-hand changes, and how a site's header is written to stay short. No public token is added or renamed,
-and a page can set new properties, `--dk-tile-picture-height`, `--dk-display-font`,
+hand changes, and how a site's header is written to stay short. No public token is added or renamed.
+The properties a page can newly set are `--dk-tile-picture-height`, `--dk-display-font`,
 `--dk-display-weight`, `--dk-page-title-size`, `--dk-hero-title-size` and `--dk-pill-font`. The
 theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets
 0.9.11-rc.4 held but one, whose limit rises. `components.css` rises from 47.75 KB to 49.5 KB, the
