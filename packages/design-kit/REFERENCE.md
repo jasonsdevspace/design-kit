@@ -335,7 +335,8 @@ may change in any release.
 
 The page chrome a demo draws around its page is a skip link, a strip above the page that says whose
 demo it is, and a footer below it, each shown live on
-[the page chrome page](https://design-kit.dev/page-chrome/). `components.css` styles
+[the page chrome page](https://design-kit.dev/page-chrome/). A site's own pages also draw a [site
+header](#site-header) under the strip. `components.css` styles
 the markup below, which a page without React writes by hand and the components in
 `@jasonsdevspace/design-kit/react` draw. The components ship no stylesheet, so a page loads
 `components.css` itself.
@@ -680,7 +681,10 @@ the class on a script's root, the root is shorter by the room while a toast it h
         >Scorekeeper</a
     >
     <nav aria-label="Site">
-        <ul class="dk-pills" role="list">
+        <button type="button" class="dk-button dk-site-pages-button" popovertarget="site-pages">
+            Pages
+        </button>
+        <ul class="dk-pills" role="list" id="site-pages" popover="">
             <li><a class="dk-pill" href="/" aria-current="page">Home</a></li>
             <li><a class="dk-pill" href="/about/">About</a></li>
             <li><a class="dk-pill" href="/app/">Open the app</a></li>
@@ -707,6 +711,30 @@ rows stand `--dk-space-3` apart and `--dk-space-5` across. The brand and each pa
 target tall. The kit ships no component for it, since each site renders its links through its own
 router.
 
+The nav starts with a `button class="dk-button dk-site-pages-button"` worded for the pages, Pages in
+the kit's words, whose `popovertarget` names the pills' list, and the list carries `popover` and
+that id. Under 20rem, a phone with the text set larger, the header shows the button in the pills'
+place, and the list opens under it over the page with no script, and closes on Escape, a tap outside
+or a second press. While the list is open the button takes the pressed look, a button the page wraps
+in an element of its own included. The button carries no `aria-expanded`, since the browser says
+whether its list is open. A browser without anchor positioning draws the open list at the screen's
+top start rather than under the button, with every page still in reach.
+
+`attachSitePages(button)`, from `@jasonsdevspace/design-kit/controls`, closes the list as well when
+focus leaves the button and the list for another part of the page or a frame in it, when the button
+goes out of sight, as when a phone turns, and when a page is picked, a site whose router opens the
+page in place included. A pick with a modifier key, or of a link that opens another window or
+downloads, leaves the list open. Focus on a picked page is let go as the list closes rather than
+handed back to the button, so the page the link opens, or the router, settles where it goes. The
+function returns the function that takes it down. Without it the list works as a bare popover does.
+Elsewhere the button is out of sight and the pills draw as before.
+
+```js
+import { attachSitePages } from '@jasonsdevspace/design-kit/controls';
+
+attachSitePages(document.querySelector('.dk-site-pages-button'));
+```
+
 <!-- example: siteHeaderTools -->
 
 ```html
@@ -716,13 +744,6 @@ router.
             <rect width="32" height="32" rx="8" fill="currentColor"></rect></svg
         >Scorekeeper</a
     >
-    <nav aria-label="Site">
-        <ul class="dk-pills" role="list">
-            <li><a class="dk-pill" href="/" aria-current="page">Home</a></li>
-            <li><a class="dk-pill" href="/about/">About</a></li>
-            <li><a class="dk-pill" href="/app/">Open the app</a></li>
-        </ul>
-    </nav>
     <section class="dk-site-header-tools" aria-label="Settings">
         <div class="dk-theme-switch" hidden="">
             <span class="dk-theme-switch-name" id="header-theme-name" aria-hidden="true">Theme</span
@@ -770,21 +791,31 @@ router.
             </p></noscript
         >
     </section>
+    <nav aria-label="Site">
+        <button type="button" class="dk-button dk-site-pages-button" popovertarget="site-pages">
+            Pages
+        </button>
+        <ul class="dk-pills" role="list" id="site-pages" popover="">
+            <li><a class="dk-pill" href="/" aria-current="page">Home</a></li>
+            <li><a class="dk-pill" href="/about/">About</a></li>
+            <li><a class="dk-pill" href="/app/">Open the app</a></li>
+        </ul>
+    </nav>
 </header>
 ```
 
-A site's tools, such as the theme switch, go after the nav in a `section
+A site's tools, such as the theme switch, go between the brand and the nav in a `section
 class="dk-site-header-tools"` named Settings, with the switch first, since
 `attachThemeSwitch(section)` attaches the first switch it finds. In a header with tools the brand
-keeps the free room after it, so the pages and the tools pack at the row's end, and a header with no
-tools draws as before. Under 40rem, as on a phone, the tools take a row of their own after the
-pills, at that row's start, so the header grows by one target row and the order on screen stays the
-keyboard's. At 40rem and wider the tools follow the pages and wrap with them, after the last pill on
-its row where they fit. In the section the switch is collapsed at every width, to its name and one
-button a target tall that names the current choice and opens the choices under itself, as the [Theme
-switch](#theme-switch) section describes. Where the name and the button do not fit side by side, as
-at a large text size on a phone, the button drops onto a line of its own under the name, at its
-start, and the room copy drops its button too, so the room it keeps is as tall.
+keeps the free room after it, so the tools and the pages pack at the row's end, the switch before
+the pages, and a header with no tools draws as before. The tools share the brand's row at its end
+where they fit and wrap under it where they do not, so the order on screen stays the keyboard's. A
+header written with the tools after the nav, or with no nav, keeps the layout it had, the tools on a
+row of their own under 40rem. In the section the switch is collapsed at every width, to its name and
+one button a target tall that names the current choice and opens the choices under itself, as the
+[Theme switch](#theme-switch) section describes. Where the name and the button do not fit side by
+side, as at a large text size on a phone, the button drops onto a line of its own under the name, at
+its start, and the room copy drops its button too, so the room it keeps is as tall.
 
 Beside the switch the page writes a room copy of it, as [Keeping a part's
 room](#keeping-a-parts-room) describes, holding the name and a button with the choice word that
@@ -6740,11 +6771,13 @@ focus inside a shadow root too, `focusOnArrival()`, which focuses a view's headi
 press brought, `attachRoving()`, which moves among a group's cells by the arrow keys,
 `attachForm()`, which checks a form against the browser's constraints on submit, draws the errors
 and refuses it, `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says
-progress at its steps, and the types `AttachOptions`, which carries the `signal` that holds a
-control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`,
-`PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`, `FocusTarget`,
-`MoveFocusOptions`, `ArrivalOptions`, `RovingOptions`, `RovingOrientation`, `FormOptions`,
-`Failure`, `FailureWords`, `FieldFailure`, `Refuse`, `BusyOptions` and `ProgressOptions`.
+progress at its steps, `attachSitePages()`, which closes a site header's pages when focus leaves the
+button and the list, the button goes out of sight or a page is picked, and the types
+`AttachOptions`, which carries the `signal` that holds a control, `CopyOptions`, `ShowToast`,
+`ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`,
+`StepperOptions`, `Say`, `SayOptions`, `FocusTarget`, `MoveFocusOptions`, `ArrivalOptions`,
+`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
+`Refuse`, `BusyOptions` and `ProgressOptions`.
 
 ### `@jasonsdevspace/design-kit/react`
 

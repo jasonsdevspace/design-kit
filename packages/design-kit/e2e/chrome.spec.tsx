@@ -13,12 +13,14 @@ import {
     forceColors,
     KIT,
     quietThenPressed,
+    ringByKeyboard,
     servePage,
     SIDES,
     SIDES_CSS,
     sideways,
     style,
     switchPlaces,
+    tabKey,
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
@@ -1314,9 +1316,23 @@ test("cuts nothing off a site's header at 320 wide, twice the text size and the 
     await textSize(page, 2);
     await writePage(page, { width: 320, title: 'Scorekeeper', css: SPACED, body: sitePage });
     expect(await sideways(page)).toBe(0);
-    expect(await cutOff(page, '.dk-site-header a')).toEqual([]);
-    const { edge, brand } = await headerLayout(page);
-    expect(Math.round(brand.x)).toBe(Math.round(edge));
+    const button = page.getByRole('button', { name: 'Pages' });
+    await expect(button).toBeVisible();
+    expect(await cutOff(page, '.dk-site-header a, .dk-site-pages-button')).toEqual([]);
+    const [edge, brand] = await Promise.all([
+        box(page.getByRole('navigation', { name: 'Portfolio' }).getByRole('link').first()),
+        box(page.locator('.dk-site-brand')),
+    ]);
+    expect(Math.round(brand.x)).toBe(Math.round(edge.x));
+    // The open list cuts none of its pages off, and stays inside the screen.
+    await button.click();
+    const list = page.locator('.dk-site-header .dk-pills');
+    await expect(list).toBeVisible();
+    expect(await cutOff(page, '.dk-site-header .dk-pill')).toEqual([]);
+    const drawn = await box(list);
+    expect(drawn.x).toBeGreaterThanOrEqual(0);
+    expect(drawn.x + drawn.width).toBeLessThanOrEqual(320);
+    expect(await sideways(page)).toBe(0);
 });
 
 /** A site's own page whose header holds the theme switch in its tools, beside its room copy. */
@@ -1406,18 +1422,37 @@ for (const { width, scale, spaced } of [
             const last = pills.at(-1);
             if (!brand || !tools || !last) throw new Error('expected the brand, pages and tools');
             if (width === 320) {
-                // On a phone the tools take a row of their own after the pages, at its start.
-                expect(Math.round(tools.x)).toBe(Math.round(brand.x));
-                expect(tools.y).toBeGreaterThanOrEqual(last.y + last.height);
+                // On a phone the tools share the brand's row where the two fit side by side, at
+                // its end, and wrap under the brand, at the row's start, where they do not. The
+                // pages come after both.
+                const room = await page.locator('.dk-site-header').evaluate((header) => {
+                    const drawn = header.getBoundingClientRect();
+                    const style = getComputedStyle(header);
+                    return {
+                        end: drawn.right - parseFloat(style.paddingRight),
+                        gap: parseFloat(style.columnGap),
+                    };
+                });
+                if (brand.x + brand.width + room.gap + tools.width <= room.end + 0.5) {
+                    expect(tools.y).toBeLessThan(brand.y + brand.height);
+                    expect(tools.x).toBeGreaterThan(brand.x + brand.width);
+                } else {
+                    expect(Math.round(tools.x)).toBe(Math.round(brand.x));
+                    expect(tools.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+                }
+                if (scale === 1) expect(last.y).toBeGreaterThanOrEqual(tools.y + tools.height);
             } else {
-                // On a wide screen the pages and the tools share the brand's row, at its end.
+                // On a wide screen the tools and the pages share the brand's row, the tools
+                // first and the pages at its end.
+                const firstPill = pills[0] ?? last;
                 expect(tools.y).toBeLessThan(brand.y + brand.height);
-                expect(tools.x).toBeGreaterThan(last.x + last.width);
+                expect(last.y).toBeLessThan(brand.y + brand.height);
+                expect(firstPill.x).toBeGreaterThan(tools.x + tools.width);
                 const end = await page.locator('.dk-strip').evaluate((strip) => {
                     const drawn = strip.getBoundingClientRect();
                     return drawn.right - parseFloat(getComputedStyle(strip).paddingRight);
                 });
-                expect(Math.round(tools.x + tools.width)).toBe(Math.round(end));
+                expect(Math.round(last.x + last.width)).toBe(Math.round(end));
             }
         });
 
@@ -1598,11 +1633,18 @@ const shortPage = toolsPage.replace(
     ''
 );
 
+/** The same page with its header written the old way, its tools after the nav. */
+const shortOldPage = shortPage.replace(
+    /(<section class="dk-site-header-tools".*?<\/section>)(<nav .*?<\/nav>)/s,
+    '$2$1'
+);
+
 for (const width of [360, 600])
-    test(`puts a site header's tools on a row of their own under 40rem, at ${String(width)} wide, even beside two short pages`, async ({
+    test(`puts a site header's tools written after its nav on a row of their own under 40rem, at ${String(width)} wide, even beside two short pages`, async ({
         page,
     }) => {
-        await writePage(page, { width, title: 'Scorekeeper', body: shortPage });
+        expect(shortOldPage).not.toBe(shortPage);
+        await writePage(page, { width, title: 'Scorekeeper', body: shortOldPage });
         await expect(page.locator('.dk-site-header .dk-pill')).toHaveCount(2);
         const [brand, nav, tools] = await Promise.all([
             box(page.locator('.dk-site-brand')),
@@ -1612,6 +1654,40 @@ for (const width of [360, 600])
         expect(tools.y).toBeGreaterThanOrEqual(nav.y + nav.height);
         expect(Math.round(tools.x)).toBe(Math.round(brand.x));
     });
+
+test("puts a site header's tools on a row of their own under 40rem where no nav follows them", async ({
+    page,
+}) => {
+    const noNav = shortPage.replace(/<nav aria-label="Site">.*?<\/nav>/s, '');
+    expect(noNav).not.toBe(shortPage);
+    await writePage(page, { width: 360, title: 'Scorekeeper', body: noNav });
+    const [brand, tools] = await Promise.all([
+        box(page.locator('.dk-site-brand')),
+        box(page.locator('.dk-site-header-tools')),
+    ]);
+    expect(tools.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+    expect(Math.round(tools.x)).toBe(Math.round(brand.x));
+});
+
+test("puts a site header's tools written before its nav on the brand's row at its end, at 390 wide", async ({
+    page,
+}) => {
+    await writePage(page, { width: 390, title: 'Scorekeeper', body: toolsPage });
+    const [brand, nav, tools] = await Promise.all([
+        box(page.locator('.dk-site-brand')),
+        box(page.getByRole('navigation', { name: 'Site', exact: true })),
+        box(page.locator('.dk-site-header-tools')),
+    ]);
+    expect(tools.y).toBeLessThan(brand.y + brand.height);
+    expect(tools.x).toBeGreaterThan(brand.x + brand.width);
+    const end = await page.locator('.dk-strip').evaluate((strip) => {
+        const drawn = strip.getBoundingClientRect();
+        return drawn.right - parseFloat(getComputedStyle(strip).paddingRight);
+    });
+    expect(Math.round(tools.x + tools.width)).toBe(Math.round(end));
+    // The pages wrap onto a row of their own under both.
+    expect(nav.y).toBeGreaterThanOrEqual(tools.y + tools.height);
+});
 
 test("keeps a site header with no tools spread across its row, a third piece after the pages at the row's end", async ({
     page,
@@ -1638,4 +1714,170 @@ test("keeps a site header with no tools spread across its row, a third piece aft
     const before = nav.x - (brand.x + brand.width);
     const after = button.x - (nav.x + nav.width);
     expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
+});
+
+/** The header's pages' button and its list, the pills' list as its popover. */
+const pagesOf = (page: Page) => ({
+    button: page.getByRole('button', { name: 'Pages' }),
+    list: page.locator('.dk-site-header .dk-pills'),
+});
+
+/**
+ * The site's header with its tools as the reference writes it, over a page's text, holding as many
+ * pages as the kit's own site names, so it stands for a real site's header.
+ */
+const headerPage = renderToStaticMarkup(
+    <>
+        {siteHeaderTools}
+        <main>
+            <p>Keep score for any card game.</p>
+        </main>
+    </>
+).replace(
+    /(<ul class="dk-pills"[^>]*>).*?(<\/ul>)/s,
+    `$1${['Tokens', 'Controls', 'App pieces', 'Layouts', 'Page chrome', 'Explainer pieces']
+        .map((name) => `<li><a class="dk-pill" href="#${name}">${name}</a></li>`)
+        .join('')}$2`
+);
+
+/** Serves the header alone over the page's text, its tools attached once the test asks. */
+const serveHeader = (page: Page) =>
+    servePage(page, { title: 'Scorekeeper', body: headerPage, script: ATTACH_TOOLS });
+
+test("keeps a site's header to 40% of a phone's screen at twice the text size", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await serveHeader(page);
+    await textSize(page, 2);
+    await attachTools(page);
+    await expect(toolsSwitch(page).getByRole('button')).toBeVisible();
+    // The header takes at most 40% of the screen, as the design reaches, where half would let a
+    // header with fewer pages pass on the layout before.
+    expect(headerPage).toContain('Explainer pieces');
+    const header = await box(page.locator('.dk-site-header'));
+    expect(header.height).toBeLessThanOrEqual(900 * 0.4);
+    // The button stands in the pills' place, and no pill is drawn.
+    const { button, list } = pagesOf(page);
+    await expect(button).toBeVisible();
+    await expect(page.locator('.dk-site-header .dk-pill')).toHaveCount(6);
+    for (const pill of await page.locator('.dk-site-header .dk-pill').all())
+        await expect(pill).toBeHidden();
+    expect(await sideways(page)).toBe(0);
+    // Open, the list hangs under the button over the page, inside the screen.
+    await button.click();
+    await expect(list).toBeVisible();
+    const [held, drawn] = await Promise.all([box(button), box(list)]);
+    expect(drawn.y).toBeGreaterThanOrEqual(held.y + held.height);
+    expect(drawn.x).toBeGreaterThanOrEqual(0);
+    expect(drawn.x + drawn.width).toBeLessThanOrEqual(390);
+    expect(drawn.y + drawn.height).toBeLessThanOrEqual(900);
+    // On a short phone the open list scrolls in itself, inside the screen.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await serveHeader(page);
+    await textSize(page, 2);
+    await attachTools(page);
+    await pagesOf(page).button.click();
+    await expect(pagesOf(page).list).toBeVisible();
+    const short = await box(pagesOf(page).list);
+    expect(short.x).toBeGreaterThanOrEqual(0);
+    expect(short.x + short.width).toBeLessThanOrEqual(320);
+    expect(short.y + short.height).toBeLessThanOrEqual(568);
+    expect(
+        await pagesOf(page).list.evaluate((element) => element.scrollHeight > element.clientHeight)
+    ).toBe(true);
+    // At a quarter more text on a phone the button sits at the row's end, and the list stays
+    // inside the screen.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await serveHeader(page);
+    await textSize(page, 1.25);
+    await attachTools(page);
+    await pagesOf(page).button.click();
+    await expect(pagesOf(page).list).toBeVisible();
+    const quarter = await box(pagesOf(page).list);
+    expect(quarter.x).toBeGreaterThanOrEqual(0);
+    expect(quarter.x + quarter.width).toBeLessThanOrEqual(390);
+    expect(await sideways(page)).toBe(0);
+});
+
+for (const { width, scale } of [
+    { width: 320, scale: 1 },
+    { width: 390, scale: 1 },
+    { width: 1280, scale: 1 },
+    { width: 320, scale: 2 },
+    { width: 390, scale: 2 },
+    { width: 1280, scale: 2 },
+])
+    test(`takes a site's header in the order it draws it, at ${String(width)} wide and ${String(scale)} times the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await serveTools(page);
+        await textSize(page, scale);
+        await attachTools(page);
+        await expect(toolsSwitch(page).getByRole('button')).toBeVisible();
+        await page.locator('.dk-strip a').last().focus();
+        const stops: { name: string; x: number; y: number; width: number; height: number }[] = [];
+        for (let step = 0; step < 12; step += 1) {
+            await page.keyboard.press(tabKey(browserName));
+            const stop = await page.evaluate(() => {
+                const focused = document.activeElement;
+                if (!focused?.closest('.dk-site-header')) return null;
+                // Read on the page and in the list rather than on the screen, since focus may
+                // scroll the page or the open list, which scrolls in itself where it is taller.
+                const drawn = focused.getBoundingClientRect();
+                let x = drawn.x + scrollX;
+                let y = drawn.y + scrollY;
+                for (let at = focused.parentElement; at; at = at.parentElement) {
+                    x += at.scrollLeft;
+                    y += at.scrollTop;
+                }
+                const { width: wide, height } = drawn;
+                const name = focused.classList.contains('dk-theme-switch-button')
+                    ? 'Theme'
+                    : focused.textContent.trim();
+                return { name, x, y, width: wide, height };
+            });
+            if (!stop) break;
+            stops.push(stop);
+            // The list opened, so its pages come after the button.
+            if (stop.name === 'Pages') await page.keyboard.press('Enter');
+        }
+        const shown = await pagesOf(page).button.isVisible();
+        expect(stops.map(({ name }) => name)).toEqual([
+            'Scorekeeper',
+            'Theme',
+            ...(shown ? ['Pages'] : []),
+            'Home',
+            'About',
+            'Open the app',
+        ]);
+        // Each stop is further along the same row, or on a later row.
+        for (const [i, stop] of stops.entries()) {
+            const before = stops[i - 1];
+            if (!before) continue;
+            const sameRow =
+                stop.y < before.y + before.height - 1 && before.y < stop.y + stop.height - 1;
+            if (sameRow)
+                expect(stop.x, stop.name).toBeGreaterThanOrEqual(before.x + before.width - 1);
+            else expect(stop.y, stop.name).toBeGreaterThanOrEqual(before.y + before.height - 1);
+        }
+    });
+
+test("fills a site header's open pages button with the system's selection in forced colors, its ring in the system's text", async ({
+    page,
+    browserName,
+}) => {
+    await forceColors(page);
+    await page.setViewportSize({ width: 300, height: 900 });
+    await serveTools(page);
+    await attachTools(page);
+    const { button, list } = pagesOf(page);
+    await button.click();
+    await expect(list).toBeVisible();
+    await expect(button).toHaveCSS('background-color', await colorOf(page, 'Highlight'));
+    await ringByKeyboard(button, browserName);
+    await expect(list).toBeVisible();
+    await expect(button).toHaveCSS('outline-color', await colorOf(page, 'CanvasText'));
 });

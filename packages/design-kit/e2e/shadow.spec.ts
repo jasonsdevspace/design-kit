@@ -230,6 +230,55 @@ window.ready = true;`,
     await expect(page.locator('#opener')).toBeFocused();
 });
 
+test("closes a widget's site pages inside its shadow root when focus leaves them or a page is picked", async ({
+    page,
+    browserName,
+}) => {
+    await page.setViewportSize({ width: 300, height: 900 });
+    await servePage(page, {
+        title: 'Shop',
+        body: `<main><h1>Shop</h1><div id="widget"></div><a href="#after" id="after">After</a></main>`,
+        script: `import { attachSitePages } from './controls.js';
+const root = document.querySelector('#widget').attachShadow({ mode: 'open' });
+root.innerHTML = \`<link rel="stylesheet" href="/kit.css">
+<header class="dk-site-header"><a class="dk-site-brand" href="#home">Shop</a>
+<nav aria-label="Site"><button type="button" class="dk-button dk-site-pages-button" popovertarget="pages">Pages</button>
+<ul class="dk-pills" role="list" id="pages" popover><li><a class="dk-pill" href="#one">One</a></li>
+<li><a class="dk-pill" href="#two">Two</a></li></ul></nav></header>
+<a href="#inside" id="inside">Inside</a>\`;
+attachSitePages(root.querySelector('.dk-site-pages-button'));
+window.ready = true;`,
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    const tab = tabKey(browserName);
+    const widget = page.locator('#widget');
+    const button = widget.getByRole('button', { name: 'Pages' });
+    const list = widget.locator('#pages');
+    const isOpen = () => list.evaluate((element) => element.matches(':popover-open'));
+    const open = async () => {
+        await button.focus();
+        await page.keyboard.press('Enter');
+        await expect.poll(isOpen).toBe(true);
+    };
+    // Tab past the last page, to a link in the widget after the header.
+    await open();
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press(tab);
+    await expect(widget.locator('#inside')).toBeFocused();
+    expect(await isOpen()).toBe(false);
+    // Tab through the pages leaves the list open, and Tab out of the widget closes it.
+    await open();
+    await page.keyboard.press(tab);
+    await page.keyboard.press(tab);
+    await expect(widget.getByRole('link', { name: 'Two' })).toBeFocused();
+    expect(await isOpen()).toBe(true);
+    await widget.locator('#inside').focus();
+    await expect.poll(isOpen).toBe(false);
+    // A page picked closes it.
+    await open();
+    await widget.getByRole('link', { name: 'One' }).click();
+    await expect.poll(isOpen).toBe(false);
+});
+
 test("opens and closes a widget's own panel inside its shadow root, apart from the page's panel with its id", async ({
     page,
 }) => {

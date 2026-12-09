@@ -292,6 +292,9 @@ test.describe('every piece', () => {
         // The panel its button opened is the page's once the button is let go, and a press on the
         // button no longer closes it.
         await expect(page.locator('#round-tips')).toBeVisible();
+        // The pages' list is the browser's once its button is let go, so focus leaving it and a
+        // page picked from it leave it open.
+        await expect(page.locator('#site-pages')).toBeVisible();
         await expect(page.locator('#busy')).not.toHaveAttribute('aria-disabled');
         await expect(page.locator('.dk-theme-switch-button')).not.toHaveAttribute(
             'aria-expanded',

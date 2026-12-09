@@ -74,6 +74,8 @@ export const BODY = `${renderToStaticMarkup(
 <button type="button" id="rules-button" aria-expanded="false" aria-controls="rules">Rules</button></p>
 <div class="dk-panel" id="round-tips" hidden><h2 class="dk-panel-title">Round tips</h2>${CLOSE}<p><a href="#deal" id="deal">How to deal</a></p></div>
 <div class="dk-panel" id="rules" hidden><p>The lowest score wins.</p></div>
+<nav aria-label="Site"><button type="button" id="pages-button" popovertarget="site-pages">Pages</button>
+<ul id="site-pages" popover><li><a href="#home" id="home">Home</a></li><li><a href="#about">About</a></li></ul></nav>
 ${renderToStaticMarkup(<Toast />).replaceAll(' tabindex="0"', '')}`;
 
 /*
@@ -216,6 +218,25 @@ window.pieces = {
         },
         detach: (control) => control.detach(),
     },
+    // Focus leaving the open list and a page picked from it, each of which closes it while attached
+    // and leaves it open once taken down.
+    "a site header's pages": {
+        attach: (signal) => kit.attachSitePages($('#pages-button'), { signal }),
+        use: () => {
+            $('#site-pages').togglePopover(true);
+            $('#home').focus();
+            $('#start').focus();
+            $('#site-pages').togglePopover(true);
+            $('#home').click();
+        },
+        after: () => {
+            $('#site-pages').togglePopover(true);
+            $('#home').focus();
+            $('#start').focus();
+            $('#home').click();
+        },
+        detach,
+    },
     'the stepper': {
         attach: (signal) => kit.attachStepper(steps, { signal }),
         // A press, a value out of range, a reset and focus leaving, each of which waits, and a
@@ -329,6 +350,7 @@ export const PIECES = [
     'the toast',
     'the form',
     'a panel',
+    "a site header's pages",
     'the stepper',
     "a table's frame",
     'a group the arrow keys move through',

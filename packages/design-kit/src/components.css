@@ -175,7 +175,7 @@
      * target tall, the pages by the rule that sets an app's pills, and the pills give back the room
      * they keep for the ring, as they do anywhere, so a page that wraps starts on the strip's edge.
      * In a header with tools the brand keeps the free room after it, so the pages and the tools
-     * pack at the row's end.
+     * pack at the row's end. Two headers each hang their pages' list from their own button.
      */
     :where(.dk-site-header) {
         display: flex;
@@ -185,6 +185,7 @@
         gap: var(--dk-space-3) var(--dk-space-5);
         padding-block: var(--dk-space-2);
         border-bottom: 1px solid var(--dk-line);
+        anchor-scope: --dk-site-pages;
     }
 
     :where(.dk-site-brand) {
@@ -219,10 +220,11 @@
     }
 
     /*
-     * A site's tools, such as the theme switch, after the pages at the header's end, a target
-     * tall, in a section named for what they hold. A room copy of the switch written beside it,
-     * its longest word on the button, shares its cell and stays, so the section is one width
-     * before the script, after it and whatever choice the button names, and nothing moves.
+     * A site's tools, such as the theme switch, written before the nav and drawn with the pages at
+     * the header's end, a target tall, in a section named for what they hold. A room copy of the
+     * switch written beside it, its longest word on the button, shares its cell and stays, so the
+     * section is one width before the script, after it and whatever choice the button names, and
+     * nothing moves.
      */
     :where(.dk-site-header-tools) {
         display: grid;
@@ -344,7 +346,8 @@
     /*
      * On a phone the links are smaller and closer, and wrap to rows of their own where they must,
      * and under 40rem the switches take a row below them, at its start and its full width whatever
-     * width a demo names, as a site header's tools take a row of their own after its pages.
+     * width a demo names, as a site header's tools take a row of their own where no nav follows
+     * them.
      */
     @media (width <= 48rem) {
         .dk-strip {
@@ -373,7 +376,7 @@
             margin-inline-start: 0;
         }
 
-        :where(.dk-site-header-tools) {
+        :where(.dk-site-header-tools:not(:has(~ nav))) {
             flex-basis: 100%;
         }
     }
@@ -534,7 +537,8 @@
         .dk-button[aria-pressed='true'],
         .dk-button[aria-expanded='true'],
         .dk-theme-switch-choice > input:checked + span,
-        .dk-theme-switch-button[aria-expanded='true']
+        .dk-theme-switch-button[aria-expanded='true'],
+        .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button
     ) {
         border-color: var(--dk-accent);
         background: var(--dk-highlight);
@@ -547,7 +551,11 @@
      * a page's shadow is not left under a button that looks pressed and holding it down moves it
      * no further.
      */
-    :where(.dk-button[aria-pressed='true'], .dk-button[aria-expanded='true']) {
+    :where(
+        .dk-button[aria-pressed='true'],
+        .dk-button[aria-expanded='true'],
+        .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button
+    ) {
         translate: var(--dk-button-press, none);
     }
 
@@ -3344,6 +3352,62 @@
         .dk-site-header a.dk-pill
     ) {
         min-height: var(--dk-target);
+    }
+
+    /*
+     * A site's pages may sit behind a button first in the nav, the list its popover, so the list
+     * opens and closes with no script. Only a phone with the text set larger shows the button, a
+     * pill as the theme switch's is, and the list opens under it over the page. Elsewhere the list
+     * draws in the header as pills do. These come after the pills and the button, whose display
+     * they replace.
+     */
+    :where(.dk-site-pages-button) {
+        display: none;
+    }
+
+    :where(.dk-site-header .dk-pills[popover]) {
+        position: static;
+        inset: auto;
+        width: auto;
+        height: auto;
+        border: 0;
+        overflow: visible;
+        background: none;
+        color: inherit;
+    }
+
+    @media (width < 20rem) {
+        :where(.dk-site-pages-button) {
+            display: inline-flex;
+            min-height: var(--dk-target);
+            border-radius: var(--dk-radius-pill);
+            anchor-name: --dk-site-pages;
+        }
+
+        :where(.dk-site-header .dk-pills[popover]:not(:popover-open)) {
+            display: none;
+        }
+
+        /* The open list keeps to one column inside the screen, and scrolls where it is taller. */
+        :where(.dk-site-header .dk-pills:popover-open) {
+            position: fixed;
+            inset: 0;
+            width: fit-content;
+            height: fit-content;
+            position-anchor: --dk-site-pages;
+            position-area: block-end span-inline-end;
+            position-try-fallbacks: flip-inline;
+            max-height: calc(100% - var(--dk-space-3));
+            flex-flow: column;
+            gap: var(--dk-space-1);
+            margin: var(--dk-space-1) 0 0;
+            padding: var(--dk-space-2);
+            border: 1px solid var(--dk-line);
+            border-radius: var(--dk-radius-large);
+            overflow: auto;
+            background: var(--dk-raised);
+            box-shadow: var(--dk-shadow-raised);
+        }
     }
 
     /*
@@ -6245,6 +6309,7 @@
                 ):not(:disabled, [aria-disabled='true']),
             .dk-theme-switch-choice > input:checked + span,
             .dk-theme-switch-button[aria-expanded='true'],
+            .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
             .dk-tab[aria-current]:not([aria-current='false'], [aria-current='']),
@@ -6287,6 +6352,7 @@
                 )
             ),
             .dk-theme-switch-button[aria-expanded='true'],
+            .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
             .dk-tab[aria-selected='true'],
             .dk-tab[aria-current]:not([aria-current='false'], [aria-current='']),
