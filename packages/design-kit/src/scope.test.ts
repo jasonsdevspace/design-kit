@@ -1169,6 +1169,12 @@ describe('out of sight', () => {
 const BOUNDS = new Set([' ', ',', '>', '(', ')']);
 
 /**
+ * A hero's list of what it does not count among its parts: the pieces out of sight, and the
+ * elements a page may write inside it that draw no box.
+ */
+const HERO_HIDDEN = `${HIDDEN}, script, style, template, link`;
+
+/**
  * Each place a selector reaches a neighbor, by `+` or `~`, or a first or last piece, by
  * `:first-child`, `:last-child`, `:nth-child()` or `:nth-last-child()`, as the compound on each
  * side of the combinator, or the compound that holds the pseudo-class, with the hidden list
@@ -1220,7 +1226,9 @@ const neighborsOf = (selector: string): string[] => {
     }
     for (const { index } of bare.matchAll(/:(?:first-child|last-child|nth-(?:last-)?child\()/g))
         found.push(back(index) + forward(index));
-    return found.map((place) => place.replaceAll(HIDDEN, 'HIDDEN').trim());
+    return found.map((place) =>
+        place.replaceAll(HERO_HIDDEN, 'HERO_HIDDEN').replaceAll(HIDDEN, 'HIDDEN').trim()
+    );
 };
 
 /**
@@ -1287,6 +1295,11 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':nth-child(11 of :not(HIDDEN))': PASSES,
     ':nth-child(12 of :not(HIDDEN))': PASSES,
     ':nth-child(13 of :not(HIDDEN))': PASSES,
+    // A hero's parts from 48rem, each counted among the pieces in sight, with a script, a style, a
+    // template or a link not counted either, so none of them leaves a hero of two parts otherwise.
+    ':nth-child(2 of :not(HERO_HIDDEN)):nth-last-child(n + 2 of :not(HERO_HIDDEN))': PASSES,
+    ':nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(n + 3 of :not(HERO_HIDDEN))': PASSES,
+    ':nth-child(3 of :not(HERO_HIDDEN))': PASSES,
     // A `~` that reaches past anything between.
     ':has(~ .dk-tabbar:not([hidden])': ANYTHING,
     ':is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *) ~ .dk-dialog': ANYTHING,
@@ -1345,7 +1358,7 @@ const hiddenListsOf = (selector: string): string[] => {
 
 /**
  * What a sheet gets wrong of the places it reaches a neighbor: each place not in the list, and
- * each list of pieces out of sight spelled other than HIDDEN.
+ * each list of pieces out of sight spelled other than HIDDEN, or HERO_HIDDEN in a hero's rule.
  */
 const neighborProblems = (css: string): string[] => {
     const selectors = selectorsOf(css);
@@ -1355,8 +1368,13 @@ const neighborProblems = (css: string): string[] => {
             .filter((place) => !(place in NEIGHBORS))
             .map((place) => `not listed: ${place}`),
         ...selectors
-            .flatMap(hiddenListsOf)
-            .filter((list) => list !== HIDDEN)
+            .flatMap((selector) =>
+                hiddenListsOf(selector).filter(
+                    (list) =>
+                        list !== HIDDEN &&
+                        !(list === HERO_HIDDEN && selector.includes('.dk-band-hero'))
+                )
+            )
             .map((list) => `spelled otherwise: ${list}`),
     ];
 };

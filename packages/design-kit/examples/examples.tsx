@@ -532,6 +532,45 @@ export const bands: ReactElement = (
 );
 
 /**
+ * A hero with a third part after its picture, the command that installs the kit with its copy
+ * button, which stands after the picture on a phone and under the words beside it from 48rem.
+ */
+export const heroThird: ReactElement = (
+    <div className="dk-band-hero">
+        <div className="dk-stack">
+            <h1>Design kit</h1>
+            <p className="dk-lead">Tokens, sheets and controls for pages that work for everyone.</p>
+            <p>
+                <a className="dk-button dk-button-accent" href="/start/">
+                    Get started
+                </a>
+            </p>
+        </div>
+        <img
+            src="controls.png"
+            width="880"
+            height="660"
+            alt="Buttons, fields and switches of the kit in the light theme"
+        />
+        <div className="dk-command">
+            <span id="hero-install-name" hidden>
+                The install command
+            </span>
+            <pre
+                className="dk-code"
+                role="region"
+                aria-labelledby="hero-install-name"
+                tabIndex={0}
+                translate="no"
+            >
+                <code>npm install @jasonsdevspace/design-kit</code>
+            </pre>
+            <CopyButton name="install command" waits />
+        </div>
+    </div>
+);
+
+/**
  * A closing band: an eyebrow and a heading in a stack with a large button at the end of the row,
  * and the button under the heading where the two do not fit on one line.
  */
@@ -1609,6 +1648,7 @@ export const EXAMPLES = {
     command,
     contentPage,
     bands,
+    heroThird,
     bandSplit,
     stacks,
     splitRow,

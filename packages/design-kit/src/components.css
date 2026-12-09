@@ -2110,7 +2110,11 @@
      * centered on each other, with the picture that wide, 28rem until a page sets it, and never
      * past 45% of the row, so the words keep room for a display heading. An image, a video or a
      * picture fills its cell and keeps its proportions, cropped rather than stretched, and one in a
-     * figure keeps its caption under it.
+     * figure keeps its caption under it. A third part after the picture, such as an install
+     * command, stands after it on a phone and under the words beside it from 48rem, the words and
+     * the part centered on the picture together, so the order read is the order written. Only the
+     * parts in sight are counted, and a script, a style, a template or a link written in the hero
+     * is no part either, so a hero of two parts that holds one draws as it did.
      */
     :where(.dk-band-hero) {
         display: grid;
@@ -2150,6 +2154,109 @@
 
         :where(.dk-band-hero h1) {
             font-size: var(--dk-text-hero);
+        }
+
+        :where(
+            .dk-band-hero
+                > :nth-child(
+                    2
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                ):nth-last-child(
+                    n
+                        + 2
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                )
+        ) {
+            grid-row: span 2;
+        }
+
+        :where(
+            .dk-band-hero
+                > :nth-child(
+                    1
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                ):nth-last-child(
+                    n
+                        + 3
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                )
+        ) {
+            align-self: end;
+        }
+
+        :where(
+            .dk-band-hero
+                > :nth-child(
+                    3
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                )
+        ) {
+            align-self: start;
         }
     }
 
