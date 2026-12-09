@@ -492,6 +492,82 @@ export const Values = () => {
                 ),
             },
             {
+                name: 'A file field, a button that opens the chooser',
+                attribute: 'class="dk-button dk-file"',
+                draw: (_kit, id) => (
+                    <div className="dk-field">
+                        <label className="dk-field-label" htmlFor={id('photos')}>
+                            Photos
+                        </label>
+                        <p className="dk-field-hint" id={id('photos-hint')}>
+                            A picture of the box, front or back
+                        </p>
+                        <label className="dk-button dk-file">
+                            <span className="dk-button-label">Choose a file</span>
+                            <input
+                                type="file"
+                                id={id('photos')}
+                                accept="image/*"
+                                aria-describedby={id('photos-hint')}
+                            />
+                        </label>
+                    </div>
+                ),
+            },
+            {
+                name: 'A file field that is unavailable',
+                attribute: 'disabled',
+                draw: (_kit, id) => (
+                    <div className="dk-field">
+                        <label className="dk-field-label" htmlFor={id('scores')}>
+                            Scores
+                        </label>
+                        <p className="dk-field-hint" id={id('scores-hint')}>
+                            Scores open once the game ends.
+                        </p>
+                        <label className="dk-button dk-file">
+                            <span className="dk-button-label">Choose a file</span>
+                            <input
+                                type="file"
+                                id={id('scores')}
+                                aria-describedby={id('scores-hint')}
+                                disabled
+                            />
+                        </label>
+                    </div>
+                ),
+            },
+            {
+                name: 'A drop zone, with a file field for a visitor who cannot drag',
+                attribute: 'class="dk-drop"',
+                draw: () => (
+                    <div className="dk-field">
+                        <div className="dk-drop">
+                            <p>Drop a file here, or</p>
+                            <label className="dk-button dk-file">
+                                <span className="dk-button-label">Choose a file</span>
+                                <input type="file" name="upload" accept=".csv" />
+                            </label>
+                        </div>
+                    </div>
+                ),
+            },
+            {
+                name: 'A drop zone with a file dragged over it',
+                attribute: 'data-over',
+                draw: () => (
+                    <div className="dk-field">
+                        <div className="dk-drop" data-over="">
+                            <p>Drop a file here, or</p>
+                            <label className="dk-button dk-file">
+                                <span className="dk-button-label">Choose a file</span>
+                                <input type="file" name="upload" accept=".csv" />
+                            </label>
+                        </div>
+                    </div>
+                ),
+            },
+            {
                 name: 'A drop-down waiting for a choice',
                 attribute: 'class="dk-select"',
                 react: `<SelectField id="sort" label="Sort by">
