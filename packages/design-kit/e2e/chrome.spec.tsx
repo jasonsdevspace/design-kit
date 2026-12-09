@@ -1810,10 +1810,15 @@ for (const { width, scale } of [
             const stop = await page.evaluate(() => {
                 const focused = document.activeElement;
                 if (!focused?.closest('.dk-site-header')) return null;
-                // Read on the page rather than the screen, since focus may scroll the page.
+                // Read on the page and in the list rather than on the screen, since focus may
+                // scroll the page or the open list, which scrolls in itself where it is taller.
                 const drawn = focused.getBoundingClientRect();
-                const x = drawn.x + scrollX;
-                const y = drawn.y + scrollY;
+                let x = drawn.x + scrollX;
+                let y = drawn.y + scrollY;
+                for (let at = focused.parentElement; at; at = at.parentElement) {
+                    x += at.scrollLeft;
+                    y += at.scrollTop;
+                }
                 const { width: wide, height } = drawn;
                 const name = focused.classList.contains('dk-theme-switch-button')
                     ? 'Theme'
