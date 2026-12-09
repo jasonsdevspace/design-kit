@@ -2259,43 +2259,87 @@ for (const [width, scale] of [
         ).toBe('pinned');
     });
 
-test("stops a covered card's press area at the card's own rounded corners outside a tiles list", async ({
-    page,
-}) => {
-    // A figure the page rounds to its picture's corners, its link deep in its caption, with no
-    // rule over the link.
+for (const edge of [0, 2])
+    test(`stops a covered card's press area at the corners --dk-covered-radius gives it outside a tiles list, with ${String(edge)}px of edge`, async ({
+        page,
+    }) => {
+        // A figure rounded to its picture's corners by the property, its link deep in its caption.
+        await openCovered(page, {
+            body:
+                '<main><h1>Projects</h1><figure class="dk-covered" id="card">' +
+                '<div class="picture"></div><figcaption><span>Try it under ' +
+                '<a class="dk-cover" href="#controls">Controls</a>.</span></figcaption></figure></main>',
+            css:
+                `#card { --dk-covered-radius: var(--dk-radius-large); margin: 2rem;` +
+                ` border: ${String(edge)}px solid; }` +
+                ' .picture { height: 8rem; border-radius: var(--dk-radius-large); background: GrayText; }',
+        });
+        const card = page.locator('#card');
+        const drawn = await box(card, 'the covered figure');
+        const radius = parseFloat(
+            (await style(card, 'border-top-left-radius'))['border-top-left-radius'] ?? ''
+        );
+        expect(radius, "the figure's rounded corner").toBeCloseTo(
+            await lengthOf(page, 'var(--dk-radius-large)'),
+            1
+        );
+        const { x, y, width, height } = drawn;
+        // Half the radius inside the edge a press lands inside the curve. A pixel inside the edge
+        // it lands in the square box past the curve, where a browser takes in the pixel the press
+        // covers, so a press nearer the curve can reach it.
+        for (const [inset, followed, where] of [
+            [edge + radius / 2, '#controls', 'inside'],
+            [edge + 1, '', 'past'],
+        ] as const)
+            for (const [px, py] of [
+                [x + inset, y + inset],
+                [x + width - inset, y + inset],
+                [x + inset, y + height - inset],
+                [x + width - inset, y + height - inset],
+            ] as const)
+                expect(
+                    await followedAt(page, px, py),
+                    `a press at ${String(px)}, ${String(py)}, ${where} the rounded corner`
+                ).toBe(followed);
+    });
+
+test('changes the corners of no box between a covered card and its link', async ({ page }) => {
+    // A callout and a grounded caption between a rounded card and its link, and a tile inside a
+    // covered item of a tiles list, each beside its like outside a covered card.
+    const callout = (link: string) => `<div class="dk-callout"><p>Read the ${link}.</p></div>`;
+    const tile = (link: string) =>
+        `<div class="dk-row"><div class="dk-row-text"><h3 class="dk-row-title">${link}</h3></div></div>`;
     await openCovered(page, {
         body:
-            '<main><h1>Projects</h1><figure class="dk-covered" id="card">' +
-            '<div class="picture"></div><figcaption><span>Try it under ' +
-            '<a class="dk-cover" href="#controls">Controls</a>.</span></figcaption></figure></main>',
+            '<main><h1>Projects</h1>' +
+            `<figure class="dk-covered" id="card">${callout('<a class="dk-cover" href="#a">notes</a>')}` +
+            '<figcaption class="bar"><span><a class="dk-above-cover" href="#b">Bar</a></span></figcaption></figure>' +
+            `<figure class="dk-covered" id="captioned"><figcaption class="bar"><span>` +
+            '<a class="dk-cover" href="#c">Caption</a></span></figcaption></figure>' +
+            `${callout('notes')}<ul class="dk-rows dk-rows-tiles" role="list">` +
+            `<li class="dk-covered" id="item">${tile('<a class="dk-cover" href="#d">Tile</a>')}</li>` +
+            `<li>${tile('Tile')}</li></ul></main>`,
         css:
-            '#card, .picture { border-radius: var(--dk-radius-large); }' +
-            ' #card { margin: 2rem; } .picture { height: 8rem; background: GrayText; }',
+            '#card, #captioned, #item { --dk-covered-radius: var(--dk-radius-large); }' +
+            ' .bar { background: GrayText; }',
     });
-    const card = page.locator('#card');
-    const drawn = await box(card, 'the covered figure');
-    const radius = parseFloat(
-        (await style(card, 'border-top-left-radius'))['border-top-left-radius'] ?? ''
+    const corners = async (selector: string) =>
+        await style(
+            page.locator(selector).first(),
+            'border-top-left-radius',
+            'border-bottom-right-radius'
+        );
+    expect(await corners('#card .dk-callout'), 'a callout between').toEqual(
+        await corners('main > .dk-callout')
     );
-    expect(radius, "the figure's rounded corner").toBeGreaterThan(6);
-    const { x, y, width, height } = drawn;
-    // Half the radius in from each side a press lands inside the curve, and a pixel in from each
-    // side it lands in the square box past the curve.
-    for (const [inset, followed, where] of [
-        [radius / 2, '#controls', 'inside'],
-        [1, '', 'past'],
-    ] as const)
-        for (const [px, py] of [
-            [x + inset, y + inset],
-            [x + width - inset, y + inset],
-            [x + inset, y + height - inset],
-            [x + width - inset, y + height - inset],
-        ] as const)
-            expect(
-                await followedAt(page, px, py),
-                `a press at ${String(px)}, ${String(py)}, ${where} the rounded corner`
-            ).toBe(followed);
+    for (const selector of ['#card .bar', '#captioned .bar', '#captioned span'])
+        expect(await corners(selector), selector).toEqual({
+            'border-top-left-radius': '0px',
+            'border-bottom-right-radius': '0px',
+        });
+    expect(await corners('#item .dk-row'), 'a tile between').toEqual(
+        await corners('li:not(.dk-covered) > .dk-row')
+    );
 });
 
 /** The outline drawn on an element, its style, width, offset and color. */

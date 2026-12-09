@@ -314,6 +314,7 @@ may change in any release.
 | `--dk-row-picture-size`    | the target                                                                            | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                                         |
 | `--dk-tile-least`          | 15rem                                                                                 | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                                                                                                 |
 | `--dk-tile-picture-height` | the picture's own shape                                                               | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one                                                                           |
+| `--dk-covered-radius`      | 0, square corners                                                                     | The corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                                              |
 | `--dk-button-grid-columns` | 3                                                                                     | The columns a grid of buttons asks for                                                                                                                                                                                                                 |
 | `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                      | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                  |
 | `--dk-table-ground`        | the nearest container's, `--dk-ground`                                                | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                                                                                                 |
@@ -6270,10 +6271,11 @@ the destination, not the card's whole text. Put the link in the card's heading.
 
 After the keyboard the ring is drawn around the card, in the focus color at the kit's ring width and
 offset. A browser without `:has()` draws the link's own ring instead. The ring follows the covered
-card's own corners, and the press area stops at them too, whatever rounds the card. On focus the
-browser scrolls the link into view, not the whole card, so a tall card can keep part of its ring
-below the window until the visitor scrolls. Keep the heading link near the card's top, so most of
-the card comes into view with it.
+card's own corners. A page rounds the card with `--dk-covered-radius`, not `border-radius`, so the
+press area stops at its corners too, and a tile keeps its own. On focus the browser scrolls the link
+into view, not the whole card, so a tall card can keep part of its ring below the window until the
+visitor scrolls. Keep the heading link near the card's top, so most of the card comes into view with
+it.
 
 Every other link or button on the card takes `dk-above-cover`, which lifts it over the cover with
 its own press and ring. The class goes on a link or a button only, since it makes what it is on
@@ -6284,14 +6286,12 @@ misses a smaller one follows the card's link.
 The card's words are under the cover, so a drag over them does not select them, as a link's words
 are not selected by a drag. A card whose words a visitor copies, such as an address, is not covered.
 Nothing between the card and its link may be positioned, since the cover reaches over the nearest
-positioned box. Each box between takes the card's corners to pass them to the cover, so one that
-draws a ground or an edge shows them, and a radius the page sets on one is the one the cover takes.
-Covered cards do not nest. A covered card in a table's first or last cell is not given the room a
-link tile's ring is, so its ring may be cut by the frame. Use a link tile there.
+positioned box. Covered cards do not nest. A covered card in a table's first or last cell is not
+given the room a link tile's ring is, so its ring may be cut by the frame. Use a link tile there.
 
 The same classes cover a figure with its caption's link. No kit rule rounds a figure, so where its
-picture is rounded the page sets the figure's `border-radius` to match, and the ring and the press
-area follow it.
+picture is rounded the page sets the figure's `--dk-covered-radius` to match, and the ring and the
+press area follow it.
 
 Don't cover a card that leads to several places of equal weight, which is a tile with actions, a
 card holding any control, a button included, a card holding a menu or a list that opens over its

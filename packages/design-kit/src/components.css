@@ -7,21 +7,29 @@
  * pseudo-element reaches, or by the ::after a busy button draws its dots of work in. So only the
  * classes, the focus rules and those pseudo-elements carry weight.
  *
- * The page chrome and a site header with its tools come first, then a link hidden until focused,
- * then the buttons and a row of them, the fields, a field with a button beside it, a file field and
- * a drop zone, the sets of choices, the callouts and a loading line, then the explainer page and
- * the steps, panel, table and code block it holds, then the theme switch, the eyebrow, the pills,
- * the tabs and the copy button's words, and then the pieces an app is made of: its frame, the tab
- * bar, the toast, the grid of buttons, the rows, the stepper and the dialog with its sheet. Each
- * piece keeps its rules together, at rest, under a pointer, in its states, on a phone and in forced
- * colors, in that order. The flow that spaces the pieces in a container follows them all, then the
- * print rules for every piece at once, and last the rule that hides a kit element a page marks
- * hidden.
+ * A covered card's corners come first, then the page chrome and a site header with its tools, then
+ * a link hidden until focused, then the buttons and a row of them, the fields, a field with a
+ * button beside it, a file field and a drop zone, the sets of choices, the callouts and a loading
+ * line, then the explainer page and the steps, panel, table and code block it holds, then the theme
+ * switch, the eyebrow, the pills, the tabs and the copy button's words, and then the pieces an app
+ * is made of: its frame, the tab bar, the toast, the grid of buttons, the rows, the stepper and the
+ * dialog with its sheet. Each piece keeps its rules together, at rest, under a pointer, in its
+ * states, on a phone and in forced colors, in that order. The flow that spaces the pieces in a
+ * container follows them all, then the print rules for every piece at once, and last the rule that
+ * hides a kit element a page marks hidden.
  *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
 
 @layer dk.components {
+    /*
+     * A covered card's corners, from the property its cover reads too. It comes first, so a piece
+     * that rounds itself, such as a tile, keeps its own radius.
+     */
+    :where(.dk-covered) {
+        border-radius: var(--dk-covered-radius, 0);
+    }
+
     /*
      * Skip to content, out of sight until it takes focus, and then in the strip's first row at the
      * column's inset, where the strip's links start, wrapping where its row is too narrow. It waits
@@ -5305,7 +5313,7 @@
      * knows :has(), while one that does not keeps the link's own ring. The card is a layer of its
      * own, so the cover reaches nothing outside it, such as a box the page pins over it. Another
      * link or button on the card stands above the cover. The cover takes its corners from the
-     * link, which takes the card's through each box between, or in a tile the tile's inner radius,
+     * link, which takes --dk-covered-radius, as the card does, or in a tile the tile's inner radius,
      * so a press past a rounded corner follows nothing. The link draws no ground or edge, so only
      * its own ring, where it shows, follows them.
      */
@@ -5322,8 +5330,8 @@
         border-radius: inherit;
     }
 
-    :where(.dk-covered :has(.dk-cover), .dk-covered .dk-cover) {
-        border-radius: inherit;
+    :where(.dk-covered .dk-cover) {
+        border-radius: var(--dk-covered-radius, 0);
     }
 
     :where(.dk-rows-tiles .dk-covered .dk-cover) {
