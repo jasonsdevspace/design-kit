@@ -1,7 +1,7 @@
 name: Quarantine
 
 # The quarantined tests, on each push to main alone. They run in a workflow of their own rather than
-# in CI, which runs on every pull request, so a pull request's run keeps its five Mac jobs and lists
+# in CI, which runs on every pull request, so a pull request's run keeps its six Mac jobs and lists
 # no job it skips.
 on:
     push:
