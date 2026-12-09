@@ -6,12 +6,13 @@ import { BASE } from '../src/routes.js';
  * The landing page's install command on a wide screen, in a file of its own so each engine's
  * project can list it, since each engine sets the command's monospace words to its own width. From
  * 1024 wide up the block holds the whole command with room to spare, so no engine draws a bar under
- * it or shades its last characters under the block's edge. The fit depends on the length of the
+ * it or shades its last characters under the block's edge. Narrower, from 48rem, the command shares
+ * its column with the words beside the picture and may scroll inside its block, as on a phone. The fit depends on the length of the
  * version the page pins, so the spare room is two characters, and a longer stable version fails
  * here before it overflows. A prerelease is named by npm's `next` tag, so its length never counts.
  */
 
-/** The narrowest wide screen, where the hero first takes two columns, and a laptop's. */
+/** The narrowest screen where the hero's panels stand side by side, and a laptop's. */
 const WIDE = [1024, 1280] as const;
 
 /** The characters' width the block keeps spare past the command. */

@@ -88,40 +88,38 @@ const sitePills = (
 
 /**
  * A site's pages as pills in a nav named Site, after a button that shows them in their place at a
- * large text size on a phone, the list its popover.
+ * large text size on a phone, the list its popover, by the id `list` names, which differs for each
+ * header a page draws.
  */
-const siteNav = (id: (name: string) => string): ReactElement => (
+const siteNav = (id: (name: string) => string, list = 'site-pages'): ReactElement => (
     <nav aria-label="Site">
-        <button
-            type="button"
-            className="dk-button dk-site-pages-button"
-            popoverTarget={id('site-pages')}
-        >
+        <button type="button" className="dk-button dk-site-pages-button" popoverTarget={id(list)}>
             Pages
         </button>
-        <ul className="dk-pills" role="list" id={id('site-pages')} popover="">
+        <ul className="dk-pills" role="list" id={id(list)} popover="">
             {sitePills}
         </ul>
     </nav>
 );
 
 /**
- * A site's header as the kit's own site draws it on its page of chrome and under the footer page,
- * its brand with its mark and name, and its pages as pills alone in a nav named Site.
+ * A site's header as the kit's own site draws it on its page of chrome, its brand with its mark and
+ * name, and its pages as pills in a nav named Site, behind a button at a large text size on a
+ * phone. The page draws it on a wide screen and on a phone, so each list takes an id of its own.
  */
+const siteHeaderAs =
+    (list: string): State['draw'] =>
+    (_kit, id) => (
+        <header className="dk-site-header">
+            {siteBrand}
+            {siteNav(id, list)}
+        </header>
+    );
+
 export const siteHeader: State = {
     name: 'A site’s header on a wide screen, its current page marked',
     attribute: 'class="dk-site-header"',
-    draw: () => (
-        <header className="dk-site-header">
-            {siteBrand}
-            <nav aria-label="Site">
-                <ul className="dk-pills" role="list">
-                    {sitePills}
-                </ul>
-            </nav>
-        </header>
-    ),
+    draw: siteHeaderAs('wide-pages'),
 };
 
 /**
@@ -205,7 +203,14 @@ export const footerPage: State = {
             Scorekeeper
         </a>
         <nav aria-label="Site">
-            <ul className="dk-pills" role="list">
+            <button
+                type="button"
+                className="dk-button dk-site-pages-button"
+                popoverTarget="site-pages"
+            >
+                Pages
+            </button>
+            <ul className="dk-pills" role="list" id="site-pages" popover="">
                 <li>
                     <a className="dk-pill" href="/" aria-current="page">
                         Home
@@ -237,7 +242,10 @@ export const footerPage: State = {
     draw: (kit, id) => (
         <div className="dk-footer-page">
             <kit.PortfolioStrip about={ABOUT} source={SOURCE} />
-            {siteHeader.draw(kit, id)}
+            <header className="dk-site-header">
+                {siteBrand}
+                {siteNav(id)}
+            </header>
             <main id={id('main-content')} tabIndex={-1} className="dk-page">
                 <h1>Scorekeeper</h1>
                 <p>Keep score for any card game on one phone.</p>
@@ -327,6 +335,7 @@ export const CHROME: readonly Control[] = [
                 ...siteHeader,
                 name: 'A site’s header on a phone, its pages under its name',
                 phone: true,
+                draw: siteHeaderAs('phone-pages'),
             },
         ],
     },

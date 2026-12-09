@@ -198,17 +198,19 @@ const SiteFooter = ({
 
 /**
  * The site's header at the top of each page, the kit's site header: its mark and name, leading to
- * the landing page, and its own pages as the kit's link pills in the site's navigation, the current
- * one marked as the page. It is the page's banner, so a screen reader that moves to the banner
- * finds the way around the site on every page, the explainer included. The mark is the site's icon
- * in the kit's slot, its tiles drawn in the text on the accent and in the page's own theme, in the
- * site's own markup, so the policy that refuses outside styles holds. It is hidden from a screen
- * reader, which hears the name. The kit's theme switch ends the header in its tools section, named
- * Settings, so a keyboard reaches it after the pages rather than at the foot of a long page. The
- * switch is hidden until the site's script attaches it, and a room copy beside it, holding the
- * choice word that draws widest, keeps the section one width before the script and after it, so
- * nothing in the header moves as the switch comes. A visitor without script reads the kit's line
- * in its place.
+ * the landing page, the kit's theme switch in its tools section, and its own pages as the kit's
+ * link pills in the site's navigation, the current one marked as the page. It is the page's banner,
+ * so a screen reader that moves to the banner finds the way around the site on every page, the
+ * explainer included. The mark is the site's icon in the kit's slot, its tiles drawn in the text on
+ * the accent and in the page's own theme, in the site's own markup, so the policy that refuses
+ * outside styles holds. It is hidden from a screen reader, which hears the name. The tools section,
+ * named Settings, is written before the nav, so it shares the brand's row where the two fit and a
+ * keyboard reaches the switch in the order it is drawn, near the top of a long page. The switch is
+ * hidden until the site's script attaches it, and a room copy beside it, holding the choice word
+ * that draws widest, keeps the section one width before the script and after it, so nothing in the
+ * header moves as the switch comes. A visitor without script reads the kit's line in its place.
+ * The nav starts with the kit's Pages button, which shows the pills as its popover in their place
+ * on a phone with the text set larger, and the site's script closes them as focus leaves them.
  */
 const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
     <header className="dk-site-header">
@@ -243,21 +245,6 @@ const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
             </span>
             The design kit
         </a>
-        <nav aria-label="Site">
-            <ul className="dk-pills" role="list">
-                {ROUTES.filter((route) => route.nav !== null).map((route) => (
-                    <li key={route.file}>
-                        <a
-                            className="dk-pill"
-                            href={route.path}
-                            aria-current={route.file === current ? 'page' : undefined}
-                        >
-                            {route.nav}
-                        </a>
-                    </li>
-                ))}
-            </ul>
-        </nav>
         <section className="dk-site-header-tools" aria-label="Settings">
             <kit.ThemeSwitch id="site-theme" name="site-theme" note={THEME_NOTE} noscript="" />
             <div className="dk-room-copy" aria-hidden="true" inert>
@@ -274,6 +261,28 @@ const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
                 </p>
             </noscript>
         </section>
+        <nav aria-label="Site">
+            <button
+                type="button"
+                className="dk-button dk-site-pages-button"
+                popoverTarget="site-pages"
+            >
+                Pages
+            </button>
+            <ul className="dk-pills" role="list" id="site-pages" popover="">
+                {ROUTES.filter((route) => route.nav !== null).map((route) => (
+                    <li key={route.file}>
+                        <a
+                            className="dk-pill"
+                            href={route.path}
+                            aria-current={route.file === current ? 'page' : undefined}
+                        >
+                            {route.nav}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
     </header>
 );
 
@@ -487,7 +496,7 @@ const isCarded = (route: Route): route is Extract<Route, { card: string }> => 'c
 
 /**
  * A page's own name, the first part of its title, which a landing tile shows in full where the
- * site's navigation keeps a short label, such as Chrome for Page chrome.
+ * site's navigation keeps a short label, such as Tokens for Tokens and theme.
  */
 const titleOf = (route: Route) => route.title.split(' · ')[0] ?? route.title;
 
@@ -608,8 +617,8 @@ const Install = ({ version }: { readonly version: string }) => (
  */
 export const Landing = ({ build }: { readonly build: Build }) => (
     <Page build={build} current="index.html">
-        <div className="site-hero">
-            <div className="site-hero-text">
+        <div className="dk-band-hero site-hero">
+            <div className="dk-stack site-hero-text">
                 <p className="dk-eyebrow dk-eyebrow-as-written">
                     <a href={`${NPM}/v/${build.version}`}>Version {build.version} on npm</a>
                 </p>
@@ -628,7 +637,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                     </a>
                 </p>
             </div>
-            <figure className="site-hero-demo">
+            <figure className="dk-covered site-hero-demo">
                 <div className="site-hero-panels dk-picture" inert>
                     <HeroPanel theme="light" />
                     <HeroPanel theme="dark" />
@@ -636,7 +645,7 @@ export const Landing = ({ build }: { readonly build: Build }) => (
                 <figcaption>
                     A picture of the design kit&rsquo;s buttons, a field and a callout, in the light
                     and dark themes. Try them live under{' '}
-                    <a className="site-hero-link" href={CONTROLS_PAGE}>
+                    <a className="dk-cover" href={CONTROLS_PAGE}>
                         Controls
                     </a>
                     .

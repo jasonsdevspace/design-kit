@@ -41,45 +41,30 @@
 }
 
 /*
- * The landing page's opening: what the kit is, its two links and its install command, beside the
- * kit's controls in the light and dark themes on a wide screen. On a phone the controls come after
- * the links and before the install command, so they start inside the first screen whatever font the
- * phone draws in.
+ * The landing page's opening is the kit's hero: what the kit is and its two links, the controls in
+ * the light and dark themes, and the install command as its third part, which on a phone comes
+ * after the controls, so they start inside the first screen whatever font the phone draws in. The
+ * picture is wider than the kit's, so each panel's buttons keep to one line beside the words.
  */
 .site-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--dk-space-5);
-}
-
-.site-hero-text > :first-child {
-    margin-top: 0;
-}
-
-/*
- * The landing page's heading is at the display size, as a content page's title is. The version over
- * it is the kit's eyebrow as written, since npm reads a prerelease's name in its own case, and the
- * heading stands from it by the kit's step.
- */
-.site-hero h1 {
-    margin-block-end: var(--dk-space-4);
-    font-size: var(--dk-text-display);
-    line-height: var(--dk-leading-tight);
+    --dk-band-hero-picture: 36rem;
 }
 
 /*
  * The install row is the kit's command, set small. In npm's short forms the command fits its block
- * whole from 64rem wide up, where the row shares the screen with the demo, and in the single column
- * of a tablet. It scrolls inside its block only where the column is too narrow for it, as on a
- * phone.
+ * whole from 64rem wide up. It scrolls inside its block where its column is too narrow for it, as on
+ * a phone and on a narrow tablet, where it shares the words' column beside the picture.
  */
 .site-install {
     font-size: var(--dk-text-small);
 }
 
+/*
+ * The caption's link covers the picture, so a tap on a drawn button goes where the real ones are,
+ * and the ring the kit draws around the figure follows the panels' corners.
+ */
 .site-hero-demo {
-    position: relative;
-    margin: 0;
+    border-radius: var(--dk-radius-large);
 }
 
 /* The caption says the controls are a picture, and where they can be tried. */
@@ -87,26 +72,6 @@
     margin-top: var(--dk-space-3);
     color: var(--dk-muted);
     font-size: var(--dk-text-small);
-}
-
-/*
- * The caption's link to the controls reaches over the whole picture, so a tap on a drawn button
- * goes where the real ones are, and its focus ring goes around the picture and its caption.
- */
-.site-hero-link::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--dk-radius-large);
-}
-
-.site-hero-link:focus-visible {
-    outline: none;
-}
-
-.site-hero-link:focus-visible::after {
-    outline: var(--dk-ring-width) solid var(--dk-focus, var(--dk-accent));
-    outline-offset: var(--dk-ring-offset);
 }
 
 .site-hero-panels {
@@ -150,30 +115,8 @@
     }
 }
 
-/*
- * From 64rem wide the demo stands beside the text, and the install row, placed by the grid, takes
- * the free cell under the text.
- */
+/* From 64rem wide the two panels stand side by side. */
 @media (min-width: 64rem) {
-    .site-hero {
-        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-        grid-template-areas:
-            'text demo'
-            '. demo';
-        column-gap: var(--dk-space-6);
-        align-items: start;
-    }
-
-    .site-hero-text {
-        grid-area: text;
-        align-self: end;
-    }
-
-    .site-hero-demo {
-        grid-area: demo;
-        align-self: center;
-    }
-
     .site-hero-panels {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -185,6 +128,7 @@
  */
 .site-pages {
     --dk-tile-least: 18rem;
+    --dk-tile-picture-height: 5rem;
 }
 
 /*
@@ -199,7 +143,6 @@
     align-items: center;
     justify-content: center;
     gap: var(--dk-space-2);
-    height: 5rem;
     background: var(--dk-bg);
 }
 
@@ -1278,30 +1221,7 @@ section:has(> .site-roles) {
     color: var(--dk-muted);
 }
 
-/*
- * The tabs and the copy button in one row, the tabs taking the room the button leaves and drawing
- * their own rule, the chosen one's line on it. Where a phone with large text is too narrow for
- * both, the button wraps under the tabs' rule, at the row's end over the code it copies, and the
- * tabs wrap onto more lines of their own where they need them. A block's title and its button wrap
- * the same way.
- */
-.site-code-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--dk-space-3);
-    margin-block: var(--dk-space-2);
-}
-
-.site-code-bar > .dk-tabs {
-    flex: 1 1 auto;
-}
-
-.site-code-bar > .dk-copy {
-    margin-inline-start: auto;
-}
-
-.site-code-bar + .site-code-panel .dk-code,
+/* A chosen tab's block stands under the head of tabs by the kit's step, not its own head's. */
 .site-code-panel[role='tabpanel'] .dk-code {
     margin-top: 0;
 }
