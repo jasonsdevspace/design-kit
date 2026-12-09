@@ -4039,12 +4039,56 @@ each other, with the picture that wide, 28rem until a page sets it, and never pa
 so the words keep room for its `h1`, which takes `--dk-text-hero` there, larger than the display
 size it keeps on a phone. An `img`, a `video` or a `picture` fills its cell and keeps its
 proportions, cropped rather than stretched, and one in a `figure` keeps its own shape with its
-caption under it. Give a picture the width and height it was made at, so it holds its room while it
-loads. A picture that only sets a mood, beside words that already say what the page is, takes
-`alt=""`. One that shows what the words do not, such as the app's screen, says so in its `alt` and
-keeps its subject in frame, with an `object-position` of the page's own or `object-fit: contain`,
-since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
-uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
+caption under it.
+
+A hero may hold a third part after the picture, such as an install command or a note on what the
+page needs. On a phone it comes after the picture, so the picture starts inside the first screen,
+and from 48rem it stands under the words beside the picture, the words and the part centered on it
+together. Written third, it is read and reached by the keyboard third at every width, so a link in
+the picture, such as one in its caption, comes before it. A hero's parts are its children, words,
+picture and the third part, and a piece out of sight among them is not counted. A `script` or
+`template` goes outside the hero.
+
+<!-- example: heroThird -->
+
+```html
+<div class="dk-band-hero">
+    <div class="dk-stack">
+        <h1>Design kit</h1>
+        <p class="dk-lead">Tokens, sheets and controls for pages that work for everyone.</p>
+        <p><a class="dk-button dk-button-accent" href="/start/">Get started</a></p>
+    </div>
+    <img
+        src="controls.png"
+        width="880"
+        height="660"
+        alt="Buttons, fields and switches of the kit in the light theme"
+    />
+    <div class="dk-command">
+        <span id="hero-install-name" hidden="">The install command</span>
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="hero-install-name"
+            tabindex="0"
+            translate="no"
+        ><code>npm install @jasonsdevspace/design-kit</code></pre>
+        <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
+            <span class="dk-copy-words"
+                ><span>Copy</span><span aria-hidden="true">Copied</span
+                ><span aria-hidden="true">Selected</span></span
+            ><span class="dk-visually-hidden"> install command</span>
+        </button>
+    </div>
+</div>
+```
+
+Give a picture the width and height it was made at, so it holds its room while it loads. A picture
+that only sets a mood, beside words that already say what the page is, takes `alt=""`. One that
+shows what the words do not, such as the app's screen, says so in its `alt` and keeps its subject in
+frame, with an `object-position` of the page's own or `object-fit: contain`, since the crop grows as
+a visitor's text does, and a picture with words in it goes in a `figure`, uncropped. A hero video
+does not play by itself, or carries `controls` so a visitor can stop it.
 
 #### A band's heading with its action
 

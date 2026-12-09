@@ -2,8 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { bands } from '../examples/examples.js';
-import { box, forceColors, lengthOf, sideways, style, writePage } from './page.js';
+import { bands, command, heroThird } from '../examples/examples.js';
+import { box, forceColors, lengthOf, sideways, style, tabKey, writePage } from './page.js';
 import { brokenWords, cutOff, SPACED } from './spacing.js';
 import { doubled } from './text-size.js';
 
@@ -12,9 +12,11 @@ import { doubled } from './text-size.js';
  * other a step apart on a phone, side by side and centered on each other from 48rem, the picture at
  * --dk-band-hero-picture and never past 45% of the row, the title at the display size on a phone
  * and at the hero's own size from 48rem, a display heading at 48rem broken between words only, a
- * picture filling its cell in its own proportions, the same spacing written on a band or a content
- * page as inside one, nothing pushed sideways on a 320px phone at twice the text size or under
- * wider spacing, and no audit findings in either theme or in forced colors.
+ * picture filling its cell in its own proportions, a third part after the picture under the
+ * words beside it from 48rem and after the picture on a phone, in the order written, the same
+ * spacing written on a band or a content page as inside one, nothing pushed sideways on a 320px
+ * phone at twice the text size or under wider spacing, and no audit findings in either theme or in
+ * forced colors.
  */
 
 /** A picture made at 800 by 600, drawn in a flat color. */
@@ -30,6 +32,47 @@ const hero = (words = 'Keep score for any card game on one phone.') =>
     `<h1 id="title">Scorekeeper</h1><p class="dk-lead">${words}</p></div>` +
     `<img id="picture" src="${PICTURE}" width="800" height="600" alt="Cards laid out on a table" />` +
     '</div></section></main>';
+
+/** The command that installs the kit, as the reference writes it, for a hero's third part. */
+const PART = renderToStaticMarkup(command)
+    .replace('<div class="dk-command">', '<div class="dk-command" id="part">')
+    .replace('<pre ', '<pre id="command" ')
+    .replace('<button ', '<button id="copy" ');
+
+/** A picture in a figure whose caption holds a link. */
+const FIGURE =
+    `<figure id="picture"><img src="${PICTURE}" width="800" height="600" alt="Cards laid out on a table" />` +
+    '<figcaption>The table after <a id="caption-link" href="#round">a round</a>.</figcaption></figure>';
+
+/**
+ * A hero of three parts, its words with a link, its picture, as an img or in a figure, and the
+ * command after them, a visually hidden heading written first where one is asked for.
+ */
+const heroOfThree = ({
+    figure = false,
+    hiddenHeading = false,
+    dir = 'ltr',
+}: {
+    readonly figure?: boolean;
+    readonly hiddenHeading?: boolean;
+    readonly dir?: 'ltr' | 'rtl';
+} = {}) =>
+    `<main dir="${dir}"><section class="dk-band" aria-labelledby="title"><div class="dk-band-hero">` +
+    (hiddenHeading ? '<h2 class="dk-visually-hidden">Start here</h2>' : '') +
+    '<div class="dk-stack" id="words"><p class="dk-eyebrow">For game night</p>' +
+    '<h1 id="title" tabindex="-1">Scorekeeper</h1><p class="dk-lead">Keep score for any card game on one phone.</p>' +
+    '<p><a class="dk-button dk-button-accent" id="start" href="#start">Start a game</a></p></div>' +
+    (figure
+        ? FIGURE
+        : `<img id="picture" src="${PICTURE}" width="800" height="600" alt="Cards laid out on a table" />`) +
+    PART +
+    '</div></section></main>';
+
+/** Shows a hero's copy button, as attaching it does, so a keyboard reaches it. */
+const showCopy = (page: Page): Promise<void> =>
+    page
+        .locator('.dk-copy')
+        .evaluateAll((buttons) => buttons.forEach((button) => button.removeAttribute('hidden')));
 
 const draw = async (
     page: Page,
@@ -60,6 +103,121 @@ test('sets the words beside the picture from 48rem, centered, the picture at 28r
     expect(
         Math.abs(words.y + words.height / 2 - (picture.y + picture.height / 2))
     ).toBeLessThanOrEqual(1);
+});
+
+test('stands a third part under the words beside the picture from 48rem, and after the picture on a phone, in the order written', async ({
+    page,
+}) => {
+    for (const figure of [false, true]) {
+        for (const width of [390, 767]) {
+            const at = `${figure ? 'figure' : 'img'} at ${String(width)}`;
+            await draw(page, width, { body: heroOfThree({ figure }) });
+            const gap = await lengthOf(page, 'var(--dk-space-6)');
+            const words = await box(page.locator('#words'));
+            const picture = await box(page.locator('#picture'));
+            const part = await box(page.locator('#part'));
+            expect(Math.round(picture.y - (words.y + words.height)), at).toBe(gap);
+            expect(picture.height, at).toBeGreaterThan(0);
+            expect(Math.round(part.y - (picture.y + picture.height)), at).toBe(gap);
+        }
+        for (const width of [768, 1280]) {
+            for (const dir of ['ltr', 'rtl'] as const) {
+                const at = `${figure ? 'figure' : 'img'} at ${String(width)}, ${dir}`;
+                await draw(page, width, { body: heroOfThree({ figure, dir }) });
+                const gap = await lengthOf(page, 'var(--dk-space-6)');
+                const words = await box(page.locator('#words'));
+                const picture = await box(page.locator('#picture'));
+                const part = await box(page.locator('#part'));
+                if (dir === 'ltr') {
+                    expect(part.x, at).toBeCloseTo(words.x, 0);
+                    expect(part.x + part.width, at).toBeLessThanOrEqual(picture.x);
+                } else {
+                    expect(part.x + part.width, at).toBeCloseTo(words.x + words.width, 0);
+                    expect(part.x, at).toBeGreaterThanOrEqual(picture.x + picture.width);
+                }
+                expect(Math.round(part.y - (words.y + words.height)), at).toBe(gap);
+                expect(
+                    Math.abs(
+                        (words.y + part.y + part.height) / 2 - (picture.y + picture.height / 2)
+                    ),
+                    at
+                ).toBeLessThanOrEqual(1);
+            }
+        }
+    }
+
+    // A visually hidden heading written first is no part, so the three stand as they do without it.
+    await draw(page, 1280, { body: heroOfThree({ hiddenHeading: true }) });
+    {
+        const gap = await lengthOf(page, 'var(--dk-space-6)');
+        const words = await box(page.locator('#words'));
+        const picture = await box(page.locator('#picture'));
+        const part = await box(page.locator('#part'));
+        expect(part.x, 'with a hidden heading').toBeCloseTo(words.x, 0);
+        expect(Math.round(part.y - (words.y + words.height)), 'with a hidden heading').toBe(gap);
+        expect(
+            Math.abs((words.y + part.y + part.height) / 2 - (picture.y + picture.height / 2)),
+            'with a hidden heading'
+        ).toBeLessThanOrEqual(1);
+    }
+
+    // A hidden child after the picture is no part, so a hero of two keeps its words centered.
+    await draw(page, 1280, {
+        body: hero().replace(
+            '</div></section></main>',
+            '<p hidden>Later</p></div></section></main>'
+        ),
+    });
+    {
+        const words = await box(page.locator('#words'));
+        const picture = await box(page.locator('#picture'));
+        expect(
+            Math.abs(words.y + words.height / 2 - (picture.y + picture.height / 2)),
+            'with a hidden child'
+        ).toBeLessThanOrEqual(1);
+    }
+});
+
+test("reaches a hero's third part by the keyboard after its words and its picture, at every width", async ({
+    page,
+    browserName,
+}) => {
+    for (const figure of [false, true]) {
+        for (const width of [390, 1280]) {
+            const at = `${figure ? 'figure' : 'img'} at ${String(width)}`;
+            await draw(page, width, { body: heroOfThree({ figure }) });
+            await showCopy(page);
+            await page.locator('#title').focus();
+            const reached: string[] = [];
+            for (let stop = 0; stop < (figure ? 4 : 3); stop += 1) {
+                await page.keyboard.press(tabKey(browserName));
+                reached.push(await page.evaluate(() => document.activeElement?.id ?? ''));
+            }
+            expect(reached, at).toEqual([
+                'start',
+                ...(figure ? ['caption-link'] : []),
+                'command',
+                'copy',
+            ]);
+        }
+    }
+    await draw(page, 1280, { body: heroOfThree({ figure: true }) });
+    await showCopy(page);
+    await expect(page.locator('.dk-band-hero')).toMatchAriaSnapshot(`
+      - paragraph: For game night
+      - heading "Scorekeeper" [level=1]
+      - paragraph: Keep score for any card game on one phone.
+      - paragraph:
+        - link "Start a game"
+      - figure "The table after a round.":
+        - img "Cards laid out on a table"
+        - text: The table after
+        - link "a round"
+        - text: .
+      - region "The install command":
+        - code: npm install @jasonsdevspace/design-kit
+      - button "Copy install command"
+    `);
 });
 
 for (const [width, size] of [
@@ -190,16 +348,20 @@ for (const [kind, markup] of [
         }
     });
 
-test("lays out the reference's band example with nothing pushed sideways", async ({ page }) => {
-    for (const width of [320, 1280]) {
-        await writePage(page, { title: 'Bands', body: renderToStaticMarkup(bands), width });
-        expect(await sideways(page)).toBe(0);
-        const picture = await box(page.locator('.dk-band-hero > img'));
-        expect(picture.height).toBeGreaterThan(0);
-    }
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations.map(({ id }) => id)).toEqual([]);
-});
+for (const [name, example] of [
+    ['band example', renderToStaticMarkup(bands)],
+    ['hero of three parts', `<main>${renderToStaticMarkup(heroThird)}</main>`],
+] as const)
+    test(`lays out the reference's ${name} with nothing pushed sideways`, async ({ page }) => {
+        for (const width of [320, 1280]) {
+            await writePage(page, { title: 'Bands', body: example, width });
+            expect(await sideways(page)).toBe(0);
+            const picture = await box(page.locator('.dk-band-hero > img'));
+            expect(picture.height).toBeGreaterThan(0);
+        }
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(results.violations.map(({ id }) => id)).toEqual([]);
+    });
 
 test('fills its cell beside taller words by cropping the picture, never stretching it', async ({
     page,
@@ -217,10 +379,15 @@ test('pushes nothing sideways on a 320px phone at twice the text size', async ({
     page,
     browserName,
 }) => {
-    await draw(page, 320);
-    await doubled(page, browserName);
-    expect(await sideways(page)).toBe(0);
-    expect(await cutOff(page, '#words, #words > *')).toEqual([]);
+    for (const body of [hero(), heroOfThree()]) {
+        await draw(page, 320, { body });
+        await doubled(page, browserName);
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, '#words, #words > *')).toEqual([]);
+    }
+    // The 48rem switch moves with the text, so the third part stays after the picture.
+    const picture = await box(page.locator('#picture'));
+    expect((await box(page.locator('#part'))).y).toBeGreaterThan(picture.y + picture.height);
 });
 
 test('pushes nothing sideways written on a content page at 320px and twice the text size', async ({
@@ -243,9 +410,11 @@ test('pushes nothing sideways written on a content page at 320px and twice the t
 });
 
 test('pushes nothing sideways under wider text spacing at 48rem', async ({ page }) => {
-    await draw(page, 768, { css: SPACED });
-    expect(await sideways(page)).toBe(0);
-    expect(await cutOff(page, '#words, #words > *')).toEqual([]);
+    for (const body of [hero(), heroOfThree()]) {
+        await draw(page, 768, { body, css: SPACED });
+        expect(await sideways(page)).toBe(0);
+        expect(await cutOff(page, '#words, #words > *')).toEqual([]);
+    }
 });
 
 for (const colors of ['light', 'dark', 'forced'] as const) {
@@ -253,8 +422,11 @@ for (const colors of ['light', 'dark', 'forced'] as const) {
         page,
     }) => {
         if (colors === 'forced') await forceColors(page);
-        await draw(page, 1280, { theme: colors === 'dark' ? 'dark' : 'light' });
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations.map(({ id }) => id)).toEqual([]);
+        for (const body of [hero(), heroOfThree({ figure: true })]) {
+            await draw(page, 1280, { body, theme: colors === 'dark' ? 'dark' : 'light' });
+            await showCopy(page);
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
     });
 }
