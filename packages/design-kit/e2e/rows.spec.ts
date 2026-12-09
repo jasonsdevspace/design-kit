@@ -2259,30 +2259,37 @@ for (const [width, scale] of [
         ).toBe('pinned');
     });
 
+/** The radius a covered card's cover draws its press area at, by its top left corner. */
+const coverRadius = (page: Page, selector = '.dk-cover') =>
+    page
+        .locator(selector)
+        .evaluate((link) => getComputedStyle(link, '::after').borderTopLeftRadius);
+
 for (const edge of [0, 2])
     test(`stops a covered card's press area at the corners --dk-covered-radius gives it outside a tiles list, with ${String(edge)}px of edge`, async ({
         page,
     }) => {
-        // A figure rounded to its picture's corners by the property, its link deep in its caption.
+        // A figure rounded by the property in em, its link deep in a caption in smaller words.
         await openCovered(page, {
             body:
                 '<main><h1>Projects</h1><figure class="dk-covered" id="card">' +
                 '<div class="picture"></div><figcaption><span>Try it under ' +
                 '<a class="dk-cover" href="#controls">Controls</a>.</span></figcaption></figure></main>',
             css:
-                `#card { --dk-covered-radius: var(--dk-radius-large); margin: 2rem;` +
+                '#card { --dk-covered-radius: 1em; margin: 2rem; font-size: 1.25rem;' +
                 ` border: ${String(edge)}px solid; }` +
-                ' .picture { height: 8rem; border-radius: var(--dk-radius-large); background: GrayText; }',
+                ' figcaption { font-size: 0.75rem; }' +
+                ' .picture { height: 8rem; border-radius: inherit; background: GrayText; }',
         });
         const card = page.locator('#card');
         const drawn = await box(card, 'the covered figure');
-        const radius = parseFloat(
-            (await style(card, 'border-top-left-radius'))['border-top-left-radius'] ?? ''
-        );
-        expect(radius, "the figure's rounded corner").toBeCloseTo(
-            await lengthOf(page, 'var(--dk-radius-large)'),
+        const corner = (await style(card, 'border-top-left-radius'))['border-top-left-radius'];
+        const radius = parseFloat(corner ?? '');
+        expect(radius, "the figure's rounded corner, at its own em").toBeCloseTo(
+            await lengthOf(page, '1.25rem'),
             1
         );
+        expect(await coverRadius(page), "the cover's corner, at the figure's em").toBe(corner);
         const { x, y, width, height } = drawn;
         // Half the radius inside the edge a press lands inside the curve. A pixel inside the edge
         // it lands in the square box past the curve, where a browser takes in the pixel the press
@@ -2302,6 +2309,22 @@ for (const edge of [0, 2])
                     `a press at ${String(px)}, ${String(py)}, ${where} the rounded corner`
                 ).toBe(followed);
     });
+
+test("keeps a tile's cover at the tile's inner radius and its link square, whatever --dk-covered-radius its item sets", async ({
+    page,
+}) => {
+    await openCovered(page, { css: `${COVERED_CSS} li { --dk-covered-radius: 20px; }` });
+    const tile = page.locator('.dk-covered');
+    expect((await style(tile, 'border-top-left-radius'))['border-top-left-radius']).toBe(
+        `${String(await lengthOf(page, 'var(--dk-radius-large)'))}px`
+    );
+    expect(await coverRadius(page)).toBe(
+        `${String(await lengthOf(page, 'calc(var(--dk-radius-large) - 1px)'))}px`
+    );
+    expect(
+        (await style(page.locator('.dk-cover'), 'border-top-left-radius'))['border-top-left-radius']
+    ).toBe('0px');
+});
 
 test('changes the corners of no box between a covered card and its link', async ({ page }) => {
     // A callout and a grounded caption between a rounded card and its link, and a tile inside a

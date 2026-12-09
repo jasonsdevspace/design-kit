@@ -30,6 +30,16 @@
 @layer dk.tokens, dk.base, dk.components;
 
 @layer dk.tokens {
+    /*
+     * A covered card's corners, worked out on the card, so a length in em keeps the card's size
+     * where the cover reads it beside smaller words.
+     */
+    @property --dk-covered-radius {
+        syntax: '<length-percentage>';
+        inherits: true;
+        initial-value: 0px;
+    }
+
     :where(:root) {
         color-scheme: light dark;
 
