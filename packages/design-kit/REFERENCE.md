@@ -6046,7 +6046,10 @@ the destination, not the card's whole text. Put the link in the card's heading.
 
 After the keyboard the ring is drawn around the card, in the focus color at the kit's ring width and
 offset. A browser without `:has()` draws the link's own ring instead. The ring follows the covered
-card's own corners, and in a tile the press area stops at the tile's rounded corners too.
+card's own corners, and in a tile the press area stops at the tile's rounded corners too. On focus
+the browser scrolls the link into view, not the whole card, so a tall card can keep part of its ring
+below the window until the visitor scrolls. Keep the heading link near the card's top, so most of
+the card comes into view with it.
 
 Every other link or button on the card takes `dk-above-cover`, which lifts it over the cover with
 its own press and ring. The class goes on a link or a button only, since it makes what it is on
