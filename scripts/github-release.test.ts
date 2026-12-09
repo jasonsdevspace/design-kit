@@ -115,7 +115,11 @@ describe("the kit's release lead", () => {
         join(import.meta.dirname, '..', '.github', 'workflows', 'release.yml'),
         'utf8'
     );
-    const line = workflow.split('\n').find((l) => l.includes('export NOTES_LEAD='));
+    // A command continued over several lines with a trailing backslash is joined into one.
+    const line = workflow
+        .replace(/\\\n\s*/g, ' ')
+        .split('\n')
+        .find((l) => l.includes('export NOTES_LEAD='));
     const lead = (): string => {
         if (line === undefined) throw new Error('release.yml exports no NOTES_LEAD');
         return execFileSync(

@@ -219,7 +219,7 @@ jobs:
 
             # The package's name on npm and the way to install it go above the notes, the version
             # linked to its own page there. The version is staged on npm, not yet live, so the line
-            # says it installs once promoted, when that page answers.
+            # says it installs once promoted, and its page on npm is not found until then.
             - name: Create the GitHub release
               env:
                   GH_TOKEN: ${{ github.token }}
