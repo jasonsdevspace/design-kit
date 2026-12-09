@@ -507,6 +507,7 @@ export const Values = () => {
                             <input
                                 type="file"
                                 id={id('photos')}
+                                name={id('photos')}
                                 accept="image/*"
                                 aria-describedby={id('photos-hint')}
                             />
@@ -540,13 +541,14 @@ export const Values = () => {
             {
                 name: 'A drop zone, with a file field for a visitor who cannot drag',
                 attribute: 'class="dk-drop"',
-                draw: () => (
+                pictured: true,
+                draw: (_kit, id) => (
                     <div className="dk-field">
                         <div className="dk-drop">
                             <p>Drop a file here, or</p>
                             <label className="dk-button dk-file">
                                 <span className="dk-button-label">Choose a file</span>
-                                <input type="file" name="upload" accept=".csv" />
+                                <input type="file" name={id('upload')} accept=".csv" />
                             </label>
                         </div>
                     </div>
@@ -555,13 +557,14 @@ export const Values = () => {
             {
                 name: 'A drop zone with a file dragged over it',
                 attribute: 'data-over',
-                draw: () => (
+                pictured: true,
+                draw: (_kit, id) => (
                     <div className="dk-field">
                         <div className="dk-drop" data-over="">
                             <p>Drop a file here, or</p>
                             <label className="dk-button dk-file">
                                 <span className="dk-button-label">Choose a file</span>
-                                <input type="file" name="upload" accept=".csv" />
+                                <input type="file" name={id('upload')} accept=".csv" />
                             </label>
                         </div>
                     </div>

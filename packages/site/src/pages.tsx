@@ -1059,10 +1059,12 @@ const Shown = ({
 
 /**
  * A note after the lead of each control on the controls page with a state pictured, leading to the
- * section where it is shown working and naming the button to press there, or to live navigation
- * drawn the same way where the picture is navigation.
+ * section where it is shown working and naming the button to press there, to live navigation drawn
+ * the same way where the picture is navigation, or to the script a page writes for it in the
+ * reference of the version the site pins, where the site attaches none. A control has one note, so
+ * the fields' note also says their errors are written into this page.
  */
-const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
+const pictureNoteWords = (version: string): Readonly<Record<string, ReactNode>> => ({
     Buttons: (
         <>
             The busy button is a picture here. To see one work, press Save the round on the Behavior
@@ -1095,21 +1097,37 @@ const PICTURED_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
             <a href={TOGETHER}>The pieces together</a> is a live one.
         </>
     ),
-};
+    Fields: (
+        <>
+            The drop zones are pictures here, since a page marks a file dragged over one with a
+            script of its own, which also keeps a dropped file from opening in place of the page.
+            The reference holds it, under{' '}
+            <a
+                href={`${SOURCE}/blob/design-kit-v${version}/packages/design-kit/REFERENCE.md#a-drop-zone`}
+            >
+                A drop zone
+            </a>
+            . The errors here are written into this page, so they stay while you fix them. To see
+            the kit clear one, try{' '}
+            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>the first form on the Behavior page</a>.
+        </>
+    ),
+});
 
 /**
  * The notes, or a build that fails where a control with a pictured state has none, or a note names
  * no such control, rather than a picture with no way to its working copy.
  */
-const picturedNotes = () => {
+const picturedNotes = (version: string) => {
+    const words = pictureNoteWords(version);
     const pictured = CONTROLS.filter(
         (control) => control.pictured === true || control.states.some((state) => state.pictured)
     ).map(({ name }) => name);
-    const missing = pictured.filter((name) => !Object.hasOwn(PICTURED_NOTE_WORDS, name));
+    const missing = pictured.filter((name) => !Object.hasOwn(words, name));
     if (missing.length > 0) throw new Error(`no note leads from ${missing.join(', ')}`);
-    const stray = Object.keys(PICTURED_NOTE_WORDS).filter((name) => !pictured.includes(name));
+    const stray = Object.keys(words).filter((name) => !pictured.includes(name));
     if (stray.length > 0) throw new Error(`a note names no pictured control: ${stray.join(', ')}`);
-    return PICTURED_NOTE_WORDS;
+    return words;
 };
 
 const APP_PIECES = ROUTES.find(({ file }) => file === 'app-pieces/index.html')?.path ?? BASE;
@@ -1122,13 +1140,6 @@ const TOAST = 'Toast';
  * page, saying so and leading to the form the kit clears one in.
  */
 const ERROR_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
-    Fields: (
-        <>
-            The errors here are written into this page, so they stay while you fix them. To see the
-            kit clear one, try{' '}
-            <a href={`${BEHAVIOR_PAGE}#a-refused-form`}>the first form on the Behavior page</a>.
-        </>
-    ),
     'Checkbox field': (
         <>
             The error here is written into this page, so it stays while you check the box. To see
@@ -1143,12 +1154,13 @@ const ERROR_NOTE_WORDS: Readonly<Record<string, ReactNode>> = {
  * pictured note or the toast's note already names, rather than a note that is never shown or one
  * that hides another.
  */
-const errorNotes = () => {
+const errorNotes = (version: string) => {
     const names = CONTROLS.map(({ name }) => name);
     const keys = Object.keys(ERROR_NOTE_WORDS);
     const stray = keys.filter((name) => !names.includes(name));
     if (stray.length > 0) throw new Error(`an error note names no control: ${stray.join(', ')}`);
-    const taken = keys.filter((name) => Object.hasOwn(PICTURED_NOTE_WORDS, name) || name === TOAST);
+    const pictured = pictureNoteWords(version);
+    const taken = keys.filter((name) => Object.hasOwn(pictured, name) || name === TOAST);
     if (taken.length > 0) throw new Error(`a control has two notes: ${taken.join(', ')}`);
     return ERROR_NOTE_WORDS;
 };
@@ -1159,9 +1171,9 @@ const errorNotes = () => {
  * toast's, which names the button that shows one, says how long each kind stays and the key that
  * reaches its action, and leads to the toast in an app's frame.
  */
-const controlNotes = () => ({
-    ...picturedNotes(),
-    ...errorNotes(),
+const controlNotes = (version: string) => ({
+    ...picturedNotes(version),
+    ...errorNotes(version),
     [TOAST]: (
         <>
             Press Save round 3 to show one. A toast with Undo stays until you press Undo or close
@@ -1244,15 +1256,21 @@ export const Controls = ({ build }: { readonly build: Build }) => (
                 own={
                     <>
                         A few states are pictures in both themes instead, since a live copy would
-                        act as the page loads or add a second set of places to go. Each one&rsquo;s
-                        section says where to find a live one.
+                        act as the page loads, need a script this page does not attach, or add a
+                        second set of places to go. Each one&rsquo;s section says where to find a
+                        live one or the script that makes one.
                     </>
                 }
             />
         }
         sections={listed(CONTROLS.map(({ name }) => name))}
     >
-        <Shown controls={CONTROLS} build={build} notes={controlNotes()} shownWith={TOAST_SHOW} />
+        <Shown
+            controls={CONTROLS}
+            build={build}
+            notes={controlNotes(build.version)}
+            shownWith={TOAST_SHOW}
+        />
     </Page>
 );
 
