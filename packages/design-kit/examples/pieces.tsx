@@ -55,49 +55,93 @@ export const SKIP_LINK: Control = {
     states: [skipLink],
 };
 
-/** A site's brand, with its mark and name, and its pages as pills in a nav named Site. */
-const siteLinks = (
+/** A site's brand, a link home with its mark and name. */
+const siteBrand = (
+    <a className="dk-site-brand" href="/">
+        <svg className="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="8" fill="currentColor" />
+        </svg>
+        Scorekeeper
+    </a>
+);
+
+/** A site's pages as pills, the current one marked. */
+const sitePills = (
     <>
-        <a className="dk-site-brand" href="/">
-            <svg className="dk-site-mark" aria-hidden="true" focusable="false" viewBox="0 0 32 32">
-                <rect width="32" height="32" rx="8" fill="currentColor" />
-            </svg>
-            Scorekeeper
-        </a>
-        <nav aria-label="Site">
-            <ul className="dk-pills" role="list">
-                <li>
-                    <a className="dk-pill" href="/" aria-current="page">
-                        Home
-                    </a>
-                </li>
-                <li>
-                    <a className="dk-pill" href="/about/">
-                        About
-                    </a>
-                </li>
-                <li>
-                    <a className="dk-pill" href="/app/">
-                        Open the app
-                    </a>
-                </li>
-            </ul>
-        </nav>
+        <li>
+            <a className="dk-pill" href="/" aria-current="page">
+                Home
+            </a>
+        </li>
+        <li>
+            <a className="dk-pill" href="/about/">
+                About
+            </a>
+        </li>
+        <li>
+            <a className="dk-pill" href="/app/">
+                Open the app
+            </a>
+        </li>
     </>
 );
 
 /**
- * A site's header: its brand with its mark and name, and its pages as pills in a nav named Site,
- * the current one marked.
+ * A site's pages as pills in a nav named Site, after a button that shows them in their place at a
+ * large text size on a phone, the list its popover.
+ */
+const siteNav = (id: (name: string) => string): ReactElement => (
+    <nav aria-label="Site">
+        <button
+            type="button"
+            className="dk-button dk-site-pages-button"
+            popoverTarget={id('site-pages')}
+        >
+            Pages
+        </button>
+        <ul className="dk-pills" role="list" id={id('site-pages')} popover="">
+            {sitePills}
+        </ul>
+    </nav>
+);
+
+/**
+ * A site's header as the kit's own site draws it on its page of chrome and under the footer page,
+ * its brand with its mark and name, and its pages as pills alone in a nav named Site.
  */
 export const siteHeader: State = {
     name: 'A site’s header on a wide screen, its current page marked',
     attribute: 'class="dk-site-header"',
-    draw: () => <header className="dk-site-header">{siteLinks}</header>,
+    draw: () => (
+        <header className="dk-site-header">
+            {siteBrand}
+            <nav aria-label="Site">
+                <ul className="dk-pills" role="list">
+                    {sitePills}
+                </ul>
+            </nav>
+        </header>
+    ),
 };
 
 /**
- * A site's header holding its tools, the theme switch in a section named Settings after the pages,
+ * A site's header as the reference writes it: its brand with its mark and name, and its pages as
+ * pills in a nav named Site, the current one marked, behind a button at a large text size on a
+ * phone.
+ */
+export const siteHeaderPages: State = {
+    name: 'A site’s header with its pages behind a button on a phone at a large text size',
+    attribute: 'class="dk-site-pages-button"',
+    draw: (_kit, id) => (
+        <header className="dk-site-header">
+            {siteBrand}
+            {siteNav(id)}
+        </header>
+    ),
+};
+
+/**
+ * A site's header holding its tools, the theme switch in a section named Settings before the nav,
  * collapsed to its name and one button. A room copy of the switch beside it, the word that draws
  * widest on the button and no choices, holds the section's width before the script and after it.
  */
@@ -106,7 +150,7 @@ export const siteHeaderTools: State = {
     attribute: 'class="dk-site-header-tools"',
     draw: ({ ThemeSwitch }, id) => (
         <header className="dk-site-header">
-            {siteLinks}
+            {siteBrand}
             <section className="dk-site-header-tools" aria-label="Settings">
                 <ThemeSwitch id={id('header-theme')} name={id('header-theme')} noscript="" />
                 <div className="dk-room-copy" aria-hidden="true" inert>
@@ -123,6 +167,7 @@ export const siteHeaderTools: State = {
                     </p>
                 </noscript>
             </section>
+            {siteNav(id)}
         </header>
     ),
 };

@@ -47,6 +47,7 @@ export const VALUE_EXPORTS = {
         'attachPanel',
         'attachProgress',
         'attachRoving',
+        'attachSitePages',
         'attachStatus',
         'attachStepper',
         'attachTable',

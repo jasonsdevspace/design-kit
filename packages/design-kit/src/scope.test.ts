@@ -1298,6 +1298,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ .dk-app-dock': ANYTHING,
     '~ .dk-app-tabs': ANYTHING,
     ':has(~ .dk-close': ANYTHING,
+    'nav ~ .dk-site-header-tools': ANYTHING,
     // Pieces written together, with nothing between, or whose rule sets nothing a piece between
     // could move.
     '* + *': "a hero's pieces, each set to no margin, which nothing between can change",
@@ -1315,6 +1316,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(+ .dk-row-sign': "a row's figure and the sign the kit writes right after it",
     '.dk-row-figure + .dk-row-sign': "a row's figure and the sign the kit writes right after it",
     ':has(+ .dk-close': 'the title and the Close the reference writes right after it',
+    ':has(+ :popover-open':
+        "a site header's pages button and the list the reference writes right after it",
 };
 
 /** Each list in a :not() or an :is() that names a piece out of sight among others. */

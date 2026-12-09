@@ -40,6 +40,7 @@ import {
     attachPanel,
     attachProgress,
     attachRoving,
+    attachSitePages,
     attachStatus,
     attachStepper,
     attachThemeSwitch,
@@ -307,6 +308,10 @@ export const setOf = (button: HTMLButtonElement): SetPanel => attachPanel(button
 
 // @ts-expect-error A panel opens or closes by a boolean.
 export const setByWord = (set: SetPanel) => set('open');
+
+// A site header's pages button returns the function that takes it down, and takes a signal.
+export const sitePagesOf = (button: HTMLButtonElement, signal: AbortSignal): (() => void) =>
+    attachSitePages(button, { signal });
 
 // A copy button's options can be built apart from the call, as their type is exported.
 const copying: CopyOptions = { source: () => document.body, status: document.body };
