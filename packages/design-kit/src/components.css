@@ -3088,12 +3088,13 @@
 
     /*
      * A pill: a chip that names something, a link among others in a row, or a button that removes a
-     * filter. A plain chip has a faint edge and no states, so it never reads as a control. A link
-     * has no edge, steps back in the muted text as the strip's links do, and the one that is the
-     * current page stands on the highlight at the heading's weight, which forced colors keep. The
-     * row keeps room for the focus ring at its sides, and none above or below, so a container's
-     * step stands it from its neighbors and the ring reaches into that step. A link's or a button's
-     * target is the field height, and a thumb's on a phone.
+     * filter, in the face around it, or --dk-pill-font where a page sets one. A plain chip has a
+     * faint edge and no states, so it never reads as a control. A link has no edge, steps back in
+     * the muted text as the strip's links do, and the one that is the current page stands on the
+     * highlight at the heading's weight, which forced colors keep. The row keeps room for the focus
+     * ring at its sides, and none above or below, so a container's step stands it from its
+     * neighbors and the ring reaches into that step. A link's or a button's target is the field
+     * height, and a thumb's on a phone.
      */
     :where(.dk-pills) {
         display: flex;
@@ -3112,6 +3113,7 @@
         border: 1px solid var(--dk-line);
         border-radius: min(var(--dk-radius-pill), var(--dk-target) / 2);
         color: var(--dk-fg);
+        font-family: var(--dk-pill-font, inherit);
         font-size: var(--dk-text-caption);
         line-height: var(--dk-leading-tight);
         white-space: nowrap;
