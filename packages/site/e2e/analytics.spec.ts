@@ -161,6 +161,11 @@ test('the privacy page opens with the short answer, then says what is counted, w
         'href',
         `${SOURCE}/issues`
     );
+    // The history of the file that holds the page's words alone, not the whole repository's.
+    await expect(main.getByRole('link', { name: 'the repository’s history' })).toHaveAttribute(
+        'href',
+        `${SOURCE}/commits/main/packages/site/src/privacy.tsx`
+    );
     await expect(main.locator('section:has(> #questions) time')).toHaveAttribute(
         'datetime',
         /^\d{4}-\d{2}-\d{2}$/
