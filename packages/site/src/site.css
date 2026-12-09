@@ -52,8 +52,8 @@
 
 /*
  * The install row is the kit's command, set small. In npm's short forms the command fits its block
- * whole from 64rem wide up. It scrolls inside its block where its column is too narrow for it, as on
- * a phone and on a narrow tablet, where it shares the words' column beside the picture.
+ * whole from 887 pixels wide up, as Chromium measures it, beside the picture. Narrower it scrolls
+ * inside its block, on a phone and from 48rem, where it shares the words' column with the picture.
  */
 .site-install {
     font-size: var(--dk-text-small);
@@ -61,9 +61,12 @@
 
 /*
  * The caption's link covers the picture, so a tap on a drawn button goes where the real ones are,
- * and the ring the kit draws around the figure follows the panels' corners.
+ * and the ring the kit draws around the figure follows the panels' corners. The kit's cover takes
+ * its corners from the link, which outside a tile has none, so the link takes the panels' radius
+ * too, and a tap past the figure's rounded corners follows nothing.
  */
-.site-hero-demo {
+.site-hero-demo,
+.site-hero-demo .dk-cover {
     border-radius: var(--dk-radius-large);
 }
 
@@ -1227,8 +1230,13 @@ section:has(> .site-roles) {
 }
 
 /* A block's head stands from the summary above it, or the block before it, by the panel's step. */
-.site-code .dk-code-head {
+.site-code-panel > .dk-code-head {
     margin-block-start: var(--dk-space-4);
+}
+
+/* The head of tabs stands closer, the short step under the summary, as its blocks' code is. */
+.site-code > .dk-code-head {
+    margin-block-start: var(--dk-space-2);
 }
 
 /*
