@@ -5224,6 +5224,48 @@
     }
 
     /*
+     * A card covered by one link: the link's box reaches over the whole card, so a press anywhere
+     * on it follows the link, and the card draws the link's ring around itself where the browser
+     * knows :has(), while one that does not keeps the link's own ring. The card is a layer of its
+     * own, so the cover reaches nothing outside it, such as a box the page pins over it. Another
+     * link or button on the card stands above the cover. The cover takes its corners from the
+     * link, which in a tile takes the tile's inner radius, so a press past a rounded corner follows
+     * nothing. The link draws no ground or edge, so only its own ring, where it shows, follows them.
+     */
+    :where(.dk-covered) {
+        position: relative;
+        isolation: isolate;
+    }
+
+    :where(.dk-covered .dk-cover)::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: inherit;
+    }
+
+    :where(.dk-rows-tiles .dk-covered .dk-cover) {
+        border-radius: calc(var(--dk-radius-large) - 1px);
+    }
+
+    :where(.dk-above-cover) {
+        position: relative;
+        z-index: 2;
+    }
+
+    :where(.dk-covered:has(.dk-cover:focus-visible)) {
+        outline: var(--dk-ring-width) solid var(--dk-focus, var(--dk-accent));
+        outline-offset: var(--dk-ring-offset);
+    }
+
+    @supports selector(:has(*)) {
+        :where(.dk-cover):focus-visible {
+            outline: 0;
+        }
+    }
+
+    /*
      * Tiles in columns, as many as fit at the least width each, in the order they are written row
      * by row, falling to one column on a phone. A lone last tile keeps one column's width. A tile
      * there sets its title at the body size, and its picture across its top at the picture's own

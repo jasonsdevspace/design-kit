@@ -99,6 +99,7 @@ each piece live in both themes.
         - [Tiles in columns](#tiles-in-columns)
         - [Cards that lead nowhere](#cards-that-lead-nowhere)
         - [A tile with actions](#a-tile-with-actions)
+        - [A card covered by one link](#a-card-covered-by-one-link)
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
@@ -5998,7 +5999,8 @@ group of buttons does, and where the tile is narrower it moves under the words t
 with the sign after it. The tiles on one line end together, and a short tile beside a tall one
 starts its picture and title at its top, level with the tall one's, with the room it gains under its
 text. Without `dk-rows-columns` a list of tiles stays one column. A card that leads to several
-places is not one link and is not a tile.
+places is not one link tile. Where one of them is the card's own, it is a card covered by one link,
+below, and where none is, a tile with actions.
 
 <!-- example: tilePicturesBeside -->
 
@@ -6174,6 +6176,66 @@ A copy button holds its room only with `data-waits`, which attaching it clears, 
 hidden on purpose leaves no gap, while one whose script fails to load or whose signal was already
 aborted keeps its room out of sight. A copy button without `data-waits` takes no room until it
 shows, so what holds it grows then.
+
+#### A card covered by one link
+
+<!-- example: coveredCard -->
+
+```html
+<h2 id="projects">Projects</h2>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="projects">
+    <li>
+        <div class="dk-row dk-covered">
+            <div class="dk-row-text">
+                <h3 class="dk-row-title">
+                    <a class="dk-cover" href="https://jasonsdevspace.com/shelflens/">ShelfLens</a>
+                </h3>
+                <p class="dk-row-detail">
+                    A product search that forgives typos and knows synonyms.
+                </p>
+                <p class="dk-row-detail">
+                    Its code is on
+                    <a class="dk-above-cover" href="https://github.com/jasonsdevspace/shelflens"
+                        >GitHub</a
+                    >.
+                </p>
+            </div>
+        </div>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+The card takes `dk-covered`, its one main link `dk-cover`, and the link's box reaches over the card,
+so a press anywhere on it follows the link. The link's words alone name it, so a screen reader hears
+the destination, not the card's whole text. Put the link in the card's heading.
+
+After the keyboard the ring is drawn around the card, in the focus color at the kit's ring width and
+offset. A browser without `:has()` draws the link's own ring instead. The ring follows the covered
+card's own corners, and in a tile the press area stops at the tile's rounded corners too. On focus
+the browser scrolls the link into view, not the whole card, so a tall card can keep part of its ring
+below the window until the visitor scrolls. Keep the heading link near the card's top, so most of
+the card comes into view with it.
+
+Every other link or button on the card takes `dk-above-cover`, which lifts it over the cover with
+its own press and ring. The class goes on a link or a button only, since it makes what it is on
+`position: relative`. One without it is under the cover and cannot be pressed by a pointer. A raised
+link sits in a sentence or is at least 24 pixels each way, such as a `dk-button`, since a tap that
+misses a smaller one follows the card's link.
+
+The card's words are under the cover, so a drag over them does not select them, as a link's words
+are not selected by a drag. A card whose words a visitor copies, such as an address, is not covered.
+Nothing between the card and its link may be positioned, since the cover reaches over the nearest
+positioned box. Covered cards do not nest. A covered card in a table's first or last cell is not
+given the room a link tile's ring is, so its ring may be cut by the frame. Use a link tile there.
+
+The same classes cover a figure with its caption's link. No kit rule rounds a figure, so where its
+picture is rounded the page sets the figure's `border-radius` to match, and the ring follows it.
+
+Don't cover a card that leads to several places of equal weight, which is a tile with actions, a
+card holding any control, a button included, a card holding a menu or a list that opens over its
+neighbors, which the card's layer would keep under the next card, a card whose words a visitor
+copies, or a card whose link's words do not name where it goes on their own.
 
 ## Dialog
 

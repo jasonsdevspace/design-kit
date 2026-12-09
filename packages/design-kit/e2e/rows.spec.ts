@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { rowsOptions, tileActions, tileCards } from '../examples/examples.js';
+import { coveredCard, rowsOptions, tileActions, tileCards } from '../examples/examples.js';
 import {
     box,
     colorOf,
@@ -2149,6 +2149,189 @@ test("gives a hidden copy button with no mark no room in a row's group of button
     await expect(page.locator('.dk-copy')).not.toHaveAttribute('data-waits');
     await expect(page.locator('.dk-copy')).toHaveCSS('display', 'none');
 });
+
+/**
+ * The reference's covered card, its links pointed at places on the page, after a link to start the
+ * keyboard from, under a box the page pins at the top of its window at `z-index: 1`, with room
+ * after it to scroll the card under that box.
+ */
+const covered = (): string =>
+    '<main><h1>Projects</h1><div class="pinned" id="pinned">Pinned</div>' +
+    '<p><a href="#before" id="before">Before the list</a></p>' +
+    renderToStaticMarkup(coveredCard)
+        .replace('https://jasonsdevspace.com/shelflens/', '#shelflens')
+        .replace('https://github.com/jasonsdevspace/shelflens', '#code') +
+    '<div class="after"></div></main>';
+
+const COVERED_CSS =
+    '.pinned { position: sticky; top: 0; z-index: 1; height: 4rem; background: Canvas; }' +
+    ' .after { height: 200vh; }';
+
+/** Writes the covered card's page, keeping each press's link, if any, from leaving the page. */
+const openCovered = async (
+    page: Page,
+    { width = 390, theme = 'light' }: { width?: number; theme?: 'light' | 'dark' } = {}
+): Promise<void> => {
+    await writePage(page, { width, theme, css: COVERED_CSS, title: 'Projects', body: covered() });
+    await page.evaluate(() => {
+        document.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('a') : null;
+            document.body.dataset['followed'] = link?.getAttribute('href') ?? '';
+            document.body.dataset['pressed'] =
+                event.target instanceof Element ? event.target.id : '';
+            event.preventDefault();
+        });
+    });
+};
+
+/** Presses the page at a point and gives the address the press followed, or none. */
+const followedAt = async (page: Page, x: number, y: number): Promise<string> => {
+    await page.evaluate(() => (document.body.dataset['followed'] = 'nothing pressed'));
+    await page.mouse.click(x, y);
+    return page.evaluate(() => document.body.dataset['followed'] ?? '');
+};
+
+for (const [width, scale] of [
+    [320, 1],
+    [1280, 1],
+    [320, 2],
+] as const)
+    test(`follows a covered card's link from a press anywhere on it, and a raised link from its own, at ${String(width)}px and ${String(scale)} times the text size`, async ({
+        page,
+    }) => {
+        const at = `${String(width)}px at ${String(scale)}x`;
+        await openCovered(page, { width });
+        if (scale === 2) await textSize(page, 2);
+        const card = page.locator('.dk-covered');
+        const drawn = await box(card, 'the covered card');
+        const detail = await box(card.locator('.dk-row-detail').first(), 'the detail');
+        // Half the corner's radius in from each side, a press lands inside its curve.
+        const near =
+            parseFloat(
+                (await style(card, 'border-top-left-radius'))['border-top-left-radius'] ?? ''
+            ) / 2;
+        expect(near, `${at}, the tile's rounded corner`).toBeGreaterThan(3);
+        for (const [x, y] of [
+            [drawn.x + near, drawn.y + near],
+            [drawn.x + drawn.width - near, drawn.y + near],
+            [drawn.x + near, drawn.y + drawn.height - near],
+            [drawn.x + drawn.width - near, drawn.y + drawn.height - near],
+            [detail.x + detail.width / 2, detail.y + detail.height / 2],
+        ] as const)
+            expect(
+                await followedAt(page, x, y),
+                `${at}, a press at ${String(x)}, ${String(y)}`
+            ).toBe('#shelflens');
+        // Past a tile's rounded corner, inside the card's square box, the press follows nothing.
+        expect(
+            await followedAt(page, drawn.x + 1.5, drawn.y + 1.5),
+            `${at}, a press past the card's rounded corner`
+        ).toBe('');
+        const raised = await box(page.locator('.dk-above-cover'), 'the raised link');
+        expect(
+            await followedAt(page, raised.x + raised.width / 2, raised.y + raised.height / 2),
+            `${at}, a press on the raised link`
+        ).toBe('#code');
+        // Scrolled under the page's pinned box, the card takes no press meant for the box.
+        await card.evaluate((element) =>
+            window.scrollBy(0, element.getBoundingClientRect().top - 8)
+        );
+        const pinned = await box(page.locator('#pinned'), 'the pinned box');
+        const under = await box(card, 'the covered card');
+        expect(under.y, `${at}, the card under the pinned box`).toBeLessThan(
+            pinned.y + pinned.height - 8
+        );
+        expect(
+            await followedAt(page, under.x + under.width / 2, pinned.y + pinned.height - 4),
+            `${at}, a press on the pinned box`
+        ).toBe('');
+        expect(
+            await page.evaluate(() => document.body.dataset['pressed']),
+            `${at}, what the press on the pinned box landed on`
+        ).toBe('pinned');
+    });
+
+/** The outline drawn on an element, its style, width, offset and color. */
+const outlineOf = async (locator: Locator) => {
+    const drawn = await style(
+        locator,
+        'outline-style',
+        'outline-width',
+        'outline-offset',
+        'outline-color'
+    );
+    return {
+        style: drawn['outline-style'],
+        width: parseFloat(drawn['outline-width'] ?? ''),
+        offset: parseFloat(drawn['outline-offset'] ?? ''),
+        color: drawn['outline-color'],
+    };
+};
+
+for (const [theme, forced] of [
+    ['light', false],
+    ['dark', false],
+    ['light', true],
+] as const)
+    test(`rings a covered card after the keyboard, in the focus color, and a raised link on its own, in the ${theme} theme${forced ? ' in forced colors' : ''}`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(forced && browserName !== 'chromium', 'forced colors are emulated in Chromium');
+        if (forced) await forceColors(page);
+        await openCovered(page, { theme });
+        const card = page.locator('.dk-covered');
+        const cover = page.locator('.dk-cover');
+        const raised = page.locator('.dk-above-cover');
+        await ringByKeyboard(page.locator('#before'), browserName);
+        await page.keyboard.press(tabKey(browserName));
+        await expect(cover).toBeFocused();
+        const ring = await outlineOf(card);
+        expect(ring.style).toBe('solid');
+        if (!forced) {
+            expect(ring.width).toBeCloseTo(await lengthOf(page, 'var(--dk-ring-width)'), 1);
+            expect(ring.offset).toBeCloseTo(await lengthOf(page, 'var(--dk-ring-offset)'), 1);
+            expect(ring.color).toBe(await colorOf(page, 'var(--dk-focus, var(--dk-accent))'));
+        }
+        expect((await outlineOf(cover)).style).toBe('none');
+        await page.keyboard.press(tabKey(browserName));
+        await expect(raised).toBeFocused();
+        expect((await outlineOf(raised)).style).toBe('solid');
+        expect((await outlineOf(card)).style).toBe('none');
+    });
+
+test("underlines a covered card's title under a pointer and under a press, as its link's words always are", async ({
+    page,
+}) => {
+    await openCovered(page);
+    const title = page.locator('.dk-cover');
+    const underlined = async () =>
+        (await style(title, 'text-decoration-line'))['text-decoration-line'];
+    const detail = await box(page.locator('.dk-covered .dk-row-detail').first(), 'the detail');
+    await page.mouse.move(detail.x + detail.width / 2, detail.y + detail.height / 2);
+    expect(await underlined(), 'under a pointer').toBe('underline');
+    await page.mouse.down();
+    expect(await underlined(), 'under a press').toBe('underline');
+    await page.mouse.up();
+});
+
+test("names a covered card's link by its own words", async ({ page }) => {
+    await openCovered(page);
+    await expect(page.getByRole('link', { name: 'ShelfLens', exact: true })).toHaveClass(
+        'dk-cover'
+    );
+});
+
+for (const theme of ['light', 'dark'] as const)
+    test(
+        `has no audit findings for the reference's covered card in the ${theme} theme`,
+        { tag: '@no-webkit' },
+        async ({ page }) => {
+            await openCovered(page, { width: 1280, theme });
+            const results = await new AxeBuilder({ page }).analyze();
+            expect(results.violations.map(({ id }) => id)).toEqual([]);
+        }
+    );
 
 test(
     'starts each title, and each picture, on one line across tiles in columns, a short tile beside a tall one',

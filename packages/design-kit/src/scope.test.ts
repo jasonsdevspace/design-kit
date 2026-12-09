@@ -103,8 +103,9 @@ const CONTROL_PARTS = [
 
 /**
  * The pseudo-elements a component draws a mark of its state in, each with the one selector it is
- * drawn on, a busy button's dots of work, set lower on a current one, and the focus ring of a quiet
- * Close that ends a row, and the properties its rule in forced colors keeps.
+ * drawn on, a busy button's dots of work, set lower on a current one, the focus ring of a quiet
+ * Close that ends a row, and the press area of a link that covers a card, and the properties its
+ * rule in forced colors keeps.
  */
 const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after": [
@@ -117,6 +118,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ],
     ":where( .dk-button[data-busy][aria-current]:not( .dk-button-text, [aria-current='false'], [aria-current=''] ) )::after":
         [],
+    ':where(.dk-covered .dk-cover)::after': [],
 };
 
 /**
@@ -289,6 +291,28 @@ describe('what the sheets style', () => {
         }
     });
 
+    it("keeps a covered card's link ring where a browser has no :has()", () => {
+        const rules = rulesOf(readFileSync(new URL('components.css', folder), 'utf8'));
+        const supports = '@supports selector(:has(*))';
+        // A rule that takes the outline off the covering link, which only a browser that draws the
+        // card's ring in its place may read.
+        const off = rules.filter(
+            ({ selector, body }) =>
+                split(selector).some((part) => /\.dk-cover(?![\w-])/.test(part)) &&
+                /(?:^|;)\s*outline(?:-style)?:\s*(?:0|none)\s*(?:;|$)/.test(body)
+        );
+        expect(off.length).toBeGreaterThan(0);
+        expect(off.filter(({ within }) => !within.includes(supports))).toEqual([]);
+        // The card's ring is written with :has() outside that block, so the pair holds together.
+        const ring = rules.filter(
+            ({ selector, body }) =>
+                split(selector).some((part) => part.startsWith(':where(.dk-covered:has(')) &&
+                propertiesOf(body).includes('outline')
+        );
+        expect(ring.length).toBeGreaterThan(0);
+        expect(ring.filter(({ within }) => within.includes(supports))).toEqual([]);
+    });
+
     it('places each part it names in PLACED, drawing no words, the strut alone holding a space of no width', () => {
         const css = readFileSync(new URL('components.css', folder), 'utf8');
         const rules = rulesOf(css);
@@ -362,9 +386,9 @@ describe('what the sheets style', () => {
         ]);
         // A component styles no pseudo-element, so its arrows and marks are elements of their own,
         // but a number field's spin buttons, a dialog's backdrop and a progress bar's track and
-        // fill, which only a pseudo-element reaches, a busy button's ::after and the ring of a quiet
-        // Close that ends a row, named in DRAWN, and a choice's ::before and ::after, named in
-        // PLACED.
+        // fill, which only a pseudo-element reaches, a busy button's ::after, the ring of a quiet
+        // Close that ends a row and the press area of a covering link, named in DRAWN, and a
+        // choice's ::before and ::after, named in PLACED.
         expect(candidates.filter((selector) => scoped(selector))).toEqual([]);
         expect(
             [
