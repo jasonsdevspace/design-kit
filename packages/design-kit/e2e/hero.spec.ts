@@ -278,9 +278,34 @@ test('sets the title at the size a page names, at every width', async ({ page, b
             await lengthOf(page, '3rem')
         );
     }
+    // A page title set smaller than the hero's own size leaves the hero's from 48rem.
+    await draw(page, 1280, { css: ':root { --dk-page-title-size: 2rem; }' });
+    expect(await title(), 'the hero size over a smaller page title').toBe(
+        await lengthOf(page, 'var(--dk-text-hero)')
+    );
     await draw(page, 320, { css: `:root { --dk-hero-title-size: ${size}; }` });
     await doubled(page, browserName);
     expect(await sideways(page)).toBe(0);
+});
+
+test('sets a title written outside a stack at the display size on a phone and the hero size from 48rem', async ({
+    page,
+}) => {
+    const body = hero().replace('<div class="dk-stack" id="words">', '<div id="words">');
+    // Fails loudly if the fixture changes and the title is still in a stack.
+    expect(body).not.toContain('dk-stack');
+    for (const [width, size] of [
+        [390, '--dk-text-display'],
+        [1280, '--dk-text-hero'],
+    ] as const) {
+        await draw(page, width, { body });
+        expect(
+            Number.parseFloat(
+                (await style(page.locator('#title'), 'font-size'))['font-size'] ?? ''
+            ),
+            `at ${String(width)}`
+        ).toBe(await lengthOf(page, `var(${size})`));
+    }
 });
 
 test('stands the words over the picture a step apart on a phone, in their own proportions', async ({

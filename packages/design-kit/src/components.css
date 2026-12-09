@@ -2068,8 +2068,8 @@
      * the measure, so a table, a grid of tiles or a figure takes the column. The spacing is set on
      * the page, between what it holds, so a reader's own sheet that adds room under a paragraph
      * adds the room it asks for and breaks nothing. Its title takes --dk-display-font,
-     * --dk-display-weight and --dk-page-title-size until a page sets them, the face around it, the
-     * heading's weight and the display size, and its lines are balanced.
+     * --dk-display-weight and --dk-page-title-size where a page sets them, and otherwise the face
+     * around it, the heading's weight and the display size, and its lines are balanced.
      */
     :where(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-band-hero h1) {
         font-family: var(--dk-display-font, inherit);
