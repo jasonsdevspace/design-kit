@@ -5214,8 +5214,9 @@
      * Tiles in columns, as many as fit at the least width each, in the order they are written row
      * by row, falling to one column on a phone. A lone last tile keeps one column's width. A tile
      * there sets its title at the body size, and its picture across its top at the picture's own
-     * shape, with the text, the end and the sign on the line under it, or with
-     * `dk-rows-pictures-beside` at its start, as a row's, level with the title.
+     * shape, or at --dk-tile-picture-height where a page sets one, cropped to fill it, with the
+     * text, the end and the sign on the line under it, or with `dk-rows-pictures-beside` at its
+     * start, as a row's, level with the title.
      */
     :where(.dk-rows-columns:has(> li)) {
         grid-template-columns: repeat(
@@ -5244,7 +5245,7 @@
 
     :where(.dk-rows-columns:not(.dk-rows-pictures-beside) .dk-row-picture) {
         flex-basis: 100%;
-        height: auto;
+        height: var(--dk-tile-picture-height, auto);
     }
 
     :where(.dk-rows-columns.dk-rows-pictures-beside :is(.dk-row-picture, .dk-row-text)) {

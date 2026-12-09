@@ -311,6 +311,7 @@ may change in any release.
 | `--dk-tile-shadow`         | none                                                                             | A shadow under a tile                                                                                                                                                          |
 | `--dk-row-picture-size`    | the target                                                                       | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside` |
 | `--dk-tile-least`          | 15rem                                                                            | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                         |
+| `--dk-tile-picture-height` | the picture's own shape                                                          | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one   |
 | `--dk-button-grid-columns` | 3                                                                                | The columns a grid of buttons asks for                                                                                                                                         |
 | `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                 | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                          |
 | `--dk-table-ground`        | the nearest container's, `--dk-ground`                                           | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                         |
@@ -5885,12 +5886,21 @@ panel and to the card's, `--dk-surface`, in a raised one.
 they are read. On a phone they fall to one column, and a lone last tile keeps one column's width. A
 tile there sets its title at the body size, and its picture across its top at the picture's own
 shape, which its `width` and `height` attributes give before it loads, with the text and the sign on
-the line under it. A figure at a tile's end, such as a price, keeps twelve characters of the text
-beside it, as a row's group of buttons does, and where the tile is narrower it moves under the words
-to the tile's end, with the sign after it. The tiles on one line end together, and a short tile
-beside a tall one starts its picture and title at its top, level with the tall one's, with the room
-it gains under its text. Without `dk-rows-columns` a list of tiles stays one column. A card that
-leads to several places is not one link and is not a tile.
+the line under it. A page that wants every picture one height, or draws one in markup, which has no
+shape of its own, sets `--dk-tile-picture-height` on the list it sizes, in rem so it grows with the
+text, since set higher up it reaches every list of tiles in columns inside, as the kit's other
+properties do. An `img` or a `video` with `dk-row-picture` fills that height cropped rather than
+stretched. An inline `svg` takes the box and keeps its whole drawing in it, where its
+`preserveAspectRatio` places it, and a `picture` element's image is not sized to the box, whichever
+of the two holds the class. A single column just under two tiles' width is wide, so at 5rem an image
+there is cut to a strip, and a picture with words or figures in it, which the crop could cut, keeps
+its own shape. With `dk-rows-pictures-beside` the picture keeps `--dk-row-picture-size` instead. A
+figure at a tile's end, such as a price, keeps twelve characters of the text beside it, as a row's
+group of buttons does, and where the tile is narrower it moves under the words to the tile's end,
+with the sign after it. The tiles on one line end together, and a short tile beside a tall one
+starts its picture and title at its top, level with the tall one's, with the room it gains under its
+text. Without `dk-rows-columns` a list of tiles stays one column. A card that leads to several
+places is not one link and is not a tile.
 
 <!-- example: tilePicturesBeside -->
 
