@@ -201,6 +201,9 @@ export default defineConfig({
                 'design-kit/e2e/fields.spec.tsx',
                 // A date or a time field, which Safari never counts as focused by the keyboard.
                 'design-kit/e2e/dated.spec.ts',
+                // A file field's ring and chooser, since Safari leaves focus off a control a click
+                // lands on and hands a file input its own keys.
+                'design-kit/e2e/file.spec.ts',
                 // A read-only value sized to its words, by each engine's field-sizing and line box.
                 'design-kit/e2e/readonly.spec.tsx',
                 // Focus read through frames, by each engine's record of focus in a frame.
@@ -316,6 +319,8 @@ export default defineConfig({
                 'design-kit/e2e/long-word.spec.tsx',
                 // A date or a time field's ring, drawn once where the field is focused two ways.
                 'design-kit/e2e/dated.spec.ts',
+                // A file field's ring and chooser, by the keys and clicks Firefox hands a file input.
+                'design-kit/e2e/file.spec.ts',
                 // What the keyboard reaches kept clear of the bar at a root size the page sets.
                 'design-kit/e2e/tabbar.spec.ts',
                 // A read-only value sized to its words, by each engine's field-sizing and line box.

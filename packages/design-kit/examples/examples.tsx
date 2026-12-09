@@ -126,6 +126,47 @@ export const fieldAction: ReactElement = (
     </form>
 );
 
+/**
+ * A file field: a kit button, a label holding the native file input, under the field's label and
+ * its hint, which the input is described by.
+ */
+export const fileField: ReactElement = (
+    <div className="dk-field">
+        <label className="dk-field-label" htmlFor="products">
+            Products
+        </label>
+        <p className="dk-field-hint" id="products-hint">
+            A CSV file with a row for each product
+        </p>
+        <label className="dk-button dk-file">
+            <span className="dk-button-label">Choose a file</span>
+            <input
+                type="file"
+                id="products"
+                name="products"
+                accept=".csv"
+                aria-describedby="products-hint"
+            />
+        </label>
+    </div>
+);
+
+/**
+ * A zone a file can be dropped on, in a field so it keeps a field's measure, holding its words and a
+ * file field, the way in without a drag.
+ */
+export const dropZone: ReactElement = (
+    <div className="dk-field">
+        <div className="dk-drop">
+            <p>Drop a file here, or</p>
+            <label className="dk-button dk-file">
+                <span className="dk-button-label">Choose a file</span>
+                <input type="file" name="upload" accept=".csv" />
+            </label>
+        </div>
+    </div>
+);
+
 /** A stepper's field beside a text field, in a row that wraps them, as a bid beside a name. */
 export const fieldsRow: ReactElement = (
     <div className="dk-fields">
@@ -1522,6 +1563,8 @@ export const EXAMPLES = {
     readOnlyFields,
     valueField,
     fieldAction,
+    fileField,
+    dropZone,
     fieldsRow,
     choiceField,
     checkboxField,

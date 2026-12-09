@@ -26,6 +26,8 @@ each piece live in both themes.
         - [Read only, off, busy and disabled](#read-only-off-busy-and-disabled)
         - [A value of words](#a-value-of-words)
         - [A field with a button](#a-field-with-a-button)
+        - [A file field](#a-file-field)
+        - [A drop zone](#a-drop-zone)
         - [Fields side by side](#fields-side-by-side)
         - [A refused form](#a-refused-form)
     - [Choice fields](#choice-fields)
@@ -1414,6 +1416,113 @@ screen, and is named by its own words, not the field's label.
     />
 </form>
 ```
+
+#### A file field
+
+<!-- example: fileField -->
+
+```html
+<div class="dk-field">
+    <label class="dk-field-label" for="products">Products</label>
+    <p class="dk-field-hint" id="products-hint">A CSV file with a row for each product</p>
+    <label class="dk-button dk-file">
+        <span class="dk-button-label">Choose a file</span>
+        <input
+            type="file"
+            id="products"
+            accept=".csv"
+            aria-describedby="products-hint"
+            name="products"
+        />
+    </label>
+</div>
+```
+
+A file field is a kit button that holds the native file input, `label.dk-button.dk-file` with the
+input inside it. A visitor reaches it by Tab and opens the browser's own chooser by Space or Enter,
+as with any file input, and a click anywhere on the button opens it too. The input takes the field's
+label and the button's words as its name, "Products Choose a file". Any button class goes on the
+label, the accent and the large size included. The kit draws the ring on the button, since the input
+lies over it out of sight, and a disabled input draws the button off.
+
+The browser's own words for a chosen file are not drawn. A screen reader still reads the chosen
+file's name as the input's value, so a page that keeps the file for a form to send shows its name
+beside the button for the eye, and adds it to no description or live region, which would say it
+twice. An error is written above the button as for any field, and the button keeps its edge.
+A file field takes no busy state, since its label is never disabled, so a page shows an upload's
+progress in its status line. Reading or checking the file stays the page's.
+
+#### A drop zone
+
+<!-- example: dropZone -->
+
+```html
+<div class="dk-field">
+    <div class="dk-drop">
+        <p>Drop a file here, or</p>
+        <label class="dk-button dk-file">
+            <span class="dk-button-label">Choose a file</span>
+            <input type="file" accept=".csv" name="upload" />
+        </label>
+    </div>
+</div>
+```
+
+A `dk-drop` is a zone a file can be dropped on, edged in a dashed line and inset as a panel is,
+with its words and its file field in a row that wraps. A page writes it in a `dk-field` wherever it
+sits, in a page, a band, a stack or a form, so it keeps a field's measure rather than running the
+column's width, and a form with no class spaces it as a field. While a file is dragged over it, the
+page marks it with `data-over`, and its edge turns solid in the accent on the highlight. A zone
+whose input is disabled is drawn off as a disabled field is, its edge in the line color, and keeps
+that look whatever the page marks.
+
+The kit draws the mark and adds no script, so the page's own handler sets it. The handler takes a
+drag only while it holds a file and the zone's input is not disabled, so selected text or a link
+dragged over the zone leaves it as it is. A drag that crosses the zone's words or its button fires
+a `dragleave` on the way, so the handler counts each `dragenter` and `dragleave`, which holds the
+mark wherever the drag enters, and takes it off at none or on a drop:
+
+```js
+const zone = document.querySelector('.dk-drop');
+const input = zone.querySelector('input');
+let over = 0;
+const takes = (event) => !input.disabled && event.dataTransfer.types.includes('Files');
+zone.addEventListener('dragenter', (event) => {
+    if (!takes(event)) return;
+    over += 1;
+    zone.dataset.over = '';
+});
+zone.addEventListener('dragleave', () => {
+    if (over === 0) return;
+    over -= 1;
+    if (over === 0) delete zone.dataset.over;
+});
+zone.addEventListener('dragover', (event) => {
+    if (takes(event)) event.preventDefault();
+});
+zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    over = 0;
+    delete zone.dataset.over;
+    const [file] = event.dataTransfer.files;
+    if (!file) return;
+    // Read or keep the file, and say what was done with it in the page's status line.
+});
+```
+
+A file let go just outside the zone would open in the browser in place of the page, so the page
+also turns the browser's own drop off for the whole window:
+
+```js
+window.addEventListener('dragover', (event) => event.preventDefault());
+window.addEventListener('drop', (event) => event.preventDefault());
+```
+
+A visitor on a phone, by keyboard or by a screen reader may not be able to drag, so the zone always
+holds a file field. The button is the way in, and the drop is only a shortcut. The zone takes no
+focus and no role, and its words say "Drop a file here, or" before the button rather than asking
+for a drag alone. The page says what it did with a dropped file in its status line, as it does for
+a chosen one.
 
 #### Fields side by side
 
@@ -6289,16 +6398,16 @@ code and the reduced-motion rule.
 ### `@jasonsdevspace/design-kit/components.css`
 
 The page chrome and a site header, buttons and a row of them, a quiet button, a button marked as the
-current place, fields and a field with a button, callouts, pills, tabs and a tab row on its
-container's rule, the eyebrow, an icon, the theme switch, the copy button and a code block's head, a
-content page and its lead, a band, a stack and a group of sections, the explainer page and its
-tables, a pinned first column among them, panels and a raised panel, rows, with a picture at a row's
-start or a group of buttons at its end, as tiles and as tiles in columns, and an app's frame, tab
-bar, toast, grid of buttons, stepper and dialog, a dialog that comes in from the side, a dock row
-for a compact action beside the main one, a busy button, a loading line, a field's required or
-optional mark, read-only fields and a read-only value of words, a row of fields set side by side,
-the stack's steps, a split row, a note and a large numeral, a hero beside its picture, an empty
-state, progress and the mark for a page's own padded column.
+current place, fields and a field with a button, a file field and a drop zone, callouts, pills, tabs
+and a tab row on its container's rule, the eyebrow, an icon, the theme switch, the copy button and a
+code block's head, a content page and its lead, a band, a stack and a group of sections, the
+explainer page and its tables, a pinned first column among them, panels and a raised panel, rows,
+with a picture at a row's start or a group of buttons at its end, as tiles and as tiles in columns,
+and an app's frame, tab bar, toast, grid of buttons, stepper and dialog, a dialog that comes in from
+the side, a dock row for a compact action beside the main one, a busy button, a loading line, a
+field's required or optional mark, read-only fields and a read-only value of words, a row of fields
+set side by side, the stack's steps, a split row, a note and a large numeral, a hero beside its
+picture, an empty state, progress and the mark for a page's own padded column.
 
 ### `@jasonsdevspace/design-kit/theme`
 
