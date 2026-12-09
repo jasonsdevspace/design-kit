@@ -535,6 +535,45 @@ export const bands: ReactElement = (
 );
 
 /**
+ * A hero with a third part after its picture, the command that installs the kit with its copy
+ * button, which stands after the picture on a phone and under the words beside it from 48rem.
+ */
+export const heroThird: ReactElement = (
+    <div className="dk-band-hero">
+        <div className="dk-stack">
+            <h1>Design kit</h1>
+            <p className="dk-lead">Tokens, sheets and controls for pages that work for everyone.</p>
+            <p>
+                <a className="dk-button dk-button-accent" href="/start/">
+                    Get started
+                </a>
+            </p>
+        </div>
+        <img
+            src="controls.png"
+            width="880"
+            height="660"
+            alt="Buttons, fields and switches of the kit in the light theme"
+        />
+        <div className="dk-command">
+            <span id="hero-install-name" hidden>
+                The install command
+            </span>
+            <pre
+                className="dk-code"
+                role="region"
+                aria-labelledby="hero-install-name"
+                tabIndex={0}
+                translate="no"
+            >
+                <code>npm install @jasonsdevspace/design-kit</code>
+            </pre>
+            <CopyButton name="install command" waits />
+        </div>
+    </div>
+);
+
+/**
  * A closing band: an eyebrow and a heading in a stack with a large button at the end of the row,
  * and the button under the heading where the two do not fit on one line.
  */
@@ -1465,6 +1504,47 @@ export const tileActions: ReactElement = (
     </>
 );
 
+/**
+ * A list of tiles in columns holding a card covered by its heading's link, with a link to its code
+ * raised above the cover in a sentence of its detail.
+ */
+export const coveredCard: ReactElement = (
+    <>
+        <h2 id="projects">Projects</h2>
+        <ul
+            className="dk-rows dk-rows-tiles dk-rows-columns"
+            role="list"
+            aria-labelledby="projects"
+        >
+            <li>
+                <div className="dk-row dk-covered">
+                    <div className="dk-row-text">
+                        <h3 className="dk-row-title">
+                            <a className="dk-cover" href="https://jasonsdevspace.com/shelflens/">
+                                ShelfLens
+                            </a>
+                        </h3>
+                        <p className="dk-row-detail">
+                            A product search that forgives typos and knows synonyms.
+                        </p>
+                        <p className="dk-row-detail">
+                            Its code is on{' '}
+                            <a
+                                className="dk-above-cover"
+                                href="https://github.com/jasonsdevspace/shelflens"
+                            >
+                                GitHub
+                            </a>
+                            .
+                        </p>
+                    </div>
+                </div>
+            </li>
+            <li>...</li>
+        </ul>
+    </>
+);
+
 /** The theme switch, as the component draws it before a page attaches it. */
 export const themeSwitch: ReactElement = <ThemeSwitch id="theme" />;
 
@@ -1489,6 +1569,68 @@ export const codeHead: ReactElement = (
         >
             <code>npm install @jasonsdevspace/design-kit</code>
         </pre>
+    </>
+);
+
+/**
+ * A code block's head holding tabs between its title and its copy button, the panels sharing one
+ * container after the head, each block a region named by the title and its tab.
+ */
+export const codeTabs: ReactElement = (
+    <>
+        <div className="dk-code-head">
+            <p className="dk-code-title" id="counter-title">
+                A counter
+            </p>
+            <div className="dk-tabs" role="tablist" aria-labelledby="counter-title">
+                <button
+                    type="button"
+                    className="dk-tab"
+                    role="tab"
+                    id="counter-markup-tab"
+                    aria-selected="true"
+                    aria-controls="counter-markup"
+                >
+                    <span className="dk-tab-label">Markup</span>
+                </button>
+                <button
+                    type="button"
+                    className="dk-tab"
+                    role="tab"
+                    id="counter-react-tab"
+                    aria-selected="false"
+                    aria-controls="counter-react"
+                    tabIndex={-1}
+                >
+                    <span className="dk-tab-label">React</span>
+                </button>
+            </div>
+            <CopyButton name="counter code" waits />
+        </div>
+        <div>
+            <div id="counter-markup" role="tabpanel" aria-labelledby="counter-markup-tab">
+                <pre
+                    className="dk-code"
+                    role="region"
+                    aria-labelledby="counter-title counter-markup-tab"
+                    tabIndex={0}
+                    translate="no"
+                >
+                    <code>…</code>
+                </pre>
+            </div>
+            <div id="counter-react" role="tabpanel" aria-labelledby="counter-react-tab" hidden>
+                <pre
+                    className="dk-code"
+                    role="region"
+                    aria-labelledby="counter-title counter-react-tab"
+                    tabIndex={0}
+                    translate="no"
+                >
+                    <code>…</code>
+                </pre>
+            </div>
+        </div>
     </>
 );
 
@@ -1609,9 +1751,11 @@ export const EXAMPLES = {
     loadingByLine,
     progress,
     codeHead,
+    codeTabs,
     command,
     contentPage,
     bands,
+    heroThird,
     bandSplit,
     stacks,
     splitRow,
@@ -1640,6 +1784,7 @@ export const EXAMPLES = {
     tilePicturesBeside,
     tileCards,
     tileActions,
+    coveredCard,
     dialog,
     sidePanel,
     cornerClose,

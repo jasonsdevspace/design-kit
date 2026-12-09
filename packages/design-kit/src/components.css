@@ -2118,7 +2118,11 @@
      * centered on each other, with the picture that wide, 28rem until a page sets it, and never
      * past 45% of the row, so the words keep room for a display heading. An image, a video or a
      * picture fills its cell and keeps its proportions, cropped rather than stretched, and one in a
-     * figure keeps its caption under it.
+     * figure keeps its caption under it. A third part after the picture, such as an install
+     * command, stands after it on a phone and under the words beside it from 48rem, the words and
+     * the part centered on the picture together, so the order read is the order written. Only the
+     * parts in sight are counted, and a script, a style, a template or a link written in the hero
+     * is no part either, so a hero of two parts that holds one draws as it did.
      */
     :where(.dk-band-hero) {
         display: grid;
@@ -2158,6 +2162,109 @@
 
         :where(.dk-band-hero h1) {
             font-size: var(--dk-text-hero);
+        }
+
+        :where(
+            .dk-band-hero
+                > :nth-child(
+                    2
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                ):nth-last-child(
+                    n
+                        + 2
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                )
+        ) {
+            grid-row: span 2;
+        }
+
+        :where(
+            .dk-band-hero
+                > :nth-child(
+                    1
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                ):nth-last-child(
+                    n
+                        + 3
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                )
+        ) {
+            align-self: end;
+        }
+
+        :where(
+            .dk-band-hero
+                > :nth-child(
+                    3
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus:not(:focus-within),
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                )
+        ) {
+            align-self: start;
         }
     }
 
@@ -2756,6 +2863,19 @@
     }
 
     /*
+     * Tabs in a code block's head take the room its title and copy button leave, so their rule
+     * reaches the button, and the button wrapped under the rule keeps to the head's end, over the
+     * block it copies.
+     */
+    :where(.dk-code-head > .dk-tabs) {
+        flex: 1 1 auto;
+    }
+
+    :where(.dk-code-head > .dk-tabs ~ .dk-copy) {
+        margin-inline-start: auto;
+    }
+
+    /*
      * A command on one line with its copy button at its end, in one frame on a code block's ground,
      * the button wrapping under the command where the line has no room for both. The command
      * scrolls inside its block rather than widen the page. The block drops only its ground color,
@@ -3106,12 +3226,13 @@
 
     /*
      * A pill: a chip that names something, a link among others in a row, or a button that removes a
-     * filter. A plain chip has a faint edge and no states, so it never reads as a control. A link
-     * has no edge, steps back in the muted text as the strip's links do, and the one that is the
-     * current page stands on the highlight at the heading's weight, which forced colors keep. The
-     * row keeps room for the focus ring at its sides, and none above or below, so a container's
-     * step stands it from its neighbors and the ring reaches into that step. A link's or a button's
-     * target is the field height, and a thumb's on a phone.
+     * filter, in the face around it, or --dk-pill-font where a page sets one. A plain chip has a
+     * faint edge and no states, so it never reads as a control. A link has no edge, steps back in
+     * the muted text as the strip's links do, and the one that is the current page stands on the
+     * highlight at the heading's weight, which forced colors keep. The row keeps room for the focus
+     * ring at its sides, and none above or below, so a container's step stands it from its
+     * neighbors and the ring reaches into that step. A link's or a button's target is the field
+     * height, and a thumb's on a phone.
      */
     :where(.dk-pills) {
         display: flex;
@@ -3130,6 +3251,7 @@
         border: 1px solid var(--dk-line);
         border-radius: min(var(--dk-radius-pill), var(--dk-target) / 2);
         color: var(--dk-fg);
+        font-family: var(--dk-pill-font, inherit);
         font-size: var(--dk-text-caption);
         line-height: var(--dk-leading-tight);
         white-space: nowrap;
@@ -5166,11 +5288,54 @@
     }
 
     /*
+     * A card covered by one link: the link's box reaches over the whole card, so a press anywhere
+     * on it follows the link, and the card draws the link's ring around itself where the browser
+     * knows :has(), while one that does not keeps the link's own ring. The card is a layer of its
+     * own, so the cover reaches nothing outside it, such as a box the page pins over it. Another
+     * link or button on the card stands above the cover. The cover takes its corners from the
+     * link, which in a tile takes the tile's inner radius, so a press past a rounded corner follows
+     * nothing. The link draws no ground or edge, so only its own ring, where it shows, follows them.
+     */
+    :where(.dk-covered) {
+        position: relative;
+        isolation: isolate;
+    }
+
+    :where(.dk-covered .dk-cover)::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: inherit;
+    }
+
+    :where(.dk-rows-tiles .dk-covered .dk-cover) {
+        border-radius: calc(var(--dk-radius-large) - 1px);
+    }
+
+    :where(.dk-above-cover) {
+        position: relative;
+        z-index: 2;
+    }
+
+    :where(.dk-covered:has(.dk-cover:focus-visible)) {
+        outline: var(--dk-ring-width) solid var(--dk-focus, var(--dk-accent));
+        outline-offset: var(--dk-ring-offset);
+    }
+
+    @supports selector(:has(*)) {
+        :where(.dk-cover):focus-visible {
+            outline: 0;
+        }
+    }
+
+    /*
      * Tiles in columns, as many as fit at the least width each, in the order they are written row
      * by row, falling to one column on a phone. A lone last tile keeps one column's width. A tile
      * there sets its title at the body size, and its picture across its top at the picture's own
-     * shape, with the text, the end and the sign on the line under it, or with
-     * `dk-rows-pictures-beside` at its start, as a row's, level with the title.
+     * shape, or at --dk-tile-picture-height where a page sets one, cropped to fill it, with the
+     * text, the end and the sign on the line under it, or with `dk-rows-pictures-beside` at its
+     * start, as a row's, level with the title.
      */
     :where(.dk-rows-columns:has(> li)) {
         grid-template-columns: repeat(
@@ -5199,7 +5364,7 @@
 
     :where(.dk-rows-columns:not(.dk-rows-pictures-beside) .dk-row-picture) {
         flex-basis: 100%;
-        height: auto;
+        height: var(--dk-tile-picture-height, auto);
     }
 
     :where(.dk-rows-columns.dk-rows-pictures-beside :is(.dk-row-picture, .dk-row-text)) {

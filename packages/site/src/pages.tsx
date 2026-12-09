@@ -2053,6 +2053,8 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
         'The ground under a tile, the card’s on a page and in a look and the page’s in a panel',
     '--dk-tile-shadow': 'A shadow under a tile, none unless set',
     '--dk-tile-least': 'The least width of a tile in columns, 15rem unless set',
+    '--dk-tile-picture-height':
+        'The height of a picture across a tile’s top in columns, the picture’s own shape unless set',
     '--dk-row-picture-size': 'The width and height of a picture at a row’s start',
     '--dk-button-grid-columns': 'The columns a grid of buttons asks for, 3 unless set',
     '--dk-button-grid-least': 'The least width of a cell in a grid of buttons',
@@ -2068,6 +2070,8 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-band-hero-picture': 'The width of a hero’s picture beside its words',
     '--dk-tabs-rule-inset':
         'The padding a container keeps at its foot under a tab row on its rule, none unless set',
+    '--dk-pill-font':
+        'The face of a pill, a chip, a link or a removable chip, the face around it unless set',
 };
 
 /** What a property a page sets changes, or a build that fails for one with no words. */

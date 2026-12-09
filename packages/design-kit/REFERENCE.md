@@ -55,6 +55,7 @@ each piece live in both themes.
         - [A picture for each theme](#a-picture-for-each-theme)
     - [Copy button](#copy-button)
         - [A copy button for a code block](#a-copy-button-for-a-code-block)
+            - [A code block with tabs](#a-code-block-with-tabs)
         - [A copy button beside a command](#a-copy-button-beside-a-command)
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
     - [Status line](#status-line)
@@ -98,6 +99,7 @@ each piece live in both themes.
         - [Tiles in columns](#tiles-in-columns)
         - [Cards that lead nowhere](#cards-that-lead-nowhere)
         - [A tile with actions](#a-tile-with-actions)
+        - [A card covered by one link](#a-card-covered-by-one-link)
 - [Dialog](#dialog)
     - [A panel from the side](#a-panel-from-the-side)
     - [A Close in the corner](#a-close-in-the-corner)
@@ -311,6 +313,7 @@ may change in any release.
 | `--dk-tile-shadow`         | none                                                                             | A shadow under a tile                                                                                                                                                          |
 | `--dk-row-picture-size`    | the target                                                                       | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside` |
 | `--dk-tile-least`          | 15rem                                                                            | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                         |
+| `--dk-tile-picture-height` | the picture's own shape                                                          | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one   |
 | `--dk-button-grid-columns` | 3                                                                                | The columns a grid of buttons asks for                                                                                                                                         |
 | `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                 | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                          |
 | `--dk-table-ground`        | the nearest container's, `--dk-ground`                                           | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                         |
@@ -322,6 +325,7 @@ may change in any release.
 | `--dk-sections-least`      | 20rem                                                                            | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                      |
 | `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                 | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                       |
 | `--dk-tabs-rule-inset`     | `0px`                                                                            | The padding a container keeps at its foot under a row on its rule                                                                                                              |
+| `--dk-pill-font`           | the face around it, the sans face                                                | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family            |
 
 ## Page chrome
 
@@ -2357,6 +2361,19 @@ name in a chip, breaks inside the pill, and a chip with such a word wraps onto m
 column, on a wide screen too, with corners the target's half. A pill written without it keeps a long
 word whole and wider than its place.
 
+A pill draws in the face of the text around it, and a page sets `--dk-pill-font` for another, such as
+the mono face for chips that name languages and tools, on a list by a class of its own or on
+`:root, .dk-look` for every pill. It sets a value that names a token on a look as well as the root,
+as `tokens.css` sets its own, since a value is worked out where it is set, and a look with a mono
+face of its own would otherwise keep the root's:
+
+```css
+:root,
+.dk-look {
+    --dk-pill-font: var(--dk-font-mono);
+}
+```
+
 <!-- example: removableChips -->
 
 ```html
@@ -3230,6 +3247,103 @@ it follows a title on its own. The button is hidden until it is attached, so wit
 head shows the title alone, as an explainer's block does. Marked `data-waits`, it keeps its room on
 a screen where script runs, so the head is as tall before the button shows as after.
 
+##### A code block with tabs
+
+<!-- example: codeTabs -->
+
+```html
+<div class="dk-code-head">
+    <p class="dk-code-title" id="counter-title">A counter</p>
+    <div class="dk-tabs" role="tablist" aria-labelledby="counter-title">
+        <button
+            type="button"
+            class="dk-tab"
+            role="tab"
+            id="counter-markup-tab"
+            aria-selected="true"
+            aria-controls="counter-markup"
+        >
+            <span class="dk-tab-label">Markup</span></button
+        ><button
+            type="button"
+            class="dk-tab"
+            role="tab"
+            id="counter-react-tab"
+            aria-selected="false"
+            aria-controls="counter-react"
+            tabindex="-1"
+        >
+            <span class="dk-tab-label">React</span>
+        </button>
+    </div>
+    <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
+        <span class="dk-copy-words"
+            ><span>Copy</span><span aria-hidden="true">Copied</span
+            ><span aria-hidden="true">Selected</span></span
+        ><span class="dk-visually-hidden"> counter code</span>
+    </button>
+</div>
+<div>
+    <div id="counter-markup" role="tabpanel" aria-labelledby="counter-markup-tab">
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="counter-title counter-markup-tab"
+            tabindex="0"
+            translate="no"
+        ><code>…</code></pre>
+    </div>
+    <div id="counter-react" role="tabpanel" aria-labelledby="counter-react-tab" hidden="">
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="counter-title counter-react-tab"
+            tabindex="0"
+            translate="no"
+        ><code>…</code></pre>
+    </div>
+</div>
+```
+
+The tabs sit in the head between the title and the copy button and take the room those leave, so
+their rule reaches the button. Where the line has no room, the button wraps under the rule at the
+head's end, and the title takes a line of its own above the tabs where it needs one. Each block
+stays a region named by the title and its tab, inside its tab's panel, since [decision record
+0008](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0008-a-scroll-frame-is-always-a-region.md)
+keeps every scroll frame a region. The panels share one `div` after the head, so the block stands
+the head's short step under it whichever tab is chosen, since the flow passes over one piece out of
+sight, not two.
+
+A head may hold tabs without a title. The row is then named by `aria-label` and takes the id each
+block's `aria-labelledby` names in the title's place, so the blocks keep their names:
+
+```html
+<div class="dk-code-head">
+    <div class="dk-tabs" role="tablist" id="counter-tabs" aria-label="A counter">…</div>
+    <button type="button" class="dk-button dk-copy" hidden="" data-waits="">…</button>
+</div>
+<div>
+    <div id="counter-markup" role="tabpanel" aria-labelledby="counter-markup-tab">
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="counter-tabs counter-markup-tab"
+            tabindex="0"
+            translate="no"
+        ><code>…</code></pre>
+    </div>
+    …
+</div>
+```
+
+The keys are `attachRoving`'s, as under [Tabs](#tabs), and it calls `onMove` for the keys alone, so
+the page chooses a tab on a click as well as in `onMove`. The copy button's `source` returns the
+chosen panel's block, read at each press, so it copies what the visitor sees, and wherever the page
+chooses a tab it attaches the button again, which puts a Copied or Selected still showing for the
+last block back to Copy. A page may also rename the button's hidden words for the chosen tab, as the
+kit's site does. Tabs need the page's script, so a page that may run without it writes each block
+under a head of its own and builds the tabs in its script, as the kit's site does.
+
 #### A copy button beside a command
 
 <!-- example: command -->
@@ -4081,6 +4195,50 @@ loads. A picture that only sets a mood, beside words that already say what the p
 keeps its subject in frame, with an `object-position` of the page's own or `object-fit: contain`,
 since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
 uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
+
+A hero may hold a third part after the picture, such as an install command or a note on what the
+page needs. On a phone it comes after the picture, so the picture starts inside the first screen,
+and from 48rem it stands under the words beside the picture, the words and the part centered on it
+together. Written third, it is read and reached by the keyboard third at every width, so a link in
+the picture, such as one in its caption, comes before it. A hero's parts are its children, words,
+picture and the third part, and a piece out of sight among them is not counted, nor a `script`,
+`style`, `template` or `link`. A picture drawn for each theme, a `dk-only-light` and a
+`dk-only-dark` image, goes in a `picture` or in one element of its own, since written straight in
+the hero both are counted where the root names no theme.
+
+<!-- example: heroThird -->
+
+```html
+<div class="dk-band-hero">
+    <div class="dk-stack">
+        <h1>Design kit</h1>
+        <p class="dk-lead">Tokens, sheets and controls for pages that work for everyone.</p>
+        <p><a class="dk-button dk-button-accent" href="/start/">Get started</a></p>
+    </div>
+    <img
+        src="controls.png"
+        width="880"
+        height="660"
+        alt="Buttons, fields and switches of the kit in the light theme"
+    />
+    <div class="dk-command">
+        <span id="hero-install-name" hidden="">The install command</span>
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="hero-install-name"
+            tabindex="0"
+            translate="no"
+        ><code>npm install @jasonsdevspace/design-kit</code></pre>
+        <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
+            <span class="dk-copy-words"
+                ><span>Copy</span><span aria-hidden="true">Copied</span
+                ><span aria-hidden="true">Selected</span></span
+            ><span class="dk-visually-hidden"> install command</span>
+        </button>
+    </div>
+</div>
+```
 
 #### A band's heading with its action
 
@@ -5858,12 +6016,22 @@ panel and to the card's, `--dk-surface`, in a raised one.
 they are read. On a phone they fall to one column, and a lone last tile keeps one column's width. A
 tile there sets its title at the body size, and its picture across its top at the picture's own
 shape, which its `width` and `height` attributes give before it loads, with the text and the sign on
-the line under it. A figure at a tile's end, such as a price, keeps twelve characters of the text
-beside it, as a row's group of buttons does, and where the tile is narrower it moves under the words
-to the tile's end, with the sign after it. The tiles on one line end together, and a short tile
-beside a tall one starts its picture and title at its top, level with the tall one's, with the room
-it gains under its text. Without `dk-rows-columns` a list of tiles stays one column. A card that
-leads to several places is not one link and is not a tile.
+the line under it. A page that wants every picture one height, or draws one in markup, which has no
+shape of its own, sets `--dk-tile-picture-height` on the list it sizes, in rem so it grows with the
+text, since set higher up it reaches every list of tiles in columns inside, as the kit's other
+properties do. An `img` or a `video` with `dk-row-picture` fills that height cropped rather than
+stretched. An inline `svg` takes the box and keeps its whole drawing in it, where its
+`preserveAspectRatio` places it, and a `picture` element's image is not sized to the box, whichever
+of the two holds the class. A single column just under two tiles' width is wide, so at 5rem an image
+there is cut to a strip, and a picture with words or figures in it, which the crop could cut, keeps
+its own shape. With `dk-rows-pictures-beside` the picture keeps `--dk-row-picture-size` instead. A
+figure at a tile's end, such as a price, keeps twelve characters of the text beside it, as a row's
+group of buttons does, and where the tile is narrower it moves under the words to the tile's end,
+with the sign after it. The tiles on one line end together, and a short tile beside a tall one
+starts its picture and title at its top, level with the tall one's, with the room it gains under its
+text. Without `dk-rows-columns` a list of tiles stays one column. A card that leads to several
+places is not one link tile. Where one of them is the card's own, it is a card covered by one link,
+below, and where none is, a tile with actions.
 
 <!-- example: tilePicturesBeside -->
 
@@ -6039,6 +6207,66 @@ A copy button holds its room only with `data-waits`, which attaching it clears, 
 hidden on purpose leaves no gap, while one whose script fails to load or whose signal was already
 aborted keeps its room out of sight. A copy button without `data-waits` takes no room until it
 shows, so what holds it grows then.
+
+#### A card covered by one link
+
+<!-- example: coveredCard -->
+
+```html
+<h2 id="projects">Projects</h2>
+<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="projects">
+    <li>
+        <div class="dk-row dk-covered">
+            <div class="dk-row-text">
+                <h3 class="dk-row-title">
+                    <a class="dk-cover" href="https://jasonsdevspace.com/shelflens/">ShelfLens</a>
+                </h3>
+                <p class="dk-row-detail">
+                    A product search that forgives typos and knows synonyms.
+                </p>
+                <p class="dk-row-detail">
+                    Its code is on
+                    <a class="dk-above-cover" href="https://github.com/jasonsdevspace/shelflens"
+                        >GitHub</a
+                    >.
+                </p>
+            </div>
+        </div>
+    </li>
+    <li>...</li>
+</ul>
+```
+
+The card takes `dk-covered`, its one main link `dk-cover`, and the link's box reaches over the card,
+so a press anywhere on it follows the link. The link's words alone name it, so a screen reader hears
+the destination, not the card's whole text. Put the link in the card's heading.
+
+After the keyboard the ring is drawn around the card, in the focus color at the kit's ring width and
+offset. A browser without `:has()` draws the link's own ring instead. The ring follows the covered
+card's own corners, and in a tile the press area stops at the tile's rounded corners too. On focus
+the browser scrolls the link into view, not the whole card, so a tall card can keep part of its ring
+below the window until the visitor scrolls. Keep the heading link near the card's top, so most of
+the card comes into view with it.
+
+Every other link or button on the card takes `dk-above-cover`, which lifts it over the cover with
+its own press and ring. The class goes on a link or a button only, since it makes what it is on
+`position: relative`. One without it is under the cover and cannot be pressed by a pointer. A raised
+link sits in a sentence or is at least 24 pixels each way, such as a `dk-button`, since a tap that
+misses a smaller one follows the card's link.
+
+The card's words are under the cover, so a drag over them does not select them, as a link's words
+are not selected by a drag. A card whose words a visitor copies, such as an address, is not covered.
+Nothing between the card and its link may be positioned, since the cover reaches over the nearest
+positioned box. Covered cards do not nest. A covered card in a table's first or last cell is not
+given the room a link tile's ring is, so its ring may be cut by the frame. Use a link tile there.
+
+The same classes cover a figure with its caption's link. No kit rule rounds a figure, so where its
+picture is rounded the page sets the figure's `border-radius` to match, and the ring follows it.
+
+Don't cover a card that leads to several places of equal weight, which is a tile with actions, a
+card holding any control, a button included, a card holding a menu or a list that opens over its
+neighbors, which the card's layer would keep under the next card, a card whose words a visitor
+copies, or a card whose link's words do not name where it goes on their own.
 
 ## Dialog
 

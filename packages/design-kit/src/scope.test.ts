@@ -103,8 +103,9 @@ const CONTROL_PARTS = [
 
 /**
  * The pseudo-elements a component draws a mark of its state in, each with the one selector it is
- * drawn on, a busy button's dots of work, set lower on a current one, and the focus ring of a quiet
- * Close that ends a row, and the properties its rule in forced colors keeps.
+ * drawn on, a busy button's dots of work, set lower on a current one, the focus ring of a quiet
+ * Close that ends a row, and the press area of a link that covers a card, and the properties its
+ * rule in forced colors keeps.
  */
 const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after": [
@@ -117,6 +118,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ],
     ":where( .dk-button[data-busy][aria-current]:not( .dk-button-text, [aria-current='false'], [aria-current=''] ) )::after":
         [],
+    ':where(.dk-covered .dk-cover)::after': [],
 };
 
 /**
@@ -289,6 +291,28 @@ describe('what the sheets style', () => {
         }
     });
 
+    it("keeps a covered card's link ring where a browser has no :has()", () => {
+        const rules = rulesOf(readFileSync(new URL('components.css', folder), 'utf8'));
+        const supports = '@supports selector(:has(*))';
+        // A rule that takes the outline off the covering link, which only a browser that draws the
+        // card's ring in its place may read.
+        const off = rules.filter(
+            ({ selector, body }) =>
+                split(selector).some((part) => /\.dk-cover(?![\w-])/.test(part)) &&
+                /(?:^|;)\s*outline(?:-style)?:\s*(?:0|none)\s*(?:;|$)/.test(body)
+        );
+        expect(off.length).toBeGreaterThan(0);
+        expect(off.filter(({ within }) => !within.includes(supports))).toEqual([]);
+        // The card's ring is written with :has() outside that block, so the pair holds together.
+        const ring = rules.filter(
+            ({ selector, body }) =>
+                split(selector).some((part) => part.startsWith(':where(.dk-covered:has(')) &&
+                propertiesOf(body).includes('outline')
+        );
+        expect(ring.length).toBeGreaterThan(0);
+        expect(ring.filter(({ within }) => within.includes(supports))).toEqual([]);
+    });
+
     it('places each part it names in PLACED, drawing no words, the strut alone holding a space of no width', () => {
         const css = readFileSync(new URL('components.css', folder), 'utf8');
         const rules = rulesOf(css);
@@ -362,9 +386,9 @@ describe('what the sheets style', () => {
         ]);
         // A component styles no pseudo-element, so its arrows and marks are elements of their own,
         // but a number field's spin buttons, a dialog's backdrop and a progress bar's track and
-        // fill, which only a pseudo-element reaches, a busy button's ::after and the ring of a quiet
-        // Close that ends a row, named in DRAWN, and a choice's ::before and ::after, named in
-        // PLACED.
+        // fill, which only a pseudo-element reaches, a busy button's ::after, the ring of a quiet
+        // Close that ends a row and the press area of a covering link, named in DRAWN, and a
+        // choice's ::before and ::after, named in PLACED.
         expect(candidates.filter((selector) => scoped(selector))).toEqual([]);
         expect(
             [
@@ -1169,6 +1193,12 @@ describe('out of sight', () => {
 const BOUNDS = new Set([' ', ',', '>', '(', ')']);
 
 /**
+ * A hero's list of what it does not count among its parts: the pieces out of sight, and the
+ * elements a page may write inside it that draw no box.
+ */
+const HERO_HIDDEN = `${HIDDEN}, script, style, template, link`;
+
+/**
  * Each place a selector reaches a neighbor, by `+` or `~`, or a first or last piece, by
  * `:first-child`, `:last-child`, `:nth-child()` or `:nth-last-child()`, as the compound on each
  * side of the combinator, or the compound that holds the pseudo-class, with the hidden list
@@ -1220,7 +1250,9 @@ const neighborsOf = (selector: string): string[] => {
     }
     for (const { index } of bare.matchAll(/:(?:first-child|last-child|nth-(?:last-)?child\()/g))
         found.push(back(index) + forward(index));
-    return found.map((place) => place.replaceAll(HIDDEN, 'HIDDEN').trim());
+    return found.map((place) =>
+        place.replaceAll(HERO_HIDDEN, 'HERO_HIDDEN').replaceAll(HIDDEN, 'HIDDEN').trim()
+    );
 };
 
 /**
@@ -1287,6 +1319,11 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':nth-child(11 of :not(HIDDEN))': PASSES,
     ':nth-child(12 of :not(HIDDEN))': PASSES,
     ':nth-child(13 of :not(HIDDEN))': PASSES,
+    // A hero's parts from 48rem, each counted among the pieces in sight, with a script, a style, a
+    // template or a link not counted either, so none of them leaves a hero of two parts otherwise.
+    ':nth-child(2 of :not(HERO_HIDDEN)):nth-last-child(n + 2 of :not(HERO_HIDDEN))': PASSES,
+    ':nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(n + 3 of :not(HERO_HIDDEN))': PASSES,
+    ':nth-child(3 of :not(HERO_HIDDEN))': PASSES,
     // A `~` that reaches past anything between.
     ':has(~ .dk-tabbar:not([hidden])': ANYTHING,
     ':is(.dk-app, .dk-tabbar-page):not(.dk-picture, .dk-picture *) ~ .dk-dialog': ANYTHING,
@@ -1299,6 +1336,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     '~ .dk-app-tabs': ANYTHING,
     ':has(~ .dk-close': ANYTHING,
     ':has(~ nav': ANYTHING,
+    '.dk-tabs ~ .dk-copy': ANYTHING,
     // Pieces written together, with nothing between, or whose rule sets nothing a piece between
     // could move.
     '* + *': "a hero's pieces, each set to no margin, which nothing between can change",
@@ -1346,7 +1384,7 @@ const hiddenListsOf = (selector: string): string[] => {
 
 /**
  * What a sheet gets wrong of the places it reaches a neighbor: each place not in the list, and
- * each list of pieces out of sight spelled other than HIDDEN.
+ * each list of pieces out of sight spelled other than HIDDEN, or HERO_HIDDEN in a hero's rule.
  */
 const neighborProblems = (css: string): string[] => {
     const selectors = selectorsOf(css);
@@ -1356,8 +1394,13 @@ const neighborProblems = (css: string): string[] => {
             .filter((place) => !(place in NEIGHBORS))
             .map((place) => `not listed: ${place}`),
         ...selectors
-            .flatMap(hiddenListsOf)
-            .filter((list) => list !== HIDDEN)
+            .flatMap((selector) =>
+                hiddenListsOf(selector).filter(
+                    (list) =>
+                        list !== HIDDEN &&
+                        !(list === HERO_HIDDEN && selector.includes('.dk-band-hero'))
+                )
+            )
             .map((list) => `spelled otherwise: ${list}`),
     ];
 };
