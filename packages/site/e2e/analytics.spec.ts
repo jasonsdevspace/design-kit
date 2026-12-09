@@ -89,12 +89,10 @@ const answeringPlausible = async (context: BrowserContext) => {
 
 /**
  * What a page's own script does as it starts: the page's theme switch attached and chosen, in its
- * header's tools, or in its footer on the explainer, which has no site header.
+ * header's tools.
  */
 const startedAsUsual = async (page: Page) => {
-    const own = page.locator(
-        'body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch, body > .dk-footer > .dk-theme-switch'
-    );
+    const own = page.locator('body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch');
     await expect(own).toBeVisible();
     await expect(own.locator('input[value="system"]')).toBeChecked();
 };
@@ -108,13 +106,14 @@ const refusals = (page: Page): string[] => {
     return refused;
 };
 
-/** What the privacy page says is counted, in full. */
-const COUNTED =
-    'The site counts visits with Plausible, which gets the path of each page you read and any tags a shared link carries, the page you came from, and how long you read and how far you scrolled. Plausible keeps no cookie and nothing that says who you are. A browser that sends Global Privacy Control is not counted.';
+/** The words the footer and the privacy page both use for what Global Privacy Control does. */
+const NEVER_COUNTED = 'never counts a browser that sends Global Privacy Control';
+
+/** The privacy page's short answer, which opens it under the lead. */
+const SHORT_ANSWER = `The site counts visits without keeping anything that says who you are. It sets no cookie, and it ${NEVER_COUNTED}.`;
 
 /** The footer's one line on what is counted, which ends with its link to the privacy page. */
-const NOTICE =
-    'The site counts visits with Plausible, without a cookie, and never counts a browser that sends Global Privacy Control. Privacy';
+const NOTICE = `The site counts visits with Plausible, without a cookie, and ${NEVER_COUNTED}. Privacy`;
 
 test('every page says in its footer that it counts visits and that Global Privacy Control turns it off, and links the privacy page', async ({
     page,
@@ -131,12 +130,41 @@ test('every page says in its footer that it counts visits and that Global Privac
     }
 });
 
-test('the privacy page says in full what is counted and that Global Privacy Control turns it off', async ({
+test('the privacy page opens with the short answer, then says what is counted, what is not kept, how to turn it off and where to ask', async ({
     page,
 }) => {
     await page.goto(PRIVACY);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
-    await expect(page.locator('main > p:not(.dk-lead)')).toHaveText(COUNTED);
+    const main = page.locator('main');
+    await expect(main.locator('> .dk-lead + .dk-callout')).toHaveText(SHORT_ANSWER);
+    await expect(main.locator('> section > h2')).toHaveText([
+        'What is counted',
+        'What is not kept',
+        'How to turn it off',
+        'Questions',
+    ]);
+    // What a page view sends, as the tracker cuts it, each a term over its description.
+    await expect(main.locator('section:has(> #counted) > dl.dk-terms dt')).toHaveText([
+        'The page you read',
+        'Where you came from',
+        'How you read',
+    ]);
+    await expect(
+        main.getByRole('link', { name: 'Plausible, a privacy-focused analytics service' })
+    ).toHaveAttribute('href', 'https://plausible.io/data-policy');
+    await expect(main.getByRole('link', { name: 'GitHub’s privacy statement' })).toHaveAttribute(
+        'href',
+        'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'
+    );
+    await expect(main.locator('section:has(> #turn-off)')).toContainText(NEVER_COUNTED);
+    await expect(main.getByRole('link', { name: 'Open an issue on GitHub' })).toHaveAttribute(
+        'href',
+        `${SOURCE}/issues`
+    );
+    await expect(main.locator('section:has(> #questions) time')).toHaveAttribute(
+        'datetime',
+        /^\d{4}-\d{2}-\d{2}$/
+    );
 });
 
 test('a build not on the live address downloads no tracker and sends Plausible nothing', async ({

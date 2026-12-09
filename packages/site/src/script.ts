@@ -28,17 +28,12 @@ void countVisit();
 
 /**
  * Shows the kit's switch in the page's own header, the first in its tools section, not one in a
- * picture of a header, and attaches it. The explainer has no site header, so its switch is in the
- * page's own footer. Each sits inside a landmark. A header's section whose switch does not come is
- * taken away, so no Settings region stays holding only the room copy's empty room, and a switch that
+ * picture of a header, and attaches it. A header's section whose switch does not come is taken
+ * away, so no Settings region stays holding only the room copy's empty room, and a switch that
  * fails to attach leaves the rest of the page's pieces to attach.
  */
 const tools = document.querySelector<HTMLElement>('body > .dk-site-header > .dk-site-header-tools');
-const themeSwitch = document.querySelector<HTMLElement>(
-    tools
-        ? 'body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch'
-        : 'body > .dk-footer > .dk-theme-switch'
-);
+const themeSwitch = tools?.querySelector<HTMLElement>(':scope > .dk-theme-switch');
 try {
     if (themeSwitch) attachThemeSwitch(themeSwitch);
 } catch (error) {
