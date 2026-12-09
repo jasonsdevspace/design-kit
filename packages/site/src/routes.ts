@@ -87,7 +87,7 @@ export const ROUTES = [
         file: 'explainer-pieces/index.html',
         path: `${BASE}explainer-pieces/`,
         title: 'Explainer pieces · The design kit',
-        nav: 'Explainer',
+        nav: 'Explainer pieces',
         card: 'The layout, steps, panels, tables and code blocks of a “How it works” page.',
         description:
             'The layout, steps, panels, tables and code blocks the design kit gives a demo’s “How it works” page, in both themes, with the code behind each.',
@@ -133,7 +133,7 @@ export const ROUTES = [
         title: 'Privacy · The design kit',
         nav: null,
         description:
-            'What design-kit.dev counts when you visit, using Plausible with no cookie. A browser that sends Global Privacy Control is never counted.',
+            'What design-kit.dev counts when you visit, using Plausible without a cookie. It never counts a browser that sends Global Privacy Control.',
     },
 ] as const;
 

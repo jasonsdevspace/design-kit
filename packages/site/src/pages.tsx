@@ -17,6 +17,7 @@ import { idOf, kitClassesIn, piecesOf } from './classes.js';
 import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
+import { PRIVACY_LEAD, PrivacyPolicy } from './privacy.js';
 import { ABOUT, BASE, licenseAt, NPM, PRIVACY, type Route, ROUTES, SOURCE } from './routes.js';
 import { Colors, Contrast, Scale, SCALE_GROUPS, Spaces, Table, TypeScale } from './tokens.js';
 
@@ -153,23 +154,17 @@ const THEME_NOTE = 'Your choice is saved for every page on design-kit.dev.';
  * than a demo's: a line of links to how it works, its source, its license and its package on npm,
  * with no portfolio, so the site reads as the kit's own, then one line on what the site counts of a
  * visit, which leads to the privacy page that says it in full. The version of the kit the page is
- * drawn from and the commit it was built at are the build line under them. On the explainer, which
- * has no site header, the kit's theme switch stacks under that, hidden until the site's script
- * attaches it, so a visitor without script reads the kit's line in its place. It sits at the end of
- * the page, so nothing moves below it as it comes. The dots between the links are left to the eye,
- * so a screen reader hears the links alone, and each is held to the link before it by a space that
- * does not break, so a wrapped line never starts with one.
+ * drawn from and the commit it was built at are the build line under them. The dots between the
+ * links are left to the eye, so a screen reader hears the links alone, and each is held to the link
+ * before it by a space that does not break, so a wrapped line never starts with one.
  */
 const SiteFooter = ({
     build,
     current,
-    theme = false,
 }: {
     readonly build: Build;
     /** The page the footer sits on, whose link in the footer, if it has one, is marked as the page. */
     readonly current: Route['file'];
-    /** Whether the footer holds the theme switch, on a page with no site header to hold it. */
-    readonly theme?: boolean;
 }) => (
     <footer className="dk-footer">
         <p>
@@ -200,15 +195,14 @@ const SiteFooter = ({
             </a>
             .
         </p>
-        {theme ? <kit.ThemeSwitch id="site-theme" name="site-theme" note={THEME_NOTE} /> : null}
     </footer>
 );
 
 /**
  * The site's header at the top of each page, the kit's site header: its mark and name, leading to
  * the landing page, and its own pages as the kit's link pills in the site's navigation, the current
- * one marked as the page. It is the page's banner, as the explainer's header is, so a screen reader
- * that moves to the banner finds the way around the site on every page. The mark is the site's icon
+ * one marked as the page. It is the page's banner, so a screen reader that moves to the banner
+ * finds the way around the site on every page, the explainer included. The mark is the site's icon
  * in the kit's slot, its tiles drawn in the text on the accent and in the page's own theme, in the
  * site's own markup, so the policy that refuses outside styles holds. It is hidden from a screen
  * reader, which hears the name. The kit's theme switch ends the header in its tools section, named
@@ -386,21 +380,20 @@ const Page = ({
 );
 
 /**
- * The explainer, in the kit's own layout as a demo's explainer is: the footer marks it as the
- * current page, and a header leads back to the site, outside the main content so the skip link
- * passes it.
+ * The explainer, its content in the kit's own layout as a demo's explainer is, under the site's
+ * header and its theme switch as every other page has them, so the site's own words on choosing
+ * the theme at the top of the page hold here too. The navigation leaves the explainer out, so no
+ * tab is marked, and the footer marks it as the current page.
  */
 const Explainer = ({ build }: { readonly build: Build }) => (
     <>
         <SkipLink />
         <CopyToCome />
-        <header className="dk-explainer-header">
-            <a href={BASE}>The design kit</a>
-        </header>
+        <SiteNav current="how-it-works/index.html" />
         <main id="main-content" tabIndex={-1} className="dk-explainer">
             <HowItWorks commit={build.commit} version={build.version} />
         </main>
-        <SiteFooter build={build} current="how-it-works/index.html" theme />
+        <SiteFooter build={build} current="how-it-works/index.html" />
     </>
 );
 
@@ -2210,21 +2203,12 @@ export const OwnPalette = ({ build }: { readonly build: Build }) => {
 
 /**
  * What the site counts of a visit and how a browser turns the count off, in full, which the
- * footer's line on every page leads to.
+ * footer's line on every page leads to. Its words are in `privacy.tsx`, a file of their own, so the
+ * history the page links to holds only the changes to what it says.
  */
 const Privacy = ({ build }: { readonly build: Build }) => (
-    <Page
-        build={build}
-        current="privacy/index.html"
-        title="Privacy"
-        lead="What the site counts when you visit, and how your browser can turn it off."
-    >
-        <p>
-            The site counts visits with Plausible, which gets the path of each page you read and any
-            tags a shared link carries, the page you came from, and how long you read and how far
-            you scrolled. Plausible keeps no cookie and nothing that says who you are. A browser
-            that sends Global Privacy Control is not counted.
-        </p>
+    <Page build={build} current="privacy/index.html" title="Privacy" lead={PRIVACY_LEAD}>
+        <PrivacyPolicy />
     </Page>
 );
 

@@ -59,14 +59,9 @@ const PAGES = ROUTES.map(({ path }) => path);
 /** The page that stacks the newer pieces together. */
 const TOGETHER = ROUTES.find(({ file }) => file === 'together/index.html')?.path ?? BASE;
 
-/**
- * The page's own theme switch, not one in a picture: the first in its site header's tools section,
- * or in its footer on the explainer, which has no site header.
- */
+/** The page's own theme switch, not one in a picture: the first in its site header's tools section. */
 const ownSwitch = (page: Page) =>
-    page.locator(
-        'body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch, body > .dk-footer > .dk-theme-switch'
-    );
+    page.locator('body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch');
 
 /** The radio for a choice in the page's own switch, whether its list of choices is open or not. */
 const ownChoice = (page: Page, name: 'System' | 'Light' | 'Dark') =>
@@ -4316,7 +4311,14 @@ test.describe('the explainer', () => {
         await expect(
             page.getByRole('contentinfo').getByRole('link', { name: 'How it works' })
         ).toHaveAttribute('aria-current', 'page');
-        await expect(page.getByRole('banner').getByRole('link')).toHaveAttribute('href', '/');
+        await expect(page.getByRole('banner').locator('.dk-site-brand')).toHaveAttribute(
+            'href',
+            '/'
+        );
+        // The theme is chosen at the top of the page, as on every other page, so the footer holds
+        // no switch of its own.
+        await expect(ownSwitch(page)).toBeVisible();
+        await expect(page.locator('body > .dk-footer .dk-theme-switch')).toHaveCount(0);
         const headings = page.locator('main.dk-explainer > section > h2');
         expect(await headings.count()).toBeGreaterThan(0);
         await expect(headings.and(page.locator(':not([id])'))).toHaveCount(0);
@@ -4362,14 +4364,10 @@ test.describe('the explainer', () => {
 });
 
 test.describe("the site's header", () => {
-    /** The pages in the site's menu, which open with the header, rather than the explainer's. */
-    /** Every page that opens with the site's header: all but the explainer, which a demo's draws. */
-    const HEADED = ROUTES.filter(({ path }) => path !== ABOUT);
-
     test("opens each page with the site's icon and the name, linked to the landing page", async ({
         page,
     }) => {
-        for (const { path } of HEADED) {
+        for (const { path } of ROUTES) {
             await page.goto(path);
             const brand = page.getByRole('link', { name: 'The design kit', exact: true });
             await expect(brand, path).toHaveAttribute('href', BASE);
@@ -4403,7 +4401,7 @@ test.describe("the site's header", () => {
     test('draws the pages as tabs, the current one filled and marked as the page, and none on a page the menu leaves out', async ({
         page,
     }) => {
-        for (const { path, nav } of HEADED) {
+        for (const { path, nav } of ROUTES) {
             await page.goto(path);
             // The page's own header, not the pictures of one on the page chrome page.
             const tabs = page
@@ -4544,58 +4542,6 @@ test.describe("the site's header", () => {
                 )
                 .not.toContain(false);
         }
-    });
-});
-
-test.describe("the explainer's footer switch, the site's one row of choices", () => {
-    test('draws the theme as one segmented control of three radios, the chosen one raised', async ({
-        page,
-    }) => {
-        // The explainer's footer draws the switch as a row, where the header collapses it.
-        await page.goto(ABOUT);
-        const group = ownSwitch(page).getByRole('radiogroup', { name: 'Theme' });
-        await expect(group.getByRole('radio')).toHaveCount(3);
-        const segments = await group.locator('label').evaluateAll((labels) =>
-            labels.map((label) => {
-                const radio = label.querySelector('input');
-                const segment = label.querySelector('span');
-                return {
-                    checked: radio?.checked ?? false,
-                    raised:
-                        segment !== null &&
-                        getComputedStyle(segment).backgroundColor !== 'rgba(0, 0, 0, 0)',
-                    // The radio is kept for the keyboard and a screen reader, and drawn as its segment.
-                    hidden: radio !== null && getComputedStyle(radio).opacity === '0',
-                };
-            })
-        );
-        expect(segments.filter(({ checked, raised }) => checked !== raised)).toEqual([]);
-        expect(segments.filter(({ hidden }) => !hidden)).toEqual([]);
-        // The keyboard moves between the choices as between radios, and the ring shows on the
-        // segment it reaches.
-        await group.getByRole('radio', { name: 'System' }).focus();
-        await page.keyboard.press('ArrowRight');
-        await expect(group.getByRole('radio', { name: 'Light' })).toBeChecked();
-        const ring = await group
-            .locator('label', { hasText: 'Light' })
-            .locator('span')
-            .evaluate((segment) => getComputedStyle(segment).outlineStyle);
-        expect(ring).not.toBe('none');
-    });
-
-    test('keeps each segment one width as the choice moves', async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 800 });
-        await page.goto(ABOUT);
-        const group = ownSwitch(page).getByRole('radiogroup', { name: 'Theme' });
-        const widths = () =>
-            group
-                .locator('label')
-                .evaluateAll((labels) =>
-                    labels.map((label) => label.getBoundingClientRect().width)
-                );
-        const before = await widths();
-        await group.getByRole('radio', { name: 'Dark' }).check();
-        expect(await widths()).toEqual(before);
     });
 });
 
@@ -4827,8 +4773,7 @@ test.describe('the theme switch', () => {
         // Before the switch comes, the page has run the theme script but not the site's own, which
         // is what shows the switch and the install command's copy button, so the page stands as it
         // is served. The landing page's install row and the tokens page's code take copy buttons
-        // from the script, and the explainer is drawn in a layout of its own, its switch in its
-        // footer since it has no site header.
+        // from the script, and the explainer is drawn in a layout of its own under the header.
         const moved: string[] = [];
         for (const came of [false, true]) {
             const context = await browser.newContext();
@@ -4846,10 +4791,9 @@ test.describe('the theme switch', () => {
                 if (came) {
                     await expect(ownSwitch(page), at).toBeVisible();
                     // The switch keeps the focus ring's room at its sides, so what fits is
-                    // the switch inside that room, within the padding of the header or the footer
-                    // that holds it.
+                    // the switch inside that room, within the padding of the header that holds it.
                     const spills = await ownSwitch(page).evaluate((group) => {
-                        const holder = group.closest('.dk-site-header, .dk-footer');
+                        const holder = group.closest('.dk-site-header');
                         if (!holder) return true;
                         const style = getComputedStyle(holder);
                         const outer = holder.getBoundingClientRect();
@@ -7310,11 +7254,9 @@ test.describe(() => {
     test('says the switch needs scripts, where scripts are off', async ({ page }) => {
         await page.goto('/tokens/');
         await expect(page.locator('#theme + p')).toBeVisible();
-        const note = page.locator(
-            'body > .dk-site-header .dk-theme-switch-noscript, body > .dk-footer .dk-theme-switch-noscript'
-        );
+        const note = page.locator('body > .dk-site-header .dk-theme-switch-noscript');
         await expect(note).toHaveText('With scripts on, a Theme switch sits here.');
-        // The explainer has no site header, so its footer holds the switch and its line.
+        // The explainer's header holds the switch and its line, as every other page's does.
         await page.goto(ABOUT);
         await expect(note).toHaveText('With scripts on, a Theme switch sits here.');
     });
