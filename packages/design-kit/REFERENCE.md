@@ -31,6 +31,7 @@ each piece live in both themes.
         - [Fields side by side](#fields-side-by-side)
         - [A refused form](#a-refused-form)
     - [Choice fields](#choice-fields)
+        - [Choices as cards](#choices-as-cards)
     - [A checkbox field](#a-checkbox-field)
     - [A list of options](#a-list-of-options)
     - [Callouts](#callouts)
@@ -1886,6 +1887,65 @@ frame a width.
 A page with one setting to turn on or off draws [a checkbox field](#a-checkbox-field), not a set of
 one, which would name the setting twice, once in its legend and once on its box.
 
+#### Choices as cards
+
+<!-- example: choiceCards -->
+
+```html
+<fieldset class="dk-field dk-choice-field" id="product" role="radiogroup">
+    <legend class="dk-field-label">Product</legend>
+    <div class="dk-choices dk-choices-cards">
+        <label class="dk-choice">
+            <input type="radio" name="product" checked="" value="DEMO-1" />
+            <span class="dk-choice-words">
+                DEMO-1
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-choice-figure">5</span>
+                <span class="dk-choice-hint"> available of 5</span>
+            </span>
+        </label>
+        <label class="dk-choice">
+            <input type="radio" name="product" value="DEMO-2" />
+            <span class="dk-choice-words">
+                DEMO-2
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-choice-figure">1</span>
+                <span class="dk-choice-hint"> available of 3</span>
+            </span>
+        </label>
+        <label class="dk-choice">
+            <input type="radio" name="product" value="DEMO-3" />
+            <span class="dk-choice-words">
+                DEMO-3
+                <span class="dk-visually-hidden">, </span>
+                <span class="dk-choice-figure">12</span>
+                <span class="dk-choice-hint"> available of 20</span>
+            </span>
+        </label>
+    </div>
+</fieldset>
+```
+
+A set of choices a visitor picks between by a figure, such as the stock left of each product, draws
+its choices as cards with `.dk-choices-cards` beside `.dk-choices`. The cards stand in columns that
+wrap, as many as fit at a tile's least width and one on a phone. Each card is the choice's own
+`label.dk-choice`, holding its title, then a figure in `span.dk-choice-figure`, then its hint in
+`.dk-choice-hint`, one under another inside `span.dk-choice-words`, in the order they are read. A
+hidden comma after the title keeps the title and the figure apart when read, and none comes between
+the figure and the hint, which read as one phrase, so the first card above is read as "DEMO-1, 5
+available of 5". The figure is in the mono face with figures of one width, so figures line up from
+card to card. A press anywhere on a card chooses it, and the arrow keys move among the cards as
+among any radios. The chosen card stands on the highlight with an edge twice as thick in the accent
+beside its filled dot, and the ring goes around the card in place of the control's. Under a pointer
+a card's edge turns to the text color and its ground stays clear, so only the chosen card is lit.
+Checkboxes take the same cards, with no `role="radiogroup"` on their fieldset. The group's hint and
+error, and a choice that is off, work as in any set of choices.
+
+A plain list of choices fits better for choices of a word or two with no figure to compare, for more
+choices than fit on a phone's screen as cards, and for choices in a narrow column. Cards and a plain
+list both hold a value a form keeps. Where picking goes somewhere or does something at once, with no
+value held, [a list of options](#a-list-of-options) fits instead.
+
 ### A checkbox field
 
 <!-- example: checkboxField -->
@@ -2010,8 +2070,8 @@ named, here by its `aria-label`, so a screen reader tells one list from another.
 
 A list of options fits where picking goes somewhere or does something at once, with no value held
 to submit and nothing to undo but going back. A [radio group](#choice-fields) fits a value a form
-keeps, and choices as cards fit a value where a figure decides it. A lone option, such as a way up
-above a list, is a list of one row.
+keeps, and [choices as cards](#choices-as-cards) fit a value where a figure decides it. A lone
+option, such as a way up above a list, is a list of one row.
 
 <details>
 <summary>How a list of options is drawn</summary>
@@ -2660,16 +2720,17 @@ given `rows`. An `aria-describedby` of the page's own is listed after the hint a
 
 **`ChoiceField` props**
 
-| `ChoiceField`         | Default      | What it does                                                                                    |
-| --------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
-| `label`               | required     | Names the set, as its legend                                                                    |
-| `name`                | required     | The controls' name, shared by every choice                                                      |
-| `choices`             | required     | Each a `value`, a `label`, a `hint` and the control's own props                                 |
-| `type`                | `'radio'`    | `'checkbox'` where any number of choices can be on                                              |
-| `row`                 | `false`      | Draws the choices in a row that wraps                                                           |
-| `hint`, `error`, `id` | as a field's | The hint and the error describe the set, and the id is the fieldset's                           |
-| `mark`, `markWords`   | as a field's | The mark in the legend, kept in its name since not every screen reader says a group is required |
-| `measure`             | as a field's | The named measure, on the fieldset                                                              |
+| `ChoiceField`         | Default      | What it does                                                                                       |
+| --------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| `label`               | required     | Names the set, as its legend                                                                       |
+| `name`                | required     | The controls' name, shared by every choice                                                         |
+| `choices`             | required     | Each a `value`, a `label`, a `hint` and the control's own props, and a `figure` with `cards`       |
+| `type`                | `'radio'`    | `'checkbox'` where any number of choices can be on                                                 |
+| `row`                 | `false`      | Draws the choices in a row that wraps                                                              |
+| `cards`               | `false`      | Draws the choices as [cards](#choices-as-cards), each `figure` under its `label`, never with `row` |
+| `hint`, `error`, `id` | as a field's | The hint and the error describe the set, and the id is the fieldset's                              |
+| `mark`, `markWords`   | as a field's | The mark in the legend, kept in its name since not every screen reader says a group is required    |
+| `measure`             | as a field's | The named measure, on the fieldset                                                                 |
 
 Every other prop goes to the `<fieldset>`, `ref` and `className` included, except `style` and
 `aria-invalid`. A choice's own props go to its control, `ref` among them, except `style`,

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { controlStates } from '../examples/examples.js';
-import { Button, Callout, InputField, SelectField } from '../src/react.js';
+import { Button, Callout, ChoiceField, InputField, SelectField } from '../src/react.js';
 import {
     box,
     colorOf,
@@ -13,6 +13,7 @@ import {
     frames,
     height,
     KIT,
+    lengthOf,
     pixels,
     ringByKeyboard,
     settle,
@@ -22,7 +23,7 @@ import {
     writePage,
 } from './page.js';
 import { cutOff, SPACED } from './spacing.js';
-import { doubled } from './text-size.js';
+import { doubled, textSize } from './text-size.js';
 
 /*
  * The buttons, fields and callouts as a browser draws them, from the markup the components draw
@@ -838,6 +839,286 @@ test('moves and checks among radios with the arrow keys, ringing the control and
         color: 'rgb(92, 92, 92)',
         'background-color': 'rgba(0, 0, 0, 0)',
     });
+});
+
+/**
+ * Three products as cards, each with the stock left as its figure, a set of checkbox cards, a set
+ * whose chosen card is off, a set drawn with an error, and a set whose first title wraps beside a
+ * card with no hint.
+ */
+const CARDS = renderToStaticMarkup(
+    <main>
+        <h1>Cards</h1>
+        <ChoiceField
+            id="product"
+            name="product"
+            label="Product"
+            cards
+            choices={[
+                {
+                    value: 'DEMO-1',
+                    label: 'DEMO-1',
+                    figure: '5',
+                    hint: 'available of 5',
+                    defaultChecked: true,
+                },
+                { value: 'DEMO-SCARCE', label: 'DEMO-SCARCE', figure: '1', hint: 'available of 3' },
+                {
+                    value: 'DEMO-PLENTIFUL',
+                    label: 'DEMO-PLENTIFUL',
+                    figure: '40',
+                    hint: 'available of 40',
+                },
+            ]}
+        />
+        <ChoiceField
+            id="merchant"
+            name="merchant"
+            type="checkbox"
+            label="Merchant"
+            cards
+            choices={[
+                {
+                    value: 'acme',
+                    label: 'Acme',
+                    figure: '3',
+                    hint: 'products',
+                    defaultChecked: true,
+                },
+                { value: 'globex', label: 'Globex', figure: '2', hint: 'products' },
+            ]}
+        />
+        <ChoiceField
+            id="held"
+            name="held"
+            label="Held"
+            cards
+            choices={[
+                {
+                    value: 'gone',
+                    label: 'Sold out',
+                    figure: '0',
+                    hint: 'available of 4',
+                    defaultChecked: true,
+                    disabled: true,
+                },
+                { value: 'left', label: 'Left', figure: '2', hint: 'available of 2' },
+            ]}
+        />
+        <ChoiceField
+            id="store"
+            name="store"
+            label="Store"
+            error="Choose a store"
+            cards
+            choices={[
+                { value: 'north', label: 'North', figure: '8', hint: 'open', defaultChecked: true },
+                { value: 'south', label: 'South', figure: '6', hint: 'open' },
+            ]}
+        />
+        <ChoiceField
+            id="shelf"
+            name="shelf"
+            label="Shelf"
+            cards
+            choices={[
+                {
+                    value: 'long',
+                    label: 'A product whose title runs long enough to wrap onto more lines',
+                    figure: '7',
+                    hint: 'available of 9',
+                },
+                { value: 'short', label: 'Short', figure: '3' },
+            ]}
+        />
+    </main>
+);
+
+const openCards = (page: Page, width = 1280, theme: 'light' | 'dark' = 'light') =>
+    writePage(page, { width, theme, title: 'Cards', body: CARDS });
+
+test("draws a choice field's cards in columns that wrap, title over figure over hint", async ({
+    page,
+    browserName,
+}) => {
+    for (const [width, scale] of [
+        [320, 1],
+        [1280, 1],
+        ...(browserName === 'chromium' ? ([[320, 2]] as const) : []),
+    ] as const) {
+        await openCards(page, width);
+        if (scale > 1) await textSize(page, scale);
+        const where = `${String(width)}px at ${String(scale)}x`;
+        const product = page.getByRole('radiogroup', { name: 'Product' });
+        const field = await box(product, 'the product field');
+        const cards = await product.locator('.dk-choice').all();
+        const lefts = new Set<number>();
+        for (const card of cards) {
+            const drawn = await box(card, 'a card');
+            lefts.add(Math.round(drawn.x));
+            expect(drawn.x, where).toBeGreaterThanOrEqual(field.x - 0.5);
+            expect(drawn.x + drawn.width, where).toBeLessThanOrEqual(field.x + field.width + 0.5);
+            // The title's line box, then the figure's, then the hint's, each wholly under the last.
+            const order = await card.evaluate((label) => {
+                const words = label.querySelector('.dk-choice-words');
+                const title = words?.firstChild;
+                const figure = label.querySelector('.dk-choice-figure');
+                const hint = label.querySelector('.dk-choice-hint');
+                if (!title || !figure || !hint)
+                    throw new Error('expected a title, figure and hint');
+                const range = document.createRange();
+                range.selectNodeContents(title);
+                const probe = document.createElement('span');
+                probe.style.fontFamily = 'var(--dk-font-mono)';
+                document.body.append(probe);
+                const mono = getComputedStyle(probe).fontFamily;
+                probe.remove();
+                const [t, f, h] = [range, figure, hint].map((part) => part.getBoundingClientRect());
+                return {
+                    figureUnderTitle: (f?.top ?? 0) >= (t?.bottom ?? 0) - 0.5,
+                    hintUnderFigure: (h?.top ?? 0) >= (f?.bottom ?? 0) - 0.5,
+                    family: getComputedStyle(figure).fontFamily,
+                    mono,
+                };
+            });
+            expect(order.figureUnderTitle, where).toBe(true);
+            expect(order.hintUnderFigure, where).toBe(true);
+            expect(order.family, where).toBe(order.mono);
+        }
+        if (width === 320) expect(lefts.size, where).toBe(1);
+        else expect(lefts.size, where).toBeGreaterThan(1);
+        expect(await sideways(page), where).toBe(0);
+    }
+});
+
+test('chooses a card from anywhere on it and shows the chosen and focused card by more than color', async ({
+    page,
+}) => {
+    for (const theme of ['light', 'dark'] as const) {
+        await openCards(page, 1280, theme);
+        const accent = await colorOf(page, 'var(--dk-accent)');
+        const fg = await colorOf(page, 'var(--dk-fg)');
+        const first = page.getByRole('radio', { name: /^DEMO-1 ?,/ });
+        const scarce = page.getByRole('radio', { name: /^DEMO-SCARCE ?,/ });
+        const plentiful = page.getByRole('radio', { name: /^DEMO-PLENTIFUL ?,/ });
+        // A press at the far corner of the card, away from its control, checks it.
+        const card = choiceOf(page, plentiful);
+        const drawn = await box(card, 'the card');
+        await card.click({ position: { x: drawn.width - 4, y: drawn.height - 4 } });
+        await expect(plentiful, theme).toBeChecked();
+        // The arrow moves focus by the keyboard, so the card it checks takes the ring.
+        await plentiful.focus();
+        await page.keyboard.press('ArrowUp');
+        await expect(scarce, theme).toBeChecked();
+        await expect(scarce, theme).toBeFocused();
+        const chosen = choiceOf(page, scarce);
+        // The highlight eases in over the short duration, so it is read once it has settled.
+        await expect
+            .poll(async () => (await style(chosen, 'background-color'))['background-color'])
+            .toBe(await colorOf(page, 'var(--dk-highlight)'));
+        const look = await style(
+            chosen,
+            'border-top-color',
+            'box-shadow',
+            'outline-style',
+            'outline-width'
+        );
+        expect(look['border-top-color'], theme).toBe(accent);
+        expect(look['box-shadow'], theme).toContain('inset');
+        expect(look['outline-style'], theme).toBe('solid');
+        expect(pixels(look['outline-width']), theme).toBeCloseTo(
+            await lengthOf(page, 'var(--dk-ring-width)'),
+            1
+        );
+        expect((await style(scarce, 'outline-style'))['outline-style'], theme).toBe('none');
+        // An unchosen card under a pointer turns its edge to the text color and keeps a clear ground.
+        const unchosen = choiceOf(page, first);
+        await unchosen.hover();
+        await expect
+            .poll(async () => (await style(unchosen, 'border-top-color'))['border-top-color'])
+            .toBe(fg);
+        expect((await style(unchosen, 'background-color'))['background-color'], theme).toBe(
+            'rgba(0, 0, 0, 0)'
+        );
+        // A chosen card that is off takes neither the accent nor the highlight.
+        const off = choiceOf(page, page.getByRole('radio', { name: /^Sold out ?,/ }));
+        const offLook = await style(off, 'border-top-color', 'background-color', 'box-shadow');
+        expect(offLook['border-top-color'], theme).not.toBe(accent);
+        expect(offLook['background-color'], theme).toBe('rgba(0, 0, 0, 0)');
+        expect(offLook['box-shadow'], theme).toBe('none');
+        // A chosen checkbox card draws as a chosen radio card does.
+        const acme = choiceOf(page, page.getByRole('checkbox', { name: /^Acme ?,/ }));
+        const acmeLook = await style(acme, 'border-top-color', 'box-shadow');
+        expect(acmeLook['border-top-color'], theme).toBe(accent);
+        expect(acmeLook['box-shadow'], theme).toContain('inset');
+    }
+    // In forced colors the chosen card, the one the arrow checked, keeps its edge in the highlight.
+    await forceColors(page);
+    const chosen = choiceOf(page, page.getByRole('radio', { name: /^DEMO-SCARCE ?,/ }));
+    expect((await style(chosen, 'border-top-color'))['border-top-color']).toBe(
+        await colorOf(page, 'Highlight')
+    );
+});
+
+test("keeps each title at its card's top beside a taller card, so the figures line up", async ({
+    page,
+}) => {
+    await openCards(page);
+    const tops = await page.locator('#shelf .dk-choice').evaluateAll((cards) =>
+        cards.map((card) => {
+            const title = card.querySelector('.dk-choice-words')?.firstChild;
+            if (!title) throw new Error('expected a title');
+            const range = document.createRange();
+            range.selectNodeContents(title);
+            const [line] = range.getClientRects();
+            const drawn = card.getBoundingClientRect();
+            return { card: drawn.top, height: drawn.height, title: (line?.top ?? 0) - drawn.top };
+        })
+    );
+    const [long, short] = tops;
+    if (!long || !short) throw new Error('expected two cards');
+    // The two share a row, the long title makes the first taller, and both cards stretch to it.
+    expect(short.card).toBeCloseTo(long.card, 0);
+    expect(short.height).toBeCloseTo(long.height, 0);
+    expect(short.title).toBeCloseTo(long.title, 0);
+});
+
+test('keeps the edge of a card that is off as it is under a pointer', async ({ page }) => {
+    await openCards(page);
+    const off = choiceOf(page, page.getByRole('radio', { name: /^Sold out ?,/ }));
+    const edge = async () => (await style(off, 'border-top-color'))['border-top-color'];
+    const before = await edge();
+    await off.hover();
+    expect(await edge()).toBe(before);
+    expect(before).toBe(await colorOf(page, 'var(--dk-control)'));
+});
+
+test('names each card by its title, figure and hint', async ({ page }) => {
+    await openCards(page);
+    await expect(page.getByRole('radio', { name: /^DEMO-1 ?, 5 available of 5$/ })).toBeChecked();
+});
+
+test('draws one ring on a focused card of an invalid set', async ({ page, browserName }) => {
+    await openCards(page);
+    const store = page.getByRole('radiogroup', { name: 'Store' });
+    await expect(store).toHaveAttribute('aria-invalid', 'true');
+    const north = page.getByRole('radio', { name: /^North ?,/ });
+    for (const forced of [false, true]) {
+        await forceColors(page, forced);
+        await ringByKeyboard(north, browserName);
+        const mode = forced ? 'forced colors' : "the page's colors";
+        expect((await style(north, 'outline-style'))['outline-style'], mode).toBe('none');
+        expect((await style(choiceOf(page, north), 'outline-style'))['outline-style'], mode).toBe(
+            'solid'
+        );
+        // The other card's control keeps the invalid set's line.
+        expect(
+            (await style(store.getByRole('radio', { name: /^South ?,/ }), 'outline-style'))[
+                'outline-style'
+            ],
+            mode
+        ).toBe(forced ? 'dashed' : 'solid');
+    }
 });
 
 test('reads a set by its legend, describes it by its hint or error, and marks an invalid set', async ({

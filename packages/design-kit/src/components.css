@@ -1625,6 +1625,63 @@
         outline-offset: var(--dk-ring-offset);
     }
 
+    /*
+     * Choices as cards, for a few things a visitor picks between where a figure matters to the
+     * choice, such as the stock left of each product. The cards stand in columns, as many as fit at
+     * a tile's least width, one on a phone, each the whole target, with an edge in a control's
+     * color. A card's words stand one under another, its title, then its figure, then its hint,
+     * the order they are read in. Under a pointer the edge turns to the text color and the ground
+     * stays clear, so only the chosen card stands on the highlight, its edge twice as thick in the
+     * accent beside its filled dot. The ring goes around the card, not the control. A card is
+     * a radio's or a checkbox's label, so the arrow keys, the group's name, its hint and its error
+     * work as they do in any set of choices.
+     */
+    :where(.dk-choices-cards) {
+        display: grid;
+        grid-template-columns: repeat(
+            auto-fill,
+            minmax(min(var(--dk-tile-least, 15rem), 100%), 1fr)
+        );
+        gap: var(--dk-space-3);
+    }
+
+    :where(.dk-choices-cards > .dk-choice) {
+        max-width: none;
+        margin-inline: 0;
+        padding: var(--dk-space-3) var(--dk-card-inset);
+        border: 1px solid var(--dk-control);
+        border-radius: var(--dk-radius-large);
+        background-color: transparent;
+        align-content: start;
+    }
+
+    :where(.dk-choices-cards :is(.dk-choice-figure, .dk-choice-hint)) {
+        display: block;
+    }
+
+    /* A card's figure is in the mono face with figures of one width, as a row's figure is. */
+    :where(.dk-choice-figure) {
+        font-family: var(--dk-font-mono);
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (hover: hover) {
+        :where(.dk-choices-cards > .dk-choice:not(:has(> input:disabled)):hover) {
+            border-color: var(--dk-fg);
+        }
+    }
+
+    :where(.dk-choices-cards > .dk-choice:has(> input:checked):not(:has(> input:disabled))) {
+        border-color: var(--dk-accent);
+        background-color: var(--dk-highlight);
+        box-shadow: inset 0 0 0 1px var(--dk-accent);
+    }
+
+    :where(.dk-choices-cards > .dk-choice:has(> input:focus-visible)) {
+        outline: var(--dk-ring-width) solid var(--dk-focus, var(--dk-accent));
+        outline-offset: var(--dk-ring-offset);
+    }
+
     @media (width <= 48rem) {
         :where(.dk-choice) {
             min-height: var(--dk-target);
@@ -1651,6 +1708,11 @@
      * does, in the text color, and the ring in its place with focus.
      */
     @media (forced-colors: active) {
+        /* The chosen card's edge stays in the system's selection color, where its shadow is gone. */
+        :where(.dk-choices-cards > .dk-choice:has(> input:checked):not(:has(> input:disabled))) {
+            border-color: Highlight;
+        }
+
         /* A choice that is off says so in the system's color for it, not only in its box. */
         :where(.dk-choice:has(> input:disabled)) {
             color: GrayText;
@@ -1671,6 +1733,11 @@
             outline: var(--dk-ring-width) solid var(--dk-focus, var(--dk-accent));
             outline-offset: var(--dk-ring-offset);
         }
+    }
+
+    /* A card's ring is around the card, so its control draws none, an invalid one's included. */
+    :where(.dk-choices-cards > .dk-choice > input):focus-visible {
+        outline: 0;
     }
 
     /*

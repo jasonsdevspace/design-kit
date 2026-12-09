@@ -887,6 +887,37 @@ describe('the choice field', () => {
         );
     });
 
+    it('draws choices as cards with no row, each figure after its word and a hidden comma, before its hint', () => {
+        const cards = rule({
+            cards: true,
+            choices: [
+                { value: 'DEMO-1', label: 'DEMO-1', figure: '5', hint: 'available of 5' },
+                { value: 'DEMO-2', label: 'DEMO-2' },
+            ],
+        });
+        expect(cards).toContain(
+            '<div class="dk-choices dk-choices-cards"><label class="dk-choice">' +
+                '<input type="radio" name="rule" value="DEMO-1"/>' +
+                '<span class="dk-choice-words">DEMO-1<span class="dk-visually-hidden">, </span>' +
+                '<span class="dk-choice-figure">5</span><span class="dk-choice-hint"> available of 5</span></span></label>'
+        );
+        // A choice with no figure draws no comma.
+        expect(cards).toContain('<span class="dk-choice-words">DEMO-2</span>');
+        expect(cards).not.toContain('dk-choices-row');
+        expect(cards).not.toContain('cards=');
+        // Cards and a row never meet, so the type refuses both, and cards win where both are forced.
+        const both = renderToStaticMarkup(
+            // @ts-expect-error A set is cards or a row, never both.
+            <ChoiceField label="Rule" name="rule" cards row choices={CHOICES} />
+        );
+        expect(both).toContain('<div class="dk-choices dk-choices-cards">');
+        // A figure has a line of its own only on a card, so a plain list refuses one.
+        const choices = [{ value: 'pin', label: 'Pin', figure: '5' }];
+        // @ts-expect-error A figure is taken only by cards.
+        const listed = <ChoiceField label="Rule" name="rule" choices={choices} />;
+        expect(renderToStaticMarkup(listed)).toContain('dk-choice-figure');
+    });
+
     it("passes a choice's own props to its control, and the fieldset's to the fieldset, refs included", () => {
         // Only a browser attaches a ref, so ref.spec.ts finds the fieldset and a control through them.
         const control = createRef<HTMLInputElement>();

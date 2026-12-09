@@ -40,6 +40,7 @@ export const ChoiceLabel = ({
     className,
     wordsClass,
     word,
+    figure,
     gloss,
     ...input
 }: Omit<ComponentPropsWithRef<'input'>, 'className' | 'children'> & {
@@ -47,12 +48,20 @@ export const ChoiceLabel = ({
     /** The class of the element holding the word, which a choice's exact layout keys on. */
     readonly wordsClass?: string;
     readonly word: ReactNode;
+    /** A figure after the word, after a comma only a screen reader reads, so it is heard apart. */
+    readonly figure?: ReactNode;
     readonly gloss?: ReactNode;
 }) => (
     <label className={className}>
         <input {...input} />
         <span className={wordsClass}>
             {word}
+            {filled(figure) ? (
+                <>
+                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-choice-figure">{figure}</span>
+                </>
+            ) : null}
             {filled(gloss) ? <span className="dk-choice-hint"> {gloss}</span> : null}
         </span>
     </label>
