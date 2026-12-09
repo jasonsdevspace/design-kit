@@ -2167,12 +2167,20 @@ const COVERED_CSS =
     '.pinned { position: sticky; top: 0; z-index: 1; height: 4rem; background: Canvas; }' +
     ' .after { height: 200vh; }';
 
-/** Writes the covered card's page, keeping each press's link, if any, from leaving the page. */
+/**
+ * Writes the covered card's page, or another body and sheet, keeping each press's link, if any,
+ * from leaving the page.
+ */
 const openCovered = async (
     page: Page,
-    { width = 390, theme = 'light' }: { width?: number; theme?: 'light' | 'dark' } = {}
+    {
+        width = 390,
+        theme = 'light',
+        body = covered(),
+        css = COVERED_CSS,
+    }: { width?: number; theme?: 'light' | 'dark'; body?: string; css?: string } = {}
 ): Promise<void> => {
-    await writePage(page, { width, theme, css: COVERED_CSS, title: 'Projects', body: covered() });
+    await writePage(page, { width, theme, css, title: 'Projects', body });
     await page.evaluate(() => {
         document.addEventListener('click', (event) => {
             const link = event.target instanceof Element ? event.target.closest('a') : null;
@@ -2250,6 +2258,45 @@ for (const [width, scale] of [
             `${at}, what the press on the pinned box landed on`
         ).toBe('pinned');
     });
+
+test("stops a covered card's press area at the card's own rounded corners outside a tiles list", async ({
+    page,
+}) => {
+    // A figure the page rounds to its picture's corners, its link deep in its caption, with no
+    // rule over the link.
+    await openCovered(page, {
+        body:
+            '<main><h1>Projects</h1><figure class="dk-covered" id="card">' +
+            '<div class="picture"></div><figcaption><span>Try it under ' +
+            '<a class="dk-cover" href="#controls">Controls</a>.</span></figcaption></figure></main>',
+        css:
+            '#card, .picture { border-radius: var(--dk-radius-large); }' +
+            ' #card { margin: 2rem; } .picture { height: 8rem; background: GrayText; }',
+    });
+    const card = page.locator('#card');
+    const drawn = await box(card, 'the covered figure');
+    const radius = parseFloat(
+        (await style(card, 'border-top-left-radius'))['border-top-left-radius'] ?? ''
+    );
+    expect(radius, "the figure's rounded corner").toBeGreaterThan(6);
+    const { x, y, width, height } = drawn;
+    // Half the radius in from each side a press lands inside the curve, and a pixel in from each
+    // side it lands in the square box past the curve.
+    for (const [inset, followed, where] of [
+        [radius / 2, '#controls', 'inside'],
+        [1, '', 'past'],
+    ] as const)
+        for (const [px, py] of [
+            [x + inset, y + inset],
+            [x + width - inset, y + inset],
+            [x + inset, y + height - inset],
+            [x + width - inset, y + height - inset],
+        ] as const)
+            expect(
+                await followedAt(page, px, py),
+                `a press at ${String(px)}, ${String(py)}, ${where} the rounded corner`
+            ).toBe(followed);
+});
 
 /** The outline drawn on an element, its style, width, offset and color. */
 const outlineOf = async (locator: Locator) => {

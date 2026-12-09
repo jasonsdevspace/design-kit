@@ -5305,8 +5305,9 @@
      * knows :has(), while one that does not keeps the link's own ring. The card is a layer of its
      * own, so the cover reaches nothing outside it, such as a box the page pins over it. Another
      * link or button on the card stands above the cover. The cover takes its corners from the
-     * link, which in a tile takes the tile's inner radius, so a press past a rounded corner follows
-     * nothing. The link draws no ground or edge, so only its own ring, where it shows, follows them.
+     * link, which takes the card's through each box between, or in a tile the tile's inner radius,
+     * so a press past a rounded corner follows nothing. The link draws no ground or edge, so only
+     * its own ring, where it shows, follows them.
      */
     :where(.dk-covered) {
         position: relative;
@@ -5318,6 +5319,10 @@
         position: absolute;
         inset: 0;
         z-index: 1;
+        border-radius: inherit;
+    }
+
+    :where(.dk-covered :has(.dk-cover), .dk-covered .dk-cover) {
         border-radius: inherit;
     }
 

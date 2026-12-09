@@ -6270,8 +6270,8 @@ the destination, not the card's whole text. Put the link in the card's heading.
 
 After the keyboard the ring is drawn around the card, in the focus color at the kit's ring width and
 offset. A browser without `:has()` draws the link's own ring instead. The ring follows the covered
-card's own corners, and in a tile the press area stops at the tile's rounded corners too. On focus
-the browser scrolls the link into view, not the whole card, so a tall card can keep part of its ring
+card's own corners, and the press area stops at them too, whatever rounds the card. On focus the
+browser scrolls the link into view, not the whole card, so a tall card can keep part of its ring
 below the window until the visitor scrolls. Keep the heading link near the card's top, so most of
 the card comes into view with it.
 
@@ -6284,11 +6284,14 @@ misses a smaller one follows the card's link.
 The card's words are under the cover, so a drag over them does not select them, as a link's words
 are not selected by a drag. A card whose words a visitor copies, such as an address, is not covered.
 Nothing between the card and its link may be positioned, since the cover reaches over the nearest
-positioned box. Covered cards do not nest. A covered card in a table's first or last cell is not
-given the room a link tile's ring is, so its ring may be cut by the frame. Use a link tile there.
+positioned box. Each box between takes the card's corners to pass them to the cover, so one that
+draws a ground or an edge shows them, and a radius the page sets on one is the one the cover takes.
+Covered cards do not nest. A covered card in a table's first or last cell is not given the room a
+link tile's ring is, so its ring may be cut by the frame. Use a link tile there.
 
 The same classes cover a figure with its caption's link. No kit rule rounds a figure, so where its
-picture is rounded the page sets the figure's `border-radius` to match, and the ring follows it.
+picture is rounded the page sets the figure's `border-radius` to match, and the ring and the press
+area follow it.
 
 Don't cover a card that leads to several places of equal weight, which is a tile with actions, a
 card holding any control, a button included, a card holding a menu or a list that opens over its
