@@ -24,6 +24,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'fileField',
     'dropZone',
     'choiceField',
+    'choiceCards',
     'checkboxField',
     'rowsOptions',
     'callout',

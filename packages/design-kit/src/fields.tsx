@@ -470,6 +470,11 @@ export type Choice = Omit<
     readonly value: string;
     /** The word beside the control, which names it. */
     readonly label: ReactNode;
+    /**
+     * A figure the choices are compared by, such as the stock left, after the word and before the
+     * hint, read as part of the choice's name.
+     */
+    readonly figure?: ReactNode;
     /** A gloss after the word, in the muted text, read as part of the choice's name. */
     readonly hint?: ReactNode;
 };
@@ -484,9 +489,21 @@ export type ChoiceFieldProps = FieldParts &
         /** Radios, where one choice is on, or checkboxes, where any number are. */
         readonly type?: 'radio' | 'checkbox' | undefined;
         readonly choices: readonly Choice[];
-        /** The choices in a row that wraps, rather than one under the other. */
-        readonly row?: boolean | undefined;
-    };
+    } & (
+        | {
+              /** The choices in a row that wraps, rather than one under the other. */
+              readonly row?: boolean | undefined;
+              readonly cards?: false | undefined;
+          }
+        | {
+              /**
+               * The choices as cards in columns that wrap, each with its word, figure and hint one
+               * under another, which a row would leave at uneven heights, so the two never meet.
+               */
+              readonly cards: true;
+              readonly row?: never;
+          }
+    );
 
 /**
  * A set of radios or checkboxes with its label, hint and error: a fieldset whose legend is the
@@ -499,7 +516,15 @@ export type ChoiceFieldProps = FieldParts &
  */
 export const ChoiceField = (props: ChoiceFieldProps) => {
     const { native, field } = useControl(props);
-    const { name, type = 'radio', choices, row = false, className, ...rest } = native;
+    const {
+        name,
+        type = 'radio',
+        choices,
+        row = false,
+        cards = false,
+        className,
+        ...rest
+    } = native;
     const errorId = field.error ? `${field.id}-error` : undefined;
     return (
         <fieldset
@@ -520,14 +545,27 @@ export const ChoiceField = (props: ChoiceFieldProps) => {
                 <Labeled parts={props} said={false} />
             </legend>
             <FieldText parts={props} field={field} />
-            <div className={spaced('dk-choices', row && 'dk-choices-row')}>
+            <div
+                className={spaced(
+                    'dk-choices',
+                    cards ? 'dk-choices-cards' : row && 'dk-choices-row'
+                )}
+            >
                 {choices.map(
-                    ({ value, label: word, hint: gloss, 'aria-describedby': own, ...input }) => (
+                    ({
+                        value,
+                        label: word,
+                        figure,
+                        hint: gloss,
+                        'aria-describedby': own,
+                        ...input
+                    }) => (
                         <ChoiceLabel
                             key={value}
                             className="dk-choice"
                             wordsClass="dk-choice-words"
                             word={word}
+                            figure={figure}
                             gloss={gloss}
                             type={type}
                             name={name}

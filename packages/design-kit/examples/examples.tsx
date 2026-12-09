@@ -255,6 +255,27 @@ export const choiceField: ReactElement = (
     </>
 );
 
+/** A set of radios drawn as cards, each product with the stock left as its figure. */
+export const choiceCards: ReactElement = (
+    <ChoiceField
+        id="product"
+        name="product"
+        label="Product"
+        cards
+        choices={[
+            {
+                value: 'DEMO-1',
+                label: 'DEMO-1',
+                figure: '5',
+                hint: 'available of 5',
+                defaultChecked: true,
+            },
+            { value: 'DEMO-2', label: 'DEMO-2', figure: '1', hint: 'available of 3' },
+            { value: 'DEMO-3', label: 'DEMO-3', figure: '12', hint: 'available of 20' },
+        ]}
+    />
+);
+
 /**
  * One setting a visitor turns on or off, with a hint, and a box for consent a form refused, after
  * a sentence that links the terms it asks the visitor to agree to.
@@ -1567,6 +1588,7 @@ export const EXAMPLES = {
     dropZone,
     fieldsRow,
     choiceField,
+    choiceCards,
     checkboxField,
     rowsOptions,
     callout,
