@@ -618,6 +618,10 @@ the batch applied at once, 1,209 over 46.25 KB. The first step that holds it, 47
 after, 47.75 KB, with 327 to spare. It rose in a pull request of its own ahead of the batch, so no
 pull request of the batch fails on size whatever order they merge in.
 
+As released in 0.9.11-rc.4, `components.css` is 48,824 bytes with 72 to spare, under the median
+piece, so a sheet rule the next batch adds will need its limit raised. The other figures are as
+0.9.11-rc.3 released them.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120

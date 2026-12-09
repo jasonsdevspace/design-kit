@@ -7,6 +7,53 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.11-rc.4
+
+A row can be a button, and a list of options draws rows that each act at once. A choice field
+can draw its choices as cards, each with a figure a visitor compares. A file field draws the native
+file input as a kit button, and a drop zone draws where a file can be dropped, so an upload page
+draws both from the kit's classes alone. No public token is added or renamed, and nothing a page
+already writes draws differently. The theme script is unchanged, so `themeScriptHash` is the same.
+size-limit holds the budgets 0.9.11-rc.3 held but one, whose limit rises. `components.css` rises
+from 46.25 KB to 47.75 KB, the step record 13 gives for this release's rules, and is within it, at
+48,824 bytes, up from 47,229. Every other figure is the one 0.9.11-rc.3 gives.
+
+- **Sheets.** A `button.dk-row` is a row across what holds it, as wide as a link row in a list or a
+  table's cell, with its ring inside it, or outside as a tile, its title underlined under a pointer
+  and while pressed, `LinkText` in forced colors, and drawn off when disabled or marked
+  `aria-disabled`. `dk-rows-options` beside `dk-rows` draws a list of options, each row a link or a
+  button in the accent at the small size, with no rule between rows, a count at the end in the muted
+  color, and the title underlined after the keyboard too. `dk-choices-cards` beside `dk-choices`
+  draws each choice as a card in columns that wrap, one on a phone, with its title, a figure in
+  `dk-choice-figure` in the mono face with figures of one width, and its hint, one under another. A
+  press anywhere on a card chooses it, the chosen card stands on the highlight with an edge twice as
+  thick in the accent, or `Highlight` in forced colors, and the ring goes around the card in place
+  of its control's. Checkboxes take the same cards. `label.dk-button.dk-file` holding an
+  `input type="file"` lays the input over the whole button out of sight, so a click anywhere on the
+  button opens the chooser, and draws the ring on the button when the keyboard reaches the input. A
+  disabled input draws the button off, in GrayText in forced colors. In a field the button keeps its
+  words' width. `dk-drop` is edged in a dashed line in the control color, inset as a panel is, with
+  its words and its button in a row that wraps. A page marks it with `data-over` while a file is
+  dragged over it, and its edge turns solid in the accent on the highlight, solid in Highlight in
+  forced colors. A zone whose input is disabled is drawn off as a disabled field is, its edge in
+  GrayText in forced colors, and keeps that look whatever the page marks.
+- **React.** `ChoiceField` takes `cards`, which never goes with `row`, and a choice in cards takes
+  `figure`, written after its word with a comma only a screen reader reads, before its hint.
+- **Docs.** The reference gains "A list of options", on when it fits over a radio group, and the
+  Rows section says a row may be a button, ending in a sign in a plain list. The reference gains
+  "Choices as cards" under Choice fields, with when a plain list of choices fits better, and the
+  `ChoiceField` table gains `cards` and a choice's `figure`. The reference adds a file field and a
+  drop zone under Fields. A file field is named by the field's label and the button's words, the
+  chosen file's name is read as the input's value, and a page that keeps the file shows its name
+  beside the button and in no description or live region. A file field takes no busy state, so a
+  page shows an upload's progress in its status line. A drop zone is written in a `dk-field`
+  wherever it sits, always holds a file field, the way in for a visitor who cannot drag, takes no
+  focus and no role, and its words come before the button. The reference gives the page's handler,
+  which takes only a drag that holds a file while the zone's input is not disabled, and counts each
+  `dragenter` and `dragleave` so the mark holds while a drag crosses the zone's words or its button.
+  It gives the two lines that keep a file let go outside the zone from opening in the browser, and
+  the page says what it did with a dropped file in its status line.
+
 ## 0.9.11-rc.3
 
 A button, a pill and a tab can write their words in a label of their own, so a long word such as a
