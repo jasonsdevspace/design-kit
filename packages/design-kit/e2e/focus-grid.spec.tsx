@@ -345,7 +345,8 @@ const COLUMNS: readonly Column[] = [
             await expect(square.page.locator('#ask')).toBeVisible();
         },
         act: async ({ page }) => {
-            await actBy(page, 'remove', 'typed');
+            // The page removes the opener first, and the count starts at the key that follows.
+            await call(page, 'remove', 'typed');
             await page.keyboard.press('Escape');
             await expect(page.locator('#ask')).toBeHidden();
         },
@@ -688,11 +689,11 @@ declare global {
     interface Window {
         /** The page's frames since the square began counting. */
         drawnSince: number;
-        /** The frame count when the square's latest act reached the page. */
-        actedAt: number;
-        /** The frames from the latest act to the last change of focus since, or null before one. */
+        /** The frame count when the square's act reached the page, or null before it did. */
+        actedAt: number | null;
+        /** The frames from the act to the last change of focus since, or null before one. */
         tookFrames: number | null;
-        /** Notes that an act has reached the page, as a key, a press or a call. */
+        /** Notes that the act has reached the page, as a key, a press or a call, the first time. */
         acted: () => void;
         /** The counter's next frame, so counting again replaces it. */
         counting: number;
@@ -700,19 +701,20 @@ declare global {
 }
 
 /**
- * Counts the page's frames from now, from one counter however often it is asked, notes the count
- * as each act reaches the page, and keeps the frames from the latest act at each change of focus,
- * in the page and in every frame of its origin, shadow roots included, since key, press and focus
- * events cross out of them. A key is heard as it goes down and a press as it goes down and as it
- * lands as a click, which is where the kit acts on each.
+ * Counts the page's frames from now, from one counter however often it is asked, notes the count as
+ * the act first reaches the page, and keeps the frames from the act at each change of focus after
+ * it, in the page, in every frame of its origin and in every shadow root, since key and press
+ * events cross out of shadow roots and focus moving within one does not. The act is noted once, so
+ * a later event of the same act, such as the click a press makes as it lifts, cannot move the start
+ * past frames a move was held for.
  */
 const countFrames = (): void => {
     cancelAnimationFrame(window.counting);
     window.drawnSince = 0;
-    window.actedAt = 0;
+    window.actedAt = null;
     window.tookFrames = null;
     window.acted = () => {
-        window.actedAt = window.drawnSince;
+        window.actedAt ??= window.drawnSince;
     };
     const tick = () => {
         window.drawnSince += 1;
@@ -720,31 +722,52 @@ const countFrames = (): void => {
     };
     window.counting = requestAnimationFrame(tick);
     const moved = () => {
-        window.tookFrames = window.drawnSince - window.actedAt;
+        if (window.actedAt !== null) window.tookFrames = window.drawnSince - window.actedAt;
     };
-    const listen = (view: Window) => {
+    // Focus that moves within one shadow root reaches no further out than the root, and a frame
+    // inside a shadow root is left out of its page's `frames`, so every root is walked, the closed
+    // ones the grid page keeps included, and heard on its own.
+    let closed: WeakMap<Element, ShadowRoot> | undefined;
+    try {
+        closed = (top as unknown as { closedRoots?: WeakMap<Element, ShadowRoot> }).closedRoots;
+    } catch {
+        closed = undefined;
+    }
+    const listen = (view: Window): void => {
         try {
-            view.document.addEventListener('focusin', moved, true);
-            view.document.addEventListener('focusout', moved, true);
-            for (const type of ['keydown', 'pointerdown', 'mousedown', 'click'])
-                view.document.addEventListener(type, window.acted, true);
+            view.document.addEventListener('keydown', window.acted, true);
+            view.document.addEventListener('pointerdown', window.acted, true);
+            hear(view.document);
         } catch {
             // A frame of another origin keeps its document to itself, and its own frames still
             // follow.
+            for (let index = 0; index < view.frames.length; index += 1) {
+                const child = view.frames[index];
+                if (child) listen(child);
+            }
         }
-        for (let index = 0; index < view.frames.length; index += 1) {
-            const child = view.frames[index];
-            if (child) listen(child);
+    };
+    const hear = (root: Document | ShadowRoot): void => {
+        root.addEventListener('focusin', moved, true);
+        root.addEventListener('focusout', moved, true);
+        for (const element of Array.from(root.querySelectorAll('*'))) {
+            const shadow = element.shadowRoot ?? closed?.get(element);
+            if (shadow) hear(shadow);
+            if (element.tagName === 'IFRAME') {
+                const child = (element as HTMLIFrameElement).contentWindow;
+                if (child) listen(child);
+            }
         }
     };
     listen(window);
 };
 
 /**
- * The frames a move took: from the latest act to the last change of focus, or to now where focus
- * moved only inside a frame of another origin, which the page hears nothing of.
+ * The frames a move took: from the act to the last change of focus, or to now where focus moved
+ * only inside a frame of another origin, which the page hears nothing of, counted from the start
+ * where the act was a key or a press inside that frame.
  */
-const framesMoved = (): number => window.tookFrames ?? window.drawnSince - window.actedAt;
+const framesMoved = (): number => window.tookFrames ?? window.drawnSince - (window.actedAt ?? 0);
 
 for (const [row, words, path] of ROWS) {
     test.describe(`with focus ${words}`, () => {
@@ -809,49 +832,71 @@ for (const [row, words, path] of ROWS) {
     });
 }
 
-test.describe('the frames a move is held to', () => {
-    const square = (page: Page, browserName: string): Square => ({
-        page,
-        row: 'shadow in frame',
-        browserName,
-        at: (name) => `sf/host/${name}`,
-    });
+/** The frames a test's own move is held for, more than a move may take. */
+const HELD_FRAMES = 40;
 
-    test('are counted from the key as the page receives it, so a runner slow to send it adds none', async ({
-        page,
-        browserName,
-    }) => {
-        const place = square(page, browserName);
-        await open(page, place.row);
-        await call(page, 'cells', CELLS);
-        await focusOn(place, 'one');
-        await page.evaluate(countFrames);
-        // The runner stands still for a second before it sends the key, as a busy CI runner did,
-        // while the page goes on drawing.
-        await page.waitForTimeout(1000);
-        await page.keyboard.press('ArrowRight');
-        await expect.poll(() => where(page)).toBe(place.at('two'));
-        expect(await page.evaluate(framesMoved)).toBeLessThanOrEqual(MOVE_FRAMES);
-    });
-
-    test('still count a move a timer holds after the key', async ({ page, browserName }) => {
-        const place = square(page, browserName);
-        await open(page, place.row);
-        await call(page, 'cells', CELLS);
-        await focusOn(place, 'one');
-        await page.evaluate(countFrames);
-        // A key the cells leave alone, whose move a timer holds for two seconds.
-        await page.evaluate(() => {
-            const grid = (window as unknown as { grid: { named: (n: string) => HTMLElement } })
-                .grid;
-            grid.named('one').addEventListener('keydown', () => {
-                setTimeout(() => {
-                    grid.named('three').focus();
-                }, 2000);
-            });
+// The two places a frame and a shadow root nest in, each way round, where the page reaches a frame
+// by `window.frames` in one and only through the shadow root in the other.
+for (const row of ['shadow in frame', 'frame in shadow'] as const) {
+    const path = ROWS.find(([name]) => name === row)?.[2] ?? '';
+    test.describe(`the frames a move is held to, with focus ${row === 'shadow in frame' ? 'in an open shadow root inside a frame' : 'in a frame inside an open shadow root'}`, () => {
+        const square = (page: Page, browserName: string): Square => ({
+            page,
+            row,
+            browserName,
+            at: (name) => `${path}${name}`,
         });
-        await page.keyboard.press('x');
-        await expect.poll(() => where(page), { timeout: MOVE_POLLED }).toBe(place.at('three'));
-        expect(await page.evaluate(framesMoved)).toBeGreaterThan(MOVE_FRAMES);
+
+        test('are counted from the key as the page receives it, so a runner slow to send it adds none', async ({
+            page,
+            browserName,
+        }) => {
+            const place = square(page, browserName);
+            await open(page, row);
+            await call(page, 'cells', CELLS);
+            await focusOn(place, 'one');
+            await page.evaluate(countFrames);
+            // The runner stands still for a second before it sends the key, as a busy CI runner
+            // did, while the page goes on drawing.
+            await page.waitForTimeout(1000);
+            await page.keyboard.press('ArrowRight');
+            await expect.poll(() => where(page)).toBe(place.at('two'));
+            expect(await page.evaluate(framesMoved)).toBeLessThanOrEqual(MOVE_FRAMES);
+        });
+
+        test('still count the frames a move is held for after a key the runner was slow to send', async ({
+            page,
+            browserName,
+        }) => {
+            const place = square(page, browserName);
+            await open(page, row);
+            await call(page, 'cells', CELLS);
+            await focusOn(place, 'one');
+            // A key the cells leave alone, whose move is held for its frames.
+            await page.evaluate((held) => {
+                const grid = (window as unknown as { grid: { named: (n: string) => HTMLElement } })
+                    .grid;
+                const one = grid.named('one');
+                one.addEventListener('keydown', () => {
+                    const hold = (left: number) => {
+                        if (left === 0) grid.named('three').focus();
+                        else
+                            requestAnimationFrame(() => {
+                                hold(left - 1);
+                            });
+                    };
+                    hold(held);
+                });
+            }, HELD_FRAMES);
+            await page.evaluate(countFrames);
+            await page.waitForTimeout(1000);
+            await page.keyboard.press('x');
+            await expect.poll(() => where(page)).toBe(place.at('three'));
+            // Past the limit by the frames the move was held for, and short of the frames the
+            // runner stood still for, which a count from before the key would add.
+            const moved = await page.evaluate(framesMoved);
+            expect(moved).toBeGreaterThan(MOVE_FRAMES);
+            expect(moved).toBeLessThanOrEqual(HELD_FRAMES + 5);
+        });
     });
-});
+}
