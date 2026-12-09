@@ -2852,10 +2852,11 @@ test.describe('the controls page', () => {
             states
         );
         // The alert, the busy button and the part that is loading are pictures in both themes,
-        // so nothing is read out or held busy as the page loads, and the links among pages and
-        // in a row, so the page holds no navigation but its own.
+        // so nothing is read out or held busy as the page loads, the links among pages and in a
+        // row, so the page holds no navigation but its own, and the drop zones, which need a
+        // script the page does not attach.
         const pictured = page.locator('.site-state-pictured');
-        await expect(pictured).toHaveCount(5);
+        await expect(pictured).toHaveCount(7);
         await expect(pictured.locator('.site-copy:not([inert])')).toHaveCount(0);
         const acting = await page
             .locator('[role="alert"], [data-busy], [aria-busy="true"]')
@@ -2949,10 +2950,37 @@ test.describe('the controls page', () => {
                 .filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) })
                 .locator('h2 + p');
             await expect(note).toContainText('written into this page');
-            await expect(note.getByRole('link')).toHaveAttribute(
-                'href',
-                '/behavior/#a-refused-form'
-            );
+            await expect(
+                note.getByRole('link', { name: 'the first form on the Behavior page' })
+            ).toHaveAttribute('href', '/behavior/#a-refused-form');
+        }
+    });
+
+    test("leads from the pictured drop zones to the reference's drop zone, at the version the site pins", async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const { version } = JSON.parse(
+            readFileSync(
+                createRequire(import.meta.url).resolve('design-kit-release/package.json'),
+                'utf8'
+            )
+        ) as { version: string };
+        const note = page.locator('section:has(> h2#fields) > .site-lead');
+        await expect(note).toContainText('The drop zones are pictures here');
+        await expect(note.getByRole('link', { name: 'A drop zone' })).toHaveAttribute(
+            'href',
+            `${SOURCE}/blob/design-kit-v${version}/packages/design-kit/REFERENCE.md#a-drop-zone`
+        );
+        for (const name of [
+            'A drop zone, with a file field for a visitor who cannot drag',
+            'A drop zone with a file dragged over it',
+        ]) {
+            const state = page
+                .locator('.site-state')
+                .filter({ has: page.getByRole('heading', { name, exact: true }) });
+            await expect(state, name).toHaveClass(/\bsite-state-pictured\b/);
+            await expect(state.locator('.site-copy:not([inert])'), name).toHaveCount(0);
         }
     });
 

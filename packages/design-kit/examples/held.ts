@@ -19,6 +19,7 @@ export const HELD = {
         'e2e/layouts.spec.ts',
         'e2e/marks.spec.tsx',
         'e2e/readonly.spec.tsx',
+        'e2e/file.spec.ts',
     ],
     'Checkbox field': ['src/react.test.tsx', 'e2e/checkbox.spec.tsx', 'e2e/controls.spec.tsx'],
     Callouts: ['src/react.test.tsx', 'e2e/controls.spec.tsx', 'e2e/try-again.spec.tsx'],
