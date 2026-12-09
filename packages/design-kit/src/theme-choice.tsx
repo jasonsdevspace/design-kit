@@ -17,8 +17,10 @@ const CHOICE_WORDS: Readonly<Record<ThemeChoice, string>> = {
 
 /**
  * The theme switch's markup: its name, Theme, a button that names the current choice for the
- * collapsed form, and a group named Theme of three native radios, described by a note that says
- * where the choice is kept. It is hidden and no radio is checked until `attachThemeSwitch` from
+ * collapsed form, and a group named Theme of three native radios, described by a note inside it,
+ * after its choices, that says where the choice is kept. The name is hidden from a screen reader,
+ * since the button and the group both take it through `aria-labelledby`, which reads hidden text,
+ * so it is heard once as part of each. It is hidden and no radio is checked until `attachThemeSwitch` from
  * `@jasonsdevspace/design-kit/controls` shows it with the choice the page draws, so a visitor
  * without script meets no control that does nothing, and a line after the switch, inside `noscript`
  * so only a visitor without script sees it, says what sits there with scripts on. The radios carry
@@ -58,7 +60,7 @@ export const ThemeSwitch = ({
     return (
         <>
             <div ref={ref} className={spaced('dk-theme-switch', className)} hidden>
-                <span className="dk-theme-switch-name" id={`${base}-name`}>
+                <span className="dk-theme-switch-name" id={`${base}-name`} aria-hidden="true">
                     Theme
                 </span>
                 <button
@@ -88,10 +90,10 @@ export const ThemeSwitch = ({
                             word={CHOICE_WORDS[value]}
                         />
                     ))}
+                    <span className="dk-visually-hidden" id={`${base}-note`}>
+                        {note}
+                    </span>
                 </div>
-                <span className="dk-visually-hidden" id={`${base}-note`}>
-                    {note}
-                </span>
             </div>
             {filled(noscript) ? (
                 <noscript>

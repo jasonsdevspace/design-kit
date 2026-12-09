@@ -12,6 +12,7 @@ import {
     contrast,
     forceColors,
     KIT,
+    quietThenPressed,
     servePage,
     SIDES,
     SIDES_CSS,
@@ -1544,6 +1545,51 @@ test("keeps a site header's open switch one size and place as the arrow keys mov
             expect(places[1], where).toEqual(places[0]);
             expect(places[2], where).toEqual(places[0]);
         }
+});
+
+test("rests a site header's collapsed button on the control's edge and presses it only while its list is open, in each theme", async ({
+    page,
+}) => {
+    for (const theme of ['light', 'dark'] as const)
+        for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            await serveTools(page, { theme });
+            // The choice is saved as the theme, so attaching the switch draws the theme the page has.
+            await page.evaluate(
+                ({ key, value }) => {
+                    localStorage.setItem(key, value);
+                },
+                { key: THEME_KEY, value: theme }
+            );
+            await attachTools(page);
+            const button = toolsSwitch(page).getByRole('button');
+            await expect(button).toHaveAccessibleName(
+                theme === 'dark' ? 'Theme Dark' : 'Theme Light'
+            );
+            await quietThenPressed(button, `${theme} at ${String(width)}px`);
+        }
+});
+
+test("rests a site header's collapsed button as a plain button in forced colors, and fills it with the system's selection only while its list is open", async ({
+    page,
+}) => {
+    await forceColors(page);
+    await serveTools(page);
+    await attachTools(page);
+    // A plain button written beside the switch, which the button at rest draws as.
+    await page.locator('.dk-site-header-tools').evaluate((tools) => {
+        tools.insertAdjacentHTML(
+            'beforeend',
+            '<button type="button" class="dk-button" id="beside">Beside</button>'
+        );
+    });
+    const button = toolsSwitch(page).getByRole('button');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    const looks = ['border-top-color', 'background-color', 'color'];
+    expect(await style(button, ...looks)).toEqual(await style(page.locator('#beside'), ...looks));
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(button).toHaveCSS('background-color', await colorOf(page, 'Highlight'));
 });
 
 /** The site's page with two short pages in its header, which leave room beside them on a phone. */
