@@ -622,6 +622,17 @@ As released in 0.9.11-rc.4, `components.css` is 48,824 bytes with 72 to spare, u
 piece, so a sheet rule the next batch adds will need its limit raised. The other figures are as
 0.9.11-rc.3 released them.
 
+In 0.9.11 the sixth batch of pieces, a height a page sets for a picture across a tile's top
+([#1135]), a card covered by one link ([#1119]), tabs in a code block's head ([#1134]), a third part
+in a hero ([#1133]), a display face, weight and title sizes a page sets ([#1121]), a face for pills
+([#1122]), a quiet resting look for the theme switch's collapsed button ([#1218]) and a site's pages
+behind a button on a phone at a large text size ([#1219]), together take `components.css` from
+48,824 bytes to 50,256 with every sheet change of the batch applied at once, 1,360 over 47.75 KB.
+The first step that holds it, 49.25 KB, would leave 176 to spare, under the median piece of 183
+bytes, so by the same rule the limit rose to the step after, 49.5 KB, with 432 to spare. It rose in
+a pull request of its own ahead of the batch, so no pull request of the batch fails on size whatever
+order they merge in.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -650,6 +661,14 @@ piece, so a sheet rule the next batch adds will need its limit raised. The other
 [#1141]: https://github.com/jasonsdevspace/design-kit/issues/1141
 [#1150]: https://github.com/jasonsdevspace/design-kit/issues/1150
 [#1114]: https://github.com/jasonsdevspace/design-kit/issues/1114
+[#1135]: https://github.com/jasonsdevspace/design-kit/issues/1135
+[#1119]: https://github.com/jasonsdevspace/design-kit/issues/1119
+[#1134]: https://github.com/jasonsdevspace/design-kit/issues/1134
+[#1133]: https://github.com/jasonsdevspace/design-kit/issues/1133
+[#1121]: https://github.com/jasonsdevspace/design-kit/issues/1121
+[#1122]: https://github.com/jasonsdevspace/design-kit/issues/1122
+[#1218]: https://github.com/jasonsdevspace/design-kit/issues/1218
+[#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
 
 ## The sheets beside other systems
 
