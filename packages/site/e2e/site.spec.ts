@@ -892,7 +892,8 @@ test.describe('the landing page', () => {
             }
         }
         // The keyboard reaches the link after the hero's own actions and before the install
-        // command, and its ring goes around the whole picture.
+        // command, and the kit draws its ring around the whole figure, on the panels' corners,
+        // in place of the link's own.
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto(BASE);
         const demo = page.getByRole('figure', { name: /in the light and dark themes/ });
@@ -904,20 +905,27 @@ test.describe('the landing page', () => {
         await expect(demo.getByRole('link')).toBeFocused();
         const ring = await demo.getByRole('link').evaluate((link) => {
             const after = getComputedStyle(link, '::after');
-            const figure = link.closest('figure')?.getBoundingClientRect();
+            const figure = link.closest('figure');
+            const panels = figure?.querySelector('.site-hero-panels');
+            if (!figure || !panels) throw new Error('expected the link in the figure');
+            const drawn = getComputedStyle(figure);
+            const box = figure.getBoundingClientRect();
             return {
-                style: after.outlineStyle,
-                width: parseFloat(after.outlineWidth),
+                style: drawn.outlineStyle,
+                width: parseFloat(drawn.outlineWidth),
+                corners: drawn.borderTopLeftRadius === getComputedStyle(panels).borderTopLeftRadius,
+                own: getComputedStyle(link).outlineStyle,
                 position: after.position,
                 around:
-                    figure !== undefined &&
-                    parseFloat(after.width) >= figure.width - 1 &&
-                    parseFloat(after.height) >= figure.height - 1,
+                    parseFloat(after.width) >= box.width - 1 &&
+                    parseFloat(after.height) >= box.height - 1,
             };
         });
         expect(ring).toEqual({
             style: 'solid',
             width: expect.any(Number),
+            corners: true,
+            own: 'none',
             position: 'absolute',
             around: true,
         });
@@ -4498,6 +4506,39 @@ test.describe("the site's header", () => {
         }
     });
 
+    test("names the page chrome page in full, and puts the pages behind the kit's Pages button on a phone at twice the text size, closing them as focus leaves", async ({
+        page,
+    }) => {
+        await page.goto('/');
+        const header = page.getByRole('banner');
+        const nav = header.getByRole('navigation', { name: 'Site', exact: true });
+        await expect(nav.getByRole('link', { name: 'Page chrome', exact: true })).toHaveAttribute(
+            'href',
+            `${BASE}page-chrome/`
+        );
+        // The tools come before the nav, so the keyboard meets them in the order they are drawn.
+        expect(
+            await header.evaluate((banner) => [...banner.children].map((part) => part.localName))
+        ).toEqual(['a', 'section', 'nav']);
+        const button = nav.getByRole('button', { name: 'Pages' });
+        await expect(button).toBeHidden();
+        await expect(nav.getByRole('link').first()).toBeVisible();
+        await page.setViewportSize({ width: 390, height: 900 });
+        await textSize(page, 2);
+        await page.goto('/');
+        await expect(button).toBeVisible();
+        await expect(nav.getByRole('link').first()).toBeHidden();
+        await button.click();
+        const links = nav.getByRole('link');
+        await expect(links.first()).toBeVisible();
+        // Tab past the last page closes the list, which the site's script attaches the kit for.
+        await button.focus();
+        for (let step = 0; step <= ROUTES.filter((route) => route.nav !== null).length; step++)
+            await page.keyboard.press('Tab');
+        await expect(links.first()).toBeHidden();
+        await expect(button).not.toBeFocused();
+    });
+
     test("shows every page tab on a phone without scrolling, each a thumb's size", async ({
         page,
     }) => {
@@ -4911,15 +4952,15 @@ test.describe('the code of each state', () => {
             const code = page.locator('.site-code').first();
             await code.locator(':scope > summary').click();
             const at = `${String(width)} at text ${String(scale)}`;
-            const drawn = await code.locator('.site-code-bar').evaluate((bar) => {
-                const tabs = bar.querySelector('.dk-tabs');
-                const copy = bar.querySelector('.dk-copy');
-                const chosen = bar.querySelector('[aria-selected="true"]');
+            const drawn = await code.locator(':scope > .dk-code-head').evaluate((head) => {
+                const tabs = head.querySelector('.dk-tabs');
+                const copy = head.querySelector('.dk-copy');
+                const chosen = head.querySelector('[aria-selected="true"]');
                 if (!tabs || !copy || !chosen)
-                    throw new Error('the bar holds no tabs or no button');
+                    throw new Error('the head holds no tabs or no button');
                 const row = tabs.getBoundingClientRect();
                 return {
-                    barRule: getComputedStyle(bar).borderBottomWidth,
+                    headRule: getComputedStyle(head).borderBottomWidth,
                     rule: getComputedStyle(tabs).borderBottomWidth,
                     tabsBottom: row.bottom,
                     chosenBottom: chosen.getBoundingClientRect().bottom,
@@ -4942,9 +4983,9 @@ test.describe('the code of each state', () => {
                     }),
                 };
             });
-            // The tabs draw the one rule, the bar none, and the copy button follows the tabs for
+            // The tabs draw the one rule, the head none, and the copy button follows the tabs for
             // the keyboard.
-            expect(drawn.barRule, at).toBe('0px');
+            expect(drawn.headRule, at).toBe('0px');
             expect(drawn.rule, at).toBe('1px');
             expect(drawn.copyAfter, at).toBe(true);
             // At twice the text size on the narrowest phone the tabs wrap, so the case of a tab on a
@@ -5534,6 +5575,15 @@ test.describe('the state cards', () => {
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
             await page.getByRole('region', { name: 'React, An action' }).textContent()
         );
+        // A tab chosen by the arrow keys attaches it again too.
+        await expect.poll(name).toBe('Copied React, An action');
+        await page.getByRole('tab', { name: 'React' }).first().focus();
+        await page.keyboard.press('ArrowLeft');
+        await expect(page.getByRole('tab', { name: 'Markup' }).first()).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+        expect(await name()).toBe('Copy Markup, An action');
     });
 
     test('gives a state with markup alone its block and copy button, with no tabs', async ({

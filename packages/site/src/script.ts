@@ -3,6 +3,7 @@ import {
     attachDialog,
     attachPanel,
     attachRoving,
+    attachSitePages,
     attachStatus,
     attachStepper,
     attachThemeSwitch,
@@ -13,13 +14,13 @@ import {
 import { countVisit } from './analytics.js';
 
 /*
- * The site's own script, which attaches the kit's theme switch in the header, puts a copy button
- * beside each block of code, attaches the kit's steppers, dialogs, panels, toast and arrow keys
- * where a page shows them, and adds what the kit does not ship: tabs drawn where a state's code has
- * two blocks, the live copies of the states a reader can change, and the note a tap on a preview or
- * on a picture's button brings, said on the kit's status line. The theme script the kit puts
- * inline has already drawn the theme before this runs, so the switch shows the choice, and saves
- * and draws a new one. A choice is saved for the origin, so it holds on every page of
+ * The site's own script, which attaches the kit's theme switch and Pages button in the header,
+ * puts a copy button beside each block of code, attaches the kit's steppers, dialogs, panels, toast
+ * and arrow keys where a page shows them, and adds what the kit does not ship: tabs drawn where a
+ * state's code has two blocks, the live copies of the states a reader can change, and the note a
+ * tap on a preview or on a picture's button brings, said on the kit's status line. The theme script
+ * the kit puts inline has already drawn the theme before this runs, so the switch shows the choice,
+ * and saves and draws a new one. A choice is saved for the origin, so it holds on every page of
  * design-kit.dev. The behavior page's examples are attached by `behavior-script.ts`, which that
  * page alone loads, so no other page downloads their code. Each page also counts its own view, as
  * `analytics.ts` says, on the live address only.
@@ -42,6 +43,15 @@ try {
     reportError(error);
 }
 if (tools && themeSwitch?.hidden !== false) tools.remove();
+
+/*
+ * The header's Pages button, which a phone with the text set larger shows in place of the pills,
+ * their list its popover. The kit closes the list as focus leaves it or a page is picked.
+ */
+const pagesButton = document.querySelector<HTMLButtonElement>(
+    'body > .dk-site-header .dk-site-pages-button'
+);
+if (pagesButton) attachSitePages(pagesButton);
 
 /*
  * Where the contents list sits beside the content, on a screen as wide as the sheet's side column,
@@ -266,8 +276,10 @@ for (const code of codes) {
         first.head.append(button);
         continue;
     }
+    // The tabs and the button share the kit's code head, which gives the tabs the room the button
+    // leaves and wraps the button under their rule at its end.
     const bar = document.createElement('div');
-    bar.className = 'site-code-bar';
+    bar.className = 'dk-code-head';
     const { list, keys } = tabsFor(code, blocks, (block) => {
         shown = block;
         rename();

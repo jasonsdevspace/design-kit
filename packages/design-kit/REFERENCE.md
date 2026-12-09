@@ -622,7 +622,10 @@ the page into, such as `#root`:
             >Scorekeeper</a
         >
         <nav aria-label="Site">
-            <ul class="dk-pills" role="list">
+            <button type="button" class="dk-button dk-site-pages-button" popovertarget="site-pages">
+                Pages
+            </button>
+            <ul class="dk-pills" role="list" id="site-pages" popover="">
                 <li><a class="dk-pill" href="/" aria-current="page">Home</a></li>
                 <li><a class="dk-pill" href="/about/">About</a></li>
                 <li><a class="dk-pill" href="/app/">Open the app</a></li>
