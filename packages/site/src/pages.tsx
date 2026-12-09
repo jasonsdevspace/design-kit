@@ -153,10 +153,11 @@ const THEME_NOTE = 'Your choice is saved for every page on design-kit.dev.';
  * The site's own footer, drawn in the kit's footer style, as a site of its own draws one rather
  * than a demo's: a line of links to how it works, its source, its license and its package on npm,
  * with no portfolio, so the site reads as the kit's own, then one line on what the site counts of a
- * visit, which leads to the privacy page that says it in full. The version of the kit the page is
- * drawn from and the commit it was built at are the build line under them. The dots between the
- * links are left to the eye, so a screen reader hears the links alone, and each is held to the link
- * before it by a space that does not break, so a wrapped line never starts with one.
+ * visit, which leads to the privacy page that says it in full. The build line under them names the
+ * version of the kit the page is drawn from, linked to its release on GitHub, which says what that
+ * version changed. The dots between the links are left to the eye, so a screen reader hears the
+ * links alone, and each is held to the link before it by a space that does not break, so a wrapped
+ * line never starts with one.
  */
 const SiteFooter = ({
     build,
@@ -189,11 +190,8 @@ const SiteFooter = ({
             </a>
         </p>
         <p className="dk-footer-aside">
-            This site uses version {build.version} of the design kit, from npm. Built at commit{' '}
-            <a href={`${SOURCE}/commit/${build.commit}`}>
-                <code>{build.commit.slice(0, 7)}</code>
-            </a>
-            .
+            This site uses design kit{' '}
+            <a href={`${SOURCE}/releases/tag/design-kit-v${build.version}`}>{build.version}</a>.
         </p>
     </footer>
 );
@@ -338,10 +336,10 @@ const ListedLinks = ({ sections }: { readonly sections: readonly Listed[] }) => 
 /**
  * A page of the site: the kit's own skip link and site header, which holds the theme switch, the
  * page's content and the site's own footer, with in the footer's own line the version of the kit it
- * is drawn from and the commit it was built at. A page with a title opens with it and its lead, a
- * page with sections lists them right after the lead, so the map of a long page is in a phone's
- * first screen, and any introduction follows, so every such page opens the same way and its column
- * starts in the same place.
+ * is drawn from. A page with a title opens with it and its lead, a page with sections lists them
+ * right after the lead, so the map of a long page is in a phone's first screen, and any
+ * introduction follows, so every such page opens the same way and its column starts in the same
+ * place.
  */
 const Page = ({
     build,

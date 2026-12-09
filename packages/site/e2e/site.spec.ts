@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
@@ -52,6 +53,21 @@ const footRoom = (locator: Locator): Promise<number> =>
  * inert copies, no id twice, and nothing the page's policy refuses, the theme script included.
  * Every page in the site's routes is checked, so a page added to them is held to all of it.
  */
+
+/** The version of the kit the site pins, as the release it installs gives it. */
+const PINNED = (
+    JSON.parse(
+        readFileSync(
+            createRequire(import.meta.url).resolve('design-kit-release/package.json'),
+            'utf8'
+        )
+    ) as { version: string }
+).version;
+
+/** The commit the site was built at, read as its build reads it. */
+const BUILT_AT =
+    process.env['GITHUB_SHA'] ??
+    execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
 /** Each page, as the path a visitor asks for. */
 const PAGES = ROUTES.map(({ path }) => path);
@@ -362,11 +378,10 @@ for (const path of PAGES) {
             'href',
             SOURCE
         );
-        // The license as it stood at the commit the page was built at, as the version line's link.
-        const commit = await footer.locator('.dk-footer-aside a').getAttribute('href');
+        // The license as it stood at the commit the page was built at.
         await expect(footer.getByRole('link', { name: 'MIT license' })).toHaveAttribute(
             'href',
-            `${commit?.replace('/commit/', '/blob/') ?? 'no commit'}/LICENSE`
+            `${SOURCE}/blob/${BUILT_AT}/LICENSE`
         );
         await expect(footer.getByRole('link', { name: 'Package on npm' })).toHaveAttribute(
             'href',
@@ -379,6 +394,14 @@ for (const path of PAGES) {
         await expect(footer.getByRole('link', { name: 'Privacy', exact: true })).toHaveAttribute(
             'href',
             PRIVACY
+        );
+        // The build line names the version alone, linked to its release, and no commit.
+        const build = footer.locator('> p.dk-footer-aside');
+        await expect(build).toHaveText(`This site uses design kit ${PINNED}.`);
+        await expect(build.getByRole('link')).toHaveCount(1);
+        await expect(build.getByRole('link', { name: PINNED, exact: true })).toHaveAttribute(
+            'href',
+            `${SOURCE}/releases/tag/design-kit-v${PINNED}`
         );
     });
 
@@ -963,7 +986,10 @@ test.describe('the landing page', () => {
             await expect(lines).toHaveCount(3);
             const line = lines.nth(2);
             await expect(line).toHaveClass('dk-footer-aside');
-            await expect(line.getByRole('link')).toHaveAttribute('href', /\/commit\/[0-9a-f]{7,}$/);
+            await expect(line.getByRole('link')).toHaveAttribute(
+                'href',
+                `${SOURCE}/releases/tag/design-kit-v${PINNED}`
+            );
             const [links, notice, build] = await Promise.all(
                 [0, 1, 2].map((index) => lines.nth(index).boundingBox())
             );
@@ -976,6 +1002,23 @@ test.describe('the landing page', () => {
                 expect(Math.round(below.x)).toBe(Math.round(above.x));
             }
         }
+    });
+
+    test('fits the build line on one line on a 390 wide phone at the usual text size', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto('/');
+        // Each line the text sets on starts a new row of boxes, so the rows' bottoms count its lines.
+        const rows = await page
+            .locator('body > .dk-footer > p.dk-footer-aside')
+            .evaluate((line) => {
+                const range = document.createRange();
+                range.selectNodeContents(line);
+                return new Set([...range.getClientRects()].map(({ bottom }) => Math.round(bottom)))
+                    .size;
+            });
+        expect(rows).toBe(1);
     });
 
     test("keeps each dot in the footer's links with the link before it, so no wrapped line starts with one", async ({
@@ -2960,17 +3003,11 @@ test.describe('the controls page', () => {
         page,
     }) => {
         await page.goto('/controls/');
-        const { version } = JSON.parse(
-            readFileSync(
-                createRequire(import.meta.url).resolve('design-kit-release/package.json'),
-                'utf8'
-            )
-        ) as { version: string };
         const note = page.locator('section:has(> h2#fields) > .site-lead');
         await expect(note).toContainText('The drop zones are pictures here');
         await expect(note.getByRole('link', { name: 'A drop zone' })).toHaveAttribute(
             'href',
-            `${SOURCE}/blob/design-kit-v${version}/packages/design-kit/REFERENCE.md#a-drop-zone`
+            `${SOURCE}/blob/design-kit-v${PINNED}/packages/design-kit/REFERENCE.md#a-drop-zone`
         );
         for (const name of [
             'A drop zone, with a file field for a visitor who cannot drag',
@@ -4172,11 +4209,7 @@ test.describe('what the tests check', () => {
         page,
     }) => {
         await page.goto('/controls/');
-        const commit = await page
-            .getByRole('contentinfo')
-            .getByRole('link', { name: /^[0-9a-f]{7}$/ })
-            .getAttribute('href');
-        const sha = commit?.split('/commit/')[1] ?? '';
+        const sha = BUILT_AT;
         expect(sha).toMatch(/^[0-9a-f]{40}$/);
         const panel = page.locator('section:has(> h2#buttons) > details.site-held');
         await panel.locator('> summary').click();
