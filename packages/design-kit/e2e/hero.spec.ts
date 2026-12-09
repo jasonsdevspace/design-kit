@@ -161,19 +161,23 @@ test('stands a third part under the words beside the picture from 48rem, and aft
         ).toBeLessThanOrEqual(1);
     }
 
-    // A hidden child after the picture is no part, so a hero of two keeps its words centered.
-    await draw(page, 1280, {
-        body: hero().replace(
-            '</div></section></main>',
-            '<p hidden>Later</p></div></section></main>'
-        ),
-    });
-    {
+    // A hidden child after the picture is no part, nor an element that draws no box, so a hero of
+    // two keeps its words centered.
+    for (const after of [
+        '<p hidden>Later</p>',
+        '<script>void 0;</script>',
+        '<style>.later { color: inherit; }</style>',
+        '<template><p>Later</p></template>',
+        '<link rel="help" href="#help">',
+    ]) {
+        await draw(page, 1280, {
+            body: hero().replace('</div></section></main>', `${after}</div></section></main>`),
+        });
         const words = await box(page.locator('#words'));
         const picture = await box(page.locator('#picture'));
         expect(
             Math.abs(words.y + words.height / 2 - (picture.y + picture.height / 2)),
-            'with a hidden child'
+            `with ${after} after the picture`
         ).toBeLessThanOrEqual(1);
     }
 });
@@ -385,9 +389,22 @@ test('pushes nothing sideways on a 320px phone at twice the text size', async ({
         expect(await sideways(page)).toBe(0);
         expect(await cutOff(page, '#words, #words > *')).toEqual([]);
     }
-    // The 48rem switch moves with the text, so the third part stays after the picture.
+});
+
+test("keeps a third part after the picture at 1024 wide and twice the browser's text size", async ({
+    page,
+    browserName,
+}) => {
+    // The 48rem switch moves with the browser's text size to 1536px, so the three stand one over
+    // the other.
+    await draw(page, 1024, { body: heroOfThree() });
+    await doubled(page, browserName, { setting: true });
+    const words = await box(page.locator('#words'));
     const picture = await box(page.locator('#picture'));
-    expect((await box(page.locator('#part'))).y).toBeGreaterThan(picture.y + picture.height);
+    const part = await box(page.locator('#part'));
+    expect(picture.y).toBeGreaterThan(words.y + words.height);
+    expect(part.y).toBeGreaterThan(picture.y + picture.height);
+    expect(await sideways(page)).toBe(0);
 });
 
 test('pushes nothing sideways written on a content page at 320px and twice the text size', async ({

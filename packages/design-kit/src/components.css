@@ -2103,7 +2103,8 @@
      * figure keeps its caption under it. A third part after the picture, such as an install
      * command, stands after it on a phone and under the words beside it from 48rem, the words and
      * the part centered on the picture together, so the order read is the order written. Only the
-     * parts in sight are counted.
+     * parts in sight are counted, and a script, a style, a template or a link written in the hero
+     * is no part either, so a hero of two parts that holds one draws as it did.
      */
     :where(.dk-band-hero) {
         display: grid;
@@ -2157,7 +2158,11 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
                         )
                 ):nth-last-child(
                     n
@@ -2170,7 +2175,11 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
                         )
                 )
         ) {
@@ -2189,7 +2198,11 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
                         )
                 ):nth-last-child(
                     n
@@ -2202,7 +2215,11 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
                         )
                 )
         ) {
@@ -2221,7 +2238,11 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
                         )
                 )
         ) {

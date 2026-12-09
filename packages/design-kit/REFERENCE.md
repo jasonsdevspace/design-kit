@@ -4039,15 +4039,22 @@ each other, with the picture that wide, 28rem until a page sets it, and never pa
 so the words keep room for its `h1`, which takes `--dk-text-hero` there, larger than the display
 size it keeps on a phone. An `img`, a `video` or a `picture` fills its cell and keeps its
 proportions, cropped rather than stretched, and one in a `figure` keeps its own shape with its
-caption under it.
+caption under it. Give a picture the width and height it was made at, so it holds its room while it
+loads. A picture that only sets a mood, beside words that already say what the page is, takes
+`alt=""`. One that shows what the words do not, such as the app's screen, says so in its `alt` and
+keeps its subject in frame, with an `object-position` of the page's own or `object-fit: contain`,
+since the crop grows as a visitor's text does, and a picture with words in it goes in a `figure`,
+uncropped. A hero video does not play by itself, or carries `controls` so a visitor can stop it.
 
 A hero may hold a third part after the picture, such as an install command or a note on what the
 page needs. On a phone it comes after the picture, so the picture starts inside the first screen,
 and from 48rem it stands under the words beside the picture, the words and the part centered on it
 together. Written third, it is read and reached by the keyboard third at every width, so a link in
 the picture, such as one in its caption, comes before it. A hero's parts are its children, words,
-picture and the third part, and a piece out of sight among them is not counted. A `script` or
-`template` goes outside the hero.
+picture and the third part, and a piece out of sight among them is not counted, nor a `script`,
+`style`, `template` or `link`. A picture drawn for each theme, a `dk-only-light` and a
+`dk-only-dark` image, goes in a `picture` or in one element of its own, since written straight in
+the hero both are counted where the root names no theme.
 
 <!-- example: heroThird -->
 
@@ -4082,13 +4089,6 @@ picture and the third part, and a piece out of sight among them is not counted. 
     </div>
 </div>
 ```
-
-Give a picture the width and height it was made at, so it holds its room while it loads. A picture
-that only sets a mood, beside words that already say what the page is, takes `alt=""`. One that
-shows what the words do not, such as the app's screen, says so in its `alt` and keeps its subject in
-frame, with an `object-position` of the page's own or `object-fit: contain`, since the crop grows as
-a visitor's text does, and a picture with words in it goes in a `figure`, uncropped. A hero video
-does not play by itself, or carries `controls` so a visitor can stop it.
 
 #### A band's heading with its action
 
