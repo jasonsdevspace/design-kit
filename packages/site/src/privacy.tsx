@@ -9,8 +9,11 @@ const PLAUSIBLE_POLICY = 'https://plausible.io/data-policy';
 const GITHUB_PRIVACY =
     'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
 
-/** The day the privacy page last changed what it says, written as a date and in words. */
-const PRIVACY_CHANGED = { date: '2026-12-08', words: 'December 8, 2026' };
+/**
+ * The month what the privacy page says took effect, written as a date and in words. It moves only
+ * when what the page says changes, never for a fix to its wording.
+ */
+const PRIVACY_IN_EFFECT = { date: '2026-12', words: 'December 2026' };
 
 /** The privacy page's history on main, which holds every change to what the page says. */
 const HISTORY = `${SOURCE}/commits/main/packages/site/src/privacy.tsx`;
@@ -103,8 +106,9 @@ export const PrivacyPolicy = () => (
                 <a href={`${SOURCE}/issues`}>Open an issue on GitHub</a> to ask about any of this.
             </p>
             <p>
-                Last changed <time dateTime={PRIVACY_CHANGED.date}>{PRIVACY_CHANGED.words}</time>.
-                Every change to this page is tracked in{' '}
+                In effect since{' '}
+                <time dateTime={PRIVACY_IN_EFFECT.date}>{PRIVACY_IN_EFFECT.words}</time>. Every
+                change to this page is listed in{' '}
                 <a href={HISTORY}>the repository&rsquo;s history</a>.
             </p>
         </section>
