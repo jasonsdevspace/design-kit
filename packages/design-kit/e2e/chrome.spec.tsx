@@ -1421,16 +1421,26 @@ for (const { width, scale, spaced } of [
             const tools = before.find(({ selector }) => selector === '.dk-site-header-tools');
             const last = pills.at(-1);
             if (!brand || !tools || !last) throw new Error('expected the brand, pages and tools');
-            if (width === 320 && scale === 1) {
-                // On a phone the tools share the brand's row where they fit, at its end, and the
-                // pages take a row of their own under it.
-                expect(tools.y).toBeLessThan(brand.y + brand.height);
-                expect(tools.x).toBeGreaterThan(brand.x + brand.width);
-                expect(last.y).toBeGreaterThanOrEqual(brand.y + brand.height);
-            } else if (width === 320) {
-                // Where they do not fit, they wrap under the brand, at the row's start.
-                expect(Math.round(tools.x)).toBe(Math.round(brand.x));
-                expect(tools.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+            if (width === 320) {
+                // On a phone the tools share the brand's row where the two fit side by side, at
+                // its end, and wrap under the brand, at the row's start, where they do not. The
+                // pages come after both.
+                const room = await page.locator('.dk-site-header').evaluate((header) => {
+                    const drawn = header.getBoundingClientRect();
+                    const style = getComputedStyle(header);
+                    return {
+                        end: drawn.right - parseFloat(style.paddingRight),
+                        gap: parseFloat(style.columnGap),
+                    };
+                });
+                if (brand.x + brand.width + room.gap + tools.width <= room.end + 0.5) {
+                    expect(tools.y).toBeLessThan(brand.y + brand.height);
+                    expect(tools.x).toBeGreaterThan(brand.x + brand.width);
+                } else {
+                    expect(Math.round(tools.x)).toBe(Math.round(brand.x));
+                    expect(tools.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+                }
+                if (scale === 1) expect(last.y).toBeGreaterThanOrEqual(tools.y + tools.height);
             } else {
                 // On a wide screen the tools and the pages share the brand's row, the tools
                 // first and the pages at its end.
@@ -1800,7 +1810,11 @@ for (const { width, scale } of [
             const stop = await page.evaluate(() => {
                 const focused = document.activeElement;
                 if (!focused?.closest('.dk-site-header')) return null;
-                const { x, y, width: wide, height } = focused.getBoundingClientRect();
+                // Read on the page rather than the screen, since focus may scroll the page.
+                const drawn = focused.getBoundingClientRect();
+                const x = drawn.x + scrollX;
+                const y = drawn.y + scrollY;
+                const { width: wide, height } = drawn;
                 const name = focused.classList.contains('dk-theme-switch-button')
                     ? 'Theme'
                     : focused.textContent.trim();
