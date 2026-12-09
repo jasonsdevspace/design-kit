@@ -1009,7 +1009,7 @@ test.describe('the landing page', () => {
     }) => {
         await page.setViewportSize({ width: 390, height: 900 });
         await page.goto('/');
-        // Each line the text sets on starts a new row of boxes, so the rows' tops count its lines.
+        // Each line the text sets on starts a new row of boxes, so the rows' bottoms count its lines.
         const rows = await page
             .locator('body > .dk-footer > p.dk-footer-aside')
             .evaluate((line) => {
@@ -3003,17 +3003,11 @@ test.describe('the controls page', () => {
         page,
     }) => {
         await page.goto('/controls/');
-        const { version } = JSON.parse(
-            readFileSync(
-                createRequire(import.meta.url).resolve('design-kit-release/package.json'),
-                'utf8'
-            )
-        ) as { version: string };
         const note = page.locator('section:has(> h2#fields) > .site-lead');
         await expect(note).toContainText('The drop zones are pictures here');
         await expect(note.getByRole('link', { name: 'A drop zone' })).toHaveAttribute(
             'href',
-            `${SOURCE}/blob/design-kit-v${version}/packages/design-kit/REFERENCE.md#a-drop-zone`
+            `${SOURCE}/blob/design-kit-v${PINNED}/packages/design-kit/REFERENCE.md#a-drop-zone`
         );
         for (const name of [
             'A drop zone, with a file field for a visitor who cannot drag',

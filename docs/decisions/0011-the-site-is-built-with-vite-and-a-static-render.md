@@ -45,8 +45,8 @@ it, and its sheets, components and theme plugin all come from that version. What
 then what a demo installs, and the site's tests and audit hold what ships. Each page has a meta
 element for its policy: nothing by default, scripts only by the theme script's hash or from the
 site's own path, as record 12 sets out, styles and images only from the site's origin, no base
-element and no form posts. The footer names the version of the kit a page is drawn from and the
-commit it was built at, so it never names a version npm cannot give. The strip's and the footer's
+element and no form posts. The footer names only the version of the kit a page is drawn from, linked
+to its release on GitHub, so it never names a version npm cannot give. The strip's and the footer's
 link to how the kit works leads to the site's own explainer, drawn in the kit's explainer layout as
 a demo's is. The site's navigation leaves it out, as a demo's pages leave out theirs. The explainer
 links the README and the decision records at the commit the site was built at. A deploy workflow of
