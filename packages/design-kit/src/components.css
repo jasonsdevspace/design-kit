@@ -2855,6 +2855,19 @@
     }
 
     /*
+     * Tabs in a code block's head take the room its title and copy button leave, so their rule
+     * reaches the button, and the button wrapped under the rule keeps to the head's end, over the
+     * block it copies.
+     */
+    :where(.dk-code-head > .dk-tabs) {
+        flex: 1 1 auto;
+    }
+
+    :where(.dk-code-head > .dk-tabs ~ .dk-copy) {
+        margin-inline-start: auto;
+    }
+
+    /*
      * A command on one line with its copy button at its end, in one frame on a code block's ground,
      * the button wrapping under the command where the line has no room for both. The command
      * scrolls inside its block rather than widen the page. The block drops only its ground color,

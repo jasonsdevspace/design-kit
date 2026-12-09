@@ -1529,6 +1529,68 @@ export const codeHead: ReactElement = (
 );
 
 /**
+ * A code block's head holding tabs between its title and its copy button, the panels sharing one
+ * container after the head, each block a region named by the title and its tab.
+ */
+export const codeTabs: ReactElement = (
+    <>
+        <div className="dk-code-head">
+            <p className="dk-code-title" id="counter-title">
+                A counter
+            </p>
+            <div className="dk-tabs" role="tablist" aria-labelledby="counter-title">
+                <button
+                    type="button"
+                    className="dk-tab"
+                    role="tab"
+                    id="counter-markup-tab"
+                    aria-selected="true"
+                    aria-controls="counter-markup"
+                >
+                    <span className="dk-tab-label">Markup</span>
+                </button>
+                <button
+                    type="button"
+                    className="dk-tab"
+                    role="tab"
+                    id="counter-react-tab"
+                    aria-selected="false"
+                    aria-controls="counter-react"
+                    tabIndex={-1}
+                >
+                    <span className="dk-tab-label">React</span>
+                </button>
+            </div>
+            <CopyButton name="counter code" waits />
+        </div>
+        <div>
+            <div id="counter-markup" role="tabpanel" aria-labelledby="counter-markup-tab">
+                <pre
+                    className="dk-code"
+                    role="region"
+                    aria-labelledby="counter-title counter-markup-tab"
+                    tabIndex={0}
+                    translate="no"
+                >
+                    <code>…</code>
+                </pre>
+            </div>
+            <div id="counter-react" role="tabpanel" aria-labelledby="counter-react-tab" hidden>
+                <pre
+                    className="dk-code"
+                    role="region"
+                    aria-labelledby="counter-title counter-react-tab"
+                    tabIndex={0}
+                    translate="no"
+                >
+                    <code>…</code>
+                </pre>
+            </div>
+        </div>
+    </>
+);
+
+/**
  * A command on one line with its copy button at its end, named by words hidden from the page, the
  * button marked to keep its room until a page attaches it.
  */
@@ -1645,6 +1707,7 @@ export const EXAMPLES = {
     loadingByLine,
     progress,
     codeHead,
+    codeTabs,
     command,
     contentPage,
     bands,
