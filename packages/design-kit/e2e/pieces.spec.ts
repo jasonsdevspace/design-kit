@@ -353,54 +353,68 @@ test(
 /**
  * A chip list marked by a class of the page's own, one chip written with no label as a site may
  * write it and one with a word longer than a phone's column in its label, as a chip that may wrap
- * is written, a row of link pills, a removable chip, a chip in a look with a face of its own, and a
- * probe set in the mono face, whose computed face a pill set in it shares.
+ * is written, a row of link pills, a removable chip, a chip in a look with a sans face of its own,
+ * and one in a look with a mono face of its own.
  */
 const FACES = `<main class="dk-page"><h1>Faces</h1>
 <ul class="dk-pills code-chips" role="list" id="code"><li class="dk-pill">TypeScript</li><li class="dk-pill"><span class="dk-pill-label">Internationalization</span></li></ul>
 <nav aria-label="Pages"><ul class="dk-pills" role="list" id="links"><li><a class="dk-pill" href="#home" aria-current="page">Home</a></li><li><a class="dk-pill" href="#about">About</a></li></ul></nav>
 <ul class="dk-pills" role="list" aria-label="Filters on" id="filters"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove brand </span><span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span></button></li></ul>
 <section class="dk-look" style="--dk-font-sans: Georgia, serif"><ul class="dk-pills" role="list" id="look"><li class="dk-pill">Serif</li></ul></section>
-<p id="mono" style="font-family: var(--dk-font-mono)">Mono</p></main>`;
+<section class="dk-look" style="--dk-font-mono: 'Courier New', monospace"><ul class="dk-pills" role="list" id="look-mono"><li class="dk-pill">Courier</li></ul></section></main>`;
 
-/** Each list's face beside its pills', by the list's id, and the face the mono probe computes. */
+/**
+ * Each list's face beside its pills', by the list's id, and the face the mono token computes to
+ * where the list stands, read from a probe set in it, since the token's text quotes differently.
+ */
 const faces = (page: Page) =>
     page.evaluate(() => {
         const face = (element: Element) => getComputedStyle(element).fontFamily;
-        const lists = [...document.querySelectorAll('.dk-pills')].map((list) => ({
-            id: list.id,
-            list: face(list),
-            pills: [...list.querySelectorAll('.dk-pill')].map(face),
-        }));
-        const mono = document.querySelector('#mono');
-        return { lists, mono: mono ? face(mono) : '' };
+        return [...document.querySelectorAll('.dk-pills')].map((list) => {
+            const probe = list.appendChild(document.createElement('span'));
+            probe.style.fontFamily = 'var(--dk-font-mono)';
+            const mono = face(probe);
+            probe.remove();
+            return {
+                id: list.id,
+                list: face(list),
+                mono,
+                pills: [...list.querySelectorAll('.dk-pill')].map(face),
+            };
+        });
     });
 
+test('sets a pill in the face a page names', async ({ page }) => {
+    await writePage(page, { title: 'Faces', body: FACES });
+    const unset = await faces(page);
+    for (const { id, list, pills } of unset) {
+        expect(pills, id).toEqual(pills.map(() => list));
+    }
+    const of = (id: string) => unset.find((list) => list.id === id);
+    expect(of('look')?.list, 'the look draws in a face of its own').not.toBe(of('code')?.list);
+    expect(of('code')?.mono, 'the mono face differs from the sans').not.toBe(of('code')?.list);
+    expect(of('look-mono')?.mono, 'the look sets a mono face of its own').not.toBe(
+        of('code')?.mono
+    );
+
+    // Set on the root alone, the value is worked out there, so a look keeps the root's mono face.
+    // Set on a look as well, as the reference writes it, each look works it out from its own.
+    for (const [where, css] of [
+        ['on the root and a look', ':root, .dk-look { --dk-pill-font: var(--dk-font-mono); }'],
+        ['on one list', '.code-chips { --dk-pill-font: var(--dk-font-mono); }'],
+    ] as const) {
+        await writePage(page, { title: 'Faces', body: FACES, css });
+        for (const { id, list, mono, pills } of await faces(page)) {
+            const face = where === 'on the root and a look' || id === 'code' ? mono : list;
+            expect(pills, `${where}, ${id}`).toEqual(pills.map(() => face));
+        }
+    }
+});
+
 test(
-    'sets a pill in the face a page names',
+    "keeps a chip's long word in its label inside a phone's column in a face a page names, at twice the text size",
     { tag: ['@no-webkit', '@no-firefox'] },
     async ({ page, browserName }) => {
-        await writePage(page, { title: 'Faces', body: FACES });
-        const unset = await faces(page);
-        for (const { id, list, pills } of unset.lists) {
-            expect(pills, id).toEqual(pills.map(() => list));
-        }
-        const faceOf = (id: string) => unset.lists.find((list) => list.id === id)?.list;
-        expect(faceOf('look'), 'the look draws in a face of its own').not.toBe(faceOf('code'));
-        expect(unset.mono, 'the mono face differs from the sans').not.toBe(faceOf('code'));
-
-        for (const [where, css] of [
-            ['on the root', ':root { --dk-pill-font: var(--dk-font-mono); }'],
-            ['on one list', '.code-chips { --dk-pill-font: var(--dk-font-mono); }'],
-        ] as const) {
-            await writePage(page, { title: 'Faces', body: FACES, css });
-            const set = await faces(page);
-            for (const { id, list, pills } of set.lists) {
-                const face = where === 'on the root' || id === 'code' ? set.mono : list;
-                expect(pills, `${where}, ${id}`).toEqual(pills.map(() => face));
-            }
-        }
-
         await writePage(page, {
             width: 320,
             title: 'Faces',

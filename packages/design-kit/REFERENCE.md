@@ -322,7 +322,7 @@ may change in any release.
 | `--dk-sections-least`      | 20rem                                                                            | The least width of a section in a group of sections, so a group of short sections can stand more to a row                                                                      |
 | `--dk-band-hero-picture`   | 28rem, never past 45% of the row                                                 | The width of a hero's picture beside its words from 48rem wide, and the tallest it stands over them on a narrower screen                                                       |
 | `--dk-tabs-rule-inset`     | `0px`                                                                            | The padding a container keeps at its foot under a row on its rule                                                                                                              |
-| `--dk-pill-font`           | the face around it, the sans face                                                | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` for chips that name code. A list that ends in a generic family                           |
+| `--dk-pill-font`           | the face around it, the sans face                                                | The face of a pill, a chip, a link or a removable chip, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Pills shows. A list that ends in a generic family            |
 
 ## Page chrome
 
@@ -2328,9 +2328,18 @@ name in a chip, breaks inside the pill, and a chip with such a word wraps onto m
 column, on a wide screen too, with corners the target's half. A pill written without it keeps a long
 word whole and wider than its place.
 
-A pill draws in the face of the text around it, and a page sets `--dk-pill-font` on its root or on a
-list by a class of its own for another, such as the mono face for chips that name languages and
-tools.
+A pill draws in the face of the text around it, and a page sets `--dk-pill-font` for another, such as
+the mono face for chips that name languages and tools, on a list by a class of its own or on
+`:root, .dk-look` for every pill. It sets a value that names a token on a look as well as the root,
+as `tokens.css` sets its own, since a value is worked out where it is set, and a look with a mono
+face of its own would otherwise keep the root's:
+
+```css
+:root,
+.dk-look {
+    --dk-pill-font: var(--dk-font-mono);
+}
+```
 
 <!-- example: removableChips -->
 
