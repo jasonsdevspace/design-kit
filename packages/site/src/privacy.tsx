@@ -10,10 +10,10 @@ const GITHUB_PRIVACY =
     'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
 
 /**
- * The day what the privacy page says took effect, written as a date and in words. It moves only
+ * The month what the privacy page says took effect, written as a date and in words. It moves only
  * when what the page says changes, never for a fix to its wording.
  */
-const PRIVACY_IN_EFFECT = { date: '2026-12-08', words: 'December 8, 2026' };
+const PRIVACY_IN_EFFECT = { date: '2026-12', words: 'December 2026' };
 
 /** The privacy page's history on main, which holds every change to what the page says. */
 const HISTORY = `${SOURCE}/commits/main/packages/site/src/privacy.tsx`;

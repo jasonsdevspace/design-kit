@@ -166,10 +166,13 @@ test('the privacy page opens with the short answer, then says what is counted, w
         'href',
         `${SOURCE}/commits/main/packages/site/src/privacy.tsx`
     );
-    await expect(main.locator('section:has(> #questions) time')).toHaveAttribute(
-        'datetime',
-        /^\d{4}-\d{2}-\d{2}$/
+    // The month the page's words took effect, a valid month string, read with its words.
+    const since = main.locator('section:has(> #questions) time');
+    await expect(since).toHaveAttribute('datetime', /^\d{4}-(0[1-9]|1[0-2])$/);
+    await expect(since).toHaveText(
+        /^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/
     );
+    await expect(main.locator('section:has(> #questions)')).toContainText('In effect since');
 });
 
 test('a build not on the live address downloads no tracker and sends Plausible nothing', async ({
