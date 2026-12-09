@@ -25,9 +25,10 @@ export const SCRIPT_BUDGET = 16.75 * KB;
 
 /**
  * The behavior page's script: every page's, the code of the examples it alone shows, and the kit's
- * form, busy button and focus requests, which only those examples use.
+ * form, busy button and focus requests, which only those examples use. It keeps less headroom than
+ * the rule above gives, by choice, so the page's next growth is weighed again.
  */
-export const BEHAVIOR_SCRIPT_BUDGET = 22 * KB;
+export const BEHAVIOR_SCRIPT_BUDGET = 22.5 * KB;
 
 /** The kit's sheets and the site's own, which every page loads as one file. */
 export const STYLE_BUDGET = 18.25 * KB;
