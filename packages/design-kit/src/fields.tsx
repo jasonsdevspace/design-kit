@@ -470,11 +470,6 @@ export type Choice = Omit<
     readonly value: string;
     /** The word beside the control, which names it. */
     readonly label: ReactNode;
-    /**
-     * A figure the choices are compared by, such as the stock left, after the word and before the
-     * hint, read as part of the choice's name.
-     */
-    readonly figure?: ReactNode;
     /** A gloss after the word, in the muted text, read as part of the choice's name. */
     readonly hint?: ReactNode;
 };
@@ -488,14 +483,20 @@ export type ChoiceFieldProps = FieldParts &
         readonly name: string;
         /** Radios, where one choice is on, or checkboxes, where any number are. */
         readonly type?: 'radio' | 'checkbox' | undefined;
-        readonly choices: readonly Choice[];
     } & (
         | {
+              /** A figure is taken only by cards, which set it on a line of its own. */
+              readonly choices: readonly (Choice & { readonly figure?: never })[];
               /** The choices in a row that wraps, rather than one under the other. */
               readonly row?: boolean | undefined;
               readonly cards?: false | undefined;
           }
         | {
+              /**
+               * Each choice may take a figure the choices are compared by, such as the stock left,
+               * after its word and before its hint, read as part of its name.
+               */
+              readonly choices: readonly (Choice & { readonly figure?: ReactNode })[];
               /**
                * The choices as cards in columns that wrap, each with its word, figure and hint one
                * under another, which a row would leave at uneven heights, so the two never meet.

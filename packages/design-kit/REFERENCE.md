@@ -2070,8 +2070,8 @@ named, here by its `aria-label`, so a screen reader tells one list from another.
 
 A list of options fits where picking goes somewhere or does something at once, with no value held
 to submit and nothing to undo but going back. A [radio group](#choice-fields) fits a value a form
-keeps, and [choices as cards](#choices-as-cards) fit a value where a figure decides it. A lone option, such as a way up
-above a list, is a list of one row.
+keeps, and [choices as cards](#choices-as-cards) fit a value where a figure decides it. A lone
+option, such as a way up above a list, is a list of one row.
 
 <details>
 <summary>How a list of options is drawn</summary>
@@ -2724,7 +2724,7 @@ given `rows`. An `aria-describedby` of the page's own is listed after the hint a
 | --------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
 | `label`               | required     | Names the set, as its legend                                                                       |
 | `name`                | required     | The controls' name, shared by every choice                                                         |
-| `choices`             | required     | Each a `value`, a `label`, a `figure`, a `hint` and the control's own props                        |
+| `choices`             | required     | Each a `value`, a `label`, a `hint` and the control's own props, and a `figure` with `cards`       |
 | `type`                | `'radio'`    | `'checkbox'` where any number of choices can be on                                                 |
 | `row`                 | `false`      | Draws the choices in a row that wraps                                                              |
 | `cards`               | `false`      | Draws the choices as [cards](#choices-as-cards), each `figure` under its `label`, never with `row` |

@@ -843,7 +843,8 @@ test('moves and checks among radios with the arrow keys, ringing the control and
 
 /**
  * Three products as cards, each with the stock left as its figure, a set of checkbox cards, a set
- * whose chosen card is off, and a set drawn with an error.
+ * whose chosen card is off, a set drawn with an error, and a set whose first title wraps beside a
+ * card with no hint.
  */
 const CARDS = renderToStaticMarkup(
     <main>
@@ -913,6 +914,21 @@ const CARDS = renderToStaticMarkup(
             choices={[
                 { value: 'north', label: 'North', figure: '8', hint: 'open', defaultChecked: true },
                 { value: 'south', label: 'South', figure: '6', hint: 'open' },
+            ]}
+        />
+        <ChoiceField
+            id="shelf"
+            name="shelf"
+            label="Shelf"
+            cards
+            choices={[
+                {
+                    value: 'long',
+                    label: 'A product whose title runs long enough to wrap onto more lines',
+                    figure: '7',
+                    hint: 'available of 9',
+                },
+                { value: 'short', label: 'Short', figure: '3' },
             ]}
         />
     </main>
@@ -1042,6 +1058,39 @@ test('chooses a card from anywhere on it and shows the chosen and focused card b
     expect((await style(chosen, 'border-top-color'))['border-top-color']).toBe(
         await colorOf(page, 'Highlight')
     );
+});
+
+test("keeps each title at its card's top beside a taller card, so the figures line up", async ({
+    page,
+}) => {
+    await openCards(page);
+    const tops = await page.locator('#shelf .dk-choice').evaluateAll((cards) =>
+        cards.map((card) => {
+            const title = card.querySelector('.dk-choice-words')?.firstChild;
+            if (!title) throw new Error('expected a title');
+            const range = document.createRange();
+            range.selectNodeContents(title);
+            const [line] = range.getClientRects();
+            const drawn = card.getBoundingClientRect();
+            return { card: drawn.top, height: drawn.height, title: (line?.top ?? 0) - drawn.top };
+        })
+    );
+    const [long, short] = tops;
+    if (!long || !short) throw new Error('expected two cards');
+    // The two share a row, the long title makes the first taller, and both cards stretch to it.
+    expect(short.card).toBeCloseTo(long.card, 0);
+    expect(short.height).toBeCloseTo(long.height, 0);
+    expect(short.title).toBeCloseTo(long.title, 0);
+});
+
+test('keeps the edge of a card that is off as it is under a pointer', async ({ page }) => {
+    await openCards(page);
+    const off = choiceOf(page, page.getByRole('radio', { name: /^Sold out ?,/ }));
+    const edge = async () => (await style(off, 'border-top-color'))['border-top-color'];
+    const before = await edge();
+    await off.hover();
+    expect(await edge()).toBe(before);
+    expect(before).toBe(await colorOf(page, 'var(--dk-control)'));
 });
 
 test('names each card by its title, figure and hint', async ({ page }) => {

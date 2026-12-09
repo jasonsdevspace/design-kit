@@ -911,6 +911,11 @@ describe('the choice field', () => {
             <ChoiceField label="Rule" name="rule" cards row choices={CHOICES} />
         );
         expect(both).toContain('<div class="dk-choices dk-choices-cards">');
+        // A figure has a line of its own only on a card, so a plain list refuses one.
+        const choices = [{ value: 'pin', label: 'Pin', figure: '5' }];
+        // @ts-expect-error A figure is taken only by cards.
+        const listed = <ChoiceField label="Rule" name="rule" choices={choices} />;
+        expect(renderToStaticMarkup(listed)).toContain('dk-choice-figure');
     });
 
     it("passes a choice's own props to its control, and the fieldset's to the fieldset, refs included", () => {

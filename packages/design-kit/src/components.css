@@ -1632,7 +1632,7 @@
      * color. A card's words stand one under another, its title, then its figure, then its hint,
      * the order they are read in. Under a pointer the edge turns to the text color and the ground
      * stays clear, so only the chosen card stands on the highlight, its edge twice as thick in the
-     * accent beside its filled dot. The ring goes around the card in place of the dot's. A card is
+     * accent beside its filled dot. The ring goes around the card, not the control. A card is
      * a radio's or a checkbox's label, so the arrow keys, the group's name, its hint and its error
      * work as they do in any set of choices.
      */
@@ -1652,6 +1652,7 @@
         border: 1px solid var(--dk-control);
         border-radius: var(--dk-radius-large);
         background-color: transparent;
+        align-content: start;
     }
 
     :where(.dk-choices-cards :is(.dk-choice-figure, .dk-choice-hint)) {
@@ -1665,7 +1666,7 @@
     }
 
     @media (hover: hover) {
-        :where(.dk-choices-cards > .dk-choice:hover) {
+        :where(.dk-choices-cards > .dk-choice:not(:has(> input:disabled)):hover) {
             border-color: var(--dk-fg);
         }
     }
