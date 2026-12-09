@@ -381,8 +381,7 @@ export const shadowOf = (page: Page, value: string): Promise<string> =>
  * Holds a theme switch's collapsed button, attached and closed, to the quiet look at rest, a 1px
  * edge in the control's color on no ground with no shadow, then presses it and holds it to the
  * pressed look while its list is open, the accent edge doubled by an inset shadow on the highlight.
- * Each is read until it holds, so a theme the attach drew or the press's short transition settles
- * first.
+ * Each is read until it holds, so a theme the attach drew settles first.
  */
 export const quietThenPressed = async (button: Locator, where: string): Promise<void> => {
     const page = button.page();

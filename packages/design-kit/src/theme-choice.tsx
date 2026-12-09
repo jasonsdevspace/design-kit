@@ -20,15 +20,15 @@ const CHOICE_WORDS: Readonly<Record<ThemeChoice, string>> = {
  * collapsed form, and a group named Theme of three native radios, described by a note inside it,
  * after its choices, that says where the choice is kept. The name is hidden from a screen reader,
  * since the button and the group both take it through `aria-labelledby`, which reads hidden text,
- * so it is heard once as part of each. It is hidden and no radio is checked until `attachThemeSwitch` from
- * `@jasonsdevspace/design-kit/controls` shows it with the choice the page draws, so a visitor
- * without script meets no control that does nothing, and a line after the switch, inside `noscript`
- * so only a visitor without script sees it, says what sits there with scripts on. The radios carry
- * no checked prop, so React never undoes what the attach function sets. The button is drawn in
- * every switch and shown by the sheet alone, in a demo's strip on a screen narrower than 20rem and
- * in a site's header, where it opens the group under itself, so the markup is one whatever the
- * width. The switch takes a ref and a page's class after the kit's own, and nothing in its markup
- * moves.
+ * so it is heard once as part of each. The switch is hidden and no radio is checked until
+ * `attachThemeSwitch` from `@jasonsdevspace/design-kit/controls` shows it with the choice the page
+ * draws, so a visitor without script meets no control that does nothing, and a line after the
+ * switch, inside `noscript` so only a visitor without script sees it, says what sits there with
+ * scripts on. The radios carry no checked prop, so React never undoes what the attach function
+ * sets. The button is drawn in every switch and shown by the sheet alone, in a demo's strip on a
+ * screen narrower than 20rem and in a site's header, where it opens the group under itself, so the
+ * markup is one whatever the width. The switch takes a ref and a page's class after the kit's own,
+ * and nothing in its markup moves.
  */
 export type ThemeSwitchProps = {
     /** What the name's and the note's ids start with, made with useId unless a page gives one. */
