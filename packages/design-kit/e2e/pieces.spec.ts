@@ -351,12 +351,13 @@ test(
 );
 
 /**
- * A chip list marked by a class of the page's own, its chips written with no label as a site may
- * write them, a row of link pills, a removable chip, a chip in a look with a face of its own, and a
+ * A chip list marked by a class of the page's own, one chip written with no label as a site may
+ * write it and one with a word longer than a phone's column in its label, as a chip that may wrap
+ * is written, a row of link pills, a removable chip, a chip in a look with a face of its own, and a
  * probe set in the mono face, whose computed face a pill set in it shares.
  */
 const FACES = `<main class="dk-page"><h1>Faces</h1>
-<ul class="dk-pills code-chips" role="list" id="code"><li class="dk-pill">TypeScript</li><li class="dk-pill">Observability</li></ul>
+<ul class="dk-pills code-chips" role="list" id="code"><li class="dk-pill">TypeScript</li><li class="dk-pill"><span class="dk-pill-label">Internationalization</span></li></ul>
 <nav aria-label="Pages"><ul class="dk-pills" role="list" id="links"><li><a class="dk-pill" href="#home" aria-current="page">Home</a></li><li><a class="dk-pill" href="#about">About</a></li></ul></nav>
 <ul class="dk-pills" role="list" aria-label="Filters on" id="filters"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove brand </span><span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span></button></li></ul>
 <section class="dk-look" style="--dk-font-sans: Georgia, serif"><ul class="dk-pills" role="list" id="look"><li class="dk-pill">Serif</li></ul></section>
