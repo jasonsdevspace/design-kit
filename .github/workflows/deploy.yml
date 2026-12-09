@@ -17,10 +17,9 @@ cache-mode: read
 # One deploy at a time, and one that has started finishes, since a run canceled after it has handed
 # the site to Pages would leave the deployment pending. A newer push still replaces a run that is
 # waiting its turn, which can leave a good commit undeployed when the newer one then fails a check,
-# until the next good push deploys. The group is the branch's own, which is main for every run this
-# workflow starts.
+# until the next good push deploys.
 concurrency:
-    group: deploy-${{ github.ref }}
+    group: deploy
     cancel-in-progress: false
 
 jobs:

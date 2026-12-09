@@ -91,9 +91,9 @@ describe('the deploy', () => {
         expect(jobs['checks']?.uses).toBe('$/.github/workflows/ci.yml');
     });
 
-    it('runs one deploy at a time for a branch, never canceling one under way', () => {
+    it('runs one deploy at a time, never canceling one under way', () => {
         expect(concurrency).toEqual({
-            group: 'deploy-${{ github.ref }}',
+            group: 'deploy',
             'cancel-in-progress': false,
         });
     });
