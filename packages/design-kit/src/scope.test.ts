@@ -1298,6 +1298,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ .dk-app-dock': ANYTHING,
     '~ .dk-app-tabs': ANYTHING,
     ':has(~ .dk-close': ANYTHING,
+    '.dk-tabs ~ .dk-copy': ANYTHING,
     // Pieces written together, with nothing between, or whose rule sets nothing a piece between
     // could move.
     '* + *': "a hero's pieces, each set to no margin, which nothing between can change",

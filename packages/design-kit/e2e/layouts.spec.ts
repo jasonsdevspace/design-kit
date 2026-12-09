@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -5,13 +6,24 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
     buttons,
     codeHead,
+    codeTabs,
     command,
     dialog,
     fieldAction,
     themeSwitch,
 } from '../examples/examples.js';
 import { Button, InputField, SelectField } from '../src/react.js';
-import { box, forceColors, ringByKeyboard, settle, sideways, style, writePage } from './page.js';
+import {
+    box,
+    forceColors,
+    lengthOf,
+    pixels,
+    ringByKeyboard,
+    settle,
+    sideways,
+    style,
+    writePage,
+} from './page.js';
 import { cutOff, SPACED } from './spacing.js';
 import { textSize } from './text-size.js';
 
@@ -20,10 +32,12 @@ import { textSize } from './text-size.js';
  * of buttons that wraps with the kit's step, a field's control and its button at one height, drawn
  * by hand and by React's input and select fields, the button under the control on a narrow phone at
  * twice the text size and reached after the control, a code block's head with its copy button on
- * the title's line and its room kept while it waits, a command with its copy button at its end in
- * one frame, under it where the line has no room, a dialog's stacked actions filling their row on a
- * phone and in an app and wrapping their words, the theme switch's first word on the column's line
- * in what pads and inside a bare page, and an eyebrow the smallest step over its heading.
+ * the title's line and its room kept while it waits, tabs in a code head reaching its copy button
+ * and the button under them at the head's end where the row has no room, a command with its copy
+ * button at its end in one frame, under it where the line has no room, a dialog's stacked actions
+ * filling their row on a phone and in an app and wrapping their words, the theme switch's first
+ * word on the column's line in what pads and inside a bare page, and an eyebrow the smallest step
+ * over its heading.
  */
 
 /** A control shown, as a page's script shows it once attached. */
@@ -194,6 +208,103 @@ test("sets a code block's copy button on its title's line, and the block a short
     expect(copy.x + copy.width).toBeCloseTo(head.x + head.width, 0);
     expect(copy.y + copy.height / 2).toBeCloseTo(title.y + title.height / 2, 0);
     expect(block.y - bottom(head)).toBeCloseTo(8, 0);
+});
+
+/**
+ * The code head with tabs as the reference writes it, with its title, or without one, the tab row
+ * then named by its own label under the title's id, so each block keeps its name.
+ */
+const CODE_TABS = {
+    titled: shown(renderToStaticMarkup(codeTabs)),
+    untitled: shown(renderToStaticMarkup(codeTabs))
+        .replace('<p class="dk-code-title" id="counter-title">A counter</p>', '')
+        .replace(
+            'role="tablist" aria-labelledby="counter-title"',
+            'role="tablist" id="counter-title" aria-label="A counter"'
+        ),
+} as const;
+
+/**
+ * The ways a code head with tabs is drawn: with its title and without, in each direction of writing,
+ * at a wide screen's and a phone's width at the usual text size, and on a phone at twice the size,
+ * which only Chromium takes from a test.
+ */
+const TABS_AT = Object.keys(CODE_TABS).flatMap((titled) =>
+    (['ltr', 'rtl'] as const).flatMap((dir) =>
+        (
+            [
+                [1280, 1],
+                [320, 1],
+                [320, 2],
+            ] as const
+        ).map(([width, size]) => ({ titled: titled as keyof typeof CODE_TABS, dir, width, size }))
+    )
+);
+
+test("sets a code head's tabs beside its title and copy button, the button under their rule at the head's end where the row has no room", async ({
+    page,
+    browserName,
+}) => {
+    for (const { titled, dir, width, size } of TABS_AT) {
+        if (size === 2 && browserName !== 'chromium') continue;
+        const at = `${titled}, ${dir}, ${String(width)}px, text ${String(size)}`;
+        await writePage(page, {
+            width,
+            title: 'A counter',
+            body: `<main>${CODE_TABS[titled]}</main>`,
+        });
+        await page.evaluate((direction) => {
+            document.documentElement.dir = direction;
+        }, dir);
+        await textSize(page, size);
+        const head = await box(page.locator('.dk-code-head'), 'the head');
+        const tabs = await box(page.getByRole('tablist'), 'the tabs');
+        const copy = await box(
+            page.getByRole('button', { name: 'Copy counter code' }),
+            'the copy button'
+        );
+        const block = await box(
+            page.getByRole('region', { name: 'A counter Markup' }),
+            'the block'
+        );
+        // Where a box starts and ends along the line, in the direction of writing.
+        const start = (drawn: typeof head) => (dir === 'ltr' ? drawn.x : -(drawn.x + drawn.width));
+        const end = (drawn: typeof head) => (dir === 'ltr' ? drawn.x + drawn.width : -drawn.x);
+        const gap = pixels(
+            (await style(page.locator('.dk-code-head'), 'column-gap'))['column-gap']
+        );
+        const wrapped = copy.y >= bottom(tabs) - 1;
+        // A wide screen has room for the whole row, and twice the text on a phone has none.
+        if (width === 1280) expect(wrapped, at).toBe(false);
+        if (size === 2) expect(wrapped, at).toBe(true);
+        if (wrapped) {
+            // Under the tabs' rule, at the head's end, over the block it copies.
+            expect(end(copy), at).toBeCloseTo(end(head), 0);
+        } else {
+            // The tabs' rule reaches the button, the head's gap short of it.
+            expect(start(copy) - end(tabs), at).toBeCloseTo(gap, 0);
+        }
+        expect(await sideways(page), at).toBe(0);
+        expect(block.y - bottom(head), at).toBeCloseTo(
+            await lengthOf(page, 'var(--dk-space-2)'),
+            0
+        );
+    }
+    // Each block a region named by the title and its tab, as found above, and no fault in either
+    // theme, with the title and without.
+    for (const [titled, markup] of Object.entries(CODE_TABS))
+        for (const theme of ['light', 'dark'] as const) {
+            await writePage(page, {
+                theme,
+                title: 'A counter',
+                body: `<main><h1>A counter</h1>${markup}</main>`,
+            });
+            await textSize(page, 1);
+            expect(
+                (await new AxeBuilder({ page }).analyze()).violations,
+                `${titled}, ${theme}`
+            ).toEqual([]);
+        }
 });
 
 /** Shows every copy button on the page, as a page's script shows it once attached. */

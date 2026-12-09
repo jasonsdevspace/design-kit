@@ -1,7 +1,7 @@
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { siteHeaderTools } from '../examples/examples.js';
+import { codeTabs, siteHeaderTools } from '../examples/examples.js';
 import { CopyButton, CopyStatus, StatusLine, ThemeSwitch } from '../src/react.js';
 import { THEME_KEY, themeScript } from '../src/theme.js';
 import { themeScriptHash } from '../src/vite.js';
@@ -17,10 +17,10 @@ import { frames, hearing, ORIGIN, servePage, stillClock, tabKey, themeOf } from 
  * width opening its choices under one button and closing them again, and copying, from a pointer or
  * the keyboard, or selecting where the clipboard is refused, with the button and the status line
  * saying which and focus held on the button, a button taken away mid-press left hidden, at Copy and
- * silent, and a press whose source changed before the clipboard answered saying what it did but
- * selecting nothing, and a screen's own status line saying each message on an element of its own,
- * taken out as it leaves, the same words twice heard twice, and another part's message added beside
- * one already there.
+ * silent, a press whose source changed before the clipboard answered saying what it did but
+ * selecting nothing, and the block a code head's chosen tab shows copied, and a screen's own status
+ * line saying each message on an element of its own, taken out as it leaves, the same words twice
+ * heard twice, and another part's message added beside one already there.
  */
 
 const POLICY = `default-src 'self'; script-src 'self' ${themeScriptHash}; style-src 'self'`;
@@ -486,6 +486,74 @@ test('copies the source on a click or on Enter, says Copied on the button and th
     await opened.keyboard.press('Enter');
     await expect(button).toHaveAccessibleName('Copied install command');
     await expect(opened.getByRole('log')).toHaveText('Copied.');
+    await context.close();
+});
+
+/** The code head with tabs as the reference writes it, each block holding code of its own. */
+const CODE_TABS = renderToStaticMarkup(
+    <main>
+        <h1>Code</h1>
+        {codeTabs}
+        <CopyStatus />
+    </main>
+)
+    .replace('<code>…</code>', '<code>count += 1</code>')
+    .replace('<code>…</code>', '<code>setCount(count + 1)</code>');
+
+/**
+ * The tabs attached as the reference has it: the row's keys from attachRoving, the page choosing
+ * the tab in onMove or on a click and attaching the copy button again, and the button's source the
+ * chosen panel's block.
+ */
+const CODE_TABS_ATTACH = `import { attachCopyButton, attachRoving } from './controls.js';
+const row = document.querySelector('[role="tablist"]');
+const copy = () =>
+    attachCopyButton(document.querySelector('.dk-copy'), {
+        source: () => document.querySelector('[role="tabpanel"]:not([hidden]) .dk-code'),
+        status: document.querySelector('[role="log"]'),
+    });
+const choose = (chosen) => {
+    for (const tab of row.querySelectorAll('[role="tab"]')) {
+        tab.setAttribute('aria-selected', String(tab === chosen));
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== chosen;
+    }
+    copy();
+};
+attachRoving(row, { onMove: choose });
+row.addEventListener('click', (event) => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) choose(tab);
+});
+copy();`;
+
+test("copies the block a code head's chosen tab shows", async ({ browser, browserName }) => {
+    const context = await copying(browser, browserName);
+    // On a stand-in clock, so a Copied word stays until the tab changes rather than timing out.
+    await stillClock(context.clock);
+    await servePage(context, {
+        title: 'Code',
+        body: CODE_TABS,
+        script: CODE_TABS_ATTACH,
+        headers: { 'content-security-policy': POLICY },
+    });
+    const opened = await context.newPage();
+    await opened.goto(`${ORIGIN}/`);
+    const button = opened.getByRole('button', { name: /counter code$/ });
+    const react = opened.getByRole('tab', { name: 'React' });
+    await react.click();
+    await button.click();
+    await expect(button).toHaveAccessibleName('Copied counter code');
+    expect(await clipboardOf(opened, browserName)).toBe('setCount(count + 1)');
+    // Back to Markup by the arrow, which attaches the button again and so puts it back to Copy.
+    await react.focus();
+    await opened.keyboard.press('ArrowLeft');
+    await expect(opened.getByRole('tab', { name: 'Markup' })).toBeFocused();
+    await expect(opened.getByRole('region', { name: 'A counter Markup' })).toBeVisible();
+    await expect(button).toHaveAccessibleName('Copy counter code');
+    await button.focus();
+    await opened.keyboard.press('Enter');
+    await expect(button).toHaveAccessibleName('Copied counter code');
+    expect(await clipboardOf(opened, browserName)).toBe('count += 1');
     await context.close();
 });
 

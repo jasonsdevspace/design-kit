@@ -55,6 +55,7 @@ each piece live in both themes.
         - [A picture for each theme](#a-picture-for-each-theme)
     - [Copy button](#copy-button)
         - [A copy button for a code block](#a-copy-button-for-a-code-block)
+            - [A code block with tabs](#a-code-block-with-tabs)
         - [A copy button beside a command](#a-copy-button-beside-a-command)
 - [Status, focus, waits and progress](#status-focus-waits-and-progress)
     - [Status line](#status-line)
@@ -3193,6 +3194,81 @@ title's line, and wraps under the title where the line has no room. The block fo
 it follows a title on its own. The button is hidden until it is attached, so without script the
 head shows the title alone, as an explainer's block does. Marked `data-waits`, it keeps its room on
 a screen where script runs, so the head is as tall before the button shows as after.
+
+##### A code block with tabs
+
+<!-- example: codeTabs -->
+
+```html
+<div class="dk-code-head">
+    <p class="dk-code-title" id="counter-title">A counter</p>
+    <div class="dk-tabs" role="tablist" aria-labelledby="counter-title">
+        <button
+            type="button"
+            class="dk-tab"
+            role="tab"
+            id="counter-markup-tab"
+            aria-selected="true"
+            aria-controls="counter-markup"
+        >
+            <span class="dk-tab-label">Markup</span></button
+        ><button
+            type="button"
+            class="dk-tab"
+            role="tab"
+            id="counter-react-tab"
+            aria-selected="false"
+            aria-controls="counter-react"
+            tabindex="-1"
+        >
+            <span class="dk-tab-label">React</span>
+        </button>
+    </div>
+    <button type="button" class="dk-button dk-copy" hidden="" data-waits="">
+        <span class="dk-copy-words"
+            ><span>Copy</span><span aria-hidden="true">Copied</span
+            ><span aria-hidden="true">Selected</span></span
+        ><span class="dk-visually-hidden"> counter code</span>
+    </button>
+</div>
+<div>
+    <div id="counter-markup" role="tabpanel" aria-labelledby="counter-markup-tab">
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="counter-title counter-markup-tab"
+            tabindex="0"
+            translate="no"
+        ><code>…</code></pre>
+    </div>
+    <div id="counter-react" role="tabpanel" aria-labelledby="counter-react-tab" hidden="">
+        <pre
+            class="dk-code"
+            role="region"
+            aria-labelledby="counter-title counter-react-tab"
+            tabindex="0"
+            translate="no"
+        ><code>…</code></pre>
+    </div>
+</div>
+```
+
+The tabs sit in the head between the title and the copy button and take the room those leave, so
+their rule reaches the button. Where the line has no room, the button wraps under the rule at the
+head's end, and the title takes a line of its own above the tabs where it needs one. A head may hold
+tabs without a title, with the row named by `aria-label`. Each block stays a region named by the
+title and its tab, inside its tab's panel, since [decision record
+0008](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0008-a-scroll-frame-is-always-a-region.md)
+keeps every scroll frame a region. The panels share one `div` after the head, so the block stands
+the head's short step under it whichever tab is chosen, since the flow passes over one piece out of
+sight, not two.
+
+The keys are `attachRoving`'s, and the page chooses the tab in `onMove`, as under [Tabs](#tabs). The
+copy button's `source` returns the chosen panel's block, read at each press, so it copies what the
+visitor sees, and `onMove` attaches the button again, which puts a Copied or Selected still showing
+for the last block back to Copy. A page may also rename the button's hidden words for the chosen
+tab, as the kit's site does. Tabs need the page's script, so a page that may run without it writes
+each block under a head of its own and builds the tabs in its script, as the kit's site does.
 
 #### A copy button beside a command
 
