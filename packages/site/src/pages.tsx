@@ -2068,6 +2068,8 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-band-hero-picture': 'The width of a hero’s picture beside its words',
     '--dk-tabs-rule-inset':
         'The padding a container keeps at its foot under a tab row on its rule, none unless set',
+    '--dk-pill-font':
+        'The face of a pill, a chip, a link or a removable chip, the face around it unless set',
 };
 
 /** What a property a page sets changes, or a build that fails for one with no words. */
