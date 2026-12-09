@@ -239,6 +239,39 @@ export const checkboxField: ReactElement = (
     </>
 );
 
+/**
+ * A list of categories to go to, each a link row with its count, and a list of rules to open, each
+ * a button row with its summary under its name.
+ */
+export const rowsOptions: ReactElement = (
+    <>
+        <ul className="dk-rows dk-rows-options" role="list" aria-label="Categories">
+            <li>
+                <a className="dk-row" href="./books/">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">Books</span>
+                    </span>
+                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-row-figure">
+                        1,204<span className="dk-visually-hidden"> results</span>
+                    </span>
+                </a>
+            </li>
+        </ul>
+        <ul className="dk-rows dk-rows-options" role="list" aria-label="Rules that apply">
+            <li>
+                <button type="button" className="dk-row">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">Boost new books</span>
+                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-row-detail">Raises books from this year by two</span>
+                    </span>
+                </button>
+            </li>
+        </ul>
+    </>
+);
+
 /** A callout for something that went wrong, with a title, a disclosure and an action. */
 export const callout: ReactElement = (
     <Callout
@@ -1103,8 +1136,8 @@ export const buttonGrid: ReactElement = (
 );
 
 /**
- * A list of games played, each row a link named by its words, title first, and a list of players,
- * each row with a button of its own at its end.
+ * A list of games played, each row a link named by its words, title first, or a button that opens
+ * a game still in play, and a list of players, each row with a button of its own at its end.
  */
 export const rows: ReactElement = (
     <>
@@ -1124,6 +1157,18 @@ export const rows: ReactElement = (
                         ›
                     </span>
                 </a>
+            </li>
+            <li>
+                <button type="button" className="dk-row">
+                    <span className="dk-row-text">
+                        <span className="dk-row-title">Skyjo</span>
+                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-row-detail">Three players, in play</span>
+                    </span>
+                    <span className="dk-row-sign" aria-hidden="true">
+                        ›
+                    </span>
+                </button>
             </li>
             <li>...</li>
         </ul>
@@ -1480,6 +1525,7 @@ export const EXAMPLES = {
     fieldsRow,
     choiceField,
     checkboxField,
+    rowsOptions,
     callout,
     tryAgain,
     pills,

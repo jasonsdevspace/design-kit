@@ -23,6 +23,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'fieldAction',
     'choiceField',
     'checkboxField',
+    'rowsOptions',
     'callout',
     'tryAgain',
     'pills',
