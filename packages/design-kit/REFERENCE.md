@@ -6046,7 +6046,7 @@ the destination, not the card's whole text. Put the link in the card's heading.
 
 After the keyboard the ring is drawn around the card, in the focus color at the kit's ring width and
 offset. A browser without `:has()` draws the link's own ring instead. The ring follows the covered
-card's own corners, so a figure whose picture is rounded takes the picture's radius.
+card's own corners, and in a tile the press area stops at the tile's rounded corners too.
 
 Every other link or button on the card takes `dk-above-cover`, which lifts it over the cover with
 its own press and ring. The class goes on a link or a button only, since it makes what it is on
@@ -6060,7 +6060,8 @@ Nothing between the card and its link may be positioned, since the cover reaches
 positioned box. Covered cards do not nest. A covered card in a table's first or last cell is not
 given the room a link tile's ring is, so its ring may be cut by the frame. Use a link tile there.
 
-The same classes cover a figure with its caption's link, as the site's landing page does.
+The same classes cover a figure with its caption's link. No kit rule rounds a figure, so where its
+picture is rounded the page sets the figure's `border-radius` to match, and the ring follows it.
 
 Don't cover a card that leads to several places of equal weight, which is a tile with actions, a
 card holding any control, a button included, a card holding a menu or a list that opens over its

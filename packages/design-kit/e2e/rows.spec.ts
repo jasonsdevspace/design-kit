@@ -2104,6 +2104,8 @@ const openCovered = async (
         document.addEventListener('click', (event) => {
             const link = event.target instanceof Element ? event.target.closest('a') : null;
             document.body.dataset['followed'] = link?.getAttribute('href') ?? '';
+            document.body.dataset['pressed'] =
+                event.target instanceof Element ? event.target.id : '';
             event.preventDefault();
         });
     });
@@ -2130,17 +2132,28 @@ for (const [width, scale] of [
         const card = page.locator('.dk-covered');
         const drawn = await box(card, 'the covered card');
         const detail = await box(card.locator('.dk-row-detail').first(), 'the detail');
+        // Half the corner's radius in from each side, a press lands inside its curve.
+        const near =
+            parseFloat(
+                (await style(card, 'border-top-left-radius'))['border-top-left-radius'] ?? ''
+            ) / 2;
+        expect(near, `${at}, the tile's rounded corner`).toBeGreaterThan(3);
         for (const [x, y] of [
-            [drawn.x + 4, drawn.y + 4],
-            [drawn.x + drawn.width - 4, drawn.y + 4],
-            [drawn.x + 4, drawn.y + drawn.height - 4],
-            [drawn.x + drawn.width - 4, drawn.y + drawn.height - 4],
+            [drawn.x + near, drawn.y + near],
+            [drawn.x + drawn.width - near, drawn.y + near],
+            [drawn.x + near, drawn.y + drawn.height - near],
+            [drawn.x + drawn.width - near, drawn.y + drawn.height - near],
             [detail.x + detail.width / 2, detail.y + detail.height / 2],
         ] as const)
             expect(
                 await followedAt(page, x, y),
                 `${at}, a press at ${String(x)}, ${String(y)}`
             ).toBe('#shelflens');
+        // Past a tile's rounded corner, inside the card's square box, the press follows nothing.
+        expect(
+            await followedAt(page, drawn.x + 1.5, drawn.y + 1.5),
+            `${at}, a press past the card's rounded corner`
+        ).toBe('');
         const raised = await box(page.locator('.dk-above-cover'), 'the raised link');
         expect(
             await followedAt(page, raised.x + raised.width / 2, raised.y + raised.height / 2),
@@ -2159,6 +2172,10 @@ for (const [width, scale] of [
             await followedAt(page, under.x + under.width / 2, pinned.y + pinned.height - 4),
             `${at}, a press on the pinned box`
         ).toBe('');
+        expect(
+            await page.evaluate(() => document.body.dataset['pressed']),
+            `${at}, what the press on the pinned box landed on`
+        ).toBe('pinned');
     });
 
 /** The outline drawn on an element, its style, width, offset and color. */
@@ -2209,6 +2226,21 @@ for (const [theme, forced] of [
         expect((await outlineOf(raised)).style).toBe('solid');
         expect((await outlineOf(card)).style).toBe('none');
     });
+
+test("underlines a covered card's title under a pointer and under a press, as its link's words always are", async ({
+    page,
+}) => {
+    await openCovered(page);
+    const title = page.locator('.dk-cover');
+    const underlined = async () =>
+        (await style(title, 'text-decoration-line'))['text-decoration-line'];
+    const detail = await box(page.locator('.dk-covered .dk-row-detail').first(), 'the detail');
+    await page.mouse.move(detail.x + detail.width / 2, detail.y + detail.height / 2);
+    expect(await underlined(), 'under a pointer').toBe('underline');
+    await page.mouse.down();
+    expect(await underlined(), 'under a press').toBe('underline');
+    await page.mouse.up();
+});
 
 test("names a covered card's link by its own words", async ({ page }) => {
     await openCovered(page);
