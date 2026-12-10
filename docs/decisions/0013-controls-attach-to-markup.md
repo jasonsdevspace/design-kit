@@ -643,6 +643,12 @@ piece of 183, so the next batch that adds a piece will need its limit raised. `t
 bytes with 189 to spare, up from 7,886 for the registered `--dk-covered-radius`, and the other
 figures are as 0.9.11-rc.5 released them.
 
+As released in 0.9.11, which holds the code of 0.9.11-rc.6, every figure is as 0.9.11-rc.6 released
+it. `components.css` is 50,551 bytes with 137 to spare, `tokens.css` 8,003 with 189, `base.css`
+3,810 with 30, every function of the controls 19,055 with 1,681, the status hooks with the focus
+pair and `useArrivalFocus` 6,167 with 745, and the presses imported bare from the `./arrival-presses`
+entry 1,780 with 268 under 2 KB.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120

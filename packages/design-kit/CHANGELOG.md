@@ -7,6 +7,84 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.11
+
+The code, styles and types of `0.9.11-rc.6`, so a page on that prerelease changes nothing. No public
+token is added or renamed since 0.9.10. The theme script is unchanged since 0.9.10, so
+`themeScriptHash` is the same. size-limit holds the budgets `0.9.11-rc.6` held, and every figure is
+the one it gives.
+
+For a page coming from 0.9.10, the release adds a small text button, a button that fills its
+container, and a label inside a button, a pill or a tab so a long word breaks inside it on a phone.
+A row can be a button, a list of options acts at once, choices can be cards with a figure, a file
+field and a drop zone are drawn from the kit's classes, and a field takes a short or full measure. A
+tile can lead nowhere, hold actions or carry a picture across its top, and a card can be covered by
+one link, rounded with `--dk-covered-radius`. A page gains a description list, figures of one width,
+muted words, an eyebrow kept as written, removable filter chips, tab rows on a column's edges or a
+padded container's rule, a detail under a table's header, a one-line command with its copy button,
+tabs in a code block's head, a band's heading with its action, a hero's third part, a display face,
+weight and title sizes, a face for pills, and a picture shown in one theme alone. A site's header
+holds its tools, such as the theme switch, on the brand's row and its pages behind a button at a
+large text size on a phone, a footer can stand at the foot of a short screen, a page can hold the
+room of a part a script draws, and an `img` or a `video` fits its column. The theme switch's
+collapsed button keeps one size whatever the choice. The controls gain `attachSitePages`, React
+gains `useSaid`, polite words that settle wait out their settle behind firm words, and a new
+`./arrival-presses` entry starts the presses for focus on arrival. The kit's site is at
+https://design-kit.dev.
+
+- **Upgrading.** A page on 0.9.10 changes these where they apply.
+    - The advice 0.9.9 gave, to import `focusOnArrival` or `useArrivalFocus` in the entry chunk, is
+      dropped by a production build that shakes out unused imports, such as Vite, Rollup, webpack or
+      esbuild. The import goes with the listeners that note a visitor's presses, so the press that
+      loads the first lazy view brings no focus. Write
+      `import '@jasonsdevspace/design-kit/arrival-presses';` in the entry in its place, in markup
+      and in React alike.
+    - A `dk-page`'s last piece in sight gains a band's room and the footer's step as its margin, so
+      a page that added its own room at a content page's end can drop that rule.
+    - A page that wrote its own effect to say a line from state, saying nothing for empty words and
+      dropping words still waiting, can drop it for `useSaid`. A page that wrapped a field to set
+      the measure for a short answer can drop the wrapper and its rule for `dk-field-short`, or
+      `measure="short"` in React.
+    - A summary with no padding of its own grows from one line to the target, every summary is at
+      least the target wide, and a heading that is a summary's child draws inline, on the marker's
+      line. Padding a page sets for its summary in rules outside any layer, or in a layer after the
+      kit's, keeps it.
+    - A page that wrote its own `max-width` rule, or sized its pictures down, to fit a phone can
+      drop it. Once its file arrives, an `img` or a `video` with a `width` and a `height` takes the
+      file's shape, so a box of another shape, such as a square avatar of a 4:3 photo with
+      `object-fit: cover`, sets its height in CSS. A picture given a `height` alone keeps it, so one
+      wider than its column narrows out of shape, and takes a `width` as well. A picture inside a
+      flex item or a table cell sized by its content now shrinks with it rather than overflowing,
+      and a page that wants it held gives it a `min-width`.
+    - A button, a link drawn as a button, a pill or a tab whose words may hold a word too long for a
+      phone, such as a name from a file, writes its words in a `dk-button-label`, `dk-pill-label` or
+      `dk-tab-label` span, so the word breaks inside the piece. The React `Button` writes it around
+      words alone. A button with an icon, a fragment or another element among its words writes the
+      span around the words itself. Markup without the span draws as before, but a pill that wraps
+      onto several lines, with the span or without, keeps corners of half the target. A test that
+      reads a React button's inner markup, or a page rule on a button's first child or on
+      `.dk-button > *`, now finds the span.
+    - A theme switch written by hand adds `aria-hidden="true"` to its `.dk-theme-switch-name` and
+      moves its note inside `.dk-theme-switch-choices`, after the choices. One drawn by
+      `ThemeSwitch` needs no change.
+    - A site's header written with its tools in a `dk-site-header-tools` section before the nav, and
+      its pages' list as a popover of a `dk-site-pages-button`, stays short at a large text size on
+      a phone. One left as it was draws as before.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.10` tag and over this release,
+  gives `components.css` at 50,551 bytes, up from 42,850, `tokens.css` at 8,003, up from 7,628, and
+  `base.css` at 3,810, up from 3,470. Every function of the controls is at 19,055 bytes, up from
+  18,627, `attachTable` alone at 1,298, up from 1,263, `attachForm` alone at 6,946, up from 6,896,
+  the status hooks alone at 2,249, up from 2,185, the status hooks with the focus pair at 4,042, up
+  from 3,974, and the same with `useArrivalFocus` at 6,167, up from 6,106. The presses imported
+  bare, an entry 0.9.10 did not have, send 1,780 bytes within 2 KB. Every other figure is the one
+  0.9.10 gives. Since 0.9.10 the limit of `components.css` rose from 42.25 KB to 49.5 KB, of
+  `tokens.css` from 7.75 KB to 8 KB, of `base.css` from 3.5 KB to 3.75 KB, of every function of the
+  controls from 18.25 KB to 20.25 KB, and of the status hooks with the focus pair and
+  `useArrivalFocus` from 6 KB to 6.75 KB, each as record 13 gives.
+- **Docs.** The package README's links pinned to a tag, and the reference's own link to the
+  accessibility statement, point at the `design-kit-v0.9.11` tag. Record 13 gives the figures as
+  0.9.11 released them.
+
 ## 0.9.11-rc.6
 
 A covered card's press area stops at the card's rounded corners. A page rounds a covered card with
