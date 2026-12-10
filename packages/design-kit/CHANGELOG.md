@@ -16,21 +16,27 @@ the one it gives.
 
 For a page coming from 0.9.10, the release adds a small text button, a button that fills its
 container, and a label inside a button, a pill or a tab so a long word breaks inside it on a phone.
-A row can be a button, a list of options acts at once, choices can be cards with a figure, a file
-field and a drop zone are drawn from the kit's classes, and a field takes a short or full measure. A
-tile can lead nowhere, hold actions or carry a picture across its top, and a card can be covered by
-one link, rounded with `--dk-covered-radius`. A page gains a description list, figures of one width,
-muted words, an eyebrow kept as written, removable filter chips, tab rows on a column's edges or a
-padded container's rule, a detail under a table's header, a one-line command with its copy button,
-tabs in a code block's head, a band's heading with its action, a hero's third part, a display face,
-weight and title sizes, a face for pills, and a picture shown in one theme alone. A site's header
-holds its tools, such as the theme switch, on the brand's row and its pages behind a button at a
-large text size on a phone, a footer can stand at the foot of a short screen, a page can hold the
-room of a part a script draws, and an `img` or a `video` fits its column. The theme switch's
-collapsed button keeps one size whatever the choice. The controls gain `attachSitePages`, React
-gains `useSaid`, polite words that settle wait out their settle behind firm words, and a new
-`./arrival-presses` entry starts the presses for focus on arrival. The kit's site is at
-https://design-kit.dev.
+Every text button stands at its words' width, a plain button centers words that wrap, and a button
+for the current page or step, and a selected tab or one for the current page or step, show the
+default arrow. A row can be a button, a list of options acts at once, choices can be cards with a
+figure, a file field and a drop zone are drawn from the kit's classes, and a field takes a short or
+full measure. A tile can lead nowhere, hold actions or carry a picture across its top, and a card
+can be covered by one link, rounded with `--dk-covered-radius`. A page gains a description list,
+figures of one width, muted words, an eyebrow kept as written, removable filter chips, tab rows on a
+column's edges or a padded container's rule, a detail under a table's header, a one-line command
+with its copy button, tabs in a code block's head, a band's heading with its action, a hero's third
+part, such as an install command, a display face, weight and title sizes, a face for pills, and a
+picture shown in one theme alone. A site's header holds its tools, such as the theme switch, on the
+brand's row and its pages behind a button at a large text size on a phone, a footer can stand at the
+foot of a short screen, a page can hold the room of a part a script draws after it, and an `img` or
+a `video` fits its column. Every tab row fits more tabs to a line on a phone. The theme switch's
+collapsed button keeps one size whatever the choice and rests as a quiet button does, and a screen
+reader hears a collapsed switch as its button alone. A page can newly set `--dk-tabs-rule-inset`,
+`--dk-tile-picture-height`, `--dk-display-font`, `--dk-display-weight`, `--dk-page-title-size`,
+`--dk-hero-title-size`, `--dk-pill-font` and `--dk-covered-radius`. The controls gain
+`attachSitePages`, React gains `useSaid`, polite words that settle wait out their settle behind firm
+words, and a new `./arrival-presses` entry starts the presses for focus on arrival. The kit's site
+has moved to its own address, https://design-kit.dev.
 
 - **Upgrading.** A page on 0.9.10 changes these where they apply.
     - The advice 0.9.9 gave, to import `focusOnArrival` or `useArrivalFocus` in the entry chunk, is
@@ -39,6 +45,12 @@ https://design-kit.dev.
       loads the first lazy view brings no focus. Write
       `import '@jasonsdevspace/design-kit/arrival-presses';` in the entry in its place, in markup
       and in React alike.
+    - A `dk-button-text` is now as wide as its words and stands at its column's start, rather than
+      stretching across a grid or flex column with its words in the middle, and sets words that wrap
+      at its start. A plain button centers words that wrap on each line. A `dk-button` with
+      `aria-current="page"` or `"step"` takes `cursor: default` and drops the cues of a press, as an
+      off button does, and a tab with `aria-selected="true"`, `aria-current="page"` or `"step"`
+      takes the arrow too.
     - A `dk-page`'s last piece in sight gains a band's room and the footer's step as its margin, so
       a page that added its own room at a content page's end can drop that rule.
     - A page that wrote its own effect to say a line from state, saying nothing for empty words and
@@ -56,6 +68,7 @@ https://design-kit.dev.
       wider than its column narrows out of shape, and takes a `width` as well. A picture inside a
       flex item or a table cell sized by its content now shrinks with it rather than overflowing,
       and a page that wants it held gives it a `min-width`.
+    - A heading or a paragraph among a row's words keeps no margin or line height of its own.
     - A button, a link drawn as a button, a pill or a tab whose words may hold a word too long for a
       phone, such as a name from a file, writes its words in a `dk-button-label`, `dk-pill-label` or
       `dk-tab-label` span, so the word breaks inside the piece. The React `Button` writes it around
@@ -64,12 +77,24 @@ https://design-kit.dev.
       onto several lines, with the span or without, keeps corners of half the target. A test that
       reads a React button's inner markup, or a page rule on a button's first child or on
       `.dk-button > *`, now finds the span.
+    - On a phone every tab pads its sides by `--dk-space-2`, and each still keeps the target.
     - A theme switch written by hand adds `aria-hidden="true"` to its `.dk-theme-switch-name` and
       moves its note inside `.dk-theme-switch-choices`, after the choices. One drawn by
       `ThemeSwitch` needs no change.
+    - The theme switch's collapsed button rests on the control's edge with no ground and takes the
+      pressed look only while its list is open. A hero's `h1` written outside a stack now takes the
+      display size on a phone, where it kept the browser's own size, and a title's lines are
+      balanced.
     - A site's header written with its tools in a `dk-site-header-tools` section before the nav, and
       its pages' list as a popover of a `dk-site-pages-button`, stays short at a large text size on
       a phone. One left as it was draws as before.
+- **React.** `Button` takes `small` on a text button that is not quiet, and `full` on a button that
+  is not a text button. `ChoiceField` takes `cards`, and a choice in cards takes `figure`.
+  `CopyButton` takes `waits`, so the button keeps its room while it waits. Every field takes
+  `measure`, `'short'` or `'full'`. `useSaid(words, options)` says its words on the nearest
+  `StatusProvider`'s line each time they change. `Button` writes words alone in a `dk-button-label`,
+  and `ThemeSwitch` hides its visible name from a screen reader and puts its note inside the group,
+  after the choices.
 - **Package.** size-limit, run over a build at the `design-kit-v0.9.10` tag and over this release,
   gives `components.css` at 50,551 bytes, up from 42,850, `tokens.css` at 8,003, up from 7,628, and
   `base.css` at 3,810, up from 3,470. Every function of the controls is at 19,055 bytes, up from
