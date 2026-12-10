@@ -970,6 +970,31 @@ export const eyebrow: ReactElement = (
     </>
 );
 
+/**
+ * A breadcrumb over a page's title, a nav the page names around an ordered list of links, the last
+ * marked as the current page.
+ */
+export const breadcrumb: ReactElement = (
+    <>
+        <nav className="dk-breadcrumb" aria-label="Category">
+            <ol role="list">
+                <li>
+                    <a href="/">All products</a>
+                </li>
+                <li>
+                    <a href="/kitchen/">Kitchen</a>
+                </li>
+                <li>
+                    <a href="/kitchen/toasters/" aria-current="page">
+                        Toasters
+                    </a>
+                </li>
+            </ol>
+        </nav>
+        <h1>Toasters</h1>
+    </>
+);
+
 /** A screen in an app's frame, with the parts a screen fills in left as an ellipsis. */
 export const appFrame: ReactElement = (
     <div className="dk-app">
@@ -1749,6 +1774,7 @@ export const EXAMPLES = {
     tabs,
     tabsFlush,
     eyebrow,
+    breadcrumb,
     themeSwitch,
     themePictures,
     copyButton,

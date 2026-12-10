@@ -104,8 +104,8 @@ const CONTROL_PARTS = [
 /**
  * The pseudo-elements a component draws a mark of its state in, each with the one selector it is
  * drawn on, a busy button's dots of work, set lower on a current one, the focus ring of a quiet
- * Close that ends a row, and the press area of a link that covers a card, and the properties its
- * rule in forced colors keeps.
+ * Close that ends a row, the press area of a link that covers a card, and the slash between two
+ * items of a breadcrumb, and the properties its rule in forced colors keeps.
  */
 const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after": [
@@ -120,6 +120,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         [],
     ':where(.dk-covered .dk-cover)::after': [],
     ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
+    ':where(.dk-breadcrumb li + li)::before': [],
 };
 
 /**
@@ -1289,8 +1290,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     '.dk-field-intro:not(HIDDEN) + .dk-field': PASSES,
     '.dk-explainer-number:not(HIDDEN) + :is(HIDDEN)': PASSES,
     '.dk-explainer-number:not(HIDDEN) + h2': PASSES,
-    '.dk-eyebrow:not(HIDDEN) + :is(HIDDEN)': PASSES,
-    '.dk-eyebrow:not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
+    ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(HIDDEN)': PASSES,
+    ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
     ':is(HIDDEN) + :not(dialog)': PASSES,
     ':is(HIDDEN) + .dk-sections': PASSES,
     ':is(HIDDEN) + section': PASSES,
@@ -1355,6 +1356,7 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(+ .dk-row-sign': "a row's figure and the sign the kit writes right after it",
     '.dk-row-figure + .dk-row-sign': "a row's figure and the sign the kit writes right after it",
     ':has(+ .dk-close': 'the title and the Close the reference writes right after it',
+    'li + li': "a breadcrumb's items, which the reference writes in sight one after another",
 };
 
 /** Each list in a :not() or an :is() that names a piece out of sight among others. */

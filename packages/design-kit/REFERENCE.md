@@ -43,6 +43,7 @@ each piece live in both themes.
         - [A tab row on its container's rule](#a-tab-row-on-its-containers-rule)
     - [Icons](#icons)
     - [Eyebrows](#eyebrows)
+    - [Breadcrumb](#breadcrumb)
     - [React components](#react-components)
 - [Taking a control down](#taking-a-control-down)
     - [A signal already aborted](#a-signal-already-aborted)
@@ -334,6 +335,7 @@ may change in any release.
 | `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`                                                                                                      |
 | `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                 |
 | `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, a kit text role such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on the kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's         |
+| `--dk-breadcrumb-font`     | the face around it, the sans face                                                     | The face of a breadcrumb, such as `var(--dk-font-mono)` set on `:root, .dk-look` to match the eyebrows a trail stands in place of, as Breadcrumb shows. A list that ends in a generic family                                                           |
 
 ## Page chrome
 
@@ -2709,6 +2711,49 @@ too, or the eyebrows in that part keep the root's accent:
 .dk-look {
     --dk-eyebrow-font: var(--dk-font-mono);
     --dk-eyebrow-color: var(--dk-accent);
+}
+```
+
+### Breadcrumb
+
+<!-- example: breadcrumb -->
+
+```html
+<nav class="dk-breadcrumb" aria-label="Category">
+    <ol role="list">
+        <li><a href="/">All products</a></li>
+        <li><a href="/kitchen/">Kitchen</a></li>
+        <li><a href="/kitchen/toasters/" aria-current="page">Toasters</a></li>
+    </ol>
+</nav>
+<h1>Toasters</h1>
+```
+
+A breadcrumb, the trail of pages above the one a visitor is on, is a `nav class="dk-breadcrumb"`
+around an ordered list of links, the WAI-ARIA breadcrumb pattern. The page names the nav, such as
+Category for a shop's trail or Breadcrumb, and writes `role="list"` on the list, since Safari drops
+a list's role once its markers go and a screen reader would lose the trail's order and length. The
+current page is marked `aria-current="page"`, on its link or on a `span` of plain words, and a trail
+may stop at the current page's parent instead, such as one link back to a list of projects. A trail
+writes only the items it shows, since the sheet draws the separator between each item and the one
+before it.
+
+The trail is muted at the small size and wraps onto as many lines as it needs, never scrolling
+sideways, a long name breaking inside its item. Between two items the sheet draws a slash, an edge
+that leans the same way in either direction, as a typed slash does, so a screen reader never hears
+a separator and forced colors draw it as they draw an edge. The links keep their underline, and the
+current page takes the page's text and no underline, so it differs by more than its color. Each
+link or item is at least 24 pixels square. The trail has no margin of its own, so it stands one of
+its container's steps from what is above it, and `--dk-space-1` from a heading after it, as an
+eyebrow does, a piece out of sight between them included.
+
+A breadcrumb draws in the face around it, and a page sets `--dk-breadcrumb-font` for another, such
+as the mono face its eyebrows take, since a trail stands in an eyebrow's place over the title:
+
+```css
+:root,
+.dk-look {
+    --dk-breadcrumb-font: var(--dk-font-mono);
 }
 ```
 

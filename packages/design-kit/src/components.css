@@ -3248,6 +3248,61 @@
     }
 
     /*
+     * A breadcrumb: a nav the page names around an ordered list of links, muted at the small size,
+     * in the face around it or --dk-breadcrumb-font where a page sets one, wrapping rather than
+     * scrolling. A slash drawn between two items is an edge with no words, so a screen reader never
+     * hears it and forced colors draw it as they draw an edge. It leans the same way in either
+     * direction, as a typed slash does, and centers on a link's first line. The current page,
+     * marked aria-current="page", takes the page's text and no underline, and each link or item is
+     * at least 24 pixels square. A heading right after the trail stands the eyebrow's step under
+     * it, near the end of the sheet.
+     */
+    :where(.dk-breadcrumb > ol) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--dk-space-2);
+        margin: 0;
+        padding: 0;
+        color: var(--dk-muted);
+        font-family: var(--dk-breadcrumb-font, inherit);
+        font-size: var(--dk-text-small);
+        list-style: none;
+    }
+
+    :where(.dk-breadcrumb li) {
+        position: relative;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    :where(.dk-breadcrumb li + li) {
+        padding-inline-start: calc(var(--dk-space-2) + 0.5em);
+    }
+
+    :where(.dk-breadcrumb li + li)::before {
+        content: '';
+        position: absolute;
+        inset-inline-start: 0.25em;
+        top: calc((max(24px, 1lh) - 1em) / 2);
+        height: 1em;
+        border-inline-start: 1px solid;
+        rotate: 20deg;
+    }
+
+    :where(.dk-breadcrumb li > *) {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: max(24px, 1lh);
+        min-inline-size: 24px;
+        color: inherit;
+    }
+
+    :where(.dk-breadcrumb [aria-current='page']) {
+        color: var(--dk-fg);
+        text-decoration: none;
+    }
+
+    /*
      * A pill: a chip that names something, a link among others in a row, or a button that removes a
      * filter, in the face around it, or --dk-pill-font where a page sets one. A plain chip has a
      * faint edge and no states, so it never reads as a control. A link has no edge, steps back in
@@ -5779,7 +5834,7 @@
      * above it, and the room under each is set further up. The steps that differ follow it: the
      * short step under a title, a heading's own, the further step above a dialog's actions, an
      * explainer's sections and a content page's, and the smallest step under an eyebrow, a
-     * section's number and a section's subheading. The pieces that space by their own gaps, a hero,
+     * breadcrumb, a section's number and a section's subheading. The pieces that space by their own gaps, a hero,
      * a group of sections, a split row and a band's heading row, then take no step, wherever they
      * are written.
      */
@@ -6313,7 +6368,7 @@
                 dialog
             )
             + :not(dialog),
-        .dk-eyebrow:not(
+        :is(.dk-eyebrow, .dk-breadcrumb):not(
                 .dk-visually-hidden,
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
@@ -6332,7 +6387,7 @@
                 dialog
             )
             + :is(h1, h2, h3, h4, h5, h6),
-        .dk-eyebrow:not(
+        :is(.dk-eyebrow, .dk-breadcrumb):not(
                 .dk-visually-hidden,
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
