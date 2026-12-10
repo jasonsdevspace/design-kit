@@ -33,6 +33,7 @@ import {
 import {
     activeOf,
     attachBusy,
+    attachContents,
     attachCopyButton,
     attachForm,
     type Failure,
@@ -316,6 +317,10 @@ export const setByWord = (set: SetPanel) => set('open');
 // A site header's pages button returns the function that takes it down, and takes a signal.
 export const sitePagesOf = (button: HTMLButtonElement, signal: AbortSignal): (() => void) =>
     attachSitePages(button, { signal });
+
+// A page's contents return the function that takes them down, and take a signal.
+export const contentsOf = (nav: HTMLElement, signal: AbortSignal): (() => void) =>
+    attachContents(nav, { signal });
 
 // A pinned site header returns the function that takes it down, and takes a signal.
 export const siteHeaderOf = (header: HTMLElement, signal: AbortSignal): (() => void) =>

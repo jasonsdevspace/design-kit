@@ -42,6 +42,7 @@ export const VALUE_EXPORTS = {
     '@jasonsdevspace/design-kit/controls': [
         'activeOf',
         'attachBusy',
+        'attachContents',
         'attachCopyButton',
         'attachDialog',
         'attachForm',
