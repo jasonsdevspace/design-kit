@@ -2089,6 +2089,10 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
         'The size of a page’s, an explainer’s and a band’s title and an h1 in a stack, and a hero’s on a phone, a length or a clamp(), min() or max() of lengths, the display size unless set',
     '--dk-hero-title-size':
         'The size of a hero’s title at every width once set, a length or a clamp(), min() or max() of lengths, a page title’s on a phone and the larger of the hero size and a page title from 48rem unless set',
+    '--dk-eyebrow-font':
+        'The face of an eyebrow, a list that ends in a generic family, the face around it unless set',
+    '--dk-eyebrow-color':
+        'The color of an eyebrow, a kit text role that holds 4.5 to 1 on every ground an eyebrow sits on, the muted text unless set',
 };
 
 /** What a property a page sets changes, or a build that fails for one with no words. */
