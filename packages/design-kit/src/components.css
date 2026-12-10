@@ -11,12 +11,12 @@
  * a link hidden until focused, then the buttons and a row of them, the fields, a field with a
  * button beside it, a file field and a drop zone, the sets of choices, the callouts and a loading
  * line, then the explainer page and the steps, panel, table and code block it holds, then the theme
- * switch, the eyebrow, the pills, the tabs and the copy button's words, and then the pieces an app
- * is made of: its frame, the tab bar, the toast, the grid of buttons, the rows, the stepper and the
- * dialog with its sheet. Each piece keeps its rules together, at rest, under a pointer, in its
- * states, on a phone and in forced colors, in that order. The flow that spaces the pieces in a
- * container follows them all, then the print rules for every piece at once, and last the rule that
- * hides a kit element a page marks hidden.
+ * switch, the eyebrow, the breadcrumb, the pills, the tabs and the copy button's words, and then
+ * the pieces an app is made of: its frame, the tab bar, the toast, the grid of buttons, the rows,
+ * the stepper and the dialog with its sheet. Each piece keeps its rules together, at rest, under a
+ * pointer, in its states, on a phone and in forced colors, in that order. The flow that spaces the
+ * pieces in a container follows them all, then the print rules for every piece at once, and last
+ * the rule that hides a kit element a page marks hidden.
  *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
@@ -3348,6 +3348,102 @@
     }
 
     /*
+     * A breadcrumb: a nav the page names around an ordered list of links, muted at the small size,
+     * in the face around it or --dk-breadcrumb-font where a page sets one, wrapping rather than
+     * scrolling. A slash drawn before each item that has one in sight before it, an item out of
+     * sight passed over, is an edge with no words, so a screen reader never hears it and forced
+     * colors draw it as they draw an edge. It leans the same way in either direction, as a typed
+     * slash does, and centers on a link's first line. The current page, marked aria-current other
+     * than false, takes the page's text and no underline, and each link or item is at least 24
+     * pixels square. A heading right after the trail stands the eyebrow's step under it, near the
+     * end of the sheet.
+     */
+    :where(.dk-breadcrumb > ol) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--dk-space-2);
+        margin: 0;
+        padding: 0;
+        color: var(--dk-muted);
+        font-family: var(--dk-breadcrumb-font, inherit);
+        font-size: var(--dk-text-small);
+        list-style: none;
+    }
+
+    :where(.dk-breadcrumb li) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    :where(
+        .dk-breadcrumb
+            li:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+            ~ li:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+    ) {
+        position: relative;
+        padding-inline-start: calc(var(--dk-space-2) + 0.5em);
+    }
+
+    :where(
+        .dk-breadcrumb
+            li:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+            ~ li:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+    )::before {
+        content: '';
+        position: absolute;
+        inset-inline-start: 0.25em;
+        top: calc((max(24px, 1lh) - 1em) / 2);
+        height: 1em;
+        border-inline-start: 1px solid;
+        rotate: 20deg;
+    }
+
+    :where(.dk-breadcrumb li > *) {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: max(24px, 1lh);
+        min-inline-size: 24px;
+        color: inherit;
+    }
+
+    :where(.dk-breadcrumb [aria-current]:not([aria-current='false'], [aria-current=''])) {
+        color: var(--dk-fg);
+        text-decoration: none;
+    }
+
+    /*
      * A pill: a chip that names something, a link among others in a row, or a button that removes a
      * filter, in the face around it, or --dk-pill-font where a page sets one. A plain chip has a
      * faint edge and no states, so it never reads as a control. A link has no edge, steps back in
@@ -5879,9 +5975,9 @@
      * above it, and the room under each is set further up. The steps that differ follow it: the
      * short step under a title, a heading's own, the further step above a dialog's actions, an
      * explainer's sections and a content page's, and the smallest step under an eyebrow, a
-     * section's number and a section's subheading. The pieces that space by their own gaps, a hero,
-     * a group of sections, a split row and a band's heading row, then take no step, wherever they
-     * are written.
+     * breadcrumb, a section's number and a section's subheading. The pieces that space by their own
+     * gaps, a hero, a group of sections, a split row and a band's heading row, then take no step,
+     * wherever they are written.
      */
     :where(
         :is(
@@ -6413,7 +6509,7 @@
                 dialog
             )
             + :not(dialog),
-        .dk-eyebrow:not(
+        :is(.dk-eyebrow, .dk-breadcrumb):not(
                 .dk-visually-hidden,
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
@@ -6432,7 +6528,7 @@
                 dialog
             )
             + :is(h1, h2, h3, h4, h5, h6),
-        .dk-eyebrow:not(
+        :is(.dk-eyebrow, .dk-breadcrumb):not(
                 .dk-visually-hidden,
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),

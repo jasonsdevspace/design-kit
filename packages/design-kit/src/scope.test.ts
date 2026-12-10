@@ -104,8 +104,8 @@ const CONTROL_PARTS = [
 /**
  * The pseudo-elements a component draws a mark of its state in, each with the one selector it is
  * drawn on, a busy button's dots of work, set lower on a current one, the focus ring of a quiet
- * Close that ends a row, and the press area of a link that covers a card, and the properties its
- * rule in forced colors keeps.
+ * Close that ends a row, the press area of a link that covers a card, and the slash between two
+ * items of a breadcrumb, and the properties its rule in forced colors keeps.
  */
 const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after": [
@@ -120,6 +120,8 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         [],
     ':where(.dk-covered .dk-cover)::after': [],
     ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
+    ":where( .dk-breadcrumb li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog ) ~ li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog ) )::before":
+        [],
 };
 
 /**
@@ -1324,8 +1326,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     '.dk-field-intro:not(HIDDEN) + .dk-field': PASSES,
     '.dk-explainer-number:not(HIDDEN) + :is(HIDDEN)': PASSES,
     '.dk-explainer-number:not(HIDDEN) + h2': PASSES,
-    '.dk-eyebrow:not(HIDDEN) + :is(HIDDEN)': PASSES,
-    '.dk-eyebrow:not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
+    ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(HIDDEN)': PASSES,
+    ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
     ':is(HIDDEN) + :not(dialog)': PASSES,
     ':is(HIDDEN) + .dk-sections': PASSES,
     ':is(HIDDEN) + section': PASSES,
@@ -1345,6 +1347,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     'li:not(HIDDEN) ~ li': PASSES,
     // The rule between a description list's pairs, from any pair in sight before.
     'div:not(HIDDEN) ~ div:not(HIDDEN)': PASSES,
+    // The slash and the room before a breadcrumb's item in sight, from any item in sight before.
+    'li:not(HIDDEN) ~ li:not(HIDDEN)': PASSES,
     // The button grid's counts of its keys, each matched by a key in sight at that place and none
     // past it, so a key out of sight leaves the columns as they were.
     ':nth-child(4 of :not(HIDDEN))': PASSES,

@@ -144,6 +144,9 @@ export default defineConfig({
                 // The list role Safari drops with a list's markers, and words measured in the Mac's
                 // system font.
                 'design-kit/e2e/stack.spec.ts',
+                // A breadcrumb's list role, which Safari drops with a list's markers, and its trail
+                // wrapped in each engine's layout.
+                'design-kit/e2e/breadcrumb.spec.ts',
                 // A long first word broken at a phone's width, by each engine's line breaks.
                 'design-kit/e2e/split.spec.ts',
                 // A field as wide as its longest word where a frame sizes it by its content, a long
