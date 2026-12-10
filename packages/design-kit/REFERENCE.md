@@ -3093,8 +3093,11 @@ and the choice, "Theme System". At rest the button stands on the control's edge 
 quiet button does, and takes the pressed look only while its list is open. It is as wide as the
 widest of the switch's words whatever the choice, the chosen word in its middle, so the button and
 its open list keep one size and place as the choice moves, as a native select does. It is in every
-switch's markup and shown by the sheet alone, so the markup is one whatever the width, and the
-strip's room of one row holds the switch either way. Pressed, the button opens the group under
+switch's markup and shown by the sheet alone, so the markup is one whatever the width. The name sits
+closer to the button than to the choices, so the two fit one row at twice the text size in a wide
+font, and the strip's room of one row holds the switch. Where they still do not, as with the wider
+text spacing, the button drops under the name, and a room handed a copy of the name and the button,
+the button holding System, keeps the strip's height. Pressed, the button opens the group under
 itself, over the page, one choice to a row at a thumb's target and focus on the chosen one, so the
 arrow keys move the choice without closing it. A choice picked by a pointer closes the group with
 focus back on the button, as Escape does, and a tap outside or focus leaving the switch closes it
