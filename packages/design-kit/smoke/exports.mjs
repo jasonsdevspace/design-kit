@@ -31,6 +31,7 @@ export const VALUE_EXPORTS = {
         'useBusy',
         'useFocusAfterDraw',
         'useFormRefusal',
+        'useKeptFocus',
         'useProgress',
         'useRoving',
         'useSaid',
@@ -56,6 +57,7 @@ export const VALUE_EXPORTS = {
         'attachToast',
         'chooseTheme',
         'focusOnArrival',
+        'keepFocus',
         'moveFocus',
     ],
     '@jasonsdevspace/design-kit/vite': [

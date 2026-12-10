@@ -58,6 +58,11 @@ export const BODY = `${renderToStaticMarkup(
         {dialog}
         <StatusLine className="screen-status" />
         <StatusLine className="piece-status" />
+        <div id="kept-part">
+            <h2 id="kept-heading" tabIndex={-1}>
+                Results
+            </h2>
+        </div>
         {/* A copy button of the kit's markup without its class, so the page's own is the one found. */}
         <button id="parts-copy" type="button" hidden>
             <span className="dk-copy-words">
@@ -120,6 +125,16 @@ const bar = $('#import');
 const key = (target, name) =>
     target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
 const detach = (handle) => handle();
+const keptPart = $('#kept-part');
+// A control focused in the part and taken away, as an answer takes a filter away.
+const takeAway = () => {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.textContent = 'Clear';
+    keptPart.append(control);
+    control.focus();
+    control.remove();
+};
 window.pieces = {
     'the theme switch': {
         attach: (signal) => kit.attachThemeSwitch(group, { signal }),
@@ -337,6 +352,13 @@ window.pieces = {
         use: () => undefined,
         after: (cancel) => cancel(),
     },
+    // Its control taken away, so it waits for its frames, lands and stands in.
+    'a part that keeps focus': {
+        attach: (signal) => kit.keepFocus(keptPart, 'kept-heading', { signal }),
+        use: takeAway,
+        after: takeAway,
+        detach,
+    },
     // Asked for a press on the control focused, so it waits for its frame.
     'a view taking focus as it arrives': {
         attach: (signal) => {
@@ -372,6 +394,7 @@ export const PIECES = [
     'progress',
     'the dialog',
     'a focus request',
+    'a part that keeps focus',
     'a view taking focus as it arrives',
 ] as const;
 

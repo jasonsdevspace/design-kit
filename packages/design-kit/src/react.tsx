@@ -7,6 +7,7 @@ export {
     useBusy,
     useFocusAfterDraw,
     useFormRefusal,
+    useKeptFocus,
     useProgress,
     useRoving,
     useSaid,

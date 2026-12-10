@@ -11,6 +11,7 @@ import {
     useBusy,
     useFocusAfterDraw,
     useFormRefusal,
+    useKeptFocus,
     useProgress,
     useRoving,
     useSaid,
@@ -39,6 +40,8 @@ const Pieces = () => {
     const focusNext = useFocusAfterDraw();
     const [round, setRound] = useState(0);
     const heading = useArrivalFocus<HTMLHeadingElement>(round);
+    const results = useKeptFocus<HTMLDivElement>('results-heading');
+    const [filter, setFilter] = useState(true);
     const [busy, setBusy] = useState(false);
     const [done, setDone] = useState(0);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -65,6 +68,11 @@ const Pieces = () => {
         cell?.focus();
         cell?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
         focusNext('cell-one');
+        // The filter focused and then taken away by a change, so the kept part waits to land.
+        document.getElementById('filter')?.focus();
+        flushSync(() => {
+            setFilter(false);
+        });
         // A press that brings the next round, whose heading takes focus a frame later, made last,
         // so no input comes after it before the round is drawn.
         document.getElementById('next')?.click();
@@ -88,6 +96,16 @@ const Pieces = () => {
                 <button type="button" id="cell-two">
                     Two
                 </button>
+            </div>
+            <div id="results" ref={results}>
+                <h2 id="results-heading" tabIndex={-1}>
+                    Results
+                </h2>
+                {filter ? (
+                    <button type="button" id="filter">
+                        Clear the filter
+                    </button>
+                ) : null}
             </div>
             <Button id="save" ref={save} busy={busy ? 'Saving the list.' : false}>
                 Save

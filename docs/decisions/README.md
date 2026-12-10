@@ -213,3 +213,11 @@ costs, and the test behind it.
     draws and hydrated rather than drawn again, the hand checks a reader's speech rests on, and why
     a function that hands the line over, a mark from the theme script, one container for every line
     and a log were turned down.
+39. [Focus a part loses goes to the page's nearest place and stands in until the visitor's next
+    press](0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md):
+    `keepFocus` and `useKeptFocus` watching a part by a `MutationObserver` for a focused control
+    removed, hidden, made inert or disabled, landing a task after the second frame only where focus
+    is still on the body, on the target, its fallbacks or a home in the part's own root, standing in
+    for a later request until the visitor's next press or for one second, the hand checks a phone
+    reader rests on, and why a hook alone, `focusout` alone, one frame, ten seconds and the
+    visitor's last press were turned down.
