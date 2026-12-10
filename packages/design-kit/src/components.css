@@ -5254,7 +5254,7 @@
     }
 
     /*
-     * A tile that is not a link and holds no actions may hold a mark, a large faint glyph or
+     * A tile that is not a link and holds no button may hold a mark, a large faint glyph or
      * drawing that says nothing a reader needs, such as a game's number, on a line of its own over
      * its words at the end, in the display face, so it never crosses the words or is cut off. The
      * mark measures its own width, the tile's, and what it holds is at most half that, so one or
@@ -5262,12 +5262,22 @@
      * tile's width, which comes from its words where the tile is as wide as they are. It is not
      * copied with the words, and the markup hides it from a screen reader.
      */
-    :where(.dk-rows-tiles > li > div.dk-row:has(> .dk-row-mark):not(:has(> .dk-row-actions))) {
+    :where(
+        .dk-rows-tiles
+            > li
+            > div.dk-row:has(> .dk-row-mark):not(:has(> .dk-row-actions, > .dk-button))
+    ) {
         display: flex;
         flex-wrap: wrap;
     }
 
-    :where(.dk-rows-tiles > li > div.dk-row:not(:has(> .dk-row-actions)) > .dk-row-mark) {
+    :where(.dk-rows-tiles > li > div.dk-row:has(> .dk-row-mark) > .dk-row-text) {
+        flex-grow: 999;
+    }
+
+    :where(
+        .dk-rows-tiles > li > div.dk-row:not(:has(> .dk-row-actions, > .dk-button)) > .dk-row-mark
+    ) {
         flex-basis: 100%;
         container-type: inline-size;
         font-family: var(--dk-display-font, inherit);
@@ -5278,7 +5288,13 @@
         user-select: none;
     }
 
-    :where(.dk-rows-tiles > li > div.dk-row:not(:has(> .dk-row-actions)) > .dk-row-mark > *) {
+    :where(
+        .dk-rows-tiles
+            > li
+            > div.dk-row:not(:has(> .dk-row-actions, > .dk-button))
+            > .dk-row-mark
+            > *
+    ) {
         font-size: min(7rem, 50cqi);
         vertical-align: top;
     }

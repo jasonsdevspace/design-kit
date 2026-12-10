@@ -2191,7 +2191,7 @@ test("copies a tile's words and not its mark when the whole tile is selected", a
     }
 });
 
-test('draws a mark in a link tile, a tile with actions or a list in a tile as a plain span at the body size', async ({
+test('draws a mark in a link tile, a tile with actions or a button, or a list in a tile as a plain span at the body size', async ({
     page,
 }) => {
     await writePage(page, {
@@ -2203,12 +2203,14 @@ test('draws a mark in a link tile, a tile with actions or a list in a tile as a 
             '<span class="dk-row-sign" aria-hidden="true">›</span></a></li>' +
             `<li><div class="dk-row">${glyphsOf('−2')}<span class="dk-row-text"><span class="dk-row-title">Skyjo</span></span>` +
             '<span class="dk-row-actions"><a class="dk-button" href="#skyjo">Play</a></span></div></li>' +
+            `<li><div class="dk-row">${glyphsOf('9')}<span class="dk-row-text"><span class="dk-row-title">Ben</span></span>` +
+            '<button type="button" class="dk-button">Remove</button></div></li>' +
             '<li><div class="dk-row"><div class="dk-row-text"><h2 class="dk-row-title">Wizard</h2>' +
             `<ul class="dk-rows" role="list"><li><div class="dk-row">${glyphsOf('✦')}` +
             '<span class="dk-row-text"><span class="dk-row-title">Ana</span></span></div></li></ul></div></div></li></ul></main>',
     });
     const rows = page.locator('.dk-row:has(> .dk-row-mark)');
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     for (const row of await rows.all()) {
         const [mark, glyphs, own] = await Promise.all([
             style(row.locator('> .dk-row-mark'), 'opacity', 'user-select', 'container-type'),
@@ -2246,6 +2248,25 @@ test("keeps a figure beside a marked tile's words, under its mark", async ({ pag
     expect(figure.y).toBeLessThan(title.y + title.height);
     expect(figure.x).toBeGreaterThanOrEqual(words.x + words.width - 0.5);
     expect(figure.y).toBeGreaterThanOrEqual(glyph.y + glyph.height - 0.5);
+});
+
+test("sets a marked tile's words as wide as the same tile's without a mark", async ({ page }) => {
+    const words = ['Flip 7', 'Short.', '3 or more players'] as const;
+    await writePage(page, {
+        width: 390,
+        title: 'Scorekeeper',
+        body:
+            '<main><h1>Scorekeeper</h1><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Games">' +
+            markedCard(glyphsOf('7'), words) +
+            markedCard('', words) +
+            '</ul></main>',
+    });
+    const [marked, plain] = await page
+        .getByRole('list', { name: 'Games' })
+        .locator('.dk-row-text')
+        .evaluateAll((texts) => texts.map((text) => text.getBoundingClientRect().width));
+    expect(marked).toBeGreaterThan(0);
+    expect(Math.abs((marked ?? 0) - (plain ?? 0))).toBeLessThanOrEqual(0.5);
 });
 
 test('sizes a marked tile by its words where the tile is as wide as they are', async ({ page }) => {
@@ -2823,6 +2844,28 @@ for (const [theme, forced] of [
         expect((await outlineOf(raised)).style).toBe('solid');
         expect((await outlineOf(card)).style).toBe('none');
     });
+
+test("follows a covered card's link from a press on its mark, and rings the card after the keyboard", async ({
+    page,
+    browserName,
+}) => {
+    const body = covered().replace(
+        '<div class="dk-row dk-covered">',
+        `<div class="dk-row dk-covered">${glyphsOf('S')}`
+    );
+    expect(body).toContain('dk-row-mark');
+    await openCovered(page, { body });
+    const card = page.locator('.dk-covered');
+    heldOverWords(await marksDrawn(page.getByRole('list', { name: 'Projects' })), 'covered');
+    const mark = await box(card.locator('.dk-row-mark > span'), 'the mark');
+    expect(await followedAt(page, mark.x + mark.width / 2, mark.y + mark.height / 2)).toBe(
+        '#shelflens'
+    );
+    await ringByKeyboard(page.locator('#before'), browserName);
+    await page.keyboard.press(tabKey(browserName));
+    await expect(page.locator('.dk-cover')).toBeFocused();
+    expect((await outlineOf(card)).style).toBe('solid');
+});
 
 test("underlines a covered card's title under a pointer and under a press, as its link's words always are", async ({
     page,
