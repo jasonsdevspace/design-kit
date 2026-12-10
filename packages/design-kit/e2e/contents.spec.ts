@@ -433,11 +433,16 @@ const LONG = (markup: string): string =>
     );
 
 /** The same long markup with no content page around it, so none of the page's rules apply. */
-const LONG_PLAIN = (markup: string): string => LONG(markup).replace(' class="dk-page"', '');
+const LONG_PLAIN = (markup: string): string =>
+    LONG(markup).replace(
+        '<main id="main-content" tabindex="-1" class="dk-page">',
+        '<main id="main-content" tabindex="-1">'
+    );
 
 /**
  * The time a page takes to add a span after each of fifty paragraphs, read its style and take it
- * away again, the fastest of a few rounds, so a pause in the browser does not count.
+ * away again, the fastest of a few rounds, so a pause in the browser does not count. The plain
+ * page takes tens of milliseconds, far above the timer's step.
  */
 const addingCost = (page: Page): Promise<number> =>
     page.evaluate(() => {
@@ -461,11 +466,32 @@ test('restyles only what changed when a node is added to a long page with a list
 }) => {
     // The same markup without the content page around it is the measure, so a slow runner, which
     // slows both alike, keeps the ratio. A rule that makes each node added restyle the whole page
-    // costs many times the measure on a page this long.
-    await open(page, { around: LONG_PLAIN, script: null });
+    // costs many times the measure on a page this long. Both open wide enough for the gutter and
+    // without script, so the page's rules are all that differ.
+    await open(page, { width: 1280, height: 800, around: LONG_PLAIN, script: null });
+    await expect(page.locator('.dk-page')).toHaveCount(0);
     const plain = await addingCost(page);
-    await open(page, { around: LONG });
-    expect(await page.locator('.dk-contents-back').count()).toBeGreaterThan(60);
+    await open(page, { width: 1280, height: 800, around: LONG, script: null });
+    await expect(page.locator('.dk-page > .dk-contents')).toHaveCount(1);
+    expect(
+        (await box(page.locator('.dk-contents-back').first(), 'a link back')).width
+    ).toBeLessThanOrEqual(1);
     const kept = await addingCost(page);
     expect(kept / plain, `${String(kept)}ms against ${String(plain)}ms`).toBeLessThan(4);
+});
+
+test('keeps a link back written in the page itself after the list out of sight until focus', async ({
+    page,
+}) => {
+    await open(page, {
+        around: (markup) =>
+            markup.replace(
+                '</main>',
+                '<p class="dk-contents-back" id="in-page"><a href="#contents">Back to contents</a></p></main>'
+            ),
+    });
+    const back = page.locator('#in-page');
+    expect((await box(back, 'the link back')).width).toBeLessThanOrEqual(1);
+    await back.locator('a').focus();
+    expect((await box(back, 'the focused link back')).width).toBeGreaterThan(1);
 });

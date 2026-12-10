@@ -6923,7 +6923,10 @@
             .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *)
                 > .dk-contents
                 ~ *
-                .dk-contents-back:not(:focus-within)
+                .dk-contents-back:not(:focus-within),
+            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *)
+                > .dk-contents
+                ~ .dk-contents-back:not(:focus-within)
         ) {
             position: absolute;
             width: 0;

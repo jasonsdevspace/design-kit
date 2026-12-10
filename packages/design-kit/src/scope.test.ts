@@ -1081,7 +1081,7 @@ const OUT_OF_SIGHT = {
     [SOURCE]: 'source',
     ':where(.dk-callout[data-empty])': 'copy',
     ':where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions)))': 'copy',
-    ':where( .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *) > .dk-contents ~ * .dk-contents-back:not(:focus-within) )':
+    ':where( .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *) > .dk-contents ~ * .dk-contents-back:not(:focus-within), .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *) > .dk-contents ~ .dk-contents-back:not(:focus-within) )':
         'copy',
     '.dk-skip': 'placed reveal',
 } as const;
@@ -1406,8 +1406,10 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ .dk-close': ANYTHING,
     ':has(~ nav': ANYTHING,
     '.dk-tabs ~ .dk-copy': ANYTHING,
-    // What follows a page's list, whose links back wait out of sight beside the column.
+    // A link back after a page's list, in a section or in the page, which the test below holds to
+    // the link back alone.
     '.dk-contents ~ *': ANYTHING,
+    '.dk-contents ~ .dk-contents-back:not(:focus-within)': ANYTHING,
     // Pieces written together, with nothing between, or whose rule sets nothing a piece between
     // could move.
     '* + *': "a hero's pieces, each set to no margin, which nothing between can change",
@@ -1480,6 +1482,17 @@ const neighborProblems = (css: string): string[] => {
     ];
 };
 
+/**
+ * Each selector that reaches past a page's list to anything but a link back, since its place in
+ * the list above names any element after the list.
+ */
+const pastContents = (css: string): string[] =>
+    selectorsOf(css).filter((selector) =>
+        [...selector.replace(/\s+/g, ' ').matchAll(/\.dk-contents ~ (?:\* )?([^\s,)]+)/g)].some(
+            ([, target = '']) => !/^\.dk-contents-back\b/.test(target)
+        )
+    );
+
 describe('neighbors', () => {
     const read = (name: string) => readFileSync(new URL(name, folder), 'utf8');
     const kit = sheets.map(read).join('\n');
@@ -1488,6 +1501,13 @@ describe('neighbors', () => {
         expect(neighborProblems(kit)).toEqual([]);
         const places = new Set(selectorsOf(kit).flatMap(neighborsOf));
         expect(Object.keys(NEIGHBORS).filter((place) => !places.has(place))).toEqual([]);
+    });
+
+    it("reaches past a page's list only to a link back", () => {
+        expect(pastContents(kit)).toEqual([]);
+        expect(pastContents(':where(.dk-page > .dk-contents ~ * p) { margin: 0; }')).toEqual([
+            ':where(.dk-page > .dk-contents ~ * p)',
+        ]);
     });
 
     it('passes over a piece out of sight wherever a place says it does', () => {
