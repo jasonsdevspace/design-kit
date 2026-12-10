@@ -10,8 +10,9 @@ import { hearing, servePage, writePage } from './page.js';
  * its own status at its own wait, the first, then the second, then the reload line, read from the
  * aria snapshot and, in Chromium, from the browser's own tree. The wait stands under reduced
  * motion. With script off no status is in sight or in the tree. A page that keeps the element
- * through its script's start says nothing of it on the screen's status line, and the statuses leave
- * sight and the tree as their element takes a shadow root, open or closed.
+ * through its script's start says the waiting words only from its first HTML, where one that draws
+ * the statuses again says them a second time, and the statuses leave sight and the tree as their
+ * element takes a shadow root, open or closed.
  */
 
 const STATUSES = renderToStaticMarkup(waiting);
@@ -26,9 +27,22 @@ const LINES = [
     'This is taking longer than it should. Reload the page to try again.',
 ] as const;
 
-/** Draws the store's first screen, its statuses under its heading, with the rules given. */
-const draw = (page: Page, css = WAITS) =>
-    writePage(page, { title: 'Store', body: `<main><h1>Store</h1>${STATUSES}</main>`, css });
+/**
+ * A script of the page's own after the statuses that holds every line's wait still where it starts,
+ * before the page's first frame, so no wait can end before a test reads it.
+ */
+const STILL = '<script>for (const wait of document.getAnimations()) wait.pause();</script>';
+
+/**
+ * Draws the store's first screen, its statuses under its heading, with the rules given, and each
+ * line's wait held still where it starts where asked.
+ */
+const draw = (page: Page, css = WAITS, still = false) =>
+    writePage(page, {
+        title: 'Store',
+        body: `<main><h1>Store</h1>${STATUSES}${still ? STILL : ''}</main>`,
+        css,
+    });
 
 /**
  * Holds every line's wait still at the time given, in milliseconds from when the page drew it. Each
@@ -89,8 +103,8 @@ test('keeps every status empty until its wait, then shows each line at its own w
     page,
     browserName,
 }) => {
-    await draw(page);
-    // Each moment is read before a line's wait ends and after it, the reference's 400ms, five
+    await draw(page, WAITS, true);
+    // Every wait was held still before the first frame, so none has ended. Each moment is read before a line's wait ends and after it, the reference's 400ms, five
     // seconds and twenty.
     for (const [time, count] of [
         [0, 0],
@@ -143,21 +157,38 @@ test('takes every status out of sight and out of the tree with script off', asyn
     }
 });
 
-test("says nothing of a kept waiting line on the screen's status line as the script starts and the content draws", async ({
-    page,
-}) => {
-    const line =
-        '<div id="line" class="dk-visually-hidden" role="log" aria-relevant="additions"></div>';
-    // A script of the page's own in the first HTML marks the element it drew, before the module.
-    const first = '<script>window.first = document.querySelector(".dk-waiting");</script>';
-    await servePage(page, {
-        title: 'Store',
-        body: `${line}<main><h1>Store</h1>${STATUSES}${first}</main>`,
-        css: ':root { --dk-wait: 0s; }',
-        script: `import { attachStatus } from './controls.js';
-${hearing('#line')}const say = attachStatus(document.querySelector('#line'));
+/**
+ * A page that keeps the element its first HTML drew, and one whose script draws the statuses again
+ * as it starts, as a hydration mismatch does, so the test is seen to catch waiting words said twice.
+ */
+const STARTS = [
+    { page: 'keeps the element', start: '', kept: true },
+    {
+        page: 'draws the statuses again',
+        start: `main.querySelectorAll('.dk-waiting').forEach((status) => status.replaceWith(status.cloneNode(true)));`,
+        kept: false,
+    },
+] as const;
+
+for (const { page: how, start, kept } of STARTS) {
+    test(`hears the waiting words ${kept ? 'only from the first HTML' : 'a second time'} where the page ${how} as its script starts`, async ({
+        page,
+    }) => {
+        const line =
+            '<div id="line" class="dk-visually-hidden" role="log" aria-relevant="additions"></div>';
+        // A script of the page's own in the first HTML marks the element it drew, before the module.
+        const first = '<script>window.first = document.querySelector(".dk-waiting");</script>';
+        await servePage(page, {
+            title: 'Store',
+            body: `${line}<main><h1>Store</h1>${STATUSES}${first}</main>`,
+            css: ':root { --dk-wait: 0s; }',
+            // Every status is heard as well as the screen's line, so a status put in again with its
+            // words is heard again.
+            script: `import { attachStatus } from './controls.js';
+${hearing('#line, .dk-waiting')}const say = attachStatus(document.querySelector('#line'));
+const main = document.querySelector('main');
+${start}
 window.draw = () => {
-    const main = document.querySelector('main');
     const products = document.createElement('p');
     products.textContent = 'Ceramic mug';
     main.querySelectorAll('.dk-waiting').forEach((status) => status.remove());
@@ -165,25 +196,26 @@ window.draw = () => {
     say('12 products.');
 };
 window.ready = true;`,
-    });
-    await page.waitForFunction(() => 'ready' in window);
-    await expect.poll(() => snapshots(page)).toEqual(heldBy(3));
-    // The script kept the element the first HTML drew.
-    expect(
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        await expect.poll(() => snapshots(page)).toEqual(heldBy(3));
+        expect(
+            await page.evaluate(() => {
+                const { first } = window as unknown as { first: Element };
+                return first.isConnected && first === document.querySelector('.dk-waiting');
+            }),
+            'the element the first HTML drew'
+        ).toBe(kept);
         await page.evaluate(() => {
-            const { first } = window as unknown as { first: Element };
-            return first.isConnected && first === document.querySelector('.dk-waiting');
-        })
-    ).toBe(true);
-    await page.evaluate(() => {
-        (window as unknown as { draw: () => void }).draw();
+            (window as unknown as { draw: () => void }).draw();
+        });
+        await expect(page.locator('#line')).toHaveText('12 products.');
+        await expect(page.locator('.dk-waiting')).toHaveCount(0);
+        expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual(
+            kept ? ['12 products.'] : [...LINES, '12 products.']
+        );
     });
-    await expect(page.locator('#line')).toHaveText('12 products.');
-    await expect(page.locator('.dk-waiting')).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([
-        '12 products.',
-    ]);
-});
+}
 
 for (const mode of ['open', 'closed'] as const) {
     test(`takes the statuses out of sight and out of the tree as their element takes a shadow root, ${mode}`, async ({

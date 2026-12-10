@@ -239,9 +239,9 @@ Each message is said once, and `Copied.` is not followed by the first message sa
 
 ### A waiting line drawn with the first HTML
 
-The page is the reference's three waiting lines, each a status of its own, at waits of 2, 6 and 20
-seconds, under a heading. Its script takes the statuses out and draws a product 30 seconds after
-it starts, in one change. It is served from a folder with the kit installed, such as with
+The page is the reference's three waiting lines, each a status of its own, at its waits of 400ms, 5
+seconds and 20, under a heading. Its script takes the statuses out and draws a product 30 seconds
+after it starts, in one change. It is served from a folder with the kit installed, such as with
 `npx vite --host`, so the phones reach it too:
 
 ```html
@@ -253,12 +253,8 @@ it starts, in one change. It is served from a folder with the kit installed, suc
         <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
         <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
         <style>
-            :root {
-                --dk-wait: 2s;
-            }
-
             .first-visit {
-                --dk-wait: 6s;
+                --dk-wait: 5s;
             }
 
             .stalled {
@@ -303,7 +299,8 @@ it starts, in one change. It is served from a folder with the kit installed, suc
 
 - **Each line heard as it shows.** With TalkBack in Chrome on a Pixel, VoiceOver in Safari on an
   iPhone and VoiceOver in Safari on macOS, load the page and leave the reader where it lands. Each
-  line is said once as it shows, at 2, 6 and 20 seconds, and nothing is said as the product draws.
+  line is said once as it shows, at 400ms, 5 seconds and 20, and nothing is said as the product
+  draws.
 - **The first line not said again.** On both phones, as the second line shows, only its words are
   said, and the first line is not said again with them. The same as the third shows.
 - **Heard or read once while the page loads.** On both phones and on macOS, throttle the network to
