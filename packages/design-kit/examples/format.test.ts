@@ -63,6 +63,12 @@ describe('markup laid out', () => {
         );
     });
 
+    it('keeps every space at the start of a line inside a pre or a textarea', async () => {
+        expect(await laidOut('<pre>npm install\n <b>--save</b></pre>', true)).toBe(
+            '<pre>npm install\n <b>--save</b></pre>'
+        );
+    });
+
     it('still starts a link that stands alone on a line of its own', async () => {
         expect(await laidOut('<ul><li><a href="#home">Home</a></li></ul>', true)).toBe(
             '<ul>\n    <li><a href="#home">Home</a></li>\n</ul>'

@@ -62,7 +62,12 @@ export const ChoiceLabel = ({
                     <span className="dk-choice-figure">{figure}</span>
                 </>
             ) : null}
-            {filled(gloss) ? <span className="dk-choice-hint"> {gloss}</span> : null}
+            {filled(gloss) ? (
+                <>
+                    {' '}
+                    <span className="dk-choice-hint">{gloss}</span>
+                </>
+            ) : null}
         </span>
     </label>
 );

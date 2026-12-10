@@ -11,6 +11,9 @@ import { format, resolveConfig } from 'prettier';
  */
 const KEPT = '';
 
+/** A `pre` or a `textarea`, whole, whose every space is read, so the parts between them alternate. */
+const WHOLE_SPACES = /(<(?:pre|textarea)\b[\s\S]*?<\/(?:pre|textarea)>)/;
+
 /**
  * A link with words of a sentence beside it, such as a line that links the terms before a consent
  * box, which free markup would otherwise start on a line of its own, parting it from the space or
@@ -84,9 +87,17 @@ export const laidOut = async (markup: string, free: boolean): Promise<string> =>
         htmlWhitespaceSensitivity: free ? 'ignore' : 'css',
     });
     // A line that holds nothing but kept spaces is dropped, and a kept space that starts or ends a
-    // line goes, since the break beside it is read as a space.
+    // line goes, since the break beside it is read as a space. Inside a `pre` or a `textarea`, whose
+    // every space is read, each kept space stays.
     const unlined = formatted
-        .replaceAll(new RegExp(String.raw`\n *${KEPT}+(?=\n)`, 'g'), '')
-        .replaceAll(new RegExp(String.raw`(?<=\n *)${KEPT}+|${KEPT}+(?=\n)`, 'g'), '');
+        .split(WHOLE_SPACES)
+        .map((part, at) =>
+            at % 2 === 1
+                ? part
+                : part
+                      .replaceAll(new RegExp(String.raw`\n *${KEPT}+(?=\n)`, 'g'), '')
+                      .replaceAll(new RegExp(String.raw`(?<=\n *)${KEPT}+|${KEPT}+(?=\n)`, 'g'), '')
+        )
+        .join('');
     return restore(unlined, links).replaceAll(KEPT, ' ').trimEnd();
 };

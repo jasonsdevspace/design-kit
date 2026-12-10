@@ -874,7 +874,7 @@ describe('the choice field', () => {
         expect(boxes).toContain(
             '<div class="dk-choices dk-choices-row"><label class="dk-choice">' +
                 '<input type="checkbox" name="rule" checked="" value="brand"/>' +
-                '<span class="dk-choice-words">Brand<span class="dk-choice-hint"> the maker</span></span></label></div>'
+                '<span class="dk-choice-words">Brand <span class="dk-choice-hint">the maker</span></span></label></div>'
         );
         const wrong = rule({ type: 'checkbox', error: 'Choose one', choices: CHOICES });
         expect(wrong).not.toContain('role=');
@@ -899,7 +899,7 @@ describe('the choice field', () => {
             '<div class="dk-choices dk-choices-cards"><label class="dk-choice">' +
                 '<input type="radio" name="rule" value="DEMO-1"/>' +
                 '<span class="dk-choice-words">DEMO-1<span class="dk-visually-hidden">,</span> ' +
-                '<span class="dk-choice-figure">5</span><span class="dk-choice-hint"> available of 5</span></span></label>'
+                '<span class="dk-choice-figure">5</span> <span class="dk-choice-hint">available of 5</span></span></label>'
         );
         // A choice with no figure draws no comma.
         expect(cards).toContain('<span class="dk-choice-words">DEMO-2</span>');

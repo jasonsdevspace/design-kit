@@ -1172,10 +1172,11 @@ not moved there.
 A field is its label, a hint when it has one, an error when it has one, and then the control,
 `.dk-input`, `.dk-select` or `.dk-textarea`. The error sits above the control, so a phone's keyboard
 or an open list never covers it, and the hint stays while the error shows, since it often says how
-to put the error right. The error starts with a visually hidden "Error: ", so it is told from the
-hint by more than its color. `aria-describedby` lists only what is drawn, the hint and then the
-error, followed by any description of the page's own, and is left off when there is none.
-`aria-invalid="true"` is there only while an error is drawn.
+to put the error right. The error starts with a visually hidden "Error:", with the space after it
+outside the hidden span, so it is told from the hint by more than its color. `aria-describedby`
+lists only what is drawn, the hint and then the error, followed by any description of the page's
+own, and is left off when there is none. `aria-invalid="true"` is there only while an error is
+drawn.
 
 <details>
 <summary>How a field is drawn</summary>
@@ -1844,7 +1845,7 @@ again. A signal already aborted leaves the form as its markup drew it.
             <input type="radio" aria-describedby="rule-error" name="rule" value="pin" />
             <span class="dk-choice-words">
                 Pin
-                <span class="dk-choice-hint"> to the top of the results</span>
+                <span class="dk-choice-hint">to the top of the results</span>
             </span>
         </label>
         <label class="dk-choice">
@@ -1943,7 +1944,7 @@ one, which would name the setting twice, once in its legend and once on its box.
                 DEMO-1
                 <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">5</span>
-                <span class="dk-choice-hint"> available of 5</span>
+                <span class="dk-choice-hint">available of 5</span>
             </span>
         </label>
         <label class="dk-choice">
@@ -1952,7 +1953,7 @@ one, which would name the setting twice, once in its legend and once on its box.
                 DEMO-2
                 <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">1</span>
-                <span class="dk-choice-hint"> available of 3</span>
+                <span class="dk-choice-hint">available of 3</span>
             </span>
         </label>
         <label class="dk-choice">
@@ -1961,7 +1962,7 @@ one, which would name the setting twice, once in its legend and once on its box.
                 DEMO-3
                 <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">12</span>
-                <span class="dk-choice-hint"> available of 20</span>
+                <span class="dk-choice-hint">available of 20</span>
             </span>
         </label>
     </div>
@@ -2155,12 +2156,12 @@ A plain `dk-callout` is for information, the `'info'` tone, and sits on the high
 that needs care before it goes wrong, such as stock running low, or that went wrong, and it sits on
 that color's own ground. The words stay in the page's text color in every tone. A success, warning
 or danger callout starts its title, or its message when it has no title, with a visually hidden
-"Success: ", "Warning: " or "Error: ", so the tone is not told by color alone. The title is a
-paragraph, or a heading from `h2` to `h6` where the callout is a section a visitor would jump to,
-and opens `.dk-callout-body`, the message. The actions, when there are some, follow the message,
-outside it. A word with no place to break breaks inside the callout rather than pushing it past its
-column, on a page without the base sheet too, and a callout that content sizes, beside a wide
-picture or in a float, keeps each word whole.
+"Success:", "Warning:" or "Error:", with the space after it outside the hidden span, so the tone is
+not told by color alone. The title is a paragraph, or a heading from `h2` to `h6` where the callout
+is a section a visitor would jump to, and opens `.dk-callout-body`, the message. The actions, when
+there are some, follow the message, outside it. A word with no place to break breaks inside the
+callout rather than pushing it past its column, on a page without the base sheet too, and a callout
+that content sizes, beside a wide picture or in a float, keeps each word whole.
 
 A callout has no role unless the page gives it one, whatever its tone, so a message on the page when
 it loads is read in its place rather than over the page's title, as [decision

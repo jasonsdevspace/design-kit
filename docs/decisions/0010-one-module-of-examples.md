@@ -2,7 +2,8 @@
 
 **Status:** accepted, amended in 0.9.0 for a block of TSX written from a file in the examples
 module, marked `<!-- source: name -->`, so a React part the reference prints is the one the type
-check and the browser tests run
+check and the browser tests run, and on 2026-12-10 for the hidden "Error:", whose space sits after
+its span, and for a kept space at the start or end of a line, which goes
 
 ## Context
 
@@ -40,9 +41,11 @@ blocks follows a comment that names its example, and `npm run examples` writes t
 draws the example, laid out by Prettier. An example listed as free of spaces that are read, such as
 the buttons, puts each child of an element too long for one line on a line of its own, as a page
 written by hand does, and keeps a space that ends or starts an element's text, such as the one after
-the hidden "Error: ". Every other example, such as the footer's sentences of links, breaks a line
-only where a space already is, so one added later is laid out tightly rather than wrongly. The setup
-block for the theme script is no piece's markup, and is written by hand.
+the hidden "Error:", which sits outside its span. A kept space that starts or ends a line goes,
+since the break beside it is read as a space, except in a `pre` or a `textarea`, where every space
+is kept. Every other example, such as the footer's sentences of links, breaks a line only where a
+space already is, so one added later is laid out tightly rather than wrongly. The setup block for
+the theme script is no piece's markup, and is written by hand.
 
 `examples/states.tsx` holds each state of each control the site shows one by one, named, with the
 attribute that draws it. It takes the components it draws with rather than importing them, and
