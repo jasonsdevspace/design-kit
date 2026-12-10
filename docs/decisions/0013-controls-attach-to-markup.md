@@ -26,8 +26,9 @@ sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses
 entry of its own, for the limits of `components.css`, `base.css` and `tokens.css`, and for the
 limits of every function of the controls and of the status hooks with the focus pair and
 `useArrivalFocus`, and in 0.9.12 for a control an inert picture draws as attached, by the sheet
-alone, with the switch's markup checking System by record 39, and for the size entries of
-`keepFocus` alone and `useKeptFocus` alone, with `useKeptFocus` joining the set a store page uses
+alone, with the switch's markup checking System by record 39, for the limits of `components.css`
+and `tokens.css`, and for the size entries of `keepFocus` alone and `useKeptFocus` alone, with
+`useKeptFocus` joining the set a store page uses.
 
 ## Context
 
@@ -667,10 +668,10 @@ it. `components.css` is 50,551 bytes with 137 to spare, `tokens.css` 8,003 with 
 pair and `useArrivalFocus` 6,167 with 745, and the presses imported bare from the `./arrival-presses`
 entry 1,780 with 268 under 2 KB.
 
-In 0.9.12 the limit for components.css rose to 50 KiB, sized once for the batch from its design
+In 0.9.12 the limit of `components.css` rose to 50 KiB, sized once for the batch from its design
 notes. A band heading's size, an eyebrow's face and color, an explainer's end room and a card's mark
-take it to about 51,035 bytes. Jason gave the call before the batch, and this pull request, the
-first to fail the old limit, raised it.
+take it to about 51,035 bytes. Jason gave the call before the batch, and the pull request for a
+card's mark ([#1261]), the first to fail the old limit, raised it.
 
 A pinned site header ([#1264]) took `components.css` from 51,004 bytes to 51,297, past 50 KiB, and
 `tokens.css` from 8,003 to 8,441, past 8 KiB, so their limits rose to 53 KiB and 8.5 KiB, the sizes
@@ -684,6 +685,14 @@ Each has an entry of its own, with the limit its design set by the rule above fr
 measure: `keepFocus` alone at 2,582 bytes under 2.75 KiB, and `useKeptFocus` alone at 2,827 under 3
 KiB. Every function now has less room than the median piece, so the next attach added to the
 controls will need its limit raised.
+
+As released in 0.9.12-rc.0, after the batch's last pull requests, `components.css` is 54,207 bytes
+with 65 to spare and `tokens.css` 8,703 with 1, so the next piece that adds to either will need its
+limit raised. Every function of the controls is 20,734 bytes with 2 to spare, the status hooks with
+the focus pair, `useArrivalFocus` and `useKeptFocus` 6,815 with 97, `keepFocus` alone 2,582 with
+234, and `useKeptFocus` alone 2,827 with 245. `attachTable` alone is 1,312 bytes, `attachForm` alone
+6,951 and `Callout` alone 1,018, each a little up within its limit, and the other figures are as
+0.9.11 released them.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
@@ -723,6 +732,7 @@ controls will need its limit raised.
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
 [#1264]: https://github.com/jasonsdevspace/design-kit/issues/1264
 [#1137]: https://github.com/jasonsdevspace/design-kit/issues/1137
+[#1261]: https://github.com/jasonsdevspace/design-kit/pull/1261
 
 ## The sheets beside other systems
 
