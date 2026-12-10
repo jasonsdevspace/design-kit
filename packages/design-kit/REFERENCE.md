@@ -4241,8 +4241,11 @@ the hero both are counted where the root names no theme.
 
 A hero of words alone, with no picture, is a `dk-band-hero` holding only the words' stack, and from
 48rem the words take the hero's whole width rather than leave the picture's column empty, the lead
-still held to the measure. A hero with no picture that holds a command or a note too writes it in
-the words' stack, since a second part takes the picture's place beside the words.
+still held to the measure. A link hidden until focused in the hero is never counted, so focusing it
+does not narrow the words. A hero with no picture that holds a command or a note too writes it in
+the words' stack, since a second part takes the picture's place beside the words. A picture drawn
+for one theme alone is counted where the root names no theme, so a hero of words with only a
+`dk-only-dark` picture keeps the picture's column under a root that follows the system's theme.
 
 <!-- example: heroWords -->
 

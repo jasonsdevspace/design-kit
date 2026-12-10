@@ -1200,6 +1200,15 @@ const BOUNDS = new Set([' ', ',', '>', '(', ')']);
 const HERO_HIDDEN = `${HIDDEN}, script, style, template, link`;
 
 /**
+ * The same list for a hero of words alone, with a link hidden until focused left out whether it
+ * holds focus or not, so focusing one never takes the words out of the whole row.
+ */
+const HERO_WORDS_HIDDEN = HERO_HIDDEN.replace(
+    '.dk-hidden-until-focus:not(:focus-within)',
+    '.dk-hidden-until-focus'
+);
+
+/**
  * Each place a selector reaches a neighbor, by `+` or `~`, or a first or last piece, by
  * `:first-child`, `:last-child`, `:nth-child()` or `:nth-last-child()`, as the compound on each
  * side of the combinator, or the compound that holds the pseudo-class, with the hidden list
@@ -1252,7 +1261,11 @@ const neighborsOf = (selector: string): string[] => {
     for (const { index } of bare.matchAll(/:(?:first-child|last-child|nth-(?:last-)?child\()/g))
         found.push(back(index) + forward(index));
     return found.map((place) =>
-        place.replaceAll(HERO_HIDDEN, 'HERO_HIDDEN').replaceAll(HIDDEN, 'HIDDEN').trim()
+        place
+            .replaceAll(HERO_HIDDEN, 'HERO_HIDDEN')
+            .replaceAll(HERO_WORDS_HIDDEN, 'HERO_WORDS_HIDDEN')
+            .replaceAll(HIDDEN, 'HIDDEN')
+            .trim()
     );
 };
 
@@ -1325,7 +1338,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // nor gives a hero of words alone a second part.
     ':nth-child(2 of :not(HERO_HIDDEN)):nth-last-child(n + 2 of :not(HERO_HIDDEN))': PASSES,
     ':nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(n + 3 of :not(HERO_HIDDEN))': PASSES,
-    ':nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(1 of :not(HERO_HIDDEN))': PASSES,
+    '.dk-stack:nth-child(1 of :not(HERO_WORDS_HIDDEN)):nth-last-child(1 of :not(HERO_WORDS_HIDDEN))':
+        PASSES,
     ':nth-child(3 of :not(HERO_HIDDEN))': PASSES,
     // A `~` that reaches past anything between.
     ':has(~ .dk-tabbar:not([hidden])': ANYTHING,
@@ -1387,7 +1401,8 @@ const hiddenListsOf = (selector: string): string[] => {
 
 /**
  * What a sheet gets wrong of the places it reaches a neighbor: each place not in the list, and
- * each list of pieces out of sight spelled other than HIDDEN, or HERO_HIDDEN in a hero's rule.
+ * each list of pieces out of sight spelled other than HIDDEN, or HERO_HIDDEN or HERO_WORDS_HIDDEN in
+ * a hero's rule.
  */
 const neighborProblems = (css: string): string[] => {
     const selectors = selectorsOf(css);
@@ -1401,7 +1416,10 @@ const neighborProblems = (css: string): string[] => {
                 hiddenListsOf(selector).filter(
                     (list) =>
                         list !== HIDDEN &&
-                        !(list === HERO_HIDDEN && selector.includes('.dk-band-hero'))
+                        !(
+                            [HERO_HIDDEN, HERO_WORDS_HIDDEN].includes(list) &&
+                            selector.includes('.dk-band-hero')
+                        )
                 )
             )
             .map((list) => `spelled otherwise: ${list}`),

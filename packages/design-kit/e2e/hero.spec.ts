@@ -186,26 +186,81 @@ test('stands a third part under the words beside the picture from 48rem, and aft
     }
 });
 
-test('gives a hero of words alone the whole row at every width, its lead held to the measure', async ({
+/** Where the words of a hero stand in its row, and how wide its lead is beside the measure. */
+const wordsInRow = async (page: Page, at: string) => {
+    const row = await box(page.locator('.dk-band-hero'));
+    const words = await box(page.locator('#words'));
+    expect(words.x, at).toBeCloseTo(row.x, 0);
+    expect(words.width, at).toBeCloseTo(row.width, 0);
+    expect((await box(page.locator('.dk-lead'))).width, at).toBeLessThanOrEqual(
+        (await lengthOf(page, 'var(--dk-measure)')) + 0.5
+    );
+};
+
+test('gives a hero of words alone the whole row from 48rem, its lead held to the measure', async ({
     page,
 }) => {
-    // A hidden part or an element that draws no box leaves the words the hero's only part.
-    for (const after of ['', '<script>void 0;</script>', '<p hidden>Later</p>']) {
-        const body = wordsAlone(after);
-        // Fails loudly if the fixture changes and still holds a picture.
-        expect(body).not.toContain('<img');
-        for (const width of [320, 768, 1280]) {
-            const at = `${after || 'nothing else'} at ${String(width)}`;
-            await draw(page, width, { body });
-            const row = await box(page.locator('.dk-band-hero'));
-            const words = await box(page.locator('#words'));
-            expect(words.x, at).toBeCloseTo(row.x, 0);
-            expect(words.width, at).toBeCloseTo(row.width, 0);
-            expect((await box(page.locator('.dk-lead'))).width, at).toBeLessThanOrEqual(
-                (await lengthOf(page, 'var(--dk-measure)')) + 0.5
-            );
+    // A part out of sight, an element that draws no box, a heading written first for a screen
+    // reader and a picture for the other theme leave the words the hero's only part.
+    for (const [name, body, theme] of [
+        ['nothing else', wordsAlone(), 'light'],
+        ['a script', wordsAlone('<script>void 0;</script>'), 'light'],
+        ['a hidden part', wordsAlone('<p hidden>Later</p>'), 'light'],
+        [
+            'a visually hidden heading first',
+            wordsAlone().replace(
+                '<div class="dk-band-hero">',
+                '<div class="dk-band-hero"><h2 class="dk-visually-hidden">Start here</h2>'
+            ),
+            'light',
+        ],
+        [
+            'a picture for the dark theme',
+            wordsAlone(
+                `<img class="dk-only-dark" src="${PICTURE}" width="800" height="600" alt="" />`
+            ),
+            'light',
+        ],
+        ['right to left', wordsAlone().replace('<main>', '<main dir="rtl">'), 'light'],
+    ] as const) {
+        for (const width of [800, 1280]) {
+            await draw(page, width, { body, theme });
+            await wordsInRow(page, `${name} at ${String(width)}`);
         }
     }
+});
+
+test('gives a hero of words alone the whole row on a phone, as before', async ({ page }) => {
+    await draw(page, 320, { body: wordsAlone() });
+    await wordsInRow(page, 'at 320');
+});
+
+test('keeps a hero of a picture alone in the column it takes today', async ({ page }) => {
+    const body = hero().replace(/<div class="dk-stack" id="words">.*?<\/div>/, '');
+    // Fails loudly if the fixture changes and still holds the words.
+    expect(body).not.toContain('id="words"');
+    await draw(page, 1280, { body });
+    const row = await box(page.locator('.dk-band-hero'));
+    const picture = await box(page.locator('#picture'));
+    const column = Math.min(await lengthOf(page, '28rem'), row.width * 0.45);
+    expect(picture.width).toBeCloseTo(
+        row.width - (await lengthOf(page, 'var(--dk-space-6)')) - column,
+        0
+    );
+});
+
+test('keeps a hero of words alone across the row while a link hidden until focused holds focus', async ({
+    page,
+}) => {
+    const body = wordsAlone().replace(
+        '<div class="dk-band-hero">',
+        '<div class="dk-band-hero"><a class="dk-hidden-until-focus" id="skip" href="#title">Skip the picture</a>'
+    );
+    await draw(page, 1280, { body });
+    await wordsInRow(page, 'before focus');
+    await page.locator('#skip').focus();
+    await expect(page.locator('#skip')).toBeFocused();
+    await wordsInRow(page, 'with the link focused');
 });
 
 test('draws a hero with a picture, of two parts or three, as before at 320, 768 and 1280', async ({

@@ -2135,10 +2135,11 @@
      * the part centered on the picture together, so the order read is the order written. Only the
      * parts in sight are counted, and a script, a style, a template or a link written in the hero
      * is no part either, so a hero of two parts that holds one draws as it did. A hero of words
-     * alone, with no picture, gives them the whole row from 48rem rather than the picture's empty
-     * column, the lead still held to the measure. Its title takes --dk-hero-title-size at every
-     * width once a page sets it, and until then a page title on a phone and the larger of
-     * --dk-text-hero and a page title from 48rem.
+     * alone, its stack with no picture, gives them the whole row from 48rem rather than the
+     * picture's empty column, the lead still held to the measure. A link hidden until focused is
+     * never counted there, so focusing it does not narrow the words. Its title takes
+     * --dk-hero-title-size at every width once a page sets it, and until then a page title on a
+     * phone and the larger of --dk-text-hero and a page title from 48rem.
      */
     :where(.dk-band-hero) {
         display: grid;
@@ -2292,12 +2293,12 @@
 
         :where(
             .dk-band-hero
-                > :nth-child(
+                > .dk-stack:nth-child(
                     1
                         of
                         :not(
                             .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
+                            .dk-hidden-until-focus,
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
@@ -2313,7 +2314,7 @@
                         of
                         :not(
                             .dk-visually-hidden,
-                            .dk-hidden-until-focus:not(:focus-within),
+                            .dk-hidden-until-focus,
                             [hidden]:not([hidden='until-found' i]),
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
