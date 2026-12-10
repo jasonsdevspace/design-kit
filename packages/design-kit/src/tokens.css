@@ -237,6 +237,9 @@
         --dk-safe-bottom: env(safe-area-inset-bottom, 0px);
         --dk-safe-left: env(safe-area-inset-left, 0px);
 
+        /* How far a part that sticks stops below a pinned site header, set below where one is. */
+        --dk-sticky-top: 0px;
+
         /*
          * The order things sit over one another, lowest first: a cell pinned in a table over the
          * cells that scroll under it, a list that opens over the page, a bar pinned to an edge of

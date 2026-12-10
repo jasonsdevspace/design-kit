@@ -69,7 +69,8 @@ its place differently in each engine.
 
 ## Consequences
 
-- The sheets grow by about 300 bytes each, the controls by about 210, as record 13 records.
+- `components.css` grows by about 300 bytes, `tokens.css` by about 370 and the controls by about
+  210, as record 13 records.
 - A pinned header is safe for focus at any shape only with the function attached. A page that never
   calls it keeps the reference's room, which a longer header passes, and the reference says so.
 - The function writes one property on the root through the CSSOM. A strict policy that refuses
