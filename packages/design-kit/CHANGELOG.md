@@ -7,6 +7,34 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.11-rc.6
+
+A covered card's press area stops at the card's rounded corners. A page rounds a covered card with
+`--dk-covered-radius`, which sets the corners of the card and of its press area together, and no box
+between the card and its link changes. Upgrading names what a page on 0.9.11-rc.5 that rounded a
+covered card with `border-radius` changes. The footer page's example writes a site's header as the
+reference now has it. No public token is added or renamed. The one property a page can newly set is
+`--dk-covered-radius`. The theme script is unchanged, so `themeScriptHash` is the same. size-limit
+holds the budgets 0.9.11-rc.5 held. `components.css` is within 49.5 KB, at 50,551 bytes, up from
+50,492. `tokens.css` is within 8 KB, at 8,003 bytes, up from 7,886. Every other figure is the one
+0.9.11-rc.5 gives.
+
+- **Upgrading.** A page on 0.9.11-rc.5 that rounded a covered card with `border-radius` sets
+  `--dk-covered-radius` to one length in its place, and drops any radius it set on the link. A
+  tile's link now keeps square corners, so its own ring, which shows where a browser has no
+  `:has()`, is square.
+- **Tokens.** `--dk-covered-radius` is registered as one length, so a value in em is worked out on
+  the card and the cover takes the card's size beside smaller words.
+- **Sheets.** `--dk-covered-radius` sets a `dk-covered` card's `border-radius` and its cover's, so a
+  press past a rounded corner follows nothing outside a tiles list too. It defaults to square
+  corners. A piece that rounds itself, such as a tile, keeps its own radius, a covered card set
+  deeper inside a tile takes the property, and no box between the card and its link changes. The
+  link stays square.
+- **Docs.** The reference lists `--dk-covered-radius` among the properties a page sets, says it
+  takes one length in place of a covered card's `border-radius`, and says that on a card with an
+  edge the press area follows the card's outer curve inside the edge. The footer page's example
+  writes its header's pages behind the Pages button, the list its popover.
+
 ## 0.9.11-rc.5
 
 A page can set the height of a picture across a tile's top. A link can cover a card, so a press

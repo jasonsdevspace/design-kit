@@ -638,6 +638,11 @@ piece of the median size, so a batch that adds more than that will need its limi
 function of the controls is 19,055 bytes with 1,681 to spare, and the other figures are as
 0.9.11-rc.4 released them.
 
+As released in 0.9.11-rc.6, `components.css` is 50,551 bytes with 137 to spare, under the median
+piece of 183, so the next batch that adds a piece will need its limit raised. `tokens.css` is 8,003
+bytes with 189 to spare, up from 7,886 for the registered `--dk-covered-radius`, and the other
+figures are as 0.9.11-rc.5 released them.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
