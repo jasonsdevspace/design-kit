@@ -29,3 +29,8 @@ test('stands the clock still where seconds pass between putting it on and stoppi
     expect(await page.evaluate(() => Date.now())).toBe(before);
     expect(before).toBe(CLOCK_STOP);
 });
+
+test('fails in WebKit alone, to show the required check catches it', ({ browserName }) => {
+    test.skip(browserName !== 'webkit');
+    expect(browserName).toBe('chromium');
+});
