@@ -418,3 +418,54 @@ test('finds the page end past the main that holds the page', async ({ page }) =>
     await toEnd(page);
     await expect.poll(() => marked(page)).toEqual(['Four location']);
 });
+
+/** The content page with many more sections, each ending in its link back. */
+const LONG = (markup: string): string =>
+    markup.replace(
+        '</main>',
+        `${Array.from(
+            { length: 60 },
+            (_, index) =>
+                `<section><h2 id="more-${String(index)}">More ${String(index)}</h2>` +
+                `${WORDS.repeat(30)}` +
+                '<p class="dk-contents-back"><a href="#contents">Back to contents</a></p></section>'
+        ).join('')}</main>`
+    );
+
+/** The same long markup with no content page around it, so none of the page's rules apply. */
+const LONG_PLAIN = (markup: string): string => LONG(markup).replace(' class="dk-page"', '');
+
+/**
+ * The time a page takes to add a span after each of fifty paragraphs, read its style and take it
+ * away again, the fastest of a few rounds, so a pause in the browser does not count.
+ */
+const addingCost = (page: Page): Promise<number> =>
+    page.evaluate(() => {
+        const spots = [...document.querySelectorAll('section > p')].slice(0, 50);
+        let fastest = Number.POSITIVE_INFINITY;
+        for (let round = 0; round < 5; round++) {
+            const start = performance.now();
+            for (const spot of spots) {
+                const probe = document.createElement('span');
+                spot.after(probe);
+                if (!getComputedStyle(probe).color) throw new Error('expected a color');
+                probe.remove();
+            }
+            fastest = Math.min(fastest, performance.now() - start);
+        }
+        return fastest;
+    });
+
+test('restyles only what changed when a node is added to a long page with a list', async ({
+    page,
+}) => {
+    // The same markup without the content page around it is the measure, so a slow runner, which
+    // slows both alike, keeps the ratio. A rule that makes each node added restyle the whole page
+    // costs many times the measure on a page this long.
+    await open(page, { around: LONG_PLAIN, script: null });
+    const plain = await addingCost(page);
+    await open(page, { around: LONG });
+    expect(await page.locator('.dk-contents-back').count()).toBeGreaterThan(60);
+    const kept = await addingCost(page);
+    expect(kept / plain, `${String(kept)}ms against ${String(plain)}ms`).toBeLessThan(4);
+});

@@ -1081,7 +1081,7 @@ const OUT_OF_SIGHT = {
     [SOURCE]: 'source',
     ':where(.dk-callout[data-empty])': 'copy',
     ':where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions)))': 'copy',
-    ':where( .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *):has( > .dk-contents ) .dk-contents-back:not(:focus-within) )':
+    ':where( .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *) > .dk-contents ~ * .dk-contents-back:not(:focus-within) )':
         'copy',
     '.dk-skip': 'placed reveal',
 } as const;
@@ -1406,6 +1406,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ .dk-close': ANYTHING,
     ':has(~ nav': ANYTHING,
     '.dk-tabs ~ .dk-copy': ANYTHING,
+    // What follows a page's list, whose links back wait out of sight beside the column.
+    '.dk-contents ~ *': ANYTHING,
     // Pieces written together, with nothing between, or whose rule sets nothing a piece between
     // could move.
     '* + *': "a hero's pieces, each set to no margin, which nothing between can change",

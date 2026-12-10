@@ -6920,9 +6920,9 @@
 
     @media screen and (width >= 64rem) {
         :where(
-            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *):has(
-                    > .dk-contents
-                )
+            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *)
+                > .dk-contents
+                ~ *
                 .dk-contents-back:not(:focus-within)
         ) {
             position: absolute;
