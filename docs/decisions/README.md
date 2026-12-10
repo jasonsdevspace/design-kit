@@ -201,3 +201,10 @@ costs, and the test behind it.
     wide screen, the React `Button` writing the label around words alone, the limit of a full
     button as the dock's main action, and why caps on each piece and a label that breaks anywhere
     were turned down.
+37. [A waiting line drawn with the first HTML is kept, never drawn
+    again](0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md): a status
+    per line with `dk-waiting`, each line shown and joining its status at its own `--dk-wait`, the
+    last saying to reload, every status gone with script off, the element kept until the content
+    draws and hydrated rather than drawn again, the hand checks a reader's speech rests on, and why
+    a function that hands the line over, a mark from the theme script, one container for every line
+    and a log were turned down.

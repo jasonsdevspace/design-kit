@@ -215,6 +215,9 @@ export default defineConfig({
                 // A look's text, leading and fields, by each engine's inheritance of a font into
                 // its form controls.
                 'design-kit/e2e/look.spec.ts',
+                // A waiting line in the first HTML, shown and joining each engine's tree at its
+                // wait, and gone with script off.
+                'design-kit/e2e/waiting.spec.tsx',
                 // The site's install command held whole in its block, by each engine's widths of
                 // its monospace words.
                 'site/e2e/install.spec.ts',
@@ -343,6 +346,9 @@ export default defineConfig({
                 // A page that ends in a footer, its column and its footer's place, in each engine's
                 // layout.
                 'design-kit/e2e/footer-page.spec.ts',
+                // A waiting line in the first HTML, shown and joining each engine's tree at its
+                // wait, and gone with script off.
+                'design-kit/e2e/waiting.spec.tsx',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {

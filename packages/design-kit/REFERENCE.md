@@ -68,6 +68,7 @@ each piece live in both themes.
         - [Focus on arrival](#focus-on-arrival)
     - [Where focus can be](#where-focus-can-be)
     - [A part of the page that is loading](#a-part-of-the-page-that-is-loading)
+        - [A waiting line drawn with the first HTML](#a-waiting-line-drawn-with-the-first-html)
     - [Progress](#progress)
 - [Content pages](#content-pages)
     - [Bands and groups of sections](#bands-and-groups-of-sections)
@@ -4011,6 +4012,72 @@ translating the page leaves an `aria-label` set by script in the page's own lang
 one or the other, never both, since once the line goes an `aria-labelledby` left pointing at it
 names nothing, and the name falls through to the `aria-label`, so the part keeps the Loading
 name.
+
+#### A waiting line drawn with the first HTML
+
+<!-- example: waiting -->
+
+```html
+<div class="dk-waiting" role="status"><p class="dk-loading">Preparing the store.</p></div>
+<div class="dk-waiting first-visit" role="status">
+    <p class="dk-loading">A first visit takes longer, while the store is set up in this browser.</p>
+</div>
+<div class="dk-waiting stalled" role="status">
+    <p class="dk-loading">This is taking longer than it should. Reload the page to try again.</p>
+</div>
+<noscript>
+    <p class="dk-muted">
+        The store needs JavaScript. Turn it on in this browser and reload the page.
+    </p>
+</noscript>
+```
+
+```css
+.first-visit {
+    --dk-wait: 5s;
+}
+
+.stalled {
+    --dk-wait: 20s;
+}
+```
+
+A page whose script draws its content says the content is on the way from its first HTML, before
+any script loads, with `dk-waiting` on a `role="status"` that holds one `.dk-loading` line. Each
+line is out of sight and out of the tree a screen reader reads until `--dk-wait` has passed, timed
+from when the page first draws it, then shows and joins its status, so a screen reader hears it as
+words added to a live region. Each line has a status of its own, so a line that shows is its
+status's whole content, and an earlier line is never said again as a later one shows. A later line
+waits longer by a class of the page's that sets `--dk-wait`, as above. The last says to reload at
+a long wait, which covers a script that is blocked or fails. A page sets only `--dk-wait` on a
+status, never `animation` on a line, since a page rule that sets it wins and shows the line early.
+The wait is a delay, so it stands under reduced motion and in forced colors.
+
+With scripts off, `(scripting: none)` takes every waiting status out of sight and out of the tree,
+and the `<noscript>` line after them says what to do. A script blocker that leaves scripting on
+shows the statuses and the `<noscript>` line together, and the reload line still gives a way
+forward.
+
+The page keeps the waiting element from its first HTML until its content draws, and takes every
+waiting status out in the same change that draws the content, which a live region does not speak.
+A page whose script draws over its first screen hydrates it, as React's `hydrateRoot` does, rather
+than drawing it again. A waiting line drawn again is a new line, so it waits again from the start,
+blinks out and back, and may be heard a second time. Whatever the script says goes on the screen's
+[status line](#status-line), which never says the waiting words again. A widget whose script
+attaches a shadow root to the element holding its waiting line needs nothing more, since an
+element's own children leave sight and the tree as it takes a shadow root with no slot. Where the
+wait fails with script running, the page puts a danger callout with a way forward in the statuses'
+place, as for a part. [Decision
+0038](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md)
+records why.
+
+A screen reader hears or reads each line once. One that reads a page into a view of its own as the
+page loads may read a line shown by then in place, rather than say it as it shows.
+
+The statuses need the kit's `components.css` in the tree they sit in. A host page that loads no kit
+sheet draws the lines at once and keeps them with scripts off, so a widget's snippet for another
+site's page writes words that read right in both. A waiting status never sits inside an `aria-busy`
+part, which keeps it out of the tree, so it would never be heard.
 
 ### Progress
 
