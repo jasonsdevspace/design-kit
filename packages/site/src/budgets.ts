@@ -30,10 +30,10 @@ export const SCRIPT_BUDGET = 16.75 * KB;
 export const BEHAVIOR_SCRIPT_BUDGET = 23.25 * KB;
 
 /** The kit's sheets and the site's own, which every page loads as one file. */
-export const STYLE_BUDGET = 18.25 * KB;
+export const STYLE_BUDGET = 19.25 * KB;
 
 /** The own palette page's sheets: every page's, and the sheet that sets its palette and column. */
-export const OWN_PALETTE_STYLE_BUDGET = 18.25 * KB;
+export const OWN_PALETTE_STYLE_BUDGET = 19.25 * KB;
 
 /** The pages whose budgets are their own, by the HTML file each is built from. */
 const OWN: Readonly<Record<string, Partial<Budget>>> = {

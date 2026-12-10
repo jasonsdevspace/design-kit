@@ -890,6 +890,34 @@ test.describe('the landing page', () => {
                     `${at} at ${String(x)}, ${String(y)}`
                 ).toBe(`${BASE}controls/`);
             }
+            // A tap just past each of the picture's rounded corners, inside its square box,
+            // follows nothing. The picture is wholly in view, and each point lands on the figure,
+            // something in it or its parent, so a point off screen cannot pass for one that misses.
+            const past = await demo.evaluate((figure) => {
+                const box = figure.getBoundingClientRect();
+                const inView =
+                    box.left >= 0 &&
+                    box.top >= 0 &&
+                    box.right <= innerWidth &&
+                    box.bottom <= innerHeight;
+                return {
+                    inView,
+                    corners: [
+                        [box.left + 1, box.top + 1],
+                        [box.right - 2, box.top + 1],
+                        [box.left + 1, box.bottom - 2],
+                        [box.right - 2, box.bottom - 2],
+                    ].map(([x = 0, y = 0]) => {
+                        const hit = document.elementFromPoint(x, y);
+                        if (!hit) return 'nothing';
+                        if (!figure.contains(hit) && hit !== figure.parentElement) {
+                            return 'outside the figure';
+                        }
+                        return hit.closest('a')?.getAttribute('href') ?? null;
+                    }),
+                };
+            });
+            expect(past, at).toEqual({ inView: true, corners: [null, null, null, null] });
         }
         // The keyboard reaches the link after the hero's own actions and before the install
         // command, and the kit draws its ring around the whole figure, on the panels' corners,
