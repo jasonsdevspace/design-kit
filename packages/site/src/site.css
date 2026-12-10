@@ -61,13 +61,12 @@
 
 /*
  * The caption's link covers the picture, so a tap on a drawn button goes where the real ones are,
- * and the ring the kit draws around the figure follows the panels' corners. The kit's cover takes
- * its corners from the link, which outside a tile has none, so the link takes the panels' radius
- * too, and a tap past the figure's rounded corners follows nothing.
+ * and the ring the kit draws around the figure follows the panels' corners. The figure takes the
+ * panels' radius, which the kit gives the area a tap on it follows as well, so a tap past its
+ * rounded corners follows nothing.
  */
-.site-hero-demo,
-.site-hero-demo .dk-cover {
-    border-radius: var(--dk-radius-large);
+.site-hero-demo {
+    --dk-covered-radius: var(--dk-radius-large);
 }
 
 /* The caption says the controls are a picture, and where they can be tried. */

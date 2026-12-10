@@ -890,6 +890,21 @@ test.describe('the landing page', () => {
                     `${at} at ${String(x)}, ${String(y)}`
                 ).toBe(`${BASE}controls/`);
             }
+            // A tap just past each of the picture's rounded corners, inside its square box,
+            // follows nothing.
+            const past = await demo.evaluate((figure) => {
+                const box = figure.getBoundingClientRect();
+                return [
+                    [box.left + 1, box.top + 1],
+                    [box.right - 2, box.top + 1],
+                    [box.left + 1, box.bottom - 2],
+                    [box.right - 2, box.bottom - 2],
+                ].map(
+                    ([x = 0, y = 0]) =>
+                        document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href') ?? null
+                );
+            });
+            expect(past, at).toEqual([null, null, null, null]);
         }
         // The keyboard reaches the link after the hero's own actions and before the install
         // command, and the kit draws its ring around the whole figure, on the panels' corners,
