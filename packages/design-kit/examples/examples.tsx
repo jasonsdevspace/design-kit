@@ -1445,13 +1445,19 @@ export const tilePicturesBeside: ReactElement = (
     </ul>
 );
 
-/** A list of cards that lead nowhere, in columns, each game's name a heading over its details. */
+/**
+ * A list of cards that lead nowhere, in columns, each game's name a heading over its details under
+ * the game's mark.
+ */
 export const tileCards: ReactElement = (
     <>
         <h2 id="games">The games it scores</h2>
         <ul className="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
             <li>
                 <div className="dk-row game-flip-7">
+                    <span className="dk-row-mark" aria-hidden="true">
+                        7
+                    </span>
                     <div className="dk-row-text">
                         <h3 className="dk-row-title">Flip 7</h3>
                         <p className="dk-row-detail">Push your luck to 200.</p>

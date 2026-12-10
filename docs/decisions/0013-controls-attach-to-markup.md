@@ -649,6 +649,15 @@ it. `components.css` is 50,551 bytes with 137 to spare, `tokens.css` 8,003 with 
 pair and `useArrivalFocus` 6,167 with 745, and the presses imported bare from the `./arrival-presses`
 entry 1,780 with 268 under 2 KB.
 
+In 0.9.12 a batch of four, a size a page sets for a band's heading ([#1256]), a face and a color a
+page sets for an eyebrow ([#1254]), an explainer that ends on a band's room ([#1168]) and a large
+mark in a card that is not a link ([#1258]), together take `components.css` from 50,551 bytes to
+about 50,915 with every sheet change of the batch applied at once, 227 over 49.5 KB. The first step
+that holds it, 49.75 KB, would leave 29 to spare, under the median piece of 183 bytes, so by the
+same rule the limit rose to the step after, 50 KB, with about 285 to spare. The mark alone takes the
+sheet from 50,551 to 50,820, so the limit rose with it, in the first pull request of the batch to
+need it, sized for the whole batch.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -685,6 +694,10 @@ entry 1,780 with 268 under 2 KB.
 [#1122]: https://github.com/jasonsdevspace/design-kit/issues/1122
 [#1218]: https://github.com/jasonsdevspace/design-kit/issues/1218
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
+[#1256]: https://github.com/jasonsdevspace/design-kit/issues/1256
+[#1254]: https://github.com/jasonsdevspace/design-kit/issues/1254
+[#1168]: https://github.com/jasonsdevspace/design-kit/issues/1168
+[#1258]: https://github.com/jasonsdevspace/design-kit/issues/1258
 
 ## The sheets beside other systems
 

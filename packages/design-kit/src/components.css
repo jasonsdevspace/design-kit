@@ -5254,6 +5254,33 @@
     }
 
     /*
+     * A tile that is not a link may hold a mark, a large faint glyph that says nothing a reader
+     * needs, such as a game's number, on a line of its own over its words at the end, in the
+     * display face, so it never crosses the words or is cut off, and at most half the tile wide,
+     * so it fits a narrow tile at twice the text size. It is not copied with the words, and the
+     * markup hides it from a screen reader.
+     */
+    :where(.dk-rows-tiles div.dk-row:has(> .dk-row-mark)) {
+        grid-auto-flow: row;
+        container-type: inline-size;
+    }
+
+    :where(.dk-rows-tiles div.dk-row > .dk-row-mark) {
+        flex-basis: 100%;
+        font-family: var(--dk-display-font, inherit);
+        font-size: min(7rem, 50cqi);
+        line-height: 1;
+        text-align: end;
+        opacity: 0.13;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    :where(.dk-rows-tiles div.dk-row > .dk-row-mark > svg) {
+        vertical-align: top;
+    }
+
+    /*
      * A list of tiles: link rows each on a ground of its own, which the page sets by a property,
      * such as each game on its own color, or with none set the ground its container steps to, as a
      * code block takes. A tile keeps the row's sign, its press and its ring, and stands apart from
