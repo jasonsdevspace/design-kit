@@ -6160,6 +6160,7 @@ system's.
 <ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
     <li>
         <div class="dk-row game-flip-7">
+            <span class="dk-row-mark" aria-hidden="true"><span>7</span></span>
             <div class="dk-row-text">
                 <h3 class="dk-row-title">Flip 7</h3>
                 <p class="dk-row-detail">Push your luck to 200.</p>
@@ -6186,6 +6187,24 @@ its ground and its shadow with `--dk-tile-ground` and `--dk-tile-shadow`, as for
 the card flows into columns and ends level with the tiles beside it in the same way. It is no stop
 for the keyboard and has no underline or ring, since nothing happens when it is pressed. Keep cards
 that lead nowhere and link tiles in separate lists.
+
+A card that leads nowhere, or a covered card in a list of tiles, may hold a mark, a large faint
+glyph or drawing that says nothing a reader needs, such as a game's number. It is a
+`span.dk-row-mark` written first in the card and marked `aria-hidden="true"`, so a screen reader
+skips it, holding one element: its glyphs in a `span`, or a drawing as an inline `svg` with
+`width="1em" height="1em"`. It stands on a line of its own over the words at the card's end, in the
+display face a page sets with `--dk-display-font`, at 7rem or half the width inside the card where
+that is less, so one or two glyphs never cross the words or are cut off at any width or text size.
+The mark adds nothing to the card's width, so a card as wide as its words, such as one in a flex
+item, stays as wide as they are. A selection over the card copies its words without the mark, though
+find in page still finds it. A drawing fills and strokes in `currentColor`, so it takes the text
+color in each theme and the system's in forced colors. A drawing with a fixed fill vanishes on a
+dark card, and an `img` is not supported, since it takes neither the mark's size nor its color.
+Glyphs that read left to right, such as `−2`, take `dir="ltr"` on their `span`, so in a card written
+right to left they keep their order and the mark still stands at the card's end. Give every card in
+a list a mark or none, so their titles stay level. The mark is a container for its own width, so a
+page's own `@container` query inside it measures the mark. A link tile, a tile with actions or a
+button and a row in a plain list take no mark, and one written there is drawn as plain text.
 
 #### A tile with actions
 
