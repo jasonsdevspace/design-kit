@@ -2,8 +2,9 @@
 
 **Status:** accepted, amended in 0.9.0 for a block of TSX written from a file in the examples
 module, marked `<!-- source: name -->`, so a React part the reference prints is the one the type
-check and the browser tests run, and on 2026-12-10 for the hidden "Error:", whose space sits after
-its span, and for a kept space at the start or end of a line, which goes
+check and the browser tests run, and in 0.9.12 for the hidden "Error:", whose space sits after its
+span, and for a kept space at the start or end of a line, which is dropped since the break beside it
+reads as one
 
 ## Context
 

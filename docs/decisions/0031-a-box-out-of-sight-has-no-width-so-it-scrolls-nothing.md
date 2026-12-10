@@ -1,7 +1,7 @@
 # 31. A box out of sight has no width, so it scrolls nothing
 
-**Status:** accepted, amended on 2026-12-10 to quote an error's hidden "Error:" without the space
-after it, which sits outside the hidden span
+**Status:** accepted, amended in 0.9.12 to quote an error's hidden "Error:" without the space after
+it, which sits outside the hidden span
 
 ## Context
 

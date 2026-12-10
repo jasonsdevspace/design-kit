@@ -3,7 +3,7 @@
 **Status:** accepted, amended in 0.9.0 for `data-empty`, which marks an empty live callout so it
 leaves the flow in a browser without `:has()`, as `Callout` writes it and a page writing the markup
 by hand writes it too, and in 0.9.9 for `Callout`, which holds back the words of a live callout
-mounted on the client with them, so a React page may mount one with its words, and on 2026-12-10 to
+mounted on the client with them, so a React page may mount one with its words, and in 0.9.12 to
 quote the tone's word without the space after it, which sits outside the hidden span
 
 ## Context
