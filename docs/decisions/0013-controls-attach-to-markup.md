@@ -686,7 +686,7 @@ measure: `keepFocus` alone at 2,582 bytes under 2.75 KiB, and `useKeptFocus` alo
 KiB. Every function now has less room than the median piece, so the next attach added to the
 controls will need its limit raised.
 
-As released in 0.9.12-rc.1, after the batch's last pull requests, `components.css` is 54,207 bytes
+As released in 0.9.12-rc.0, after the batch's last pull requests, `components.css` is 54,207 bytes
 with 65 to spare and `tokens.css` 8,703 with 1, so the next piece that adds to either will need its
 limit raised. Every function of the controls is 20,734 bytes with 2 to spare, the status hooks with
 the focus pair, `useArrivalFocus` and `useKeptFocus` 6,815 with 97, `keepFocus` alone 2,582 with

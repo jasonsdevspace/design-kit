@@ -7,7 +7,7 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
-## 0.9.12-rc.1
+## 0.9.12-rc.0
 
 A long content page can list its sections in the page's flow on a phone and in a sticky gutter on a
 wide screen, with the section in view marked. An inert picture draws a dialog open in its place and
