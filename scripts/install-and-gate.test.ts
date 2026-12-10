@@ -40,10 +40,10 @@ interface Workflow {
 }
 
 /*
- * A job runs browser tests when a step runs Playwright, directly or through the e2e script, so a job
- * that names its engine through a matrix counts as well. A quarantine project's tests report and
- * never block, so a job that runs one is left out, whether its project is named outright or built
- * from a variable.
+ * A job runs browser tests when a step runs Playwright, directly or through the e2e script, so a
+ * job that names its engine through a matrix counts as well. A quarantine project's tests report
+ * and never block, so a job that runs one is left out, whether its project is named outright or
+ * built from a variable.
  */
 const runsBlockingBrowserTests = ({ steps }: Job) =>
     (steps ?? []).some(({ run }) => /\b(?:playwright test|npm run e2e)\b/.test(run ?? '')) &&
