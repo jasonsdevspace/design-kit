@@ -7,6 +7,184 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.12-rc.1
+
+A long content page can list its sections in the page's flow on a phone and in a sticky gutter on a
+wide screen, with the section in view marked. An inert picture draws a dialog open in its place and
+the controls that wait for a script as attached, with no page rule or script. A page can name where
+focus goes when a later change takes away the control that had it, and can say its content is on the
+way from its first HTML, before any script loads. The kit's sheets and tokens work inside a shadow
+root, so a widget on another site's page draws kit pieces there, with a container class that keeps
+the host page's values out. An explainer that is the page ends on a band's room before the footer,
+as a content page does. A strip's collapsed theme switch stays on screen in a wide font at twice the
+text size with the wider text spacing. A page can set an eyebrow's face and color, such as the mono
+face and the accent, and the size of a band's heading, as it sets a page title's. The space between
+hidden words and the words they lead sits outside the hidden span, so a name read without layout, as
+in jsdom, reads "Remove brand Acme" rather than "Remove brandAcme". A card that is not a link can
+hold a large faint mark, such as a game's number, over its words. A site header can stay at the top
+of the screen as a long page scrolls, with what the keyboard or a link in the page scrolls into view
+landing clear of it, and it prints its brand without its pages, since a link on paper leads nowhere.
+A hero of words alone, with no picture, gives its words the hero's whole width. A breadcrumb draws
+the trail of pages above a page's title. Upgrading names the rule a page can drop at an explainer's
+end, what a page that set an eyebrow's face changes, and the space a page moves outside a hidden
+span. One public token is added, `--dk-sticky-top`, and none is renamed. The properties a page can
+newly set are `--dk-eyebrow-font`, `--dk-eyebrow-color`, `--dk-band-heading-size` and
+`--dk-breadcrumb-font`. The theme script is unchanged, so `themeScriptHash` is the same. size-limit
+holds the budgets 0.9.11 held but for two sheets, whose limits rise, `components.css` from 49.5 KB
+to 53 KB and `tokens.css` from 8 KB to 8.5 KB, the sizes record 13 gives for this release's rules,
+and adds two entries. `components.css` is within 53 KB, at 54,207 bytes, up from 50,551, and
+`tokens.css` within 8.5 KB, at 8,703, up from 8,003. Every function of the controls is within 20.25
+KB, at 20,734 bytes, up from 19,055, `attachTable` alone within 2.25 KB, at 1,312, up from 1,298,
+`attachForm` alone within 8 KB, at 6,951, up from 6,946, and `Callout` alone within 1 KB, at 1,018,
+up from 1,003. The status hooks with the focus pair and `useArrivalFocus` now take in `useKeptFocus`
+as well, and are within 6.75 KB, at 6,815 bytes, up from 6,167. The new entries hold `keepFocus`
+alone within 2.75 KB, at 2,582 bytes, and `useKeptFocus` alone within 3 KB, at 2,827. Every other
+figure is the one 0.9.11 gives.
+
+- **Upgrading.** A page that added its own room at an explainer's end can drop its rule, since the
+  kit now keeps the band's room there. An eyebrow now takes the face around it unless a page sets
+  `--dk-eyebrow-font`, so a page's own layer declared before the kit's that sets a paragraph's face
+  no longer reaches a `dk-eyebrow`, as it stopped reaching a pill in 0.9.11, and an eyebrow written
+  on an element with a face of its own, such as `code` or `kbd`, no longer draws in the mono face.
+  Such a page sets the property instead. A page that copied markup with a space inside a
+  `dk-visually-hidden` span, such as `<span class="dk-visually-hidden">Success: </span>Saved.`,
+  moves the space outside it, as `<span class="dk-visually-hidden">Success:</span> Saved.`, so a
+  test that reads names in jsdom reads the words apart. Screen readers in browsers read it the same
+  either way.
+- **Tokens.** Every token is set on a shadow root's host and on `dk-widget` as well as on the root,
+  and the values worked out from them on both as on a look. The color scheme stays on the root
+  alone, so a widget draws in its host page's scheme. `dk-widget` sets every property a page sets to
+  `initial`, so each piece in a widget draws the kit's default until the widget sets its own.
+  `--dk-sticky-top`, registered as a length, is 0px, and on a page with a pinned site header the
+  header's height in px, `--dk-safe-top` included, so a part that sticks under it knows where to
+  stop. On that page the root's `scroll-padding-block-start` keeps the header's height and the focus
+  ring.
+- **Sheets.** `dk-contents` on a `nav` after a content page's lead draws a list of the page's
+  sections, named by its eyebrow, in the page's flow on a phone with links the target tall. From
+  64rem on a screen a `dk-page` that holds it takes a gutter at its start, outside a picture, an
+  app's frame and a tab bar page, where `dk-contents-list` stays in sight `--dk-space-4` under
+  `--dk-sticky-top` and scrolls within itself on a short window. The marked link is drawn in the
+  page's text at the medium weight, and on `Highlight` in forced colors. `dk-contents-back` on the
+  paragraph of a link back to the list is in sight on a narrow screen, out of sight until it has
+  focus from 64rem, and gone on paper. A `dk-dialog`, a sheet or a side dialog inside an inert
+  `dk-picture` is drawn open in its place, with no `open` written, at the top of what holds it or
+  the step of what holds it under a piece before it, a dialog and a sheet in the middle and a side
+  dialog at its start. There, a theme switch, a copy button, with or without `data-waits`, and a
+  stepper's buttons show at their own displays, a read-only stepper shows its value alone, and the
+  switch's line for a visitor without script is left out. A picture without `inert` and every live
+  control keep them hidden and their dialogs closed as before. A dialog drawn there counts as a
+  piece in sight, so its actions grow to fill their row in a pictured app's frame and a frame's room
+  for a shown toast falls under it where it is last. A `.dk-loading` line in a `dk-waiting` status
+  waits `--dk-wait` before it shows and joins the tree, as one in a busy part does, so a screen
+  reader hears it as it shows. A later status waits longer by a class of the page's that sets
+  `--dk-wait`. With script off every `dk-waiting` status goes. `dk-widget` starts again the text a
+  host page hands down, its style, weight, caps, spacing, alignment, indent, case, shadow and white
+  space, and keeps the host's direction. An explainer that is a page's `main`, or the last piece in
+  sight in `main`, ends on `--dk-band-room` and the footer's step, in block flow, in a footer page
+  and with no footer after it, as a content page does. An explainer with a piece after it in `main`,
+  one wrapped in an element of the page's own and one drawn inside another piece still end at their
+  last piece. Under 20rem in a strip, the theme switch's name sits closer to its button, so the two
+  fit one row at twice the text size in a wide font, and the button drops under the name where they
+  still do not, as with the wider text spacing, rather than pushing the page sideways. The open list
+  hangs from the button in a strip as it does in a site's header. `dk-eyebrow` draws in
+  `--dk-eyebrow-font` and `--dk-eyebrow-color` where a page sets them, and in the face around it and
+  the muted text otherwise. A band's heading and a split band's heading draw at
+  `--dk-band-heading-size` where a page sets it, and at the heading size otherwise. A
+  `span.dk-row-mark` written first in a `div.dk-row` of a list of tiles that holds no button stands
+  on a line of its own over the words at the tile's end, in `--dk-display-font`, faint, and left out
+  of a selection. The glyphs or drawing it holds are at 7rem or half the width inside the tile where
+  that is less, so one or two glyphs never cross the words or are cut off from 320px to wide at
+  twice the text size. The mark measures its own width and adds nothing to the tile's, so a tile as
+  wide as its words stays so, and the words fill the line under it, with a figure beside them. A
+  drawing, an inline `svg` 1em square, sits on its line's top, so its tile stands as tall as a
+  glyph's. A link tile, a tile with actions or a button and a row in a plain list take no mark.
+  `dk-site-header-pinned` on a `dk-site-header` makes it sticky on the page's ground, under the skip
+  link. Without the script it scrolls with the page under 20rem wide and under 24rem tall, in a
+  picture it stays where it is drawn, and on paper it prints where it is written. From 48rem a
+  `dk-band-hero` whose only part in sight is its words' stack sets them across both of its columns,
+  where they took a little over half the row beside an empty one. A link hidden until focused is
+  never counted, so focusing it does not narrow the words. The lead stays held to the measure, and a
+  hero with a picture, or of a picture alone, draws as before. `nav.dk-breadcrumb` around an ordered
+  list of links draws a wrapping row, muted at the small size, with a slash drawn between each pair
+  in sight as an edge with no words, so a screen reader never hears it and forced colors draw it.
+  The current page, marked `aria-current="page"` on a link or a `span`, takes the page's text and no
+  underline, and each link or item is at least 24 pixels square. A heading after the trail, or after
+  a piece out of sight between them, stands `--dk-space-1` under it, as under an eyebrow. The trail
+  draws in the face around it, or in `--dk-breadcrumb-font` where a page sets one. On paper a
+  `dk-site-header` leaves out the nav that holds its pages' list, the pills marked `popover`, at any
+  depth, its Pages button and an open list with it, as it already left out its tools, so its brand
+  and its rule print alone. A nav of the page's own in the header still prints, pills of its own
+  with no `popover` included.
+- **Controls.** `attachContents(element)` marks the link to the last section whose top passed a line
+  a third of the way down what the window shows under the root's scroll padding, which it follows as
+  a pinned header changes it, with `aria-current="location"`, the last link once the page's end is
+  in sight, and nothing above the first section or while the list is in the flow. It takes a
+  `signal` and returns the function that takes it down. `attachThemeSwitch` checks the choice the
+  page draws again after the reset of a form that holds the switch, which puts back the System its
+  markup checks. `keepFocus(part, target, { fallbacks, preventScroll, signal })` watches a part of
+  the page and, once its focused control is removed, hidden, made inert or disabled while the part
+  stays, moves focus to the target, then its fallbacks, then the app frame's body or the main
+  content in the part's own root. It lands a task after the second frame and only where focus is
+  still on the page's body, so a page's own request or a view's arrival for the same change lands
+  first, and the focus it lands stands in for a later request until the visitor's next key or
+  pointer press, or for one second. A control focused before the part is watched counts, a part in a
+  frame of the page's own origin lands there, and a control a click leaves unfocused counts for
+  nothing. It is taken down by its signal or the function it returns, and a part watched again joins
+  its watch. `KeptFocusOptions` types its options. The form error the kit draws writes its hidden
+  "Error:" with the space after it, outside the span. `attachSiteHeader(header)` writes the header's
+  drawn height to the root as it changes, lets the header scroll with the page where it would cover
+  more than a third of the screen with its bars put away, and scrolls a part the address names clear
+  of it once, where the browser's jump left it under the header. It takes a `signal` and returns the
+  function that takes it down, which leaves the kit's estimate of the reference header's room.
+- **React.** `ThemeSwitch` checks System by default, so a switch no script attaches shows a choice.
+  The attach function still checks the stored choice before the switch shows.
+  `useKeptFocus(target, options)` returns a ref for the part over `keepFocus`, which reads its
+  target and options as the control goes. `toolsRoom` says a collapsed theme switch whose button
+  drops under its name needs a copy of its name and button in the room. A field's error, a stepper's
+  range error, a choice's figure and gloss, a copy button's name and a callout's tone word write
+  their space outside the hidden span. A callout's `prefix` is trimmed and given its space the same
+  way.
+- **Docs.** The reference's Content pages section shows a page's contents, its script, its React use
+  and its limits, and no longer says the kit draws no table of contents. Decision records 42 to 47
+  set out the piece, its 64rem line, its link back, its top-level marks, why it has no hook and why
+  it measures in rem, and record 17 notes the gutter. The reference's App frame section says what a
+  picture draws, that a button's panel outside a container that spaces what it holds stands in a
+  `dk-stack`, that a picture of a page, a band or a sheet gets no room from what holds it on the
+  sides it runs to, and how to name an inert picture, with a stepper at its limit and a waiting
+  control as a bare child of a flow as limits. The theme switch's markup checks System. Decision
+  records 39 to 41 set out the switch's markup, a panel beside its button and the room around a
+  picture. The reference sets out `keepFocus` under Moving focus after a change, with its support
+  limits, and counts a watched part's landing among the places a request finds focus free. Decision
+  record 48 holds its design, record 20 notes the hook, and the accessibility statement adds the
+  steps that check it on the phones by hand. The reference sets out a waiting line drawn with the
+  first HTML under A part of the page that is loading: a status per line, a last line that says to
+  reload, a `<noscript>` line after them, and a page that keeps the element until its content draws
+  and hydrates rather than drawing it again. Decision record 38 holds that rule, and the
+  accessibility statement adds the steps that check what a screen reader says of it by hand. The
+  reference's new section, A widget in a shadow root, shows how a widget loads the sheets into its
+  root, writes its container `dk-widget dk-look` and sets its own values, how a host page themes a
+  widget whose container leaves the class out, and the parts of the kit that stay the page's.
+  Decision records 49 and 50 set out the tokens on the host and the container, and a widget's
+  lengths following the host page's root size. The reference sets out the explainer's end room
+  beside the content page's, and says an explainer that keeps the room folds a hidden link's step
+  into it. It says an empty room holds one row, so only a room handed a copy of the switch's name
+  and button keeps the strip's height when the button drops under the name. It lists
+  `--dk-eyebrow-font`, `--dk-eyebrow-color`, `--dk-band-heading-size` and `--dk-breadcrumb-font`
+  among the properties a page sets. Its Eyebrows section says where a page sets an eyebrow's face
+  and color and which colors hold their contrast, and the display face's example sets
+  `--dk-band-heading-size` to the page title's size. Its removable chips, field errors, callouts,
+  rows, numerals, table details and copy buttons write the space outside the hidden span. Its card
+  that leads nowhere holds a mark, and says it is hidden from a screen reader with
+  `aria-hidden="true"`, holds its glyphs in a `span` or a drawing in `currentColor`, gives that
+  `span` `dir="ltr"` where its glyphs read left to right in a tile written right to left, and is
+  given to every card in a list or none. Its Site header section shows the pinned header, its
+  script, its React use, where it lets go and what a page drops when it takes the class, and says
+  what the header prints, and it lists `--dk-sticky-top` among the tokens. Decision record 37 sets
+  out why the header is measured. The reference's hero section shows a hero with no picture, and
+  says that a hero with no picture writes a command or a note in its words' stack. It has a
+  Breadcrumb section with the markup. Record 13 gives the raises of `components.css` and
+  `tokens.css`, and the entries of `keepFocus` alone and `useKeptFocus` alone.
+
 ## 0.9.11
 
 The code, styles and types of `0.9.11-rc.6`, so a page on that prerelease changes nothing. No public
