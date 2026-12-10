@@ -213,28 +213,40 @@ costs, and the test behind it.
     draws and hydrated rather than drawn again, the hand checks a reader's speech rests on, and why
     a function that hands the line over, a mark from the theme script, one container for every line
     and a log were turned down.
-39. [A page's contents mark the section in view only beside the
+39. [A theme switch's markup checks System](0039-a-theme-switchs-markup-checks-system.md): the
+    System radio checked in the reference's markup and by `ThemeSwitch`'s default, so a switch no
+    script attaches, as in an inert picture, shows a choice, and why a choice drawn by the sheet and
+    the choice of the page that draws the picture were turned down.
+40. [A panel beside its button outside a flow is spaced by a
+    stack](0040-a-panel-beside-its-button-outside-a-flow-is-spaced-by-a-stack.md): no kit step
+    between a button and its panel, a `dk-stack` around the pair where it stands outside a
+    container that spaces what it holds, and why a step on the pair everywhere and in a picture
+    alone were turned down.
+41. [The room around a picture is the page's](0041-the-room-around-a-picture-is-the-pages.md): a
+    picture of a page, a band or a sheet given no room by what holds it on the sides it runs to, the
+    page setting its own frame's padding, and why a token that undoes that padding was turned down.
+42. [A page's contents mark the section in view only beside the
     column](0042-a-pages-contents-mark-the-section-in-view-only-beside-the-column.md): `dk-contents`
     in a content page's flow on a phone and in a sticky gutter the page takes by `:has()` on a wide
     screen, `attachContents` marking the section that crosses a line under the root's scroll
     padding only while the list sticks, read from the sheet, and why plain markup and a grid on the
     page were turned down.
-40. [A page's contents take the gutter from
+43. [A page's contents take the gutter from
     64rem](0043-a-pages-contents-take-the-gutter-from-64rem.md): the contents' line, where the
     column keeps 48rem beside the gutter, and why 48rem and 50rem were turned down.
-41. [A page's contents ship a link back](0044-a-pages-contents-ship-a-link-back.md):
+44. [A page's contents ship a link back](0044-a-pages-contents-ship-a-link-back.md):
     `dk-contents-back` in sight on a narrow screen, out of sight until focus from 64rem and gone on
     paper, and why leaving it to the page was turned down.
-42. [A page's contents mark top-level sections
+45. [A page's contents mark top-level sections
     only](0045-a-pages-contents-mark-top-level-sections-only.md): the mark on a section's link
     alone, and why marking the deepest group was turned down.
-43. [A page's contents take no React hook](0046-a-pages-contents-take-no-react-hook.md): a callback
+46. [A page's contents take no React hook](0046-a-pages-contents-take-no-react-hook.md): a callback
     ref that attaches the contents, as a table's does, and why a hook was turned down.
-44. [A page's contents measure in rem, as the host sets
+47. [A page's contents measure in rem, as the host sets
     it](0047-a-pages-contents-measure-in-rem-as-the-host-sets-it.md): the gutter following the
     page's root and the line the visitor's text size, and why the kit's twins on the root were
     turned down.
-45. [Focus a part loses goes to the page's nearest place and stands in until the visitor's next
+48. [Focus a part loses goes to the page's nearest place and stands in until the visitor's next
     press](0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md):
     `keepFocus` and `useKeptFocus` watching a part by a `MutationObserver` for a focused control
     removed, hidden, made inert or disabled, landing a task after the second frame only where focus
