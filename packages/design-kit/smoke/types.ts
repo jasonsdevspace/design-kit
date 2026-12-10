@@ -24,6 +24,7 @@ import {
     useBusy,
     useFocusAfterDraw,
     useFormRefusal,
+    useKeptFocus,
     useProgress,
     useRoving,
     useSaid,
@@ -47,6 +48,7 @@ import {
     attachStepper,
     attachThemeSwitch,
     focusOnArrival,
+    keepFocus,
     moveFocus,
     type ArrivalOptions,
     type AttachOptions,
@@ -54,6 +56,7 @@ import {
     type CopyOptions,
     type FocusTarget,
     type FormOptions,
+    type KeptFocusOptions,
     type MoveFocusOptions,
     type PanelControl,
     type ProgressOptions,
@@ -378,6 +381,24 @@ export const stillArrivalOf = (heading: HTMLElement): (() => void) =>
     // @ts-expect-error A new view brings focus into view, so an arrival takes no preventScroll.
     focusOnArrival(heading, { preventScroll: true });
 
+// A part keeps focus on the page once its focused control goes, with fallbacks and a signal, and
+// gives back what takes its watch down.
+export const keptOf = (
+    part: HTMLElement,
+    heading: HTMLElement,
+    signal: AbortSignal
+): (() => void) => {
+    const options: KeptFocusOptions = {
+        fallbacks: ['results', null],
+        preventScroll: 'fallbacks',
+        signal,
+    };
+    return keepFocus(part, () => heading, options);
+};
+
+// @ts-expect-error A kept part lands only where focus was lost, so it takes no from.
+export const keptFrom = (part: HTMLElement) => keepFocus(part, 'results', { from: null });
+
 // A form refused once its errors are drawn, said on a line or through a page's own say.
 export const refuseOf = (form: HTMLElement, line: HTMLElement): Refuse =>
     attachForm(form, { status: line, summary: () => null });
@@ -505,6 +526,10 @@ export const HookTypes = (children: ProviderProps['children']): readonly unknown
     const group: RefCallback<HTMLDivElement> = useRoving<HTMLDivElement>({ orientation });
     const busy: RefCallback<HTMLButtonElement> = useBusy<HTMLButtonElement>();
     const bar: RefCallback<HTMLProgressElement> = useProgress({ steps: 4, done: 'Done.' });
+    const results: RefCallback<HTMLDivElement> = useKeptFocus<HTMLDivElement>('results', {
+        fallbacks: [target],
+        preventScroll: true,
+    });
     const provided = StatusProvider({ children });
     const sayOptions: SayOptions = { polite: true };
     const arrival: ArrivalOptions = { changed: true };
@@ -519,6 +544,7 @@ export const HookTypes = (children: ProviderProps['children']): readonly unknown
         group,
         busy,
         bar,
+        results,
         provided,
         sayOptions,
         arrival,

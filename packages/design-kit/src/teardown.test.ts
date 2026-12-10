@@ -1,12 +1,15 @@
 import { getEventListeners } from 'node:events';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { keepFocus } from './kept.js';
 import { join, keep, type Kept, teardown } from './teardown.js';
 
 /*
  * The teardown every attach keeps record 22's contract through, in plain Node, which has the
  * `AbortController` it rests on. The browser tests hold each attach that uses it to the contract.
+ * The watch that keeps focus in a part is taken down here too, with the browser's frames, timers
+ * and observer stood in for, so a frame or a timer still waiting can be seen cleared.
  */
 
 describe('a teardown', () => {
@@ -468,5 +471,129 @@ describe('a teardown with several holders', () => {
         stayer.abort();
         await Promise.resolve();
         expect(applied).toEqual([{ signal: stayer.signal, stay: true }, {}]);
+    });
+});
+
+describe('a part that keeps focus', () => {
+    /** The observers made, each with its callback and whether it was let go. */
+    let observers: { readonly changed: () => void; disconnected: boolean }[];
+    /** The frames and timers asked for, by the number each was given. */
+    let frames: Map<number, () => void>;
+    let timers: Map<number, () => void>;
+    let next: number;
+
+    beforeEach(() => {
+        observers = [];
+        frames = new Map();
+        timers = new Map();
+        next = 0;
+        vi.stubGlobal(
+            'MutationObserver',
+            class {
+                readonly made: { readonly changed: () => void; disconnected: boolean };
+                constructor(changed: () => void) {
+                    this.made = { changed, disconnected: false };
+                    observers.push(this.made);
+                }
+                observe() {
+                    return undefined;
+                }
+                disconnect() {
+                    this.made.disconnected = true;
+                }
+            }
+        );
+        vi.stubGlobal('document', { hidden: false, activeElement: null });
+        vi.stubGlobal('window', {
+            requestAnimationFrame: (frame: () => void) => (frames.set((next += 1), frame), next),
+            cancelAnimationFrame: (id: number) => frames.delete(id),
+            setTimeout: (timer: () => void) => (timers.set((next += 1), timer), next),
+            clearTimeout: (id: number) => timers.delete(id),
+        });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    /**
+     * A part on the page, its document holding no window and nothing focused, as a stand-in for an
+     * element.
+     */
+    const partOf = () => {
+        const doc = Object.assign(new EventTarget(), { nodeType: 9, body: null });
+        return Object.assign(new EventTarget(), {
+            isConnected: true,
+            ownerDocument: doc,
+            getRootNode: () => doc,
+        }) as unknown as Element;
+    };
+
+    /** A control focused inside the part and then taken from the page. */
+    const focusThenRemove = (part: Element) => {
+        const control = { isConnected: true, parentNode: part };
+        class Focused extends Event {
+            override get target() {
+                return control as unknown as EventTarget;
+            }
+            override composedPath() {
+                return [control as unknown as EventTarget, part];
+            }
+        }
+        part.dispatchEvent(new Focused('focusin'));
+        control.isConnected = false;
+        for (const observer of observers) observer.changed();
+    };
+
+    /** Runs every frame waiting, and the frames those ask for in turn. */
+    const runFrames = () => {
+        while (frames.size) {
+            const waiting = [...frames];
+            frames.clear();
+            for (const [, frame] of waiting) frame();
+        }
+    };
+
+    it('attaches nothing for a signal already aborted', () => {
+        const part = partOf();
+        const listen = vi.spyOn(part, 'addEventListener');
+        keepFocus(part, 'results', { signal: AbortSignal.abort() });
+        expect(observers).toEqual([]);
+        expect(listen).not.toHaveBeenCalled();
+    });
+
+    it('keeps one watch for two signals until both have aborted', async () => {
+        const part = partOf();
+        const first = new AbortController();
+        const later = new AbortController();
+        const stop = keepFocus(part, 'results', { signal: first.signal });
+        expect(keepFocus(part, 'results', { signal: later.signal })).toBe(stop);
+        expect(observers).toHaveLength(1);
+        first.abort();
+        await Promise.resolve();
+        expect(observers[0]?.disconnected).toBe(false);
+        later.abort();
+        await Promise.resolve();
+        expect(observers[0]?.disconnected).toBe(true);
+    });
+
+    it('cancels a frame still waiting as it is taken down', () => {
+        const part = partOf();
+        const stop = keepFocus(part, 'results');
+        focusThenRemove(part);
+        expect(frames.size).toBe(1);
+        stop();
+        expect(frames.size).toBe(0);
+        expect(observers[0]?.disconnected).toBe(true);
+    });
+
+    it('clears a timer still waiting as it is taken down', () => {
+        const part = partOf();
+        const stop = keepFocus(part, 'results');
+        focusThenRemove(part);
+        runFrames();
+        expect(timers.size).toBe(1);
+        stop();
+        expect(timers.size).toBe(0);
     });
 });

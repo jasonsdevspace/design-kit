@@ -246,3 +246,11 @@ costs, and the test behind it.
     it](0047-a-pages-contents-measure-in-rem-as-the-host-sets-it.md): the gutter following the
     page's root and the line the visitor's text size, and why the kit's twins on the root were
     turned down.
+48. [Focus a part loses goes to the page's nearest place and stands in until the visitor's next
+    press](0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md):
+    `keepFocus` and `useKeptFocus` watching a part by a `MutationObserver` for a focused control
+    removed, hidden, made inert or disabled, landing a task after the second frame only where focus
+    is still on the body, on the target, its fallbacks or a home in the part's own root, standing in
+    for a later request until the visitor's next press or for one second, the hand checks a phone
+    reader rests on, and why a hook alone, `focusout` alone, one frame, ten seconds and the
+    visitor's last press were turned down.

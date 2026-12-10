@@ -26,7 +26,8 @@ sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses
 entry of its own, for the limits of `components.css`, `base.css` and `tokens.css`, and for the
 limits of every function of the controls and of the status hooks with the focus pair and
 `useArrivalFocus`, and in 0.9.12 for a control an inert picture draws as attached, by the sheet
-alone, with the switch's markup checking System by record 39
+alone, with the switch's markup checking System by record 39, and for the size entries of
+`keepFocus` alone and `useKeptFocus` alone, with `useKeptFocus` joining the set a store page uses
 
 ## Context
 
@@ -676,6 +677,14 @@ A pinned site header ([#1264]) took `components.css` from 51,004 bytes to 51,297
 Jason set for the rest of the 0.9.12 batch from its design notes, and `attachSiteHeader` joined the
 attach functions with every function of the controls from 19,061 bytes to 19,364 under 20.25 KiB.
 
+`keepFocus` ([#1137]) joined the attach functions with every function of the controls from 20,193
+bytes to 20,734, 2 under 20.25 KiB, and `useKeptFocus` joined the set a store page uses, the status
+hooks with the focus pair and `useArrivalFocus`, taking it from 6,167 bytes to 6,815 under 6.75 KiB.
+Each has an entry of its own, with the limit its design set by the rule above from its first
+measure: `keepFocus` alone at 2,582 bytes under 2.75 KiB, and `useKeptFocus` alone at 2,827 under 3
+KiB. Every function now has less room than the median piece, so the next attach added to the
+controls will need its limit raised.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -713,6 +722,7 @@ attach functions with every function of the controls from 19,061 bytes to 19,364
 [#1218]: https://github.com/jasonsdevspace/design-kit/issues/1218
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
 [#1264]: https://github.com/jasonsdevspace/design-kit/issues/1264
+[#1137]: https://github.com/jasonsdevspace/design-kit/issues/1137
 
 ## The sheets beside other systems
 
@@ -780,9 +790,10 @@ The paths are in `packages/design-kit`, and those of the budgets in the reposito
   `useStatus`, no presses in one that keeps `useFocusAfterDraw` and `moveFocus`, and the presses in
   one that keeps `useArrivalFocus` or `focusOnArrival`.
 - `.size-limit.json` at the repository's root holds every function, `attachTable` alone,
-  `attachForm` alone, `focusOnArrival` alone, the presses imported bare, the status hooks alone,
-  `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, the status hooks with the focus
-  pair, the same with `useArrivalFocus`, and each sheet to their budgets, on the built package.
+  `attachForm` alone, `focusOnArrival` alone, `keepFocus` alone, the presses imported bare, the
+  status hooks alone, `useFocusAfterDraw` with `moveFocus`, `useArrivalFocus` alone, `useKeptFocus`
+  alone, the status hooks with the focus pair, the same with `useArrivalFocus` and `useKeptFocus`,
+  and each sheet to their budgets, on the built package.
   `scripts/controls.test.ts` holds the theme script to its own and finds nothing of the theme script
   in a bundle of the theme names the controls import. `src/theme.test.ts` finds each theme word
   written in quotes as JSON writes it.
