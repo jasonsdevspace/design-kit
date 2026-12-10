@@ -4568,10 +4568,11 @@ const contents = useCallback((nav: HTMLElement | null) => {
 }, []);
 ```
 
-`dk-contents-back` goes on the paragraph of a link back to the list at a section's end. On a phone
-it is in sight and as tall as a link in the list, from 64rem on a page whose list is in the gutter
-it waits out of sight until it has focus, since the list is in sight beside the column, and on paper
-it is gone.
+`dk-contents-back` goes on the paragraph of a link back to the list at a section's end. A link back
+follows the list, in a section or in the page itself, since one before the list has nowhere to go
+back to. On a phone it is in sight and as tall as a link in the list, from 64rem on a page whose
+list is in the gutter it waits out of sight until it has focus, since the list is in sight beside
+the column, and on paper it is gone.
 
 A link counts only where its `#` names a heading or other element inside a `section` of the page, so
 a link to a heading outside a `section`, or to another page, is never marked. The list sticks only

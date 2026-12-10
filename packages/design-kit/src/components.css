@@ -6902,7 +6902,8 @@
      * A link back to the contents at a section's end, in a paragraph of its own. On a narrow
      * screen it is in sight and as tall as a link in the list, and from 64rem, on a page whose list
      * stays in sight beside the column, it waits out of sight until it has focus, as a link hidden
-     * until focus does.
+     * until focus does. It is found from the list before it, in a section or in the page itself,
+     * since a :has() on the page made every node added anywhere on the page restyle all of it.
      */
     :where(.dk-contents-back a) {
         display: inline-flex;
@@ -6920,10 +6921,13 @@
 
     @media screen and (width >= 64rem) {
         :where(
-            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *):has(
-                    > .dk-contents
-                )
-                .dk-contents-back:not(:focus-within)
+            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *)
+                > .dk-contents
+                ~ *
+                .dk-contents-back:not(:focus-within),
+            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *)
+                > .dk-contents
+                ~ .dk-contents-back:not(:focus-within)
         ) {
             position: absolute;
             width: 0;
