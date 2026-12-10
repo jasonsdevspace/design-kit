@@ -53,19 +53,23 @@ describe('the kit and CI', () => {
         ).toEqual([]);
     });
 
-    it('keep the required Browser tests as a gate on every Chromium and site job', () => {
+    it("keep the required Browser tests as a gate on every engine's job and both site jobs", () => {
         const { jobs } = parse(read('.github/workflows/ci.yml')) as {
             jobs: Record<string, Job>;
         };
         const browserJobs = Object.entries(jobs)
             .filter(([, job]) =>
                 (job.steps ?? []).some(({ run }) =>
-                    /--project chromium|playwright test packages\/site/.test(run ?? '')
+                    /--project (?:chromium|webkit|firefox)|playwright test packages\/site/.test(
+                        run ?? ''
+                    )
                 )
             )
             .map(([id]) => id);
         const gate = jobs['browser'];
         expect(browserJobs).toContain('chromium');
+        expect(browserJobs).toContain('webkit');
+        expect(browserJobs).toContain('firefox');
         expect(browserJobs).toContain('site-kit');
         expect(browserJobs).toContain('site');
         expect([...(gate?.needs ?? [])].sort()).toEqual(browserJobs.sort());

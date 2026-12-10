@@ -257,11 +257,13 @@ jobs:
                   retention-days: 7
 
     # The check the ruleset requires and the site's build waits on, under the name it always had.
-    # It runs whatever the jobs it needs did, and passes only where each of them passed, so a shard
-    # that failed, was canceled or was skipped fails it, as does a needed job it heard nothing from.
+    # It needs the Chromium, WebKit and Firefox shards and the site's two test jobs, so a test that
+    # fails in any engine blocks a merge. It runs whatever the jobs it needs did, and passes only
+    # where each of them passed, so a shard that failed, was canceled or was skipped fails it, as
+    # does a needed job it heard nothing from.
     browser:
         name: Browser tests
-        needs: [chromium, site, site-kit]
+        needs: [chromium, webkit, firefox, site, site-kit]
         if: always()
         runs-on: ubuntu-26.04
         timeout-minutes: 2
