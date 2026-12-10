@@ -1921,9 +1921,13 @@ for (const [width, scale] of [
         ).toBe('#start-0');
     });
 
-/** A tile's mark as the reference writes it, hidden from a screen reader, with what it holds. */
-const markOf = (held: string, attributes = ''): string =>
-    `<span class="dk-row-mark" aria-hidden="true"${attributes}>${held}</span>`;
+/** A tile's mark as the reference writes it, hidden from a screen reader, holding the element given. */
+const markOf = (held: string): string =>
+    `<span class="dk-row-mark" aria-hidden="true">${held}</span>`;
+
+/** A mark holding glyphs in a span, as the reference writes them, with the span's attributes. */
+const glyphsOf = (glyphs: string, attributes = ''): string =>
+    markOf(`<span${attributes}>${glyphs}</span>`);
 
 /** A drawing for a mark, a square as tall as the mark's text, in the text's color. */
 const DRAWN =
@@ -1944,7 +1948,7 @@ const GLYPHS = ['7', '−2', '✦'] as const;
 /** The scored games as cards in columns, each holding its game's mark. */
 const markedCards = (): string =>
     '<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-label="Games">' +
-    SCORED.map((words, at) => markedCard(markOf(GLYPHS[at] ?? ''), words)).join('') +
+    SCORED.map((words, at) => markedCard(glyphsOf(GLYPHS[at] ?? ''), words)).join('') +
     '</ul>';
 
 /**
@@ -1985,7 +1989,7 @@ const marksDrawn = (list: Locator) =>
                 glyph: sides(held.getBoundingClientRect()),
                 words: sides(text.getBoundingClientRect()),
                 picture: picture ? sides(picture) : null,
-                size: Number.parseFloat(getComputedStyle(mark).fontSize),
+                size: Number.parseFloat(getComputedStyle(mark.firstElementChild ?? mark).fontSize),
                 wanted: Math.min(7 * rem, (right - left) / 2),
                 rtl: own.direction === 'rtl',
             };
@@ -2035,7 +2039,7 @@ for (const width of [320, 390, 1280] as const)
         });
 
 for (const scale of [1, 2] as const)
-    test(`fits a mark of three glyphs in a tile in a narrow container at ${String(scale)} times the text size`, async ({
+    test(`fits a mark of two wide glyphs in a tile in a narrow container at ${String(scale)} times the text size`, async ({
         page,
         browserName,
     }) => {
@@ -2046,8 +2050,8 @@ for (const scale of [1, 2] as const)
             css: '.narrow { width: 180px; }',
             body:
                 '<main><h1>Scorekeeper</h1><div class="narrow"><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Games">' +
-                markedCard(markOf('−2'), ['Skyjo', 'The lowest score wins.', '2 to 8 players']) +
-                markedCard(markOf('ABC'), ['Three', 'A mark of three letters.', 'Any players']) +
+                markedCard(glyphsOf('−2'), ['Skyjo', 'The lowest score wins.', '2 to 8 players']) +
+                markedCard(glyphsOf('WW'), ['Wide', 'A mark of two wide letters.', 'Any players']) +
                 '</ul></div></main>',
         });
         if (scale === 2) await doubled(page, browserName);
@@ -2071,8 +2075,8 @@ test("holds a tile's mark on its first line over a picture at its start and one 
             title: 'Scorekeeper',
             body:
                 '<main><h1>Scorekeeper</h1>' +
-                `<ul class="dk-rows dk-rows-tiles" role="list" aria-label="Start">${markedCard(markOf('7'), flip, picture('90'))}</ul>` +
-                `<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-label="Top">${markedCard(markOf('−2'), skyjo, picture('160'))}</ul></main>`,
+                `<ul class="dk-rows dk-rows-tiles" role="list" aria-label="Start">${markedCard(glyphsOf('7'), flip, picture('90'))}</ul>` +
+                `<ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-label="Top">${markedCard(glyphsOf('−2'), skyjo, picture('160'))}</ul></main>`,
         });
         for (const name of ['Start', 'Top']) {
             const at = `${name} at ${String(width)}px`;
@@ -2100,7 +2104,7 @@ for (const theme of ['light', 'dark'] as const)
             body:
                 '<main><h1>Scorekeeper</h1>' +
                 `<ul class="dk-rows dk-rows-tiles" role="list" aria-label="Drawn">${markedCard(markOf(DRAWN), words)}</ul>` +
-                `<ul class="dk-rows dk-rows-tiles" role="list" aria-label="Glyph">${markedCard(markOf('7'), words)}</ul></main>`,
+                `<ul class="dk-rows dk-rows-tiles" role="list" aria-label="Glyph">${markedCard(glyphsOf('7'), words)}</ul></main>`,
         });
         const drawn = page.getByRole('list', { name: 'Drawn' }).locator('.dk-row');
         heldOverWords(await marksDrawn(page.getByRole('list', { name: 'Drawn' })), theme);
@@ -2127,7 +2131,7 @@ test("holds a tile's mark at its left edge where the tile is written right to le
             body:
                 '<main dir="rtl"><h1>Scorekeeper</h1><ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-label="Games">' +
                 SCORED.map((words, at) =>
-                    markedCard(markOf(`<span dir="ltr">${GLYPHS[at] ?? ''}</span>`), words)
+                    markedCard(glyphsOf(GLYPHS[at] ?? '', ' dir="ltr"'), words)
                 ).join('') +
                 '</ul></main>',
         });
@@ -2187,23 +2191,91 @@ test("copies a tile's words and not its mark when the whole tile is selected", a
     }
 });
 
-test('draws a mark in a link tile as a plain span at the body size', async ({ page }) => {
+test('draws a mark in a link tile, a tile with actions or a list in a tile as a plain span at the body size', async ({
+    page,
+}) => {
     await writePage(page, {
         width: 390,
         title: 'Scorekeeper',
         body:
             '<main><h1>Scorekeeper</h1><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Start">' +
-            `<li><a class="dk-row" href="#flip-7">${markOf('7')}<span class="dk-row-text"><span class="dk-row-title">Flip 7</span></span>` +
-            '<span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul></main>',
+            `<li><a class="dk-row" href="#flip-7">${glyphsOf('7')}<span class="dk-row-text"><span class="dk-row-title">Flip 7</span></span>` +
+            '<span class="dk-row-sign" aria-hidden="true">›</span></a></li>' +
+            `<li><div class="dk-row">${glyphsOf('−2')}<span class="dk-row-text"><span class="dk-row-title">Skyjo</span></span>` +
+            '<span class="dk-row-actions"><a class="dk-button" href="#skyjo">Play</a></span></div></li>' +
+            '<li><div class="dk-row"><div class="dk-row-text"><h2 class="dk-row-title">Wizard</h2>' +
+            `<ul class="dk-rows" role="list"><li><div class="dk-row">${glyphsOf('✦')}` +
+            '<span class="dk-row-text"><span class="dk-row-title">Ana</span></span></div></li></ul></div></div></li></ul></main>',
     });
-    const link = page.getByRole('link', { name: 'Flip 7' });
-    const [mark, row] = await Promise.all([
-        style(link.locator('.dk-row-mark'), 'font-size', 'opacity', 'user-select'),
-        style(link, 'font-size', 'container-type', 'grid-auto-flow'),
+    const rows = page.locator('.dk-row:has(> .dk-row-mark)');
+    await expect(rows).toHaveCount(3);
+    for (const row of await rows.all()) {
+        const [mark, glyphs, own] = await Promise.all([
+            style(row.locator('> .dk-row-mark'), 'opacity', 'user-select', 'container-type'),
+            style(row.locator('> .dk-row-mark > span'), 'font-size'),
+            style(row, 'font-size'),
+        ]);
+        const named = (await row.locator('.dk-row-title').first().textContent()) ?? '';
+        expect(mark, named).toEqual({
+            opacity: '1',
+            'user-select': 'auto',
+            'container-type': 'normal',
+        });
+        expect(glyphs['font-size'], named).toBe(own['font-size']);
+    }
+});
+
+test("keeps a figure beside a marked tile's words, under its mark", async ({ page }) => {
+    await writePage(page, {
+        width: 390,
+        title: 'Scorekeeper',
+        body:
+            '<main><h1>Scorekeeper</h1><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Games">' +
+            `<li><div class="dk-row">${glyphsOf('7')}<span class="dk-row-text"><span class="dk-row-title">Flip 7</span></span>` +
+            '<span class="dk-row-figure">212</span></div></li></ul></main>',
+    });
+    const list = page.getByRole('list', { name: 'Games' });
+    heldOverWords(await marksDrawn(list), 'with a figure');
+    const [title, words, figure, glyph] = await Promise.all([
+        box(list.locator('.dk-row-title')),
+        box(list.locator('.dk-row-text')),
+        box(list.locator('.dk-row-figure')),
+        box(list.locator('.dk-row-mark > span')),
     ]);
-    expect(mark).toEqual({ 'font-size': row['font-size'], opacity: '1', 'user-select': 'auto' });
-    expect(row['container-type']).toBe('normal');
-    expect(row['grid-auto-flow']).toBe('column');
+    // On the title's line, set by its baseline, rather than under the words.
+    expect(figure.y).toBeLessThan(title.y + title.height);
+    expect(figure.x).toBeGreaterThanOrEqual(words.x + words.width - 0.5);
+    expect(figure.y).toBeGreaterThanOrEqual(glyph.y + glyph.height - 0.5);
+});
+
+test('sizes a marked tile by its words where the tile is as wide as they are', async ({ page }) => {
+    const words = ['Flip 7', 'Push your luck to 200.', '3 or more players'] as const;
+    await writePage(page, {
+        width: 1280,
+        title: 'Scorekeeper',
+        css: '.fit { display: inline-block; } .item { display: flex; }',
+        body:
+            '<main><h1>Scorekeeper</h1>' +
+            `<div class="fit"><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Marked">${markedCard(glyphsOf('7'), words)}</ul></div>` +
+            `<div class="fit"><ul class="dk-rows dk-rows-tiles" role="list" aria-label="Plain">${markedCard('', words)}</ul></div>` +
+            `<div class="item"><div><ul class="dk-rows dk-rows-tiles" role="list" aria-label="In a flex item">${markedCard(glyphsOf('7'), words)}</ul></div></div></main>`,
+    });
+    const plain = page.getByRole('list', { name: 'Plain' });
+    const [plainTile, plainWords] = await Promise.all([
+        box(plain.locator('.dk-row')),
+        box(plain.locator('.dk-row-text')),
+    ]);
+    for (const name of ['Marked', 'In a flex item']) {
+        const list = page.getByRole('list', { name });
+        const [tile, text] = await Promise.all([
+            box(list.locator('.dk-row')),
+            box(list.locator('.dk-row-text')),
+        ]);
+        // The words keep their lines, so the tile is at least as wide as the same tile with no mark.
+        expect(tile.width, name).toBeGreaterThanOrEqual(plainTile.width - 0.5);
+        expect(Math.round(text.height), name).toBe(Math.round(plainWords.height));
+        heldOverWords(await marksDrawn(list), name);
+    }
 });
 
 test('keeps the titles of tiles that each hold a mark level across a line', async ({ page }) => {

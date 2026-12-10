@@ -652,10 +652,9 @@ entry 1,780 with 268 under 2 KB.
 In 0.9.12 a batch of four, a size a page sets for a band's heading ([#1256]), a face and a color a
 page sets for an eyebrow ([#1254]), an explainer that ends on a band's room ([#1168]) and a large
 mark in a card that is not a link ([#1258]), together take `components.css` from 50,551 bytes to
-about 50,915 with every sheet change of the batch applied at once, 227 over 49.5 KB. The first step
-that holds it, 49.75 KB, would leave 29 to spare, under the median piece of 183 bytes, so by the
-same rule the limit rose to the step after, 50 KB, with about 285 to spare. The mark alone takes the
-sheet from 50,551 to 50,820, so the limit rose with it, in the first pull request of the batch to
+about 50,995 with every sheet change of the batch applied at once, 307 over 49.5 KB. The first step
+that holds it is 50 KB, with about 205 to spare, so the limit rose to it. The mark alone takes the
+sheet from 50,551 to 50,900, so the limit rose with it, in the first pull request of the batch to
 need it, sized for the whole batch.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116

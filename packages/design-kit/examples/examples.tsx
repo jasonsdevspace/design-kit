@@ -1456,7 +1456,7 @@ export const tileCards: ReactElement = (
             <li>
                 <div className="dk-row game-flip-7">
                     <span className="dk-row-mark" aria-hidden="true">
-                        7
+                        <span>7</span>
                     </span>
                     <div className="dk-row-text">
                         <h3 className="dk-row-title">Flip 7</h3>
