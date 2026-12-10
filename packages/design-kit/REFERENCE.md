@@ -13,6 +13,7 @@ each piece live in both themes.
 - [Page chrome](#page-chrome)
     - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
+        - [A pinned site header](#a-pinned-site-header)
     - [Keeping a part's room](#keeping-a-parts-room)
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
@@ -43,6 +44,7 @@ each piece live in both themes.
         - [A tab row on its container's rule](#a-tab-row-on-its-containers-rule)
     - [Icons](#icons)
     - [Eyebrows](#eyebrows)
+    - [Breadcrumb](#breadcrumb)
     - [React components](#react-components)
 - [Taking a control down](#taking-a-control-down)
     - [A signal already aborted](#a-signal-already-aborted)
@@ -68,6 +70,7 @@ each piece live in both themes.
         - [Focus on arrival](#focus-on-arrival)
     - [Where focus can be](#where-focus-can-be)
     - [A part of the page that is loading](#a-part-of-the-page-that-is-loading)
+        - [A waiting line drawn with the first HTML](#a-waiting-line-drawn-with-the-first-html)
     - [Progress](#progress)
 - [Content pages](#content-pages)
     - [Bands and groups of sections](#bands-and-groups-of-sections)
@@ -237,6 +240,7 @@ page.
 | `--dk-duration-short`, `--dk-duration-medium`                                                     | 150ms and 250ms, a change of state and a surface arriving                                                                                                                                                                                                                                                                                                                                          |
 | `--dk-wait`                                                                                       | 400ms, how long a wait goes unremarked before a loading line shows                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-safe-top`, `--dk-safe-right`, `--dk-safe-bottom`, `--dk-safe-left`                          | what a phone keeps at each edge, zero unless the viewport meta says `viewport-fit=cover`                                                                                                                                                                                                                                                                                                           |
+| `--dk-sticky-top`                                                                                 | 0px, and on a page whose site header is pinned the header's height in px, how far a part that sticks stops below it                                                                                                                                                                                                                                                                                |
 | `--dk-column-inset`                                                                               | how far the column stands in from each side of a band the width of the page, `max(0px, (100% - var(--dk-column)) / 2)`                                                                                                                                                                                                                                                                             |
 | `--dk-app-inset`                                                                                  | how far an app's column stands in from each side of the screen, `max(0px, (100vw - var(--dk-app-column)) / 2)`                                                                                                                                                                                                                                                                                     |
 | `--dk-app-side`                                                                                   | `--dk-space-4-held`, how far an app frame's words stand in from its sides, which a toast's sides and a band's on an app's page match                                                                                                                                                                                                                                                               |
@@ -336,6 +340,7 @@ may change in any release.
 | `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`                                                                                                      |
 | `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                 |
 | `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, a kit text role such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on the kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's         |
+| `--dk-breadcrumb-font`     | the face around it, the sans face                                                     | The face of a breadcrumb, such as `var(--dk-font-mono)` set on `:root, .dk-look` to match the eyebrows a trail stands in place of, as Breadcrumb shows. A list that ends in a generic family                                                           |
 
 ## Page chrome
 
@@ -740,6 +745,12 @@ handed back to the button, so the page the link opens, or the router, settles wh
 function returns the function that takes it down. Without it the list works as a bare popover does.
 Elsewhere the button is out of sight and the pills draw as before.
 
+On paper the header prints its brand and its rule alone, since a link on paper leads nowhere. The
+nav that holds the pages' list, the pills marked `popover`, does not print, at any depth in the
+header, the Pages button and an open list with it, nor do the tools. A nav of the page's own in the
+header still prints, pills with no `popover` of its own included, and a site that wants its pages on
+paper shows the nav again with a print rule of its own.
+
 ```js
 import { attachSitePages } from '@jasonsdevspace/design-kit/controls';
 
@@ -840,6 +851,57 @@ attaches every switch it finds never wires it. Without script the copy takes no 
 page's script never runs, as when the controls fail to load, the switch stays hidden and the section
 keeps the room copy's room out of sight, so the Settings region holds nothing a visitor can use. On
 paper the section does not print.
+
+#### A pinned site header
+
+A long page of sections keeps its header in reach by writing `dk-site-header-pinned` beside
+`dk-site-header`. The header then stays at the top of the screen as the page scrolls, on the page's
+ground with its rule under it, over what scrolls under it and under the skip link, and a header
+without the class scrolls away as before.
+
+```html
+<header class="dk-site-header dk-site-header-pinned">...</header>
+```
+
+```js
+import { attachSiteHeader } from '@jasonsdevspace/design-kit/controls';
+
+const header = document.querySelector('.dk-site-header-pinned');
+if (header) attachSiteHeader(header);
+```
+
+What the keyboard or a link in the page scrolls into view, a page opened at a link to one of its
+parts included, stops below the header and its focus ring, so the header never covers where focus
+lands, with no rule or script of the page's own. `attachSiteHeader(header)`, from
+`@jasonsdevspace/design-kit/controls`, writes the header's drawn height to the root each time it
+changes, as its pages wrap at a larger text size, under a visitor's text spacing or in a longer
+language, and lets the header scroll with the page where it would cover more than a third of the
+screen with the browser's bars put away, so it does not flip as a phone's address bar shows and
+hides. A page opened at a link to a part the header covers before the function runs has that part
+scrolled clear once, where the browser's jump left it rather than where the visitor or a restored
+scroll moved it. Until the function runs, and on a page that never calls it, the kit keeps the
+reference's header's room, two rows under 48rem and one from there, which a header with more pages,
+a longer brand or text spacing can pass, so a page with a pinned header calls it. The function
+returns the function that takes it down, after which the kit's own room applies again. A React page
+attaches it once the header is drawn, as it attaches the theme switch.
+
+```tsx
+const header = useRef<HTMLElement>(null);
+useEffect(() => (header.current ? attachSiteHeader(header.current) : undefined), []);
+```
+
+Without the function, the header scrolls with the page on a phone at a large text size, under
+20rem, where its pages are behind the Pages button, and on a screen under 24rem tall. A pinned
+header in a picture stays where it is drawn and keeps no room, and on paper it prints where it is
+written. `--dk-sticky-top` holds the header's height in px on the root, and 0px where no header is
+pinned, so a part that sticks under it reads how far down to stop, `--dk-safe-top` included.
+
+The header is a child of the element that holds the whole page, the body or an app's root, with no
+ancestor that scrolls or clips, since `overflow: hidden` there stops it sticking in every browser.
+A page has one pinned header. A page's own unlayered `scroll-padding-top` or `position` on the
+header wins over the kit's, so a page that pinned its header itself drops those rules. Screen
+readers that move by swiping, such as TalkBack and VoiceOver on iOS, place what they read by their
+own rules and may leave an item under the header. NVDA is untested with the pinned header.
 
 ### Keeping a part's room
 
@@ -2716,6 +2778,49 @@ too, or the eyebrows in that part keep the root's accent:
 }
 ```
 
+### Breadcrumb
+
+<!-- example: breadcrumb -->
+
+```html
+<nav class="dk-breadcrumb" aria-label="Category">
+    <ol role="list">
+        <li><a href="/">All products</a></li>
+        <li><a href="/kitchen/">Kitchen</a></li>
+        <li><a href="/kitchen/toasters/" aria-current="page">Toasters</a></li>
+    </ol>
+</nav>
+<h1>Toasters</h1>
+```
+
+A breadcrumb, the trail of pages above the one a visitor is on, is a `nav class="dk-breadcrumb"`
+around an ordered list of links, the WAI-ARIA breadcrumb pattern. The page names the nav, such as
+Category for a shop's trail or Breadcrumb, and writes `role="list"` on the list, since Safari drops
+a list's role once its markers go and a screen reader would lose the trail's order and length. The
+current page is marked `aria-current="page"`, on its link or on a `span` of plain words, and a trail
+may stop at the current page's parent instead, such as one link back to a list of projects. An item
+out of sight, such as one hidden until focused, is passed over, so a separator stands only between
+two items in sight.
+
+The trail is muted at the small size and wraps onto as many lines as it needs, never scrolling
+sideways, a long name breaking inside its item. Between two items the sheet draws a slash, an edge
+that leans the same way in either direction, as a typed slash does, so a screen reader never hears
+a separator and forced colors draw it as they draw an edge. The links keep their underline, and the
+current page takes the page's text and no underline, so it differs by more than its color. Each
+link or item is at least 24 pixels square. The trail has no margin of its own, so it stands one of
+its container's steps from what is above it, and `--dk-space-1` from a heading after it, as an
+eyebrow does, a piece out of sight between them included.
+
+A breadcrumb draws in the face around it, and a page sets `--dk-breadcrumb-font` for another, such
+as the mono face its eyebrows take, since a trail stands in an eyebrow's place over the title:
+
+```css
+:root,
+.dk-look {
+    --dk-breadcrumb-font: var(--dk-font-mono);
+}
+```
+
 ### React components
 
 ```tsx
@@ -4014,6 +4119,72 @@ one or the other, never both, since once the line goes an `aria-labelledby` left
 names nothing, and the name falls through to the `aria-label`, so the part keeps the Loading
 name.
 
+#### A waiting line drawn with the first HTML
+
+<!-- example: waiting -->
+
+```html
+<div class="dk-waiting" role="status"><p class="dk-loading">Preparing the store.</p></div>
+<div class="dk-waiting first-visit" role="status">
+    <p class="dk-loading">A first visit takes longer, while the store is set up in this browser.</p>
+</div>
+<div class="dk-waiting stalled" role="status">
+    <p class="dk-loading">This is taking longer than it should. Reload the page to try again.</p>
+</div>
+<noscript>
+    <p class="dk-muted">
+        The store needs JavaScript. Turn it on in this browser and reload the page.
+    </p>
+</noscript>
+```
+
+```css
+.first-visit {
+    --dk-wait: 5s;
+}
+
+.stalled {
+    --dk-wait: 20s;
+}
+```
+
+A page whose script draws its content says the content is on the way from its first HTML, before
+any script loads, with `dk-waiting` on a `role="status"` that holds one `.dk-loading` line. Each
+line is out of sight and out of the tree a screen reader reads until `--dk-wait` has passed, timed
+from when the page first draws it, then shows and joins its status, so a screen reader hears it as
+words added to a live region. Each line has a status of its own, so a line that shows is its
+status's whole content, and an earlier line is never said again as a later one shows. A later line
+waits longer by a class of the page's that sets `--dk-wait`, as above. The last says to reload at
+a long wait, which covers a script that is blocked or fails. A page sets only `--dk-wait` on a
+status, never `animation` on a line, since a page rule that sets it wins and shows the line early.
+The wait is a delay, so it stands under reduced motion and in forced colors.
+
+With scripts off, `(scripting: none)` takes every waiting status out of sight and out of the tree,
+and the `<noscript>` line after them says what to do. A script blocker that leaves scripting on
+shows the statuses and the `<noscript>` line together, and the reload line still gives a way
+forward.
+
+The page keeps the waiting element from its first HTML until its content draws, and takes every
+waiting status out in the same change that draws the content, which a live region does not speak.
+A page whose script draws over its first screen hydrates it, as React's `hydrateRoot` does, rather
+than drawing it again. A waiting line drawn again is a new line, so it waits again from the start,
+blinks out and back, and may be heard a second time. Whatever the script says goes on the screen's
+[status line](#status-line), which never says the waiting words again. A widget whose script
+attaches a shadow root to the element holding its waiting line needs nothing more, since an
+element's own children leave sight and the tree as it takes a shadow root with no slot. Where the
+wait fails with script running, the page puts a danger callout with a way forward in the statuses'
+place, as for a part. [Decision
+0038](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md)
+records why.
+
+A screen reader hears or reads each line once. One that reads a page into a view of its own as the
+page loads may read a line shown by then in place, rather than say it as it shows.
+
+The statuses need the kit's `components.css` in the tree they sit in. A host page that loads no kit
+sheet draws the lines at once and keeps them with scripts off, so a widget's snippet for another
+site's page writes words that read right in both. A waiting status never sits inside an `aria-busy`
+part, which keeps it out of the tree, so it would never be heard.
+
 ### Progress
 
 Something that works through a known amount, such as an import through a file or an upload, shows
@@ -4249,6 +4420,29 @@ picture and the third part, and a piece out of sight among them is not counted, 
 `style`, `template` or `link`. A picture drawn for each theme, a `dk-only-light` and a
 `dk-only-dark` image, goes in a `picture` or in one element of its own, since written straight in
 the hero both are counted where the root names no theme.
+
+A hero of words alone, with no picture, is a `dk-band-hero` holding only the words' stack, and from
+48rem the words take the hero's whole width rather than leave the picture's column empty, the lead
+still held to the measure. A link hidden until focused in the hero is never counted, so focusing it
+does not narrow the words. A hero with no picture that holds a command or a note too writes it in
+the words' stack, since a second part takes the picture's place beside the words. A picture drawn
+for one theme alone is counted where the root names no theme, so a hero of words with only a
+`dk-only-dark` picture keeps the picture's column under a root that follows the system's theme.
+
+<!-- example: heroWords -->
+
+```html
+<div class="dk-band-hero">
+    <div class="dk-stack">
+        <h1>Scorekeeper</h1>
+        <p class="dk-lead">Keep score for any card game on one phone, with no account.</p>
+        <p class="dk-actions">
+            <a class="dk-button dk-button-accent" href="/app/">Start a game</a
+            ><a class="dk-button" href="/games/">See the games</a>
+        </p>
+    </div>
+</div>
+```
 
 A page's, an explainer's, a band's and a hero's titles, an `h1` in a stack and a band's heading draw
 in the face around them at the heading's weight, and a title's lines are balanced. A page with a
@@ -6859,17 +7053,17 @@ code and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
-The page chrome and a site header, buttons and a row of them, a quiet button, a button marked as the
-current place, fields and a field with a button, a file field and a drop zone, callouts, pills, tabs
-and a tab row on its container's rule, the eyebrow, an icon, the theme switch, the copy button and a
-code block's head, a content page and its lead, a band, a stack and a group of sections, the
-explainer page and its tables, a pinned first column among them, panels and a raised panel, rows,
-with a picture at a row's start or a group of buttons at its end, as tiles and as tiles in columns,
-and an app's frame, tab bar, toast, grid of buttons, stepper and dialog, a dialog that comes in from
-the side, a dock row for a compact action beside the main one, a busy button, a loading line, a
-field's required or optional mark, read-only fields and a read-only value of words, a row of fields
-set side by side, the stack's steps, a split row, a note and a large numeral, a hero beside its
-picture, an empty state, progress and the mark for a page's own padded column.
+The page chrome and a site header, pinned or not, buttons and a row of them, a quiet button, a
+button marked as the current place, fields and a field with a button, a file field and a drop zone,
+callouts, pills, tabs and a tab row on its container's rule, the eyebrow, an icon, the theme switch,
+the copy button and a code block's head, a content page and its lead, a band, a stack and a group of
+sections, the explainer page and its tables, a pinned first column among them, panels and a raised
+panel, rows, with a picture at a row's start or a group of buttons at its end, as tiles and as tiles
+in columns, and an app's frame, tab bar, toast, grid of buttons, stepper and dialog, a dialog that
+comes in from the side, a dock row for a compact action beside the main one, a busy button, a
+loading line, a field's required or optional mark, read-only fields and a read-only value of words,
+a row of fields set side by side, the stack's steps, a split row, a note and a large numeral, a hero
+beside its picture, an empty state, progress and the mark for a page's own padded column.
 
 ### `@jasonsdevspace/design-kit/theme`
 
@@ -6885,12 +7079,13 @@ press brought, `attachRoving()`, which moves among a group's cells by the arrow 
 `attachForm()`, which checks a form against the browser's constraints on submit, draws the errors
 and refuses it, `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says
 progress at its steps, `attachSitePages()`, which closes a site header's pages when focus leaves the
-button and the list, the button goes out of sight or a page is picked, and the types
-`AttachOptions`, which carries the `signal` that holds a control, `CopyOptions`, `ShowToast`,
-`ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`,
-`StepperOptions`, `Say`, `SayOptions`, `FocusTarget`, `MoveFocusOptions`, `ArrivalOptions`,
-`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
-`Refuse`, `BusyOptions` and `ProgressOptions`.
+button and the list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which
+keeps what scrolls into view clear of a pinned site header, and the types `AttachOptions`, which
+carries the `signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
+`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`,
+`FocusTarget`, `MoveFocusOptions`, `ArrivalOptions`, `RovingOptions`, `RovingOrientation`,
+`FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`, `BusyOptions` and
+`ProgressOptions`.
 
 ### `@jasonsdevspace/design-kit/react`
 

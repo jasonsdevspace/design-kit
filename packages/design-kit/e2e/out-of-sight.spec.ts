@@ -167,6 +167,12 @@ const RULES: Readonly<
         ),
         steps: ['var(--dk-space-1)'],
     },
+    'the smallest step under a breadcrumb': {
+        body: inPage(
+            '<div class="dk-stack" id="held"><nav class="dk-breadcrumb" aria-label="Breadcrumb"><ol role="list"><li><a href="/">Rounds</a></li></ol></nav><h2>Scores</h2></div>'
+        ),
+        steps: ['var(--dk-space-1)'],
+    },
     "a pair stack's step": {
         body: inPage(
             '<div class="dk-stack dk-stack-pair" id="held"><h2>Next</h2><p>Ana</p><p>Ben</p></div>'
@@ -489,6 +495,10 @@ const FOCUSED_IN: readonly (readonly [string, string])[] = [
     ["the short step under a content page's title", '<h1>Players</h1>'],
     ["the step under a section's heading", '<h2>Rounds</h2>'],
     ['the smallest step under an eyebrow', '<p class="dk-eyebrow">Round 3</p>'],
+    [
+        'the smallest step under a breadcrumb',
+        '<nav class="dk-breadcrumb" aria-label="Breadcrumb"><ol role="list"><li><a href="/">Rounds</a></li></ol></nav>',
+    ],
 ];
 
 /** Where the link held and the piece after it stand from the corner of what holds them. */
@@ -784,6 +794,9 @@ const STEPPED_FROM: Readonly<Record<string, string>> = {
         '<main class="dk-explainer"><section><p class="dk-explainer-number" aria-hidden="true">01</p>DIALOG<h2>Orders</h2></section></main>',
     'an eyebrow': inPage(
         '<div class="dk-stack"><p class="dk-eyebrow">Round 3</p>DIALOG<h2>Scores</h2></div>'
+    ),
+    'a breadcrumb': inPage(
+        '<div class="dk-stack"><nav class="dk-breadcrumb" aria-label="Breadcrumb"><ol role="list"><li><a href="/">Rounds</a></li></ol></nav>DIALOG<h2>Scores</h2></div>'
     ),
     "a field's intro": inPage(
         `<div class="dk-stack"><p class="dk-field-intro">Who plays?</p>DIALOG${FIELD('i')}</div>`

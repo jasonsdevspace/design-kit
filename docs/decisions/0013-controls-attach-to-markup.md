@@ -26,7 +26,7 @@ sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses
 entry of its own, for the limits of `components.css`, `base.css` and `tokens.css`, and for the
 limits of every function of the controls and of the status hooks with the focus pair and
 `useArrivalFocus`, and in 0.9.12 for a control an inert picture draws as attached, by the sheet
-alone, with the switch's markup checking System by record 38
+alone, with the switch's markup checking System by record 39
 
 ## Context
 
@@ -145,11 +145,11 @@ switch's line for a visitor without script. A copy button marked `data-waits` sh
 rather than keeping an empty room. The rules are keyed on `inert`, so a picture a page forgot to
 make inert keeps its controls hidden rather than drawing controls that look live and do nothing,
 and the rule for hidden holds no `:has()`, as its comment promises. The switch's markup checks
-System for the same reason, as record 38 has it, so a picture shows the choice a first visit's
+System for the same reason, as record 39 has it, so a picture shows the choice a first visit's
 switch does. A later important rule giving each control a display of its own was turned down, since
 three displays would have to keep in step with each piece's own and a copy button in a row of
 commands would take the wrong one. So was `display: revert-layer !important`, whose fallback
-through the important layers is hard to read and to test. Record 38 says why a choice drawn by the
+through the important layers is hard to read and to test. Record 39 says why a choice drawn by the
 sheet was turned down. A live control is untouched, and a picture a page attaches by mistake draws
 the same, since its takedown hides what the picture shows again.
 
@@ -671,6 +671,11 @@ notes. A band heading's size, an eyebrow's face and color, an explainer's end ro
 take it to about 51,035 bytes. Jason gave the call before the batch, and this pull request, the
 first to fail the old limit, raised it.
 
+A pinned site header ([#1264]) took `components.css` from 51,004 bytes to 51,297, past 50 KiB, and
+`tokens.css` from 8,003 to 8,441, past 8 KiB, so their limits rose to 53 KiB and 8.5 KiB, the sizes
+Jason set for the rest of the 0.9.12 batch from its design notes, and `attachSiteHeader` joined the
+attach functions with every function of the controls from 19,061 bytes to 19,364 under 20.25 KiB.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -707,6 +712,7 @@ first to fail the old limit, raised it.
 [#1122]: https://github.com/jasonsdevspace/design-kit/issues/1122
 [#1218]: https://github.com/jasonsdevspace/design-kit/issues/1218
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
+[#1264]: https://github.com/jasonsdevspace/design-kit/issues/1264
 
 ## The sheets beside other systems
 

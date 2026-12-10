@@ -87,6 +87,9 @@ export default defineConfig({
                 // A bar stuck to the bottom of the screen, clear of the home indicator, and its
                 // labels measured in the Mac's system font.
                 'design-kit/e2e/tabbar.spec.ts',
+                // A header stuck to the top of the screen, and where each engine scrolls focus and
+                // a jump in the page under it.
+                'design-kit/e2e/site-header-pinned.spec.ts',
                 // Where focus is after a press by pointer, which Safari leaves off the button.
                 'design-kit/e2e/toast.spec.tsx',
                 // The native dialog, its scrim and its sheet at the bottom edge.
@@ -141,6 +144,9 @@ export default defineConfig({
                 // The list role Safari drops with a list's markers, and words measured in the Mac's
                 // system font.
                 'design-kit/e2e/stack.spec.ts',
+                // A breadcrumb's list role, which Safari drops with a list's markers, and its trail
+                // wrapped in each engine's layout.
+                'design-kit/e2e/breadcrumb.spec.ts',
                 // A long first word broken at a phone's width, by each engine's line breaks.
                 'design-kit/e2e/split.spec.ts',
                 // A field as wide as its longest word where a frame sizes it by its content, a long
@@ -215,6 +221,9 @@ export default defineConfig({
                 // A look's text, leading and fields, by each engine's inheritance of a font into
                 // its form controls.
                 'design-kit/e2e/look.spec.ts',
+                // A waiting line in the first HTML, shown and joining each engine's tree at its
+                // wait, and gone with script off.
+                'design-kit/e2e/waiting.spec.tsx',
                 // The site's install command held whole in its block, by each engine's widths of
                 // its monospace words.
                 'site/e2e/install.spec.ts',
@@ -236,6 +245,8 @@ export default defineConfig({
                 'design-kit/e2e/clock.spec.ts',
                 // The words a browser keeps from a form sent, which Firefox lists over the page.
                 'design-kit/e2e/history.spec.ts',
+                // Where each engine scrolls focus and a jump in the page under a pinned header.
+                'design-kit/e2e/site-header-pinned.spec.ts',
                 // A busy button ignoring a press by pointer, Enter, Space or a form, which each
                 // engine sends its own way, its wait said once, and its dots in forced colors,
                 // which each engine emulates its own way.
@@ -343,6 +354,9 @@ export default defineConfig({
                 // A page that ends in a footer, its column and its footer's place, in each engine's
                 // layout.
                 'design-kit/e2e/footer-page.spec.ts',
+                // A waiting line in the first HTML, shown and joining each engine's tree at its
+                // wait, and gone with script off.
+                'design-kit/e2e/waiting.spec.tsx',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {

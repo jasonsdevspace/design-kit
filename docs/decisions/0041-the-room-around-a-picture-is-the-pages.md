@@ -1,4 +1,4 @@
-# 40. The room around a picture is the page's
+# 41. The room around a picture is the page's
 
 **Status:** accepted in 0.9.12
 

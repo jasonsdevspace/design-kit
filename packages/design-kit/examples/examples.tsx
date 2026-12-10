@@ -574,6 +574,27 @@ export const heroThird: ReactElement = (
 );
 
 /**
+ * A hero of words alone, with no picture, whose words take the hero's whole width from 48rem, the
+ * lead still held to the measure.
+ */
+export const heroWords: ReactElement = (
+    <div className="dk-band-hero">
+        <div className="dk-stack">
+            <h1>Scorekeeper</h1>
+            <p className="dk-lead">Keep score for any card game on one phone, with no account.</p>
+            <p className="dk-actions">
+                <a className="dk-button dk-button-accent" href="/app/">
+                    Start a game
+                </a>
+                <a className="dk-button" href="/games/">
+                    See the games
+                </a>
+            </p>
+        </div>
+    </div>
+);
+
+/**
  * A closing band: an eyebrow and a heading in a stack with a large button at the end of the row,
  * and the button under the heading where the two do not fit on one line.
  */
@@ -967,6 +988,31 @@ export const eyebrow: ReactElement = (
         <h2>Your basket</h2>
         <p className="dk-eyebrow dk-eyebrow-as-written">Version 2.4.0</p>
         <h2>What changed</h2>
+    </>
+);
+
+/**
+ * A breadcrumb over a page's title, a nav the page names around an ordered list of links, the last
+ * marked as the current page.
+ */
+export const breadcrumb: ReactElement = (
+    <>
+        <nav className="dk-breadcrumb" aria-label="Category">
+            <ol role="list">
+                <li>
+                    <a href="/">All products</a>
+                </li>
+                <li>
+                    <a href="/kitchen/">Kitchen</a>
+                </li>
+                <li>
+                    <a href="/kitchen/toasters/" aria-current="page">
+                        Toasters
+                    </a>
+                </li>
+            </ol>
+        </nav>
+        <h1>Toasters</h1>
     </>
 );
 
@@ -1685,6 +1731,34 @@ export const loadingByLine: ReactElement = (
     </article>
 );
 
+/**
+ * The waiting lines a page writes in its first HTML, each a status of its own, a later one waiting
+ * longer by a class of the page's, the last saying to reload, and the line for a browser with
+ * scripts off.
+ */
+export const waiting: ReactElement = (
+    <>
+        <div className="dk-waiting" role="status">
+            <p className="dk-loading">Preparing the store.</p>
+        </div>
+        <div className="dk-waiting first-visit" role="status">
+            <p className="dk-loading">
+                A first visit takes longer, while the store is set up in this browser.
+            </p>
+        </div>
+        <div className="dk-waiting stalled" role="status">
+            <p className="dk-loading">
+                This is taking longer than it should. Reload the page to try again.
+            </p>
+        </div>
+        <noscript>
+            <p className="dk-muted">
+                The store needs JavaScript. Turn it on in this browser and reload the page.
+            </p>
+        </noscript>
+    </>
+);
+
 /** An import working through a file, its label, its bar and the words that say how far it has come. */
 export const progress: ReactElement = (
     <Progress id="import" label="Importing products" value={12} max={40} words="12 of 40" />
@@ -1749,12 +1823,14 @@ export const EXAMPLES = {
     tabs,
     tabsFlush,
     eyebrow,
+    breadcrumb,
     themeSwitch,
     themePictures,
     copyButton,
     statusLine,
     loading,
     loadingByLine,
+    waiting,
     progress,
     codeHead,
     codeTabs,
@@ -1762,6 +1838,7 @@ export const EXAMPLES = {
     contentPage,
     bands,
     heroThird,
+    heroWords,
     bandSplit,
     stacks,
     splitRow,

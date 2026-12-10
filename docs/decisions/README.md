@@ -201,15 +201,27 @@ costs, and the test behind it.
     wide screen, the React `Button` writing the label around words alone, the limit of a full
     button as the dock's main action, and why caps on each piece and a label that breaks anywhere
     were turned down.
-37. [A theme switch's markup checks System](0038-a-theme-switchs-markup-checks-system.md): the
+37. [A pinned site header is measured, with the sheets' estimate
+    first](0037-a-pinned-site-header-is-measured-with-the-sheets-estimate-first.md): a header that
+    stays at the top as the page scrolls, the room what scrolls into view keeps under it measured by
+    `attachSiteHeader` over an estimate in the tokens, letting go past a third of the screen, and why
+    an estimate alone and pinning only once measured were turned down.
+38. [A waiting line drawn with the first HTML is kept, never drawn
+    again](0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md): a status
+    per line with `dk-waiting`, each line shown and joining its status at its own `--dk-wait`, the
+    last saying to reload, every status gone with script off, the element kept until the content
+    draws and hydrated rather than drawn again, the hand checks a reader's speech rests on, and why
+    a function that hands the line over, a mark from the theme script, one container for every line
+    and a log were turned down.
+39. [A theme switch's markup checks System](0039-a-theme-switchs-markup-checks-system.md): the
     System radio checked in the reference's markup and by `ThemeSwitch`'s default, so a switch no
     script attaches, as in an inert picture, shows a choice, and why a choice drawn by the sheet and
     the choice of the page that draws the picture were turned down.
-38. [A panel beside its button outside a flow is spaced by a
-    stack](0039-a-panel-beside-its-button-outside-a-flow-is-spaced-by-a-stack.md): no kit step
+40. [A panel beside its button outside a flow is spaced by a
+    stack](0040-a-panel-beside-its-button-outside-a-flow-is-spaced-by-a-stack.md): no kit step
     between a button and its panel, a `dk-stack` around the pair where it stands outside a
     container that spaces what it holds, and why a step on the pair everywhere and in a picture
     alone were turned down.
-39. [The room around a picture is the page's](0040-the-room-around-a-picture-is-the-pages.md): a
+41. [The room around a picture is the page's](0041-the-room-around-a-picture-is-the-pages.md): a
     picture of a page, a band or a sheet given no room by what holds it on the sides it runs to, the
     page setting its own frame's padding, and why a token that undoes that padding was turned down.

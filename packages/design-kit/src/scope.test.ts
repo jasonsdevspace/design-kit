@@ -104,8 +104,8 @@ const CONTROL_PARTS = [
 /**
  * The pseudo-elements a component draws a mark of its state in, each with the one selector it is
  * drawn on, a busy button's dots of work, set lower on a current one, the focus ring of a quiet
- * Close that ends a row, and the press area of a link that covers a card, and the properties its
- * rule in forced colors keeps.
+ * Close that ends a row, the press area of a link that covers a card, and the slash between two
+ * items of a breadcrumb, and the properties its rule in forced colors keeps.
  */
 const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ":where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after": [
@@ -120,6 +120,8 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         [],
     ':where(.dk-covered .dk-cover)::after': [],
     ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
+    ":where( .dk-breadcrumb li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog ) ~ li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog ) )::before":
+        [],
 };
 
 /**
@@ -901,16 +903,29 @@ describe('what the sheets style', () => {
                 ])
             );
 
+    /** The custom properties a sheet given registers as a length, which compute to px. */
+    const lengthsIn = (css: string): Set<string> =>
+        new Set(
+            [...css.matchAll(/@property\s+(--[\w-]+)\s*\{[^}]*syntax:\s*'<length>'/g)].map(
+                ([, name = '']) => name
+            )
+        );
+
     /**
      * Each rule that reads one of the root's twins in em anywhere but in a property of the root's
      * own: in a rule that draws another element, where an em is that element's text size, or in a
-     * custom property, which hands the em on to whatever reads it.
+     * custom property, which hands the em on to whatever reads it. A property registered as a
+     * length and declared on the root alone is worked out to px there, so it hands on no em.
      */
-    const twinsAstray = (css: string): string[] =>
+    const twinsAstray = (css: string, lengths: ReadonlySet<string> = lengthsIn(css)): string[] =>
         rulesOf(css).flatMap(({ selector, body }) =>
             declarationsOf(body)
                 .filter(([, value]) => value.includes('--_dk-root-'))
-                .filter(([name]) => name.startsWith('--') || !membersOf(selector).every(isRoot))
+                .filter(([name]) =>
+                    membersOf(selector).every(isRoot)
+                        ? name.startsWith('--') && !lengths.has(name)
+                        : true
+                )
                 .map(([name]) => `${selector} reads a twin in ${name}`)
         );
 
@@ -994,6 +1009,11 @@ describe('what the sheets style', () => {
                 :where(:root:has(.d)) > body { padding: var(--_dk-root-target); }
                 :where(:root) { --dk-room: calc(2 * var(--_dk-root-target)); }
                 :where(.e) { --_dk-own: var(--_dk-root-space-4); }
+                @property --dk-held { syntax: '<length>'; inherits: true; initial-value: 0px; }
+                @property --dk-any { syntax: '*'; inherits: true; }
+                :where(:root:has(.f)) { --dk-held: var(--_dk-root-target); }
+                :where(:root:has(.f)) { --dk-any: var(--_dk-root-target); }
+                :where(.g) { --dk-held: var(--_dk-root-target); }
             `)
         ).toEqual([
             ':where(.b) reads a twin in padding',
@@ -1002,6 +1022,8 @@ describe('what the sheets style', () => {
             ':where(:root:has(.d)) > body reads a twin in padding',
             ':where(:root) reads a twin in --dk-room',
             ':where(.e) reads a twin in --_dk-own',
+            ':where(:root:has(.f)) reads a twin in --dk-any',
+            ':where(.g) reads a twin in --dk-held',
         ]);
     });
 
@@ -1029,7 +1051,9 @@ describe('what the sheets style', () => {
         // element's text size.
         expect(
             sheets.flatMap((name, at) =>
-                twinsAstray(texts[at] ?? '').map((found) => `${name}: ${found}`)
+                twinsAstray(texts[at] ?? '', lengthsIn(texts.join('\n'))).map(
+                    (found) => `${name}: ${found}`
+                )
             )
         ).toEqual([]);
     });
@@ -1215,6 +1239,15 @@ const BOUNDS = new Set([' ', ',', '>', '(', ')']);
 const HERO_HIDDEN = `${HIDDEN}, script, style, template, link`;
 
 /**
+ * The same list for a hero of words alone, with a link hidden until focused left out whether it
+ * holds focus or not, so focusing one never takes the words out of the whole row.
+ */
+const HERO_WORDS_HIDDEN = HERO_HIDDEN.replace(
+    '.dk-hidden-until-focus:not(:focus-within)',
+    '.dk-hidden-until-focus'
+);
+
+/**
  * Each place a selector reaches a neighbor, by `+` or `~`, or a first or last piece, by
  * `:first-child`, `:last-child`, `:nth-child()` or `:nth-last-child()`, as the compound on each
  * side of the combinator, or the compound that holds the pseudo-class, with the hidden list
@@ -1267,7 +1300,11 @@ const neighborsOf = (selector: string): string[] => {
     for (const { index } of bare.matchAll(/:(?:first-child|last-child|nth-(?:last-)?child\()/g))
         found.push(back(index) + forward(index));
     return found.map((place) =>
-        place.replaceAll(HERO_HIDDEN, 'HERO_HIDDEN').replaceAll(HIDDEN, 'HIDDEN').trim()
+        place
+            .replaceAll(HERO_HIDDEN, 'HERO_HIDDEN')
+            .replaceAll(HERO_WORDS_HIDDEN, 'HERO_WORDS_HIDDEN')
+            .replaceAll(HIDDEN, 'HIDDEN')
+            .trim()
     );
 };
 
@@ -1304,8 +1341,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     '.dk-field-intro:not(HIDDEN) + .dk-field': PASSES,
     '.dk-explainer-number:not(HIDDEN) + :is(HIDDEN)': PASSES,
     '.dk-explainer-number:not(HIDDEN) + h2': PASSES,
-    '.dk-eyebrow:not(HIDDEN) + :is(HIDDEN)': PASSES,
-    '.dk-eyebrow:not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
+    ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(HIDDEN)': PASSES,
+    ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6)': PASSES,
     ':is(HIDDEN) + :not(dialog)': PASSES,
     ':is(HIDDEN) + .dk-sections': PASSES,
     ':is(HIDDEN) + section': PASSES,
@@ -1325,6 +1362,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     'li:not(HIDDEN) ~ li': PASSES,
     // The rule between a description list's pairs, from any pair in sight before.
     'div:not(HIDDEN) ~ div:not(HIDDEN)': PASSES,
+    // The slash and the room before a breadcrumb's item in sight, from any item in sight before.
+    'li:not(HIDDEN) ~ li:not(HIDDEN)': PASSES,
     // The button grid's counts of its keys, each matched by a key in sight at that place and none
     // past it, so a key out of sight leaves the columns as they were.
     ':nth-child(4 of :not(HIDDEN))': PASSES,
@@ -1338,9 +1377,12 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':nth-child(12 of :not(HIDDEN))': PASSES,
     ':nth-child(13 of :not(HIDDEN))': PASSES,
     // A hero's parts from 48rem, each counted among the pieces in sight, with a script, a style, a
-    // template or a link not counted either, so none of them leaves a hero of two parts otherwise.
+    // template or a link not counted either, so none of them leaves a hero of two parts otherwise,
+    // nor gives a hero of words alone a second part.
     ':nth-child(2 of :not(HERO_HIDDEN)):nth-last-child(n + 2 of :not(HERO_HIDDEN))': PASSES,
     ':nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(n + 3 of :not(HERO_HIDDEN))': PASSES,
+    '.dk-stack:nth-child(1 of :not(HERO_WORDS_HIDDEN)):nth-last-child(1 of :not(HERO_WORDS_HIDDEN))':
+        PASSES,
     ':nth-child(3 of :not(HERO_HIDDEN))': PASSES,
     // A `~` that reaches past anything between.
     ':has(~ .dk-tabbar:not([hidden])': ANYTHING,
@@ -1402,7 +1444,8 @@ const hiddenListsOf = (selector: string): string[] => {
 
 /**
  * What a sheet gets wrong of the places it reaches a neighbor: each place not in the list, and
- * each list of pieces out of sight spelled other than HIDDEN, or HERO_HIDDEN in a hero's rule.
+ * each list of pieces out of sight spelled other than HIDDEN, or HERO_HIDDEN or HERO_WORDS_HIDDEN in
+ * a hero's rule.
  */
 const neighborProblems = (css: string): string[] => {
     const selectors = selectorsOf(css);
@@ -1416,7 +1459,10 @@ const neighborProblems = (css: string): string[] => {
                 hiddenListsOf(selector).filter(
                     (list) =>
                         list !== HIDDEN &&
-                        !(list === HERO_HIDDEN && selector.includes('.dk-band-hero'))
+                        !(
+                            [HERO_HIDDEN, HERO_WORDS_HIDDEN].includes(list) &&
+                            selector.includes('.dk-band-hero')
+                        )
                 )
             )
             .map((list) => `spelled otherwise: ${list}`),

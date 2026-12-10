@@ -1,4 +1,4 @@
-# 39. A panel beside its button outside a flow is spaced by a stack
+# 40. A panel beside its button outside a flow is spaced by a stack
 
 **Status:** accepted in 0.9.12
 

@@ -14,12 +14,12 @@ import { servePage } from './page.js';
 /*
  * A detach called again, after a newer attach of the same element, does nothing: for the theme
  * switch, the copy button, the stepper, the table, a group the arrow keys move through, a busy
- * button and progress, a page that attaches a piece, detaches it, attaches it again and then calls
- * the first detach again finds the newer attach still in place and still working, with nothing
- * hidden that it showed and nothing built twice.
+ * button, progress and a pinned site header, a page that attaches a piece, detaches it, attaches it
+ * again and then calls the first detach again finds the newer attach still in place and still
+ * working, with nothing hidden that it showed and nothing built twice.
  */
 
-const BODY = renderToStaticMarkup(
+const BODY = `${renderToStaticMarkup(
     <main>
         {themeSwitch}
         {copyButton}
@@ -31,13 +31,14 @@ const BODY = renderToStaticMarkup(
         </button>
         {progress}
     </main>
-);
+)}<header id="site-header"><a href="/">Scorekeeper</a></header>`;
 
 const SCRIPT = `import {
     attachBusy,
     attachCopyButton,
     attachProgress,
     attachRoving,
+    attachSiteHeader,
     attachStepper,
     attachTable,
     attachThemeSwitch,
@@ -54,6 +55,7 @@ const pieces = {
     roving: [document.querySelector('.dk-button-grid'), (el) => attachRoving(el)],
     busy: [document.querySelector('#busy'), (el) => attachBusy(el)],
     progress: [document.querySelector('progress'), (el) => attachProgress(el)],
+    header: [document.querySelector('#site-header'), (el) => attachSiteHeader(el)],
 };
 window.kept = {};
 window.shown = {};
@@ -69,6 +71,7 @@ for (const [name, [element, attach]] of Object.entries(pieces)) {
             hidden: element.hidden,
             role: element.getAttribute('role'),
             stops: element.querySelectorAll('[tabindex="0"]').length,
+            room: document.documentElement.style.getPropertyValue('--_dk-site-header'),
         };
         // Attaching again returns the newer attach's detach where that attach is still in place.
         window.kept[name] = attach(element) === second;
@@ -91,13 +94,17 @@ test('leaves a newer attach in place when the detach of an older one is called a
         roving: true,
         busy: true,
         progress: true,
+        header: true,
     });
     // What the newer attach showed stays shown, read before anything attached again.
     const shown = await page.evaluate(
         () =>
             (
                 window as unknown as {
-                    shown: Record<string, { hidden: boolean; role: string | null; stops: number }>;
+                    shown: Record<
+                        string,
+                        { hidden: boolean; role: string | null; stops: number; room: string }
+                    >;
                 }
             ).shown
     );
@@ -106,6 +113,8 @@ test('leaves a newer attach in place when the detach of an older one is called a
     // The group keeps the toolbar role and one stop for the Tab key.
     expect(shown['roving']?.role).toBe('toolbar');
     expect(shown['roving']?.stops).toBe(1);
+    // The header's height stays written on the root.
+    expect(shown['header']?.room).toMatch(/^\d+(\.\d+)?px$/);
     // Its controls still work, each once.
     const value = page.locator('.dk-stepper input');
     await expect(value).toHaveValue('4');

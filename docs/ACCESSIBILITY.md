@@ -237,6 +237,80 @@ as with `npx vite --host`, so the phones reach it too.
 Run the step again with the screen's line written as `<p class="dk-visually-hidden" role="status">`.
 Each message is said once, and `Copied.` is not followed by the first message said again.
 
+### A waiting line drawn with the first HTML
+
+The page is the reference's three waiting lines, each a status of its own, at its waits of 400ms, 5
+seconds and 20, under a heading. Its script takes the statuses out and draws a product 30 seconds
+after it starts, in one change. It is served from a folder with the kit installed, such as with
+`npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Store</title>
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+        <style>
+            .first-visit {
+                --dk-wait: 5s;
+            }
+
+            .stalled {
+                --dk-wait: 20s;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>Store</h1>
+            <div class="dk-waiting" role="status">
+                <p class="dk-loading">Preparing the store.</p>
+            </div>
+            <div class="dk-waiting first-visit" role="status">
+                <p class="dk-loading">
+                    A first visit takes longer, while the store is set up in this browser.
+                </p>
+            </div>
+            <div class="dk-waiting stalled" role="status">
+                <p class="dk-loading">
+                    This is taking longer than it should. Reload the page to try again.
+                </p>
+            </div>
+            <noscript>
+                <p class="dk-muted">
+                    The store needs JavaScript. Turn it on in this browser and reload the page.
+                </p>
+            </noscript>
+        </main>
+        <script type="module">
+            setTimeout(() => {
+                const main = document.querySelector('main');
+                const product = document.createElement('h2');
+                product.textContent = 'Ceramic mug';
+                main.querySelectorAll('.dk-waiting').forEach((status) => status.remove());
+                main.append(product);
+            }, 30000);
+        </script>
+    </body>
+</html>
+```
+
+- **Each line heard as it shows.** With TalkBack in Chrome on a Pixel, VoiceOver in Safari on an
+  iPhone and VoiceOver in Safari on macOS, load the page and leave the reader where it lands. Each
+  line is said once as it shows, at 400ms, 5 seconds and 20, and nothing is said as the product
+  draws.
+- **The first line not said again.** On both phones, as the second line shows, only its words are
+  said, and the first line is not said again with them. The same as the third shows.
+- **Heard or read once while the page loads.** On both phones and on macOS, throttle the network to
+  the slowest preset in the browser's developer tools, turn the cache off and load the page again,
+  reading it as it loads. Each line is said as it shows or read in place, never both.
+- **Script off.** In each browser, with JavaScript turned off, no waiting line shows or is read,
+  and the `<noscript>` line shows and is read.
+- **NVDA and JAWS.** Not walked. They read a page into a view of their own once it has loaded, so
+  a line may be read there rather than said as it shows.
+
 ## Where it works
 
 Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox 126 and

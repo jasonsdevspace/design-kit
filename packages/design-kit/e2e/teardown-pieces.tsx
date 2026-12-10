@@ -76,6 +76,7 @@ export const BODY = `${renderToStaticMarkup(
 <div class="dk-panel" id="rules" hidden><p>The lowest score wins.</p></div>
 <nav aria-label="Site"><button type="button" id="pages-button" popovertarget="site-pages">Pages</button>
 <ul id="site-pages" popover><li><a href="#home" id="home">Home</a></li><li><a href="#about">About</a></li></ul></nav>
+<header id="site-header"><a href="#home">Scorekeeper</a></header>
 ${renderToStaticMarkup(<Toast />).replaceAll(' tabindex="0"', '')}`;
 
 /*
@@ -237,6 +238,18 @@ window.pieces = {
         },
         detach,
     },
+    // The window resized, which measures the header again, and the height it writes on the root.
+    'a pinned site header': {
+        attach: (signal) => kit.attachSiteHeader($('#site-header'), { signal }),
+        use: () => {
+            window.dispatchEvent(new Event('resize'));
+        },
+        after: () => {
+            window.dispatchEvent(new Event('resize'));
+        },
+        detach,
+        shows: () => document.documentElement.style.getPropertyValue('--_dk-site-header') !== '',
+    },
     'the stepper': {
         attach: (signal) => kit.attachStepper(steps, { signal }),
         // A press, a value out of range, a reset and focus leaving, each of which waits, and a
@@ -351,6 +364,7 @@ export const PIECES = [
     'the form',
     'a panel',
     "a site header's pages",
+    'a pinned site header',
     'the stepper',
     "a table's frame",
     'a group the arrow keys move through',

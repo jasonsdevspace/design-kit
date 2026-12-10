@@ -36,8 +36,8 @@ import { textSize } from './text-size.js';
  * and the button under them at the head's end where the row has no room, a command with its copy
  * button at its end in one frame, under it where the line has no room, a dialog's stacked actions
  * filling their row on a phone and in an app and wrapping their words, the theme switch's first
- * word on the column's line in what pads and inside a bare page, and an eyebrow the smallest step
- * over its heading.
+ * word on the column's line in what pads and inside a bare page, and an eyebrow and a breadcrumb
+ * the smallest step over their heading.
  */
 
 /** A control shown, as a page's script shows it once attached. */
@@ -772,23 +772,32 @@ test("starts the theme switch's first word on the column's line in what pads, an
     ).toBeGreaterThan(0);
 });
 
-test('sets an eyebrow the smallest step over the heading after it, in every container', async ({
-    page,
-}) => {
-    const block =
-        '<p>Before.</p><p class="dk-eyebrow" id="eyebrow">Round 3</p><h2 id="heading">Scores</h2>';
-    for (const [name, body] of [
-        ['a page', `<main>${block}</main>`],
-        ['an explainer', `<main class="dk-explainer">${block}</main>`],
-        ["an app's body", `<div class="dk-app"><main class="dk-app-body">${block}</main></div>`],
-        ['a panel', `<main><div class="dk-panel">${block}</div></main>`],
-    ] as const) {
-        await writePage(page, { width: 390, title: 'Scores', body });
-        const eyebrow = await box(page.locator('#eyebrow'), 'the eyebrow');
-        const heading = await box(page.locator('#heading'), 'the heading');
-        expect(heading.y - bottom(eyebrow), name).toBeCloseTo(4, 0);
-    }
-});
+for (const [piece, markup] of [
+    ['an eyebrow', '<p class="dk-eyebrow" id="eyebrow">Round 3</p>'],
+    [
+        'a breadcrumb',
+        '<nav class="dk-breadcrumb" id="eyebrow" aria-label="Breadcrumb"><ol role="list"><li><a href="/">Rounds</a></li></ol></nav>',
+    ],
+] as const)
+    test(`sets ${piece} the smallest step over the heading after it, in every container`, async ({
+        page,
+    }) => {
+        const block = `<p>Before.</p>${markup}<h2 id="heading">Scores</h2>`;
+        for (const [name, body] of [
+            ['a page', `<main>${block}</main>`],
+            ['an explainer', `<main class="dk-explainer">${block}</main>`],
+            [
+                "an app's body",
+                `<div class="dk-app"><main class="dk-app-body">${block}</main></div>`,
+            ],
+            ['a panel', `<main><div class="dk-panel">${block}</div></main>`],
+        ] as const) {
+            await writePage(page, { width: 390, title: 'Scores', body });
+            const eyebrow = await box(page.locator('#eyebrow'), 'the eyebrow');
+            const heading = await box(page.locator('#heading'), 'the heading');
+            expect(heading.y - bottom(eyebrow), name).toBeCloseTo(4, 0);
+        }
+    });
 
 test("leaves a dialog in an app's body where the browser and its own rules put it", async ({
     page,

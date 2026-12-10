@@ -11,12 +11,12 @@
  * a link hidden until focused, then the buttons and a row of them, the fields, a field with a
  * button beside it, a file field and a drop zone, the sets of choices, the callouts and a loading
  * line, then the explainer page and the steps, panel, table and code block it holds, then the theme
- * switch, the eyebrow, the pills, the tabs and the copy button's words, and then the pieces an app
- * is made of: its frame, the tab bar, the toast, the grid of buttons, the rows, the stepper and the
- * dialog with its sheet. Each piece keeps its rules together, at rest, under a pointer, in its
- * states, on a phone and in forced colors, in that order. The flow that spaces the pieces in a
- * container follows them all, then the print rules for every piece at once, and last the rule that
- * hides a kit element a page marks hidden.
+ * switch, the eyebrow, the breadcrumb, the pills, the tabs and the copy button's words, and then
+ * the pieces an app is made of: its frame, the tab bar, the toast, the grid of buttons, the rows,
+ * the stepper and the dialog with its sheet. Each piece keeps its rules together, at rest, under a
+ * pointer, in its states, on a phone and in forced colors, in that order. The flow that spaces the
+ * pieces in a container follows them all, then the print rules for every piece at once, and last
+ * the rule that hides a kit element a page marks hidden.
  *
  * Load it after tokens.css, whose first statement declares the order of the kit's layers.
  */
@@ -169,7 +169,7 @@
     }
 
     @media (scripting: none) {
-        :where(.dk-strip-room, .dk-room-copy) {
+        :where(.dk-strip-room, .dk-room-copy, .dk-waiting) {
             display: none !important;
         }
     }
@@ -247,6 +247,27 @@
 
     :where(.dk-site-header:has(> .dk-site-header-tools) > .dk-site-brand) {
         margin-inline-end: auto;
+    }
+
+    /*
+     * A site header the page pins stays at the top of the screen on the page's ground, over what
+     * scrolls under it and under the skip link. The tokens keep the room under it that what the
+     * keyboard or a link in the page scrolls into view stops short of. It scrolls with the page
+     * where it would cover too much: past a third of the screen, as attachSiteHeader marks it,
+     * and without the script on a phone at a large text size, under 20rem, or on a screen under
+     * 24rem tall. In a picture it stays where it is drawn.
+     */
+    :where(.dk-site-header-pinned:not(.dk-picture, .dk-picture *, [data-unpinned])) {
+        position: sticky;
+        top: var(--dk-safe-top);
+        z-index: var(--dk-stack-bar);
+        background: var(--dk-bg);
+    }
+
+    @media (width < 20rem), (height < 24rem) {
+        :where(.dk-site-header-pinned) {
+            position: static;
+        }
     }
 
     /*
@@ -1914,9 +1935,10 @@
      * animation with no length, delayed by the wait, holds it out of sight until then, and the
      * delay stands under reduced motion, which cuts lengths and not delays, and in forced colors.
      * It is in the muted text at the body size, a line of words and no spinner, and it is timed
-     * from when it first matches, so a page puts it in with the mark.
+     * from when it first matches, so a page puts it in with the mark. A waiting status in the first
+     * HTML holds one, joining the tree once shown, and goes with script off.
      */
-    :where([aria-busy='true'] .dk-loading) {
+    :where([aria-busy='true'] .dk-loading, .dk-waiting .dk-loading) {
         animation: dk-wait 0s var(--dk-wait) backwards;
     }
 
@@ -2169,7 +2191,10 @@
      * command, stands after it on a phone and under the words beside it from 48rem, the words and
      * the part centered on the picture together, so the order read is the order written. Only the
      * parts in sight are counted, and a script, a style, a template or a link written in the hero
-     * is no part either, so a hero of two parts that holds one draws as it did. Its title takes
+     * is no part either, so a hero of two parts that holds one draws as it did. A hero of words
+     * alone, its stack with no picture, gives them the whole row from 48rem rather than the
+     * picture's empty column, the lead still held to the measure. A link hidden until focused is
+     * never counted there, so focusing it does not narrow the words. Its title takes
      * --dk-hero-title-size at every width once a page sets it, and until then a page title on a
      * phone and the larger of --dk-text-hero and a page title from 48rem.
      */
@@ -2321,6 +2346,45 @@
                 )
         ) {
             align-self: start;
+        }
+
+        :where(
+            .dk-band-hero
+                > .dk-stack:nth-child(
+                    1
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus,
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                ):nth-last-child(
+                    1
+                        of
+                        :not(
+                            .dk-visually-hidden,
+                            .dk-hidden-until-focus,
+                            [hidden]:not([hidden='until-found' i]),
+                            .dk-callout[data-empty],
+                            :root[data-theme='dark'] .dk-only-light,
+                            :root[data-theme='light'] .dk-only-dark,
+                            dialog,
+                            script,
+                            style,
+                            template,
+                            link
+                        )
+                )
+        ) {
+            grid-column: 1 / -1;
         }
     }
 
@@ -3282,6 +3346,102 @@
     :where(.dk-eyebrow.dk-eyebrow-as-written) {
         letter-spacing: inherit;
         text-transform: none;
+    }
+
+    /*
+     * A breadcrumb: a nav the page names around an ordered list of links, muted at the small size,
+     * in the face around it or --dk-breadcrumb-font where a page sets one, wrapping rather than
+     * scrolling. A slash drawn before each item that has one in sight before it, an item out of
+     * sight passed over, is an edge with no words, so a screen reader never hears it and forced
+     * colors draw it as they draw an edge. It leans the same way in either direction, as a typed
+     * slash does, and centers on a link's first line. The current page, marked aria-current other
+     * than false, takes the page's text and no underline, and each link or item is at least 24
+     * pixels square. A heading right after the trail stands the eyebrow's step under it, near the
+     * end of the sheet.
+     */
+    :where(.dk-breadcrumb > ol) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--dk-space-2);
+        margin: 0;
+        padding: 0;
+        color: var(--dk-muted);
+        font-family: var(--dk-breadcrumb-font, inherit);
+        font-size: var(--dk-text-small);
+        list-style: none;
+    }
+
+    :where(.dk-breadcrumb li) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    :where(
+        .dk-breadcrumb
+            li:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+            ~ li:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+    ) {
+        position: relative;
+        padding-inline-start: calc(var(--dk-space-2) + 0.5em);
+    }
+
+    :where(
+        .dk-breadcrumb
+            li:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+            ~ li:not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+    )::before {
+        content: '';
+        position: absolute;
+        inset-inline-start: 0.25em;
+        top: calc((max(24px, 1lh) - 1em) / 2);
+        height: 1em;
+        border-inline-start: 1px solid;
+        rotate: 20deg;
+    }
+
+    :where(.dk-breadcrumb li > *) {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: max(24px, 1lh);
+        min-inline-size: 24px;
+        color: inherit;
+    }
+
+    :where(.dk-breadcrumb [aria-current]:not([aria-current='false'], [aria-current=''])) {
+        color: var(--dk-fg);
+        text-decoration: none;
     }
 
     /*
@@ -5829,9 +5989,9 @@
      * above it, and the room under each is set further up. The steps that differ follow it: the
      * short step under a title, a heading's own, the further step above a dialog's actions, an
      * explainer's sections and a content page's, and the smallest step under an eyebrow, a
-     * section's number and a section's subheading. The pieces that space by their own gaps, a hero,
-     * a group of sections, a split row and a band's heading row, then take no step, wherever they
-     * are written.
+     * breadcrumb, a section's number and a section's subheading. The pieces that space by their own
+     * gaps, a hero, a group of sections, a split row and a band's heading row, then take no step,
+     * wherever they are written.
      */
     :where(
         :is(
@@ -6363,7 +6523,7 @@
                 dialog
             )
             + :not(dialog),
-        .dk-eyebrow:not(
+        :is(.dk-eyebrow, .dk-breadcrumb):not(
                 .dk-visually-hidden,
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
@@ -6382,7 +6542,7 @@
                 dialog
             )
             + :is(h1, h2, h3, h4, h5, h6),
-        .dk-eyebrow:not(
+        :is(.dk-eyebrow, .dk-breadcrumb):not(
                 .dk-visually-hidden,
                 .dk-hidden-until-focus:not(:focus-within),
                 [hidden]:not([hidden='until-found' i]),
@@ -6511,9 +6671,11 @@
      * command's frame keep an edge in the line color, where the screen's transparent edge would
      * vanish with the ground. A code block and a scrolling table show whole up to the paper's width
      * rather than cut at the frame, their code and figures wrapping, and what does nothing on paper
-     * does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, and a
-     * strip's section of switches with the room it keeps for them. An app's frame prints as a page,
-     * as long as what it holds.
+     * does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, a site
+     * header's pages and tools, and a strip's section of switches with the room it keeps for them.
+     * A site header's pages are the nav that holds the pills' popover list, at any depth, the Pages
+     * button with them, so its brand still prints and a nav of the page's own in it does too, pills
+     * of its own included. An app's frame prints as a page, as long as what it holds.
      */
     @media print {
         :where(.dk-callout, .dk-code, .dk-command) {
@@ -6529,7 +6691,15 @@
             overflow-wrap: anywhere;
         }
 
-        :where(.dk-theme-switch, .dk-copy, .dk-skip, .dk-tabbar, .dk-toast, .dk-site-header-tools) {
+        :where(
+            .dk-theme-switch,
+            .dk-copy,
+            .dk-skip,
+            .dk-tabbar,
+            .dk-toast,
+            .dk-site-header-tools,
+            .dk-site-header nav:has(.dk-pills[popover])
+        ) {
             display: none;
         }
 
@@ -6544,6 +6714,11 @@
 
         :where(.dk-app-body) {
             overflow: visible;
+        }
+
+        /* A pinned site header prints where it is written, at the top of the first page. */
+        :where(.dk-site-header-pinned) {
+            position: static;
         }
 
         /* Weighted as the section's own rule is, which sets its display outside :where(). */

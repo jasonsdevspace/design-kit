@@ -1,4 +1,4 @@
-# 38. A theme switch's markup checks System
+# 39. A theme switch's markup checks System
 
 **Status:** accepted in 0.9.12
 
