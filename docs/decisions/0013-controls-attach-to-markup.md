@@ -660,12 +660,13 @@ A pinned site header ([#1264]) took `components.css` from 51,004 bytes to 51,297
 Jason set for the rest of the 0.9.12 batch from its design notes, and `attachSiteHeader` joined the
 attach functions with every function of the controls from 19,061 bytes to 19,364 under 20.25 KiB.
 
-`keepFocus` ([#1137]) joined the attach functions with every function of the controls from 19,364
-bytes to 19,822 under 20.25 KiB, and `useKeptFocus` joined the set a store page uses, the status
-hooks with the focus pair and `useArrivalFocus`, taking it from 6,167 bytes to 6,755 under 6.75 KiB.
-Each has an entry of its own, set by the rule above, the size and a tenth more rounded up to the
-next quarter of a kilobyte: `keepFocus` alone at 2,520 bytes under 2.75 KiB, and `useKeptFocus`
-alone at 2,772 under 3 KiB.
+`keepFocus` ([#1137]) joined the attach functions with every function of the controls from 20,160
+bytes to 20,704, 32 under 20.25 KiB, and `useKeptFocus` joined the set a store page uses, the status
+hooks with the focus pair and `useArrivalFocus`, taking it from 6,167 bytes to 6,815 under 6.75 KiB.
+Each has an entry of its own, with the limit its design set by the rule above from its first
+measure: `keepFocus` alone at 2,582 bytes under 2.75 KiB, and `useKeptFocus` alone at 2,827 under 3
+KiB. Every function now has less room than the median piece, so the next attach added to the
+controls will need its limit raised.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117

@@ -14,7 +14,14 @@ import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.
 export type KeptFocusOptions = AttachOptions &
     Pick<MoveFocusOptions, 'fallbacks' | 'preventScroll'>;
 
-type Watch = KeptFocusOptions & { readonly target?: FocusTarget };
+/**
+ * A holder's target and its options, kept as the page gave them, so options a hook reads through
+ * getters are read as the control goes rather than once as the part is watched.
+ */
+type Watch = AttachOptions & {
+    readonly target?: FocusTarget;
+    readonly options?: KeptFocusOptions;
+};
 
 /** How long focus the watch put on its place stays free for a later request, in milliseconds. */
 const STAND_IN = 1000;
@@ -28,6 +35,15 @@ const holdsFocus = (control: Element): boolean =>
     control.checkVisibility({ visibilityProperty: true }) &&
     !control.closest('[inert]') &&
     !control.matches(':disabled');
+
+/** Whether the part is the innermost watched part around a node, through any shadow root. */
+const innermost = (part: Element, node: Node | null): boolean => {
+    for (let at = node; at; at = at.parentNode ?? (at as Partial<ShadowRoot>).host ?? null) {
+        if (at === part) return true;
+        if (watched.has(at as Element)) return false;
+    }
+    return false;
+};
 
 /**
  * Watches a part of the page and, once the control that had focus inside it is removed, hidden,
@@ -46,7 +62,7 @@ export const keepFocus = (
     options: KeptFocusOptions = {}
 ): (() => void) => {
     if (options.signal?.aborted) return () => undefined;
-    const given: Watch = { ...options, target };
+    const given: Watch = { target, options, signal: options.signal };
     const already = join(watched, part, given);
     if (already) return already;
     const down = teardown<Watch>(options.signal, given);
@@ -56,7 +72,10 @@ export const keepFocus = (
     };
     const { signal } = down;
     const doc = part.ownerDocument;
-    let had: Element | null = null;
+    // A control that has focus inside the part as it is watched, as autofocus or a script gives
+    // it, is kept as one focused later is.
+    const active = seenNow(doc, part);
+    let had: Element | null = innermost(part, active) ? active : null;
     let frame = 0;
     let timer = 0;
     let ends = 0;
@@ -65,8 +84,8 @@ export const keepFocus = (
         'focusin',
         (event) => {
             // The innermost watched part keeps the control, so an outer one leaves it alone.
-            const inner = event.composedPath().find((node) => watched.has(node as Element));
-            had = inner === part ? (event.target as Element) : null;
+            const control = event.composedPath()[0] as Element;
+            had = innermost(part, control) ? control : null;
         },
         { signal }
     );
@@ -99,17 +118,19 @@ export const keepFocus = (
     const settle = () => {
         if (!had || holdsFocus(had) || !part.isConnected) return;
         had = null;
-        const asked = askedNow(null);
-        const { fallbacks, preventScroll } = now;
-        const still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
+        // Asked in the part's own document, so a part inside a frame finds focus free on its body.
+        const asked = askedNow(doc.body);
         window.cancelAnimationFrame(frame);
         window.clearTimeout(timer);
         frame = window.requestAnimationFrame(() => {
             frame = window.requestAnimationFrame(() => {
                 // A task after the frame, so an effect React runs after it asks first.
                 timer = window.setTimeout(() => {
-                    const restored = live(asked) && freeFor(asked);
+                    // A part the page took away since leaves focus where the page's change put it.
+                    const restored = part.isConnected && live(asked) && freeFor(asked);
                     if (!restored) return;
+                    const { fallbacks, preventScroll } = now.options ?? {};
+                    const still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
                     const places = [now.target, ...(fallbacks ?? [])].map((place) =>
                         placeOf(place, part)
                     );

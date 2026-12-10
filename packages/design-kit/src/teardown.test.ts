@@ -503,7 +503,7 @@ describe('a part that keeps focus', () => {
                 }
             }
         );
-        vi.stubGlobal('document', { hidden: false });
+        vi.stubGlobal('document', { hidden: false, activeElement: null });
         vi.stubGlobal('window', {
             requestAnimationFrame: (frame: () => void) => (frames.set((next += 1), frame), next),
             cancelAnimationFrame: (id: number) => frames.delete(id),
@@ -516,16 +516,22 @@ describe('a part that keeps focus', () => {
         vi.unstubAllGlobals();
     });
 
-    /** A part on the page, its document holding no window, as a stand-in for an element. */
-    const partOf = () =>
-        Object.assign(new EventTarget(), {
+    /**
+     * A part on the page, its document holding no window and nothing focused, as a stand-in for an
+     * element.
+     */
+    const partOf = () => {
+        const doc = Object.assign(new EventTarget(), { nodeType: 9, body: null });
+        return Object.assign(new EventTarget(), {
             isConnected: true,
-            ownerDocument: new EventTarget(),
+            ownerDocument: doc,
+            getRootNode: () => doc,
         }) as unknown as Element;
+    };
 
     /** A control focused inside the part and then taken from the page. */
     const focusThenRemove = (part: Element) => {
-        const control = { isConnected: true };
+        const control = { isConnected: true, parentNode: part };
         class Focused extends Event {
             override get target() {
                 return control as unknown as EventTarget;

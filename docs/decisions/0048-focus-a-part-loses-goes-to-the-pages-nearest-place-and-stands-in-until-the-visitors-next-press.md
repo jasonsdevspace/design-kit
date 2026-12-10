@@ -88,9 +88,16 @@ export const useKeptFocus: <Part extends HTMLElement>(
   of its own.
 - **The innermost watched part keeps the control.** An outer part's `focusin` finds another watched
   part on the event's composed path before itself and lets the control go.
+- **A control focused before the watch counts.** A part watched while a control inside it already
+  has focus, by autofocus, a script or React focusing a child before the part's ref attaches, keeps
+  that control, where the part is the innermost watched one around it.
+- **It asks in the part's own document,** so a part inside a frame of the page's own origin finds
+  focus free on that frame's body, and it lands only while the part is still on the page.
 - **A control that left while it could still hold focus counts for nothing.** `focusout` clears the
   kept control, a microtask later, only where it could still hold focus, since Chromium fires it
   during a removal and every engine fires it once a control is hidden, made inert or disabled.
+- **The hook's options are read as the control goes,** the same object the page gave, so
+  fallbacks and `preventScroll` a later render changes apply.
 - **It is taken down as every attach is.** By `signal`, as record 22 has it, or by the function it
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
   newest holder's target and options, as record 23 has it. Teardown disconnects the observer,
@@ -124,16 +131,19 @@ export const useKeptFocus: <Part extends HTMLElement>(
 
 The paths are in `packages/design-kit`.
 
-- `e2e/kept-focus.spec.tsx`, in Chromium, Firefox and WebKit, holds a removal landing on the
-  target, then a fallback, then a home in the part's own root and never the host page's, a control
-  made hidden, inert or disabled each landing, a keyed reorder moving nothing, a visitor's move
-  before the change and during the wait kept, a page's `moveFocus` for the same change winning, a
+- `e2e/kept-focus.spec.tsx`, in Chromium, Firefox and WebKit, holds a removal landing on the target,
+  then a fallback, then a home in the part's own root and never the host page's, a control made
+  hidden, inert or disabled each landing, a keyed reorder moving nothing, a visitor's move before
+  the change and during the wait kept, a page's `moveFocus` for the same change winning, a
   `useArrivalFocus` view drawn in a `startTransition` still taking focus, a key press and one second
   each ending the stand-in, the innermost of nested parts winning, open and closed shadow roots, a
   modal dialog's part passing over a fallback behind it, a page gone out of sight before the landing
   moving nothing, a signal aborted before the landing and the whole part removed moving nothing, and
-  `useKeptFocus` reading its latest target with no new attach. In WebKit, a click that gives the
-  button no focus moves nothing.
+  `useKeptFocus` reading its latest target with no new attach and its latest fallbacks. A control
+  focused before the part is watched, by a script, by autofocus or by React before the part's ref
+  attaches, in production and under `StrictMode`, is kept, a part inside a frame of the page's own
+  origin lands there, and a part the page takes away in the frame after the removal moves nothing.
+  In WebKit, a click that gives the button no focus moves nothing.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook.
 - `src/teardown.test.ts` holds in Node that a signal already aborted attaches nothing, that two

@@ -4001,7 +4001,9 @@ export const Round = ({ round }: { readonly round: number }) => {
 `keepFocus(part, target, { fallbacks, preventScroll })` from `./controls` moves focus to the target
 once a change no handler asked for takes away the control that had focus inside the part, such as a
 filter that an answer landing late removes from the results. It acts where the focused control is
-removed, or made `hidden`, `inert` or disabled, while the part stays. Focus then goes to the target,
+removed, or made `hidden`, `inert` or disabled, while the part stays. A control that already has
+focus as the part is watched, by autofocus or a script, counts as one focused later does, and a part
+inside a frame of the page's own origin lands in that frame. Focus then goes to the target,
 or else the first fallback that takes it, then the app frame's body or the main content inside the
 part's own root, so a widget never sends focus out to its host page. Where none of them takes focus,
 focus stays on the page's body.
@@ -4067,7 +4069,7 @@ focus itself. A keyed reorder that moves the focused control drops focus to the 
 engine, but the control is still on the page and can hold focus, so nothing moves. Focus inside a
 shadow root nested in the part reads as that root's host, so a removal inside it is seen only where
 the root holds a watched part of its own. Where the whole part is removed, nothing moves, since the
-page's own change took the part away.
+page's own change took the part away, and so is one the page takes away before the landing.
 
 ### Where focus can be
 
