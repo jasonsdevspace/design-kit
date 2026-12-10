@@ -40,6 +40,7 @@ import {
     attachPanel,
     attachProgress,
     attachRoving,
+    attachSiteHeader,
     attachSitePages,
     attachStatus,
     attachStepper,
@@ -312,6 +313,10 @@ export const setByWord = (set: SetPanel) => set('open');
 // A site header's pages button returns the function that takes it down, and takes a signal.
 export const sitePagesOf = (button: HTMLButtonElement, signal: AbortSignal): (() => void) =>
     attachSitePages(button, { signal });
+
+// A pinned site header returns the function that takes it down, and takes a signal.
+export const siteHeaderOf = (header: HTMLElement, signal: AbortSignal): (() => void) =>
+    attachSiteHeader(header, { signal });
 
 // A copy button's options can be built apart from the call, as their type is exported.
 const copying: CopyOptions = { source: () => document.body, status: document.body };

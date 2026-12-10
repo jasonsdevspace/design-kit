@@ -201,7 +201,12 @@ costs, and the test behind it.
     wide screen, the React `Button` writing the label around words alone, the limit of a full
     button as the dock's main action, and why caps on each piece and a label that breaks anywhere
     were turned down.
-37. [A waiting line drawn with the first HTML is kept, never drawn
+37. [A pinned site header is measured, with the sheets' estimate
+    first](0037-a-pinned-site-header-is-measured-with-the-sheets-estimate-first.md): a header that
+    stays at the top as the page scrolls, the room what scrolls into view keeps under it measured by
+    `attachSiteHeader` over an estimate in the tokens, letting go past a third of the screen, and why
+    an estimate alone and pinning only once measured were turned down.
+38. [A waiting line drawn with the first HTML is kept, never drawn
     again](0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md): a status
     per line with `dk-waiting`, each line shown and joining its status at its own `--dk-wait`, the
     last saying to reload, every status gone with script off, the element kept until the content

@@ -32,6 +32,8 @@ const CSS_ONLY: Readonly<Record<string, string>> = {
     'safe-right': 'what the phone keeps, by env()',
     'safe-bottom': 'what the phone keeps, by env()',
     'safe-left': 'what the phone keeps, by env()',
+    'sticky-top':
+        "a pinned site header's height, on a page that holds one, by a :has() on the root",
     'column-inset': "a max() with a percentage of the page's width",
     'app-inset': "a max() with a percentage of the page's width",
     'band-left': 'a calc() of the safe area and the inset',
