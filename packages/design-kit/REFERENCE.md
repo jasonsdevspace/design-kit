@@ -4239,6 +4239,26 @@ picture and the third part, and a piece out of sight among them is not counted, 
 `dk-only-dark` image, goes in a `picture` or in one element of its own, since written straight in
 the hero both are counted where the root names no theme.
 
+A hero of words alone, with no picture, is a `dk-band-hero` holding only the words' stack, and from
+48rem the words take the hero's whole width rather than leave the picture's column empty, the lead
+still held to the measure. A hero with no picture that holds a command or a note too writes it in
+the words' stack, since a second part takes the picture's place beside the words.
+
+<!-- example: heroWords -->
+
+```html
+<div class="dk-band-hero">
+    <div class="dk-stack">
+        <h1>Scorekeeper</h1>
+        <p class="dk-lead">Keep score for any card game on one phone, with no account.</p>
+        <p class="dk-actions">
+            <a class="dk-button dk-button-accent" href="/app/">Start a game</a
+            ><a class="dk-button" href="/games/">See the games</a>
+        </p>
+    </div>
+</div>
+```
+
 A page's, an explainer's, a band's and a hero's titles, an `h1` in a stack and a band's heading draw
 in the face around them at the heading's weight, and a title's lines are balanced. A page with a
 display face of its own sets `--dk-display-font`, `--dk-display-weight`, `--dk-page-title-size` and

@@ -15,8 +15,9 @@ import { doubled } from './text-size.js';
  * heading at 48rem broken between words only, a picture filling its cell in its own proportions, a
  * third part after the picture under the words beside it from 48rem and after the picture on a
  * phone, in the order written, the same spacing written on a band or a content page as inside one,
- * nothing pushed sideways on a 320px phone at twice the text size or under wider spacing, and no
- * audit findings in either theme or in forced colors.
+ * nothing pushed sideways on a 320px phone at twice the text size or under wider spacing, a hero of
+ * words alone taking the whole row with its lead held to the measure, and no audit findings in
+ * either theme or in forced colors.
  */
 
 /** A picture made at 800 by 600, drawn in a flat color. */
@@ -32,6 +33,9 @@ const hero = (words = 'Keep score for any card game on one phone.') =>
     `<h1 id="title">Scorekeeper</h1><p class="dk-lead">${words}</p></div>` +
     `<img id="picture" src="${PICTURE}" width="800" height="600" alt="Cards laid out on a table" />` +
     '</div></section></main>';
+
+/** A hero of words alone, with no picture, and what else is written after the words. */
+const wordsAlone = (after = '') => hero().replace(/<img id="picture"[^>]*>/, after);
 
 /** The command that installs the kit, as the reference writes it, for a hero's third part. */
 const PART = renderToStaticMarkup(command)
@@ -179,6 +183,87 @@ test('stands a third part under the words beside the picture from 48rem, and aft
             Math.abs(words.y + words.height / 2 - (picture.y + picture.height / 2)),
             `with ${after} after the picture`
         ).toBeLessThanOrEqual(1);
+    }
+});
+
+test('gives a hero of words alone the whole row at every width, its lead held to the measure', async ({
+    page,
+}) => {
+    // A hidden part or an element that draws no box leaves the words the hero's only part.
+    for (const after of ['', '<script>void 0;</script>', '<p hidden>Later</p>']) {
+        const body = wordsAlone(after);
+        // Fails loudly if the fixture changes and still holds a picture.
+        expect(body).not.toContain('<img');
+        for (const width of [320, 768, 1280]) {
+            const at = `${after || 'nothing else'} at ${String(width)}`;
+            await draw(page, width, { body });
+            const row = await box(page.locator('.dk-band-hero'));
+            const words = await box(page.locator('#words'));
+            expect(words.x, at).toBeCloseTo(row.x, 0);
+            expect(words.width, at).toBeCloseTo(row.width, 0);
+            expect((await box(page.locator('.dk-lead'))).width, at).toBeLessThanOrEqual(
+                (await lengthOf(page, 'var(--dk-measure)')) + 0.5
+            );
+        }
+    }
+});
+
+test('draws a hero with a picture, of two parts or three, as before at 320, 768 and 1280', async ({
+    page,
+}) => {
+    for (const [name, body] of [
+        ['two parts', hero()],
+        ['three parts', heroOfThree()],
+    ] as const) {
+        for (const width of [320, 768, 1280]) {
+            const at = `${name} at ${String(width)}`;
+            await draw(page, width, { body });
+            const gap = await lengthOf(page, 'var(--dk-space-6)');
+            const row = await box(page.locator('.dk-band-hero'));
+            const words = await box(page.locator('#words'));
+            const picture = await box(page.locator('#picture'));
+            expect(words.x, at).toBeCloseTo(row.x, 0);
+            if (width === 320) {
+                expect(words.width, at).toBeCloseTo(row.width, 0);
+                expect(picture.width, at).toBeCloseTo(row.width, 0);
+                expect(Math.round(picture.y - (words.y + words.height)), at).toBe(gap);
+            } else {
+                const column = Math.min(await lengthOf(page, '28rem'), row.width * 0.45);
+                expect(picture.width, at).toBeCloseTo(column, 0);
+                expect(picture.x + picture.width, at).toBeCloseTo(row.x + row.width, 0);
+                expect(words.width, at).toBeCloseTo(row.width - gap - column, 0);
+            }
+            if (name === 'three parts') {
+                const part = await box(page.locator('#part'));
+                expect(part.x, at).toBeCloseTo(words.x, 0);
+                expect(part.width, at).toBeCloseTo(words.width, 0);
+            }
+        }
+    }
+});
+
+test('fits a hero of words alone from 320 to wide at twice the text size and under wider spacing', async ({
+    page,
+    browserName,
+}) => {
+    for (const width of [320, 768, 1280]) {
+        const at = `at ${String(width)}`;
+        await draw(page, width, { body: wordsAlone() });
+        await doubled(page, browserName);
+        const row = await box(page.locator('.dk-band-hero'));
+        expect((await box(page.locator('#words'))).width, `${at}, doubled`).toBeCloseTo(
+            row.width,
+            0
+        );
+        expect(await sideways(page), `${at}, doubled`).toBe(0);
+        expect(await cutOff(page, '#words, #words > *'), `${at}, doubled`).toEqual([]);
+        await draw(page, width, { body: wordsAlone(), css: SPACED });
+        expect((await box(page.locator('#words'))).width, `${at}, spaced`).toBeCloseTo(
+            (await box(page.locator('.dk-band-hero'))).width,
+            0
+        );
+        expect(await sideways(page), `${at}, spaced`).toBe(0);
+        expect(await cutOff(page, '#words, #words > *'), `${at}, spaced`).toEqual([]);
     }
 });
 

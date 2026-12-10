@@ -1321,9 +1321,11 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':nth-child(12 of :not(HIDDEN))': PASSES,
     ':nth-child(13 of :not(HIDDEN))': PASSES,
     // A hero's parts from 48rem, each counted among the pieces in sight, with a script, a style, a
-    // template or a link not counted either, so none of them leaves a hero of two parts otherwise.
+    // template or a link not counted either, so none of them leaves a hero of two parts otherwise,
+    // nor gives a hero of words alone a second part.
     ':nth-child(2 of :not(HERO_HIDDEN)):nth-last-child(n + 2 of :not(HERO_HIDDEN))': PASSES,
     ':nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(n + 3 of :not(HERO_HIDDEN))': PASSES,
+    ':nth-child(1 of :not(HERO_HIDDEN)):nth-last-child(1 of :not(HERO_HIDDEN))': PASSES,
     ':nth-child(3 of :not(HERO_HIDDEN))': PASSES,
     // A `~` that reaches past anything between.
     ':has(~ .dk-tabbar:not([hidden])': ANYTHING,

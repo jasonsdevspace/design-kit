@@ -574,6 +574,27 @@ export const heroThird: ReactElement = (
 );
 
 /**
+ * A hero of words alone, with no picture, whose words take the hero's whole width from 48rem, the
+ * lead still held to the measure.
+ */
+export const heroWords: ReactElement = (
+    <div className="dk-band-hero">
+        <div className="dk-stack">
+            <h1>Scorekeeper</h1>
+            <p className="dk-lead">Keep score for any card game on one phone, with no account.</p>
+            <p className="dk-actions">
+                <a className="dk-button dk-button-accent" href="/app/">
+                    Start a game
+                </a>
+                <a className="dk-button" href="/games/">
+                    See the games
+                </a>
+            </p>
+        </div>
+    </div>
+);
+
+/**
  * A closing band: an eyebrow and a heading in a stack with a large button at the end of the row,
  * and the button under the heading where the two do not fit on one line.
  */
@@ -1762,6 +1783,7 @@ export const EXAMPLES = {
     contentPage,
     bands,
     heroThird,
+    heroWords,
     bandSplit,
     stacks,
     splitRow,
