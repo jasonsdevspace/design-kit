@@ -7,6 +7,21 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.12-rc.1
+
+Adding a node to a long page with a contents list no longer restyles the whole page. Nothing a page
+writes changes. No public token is added or renamed, and no property a page sets is added. The
+theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets
+0.9.12-rc.0 held but one, whose limit rises. `components.css` rises from 53 KB to 53.25 KB and is
+within it, at 54,281 bytes, up from 54,207. Every other figure is the one 0.9.12-rc.0 gives.
+
+- **Sheets.** From 64rem the link back to the contents waits out of sight by a rule on what follows
+  the list, in a section or in the page itself, in place of a `:has()` on the page, which made
+  Chromium restyle every node in the page each time one was added.
+- **Package.** The limit of `components.css` rises from 53 KB to 53.25 KB, the room the new rule
+  takes.
+- **Docs.** The reference says a link back follows the list.
+
 ## 0.9.12-rc.0
 
 A long content page can list its sections in the page's flow on a phone and in a sticky gutter on a
