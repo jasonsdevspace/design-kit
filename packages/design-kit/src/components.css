@@ -3897,6 +3897,70 @@
     }
 
     /*
+     * A page's contents: a nav after a content page's lead, named by its eyebrow and holding a list
+     * of links to the page's sections, each with a list of its own groups under it. It is set off
+     * by a line at its start, its links muted and the section in view marked current in the page's
+     * text. On a phone each link is the target tall, and the list runs in two columns read down
+     * each, where two hold its longest word.
+     */
+    :where(.dk-contents) {
+        padding-inline-start: var(--dk-space-3);
+        border-inline-start: 2px solid var(--dk-line);
+        font-size: var(--dk-text-small);
+    }
+
+    :where(.dk-contents .dk-eyebrow) {
+        margin-block-end: var(--dk-space-2);
+        padding-inline: var(--dk-space-3);
+    }
+
+    :where(.dk-contents ul) {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    :where(.dk-contents ul ul) {
+        padding-inline-start: var(--dk-space-3);
+    }
+
+    :where(.dk-contents a) {
+        display: flex;
+        align-items: center;
+        min-height: var(--dk-strip);
+        padding: var(--dk-space-2) var(--dk-space-3);
+        border-radius: var(--dk-radius);
+        color: var(--dk-muted);
+        text-decoration: none;
+    }
+
+    :where(.dk-contents a[aria-current='location']) {
+        color: var(--dk-fg);
+        font-weight: var(--dk-weight-medium);
+    }
+
+    @media (hover: hover) {
+        :where(.dk-contents a:hover) {
+            background: var(--dk-surface);
+            color: var(--dk-fg);
+        }
+    }
+
+    @media (width <= 48rem) {
+        :where(.dk-contents a) {
+            min-height: var(--dk-target);
+        }
+
+        :where(.dk-contents-list > ul) {
+            columns: 8em 2;
+        }
+
+        :where(.dk-contents-list > ul > li) {
+            break-inside: avoid;
+        }
+    }
+
+    /*
      * A copy button's words share one cell, so the button is as wide as its longest word whatever
      * the font, whichever word shows. A word marked aria-hidden is hidden from sight as well as
      * from the button's name.
@@ -6606,6 +6670,7 @@
                     )
                 ):not(:disabled, [aria-disabled='true']),
             .dk-theme-switch-choice > input:checked + span,
+            .dk-contents a[aria-current='location'],
             .dk-theme-switch-button[aria-expanded='true'],
             .dk-site-header:has(.dk-pills:popover-open) .dk-site-pages-button,
             a.dk-pill[aria-current]:not([aria-current='false'], [aria-current='']),
@@ -6755,9 +6820,103 @@
             display: none;
         }
 
+        /* Paper has no place to go back to, so a link back to the contents is gone. */
+        :where(.dk-contents-back) {
+            display: none;
+        }
+
         /* Paper is light, so a picture for the dark theme is gone. */
         :where(.dk-only-dark) {
             display: none !important;
+        }
+    }
+
+    /*
+     * From 64rem the column has room for the list beside it, so the list sits in a gutter at the
+     * page's start, running from the page's top to its end, its words level with the title, and
+     * the column starts past it. Its words stay in sight as the page scrolls and stop at the end of
+     * the page, and on a window too short for them they scroll within themselves, with room past
+     * their sides and end for a focused link's ring. A screen this wide keeps nothing at its sides
+     * for a phone, so the start's inset is the left's in either direction. A picture of a page and
+     * a page in an app's frame or a tab bar page keep the list in their flow at every width, since
+     * each is drawn narrower than the screen, and so does paper, which marks nothing.
+     */
+    @media screen and (width >= 64rem) {
+        :where(
+            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *):has(
+                    > .dk-contents
+                )
+        ) {
+            position: relative;
+            padding-inline-start: calc(var(--dk-band-left) + 12rem + var(--dk-space-6));
+        }
+
+        :where(
+            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *) > .dk-contents
+        ) {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: calc(var(--dk-band-left) - var(--dk-space-3));
+            width: 12rem;
+            margin: 0;
+            padding: inherit;
+            padding-inline: 0;
+            padding-block-end: 0;
+            border: 0;
+        }
+
+        :where(
+            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *)
+                > .dk-contents
+                > .dk-contents-list
+        ) {
+            position: sticky;
+            top: calc(var(--dk-sticky-top) + var(--dk-space-4));
+            max-height: calc(100dvh - var(--dk-sticky-top) - 2 * var(--dk-space-4));
+            overflow-y: auto;
+            margin-inline: calc(-1 * (var(--dk-ring-width) + var(--dk-ring-offset)));
+            padding: 0 calc(var(--dk-ring-width) + var(--dk-ring-offset));
+            padding-block-end: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+            scroll-padding-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+        }
+    }
+
+    /*
+     * A link back to the contents at a section's end, in a paragraph of its own. On a narrow
+     * screen it is in sight and as tall as a link in the list, and from 64rem, on a page whose list
+     * stays in sight beside the column, it waits out of sight until it has focus, as a link hidden
+     * until focus does.
+     */
+    :where(.dk-contents-back a) {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--dk-strip);
+        padding-block: var(--dk-space-2);
+        scroll-margin-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+    }
+
+    @media (width <= 48rem) {
+        :where(.dk-contents-back a) {
+            min-height: var(--dk-target);
+        }
+    }
+
+    @media screen and (width >= 64rem) {
+        :where(
+            .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *):has(
+                    > .dk-contents
+                )
+                .dk-contents-back:not(:focus-within)
+        ) {
+            position: absolute;
+            width: 0;
+            height: 1px;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
         }
     }
 

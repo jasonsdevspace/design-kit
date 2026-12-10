@@ -73,6 +73,7 @@ each piece live in both themes.
         - [A waiting line drawn with the first HTML](#a-waiting-line-drawn-with-the-first-html)
     - [Progress](#progress)
 - [Content pages](#content-pages)
+    - [A page's contents](#a-pages-contents)
     - [Bands and groups of sections](#bands-and-groups-of-sections)
         - [A hero](#a-hero)
         - [A band's heading with its action](#a-bands-heading-with-its-action)
@@ -4332,6 +4333,102 @@ a name of its own, and `dk-lead dk-muted` is a muted lead. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 
+### A page's contents
+
+A long content page lists its sections in a `nav` with `dk-contents`, after the lead. On a phone it
+stands in the page's flow, and from 64rem, the contents' line, it stands in a gutter at the page's
+start that runs the page's height, its words level with the title, and stays in sight as the page
+scrolls, with the section in view marked.
+
+```html
+<main id="main-content" tabindex="-1" class="dk-page">
+    <h1>Controls</h1>
+    <p class="dk-lead">...</p>
+    <nav class="dk-contents" id="contents" tabindex="-1" aria-labelledby="contents-name">
+        <div class="dk-contents-list">
+            <p class="dk-eyebrow" id="contents-name">On this page</p>
+            <ul role="list">
+                <li><a href="#fields">Fields</a></li>
+                <li>
+                    <a href="#choices">Choices</a>
+                    <ul role="list">
+                        <li><a href="#cards">Choices as cards</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <section>
+        <h2 id="fields">Fields</h2>
+        ...
+        <p class="dk-contents-back"><a href="#contents">Back to contents</a></p>
+    </section>
+    ...
+</main>
+```
+
+```js
+import { attachContents } from '@jasonsdevspace/design-kit/controls';
+
+attachContents(document.querySelector('.dk-contents'));
+```
+
+The list is set off by a 2px line at its start, in the small text, its links muted and the target
+tall on a phone, where it runs in two columns where two hold its longest word. A group's links under
+a section's step in by `--dk-space-3`. `dk-contents-list` holds the eyebrow that names the list and
+the list itself, and is the part that stays in sight, `--dk-space-4` under `--dk-sticky-top`, the
+room a [pinned site header](#site-header) keeps, and scrolls within itself on a window too short for
+it, with room for a focused link's ring. The `nav` is named by its eyebrow, and `role="list"` keeps
+the lists announced as lists in Safari. The `id` and `tabindex="-1"` are for a link back, whose
+focus lands on the `nav`, so the keyboard goes on from there. A page with a `dk-contents` as a child
+of its `dk-page` takes the gutter on its own, so no page class is needed, and a page without one is
+unchanged. In a picture, in an app's frame, in a tab bar page, in a band or anywhere outside a
+`dk-page` the list stays in the flow at every width, and on paper it prints in the flow as an
+outline however wide the paper is. The lengths are in rem, so the line and the gutter follow the
+text size a visitor and the page set, and at twice the text size a laptop keeps the list in the flow
+as a phone does.
+
+`attachContents(element)` takes the `nav` or anything in it, once the markup is on the page, and
+marks the link to the section in view with `aria-current="location"`, drawn in the page's text at
+the medium weight, and on `Highlight` in forced colors as a current pill is. The section in view is
+the last, in the page's order, whose top has passed a line a third of the way down what the window
+shows under the root's `scroll-padding-block-start`, so under a pinned header the line is in what
+the visitor sees, and it follows the header as the header grows or lets go, whichever was attached
+first. The mark stays between two sections, clears above the first, and moves to the last link once
+what follows the page, such as the footer after the page or after the `main` that holds it, is
+wholly in sight, so a short last section still takes it. It marks only while the list sticks beside
+the column, so on a phone nothing is marked, and it brings the marked link into the list's own
+scroll without moving the page. Only the top-level links are marked, the first where two name one
+section, and a mark a page sets on a link itself is left alone. Without script the list draws in
+both forms with nothing marked. The function returns what takes it down, and so does its `signal`,
+as [Taking a control down](#taking-a-control-down) has it. A React page attaches it in a ref, as a
+table is:
+
+```tsx
+const contents = useCallback((nav: HTMLElement | null) => {
+    if (!nav) return;
+    const held = new AbortController();
+    attachContents(nav, { signal: held.signal });
+    return () => held.abort();
+}, []);
+```
+
+`dk-contents-back` goes on the paragraph of a link back to the list at a section's end. On a phone
+it is in sight and as tall as a link in the list, from 64rem on a page whose list is in the gutter
+it waits out of sight until it has focus, since the list is in sight beside the column, and on paper
+it is gone.
+
+A link counts only where its `#` names a heading or other element inside a `section` of the page, so
+a link to a heading outside a `section`, or to another page, is never marked. The list sticks only
+where nothing around the page clips with `overflow: hidden` or `auto`, such as a page's `body {
+overflow-x: hidden }`, which leaves the list scrolling away while it still marks. `overflow: clip`
+keeps it sticking. A page that draws its sections again takes the list down and attaches it again,
+since the sections are read once. A page whose last piece is taller than the window, with nothing
+after the page, marks the last link only once that piece crosses the line. Inside a shadow root the
+marking works, but the browser does not scroll to a fragment there, so the links do not move the
+page. A screen reader hears "current location" on reaching the marked link, never as the page
+scrolls. NVDA is untested with the list.
+
 ### Bands and groups of sections
 
 A landing page that runs in bands the width of the screen, each on a ground of its own, draws each
@@ -4730,8 +4827,9 @@ navigation, the demo's switches when it has some, the header, the main content, 
 frames that scroll. A reader moves between sections by their headings. An in-page link needs no
 tabindex on the heading, since a jump to a fragment moves where the keyboard goes next. Each h2 has
 a scroll margin, so a jump stops short of it and leaves the section's number and rule in sight above
-it. The kit draws no table of contents, since an explainer is short enough to move through by its
-headings.
+it. An explainer keeps no table of contents, since it is short enough to move through by its
+headings, and a long content page lists its sections as [a page's contents](#a-pages-contents)
+does.
 
 The header and the explainer start their text at the column's inset, where the strip's links start,
 and every part of the explainer holds to `--dk-measure`, 34rem, no more than 80 characters a line in
@@ -7078,10 +7176,11 @@ beside its picture, an empty state, progress and the mark for a page's own padde
 work, `moveFocus()`, which moves focus once a change is drawn, `activeOf()`, which reads what has
 focus inside a shadow root too, `focusOnArrival()`, which focuses a view's heading on an arrival a
 press brought, `attachRoving()`, which moves among a group's cells by the arrow keys,
-`attachForm()`, which checks a form against the browser's constraints on submit, draws the errors
-and refuses it, `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says
-progress at its steps, `attachSitePages()`, which closes a site header's pages when focus leaves the
-button and the list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which
+`attachContents()`, which marks the section in view in a page's contents, `attachForm()`, which
+checks a form against the browser's constraints on submit, draws the errors and refuses it,
+`attachBusy()`, which says a busy button's wait, `attachProgress()`, which says progress at its
+steps, `attachSitePages()`, which closes a site header's pages when focus leaves the button and the
+list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which
 keeps what scrolls into view clear of a pinned site header, and the types `AttachOptions`, which
 carries the `signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
 `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`,

@@ -1067,8 +1067,9 @@ describe('what the sheets style', () => {
 
 /**
  * The rules that take a box out of sight by clipping it away: the source every other copies, which
- * also hides a link until it takes focus, the empty callout's two forms that copy it, and the skip
- * link, placed at the page's top and shown again on focus, which keeps a place of its own.
+ * also hides a link until it takes focus, the empty callout's two forms and a link back to a page's
+ * contents beside the column that copy it, and the skip link, placed at the page's top and shown
+ * again on focus, which keeps a place of its own.
  */
 const SOURCE = '.dk-visually-hidden, :where(.dk-hidden-until-focus:not(:focus-within))';
 
@@ -1076,6 +1077,8 @@ const OUT_OF_SIGHT = {
     [SOURCE]: 'source',
     ':where(.dk-callout[data-empty])': 'copy',
     ':where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions)))': 'copy',
+    ':where( .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *):has( > .dk-contents ) .dk-contents-back:not(:focus-within) )':
+        'copy',
     '.dk-skip': 'placed reveal',
 } as const;
 
