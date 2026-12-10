@@ -6,6 +6,7 @@ import {
     colorOf,
     filling,
     forceColors,
+    height,
     lengthOf,
     settle,
     shadowOf,
@@ -1067,6 +1068,74 @@ test(
             'position',
             'static'
         );
+    }
+);
+
+test(
+    "draws a dialog in a picture of an app's frame open in its place in the body, at an app's sizes",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        const pictured =
+            `<div class="dk-picture" inert><div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header>` +
+            `<main class="dk-app-body" tabindex="0"><p>Ana leads.</p>${DIALOG}</main></div></div>`;
+        await writePage(page, { width: 1280, title: 'Pieces', body: contentPage(pictured) });
+        const body = page.locator('.dk-picture .dk-app-body');
+        const dialog = body.locator('.dk-dialog');
+        await expect(dialog).toBeVisible();
+        expect(await dialog.evaluate((element) => element.matches(':modal'))).toBe(false);
+        const held = await box(body, "the pictured frame's body");
+        const drawn = await box(dialog, 'the pictured dialog');
+        const words = await box(body.locator('p').first(), 'the words before the dialog');
+        // In the body's flow, the body's step under the words before it, inside its sides.
+        expect(drawn.y - (words.y + words.height)).toBeCloseTo(
+            await lengthOf(page, 'var(--dk-space-4)'),
+            0
+        );
+        expect(drawn.x).toBeGreaterThanOrEqual(held.x);
+        expect(drawn.x + drawn.width).toBeLessThanOrEqual(held.x + held.width);
+        // Its field and its actions take a phone's size, as in a live frame, whatever the width.
+        await expect(dialog.locator('.dk-dialog-actions > .dk-button')).toHaveCSS('flex-grow', '1');
+        const target = await lengthOf(page, 'var(--dk-target)');
+        expect(await height(dialog.locator('.dk-input'))).toBeGreaterThanOrEqual(
+            Math.floor(target)
+        );
+        // The live page around the picture keeps its dialog closed and its own place.
+        await expect(page.locator('body > dialog')).toBeHidden();
+        // First in the body, it starts at the body's padding, with nothing to stand a step under.
+        await writePage(page, {
+            width: 1280,
+            title: 'Pieces',
+            body: contentPage(pictured.replace('<p>Ana leads.</p>', '')),
+        });
+        const top = await body.evaluate(
+            (element) =>
+                element.getBoundingClientRect().top +
+                element.clientTop +
+                Number.parseFloat(getComputedStyle(element).paddingTop)
+        );
+        expect((await box(dialog, 'the first pictured dialog')).y).toBeCloseTo(top, 0);
+    }
+);
+
+test(
+    "keeps a pictured frame's room for its shown toast under a dialog drawn last in its body",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        const framed = (inside: string) =>
+            `<div class="dk-picture" inert><div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header>` +
+            `<main class="dk-app-body" tabindex="0"><p>Ana leads.</p>${inside}</main>` +
+            `<div class="dk-app-toast"><div class="dk-toast" data-shown data-rows="3"><p class="dk-toast-message">Saved.</p></div></div></div></div>`;
+        const bottom = (selector: string) =>
+            page
+                .locator(selector)
+                .evaluate((element) => Number.parseFloat(getComputedStyle(element).marginBottom));
+        await writePage(page, { width: 1280, title: 'Pieces', body: contentPage(framed('')) });
+        const room = await bottom('.dk-picture .dk-app-body > p');
+        expect(room).toBeGreaterThan(0);
+        await writePage(page, { width: 1280, title: 'Pieces', body: contentPage(framed(DIALOG)) });
+        // The dialog is drawn last, so the room is under it, not under the words before it.
+        expect(await bottom('.dk-picture .dk-app-body > .dk-dialog')).toBeCloseTo(room, 1);
+        expect(await bottom('.dk-picture .dk-app-body > p')).toBe(0);
     }
 );
 

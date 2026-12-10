@@ -25,7 +25,8 @@ limits of `tokens.css`, `useArrivalFocus` alone and `components.css`, and a limi
 sets once, and in 0.9.11 for the presses started alone by the `./arrival-presses` entry, with a size
 entry of its own, for the limits of `components.css`, `base.css` and `tokens.css`, and for the
 limits of every function of the controls and of the status hooks with the focus pair and
-`useArrivalFocus`
+`useArrivalFocus`, and in 0.9.12 for a control an inert picture draws as attached, by the sheet
+alone, with the switch's markup checking System by record 39
 
 ## Context
 
@@ -135,6 +136,22 @@ The toast, the dialog and the status line return what shows, opens or says, as r
 form what refuses it, and a panel's button both what opens or closes the panel and its detach. Each
 is also taken down by its `signal`, which record 22 has every attach take, so a page takes down any
 piece the same way whatever its attach returns.
+
+In 0.9.12 an inert picture draws a control as it is once attached, by the sheet alone, since no
+script attaches a picture. The rule for hidden leaves out a theme switch, a copy button and a
+stepper's buttons inside an `inert` `dk-picture`, so each takes its own display, and a later
+important rule hides there what an attach would hide, a read-only stepper's buttons and the
+switch's line for a visitor without script. A copy button marked `data-waits` shows in a picture
+rather than keeping an empty room. The rules are keyed on `inert`, so a picture a page forgot to
+make inert keeps its controls hidden rather than drawing controls that look live and do nothing,
+and the rule for hidden holds no `:has()`, as its comment promises. The switch's markup checks
+System for the same reason, as record 39 has it, so a picture shows the choice a first visit's
+switch does. A later important rule giving each control a display of its own was turned down, since
+three displays would have to keep in step with each piece's own and a copy button in a row of
+commands would take the wrong one. So was `display: revert-layer !important`, whose fallback
+through the important layers is hard to read and to test. Record 39 says why a choice drawn by the
+sheet was turned down. A live control is untouched, and a picture a page attaches by mistake draws
+the same, since its takedown hides what the picture shows again.
 
 ## Consequences
 

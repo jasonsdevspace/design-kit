@@ -481,7 +481,7 @@ section after the links, named for them, and a demo with none leaves the section
                 aria-describedby="theme-note"
             >
                 <label class="dk-theme-switch-choice">
-                    <input type="radio" name="theme" value="system" />
+                    <input type="radio" name="theme" checked="" value="system" />
                     <span>System</span>
                 </label>
                 <label class="dk-theme-switch-choice">
@@ -859,7 +859,7 @@ attachSitePages(document.querySelector('.dk-site-pages-button'));
                 aria-describedby="header-theme-note"
             >
                 <label class="dk-theme-switch-choice"
-                    ><input type="radio" name="header-theme" value="system" /><span
+                    ><input type="radio" name="header-theme" checked="" value="system" /><span
                         >System</span
                     ></label
                 ><label class="dk-theme-switch-choice"
@@ -3226,7 +3226,7 @@ focus on arrival in a production build.
         aria-describedby="theme-note"
     >
         <label class="dk-theme-switch-choice">
-            <input type="radio" name="theme" value="system" />
+            <input type="radio" name="theme" checked="" value="system" />
             <span>System</span>
         </label>
         <label class="dk-theme-switch-choice">
@@ -3253,18 +3253,21 @@ of the site, which a page can word for itself. The name carries `aria-hidden="tr
 button's name and the group's label both take it through `aria-labelledby`, which reads hidden text,
 so a screen reader hears it once, as part of each. The note sits inside the group, after its
 choices, so it is read with the group it describes, and `aria-describedby` still reaches it while
-the group is collapsed out of sight. A switch written by hand puts them the same way.
-`attachThemeSwitch(element)` takes the switch, or an element that holds it, checks the choice the
-page draws, shows the switch, and saves and draws a choice under the theme contract's key, `system`
-following the system's scheme. It follows a choice saved in another tab and a page restored by Back,
-and where the browser refuses storage it holds the choice for as long as the page is open. The
-chosen word is drawn as a pressed button is, with an edge twice as thick in the accent. The choices
-keep one row wherever it fits, and wrap onto as many as they need where the switch's column is
-narrower, as at a large text size on a phone, so every choice stays in sight. In a demo's strip and
-footer, an explainer and its header, a site's header, a content page, a band, a panel, a callout, an
-app's bar and body, a dialog or a column marked `dk-padded`, the switch reaches past the column by
-the room it keeps for its ring, so its name starts on the column's line. At a page's bare edge, and
-on the frame's side of a table's first or last cell, it stays inside, so nothing scrolls sideways.
+the group is collapsed out of sight. A switch written by hand puts them the same way. The markup
+checks System, as a first visit's switch shows it, so a switch no script attaches, such as one in an
+[inert picture](#app-frame), shows a choice. `attachThemeSwitch(element)` takes the switch, or an
+element that holds it, checks the choice the page draws in its place, shows the switch, and saves
+and draws a choice under the theme contract's key, `system` following the system's scheme. It
+follows a choice saved in another tab, a page restored by Back and the reset of a form that holds
+it, which would put back the System the markup checks, and where the browser refuses storage it
+holds the choice for as long as the page is open. The chosen word is drawn as a pressed button is,
+with an edge twice as thick in the accent. The choices keep one row wherever it fits, and wrap onto
+as many as they need where the switch's column is narrower, as at a large text size on a phone, so
+every choice stays in sight. In a demo's strip and footer, an explainer and its header, a site's
+header, a content page, a band, a panel, a callout, an app's bar and body, a dialog or a column
+marked `dk-padded`, the switch reaches past the column by the room it keeps for its ring, so its
+name starts on the column's line. At a page's bare edge, and on the frame's side of a table's first
+or last cell, it stays inside, so nothing scrolls sideways.
 
 In a demo's strip on a screen narrower than 20rem, which is a phone with the browser's text set
 larger, three choices at a thumb's target no longer fit the row, so the sheet collapses the switch
@@ -4733,7 +4736,8 @@ or a section's heading too, so a pair drawn as a page's section still spaces as 
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
 empty live callout marked `data-empty`, a [picture](#a-picture-for-each-theme) for the theme the
-root does not name, or a dialog, which the browser draws out of the flow. One
+root does not name, or a dialog, which the browser draws out of the flow unless an [inert
+picture](#app-frame) draws it in place. One
 marked `hidden="until-found"` is in sight and takes its step, since a browser that reads the value
 draws it as a box. Firefox before 139 and Safari before 26.2 hide a paragraph marked so while the
 kit still counts it, as the accessibility notes say. A dialog takes no step either, so a modal opens
@@ -5343,31 +5347,67 @@ when it carries `dk-picture` or sits inside an element with the class, and the p
 keeps its column, its dialogs and its foot as a content page does. A pictured toast sits in its
 place rather than over the foot of the page. A pictured frame or page that ends in a tab bar is as
 tall as what it holds, its bars in their places in it rather than held to the screen, and the page
-draws the edge, the corners and the room around it. Only a toast's attach function reads a height,
-the toast's and the body's, as it shows and while it stays. A dock grows with what it holds and a
-tab bar grows at a large text size, so the body ends where the rows below it begin. A toast floats
-over the foot of the body, just above the dock, so showing or hiding one never moves the dock under
-a thumb about to press it again. While one is shown its place opens on a rule, under which the body
-scrolls as it does under the bar, and the body leaves room for the toast after its last element, as
-many rows as its attach function measured it at, up to five, so its last line scrolls clear of the
-toast and what the keyboard reaches in it stops short of the toast. The attach function marks the
-frame with those rows, as `data-toast-rows`, while the toast floats over the body, and the sheet
-keeps the room by that mark, with or without `:has()` and through a body the page draws afresh. A
-page that writes a toast already shown into a live frame writes the mark too, as [Toast](#toast)
-shows. The toast floats, and the room is kept, where the body is the frame's own child, and where it
-sits deeper, inside a form for one, the toast takes its row above the dock. Where the body would
-keep less than a row and a half above that room, as on a phone on its side or at a large text size,
-the toast takes its row above the dock instead, so nothing in the body is covered by it or the bar,
-and the attach function scrolls the page by as much as the dock moved, so the dock stays under the
-thumb. The toast is measured again while it stays, as the screen turns or the text size changes. The
-room is that element's margin, so the body ends in a block, such as a paragraph or a list, as its
-content does. On a screen too short for the frame the toast takes its row above the dock, and the
-page keeps the dock in place as the toast comes and goes, in a browser that keeps a scroll position
-by what is on screen, as Chrome and Firefox do. Each row but the body's is never shorter than what
-it holds, and the body keeps `--dk-app-body`, 8rem, a few lines, so where the rows come to more than
-the screen the page scrolls and no row covers its neighbor or squeezes the body to nothing. What the
-body holds out of sight, such as a row's words for a screen reader, scrolls with it and never
-lengthens the page.
+draws the edge, the corners and the room around it.
+
+An inert picture draws the pieces a page would open or a script would attach as they stand once
+opened or attached, by the sheet alone, since no script attaches a picture. A `dk-dialog` in an
+inert picture is drawn open in its place, with no `open` written, so the live copy of the same
+markup stays closed for `showModal()`. It keeps its width, edge, corners and shadow, starts at the
+top of what holds it and stands the step of what holds it under a piece before it, a dialog and a
+sheet in the middle of what holds them and a side dialog at its start, as tall as what it holds. It
+is not modal, so the page keeps scrolling, and it never slides in. An inert picture shows every
+dialog it holds open, so a page that wants one closed leaves it out. A button's panel is open in its
+markup already, and where the pair stands outside a container that spaces what it holds, a
+`dk-stack` around them stands the panel the step under its button. A content page in a picture
+starts its words at its own inset, measured on its own width, and a picture of a page, a band or a
+sheet gets no room from what holds it on the sides it runs to, so the page sets its own frame's
+padding to nothing there. In an inert picture, the theme switch, a copy button, with or without
+`data-waits`, and a stepper's buttons are drawn as attached, each at its own display, a read-only
+stepper shows its value alone, and the switch's line for a visitor without script is left out. The
+switch shows System, the choice its markup checks. A picture without `inert` keeps them hidden and
+its dialogs closed, so it never draws controls that look live and do nothing, and a page can still
+open a dialog in it. Nothing in an inert picture is reached or heard, its live regions included, and
+its name goes with the rest, so a picture that is the only copy on a page is named outside the inert
+element, by a `figure` whose `figcaption` sits outside it or by a wrapper with `role="img"` and an
+`aria-label` around it, never on it:
+
+```html
+<figure>
+    <div class="dk-picture" inert>...</div>
+    <figcaption>The end of a round, with the scores dialog open</figcaption>
+</figure>
+```
+
+Two limits hold. A stepper at its least or its most is not marked so in a picture, since no script
+reads its value, so plain markup writes `aria-disabled="true"` on that button. A waiting control
+written as the bare child of a container that spaces what it holds still counts as out of sight to
+the step, as its `hidden` says, so the piece after it stands the step from the piece before it. The
+control written inside an element of its own takes its step, as a pair of theme pictures does.
+
+Only a toast's attach function reads a height, the toast's and the body's, as it shows and while it
+stays. A dock grows with what it holds and a tab bar grows at a large text size, so the body ends
+where the rows below it begin. A toast floats over the foot of the body, just above the dock, so
+showing or hiding one never moves the dock under a thumb about to press it again. While one is shown
+its place opens on a rule, under which the body scrolls as it does under the bar, and the body
+leaves room for the toast after its last element, as many rows as its attach function measured it
+at, up to five, so its last line scrolls clear of the toast and what the keyboard reaches in it
+stops short of the toast. The attach function marks the frame with those rows, as `data-toast-rows`,
+while the toast floats over the body, and the sheet keeps the room by that mark, with or without
+`:has()` and through a body the page draws afresh. A page that writes a toast already shown into a
+live frame writes the mark too, as [Toast](#toast) shows. The toast floats, and the room is kept,
+where the body is the frame's own child, and where it sits deeper, inside a form for one, the toast
+takes its row above the dock. Where the body would keep less than a row and a half above that room,
+as on a phone on its side or at a large text size, the toast takes its row above the dock instead,
+so nothing in the body is covered by it or the bar, and the attach function scrolls the page by as
+much as the dock moved, so the dock stays under the thumb. The toast is measured again while it
+stays, as the screen turns or the text size changes. The room is that element's margin, so the body
+ends in a block, such as a paragraph or a list, as its content does. On a screen too short for the
+frame the toast takes its row above the dock, and the page keeps the dock in place as the toast
+comes and goes, in a browser that keeps a scroll position by what is on screen, as Chrome and
+Firefox do. Each row but the body's is never shorter than what it holds, and the body keeps
+`--dk-app-body`, 8rem, a few lines, so where the rows come to more than the screen the page scrolls
+and no row covers its neighbor or squeezes the body to nothing. What the body holds out of sight,
+such as a row's words for a screen reader, scrolls with it and never lengthens the page.
 
 The frame's height is `100dvh`, the dynamic height, so a phone browser's own bars coming and going
 do not push the dock out of view. A pictured frame is as tall as what it holds instead, as the app

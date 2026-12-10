@@ -618,7 +618,7 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog:not(.dk-picture[inert] *)
                         )
                 )
             ):not(
@@ -633,7 +633,7 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog
+                                dialog:not(.dk-picture[inert] *)
                             )
                     )
                 )
@@ -661,7 +661,7 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog:not(.dk-picture[inert] *)
                         )
                 )
             ):not(
@@ -676,7 +676,7 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog
+                                dialog:not(.dk-picture[inert] *)
                             )
                     )
                 )
@@ -705,7 +705,7 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog:not(.dk-picture[inert] *)
                         )
                 )
             ):not(
@@ -720,7 +720,7 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog
+                                dialog:not(.dk-picture[inert] *)
                             )
                     )
                 )
@@ -743,7 +743,7 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog:not(.dk-picture[inert] *)
                         )
                 )
             ):not(
@@ -758,7 +758,7 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog
+                                dialog:not(.dk-picture[inert] *)
                             )
                     )
                 )
@@ -781,7 +781,7 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog:not(.dk-picture[inert] *)
                         )
                 )
             ):not(
@@ -796,7 +796,7 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog
+                                dialog:not(.dk-picture[inert] *)
                             )
                     )
                 )
@@ -819,7 +819,7 @@
                             .dk-callout[data-empty],
                             :root[data-theme='dark'] .dk-only-light,
                             :root[data-theme='light'] .dk-only-dark,
-                            dialog
+                            dialog:not(.dk-picture[inert] *)
                         )
                 )
             ):not(
@@ -834,7 +834,7 @@
                                 .dk-callout[data-empty],
                                 :root[data-theme='dark'] .dk-only-light,
                                 :root[data-theme='light'] .dk-only-dark,
-                                dialog
+                                dialog:not(.dk-picture[inert] *)
                             )
                     )
                 )
