@@ -1,10 +1,10 @@
-# 44. A page's contents mark top-level sections only
+# 45. A page's contents mark top-level sections only
 
 **Status:** accepted in 0.9.12
 
 ## Context
 
-Record 41's list holds a page's sections and, under each, its groups. The mark could follow either.
+Record 42's list holds a page's sections and, under each, its groups. The mark could follow either.
 
 ## Options
 

@@ -214,23 +214,23 @@ costs, and the test behind it.
     a function that hands the line over, a mark from the theme script, one container for every line
     and a log were turned down.
 39. [A page's contents mark the section in view only beside the
-    column](0041-a-pages-contents-mark-the-section-in-view-only-beside-the-column.md): `dk-contents`
+    column](0042-a-pages-contents-mark-the-section-in-view-only-beside-the-column.md): `dk-contents`
     in a content page's flow on a phone and in a sticky gutter the page takes by `:has()` on a wide
     screen, `attachContents` marking the section that crosses a line under the root's scroll
     padding only while the list sticks, read from the sheet, and why plain markup and a grid on the
     page were turned down.
 40. [A page's contents take the gutter from
-    64rem](0042-a-pages-contents-take-the-gutter-from-64rem.md): the contents' line, where the
+    64rem](0043-a-pages-contents-take-the-gutter-from-64rem.md): the contents' line, where the
     column keeps 48rem beside the gutter, and why 48rem and 50rem were turned down.
-41. [A page's contents ship a link back](0043-a-pages-contents-ship-a-link-back.md):
+41. [A page's contents ship a link back](0044-a-pages-contents-ship-a-link-back.md):
     `dk-contents-back` in sight on a narrow screen, out of sight until focus from 64rem and gone on
     paper, and why leaving it to the page was turned down.
 42. [A page's contents mark top-level sections
-    only](0044-a-pages-contents-mark-top-level-sections-only.md): the mark on a section's link
+    only](0045-a-pages-contents-mark-top-level-sections-only.md): the mark on a section's link
     alone, and why marking the deepest group was turned down.
-43. [A page's contents take no React hook](0045-a-pages-contents-take-no-react-hook.md): a callback
+43. [A page's contents take no React hook](0046-a-pages-contents-take-no-react-hook.md): a callback
     ref that attaches the contents, as a table's does, and why a hook was turned down.
 44. [A page's contents measure in rem, as the host sets
-    it](0046-a-pages-contents-measure-in-rem-as-the-host-sets-it.md): the gutter following the
+    it](0047-a-pages-contents-measure-in-rem-as-the-host-sets-it.md): the gutter following the
     page's root and the line the visitor's text size, and why the kit's twins on the root were
     turned down.

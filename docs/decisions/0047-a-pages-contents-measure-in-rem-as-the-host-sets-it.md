@@ -1,10 +1,10 @@
-# 46. A page's contents measure in rem, as the host sets it
+# 47. A page's contents measure in rem, as the host sets it
 
 **Status:** accepted in 0.9.12
 
 ## Context
 
-Record 41's line and gutter are lengths: 64rem for the line, 12rem for the gutter. The kit draws
+Record 42's line and gutter are lengths: 64rem for the line, 12rem for the gutter. The kit draws
 some lengths on the root in its own twins in em, since Safari draws a rem on the root from 16px, as
 record 37 has it for a pinned header. The contents could read those twins or the host page's rem.
 

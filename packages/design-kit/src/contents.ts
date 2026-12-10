@@ -20,11 +20,12 @@ const inFlow = (element: Element): boolean => {
 };
 
 /**
- * Each top-level link of the list by the section it names, in the list's order. A link counts only
- * where its hash decodes and names an element inside a `section` of the page. The id is looked up
- * in the list's own root, so a list inside a shadow root finds its sections there.
+ * Each section by the first top-level link of the list that names it, in the page's order, so a
+ * list written in another order still marks the section the visitor sees. A link counts only where
+ * its hash decodes and names an element inside a `section` of the page. The id is looked up in the
+ * list's own root, so a list inside a shadow root finds its sections there.
  */
-const sectionsOf = (list: HTMLElement, page: Element | null): Map<Element, HTMLAnchorElement> => {
+const sectionsOf = (list: HTMLElement, page: Element | null): [Element, HTMLAnchorElement][] => {
     const root = list.getRootNode() as Partial<Pick<Document, 'getElementById'>>;
     const at = new Map<Element, HTMLAnchorElement>();
     for (const link of list.querySelectorAll<HTMLAnchorElement>(
@@ -37,28 +38,26 @@ const sectionsOf = (list: HTMLElement, page: Element | null): Map<Element, HTMLA
             continue;
         }
         const section = id ? root.getElementById?.(id)?.closest('section') : undefined;
-        if (section && page?.contains(section)) at.set(section, link);
+        if (section && page?.contains(section) && !at.has(section)) at.set(section, link);
     }
-    return at;
+    return [...at].sort(([one], [other]) =>
+        one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+    );
 };
 
 /**
  * The page's end: the first element after it with a box in the flow, passing over a script, a
- * template, anything hidden and a fixed toast region, or where none follows, its own last.
+ * template, anything hidden and a fixed toast region, and looking past what holds the page where
+ * nothing follows it there, as a footer after a `main` that holds the page. Where nothing follows
+ * at all, it is the page's own last.
  */
 const endOf = (page: Element | null): Element | undefined => {
-    let end = page?.nextElementSibling;
-    while (end && !inFlow(end)) end = end.nextElementSibling;
-    return end ?? [...(page?.children ?? [])].findLast(inFlow);
-};
-
-/** Marks the link shown, if any, and takes the mark off each other link of the list's. */
-const markOnly = (links: Iterable<HTMLAnchorElement>, shown?: HTMLAnchorElement) => {
-    for (const link of links) {
-        if (link === shown) link.setAttribute('aria-current', 'location');
-        else if (link.getAttribute('aria-current') === 'location')
-            link.removeAttribute('aria-current');
+    for (let from = page; from; from = from.parentElement) {
+        let end = from.nextElementSibling;
+        while (end && !inFlow(end)) end = end.nextElementSibling;
+        if (end) return end;
     }
+    return [...(page?.children ?? [])].findLast(inFlow);
 };
 
 /** Brings a link into the list's own scroll by whole pixels, so the window never moves. */
@@ -69,17 +68,22 @@ const bringIn = (scroller: HTMLElement, shown: HTMLAnchorElement) => {
     else if (link.bottom > box.bottom) scroller.scrollTop += Math.ceil(link.bottom - box.bottom);
 };
 
+/** The root's scroll padding at its start, in pixels, which reads `auto` where none is kept. */
+const paddingOf = (document: Document): number =>
+    Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
+
 /**
  * Marks the link to the section in view with `aria-current="location"`, while the list sticks
  * beside the column, which the sheet decides from 64rem, so on a phone nothing is marked. The
- * section in view is the one that crosses a line a third of the way down what the window shows
- * under the root's scroll padding, so under a pinned header the line is in what the visitor sees.
- * The mark stays between two sections, clears above the first, and moves to the last link once
- * what follows the page is wholly in sight, so a last section shorter than the line still takes
- * it. Only the list's own links to a `section` inside the page count, so a link to anywhere else
- * is never marked. The marked link is brought into the list's own scroll, never by moving the
- * window. It takes the contents' nav or anything in it, attaches each list once, and returns what
- * takes it down again, as its `signal` does.
+ * section in view is the last whose top has passed a line a third of the way down what the window
+ * shows under the root's scroll padding, so under a pinned header the line is in what the visitor
+ * sees, and it follows that padding as a pinned header grows or lets go. The mark stays between two
+ * sections, clears above the first, and moves to the last link once what follows the page is
+ * wholly in sight, so a last section shorter than the line still takes it. Only the list's own
+ * links to a `section` inside the page count, so a link to anywhere else is never marked, and a
+ * mark the page set itself is left alone. The marked link is brought into the list's own scroll,
+ * never by moving the window. It takes the contents' nav or anything in it, attaches each list
+ * once, and returns what takes it down again, as its `signal` does.
  */
 export const attachContents = (element: HTMLElement, options?: AttachOptions): (() => void) => {
     const list = element.closest<HTMLElement>('.dk-contents');
@@ -88,47 +92,70 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
     const already = join(attachedLists, list, options);
     if (already) return already;
     const down = teardown(options?.signal);
+    const document = list.ownerDocument;
+    const view = document.defaultView;
     const page = list.parentElement;
     const scroller = list.querySelector<HTMLElement>(':scope > .dk-contents-list');
-    const at = sectionsOf(list, page);
-    const last = [...at.values()].at(-1);
+    const sections = sectionsOf(list, page);
+    const last = sections.at(-1)?.[1];
+    const end = endOf(page);
     let here: HTMLAnchorElement | undefined;
     let atEnd = false;
+    // The link this function marked, so only its own mark is ever taken off.
+    let ours: HTMLAnchorElement | undefined;
+    const unmark = () => {
+        if (ours?.getAttribute('aria-current') === 'location') ours.removeAttribute('aria-current');
+        ours = undefined;
+    };
     const mark = () => {
         if (down.signal.aborted) return;
         // Read at each mark, so the one breakpoint lives in the sheet.
         const sticks = scroller && getComputedStyle(scroller).position === 'sticky';
         const shown = sticks ? (atEnd ? last : here) : undefined;
-        markOnly(at.values(), shown);
+        if (shown !== ours) {
+            unmark();
+            if (shown && !shown.hasAttribute('aria-current')) {
+                shown.setAttribute('aria-current', 'location');
+                ours = shown;
+            }
+        }
         if (scroller && shown) bringIn(scroller, shown);
     };
+    let pinned = paddingOf(document);
     let line = 0;
     // The last section whose top has passed the line, read whenever a section crosses it, so a
     // jump that passes over sections, or back above the first, marks where it lands.
     const seen = () => {
         here = undefined;
-        for (const [section, link] of at)
+        for (const [section, link] of sections)
             if (section.getBoundingClientRect().top < line + 1) here = link;
         mark();
     };
     let spy: IntersectionObserver | undefined;
-    // A band one pixel tall at the line, in pixels, so it is built again as the window resizes.
+    // A band one pixel tall at the line, in pixels, so it is built again as the window resizes or
+    // the root's scroll padding changes.
     const watch = () => {
         spy?.disconnect();
-        const height = innerHeight;
-        const pinned =
-            Number.parseFloat(
-                getComputedStyle(list.ownerDocument.documentElement).scrollPaddingBlockStart
-            ) || 0;
+        const height = view?.innerHeight ?? 0;
         line = Math.round(pinned + (height - pinned) / 3);
         spy = new IntersectionObserver(seen, {
             rootMargin: `-${String(line)}px 0px -${String(height - line - 1)}px`,
         });
-        for (const section of at.keys()) spy.observe(section);
+        for (const [section] of sections) spy.observe(section);
+    };
+    // A pinned header writes its height on the root and marks itself to scroll, after this
+    // attaches or as it grows, so the line moves when the root's scroll padding does.
+    const follow = (always = false) => {
+        const now = paddingOf(document);
+        if (!always && now === pinned) return;
+        pinned = now;
+        watch();
     };
     watch();
-    addEventListener('resize', watch, { signal: down.signal });
-    const end = endOf(page);
+    view?.addEventListener('resize', () => follow(true), { signal: down.signal });
+    const changed = new MutationObserver(() => follow());
+    changed.observe(document.documentElement, { attributeFilter: ['style'] });
+    changed.observe(document.body, { attributeFilter: ['data-unpinned'], subtree: true });
     const foot = new IntersectionObserver(
         ([entry]) => {
             atEnd = entry?.isIntersecting === true;
@@ -144,7 +171,8 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
         spy?.disconnect();
         foot.disconnect();
         sized.disconnect();
-        markOnly(at.values());
+        changed.disconnect();
+        unmark();
     });
     return keep(attachedLists, list, down, down.stop);
 };

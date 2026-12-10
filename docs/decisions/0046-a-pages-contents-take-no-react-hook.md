@@ -1,10 +1,10 @@
-# 45. A page's contents take no React hook
+# 46. A page's contents take no React hook
 
 **Status:** accepted in 0.9.12
 
 ## Context
 
-Record 20 calls for a hook only where a React page needs one. Record 41's `attachContents` could be
+Record 20 calls for a hook only where a React page needs one. Record 42's `attachContents` could be
 wrapped in one.
 
 ## Options

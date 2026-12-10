@@ -4379,22 +4379,27 @@ it, with room for a focused link's ring. The `nav` is named by its eyebrow, and 
 the lists announced as lists in Safari. The `id` and `tabindex="-1"` are for a link back, whose
 focus lands on the `nav`, so the keyboard goes on from there. A page with a `dk-contents` as a child
 of its `dk-page` takes the gutter on its own, so no page class is needed, and a page without one is
-unchanged. In a picture, in a band or anywhere outside a `dk-page` the list stays in the flow at
-every width. The lengths are in rem, so the line and the gutter follow the text size a visitor and
-the page set, and at twice the text size a laptop keeps the list in the flow as a phone does.
+unchanged. In a picture, in an app's frame, in a tab bar page, in a band or anywhere outside a
+`dk-page` the list stays in the flow at every width, and on paper it prints in the flow as an
+outline however wide the paper is. The lengths are in rem, so the line and the gutter follow the
+text size a visitor and the page set, and at twice the text size a laptop keeps the list in the flow
+as a phone does.
 
 `attachContents(element)` takes the `nav` or anything in it, once the markup is on the page, and
 marks the link to the section in view with `aria-current="location"`, drawn in the page's text at
 the medium weight, and on `Highlight` in forced colors as a current pill is. The section in view is
-the one that crosses a line a third of the way down what the window shows under the root's
-`scroll-padding-block-start`, so under a pinned header the line is in what the visitor sees. The
-mark stays between two sections, clears above the first, and moves to the last link once what
-follows the page, such as the footer, is wholly in sight, so a short last section still takes it.
-It marks only while the list sticks beside the column, so on a phone nothing is marked, and it
-brings the marked link into the list's own scroll without moving the page. Only the top-level links
-are marked. Without script the list draws in both forms with nothing marked. The function returns
-what takes it down, and so does its `signal`, as [Taking a control down](#taking-a-control-down)
-has it. A React page attaches it in a ref, as a table is:
+the last, in the page's order, whose top has passed a line a third of the way down what the window
+shows under the root's `scroll-padding-block-start`, so under a pinned header the line is in what
+the visitor sees, and it follows the header as the header grows or lets go, whichever was attached
+first. The mark stays between two sections, clears above the first, and moves to the last link once
+what follows the page, such as the footer after the page or after the `main` that holds it, is
+wholly in sight, so a short last section still takes it. It marks only while the list sticks beside
+the column, so on a phone nothing is marked, and it brings the marked link into the list's own
+scroll without moving the page. Only the top-level links are marked, the first where two name one
+section, and a mark a page sets on a link itself is left alone. Without script the list draws in
+both forms with nothing marked. The function returns what takes it down, and so does its `signal`,
+as [Taking a control down](#taking-a-control-down) has it. A React page attaches it in a ref, as a
+table is:
 
 ```tsx
 const contents = useCallback((nav: HTMLElement | null) => {
@@ -4405,10 +4410,10 @@ const contents = useCallback((nav: HTMLElement | null) => {
 }, []);
 ```
 
-`dk-contents-back` goes on the paragraph of a link back to the list at a section's end. On a phone it
-is in sight and as tall as a link in the list, from 64rem it waits out of sight until it has focus,
-since the list is in sight beside the column, and on paper it is gone. The list prints in the flow
-as an outline.
+`dk-contents-back` goes on the paragraph of a link back to the list at a section's end. On a phone
+it is in sight and as tall as a link in the list, from 64rem on a page whose list is in the gutter
+it waits out of sight until it has focus, since the list is in sight beside the column, and on paper
+it is gone.
 
 A link counts only where its `#` names a heading or other element inside a `section` of the page, so
 a link to a heading outside a `section`, or to another page, is never marked. The list sticks only

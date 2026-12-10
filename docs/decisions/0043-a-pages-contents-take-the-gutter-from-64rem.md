@@ -1,10 +1,10 @@
-# 42. A page's contents take the gutter from 64rem
+# 43. A page's contents take the gutter from 64rem
 
 **Status:** accepted in 0.9.12
 
 ## Context
 
-Record 41's list moves from the page's flow to a gutter beside the column at one width, the
+Record 42's list moves from the page's flow to a gutter beside the column at one width, the
 contents' line. The gutter takes the band's inset, 12rem and `--dk-space-6` from the column, and
 below some width what is left is too narrow for the prose's measure or for a table or code block
 beside it.
@@ -30,6 +30,8 @@ the kit at 64rem, named in the reference as the contents' line.
 - At twice the text size 64rem is 2048px, so a laptop keeps the list in the flow, as a phone at 400%
   zoom does, which is what a reader at that size needs.
 - A tablet held on its side, at 1024px and the usual text size, shows the gutter.
+- A page in an app's frame or a tab bar page keeps the list in the flow at every width, since its
+  column is narrower than the screen, so the column beside the gutter is never under 48rem.
 
 ## How it is tested
 

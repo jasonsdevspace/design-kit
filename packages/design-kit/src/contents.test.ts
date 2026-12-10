@@ -55,8 +55,10 @@ beforeEach(() => {
 <div class="dk-contents-list" style="position: sticky">
 <p class="dk-eyebrow" id="contents-name">On this page</p>
 <ul role="list">
-<li><a href="#fields">Fields</a><ul role="list"><li><a href="#names" id="nested">Names</a></li></ul></li>
 <li><a href="#choices">Choices</a></li>
+<li><a href="#fields">Fields</a><ul role="list"><li><a href="#names" id="nested">Names</a></li></ul></li>
+<li><a href="#fields" id="again">Fields again</a></li>
+<li><a href="#scores" id="own">Scores</a></li>
 <li><a href="#%E0%A4%A">Broken</a></li>
 <li><a href="#aside">Aside</a></li>
 </ul>
@@ -64,6 +66,7 @@ beforeEach(() => {
 </nav>
 <section><h2 id="fields">Fields</h2><h3 id="names">Names</h3></section>
 <section><h2 id="choices">Choices</h2></section>
+<section><h2 id="scores">Scores</h2></section>
 </main>
 <footer>Made by hand</footer>
 <section><h2 id="aside">Aside</h2></section>`;
@@ -90,6 +93,8 @@ const cross = (id: string) => {
         section.getBoundingClientRect = () => ({ top }) as DOMRect;
         if (section.contains($(`#${id}`))) passed = false;
     }
+    const footer = $('footer') as HTMLElement;
+    footer.getBoundingClientRect = () => ({ top: 3 * innerHeight }) as DOMRect;
     sections()?.seen([
         { target: $(`#${id}`)?.closest('section') as Element, isIntersecting: true },
     ]);
@@ -124,30 +129,37 @@ describe("a page's contents", () => {
         detach();
     });
 
-    it("watches only top-level links to a section inside the page, past a hash that won't decode", () => {
+    it("watches each section once in the page's order, past a hash that won't decode", () => {
         const detach = attachContents($('#contents') as HTMLElement);
+        // The sections the list names inside the page, and the page's end, the footer, the first
+        // element after the page with a box.
         expect(sections()?.watched).toEqual([
             $('#fields')?.closest('section'),
             $('#choices')?.closest('section'),
+            $('#scores')?.closest('section'),
         ]);
-        // The page's end is the footer, the first element after the page with a box.
         expect(spies[1]?.watched).toEqual([$('footer')]);
         detach();
     });
 
-    it('clears every mark it set as it is taken down, and leaves a mark the page set', () => {
+    it("marks by the page's order and a section's first link, and leaves the page's own marks", async () => {
         const held = new AbortController();
         $('#nested')?.setAttribute('aria-current', 'location');
+        $('#own')?.setAttribute('aria-current', 'location');
         attachContents($('#contents') as HTMLElement, { signal: held.signal });
         cross('fields');
-        expect(marked()).toEqual(['Fields', 'nested']);
+        expect(marked()).toEqual(['Fields', 'nested', 'own']);
+        // Choices comes first in the list and second in the page.
         cross('choices');
-        expect(marked()).toEqual(['nested', 'Choices']);
+        expect(marked()).toEqual(['Choices', 'nested', 'own']);
+        // Scores already carries the page's mark, so the function sets none of its own.
+        cross('scores');
+        expect(marked()).toEqual(['nested', 'own']);
+        cross('choices');
         held.abort();
-        return Promise.resolve().then(() => {
-            expect(marked()).toEqual(['nested']);
-            expect(spies.every(({ off }) => off)).toBe(true);
-            expect(sized.every(({ off }) => off)).toBe(true);
-        });
+        await Promise.resolve();
+        expect(marked()).toEqual(['nested', 'own']);
+        expect(spies.every(({ off }) => off)).toBe(true);
+        expect(sized.every(({ off }) => off)).toBe(true);
     });
 });

@@ -20,8 +20,9 @@ const WORDS =
     '<p>A round of the game, scored by every player at the table, then added to the total.</p>';
 
 /**
- * A content page with its contents after the lead and words before its first section, each section with two groups and a link back to
- * the list at its end, the last section short, and a footer after the page.
+ * A content page with its contents after the lead and words before its first section, each
+ * section with two groups and a link back to the list at its end, the last section short, and a
+ * footer after the page.
  */
 const body = (after = ''): string =>
     '<main id="main-content" tabindex="-1" class="dk-page"><h1>Rounds</h1>' +
@@ -59,6 +60,8 @@ const open = async (
         css = '',
         dir,
         after,
+        before = '',
+        around = (markup: string) => markup,
         script = ATTACH,
     }: {
         readonly width?: number;
@@ -66,6 +69,8 @@ const open = async (
         readonly css?: string;
         readonly dir?: 'ltr' | 'rtl';
         readonly after?: string;
+        readonly before?: string;
+        readonly around?: (markup: string) => string;
         readonly script?: string | null;
     } = {}
 ): Promise<void> => {
@@ -75,7 +80,7 @@ const open = async (
         theme: 'light',
         css,
         ...(dir ? { dir } : {}),
-        body: body(after),
+        body: before + around(body(after)),
         script: script ?? undefined,
     });
     // A page without script runs no frames to wait on, so only a page with one waits.
@@ -125,6 +130,35 @@ const toEnd = async (page: Page): Promise<void> => {
 
 const toTop = async (page: Page): Promise<void> => {
     await page.evaluate(() => scrollTo(0, 0));
+    await frames(page);
+};
+
+/** The page's main holding the content page, with the footer after the main. */
+const WRAPPED = (markup: string): string =>
+    markup
+        .replace(
+            '<main id="main-content" tabindex="-1" class="dk-page">',
+            '<main id="main-content" tabindex="-1"><div class="dk-page">'
+        )
+        .replace('</main>', '</div></main>');
+
+/** The content page in an app's frame, as the app's body holds it. */
+const IN_APP = (markup: string): string =>
+    '<div class="dk-app"><header class="dk-app-bar"><p class="dk-app-title">Scores</p></header>' +
+    markup
+        .replace(
+            '<main id="main-content" tabindex="-1" class="dk-page">',
+            '<main class="dk-app-body" id="main-content" tabindex="0"><div class="dk-page">'
+        )
+        .replace(/<\/main>.*$/s, '</div></main></div>');
+
+/** Scrolls the page so the top of what follows it stands the given distance below the window. */
+const footerBelow = async (page: Page, below: number): Promise<void> => {
+    await page.evaluate((gap) => {
+        const top = document.querySelector('footer')?.getBoundingClientRect().top;
+        if (top === undefined) throw new Error('expected the footer');
+        scrollTo(0, scrollY + top - innerHeight - gap);
+    }, below);
     await frames(page);
 };
 
@@ -319,3 +353,68 @@ for (const width of [375, 1280]) {
         expect(results.violations).toEqual([]);
     });
 }
+
+test("keeps the list in the flow at every width in an app's frame", async ({ page }) => {
+    await open(page, { around: IN_APP });
+    const lead = await box(page.locator('.dk-lead'), 'the lead');
+    const nav = await box(page.locator('.dk-contents'), 'the contents');
+    expect(nav.x).toBeCloseTo(lead.x, 0);
+    expect(nav.y).toBeGreaterThan(lead.y + lead.height);
+    expect(await style(page.locator('.dk-contents-list'), 'position')).toEqual({
+        position: 'static',
+    });
+    await expect(page.locator('.dk-contents-back').first()).toBeVisible();
+});
+
+test('prints the list in the flow on wide paper, without its links back', async ({ page }) => {
+    await open(page);
+    await page.emulateMedia({ media: 'print' });
+    expect(await style(page.locator('.dk-contents-list'), 'position')).toEqual({
+        position: 'static',
+    });
+    const lead = await box(page.locator('.dk-lead'), 'the lead');
+    const nav = await box(page.locator('.dk-contents'), 'the contents');
+    expect(nav.y).toBeGreaterThan(lead.y + lead.height);
+    for (const back of await page.locator('.dk-contents-back').all())
+        expect(await style(back, 'display')).toEqual({ display: 'none' });
+});
+
+test('moves the line as a pinned header attached after the list grows', async ({ page }) => {
+    await open(page, {
+        before:
+            '<header class="dk-site-header dk-site-header-pinned" id="site-header">' +
+            '<a class="dk-site-brand" href="/">Scorekeeper</a></header>',
+        script: `import { attachContents, attachSiteHeader } from './controls.js';
+attachContents(document.querySelector('.dk-contents'));
+attachSiteHeader(document.querySelector('#site-header'));
+window.ready = true;`,
+    });
+    const before = await lineOf(page);
+    await page.locator('#site-header').evaluate((header) => {
+        header.append(Object.assign(document.createElement('div'), { className: 'grown' }));
+    });
+    await page.addStyleTag({ content: '.grown { block-size: 160px; }' });
+    await expect.poll(() => lineOf(page)).toBeGreaterThan(before + 40);
+    const line = await lineOf(page);
+    // Just above the moved line, and below where the line was at attach.
+    expect(line - 10).toBeGreaterThan(before);
+    await sectionAt(page, 'One', -10);
+    await expect.poll(() => marked(page)).toEqual(['One location']);
+});
+
+test('marks the last section at the end with a footer taller than the window', async ({ page }) => {
+    await open(page, { height: 400, css: '.dk-footer { min-block-size: 600px; }' });
+    await sectionAt(page, 'Three', -20);
+    await expect.poll(() => marked(page)).toEqual(['Three location']);
+    await toEnd(page);
+    await expect.poll(() => marked(page)).toEqual(['Four location']);
+});
+
+test('finds the page end past the main that holds the page', async ({ page }) => {
+    await open(page, { around: WRAPPED });
+    // The last section wholly in sight with the footer still below the window.
+    await footerBelow(page, 40);
+    await expect.poll(() => marked(page)).toEqual(['Three location']);
+    await toEnd(page);
+    await expect.poll(() => marked(page)).toEqual(['Four location']);
+});

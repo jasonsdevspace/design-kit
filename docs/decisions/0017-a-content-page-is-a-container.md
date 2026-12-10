@@ -3,7 +3,7 @@
 **Status:** accepted, amended in 0.8.4 for a landing page in bands, a stack in a grid's cell and a
 group of sections, in 0.9.4 for a field, a row of fields and a callout beside them, held to the
 measure as the prose beside them is, and in 0.9.12 for the gutter a page takes from 64rem for its
-contents, as record 41 has it
+contents, as record 42 has it
 
 ## Context
 

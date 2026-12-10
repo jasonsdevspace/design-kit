@@ -1063,7 +1063,8 @@ const OUT_OF_SIGHT = {
     [SOURCE]: 'source',
     ':where(.dk-callout[data-empty])': 'copy',
     ':where(.dk-callout:has(> .dk-callout-body:empty):not(:has(> .dk-callout-actions)))': 'copy',
-    ':where(.dk-contents-back:not(:focus-within))': 'copy',
+    ':where( .dk-page:not(.dk-picture, .dk-picture *, .dk-app *, .dk-tabbar-page *):has( > .dk-contents ) .dk-contents-back:not(:focus-within) )':
+        'copy',
     '.dk-skip': 'placed reveal',
 } as const;
 
