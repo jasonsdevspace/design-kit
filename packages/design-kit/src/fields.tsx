@@ -180,8 +180,7 @@ export const FieldError = ({
 }) =>
     field.error ? (
         <p className="dk-field-error" id={`${field.id}-error`}>
-            <span className="dk-visually-hidden">Error: </span>
-            {breakable(parts.error)}
+            <span className="dk-visually-hidden">Error:</span> {breakable(parts.error)}
         </p>
     ) : null;
 

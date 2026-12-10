@@ -141,13 +141,15 @@ const breakable = (words: string): (string | HTMLElement)[] =>
         .flatMap((part, at) => (at === 0 ? [part] : ['@', document.createElement('wbr'), part]));
 
 /**
- * The words a screen reader starts an error with, so it is told from the hint by more than color.
+ * The words a screen reader starts an error with, so it is told from the hint by more than color,
+ * and the space after them, outside the hidden span, since a name read where layout is not run,
+ * as in jsdom, trims the space at a hidden span's end and runs the words together.
  */
-const errorStart = () => {
+const errorStart = (): (string | HTMLElement)[] => {
     const said = document.createElement('span');
     said.className = 'dk-visually-hidden';
-    said.textContent = 'Error: ';
-    return said;
+    said.textContent = 'Error:';
+    return [said, ' '];
 };
 
 /** The stepper's range error a control is described by, while the stepper shows it. */
@@ -180,7 +182,7 @@ const errorFor = (
     if (isHtml(page) && page.matches('.dk-field-error')) {
         const kept = [...page.childNodes];
         const hidden = page.hidden;
-        page.replaceChildren(errorStart(), ...breakable(words));
+        page.replaceChildren(...errorStart(), ...breakable(words));
         page.hidden = false;
         return {
             error: page,
@@ -193,7 +195,7 @@ const errorFor = (
     const made = document.createElement('p');
     made.className = 'dk-field-error';
     made.id = freeId(`${field.id || control.id || 'dk-field'}-error`, field);
-    made.append(errorStart(), ...breakable(words));
+    made.append(...errorStart(), ...breakable(words));
     const set = field.matches('fieldset');
     const after = set
         ? ([...field.querySelectorAll(':scope > .dk-field-hint')].at(-1) ??

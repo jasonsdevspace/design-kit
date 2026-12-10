@@ -40,8 +40,8 @@ export const CopyButton = ({ name, className, ref, waits }: CopyButtonProps) => 
             <span>Copy</span>
             <span aria-hidden="true">Copied</span>
             <span aria-hidden="true">Selected</span>
-        </span>
-        <span className="dk-visually-hidden"> {name}</span>
+        </span>{' '}
+        <span className="dk-visually-hidden">{name}</span>
     </button>
 );
 

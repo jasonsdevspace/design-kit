@@ -71,7 +71,7 @@ export const StepperField = (props: StepperFieldProps) => {
             className={inline === true ? 'dk-stepper-inline' : undefined}
         >
             <p className="dk-field-error dk-stepper-range" id={`${field.id}-range`} hidden>
-                <span className="dk-visually-hidden">Error: </span>
+                <span className="dk-visually-hidden">Error:</span>{' '}
                 {rangeError ??
                     (step === 1
                         ? `Enter a whole number from ${String(min)} to ${String(max)}.`

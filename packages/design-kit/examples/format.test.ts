@@ -44,6 +44,31 @@ describe('markup laid out', () => {
         );
     });
 
+    it('lets a break stand for the space between hidden words and the words they lead', async () => {
+        expect(
+            await laidOut(
+                '<p class="dk-field-error"><span class="dk-visually-hidden">Error:</span> Enter an email address</p>',
+                true
+            )
+        ).toBe(
+            '<p class="dk-field-error">\n    <span class="dk-visually-hidden">Error:</span>\n    Enter an email address\n</p>'
+        );
+        expect(
+            await laidOut(
+                '<span class="dk-row-figure">1,204 <span class="dk-visually-hidden">results</span></span>',
+                true
+            )
+        ).toBe(
+            '<span class="dk-row-figure">\n    1,204\n    <span class="dk-visually-hidden">results</span>\n</span>'
+        );
+    });
+
+    it('keeps every space at the start of a line inside a pre or a textarea', async () => {
+        expect(await laidOut('<pre>npm install\n <b>--save</b></pre>', true)).toBe(
+            '<pre>npm install\n <b>--save</b></pre>'
+        );
+    });
+
     it('still starts a link that stands alone on a line of its own', async () => {
         expect(await laidOut('<ul><li><a href="#home">Home</a></li></ul>', true)).toBe(
             '<ul>\n    <li><a href="#home">Home</a></li>\n</ul>'

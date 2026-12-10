@@ -333,6 +333,9 @@ may change in any release.
 | `--dk-display-weight`      | `--dk-weight-strong`                                                                  | The weight of those lines, one the face ships, so the browser makes none up                                                                                                                                                                            |
 | `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves a hero's title at the body size from 48rem |
 | `--dk-hero-title-size`     | a page title's on a phone, the larger of `--dk-text-hero` and a page title from 48rem | The size of a hero's title at every width once set, so a size that fits a phone, such as a `clamp()` with a rem term. A length, or a `clamp()`, `min()` or `max()` of lengths                                                                          |
+| `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`                                                                                                      |
+| `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                 |
+| `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, a kit text role such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on the kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's         |
 
 ## Page chrome
 
@@ -1146,7 +1149,7 @@ not moved there.
     <label class="dk-field-label" for="email" id="email-label">Email</label>
     <p class="dk-field-hint" id="email-hint">Where the receipt goes</p>
     <p class="dk-field-error" id="email-error">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Enter an email address
     </p>
     <input
@@ -1174,10 +1177,11 @@ not moved there.
 A field is its label, a hint when it has one, an error when it has one, and then the control,
 `.dk-input`, `.dk-select` or `.dk-textarea`. The error sits above the control, so a phone's keyboard
 or an open list never covers it, and the hint stays while the error shows, since it often says how
-to put the error right. The error starts with a visually hidden "Error: ", so it is told from the
-hint by more than its color. `aria-describedby` lists only what is drawn, the hint and then the
-error, followed by any description of the page's own, and is left off when there is none.
-`aria-invalid="true"` is there only while an error is drawn.
+to put the error right. The error starts with a visually hidden "Error:", with the space after it
+outside the hidden span, so it is told from the hint by more than its color. `aria-describedby`
+lists only what is drawn, the hint and then the error, followed by any description of the page's
+own, and is left off when there is none. `aria-invalid="true"` is there only while an error is
+drawn.
 
 <details>
 <summary>How a field is drawn</summary>
@@ -1319,7 +1323,7 @@ Wizard, the card game of tricks and bids</textarea>
 <div class="dk-field">
     <label class="dk-field-label" for="cards" id="cards-label">Cards each</label>
     <p class="dk-field-error dk-stepper-range" id="cards-range" hidden="">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Enter a whole number from 1 to 10.
     </p>
     <div class="dk-stepper" role="group" aria-labelledby="cards-label">
@@ -1578,7 +1582,7 @@ a chosen one.
     <div class="dk-field">
         <label class="dk-field-label" for="bid" id="bid-label">Bid</label>
         <p class="dk-field-error dk-stepper-range" id="bid-range" hidden="">
-            <span class="dk-visually-hidden">Error: </span>Enter a whole number from 0 to 10.
+            <span class="dk-visually-hidden">Error:</span> Enter a whole number from 0 to 10.
         </p>
         <div class="dk-stepper" role="group" aria-labelledby="bid-label">
             <button type="button" class="dk-button dk-stepper-down" aria-controls="bid" hidden="">
@@ -1838,7 +1842,7 @@ again. A signal already aborted leaves the form as its markup drew it.
     <legend class="dk-field-label">What the rule does</legend>
     <p class="dk-field-hint" id="rule-hint">A rule applies to every search</p>
     <p class="dk-field-error" id="rule-error">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Choose what the rule does
     </p>
     <div class="dk-choices">
@@ -1846,7 +1850,7 @@ again. A signal already aborted leaves the form as its markup drew it.
             <input type="radio" aria-describedby="rule-error" name="rule" value="pin" />
             <span class="dk-choice-words">
                 Pin
-                <span class="dk-choice-hint"> to the top of the results</span>
+                <span class="dk-choice-hint">to the top of the results</span>
             </span>
         </label>
         <label class="dk-choice">
@@ -1943,27 +1947,27 @@ one, which would name the setting twice, once in its legend and once on its box.
             <input type="radio" name="product" checked="" value="DEMO-1" />
             <span class="dk-choice-words">
                 DEMO-1
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">5</span>
-                <span class="dk-choice-hint"> available of 5</span>
+                <span class="dk-choice-hint">available of 5</span>
             </span>
         </label>
         <label class="dk-choice">
             <input type="radio" name="product" value="DEMO-2" />
             <span class="dk-choice-words">
                 DEMO-2
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">1</span>
-                <span class="dk-choice-hint"> available of 3</span>
+                <span class="dk-choice-hint">available of 3</span>
             </span>
         </label>
         <label class="dk-choice">
             <input type="radio" name="product" value="DEMO-3" />
             <span class="dk-choice-words">
                 DEMO-3
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">12</span>
-                <span class="dk-choice-hint"> available of 20</span>
+                <span class="dk-choice-hint">available of 20</span>
             </span>
         </label>
     </div>
@@ -2007,7 +2011,7 @@ value held, [a list of options](#a-list-of-options) fits instead.
 <p class="dk-field-intro"><a href="/terms">Read the terms</a> before you agree to them.</p>
 <div class="dk-field">
     <p class="dk-field-error" id="terms-error">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Select if you agree to the terms.
     </p>
     <div class="dk-choices">
@@ -2081,10 +2085,10 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
     <li>
         <a class="dk-row" href="./books/">
             <span class="dk-row-text"><span class="dk-row-title">Books</span></span>
-            <span class="dk-visually-hidden">, </span>
+            <span class="dk-visually-hidden">,</span>
             <span class="dk-row-figure">
                 1,204
-                <span class="dk-visually-hidden"> results</span>
+                <span class="dk-visually-hidden">results</span>
             </span>
         </a>
     </li>
@@ -2094,7 +2098,7 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
         <button type="button" class="dk-row">
             <span class="dk-row-text">
                 <span class="dk-row-title">Boost new books</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Raises books from this year by two</span>
             </span>
         </button>
@@ -2135,7 +2139,7 @@ row takes `LinkText`, as the link rows beside it do.
 <div class="dk-callout dk-callout-danger">
     <div class="dk-callout-body">
         <p class="dk-callout-title">
-            <span class="dk-visually-hidden">Error: </span>
+            <span class="dk-visually-hidden">Error:</span>
             The products could not be loaded
         </p>
         <p>Check the file, then load it again.</p>
@@ -2157,12 +2161,12 @@ A plain `dk-callout` is for information, the `'info'` tone, and sits on the high
 that needs care before it goes wrong, such as stock running low, or that went wrong, and it sits on
 that color's own ground. The words stay in the page's text color in every tone. A success, warning
 or danger callout starts its title, or its message when it has no title, with a visually hidden
-"Success: ", "Warning: " or "Error: ", so the tone is not told by color alone. The title is a
-paragraph, or a heading from `h2` to `h6` where the callout is a section a visitor would jump to,
-and opens `.dk-callout-body`, the message. The actions, when there are some, follow the message,
-outside it. A word with no place to break breaks inside the callout rather than pushing it past its
-column, on a page without the base sheet too, and a callout that content sizes, beside a wide
-picture or in a float, keeps each word whole.
+"Success:", "Warning:" or "Error:", with the space after it outside the hidden span, so the tone is
+not told by color alone. The title is a paragraph, or a heading from `h2` to `h6` where the callout
+is a section a visitor would jump to, and opens `.dk-callout-body`, the message. The actions, when
+there are some, follow the message, outside it. A word with no place to break breaks inside the
+callout rather than pushing it past its column, on a page without the base sheet too, and a callout
+that content sizes, beside a wide picture or in a float, keeps each word whole.
 
 A callout has no role unless the page gives it one, whatever its tone, so a message on the page when
 it loads is read in its place rather than over the page's title, as [decision
@@ -2185,7 +2189,7 @@ explains. A message that arrives after the page has loaded is made live in three
    the mark away in the same step, as a page does when it gives the callout actions, since a callout
    left marked keeps its words out of sight. A page that empties the message again, with no actions,
    marks it again. For success, warning or danger, put the hidden word in with it, as
-   `<span class="dk-visually-hidden">Success: </span>Saved.`
+   `<span class="dk-visually-hidden">Success:</span> Saved.`
 
 In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
 `{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
@@ -2390,14 +2394,14 @@ face of its own would otherwise keep the root's:
 <ul class="dk-pills" role="list" aria-label="Filters on" id="filters-on">
     <li>
         <button type="button" class="dk-pill">
-            <span class="dk-visually-hidden">Remove brand </span
-            ><span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span>
+            <span class="dk-visually-hidden">Remove brand</span>
+            <span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span>
         </button>
     </li>
     <li>
         <button type="button" class="dk-pill">
-            <span class="dk-visually-hidden">Remove price </span
-            ><span class="dk-pill-label">Under $50</span><span aria-hidden="true">×</span>
+            <span class="dk-visually-hidden">Remove price</span>
+            <span class="dk-pill-label">Under $50</span><span aria-hidden="true">×</span>
         </button>
     </li>
     <li>
@@ -2690,6 +2694,25 @@ The class draws nothing on its own, without `dk-eyebrow`. An eyebrow is text, no
 adds nothing to the page's outline, and it has no margin of its own, so in the explainer, a panel,
 an app's body or a dialog it stands one of the container's steps from what is above it, and
 `--dk-space-1` from a heading after it, since it names that heading.
+
+An eyebrow draws in the face around it and the muted text, and a page sets `--dk-eyebrow-font` and
+`--dk-eyebrow-color` for others, such as the mono face and the accent, on a part of the page by a
+class of its own or on `:root, .dk-look` for every eyebrow. The color is a kit text role, such as
+`--dk-accent`, which holds 4.5 to 1 on the kit's own grounds, the page's, the card's, a raised
+panel's and a callout's, in both themes, and forced colors draw it in the system's text color. On a
+ground a page sets, such as a tile's or a band's own, and with an accent a page sets, holding it is
+the page's. A page sets a value that names a token on a look as well as the root, as `tokens.css`
+sets its own, since a value is worked out where it is set, and a look with an accent of its own
+would otherwise keep the root's. A page that sets an accent on one part alone sets the color there
+too, or the eyebrows in that part keep the root's accent:
+
+```css
+:root,
+.dk-look {
+    --dk-eyebrow-font: var(--dk-font-mono);
+    --dk-eyebrow-color: var(--dk-accent);
+}
+```
 
 ### React components
 
@@ -3186,7 +3209,7 @@ limits:
         <span aria-hidden="true">Copied</span>
         <span aria-hidden="true">Selected</span>
     </span>
-    <span class="dk-visually-hidden"> install command</span>
+    <span class="dk-visually-hidden">install command</span>
 </button>
 <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
 ```
@@ -3239,7 +3262,7 @@ it to a copy button's attach function.
             <span aria-hidden="true">Copied</span>
             <span aria-hidden="true">Selected</span>
         </span>
-        <span class="dk-visually-hidden"> install command</span>
+        <span class="dk-visually-hidden">install command</span>
     </button>
 </div>
 <pre
@@ -3290,7 +3313,8 @@ a screen where script runs, so the head is as tall before the button shows as af
         <span class="dk-copy-words"
             ><span>Copy</span><span aria-hidden="true">Copied</span
             ><span aria-hidden="true">Selected</span></span
-        ><span class="dk-visually-hidden"> counter code</span>
+        >
+        <span class="dk-visually-hidden">counter code</span>
     </button>
 </div>
 <div>
@@ -3374,7 +3398,7 @@ under a head of its own and builds the tabs in its script, as the kit's site doe
             <span aria-hidden="true">Copied</span>
             <span aria-hidden="true">Selected</span>
         </span>
-        <span class="dk-visually-hidden"> install command</span>
+        <span class="dk-visually-hidden">install command</span>
     </button>
 </div>
 ```
@@ -4168,18 +4192,19 @@ band with `dk-band` rather than a content page, and a group of sections side by 
 A band starts its content at the band insets, as the strip and a content page do, and spaces what it
 holds by the flow, with `--dk-band-room` above and below it, `--dk-space-7` until a page sets it,
 and the page sets its ground and its edge unless it takes `dk-band-apart`. Its `h1` is at the
-display size, in a stack too, and its `h2` at the heading size, and a section it holds spaces as a
-content page's does. Its own prose and a stack's are held to the measure. `dk-band-apart` sets the
-band on the card's ground, and a piece in it, such as a tile, steps back to the page's ground, as in
-a panel. A grid the band holds is one piece of its flow, so the grid's items stand apart by its gap
-alone, and a column of pieces in a grid's cell, such as a hero's words beside its picture, is a
-`dk-stack`, the flow with no room of its own, at the step of what holds it. `dk-sections` sets its
-sections as many to a row as fit at `--dk-sections-least` or more, 20rem until a page sets it, one
-to a row on a phone, `--dk-space-7` apart, each with its heading, an `h2` under a page's `h1` or an
-`h3` under a band's `h2`, at the title size and `--dk-space-3` over its text, and its prose held to
-the measure. A group stands a section's step from what comes before it, or the flow's step under the
-heading that names it, so a group and a section under it read as one page. A heading out of sight
-adds no step, so a group under one starts where a group with no heading does.
+display size, in a stack too, and its `h2` at the heading size, or `--dk-band-heading-size` where a
+page sets it, and a section it holds spaces as a content page's does. Its own prose and a stack's
+are held to the measure. `dk-band-apart` sets the band on the card's ground, and a piece in it, such
+as a tile, steps back to the page's ground, as in a panel. A grid the band holds is one piece of its
+flow, so the grid's items stand apart by its gap alone, and a column of pieces in a grid's cell,
+such as a hero's words beside its picture, is a `dk-stack`, the flow with no room of its own, at the
+step of what holds it. `dk-sections` sets its sections as many to a row as fit at
+`--dk-sections-least` or more, 20rem until a page sets it, one to a row on a phone, `--dk-space-7`
+apart, each with its heading, an `h2` under a page's `h1` or an `h3` under a band's `h2`, at the
+title size and `--dk-space-3` over its text, and its prose held to the measure. A group stands a
+section's step from what comes before it, or the flow's step under the heading that names it, so a
+group and a section under it read as one page. A heading out of sight adds no step, so a group under
+one starts where a group with no heading does.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main
@@ -4218,14 +4243,15 @@ picture and the third part, and a piece out of sight among them is not counted, 
 the hero both are counted where the root names no theme.
 
 A page's, an explainer's, a band's and a hero's titles, an `h1` in a stack and a band's heading draw
-in the face around them at the heading's weight, and a title's lines are balanced. A page
-with a display face of its own sets `--dk-display-font`, `--dk-display-weight`,
-`--dk-page-title-size` and `--dk-hero-title-size` on its root, or on the part of the site that wears
-it by a class of its own. It ends the face with a generic family, keeps a rem term in a `clamp()` so
-the title grows with the text size, and keeps each title's longest word inside 320 wide at twice the
-text size. A `@font-face` and its fallback stay the page's. It sets a value that names a token on a
-look as well as the root, as `tokens.css` sets its own, since a value is worked out where it is set,
-and a look with a face of its own would otherwise keep the root's:
+in the face around them at the heading's weight, and a title's lines are balanced. A page with a
+display face of its own sets `--dk-display-font`, `--dk-display-weight`, `--dk-page-title-size` and
+`--dk-hero-title-size` on its root, or on the part of the site that wears it by a class of its own,
+and `--dk-band-heading-size` for a band's heading, which keeps the heading size until a page sets
+it. It ends the face with a generic family, keeps a rem term in a `clamp()` so the title grows with
+the text size, and keeps each title's and heading's longest word inside 320 wide at twice the text
+size. A `@font-face` and its fallback stay the page's. It sets a value that names a token on a look
+as well as the root, as `tokens.css` sets its own, since a value is worked out where it is set, and
+a look with a face of its own would otherwise keep the root's:
 
 ```css
 :root,
@@ -4234,6 +4260,7 @@ and a look with a face of its own would otherwise keep the root's:
     --dk-display-weight: var(--dk-weight-normal);
     --dk-page-title-size: clamp(2rem, 1.6rem + 2vw, 3rem);
     --dk-hero-title-size: clamp(3rem, 2rem + 5vw, 5rem);
+    --dk-band-heading-size: var(--dk-page-title-size);
 }
 ```
 
@@ -4265,7 +4292,8 @@ and a look with a face of its own would otherwise keep the root's:
             <span class="dk-copy-words"
                 ><span>Copy</span><span aria-hidden="true">Copied</span
                 ><span aria-hidden="true">Selected</span></span
-            ><span class="dk-visually-hidden"> install command</span>
+            >
+            <span class="dk-visually-hidden">install command</span>
         </button>
     </div>
 </div>
@@ -4372,7 +4400,7 @@ is a `dk-note`, and a figure read from across a table, such as a score, is a `dk
         <h2>Ana</h2>
         <p class="dk-note dk-figures">Round 4 of 10</p>
     </div>
-    <p class="dk-numeral">212<span class="dk-visually-hidden"> points</span></p>
+    <p class="dk-numeral">212 <span class="dk-visually-hidden">points</span></p>
     <p class="dk-note">The first to 300 points wins.</p>
 </div>
 ```
@@ -4784,7 +4812,7 @@ the detail short in a pinned column, since it widens the column as a long name d
                 <th scope="col" class="dk-table-number">Round 1</th>
                 <th scope="col" class="dk-table-number">Round 2</th>
                 <th scope="col" class="dk-table-number">
-                    Round 3<span class="dk-visually-hidden">, </span>
+                    Round 3<span class="dk-visually-hidden">,</span>
                     <div class="dk-note">not yet counted</div>
                 </th>
             </tr>
@@ -4792,8 +4820,8 @@ the detail short in a pinned column, since it widens the column as a long name d
         <tbody>
             <tr>
                 <th scope="row">
-                    Ana<span class="dk-visually-hidden">, </span>
-                    <div class="dk-note">212<span class="dk-visually-hidden"> in all</span></div>
+                    Ana<span class="dk-visually-hidden">,</span>
+                    <div class="dk-note">212 <span class="dk-visually-hidden">in all</span></div>
                 </th>
                 <td class="dk-table-number">104</td>
                 <td class="dk-table-number">108</td>
@@ -4801,8 +4829,8 @@ the detail short in a pinned column, since it widens the column as a long name d
             </tr>
             <tr>
                 <th scope="row">
-                    Ben<span class="dk-visually-hidden">, </span>
-                    <div class="dk-note">95<span class="dk-visually-hidden"> in all</span></div>
+                    Ben<span class="dk-visually-hidden">,</span>
+                    <div class="dk-note">95 <span class="dk-visually-hidden">in all</span></div>
                 </th>
                 <td class="dk-table-number">95</td>
                 <td class="dk-table-number dk-muted">Out</td>
@@ -5136,7 +5164,7 @@ to raise it after.
 <div class="dk-field dk-stepper-inline">
     <label class="dk-field-label" for="players" id="players-label">Players</label>
     <p class="dk-field-error dk-stepper-range" id="players-range" hidden="">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Enter a whole number from 2 to 8.
     </p>
     <div class="dk-stepper dk-stepper-tall" role="group" aria-labelledby="players-label">
@@ -5665,13 +5693,13 @@ buttons, with a rule between rows. It is classes alone, since a row holds no sta
         <a class="dk-row" href="/games/12/">
             <span class="dk-row-text">
                 <span class="dk-row-title">Flip 7</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Four players, won by Ana</span>
             </span>
-            <span class="dk-visually-hidden">, </span>
+            <span class="dk-visually-hidden">,</span>
             <span class="dk-row-figure">
                 212
-                <span class="dk-visually-hidden"> points</span>
+                <span class="dk-visually-hidden">points</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
         </a>
@@ -5680,7 +5708,7 @@ buttons, with a rule between rows. It is classes alone, since a row holds no sta
         <button type="button" class="dk-row">
             <span class="dk-row-text">
                 <span class="dk-row-title">Skyjo</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Three players, in play</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -5697,7 +5725,7 @@ buttons, with a rule between rows. It is classes alone, since a row holds no sta
             </span>
             <button type="button" class="dk-button dk-button-text">
                 Remove
-                <span class="dk-visually-hidden"> Ana</span>
+                <span class="dk-visually-hidden">Ana</span>
             </button>
         </div>
     </li>
@@ -5896,7 +5924,7 @@ export const Games = () => {
         <div class="dk-row">
             <span class="dk-row-text">
                 <span class="dk-row-title">Ana</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Seat 1</span>
             </span>
             <span class="dk-row-actions">
@@ -5952,7 +5980,7 @@ places down the list, and a press of it that moved the seat to the top keeps foc
             <img class="dk-row-picture" src="/players/ana.jpg" alt="" loading="lazy" />
             <span class="dk-row-text">
                 <span class="dk-row-title">Ana</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Played 12 games</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -5988,7 +6016,7 @@ A list of tiles offers a few places to go, such as the games to start, each on a
         <a class="dk-row game-flip-7" href="/new/?game=flip-7">
             <span class="dk-row-text">
                 <span class="dk-row-title">Flip 7</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">3 or more players</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -6041,7 +6069,7 @@ panel and to the card's, `--dk-surface`, in a raised one.
             />
             <span class="dk-row-text">
                 <span class="dk-row-title">Buttons</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Every kind and state</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -6089,7 +6117,7 @@ below, and where none is, a tile with actions.
             />
             <span class="dk-row-text">
                 <span class="dk-row-title">Ana</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Played 12 games</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -6165,6 +6193,7 @@ system's.
 <ul class="dk-rows dk-rows-tiles dk-rows-columns" role="list" aria-labelledby="games">
     <li>
         <div class="dk-row game-flip-7">
+            <span class="dk-row-mark" aria-hidden="true"><span>7</span></span>
             <div class="dk-row-text">
                 <h3 class="dk-row-title">Flip 7</h3>
                 <p class="dk-row-detail">Push your luck to 200.</p>
@@ -6192,6 +6221,24 @@ the card flows into columns and ends level with the tiles beside it in the same 
 for the keyboard and has no underline or ring, since nothing happens when it is pressed. Keep cards
 that lead nowhere and link tiles in separate lists.
 
+A card that leads nowhere, or a covered card in a list of tiles, may hold a mark, a large faint
+glyph or drawing that says nothing a reader needs, such as a game's number. It is a
+`span.dk-row-mark` written first in the card and marked `aria-hidden="true"`, so a screen reader
+skips it, holding one element: its glyphs in a `span`, or a drawing as an inline `svg` with
+`width="1em" height="1em"`. It stands on a line of its own over the words at the card's end, in the
+display face a page sets with `--dk-display-font`, at 7rem or half the width inside the card where
+that is less, so one or two glyphs never cross the words or are cut off at any width or text size.
+The mark adds nothing to the card's width, so a card as wide as its words, such as one in a flex
+item, stays as wide as they are. A selection over the card copies its words without the mark, though
+find in page still finds it. A drawing fills and strokes in `currentColor`, so it takes the text
+color in each theme and the system's in forced colors. A drawing with a fixed fill vanishes on a
+dark card, and an `img` is not supported, since it takes neither the mark's size nor its color.
+Glyphs that read left to right, such as `−2`, take `dir="ltr"` on their `span`, so in a card written
+right to left they keep their order and the mark still stands at the card's end. Give every card in
+a list a mark or none, so their titles stay level. The mark is a container for its own width, so a
+page's own `@container` query inside it measures the mark. A link tile, a tile with actions or a
+button and a row in a plain list take no mark, and one written there is drawn as plain text.
+
 #### A tile with actions
 
 <!-- example: tileActions -->
@@ -6202,7 +6249,7 @@ that lead nowhere and link tiles in separate lists.
         <div class="dk-row">
             <span class="dk-row-text">
                 <span class="dk-row-title">Email</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">name@example.com</span>
             </span>
             <span class="dk-row-actions">
@@ -6213,7 +6260,7 @@ that lead nowhere and link tiles in separate lists.
                         <span aria-hidden="true">Copied</span>
                         <span aria-hidden="true">Selected</span>
                     </span>
-                    <span class="dk-visually-hidden"> email address</span>
+                    <span class="dk-visually-hidden">email address</span>
                 </button>
             </span>
         </div>
@@ -6222,7 +6269,7 @@ that lead nowhere and link tiles in separate lists.
         <a class="dk-row" href="https://github.com/jasonsdevspace">
             <span class="dk-row-text">
                 <span class="dk-row-title">GitHub</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">github.com/jasonsdevspace</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>

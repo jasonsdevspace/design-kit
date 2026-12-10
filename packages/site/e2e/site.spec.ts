@@ -5573,7 +5573,7 @@ test.describe('the state cards', () => {
                 .evaluate((button) =>
                     [...button.querySelectorAll('span:not([aria-hidden]):not(:has(span))')]
                         .map((part) => part.textContent)
-                        .join('')
+                        .join(' ')
                 )
         ).toBe('Copy React, An action');
     });
@@ -5586,12 +5586,12 @@ test.describe('the state cards', () => {
         await page.goto('/controls/');
         await page.locator('summary', { hasText: 'The code, An action' }).click();
         const button = page.locator('.dk-copy').first();
-        /** The button's name, read at once: the word shown and the name of what it copies. */
+        /** The button's name, read at once: the word shown, a space and the name of what it copies. */
         const name = () =>
             button.evaluate((copy) =>
                 [...copy.querySelectorAll('span:not([aria-hidden]):not(:has(span))')]
                     .map((part) => part.textContent)
-                    .join('')
+                    .join(' ')
             );
         await page.getByRole('button', { name: 'Copy Markup, An action' }).click();
         await expect(page.locator(STATUS)).toHaveText('Copied.');
@@ -8064,7 +8064,7 @@ test.describe('the pages of states, each opened and each section led the same wa
                 .locator('.site-state-attribute > .dk-visually-hidden')
                 .allTextContents();
             expect(said.length, path).toBeGreaterThan(0);
-            expect([...new Set(said)], path).toEqual(['Made with: ']);
+            expect([...new Set(said)], path).toEqual(['Made with:']);
         }
     });
 

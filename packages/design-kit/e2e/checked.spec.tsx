@@ -360,7 +360,7 @@ test(
         await openWith(
             page,
             `<form><label for="nick">Name</label>
-<p class="dk-field-error" id="nick-error"><span class="dk-visually-hidden">Error: </span>That name is taken.</p>
+<p class="dk-field-error" id="nick-error"><span class="dk-visually-hidden">Error:</span> That name is taken.</p>
 <input id="nick" required aria-invalid="true" aria-describedby="nick-error">
 <label for="mail">Email</label><input id="mail" required>
 <button type="submit">Send</button></form>`

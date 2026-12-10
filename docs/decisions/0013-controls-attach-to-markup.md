@@ -649,6 +649,11 @@ it. `components.css` is 50,551 bytes with 137 to spare, `tokens.css` 8,003 with 
 pair and `useArrivalFocus` 6,167 with 745, and the presses imported bare from the `./arrival-presses`
 entry 1,780 with 268 under 2 KB.
 
+In 0.9.12 the limit for components.css rose to 50 KiB, sized once for the batch from its design
+notes. A band heading's size, an eyebrow's face and color, an explainer's end room and a card's mark
+take it to about 51,035 bytes. Jason gave the call before the batch, and this pull request, the
+first to fail the old limit, raised it.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120

@@ -99,24 +99,29 @@ test("sizes a band's title, its heading and its sections, and keeps a group unde
 });
 
 /**
- * Every title the kit sets and a band's heading, inside a part of the page marked by a class of the
- * page's own, then a page's title outside it and one in a look with faces of its own.
+ * Every title the kit sets, a band's heading and a section's in a band, inside a part of the page
+ * marked by a class of the page's own, then a page's title and a band's heading outside it and a
+ * title and a band's heading in a look with faces of its own.
  */
 const TITLES = `<main id="main-content">
 <div class="display-part">
 <div class="dk-page"><h1 id="page-title">Install the app</h1></div>
 <div class="dk-explainer"><h1 id="explainer-title">How the score is kept</h1></div>
-<section class="dk-band" aria-labelledby="band-title"><h1 id="band-title">Game Table Tally</h1><h2 id="band-heading">The games it scores</h2></section>
+<section class="dk-band" aria-labelledby="band-title"><h1 id="band-title">Game Table Tally</h1><h2 id="band-heading">The games it scores</h2><section aria-labelledby="section-heading"><h2 id="section-heading">Flip 7</h2></section></section>
 <section class="dk-band" aria-labelledby="hero-title"><div class="dk-band-hero"><div class="dk-stack"><h1 id="hero-title">Keep score for any card game on one phone</h1></div><div>A picture of the table.</div></div></section>
 <section class="dk-band" aria-labelledby="split-heading"><div class="dk-band-split"><div class="dk-stack"><h2 id="split-heading">Good company, great games</h2></div><p class="dk-actions"><a class="dk-button" href="#open">Open the app</a></p></div></section>
 </div>
 <div class="dk-page"><h1 id="outside-title">About</h1></div>
-<section class="dk-look" style="--dk-font-sans: Georgia, serif; --dk-font-mono: 'Courier New', monospace"><div class="dk-page"><h1 id="look-title">In a look</h1></div></section>
+<section class="dk-band" aria-labelledby="outside-heading"><h2 id="outside-heading">Questions</h2></section>
+<section class="dk-look" style="--dk-font-sans: Georgia, serif; --dk-font-mono: 'Courier New', monospace"><div class="dk-page"><h1 id="look-title">In a look</h1></div><section class="dk-band" aria-labelledby="look-heading"><h2 id="look-heading">Rules</h2></section></section>
 </main>`;
 
 const INSIDE_TITLES = ['page-title', 'explainer-title', 'band-title', 'hero-title'] as const;
 const HEADINGS = ['band-heading', 'split-heading'] as const;
 const OUTSIDE_TITLES = ['outside-title', 'look-title'] as const;
+const SECTION_HEADING = 'section-heading';
+const OUTSIDE_HEADING = 'outside-heading';
+const LOOK_HEADING = 'look-heading';
 
 /**
  * Each title's and heading's face, weight, size and line wrapping beside its parent's face, and
@@ -150,7 +155,14 @@ const titles = (page: Page) =>
                     strong: probe('font-weight', 'var(--dk-weight-strong)'),
                 };
             }),
-        [...INSIDE_TITLES, ...HEADINGS, ...OUTSIDE_TITLES]
+        [
+            ...INSIDE_TITLES,
+            ...HEADINGS,
+            ...OUTSIDE_TITLES,
+            SECTION_HEADING,
+            OUTSIDE_HEADING,
+            LOOK_HEADING,
+        ]
     );
 
 type Line = Awaited<ReturnType<typeof titles>>[number];
@@ -175,7 +187,13 @@ test('sets the titles in the face, the weight and the size a page names', async 
     const unset = await draw();
     const display = await lengthOf(page, 'var(--dk-text-display)');
     const heading = await lengthOf(page, 'var(--dk-text-heading)');
-    for (const line of unset) {
+    const title = await lengthOf(page, 'var(--dk-text-title)');
+    for (const line of among(unset, [
+        ...INSIDE_TITLES,
+        ...HEADINGS,
+        ...OUTSIDE_TITLES,
+        OUTSIDE_HEADING,
+    ])) {
         expect(line.face, line.id).toBe(line.around);
         expect(line.weight, line.id).toBe(line.strong);
     }
@@ -189,7 +207,9 @@ test('sets the titles in the face, the weight and the size a page names', async 
     ]))
         expect(line.size, line.id).toBe(display);
     expect(lineOf(unset, 'hero-title').size).toBe(await lengthOf(page, 'var(--dk-text-hero)'));
-    for (const line of among(unset, HEADINGS)) expect(line.size, line.id).toBe(heading);
+    for (const line of among(unset, [...HEADINGS, OUTSIDE_HEADING]))
+        expect(line.size, line.id).toBe(heading);
+    expect(lineOf(unset, SECTION_HEADING).size).toBe(title);
     expect(lineOf(unset, 'look-title').face, 'the look draws in a face of its own').not.toBe(
         lineOf(unset, 'outside-title').face
     );
@@ -206,20 +226,67 @@ test('sets the titles in the face, the weight and the size a page names', async 
         expect(line.weight, line.id).toBe('400');
     }
     for (const line of among(part, INSIDE_TITLES)) expect(line.size, line.id).toBe(named);
-    for (const line of among(part, HEADINGS)) expect(line.size, line.id).toBe(heading);
+    // A title's size never reaches a band's heading, which keeps the heading size.
+    for (const line of among(part, [...HEADINGS, OUTSIDE_HEADING]))
+        expect(line.size, line.id).toBe(heading);
+    expect(lineOf(part, SECTION_HEADING).size).toBe(title);
+    // A section's heading is not a band's, so it keeps the face around it.
+    expect(lineOf(part, SECTION_HEADING).face).toBe(lineOf(part, SECTION_HEADING).around);
     for (const line of among(part, OUTSIDE_TITLES)) {
         expect(line.face, line.id).toBe(line.around);
         expect(line.weight, line.id).toBe(line.strong);
         expect(line.size, line.id).toBe(display);
     }
 
+    // A band's heading size set on the part: its band's and its split band's headings take it, and
+    // a section's heading, every title and a band's heading outside the part keep their sizes.
+    const sized = await draw('.display-part { --dk-band-heading-size: 2.5rem; }');
+    const band = await lengthOf(page, '2.5rem');
+    for (const line of among(sized, HEADINGS)) expect(line.size, line.id).toBe(band);
+    expect(lineOf(sized, OUTSIDE_HEADING).size).toBe(heading);
+    expect(lineOf(sized, SECTION_HEADING).size).toBe(title);
+    for (const line of among(sized, INSIDE_TITLES))
+        expect(line.size, line.id).toBe(lineOf(unset, line.id).size);
+    for (const line of among(sized, OUTSIDE_TITLES)) expect(line.size, line.id).toBe(display);
+
+    // As the reference writes it, at a page title's size on the root and a look, so a look with a
+    // page title size of its own draws its band headings at that size.
+    const matched = await draw(
+        ':root, .dk-look { --dk-page-title-size: 3rem; --dk-band-heading-size: var(--dk-page-title-size); } .dk-look { --dk-page-title-size: 2.25rem; }'
+    );
+    for (const line of among(matched, [...HEADINGS, OUTSIDE_HEADING]))
+        expect(line.size, line.id).toBe(await lengthOf(page, '3rem'));
+    expect(lineOf(matched, LOOK_HEADING).size).toBe(await lengthOf(page, '2.25rem'));
+    expect(lineOf(matched, SECTION_HEADING).size).toBe(title);
+
     // Set on the root and a look, as the reference writes it, each look works the face out from
     // its own token, so a look with a mono face of its own draws its titles in it.
     const rooted = await draw(':root, .dk-look { --dk-display-font: var(--dk-font-mono); }');
-    for (const line of rooted) expect(line.face, line.id).toBe(line.mono);
+    for (const line of rooted.filter(({ id }) => id !== SECTION_HEADING))
+        expect(line.face, line.id).toBe(line.mono);
     expect(lineOf(rooted, 'look-title').face, 'the look keeps a mono face of its own').not.toBe(
         lineOf(rooted, 'outside-title').face
     );
+});
+
+test("keeps a band's heading at a display size a page sets inside a 320px phone at twice the text size", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 320,
+        title: 'Titles',
+        body: TITLES,
+        css: ':root, .dk-look { --dk-band-heading-size: clamp(2rem, 1.6rem + 2vw, 3rem); }',
+    });
+    await textSize(page, 2);
+    const headings = `#${[...HEADINGS, OUTSIDE_HEADING, LOOK_HEADING].join(', #')}`;
+    for (const line of among(await titles(page), [...HEADINGS, OUTSIDE_HEADING, LOOK_HEADING]))
+        expect(line.size, line.id).toBeGreaterThanOrEqual(await lengthOf(page, '2rem'));
+    // Keeping each word whole at this size is the page's, as the reference says, since a word
+    // such as "Questions" at 2rem is wider than the column. A longer word breaks rather than
+    // pushing the page sideways or being cut off.
+    expect(await cutOff(page, headings)).toEqual([]);
+    expect(await sideways(page)).toBe(0);
 });
 
 test("lines a band's content up with the column and spaces it by the flow", async ({ page }) => {

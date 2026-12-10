@@ -191,7 +191,7 @@ const copyButton = (made: HTMLButtonElement, shown: () => Block, line: HTMLEleme
      * happened.
      */
     const rename = () => {
-        if (what) what.textContent = ` ${shown().title}`;
+        if (what) what.textContent = shown().title;
         if (copy?.hasAttribute('aria-hidden')) {
             detach();
             detach = attach();

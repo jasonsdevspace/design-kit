@@ -3,7 +3,8 @@
 **Status:** accepted, amended in 0.9.0 for `data-empty`, which marks an empty live callout so it
 leaves the flow in a browser without `:has()`, as `Callout` writes it and a page writing the markup
 by hand writes it too, and in 0.9.9 for `Callout`, which holds back the words of a live callout
-mounted on the client with them, so a React page may mount one with its words
+mounted on the client with them, so a React page may mount one with its words, and in 0.9.12 to
+quote the tone's word without the space after it, which sits outside the hidden span
 
 ## Context
 
@@ -41,9 +42,9 @@ update that reaches its part of the page before it hydrates waits as one mounted
 focus, while `live` given with words it did not show waits as a mount does. While its message holds
 nothing, not even a space, and it has no actions, it leaves the flow, drawn as visually hidden text
 is, so it takes no room and opens no gap in a grid or a column, and the page needs no holder of its
-own to hide it. The tone is told by a visually hidden "Success: " or "Error: " before the title, or
-before the message when there is no title, rather than by a role or by color alone. `prefix` gives
-another word, and an empty string drops it.
+own to hide it. The tone is told by a visually hidden "Success:" or "Error:", with the space after
+it outside the hidden span, before the title, or before the message when there is no title, rather
+than by a role or by color alone. `prefix` gives another word, and an empty string drops it.
 
 ## Consequences
 

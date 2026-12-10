@@ -16,7 +16,9 @@ import {
     backplateUnderWords,
     box,
     colorOf,
+    contrast,
     forceColors,
+    groundOf,
     height,
     lengthOf,
     pixels,
@@ -396,7 +398,7 @@ test(
 const FACES = `<main class="dk-page"><h1>Faces</h1>
 <ul class="dk-pills code-chips" role="list" id="code"><li class="dk-pill">TypeScript</li><li class="dk-pill"><span class="dk-pill-label">Internationalization</span></li></ul>
 <nav aria-label="Pages"><ul class="dk-pills" role="list" id="links"><li><a class="dk-pill" href="#home" aria-current="page">Home</a></li><li><a class="dk-pill" href="#about">About</a></li></ul></nav>
-<ul class="dk-pills" role="list" aria-label="Filters on" id="filters"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove brand </span><span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span></button></li></ul>
+<ul class="dk-pills" role="list" aria-label="Filters on" id="filters"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove brand</span> <span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span></button></li></ul>
 <section class="dk-look" style="--dk-font-sans: Georgia, serif"><ul class="dk-pills" role="list" id="look"><li class="dk-pill">Serif</li></ul></section>
 <section class="dk-look" style="--dk-font-mono: 'Courier New', monospace"><ul class="dk-pills" role="list" id="look-mono"><li class="dk-pill">Courier</li></ul></section></main>`;
 
@@ -462,6 +464,120 @@ test(
         expect(await sideways(page), 'the page scrolls sideways').toBe(0);
     }
 );
+
+/**
+ * An eyebrow on the page, one as written, one in a part marked by a class of the page's own, one in
+ * a look with an accent of its own, one in a band set apart, one in a raised panel and one in a
+ * callout.
+ */
+const EYEBROWS = `<main id="main-content"><div class="dk-page"><h1>Eyebrows</h1>
+<p class="dk-eyebrow" id="plain">Signed in as a guest</p><h2>Your basket</h2>
+<p class="dk-eyebrow dk-eyebrow-as-written" id="written">Version 2.4.0</p><h2>What changed</h2>
+<div class="code-eyebrows"><p class="dk-eyebrow" id="marked">Work</p><h2>Projects</h2></div>
+<section class="dk-look" style="--dk-accent: rgb(0, 102, 0)"><p class="dk-eyebrow" id="look">In a look</p><h2>A look</h2></section></div>
+<section class="dk-band dk-band-apart" aria-labelledby="apart-heading"><p class="dk-eyebrow" id="apart">Apart</p><h2 id="apart-heading">A band set apart</h2></section>
+<div class="dk-page"><div class="dk-panel dk-panel-raised"><p class="dk-eyebrow" id="raised">Raised</p><h3 class="dk-panel-title">A raised panel</h3></div>
+<div class="dk-callout"><div class="dk-callout-body"><p class="dk-eyebrow" id="callout">Saved</p><p>Your basket is kept for a week.</p></div></div></div></main>`;
+
+/**
+ * Each eyebrow's face, color, case and tracking beside its parent's face and tracking, and the mono
+ * face, the muted text and the accent worked out where it stands, read from a probe set in its
+ * parent, since a token's text differs from what it computes to.
+ */
+const eyebrows = (page: Page) =>
+    page.evaluate(() =>
+        [...document.querySelectorAll('.dk-eyebrow')].map((element) => {
+            const parent = element.parentElement ?? element;
+            const probe = (property: string, value: string) => {
+                const span = parent.appendChild(document.createElement('span'));
+                span.style.setProperty(property, value);
+                const computed = getComputedStyle(span).getPropertyValue(property);
+                span.remove();
+                return computed;
+            };
+            const style = getComputedStyle(element);
+            return {
+                id: element.id,
+                face: style.fontFamily,
+                color: style.color,
+                transform: style.textTransform,
+                tracking: style.letterSpacing,
+                around: getComputedStyle(parent).fontFamily,
+                spacing: getComputedStyle(parent).letterSpacing,
+                mono: probe('font-family', 'var(--dk-font-mono)'),
+                muted: probe('color', 'var(--dk-muted)'),
+                accent: probe('color', 'var(--dk-accent)'),
+            };
+        })
+    );
+
+/** The value a page writes for the mono face and the accent, on the root and a look. */
+const MONO_ACCENT =
+    ':root, .dk-look { --dk-eyebrow-font: var(--dk-font-mono); --dk-eyebrow-color: var(--dk-accent); }';
+
+test('sets an eyebrow in the face and the color a page names', async ({ page }) => {
+    await writePage(page, { title: 'Eyebrows', body: EYEBROWS });
+    const unset = await eyebrows(page);
+    for (const { id, face, around, color, muted } of unset) {
+        expect(face, id).toBe(around);
+        expect(color, id).toBe(muted);
+    }
+    const of = (lines: typeof unset, id: string) => {
+        const line = lines.find((each) => each.id === id);
+        if (!line) throw new Error(`expected #${id} read`);
+        return line;
+    };
+    expect(of(unset, 'plain').mono, 'the mono face differs from the sans').not.toBe(
+        of(unset, 'plain').around
+    );
+    expect(of(unset, 'look').accent, 'the look sets an accent of its own').not.toBe(
+        of(unset, 'plain').accent
+    );
+
+    // Set on the root and a look, as the reference writes it, each look works the color out from
+    // its own accent. Set on one part, only the eyebrows inside it change.
+    for (const [where, css] of [
+        ['on the root and a look', MONO_ACCENT],
+        [
+            'on one part',
+            '.code-eyebrows { --dk-eyebrow-font: var(--dk-font-mono); --dk-eyebrow-color: var(--dk-accent); }',
+        ],
+    ] as const) {
+        await writePage(page, { title: 'Eyebrows', body: EYEBROWS, css });
+        for (const line of await eyebrows(page)) {
+            const named = where === 'on the root and a look' || line.id === 'marked';
+            expect(line.face, `${where}, ${line.id}`).toBe(named ? line.mono : line.around);
+            expect(line.color, `${where}, ${line.id}`).toBe(named ? line.accent : line.muted);
+        }
+    }
+    // One as written takes the face and the color a page names, and keeps its case and the text's
+    // spacing.
+    await writePage(page, { title: 'Eyebrows', body: EYEBROWS, css: MONO_ACCENT });
+    const written = of(await eyebrows(page), 'written');
+    expect(written.face).toBe(written.mono);
+    expect(written.color).toBe(written.accent);
+    expect(written.transform).toBe('none');
+    expect(written.tracking).toBe(written.spacing);
+});
+
+for (const theme of ['light', 'dark'] as const) {
+    test(`holds an eyebrow in the accent to 4.5 to 1 on the page, a band set apart, a raised panel and a callout in the ${theme} theme`, async ({
+        page,
+    }) => {
+        await writePage(page, { title: 'Eyebrows', body: EYEBROWS, css: MONO_ACCENT, theme });
+        const drawn = await eyebrows(page);
+        for (const id of ['plain', 'apart', 'raised', 'callout']) {
+            const line = drawn.find((each) => each.id === id);
+            expect(line?.color, id).toBe(line?.accent);
+            const ground = await groundOf(page.locator(`#${id}`));
+            expect(contrast(line?.color ?? '', ground), id).toBeGreaterThanOrEqual(4.5);
+        }
+        // A band set apart stands on the card's ground, not the page's.
+        expect(await groundOf(page.locator('#apart'))).not.toBe(
+            await groundOf(page.locator('#plain'))
+        );
+    });
+}
 
 /** How a tab is drawn: its text, its weight, the line under it and its depth, its ground, and any underline. */
 const tabLook = (tab: Locator) =>
@@ -1401,6 +1517,15 @@ const openChips = async (
 };
 
 const firstChip = (page: Page) => page.locator('button.dk-pill').first();
+
+test('names a removable chip by its hidden words and its label, with the space between them', async ({
+    page,
+}) => {
+    await openChips(page);
+    const chips = page.locator('button.dk-pill');
+    await expect(chips.nth(0)).toHaveAccessibleName('Remove brand Acme');
+    await expect(chips.nth(1)).toHaveAccessibleName('Remove price Under $50');
+});
 
 test(
     'draws a removable chip on the highlight with an accent edge and a muted ×, in both themes',
