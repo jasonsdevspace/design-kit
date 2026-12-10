@@ -2090,7 +2090,7 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-hero-title-size':
         'The size of a hero’s title at every width once set, a length or a clamp(), min() or max() of lengths, a page title’s on a phone and the larger of the hero size and a page title from 48rem unless set',
     '--dk-band-heading-size':
-        'The size of a band’s heading, an h2 in a band or in a split band’s stack, a length or a clamp(), min() or max() of lengths, the heading size unless set',
+        'The size of a band’s heading, an h2 straight in a band or in a split band’s stack, the heading size unless set',
 };
 
 /** What a property a page sets changes, or a build that fails for one with no words. */
