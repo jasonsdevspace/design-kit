@@ -120,7 +120,8 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         [],
     ':where(.dk-covered .dk-cover)::after': [],
     ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
-    ':where(.dk-breadcrumb li + li)::before': [],
+    ":where( .dk-breadcrumb li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog ) ~ li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog ) )::before":
+        [],
 };
 
 /**
@@ -1309,6 +1310,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     'li:not(HIDDEN) ~ li': PASSES,
     // The rule between a description list's pairs, from any pair in sight before.
     'div:not(HIDDEN) ~ div:not(HIDDEN)': PASSES,
+    // The slash and the room before a breadcrumb's item in sight, from any item in sight before.
+    'li:not(HIDDEN) ~ li:not(HIDDEN)': PASSES,
     // The button grid's counts of its keys, each matched by a key in sight at that place and none
     // past it, so a key out of sight leaves the columns as they were.
     ':nth-child(4 of :not(HIDDEN))': PASSES,
@@ -1356,7 +1359,6 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(+ .dk-row-sign': "a row's figure and the sign the kit writes right after it",
     '.dk-row-figure + .dk-row-sign': "a row's figure and the sign the kit writes right after it",
     ':has(+ .dk-close': 'the title and the Close the reference writes right after it',
-    'li + li': "a breadcrumb's items, which the reference writes in sight one after another",
 };
 
 /** Each list in a :not() or an :is() that names a piece out of sight among others. */

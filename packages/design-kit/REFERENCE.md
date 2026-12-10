@@ -2734,9 +2734,9 @@ around an ordered list of links, the WAI-ARIA breadcrumb pattern. The page names
 Category for a shop's trail or Breadcrumb, and writes `role="list"` on the list, since Safari drops
 a list's role once its markers go and a screen reader would lose the trail's order and length. The
 current page is marked `aria-current="page"`, on its link or on a `span` of plain words, and a trail
-may stop at the current page's parent instead, such as one link back to a list of projects. A trail
-writes only the items it shows, since the sheet draws the separator between each item and the one
-before it.
+may stop at the current page's parent instead, such as one link back to a list of projects. An item
+out of sight, such as one hidden until focused, is passed over, so a separator stands only between
+two items in sight.
 
 The trail is muted at the small size and wraps onto as many lines as it needs, never scrolling
 sideways, a long name breaking inside its item. Between two items the sheet draws a slash, an edge

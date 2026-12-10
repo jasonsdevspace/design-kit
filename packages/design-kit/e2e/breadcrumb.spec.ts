@@ -20,6 +20,12 @@ import { doubled } from './text-size.js';
 /** The reference's trail and the title under it, in a content page, as a page writes them. */
 const TRAIL = renderToStaticMarkup(breadcrumb);
 
+/** The reference's trail with a link marked as not the current page, which draws as any other. */
+const NOT_CURRENT = TRAIL.replace(
+    '<a href="/kitchen/">',
+    '<a href="/kitchen/" id="not-current" aria-current="false">'
+);
+
 /** A trail of long names, which wraps on a phone, with the current page as plain words. */
 const LONG =
     '<nav class="dk-breadcrumb" aria-label="Breadcrumb"><ol role="list">' +
@@ -103,11 +109,74 @@ test('holds its links in a named list, with no slash in what a screen reader hea
     ]);
 });
 
+test('draws no slash before the first item in sight, an item out of sight before it passed over', async ({
+    page,
+}) => {
+    for (const hidden of [
+        '<li hidden><a href="/">Home</a></li>',
+        '<li class="dk-visually-hidden"><a href="/">Home</a></li>',
+        '<li class="dk-hidden-until-focus"><a href="/">Home</a></li>',
+    ]) {
+        await draw(page, { body: TRAIL.replace('<ol role="list">', `<ol role="list">${hidden}`) });
+        const slashes = await page
+            .locator('.dk-breadcrumb li:not([hidden], .dk-visually-hidden, .dk-hidden-until-focus)')
+            .evaluateAll((items) =>
+                items.map((item) => [
+                    getComputedStyle(item, '::before').content,
+                    getComputedStyle(item).paddingInlineStart,
+                ])
+            );
+        expect(slashes[0], hidden).toEqual(['none', '0px']);
+        expect(
+            slashes.slice(1).map(([content]) => content),
+            hidden
+        ).toEqual(['""', '""']);
+        const first = await box(
+            page.locator('.dk-breadcrumb a').filter({ hasText: 'All products' })
+        );
+        expect(first.x, hidden).toBeCloseTo((await box(page.locator('.dk-breadcrumb ol'))).x, 0);
+    }
+});
+
+test('draws one slash between two items in sight with an item out of sight between them', async ({
+    page,
+}) => {
+    for (const hidden of [
+        '<li hidden><a href="/kitchen/small/">Small</a></li>',
+        '<li class="dk-visually-hidden"><a href="/kitchen/small/">Small</a></li>',
+    ]) {
+        await draw(page, {
+            body: TRAIL.replace(
+                '<li><a href="/kitchen/toasters/"',
+                `${hidden}<li><a href="/kitchen/toasters/"`
+            ),
+        });
+        const hiddenItem = page.locator('.dk-breadcrumb li').nth(2);
+        expect(
+            await hiddenItem.evaluate((item) => [
+                getComputedStyle(item, '::before').content,
+                getComputedStyle(item).paddingInlineStart,
+            ]),
+            hidden
+        ).toEqual(['none', '0px']);
+        // The item after it stands as far from the one before as with nothing between.
+        const kitchen = await box(page.locator('.dk-breadcrumb a').nth(1));
+        const toasters = await box(page.locator('.dk-breadcrumb a').nth(3));
+        await draw(page);
+        const kitchenAlone = await box(page.locator('.dk-breadcrumb a').nth(1));
+        const toastersAlone = await box(page.locator('.dk-breadcrumb a').nth(2));
+        expect(toasters.x - (kitchen.x + kitchen.width), hidden).toBeCloseTo(
+            toastersAlone.x - (kitchenAlone.x + kitchenAlone.width),
+            0
+        );
+    }
+});
+
 for (const theme of ['light', 'dark'] as const) {
     test(`draws the current page apart from the other links in the ${theme} theme`, async ({
         page,
     }) => {
-        for (const body of [TRAIL, LONG]) {
+        for (const body of [NOT_CURRENT, LONG]) {
             await draw(page, { body, theme });
             const muted = await colorOf(page, 'var(--dk-muted)');
             const text = await colorOf(page, 'var(--dk-fg)');
@@ -117,7 +186,9 @@ for (const theme of ['light', 'dark'] as const) {
                 color: text,
                 'text-decoration-line': 'none',
             });
-            for (const link of await page.locator('.dk-breadcrumb a:not([aria-current])').all())
+            for (const link of await page
+                .locator('.dk-breadcrumb a:not([aria-current]), #not-current')
+                .all())
                 expect(await style(link, 'color', 'text-decoration-line')).toEqual({
                     color: muted,
                     'text-decoration-line': 'underline',
