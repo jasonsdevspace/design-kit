@@ -246,12 +246,20 @@ costs, and the test behind it.
     it](0047-a-pages-contents-measure-in-rem-as-the-host-sets-it.md): the gutter following the
     page's root and the line the visitor's text size, and why the kit's twins on the root were
     turned down.
-48. [The tokens are set on a shadow root's host and on a widget's
+48. [Focus a part loses goes to the page's nearest place and stands in until the visitor's next
+    press](0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md):
+    `keepFocus` and `useKeptFocus` watching a part by a `MutationObserver` for a focused control
+    removed, hidden, made inert or disabled, landing a task after the second frame only where focus
+    is still on the body, on the target, its fallbacks or a home in the part's own root, standing in
+    for a later request until the visitor's next press or for one second, the hand checks a phone
+    reader rests on, and why a hook alone, `focusout` alone, one frame, ten seconds and the
+    visitor's last press were turned down.
+49. [The tokens are set on a shadow root's host and on a widget's
     container](0049-the-tokens-are-set-on-a-shadow-roots-host-and-on-a-widgets-container.md): the
     tokens on `:host` and `dk-widget` beside the root, the scheme on the root alone, every property
     a page sets reset on `dk-widget`, a widget's support limits, and why `:host` alone and a sheet
     of tokens for widgets were turned down.
-49. [A widget measures in rem, as its host page sets
+50. [A widget measures in rem, as its host page sets
     it](0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md): a widget's lengths following
     the host page's root size as a support limit, and why every length token again in em was turned
     down.

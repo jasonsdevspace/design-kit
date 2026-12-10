@@ -11,7 +11,8 @@ in 0.9.9 by record 15's section on two parts on one line, under which each compo
 function is a part of its own and held words are kept for each part, and for `Callout`, drawn
 through a client component of its own that holds a live callout's words back as it mounts, since
 when React draws is a React matter, as it is for the focus hooks, and in 0.9.11 for `useSaid`,
-which acts on a value a page gives it rather than return a function
+which acts on a value a page gives it rather than return a function, and in 0.9.12 by record 48
+for `useKeptFocus`, which reads its target and options as the control goes
 
 ## Context
 
@@ -86,7 +87,9 @@ it uses. Each hook follows the same rules.
   one, with the element's own signal, so where two hooks share an element each one's options apply
   to its own hold, and reads a function among them through a ref, so a page that writes its options
   inline on every render does not set them again. Setting them again can reset what a control is
-  showing, as a copy button's word goes back to Copy.
+  showing, as a copy button's word goes back to Copy. `useKeptFocus` reads its target and options
+  from its latest render through a ref as the control goes, since `keepFocus` reads them only then,
+  as record 48 has it.
 - **It passes every option each time, each at its default when the page leaves it out,** so a page
   that drops an option clears it, rather than leaving it as an attach called with none would.
 - **What it returns stays the same across renders,** so a page can list it in an effect's

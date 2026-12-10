@@ -311,6 +311,81 @@ after it starts, in one change. It is served from a folder with the kit installe
 - **NVDA and JAWS.** Not walked. They read a page into a view of their own once it has loaded, so
   a line may be read there rather than said as it shows.
 
+### A part that keeps focus
+
+The page draws three filters in a part `keepFocus` watches, and a results heading named by the
+count. A press on a filter starts an answer that lands two seconds later, takes that filter away,
+names the heading by the new count and says it on the status line, all in one change, as a search
+answer does. Focus then goes to the results heading. It is served from a folder with the kit
+installed, such as with `npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Filters</title>
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/tokens.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/base.css" />
+        <link rel="stylesheet" href="node_modules/@jasonsdevspace/design-kit/dist/components.css" />
+    </head>
+    <body>
+        <main>
+            <h1>Mugs</h1>
+            <section class="filters" aria-labelledby="filters-heading">
+                <h2 id="filters-heading">Filters</h2>
+                <button type="button" class="dk-button">Blue</button>
+                <button type="button" class="dk-button">Ceramic</button>
+                <button type="button" class="dk-button">Under $20</button>
+            </section>
+            <h2 id="results-heading" tabindex="-1">Results, 15 found</h2>
+            <div
+                class="dk-visually-hidden screen-status"
+                role="log"
+                aria-relevant="additions"
+            ></div>
+        </main>
+        <script type="module">
+            import { attachStatus, keepFocus } from '@jasonsdevspace/design-kit/controls';
+
+            const say = attachStatus(document.querySelector('.screen-status'));
+            const heading = document.querySelector('#results-heading');
+            const filters = document.querySelector('.filters');
+            keepFocus(filters, 'results-heading');
+            let found = 15;
+            filters.addEventListener('click', (event) => {
+                const filter = event.target.closest('button');
+                if (!filter) return;
+                // The answer lands two seconds after the press and takes the filter away.
+                setTimeout(() => {
+                    found -= 1;
+                    filter.remove();
+                    heading.textContent = `Results, ${found} found`;
+                    say(`${found} results.`);
+                }, 2000);
+            });
+        </script>
+    </body>
+</html>
+```
+
+- **A double tap gives the filter focus.** On the Pixel, with TalkBack in Chrome and the page
+  inspected from a computer through `chrome://inspect`, double tap Blue and read
+  `document.activeElement` in the console before the answer lands. It is the Blue button. On the
+  iPhone, with VoiceOver in Safari and Safari's Web Inspector on a Mac, do the same, then clear
+  every filter and note where VoiceOver's cursor goes and what it says as the last one goes. If a
+  double tap leaves focus off the button, the kit moves nothing for that reader, and the fix is to
+  count a control pressed but never focused, as an arrival counts a press, landing with
+  `preventScroll` forced on so a sighted tap never scrolls the page.
+- **The status and the move both heard.** On both phones, double tap a filter. Once the answer
+  lands, the reader says the results heading and `14 results.`, each once. If the status is dropped,
+  nothing is lost, since the heading's name carries the count, as the reference has a target's name
+  carry what changed.
+- **The heading said as focus lands.** On both phones, the reader says `Results, 14 found` as focus
+  lands on it. If it says nothing, the target is one a reader cannot hear, which the page fixes by
+  its naming, with no change to the kit.
+- **NVDA.** Not walked. Whether a slow answer pulls NVDA's browse mode cursor back to the heading
+  after the visitor has arrowed on into the results needs a walk on Windows.
+
 ### A widget in a shadow root
 
 The page is a host page that loads no kit sheet, with a search widget drawn by its script inside an

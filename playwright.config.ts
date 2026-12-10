@@ -188,6 +188,9 @@ export default defineConfig({
                 'design-kit/e2e/teardown.spec.tsx',
                 // Where focus falls as a control leaves, which is each engine's own.
                 'design-kit/e2e/focus.spec.tsx',
+                // Focus moved from a control a later change takes away, which only Chromium tells of
+                // by an event, and a click Safari leaves without focus.
+                'design-kit/e2e/kept-focus.spec.tsx',
                 // A press heard through the presses' own entry, which each engine sends its own way.
                 'design-kit/e2e/arrival-presses.spec.tsx',
                 // What a piece leaves running once taken down, counted in every engine.
@@ -300,6 +303,9 @@ export default defineConfig({
                 'design-kit/e2e/teardown.spec.tsx',
                 // Where focus falls as a control leaves, which is each engine's own.
                 'design-kit/e2e/focus.spec.tsx',
+                // Focus moved from a control a later change takes away, which only Chromium tells of
+                // by an event.
+                'design-kit/e2e/kept-focus.spec.tsx',
                 // A press heard through the presses' own entry, which each engine sends its own way.
                 'design-kit/e2e/arrival-presses.spec.tsx',
                 // What a piece leaves running once taken down, counted in every engine.

@@ -48,11 +48,26 @@
         "limit": "4.5 KiB"
     },
     {
+        "name": "useKeptFocus alone",
+        "path": "packages/design-kit/dist/react.js",
+        "import": "{ useKeptFocus }",
+        "gzip": true,
+        "ignore": ["react"],
+        "limit": "3 KiB"
+    },
+    {
         "name": "focusOnArrival alone",
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ focusOnArrival }",
         "gzip": true,
         "limit": "3.75 KiB"
+    },
+    {
+        "name": "keepFocus alone",
+        "path": "packages/design-kit/dist/controls.js",
+        "import": "{ keepFocus }",
+        "gzip": true,
+        "limit": "2.75 KiB"
     },
     {
         "name": "The presses for focus on arrival, imported bare",
@@ -72,10 +87,10 @@
         "limit": "4 KiB"
     },
     {
-        "name": "The status hooks, useFocusAfterDraw, moveFocus and useArrivalFocus",
+        "name": "The status hooks, useFocusAfterDraw, moveFocus, useArrivalFocus and useKeptFocus",
         "path": ["packages/design-kit/dist/react.js", "packages/design-kit/dist/controls.js"],
         "import": {
-            "packages/design-kit/dist/react.js": "{ StatusProvider, useStatus, useFocusAfterDraw, useArrivalFocus }",
+            "packages/design-kit/dist/react.js": "{ StatusProvider, useStatus, useFocusAfterDraw, useArrivalFocus, useKeptFocus }",
             "packages/design-kit/dist/controls.js": "{ moveFocus }"
         },
         "gzip": true,

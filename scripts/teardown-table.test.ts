@@ -74,9 +74,16 @@ const namedIn = (table: string): string[] =>
 const notCalled = (names: readonly string[], page: string): string[] =>
     names.filter((name) => !new RegExp(`\\b${name}(?:<[^()]*>)?\\(`).test(withoutComments(page)));
 
-/** What the controls export that record 22 holds: every attach, and the two focus requests. */
+/**
+ * What the controls export that record 22 holds: every attach, the two focus requests, and the
+ * watch that keeps focus in a part.
+ */
 const ATTACHES = Object.keys(controls).filter(
-    (name) => /^attach[A-Z]/.test(name) || name === 'moveFocus' || name === 'focusOnArrival'
+    (name) =>
+        /^attach[A-Z]/.test(name) ||
+        name === 'moveFocus' ||
+        name === 'focusOnArrival' ||
+        name === 'keepFocus'
 );
 
 /** Every hook the React entry exports. */
@@ -89,11 +96,12 @@ const LEAKS_PAGE = readFileSync(
 );
 
 describe('the teardown table', () => {
-    it('attaches every attach the controls export, and makes both focus requests', () => {
+    it('attaches every attach the controls export, both focus requests and the kept part', () => {
         // The exports are there to read, so the check cannot pass on a package with none.
         expect(ATTACHES).toContain('attachStepper');
         expect(ATTACHES).toContain('moveFocus');
         expect(ATTACHES).toContain('focusOnArrival');
+        expect(ATTACHES).toContain('keepFocus');
         expect(notInTable(ATTACHES, TABLE)).toEqual([]);
     });
 
@@ -111,7 +119,9 @@ describe('the teardown table', () => {
         expect(keeping).toContain('stepper.ts');
         for (const file of keeping) {
             const attaches = [
-                ...withoutComments(read(file)).matchAll(/^export const (attach[A-Z]\w*)/gm),
+                ...withoutComments(read(file)).matchAll(
+                    /^export const (attach[A-Z]\w*|keepFocus)\b/gm
+                ),
             ].map(([, name]) => name ?? '');
             expect(attaches, file).not.toEqual([]);
             expect(notInTable(attaches, TABLE), file).toEqual([]);
