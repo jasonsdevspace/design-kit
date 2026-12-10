@@ -1091,15 +1091,18 @@ test("spaces every block of a page by the kit, none of the site's own rules taki
         for (const width of [390, 1280]) {
             await page.setViewportSize({ width, height: 900 });
             // Each block with a block in sight anywhere before it, as the kit steps them, in the
-            // page or a section, but the list of sections, which sits in the gutter on a wide screen.
+            // page or a section, but the list of sections, which sits in the gutter on a wide
+            // screen, and a link back to it, which the kit keeps out of sight there.
             const flat = await page.evaluate(() => {
-                const shown = (block: Element) => !block.matches('.dk-visually-hidden, [hidden]');
+                const shown = (block: Element) =>
+                    !block.matches('.dk-visually-hidden, [hidden]') &&
+                    !(block.matches('.dk-contents-back') && block.clientWidth === 0);
                 return [...document.querySelectorAll('.dk-page > *, .dk-page > section > *')]
                     .filter((block) => {
                         const siblings = [...(block.parentElement?.children ?? [])];
                         return (
                             shown(block) &&
-                            !block.matches('.site-toc') &&
+                            !block.matches('.dk-contents') &&
                             siblings.slice(0, siblings.indexOf(block)).some(shown)
                         );
                     })
@@ -1994,7 +1997,7 @@ test.describe('the tokens page', () => {
         await expect(
             page
                 .getByRole('navigation', { name: 'On this page' })
-                .locator('.site-toc-words > ul > li > a[href="#scale"]')
+                .locator('.dk-contents-list > ul > li > a[href="#scale"]')
         ).toHaveText('Sizes, type and motion');
         await expect(
             page.locator('section:has(> #scale) > .site-held > summary .dk-visually-hidden')
@@ -2176,13 +2179,9 @@ test.describe('the tokens page', () => {
     }) => {
         await page.goto('/tokens/');
         const last = page.locator('section:has(> #scale) > :last-child');
-        await expect(last).toHaveClass(/\bsite-back-wide\b/);
+        await expect(last).toHaveClass(/\bdk-contents-back\b/);
         expect(
-            await last.evaluate(
-                (block) =>
-                    block.previousElementSibling?.matches('.site-back-narrow') &&
-                    block.previousElementSibling.previousElementSibling?.matches('.site-held')
-            )
+            await last.evaluate((block) => block.previousElementSibling?.matches('.site-held'))
         ).toBe(true);
     });
 });
@@ -2288,7 +2287,7 @@ test.describe('the page chrome page', () => {
         ]);
     });
 
-    test("pictures the strip's switches as the kit's theme switch in a section named Settings, each copy choosing its own theme", async ({
+    test("pictures the strip's switches as the kit's theme switch in a section named Settings, each copy choosing System as its markup does", async ({
         page,
     }) => {
         for (const scheme of ['light', 'dark'] as const) {
@@ -2302,18 +2301,13 @@ test.describe('the page chrome page', () => {
                 await expect(section).toHaveAttribute('aria-label', 'Settings');
                 await expect(section.locator('.dk-theme-switch')).toBeVisible();
             }
-            await expect(card.locator('.site-copy:not(.site-other) input:checked')).toHaveAttribute(
-                'value',
-                scheme
-            );
-            await expect(card.locator('.site-copy.site-other input:checked')).toHaveAttribute(
-                'value',
-                scheme === 'light' ? 'dark' : 'light'
-            );
+            for (const copy of await card.locator('.site-copy').all()) {
+                await expect(copy.locator('input:checked')).toHaveAttribute('value', 'system');
+            }
         }
     });
 
-    test("names each pictured switch's choice on its button, as the switch on a narrow screen shows it", async ({
+    test("names System on each pictured switch's button, as the switch on a narrow screen shows it", async ({
         page,
     }) => {
         // The button shows below 20rem, so on a phone at twice the text size, and names the choice
@@ -2325,16 +2319,10 @@ test.describe('the page chrome page', () => {
             await page.goto('/page-chrome/');
             const card = stateCard(page, 'The strip with a demo’s switches');
             const at = `at text ${String(scale)}`;
-            await expect(
-                card.locator(
-                    '.site-copy:not(.site-other) .dk-theme-switch-button > :not([aria-hidden])'
-                ),
-                at
-            ).toHaveText('Dark');
-            await expect(
-                card.locator('.site-copy.site-other .dk-theme-switch-button > :not([aria-hidden])'),
-                at
-            ).toHaveText('Light');
+            await expect(card.locator('.site-copy .dk-theme-switch-button'), at).toHaveText([
+                'System',
+                'System',
+            ]);
             if (scale === 2)
                 await expect(
                     card.locator('.site-copy .dk-theme-switch-button').first(),
@@ -2455,116 +2443,6 @@ test.describe('the page chrome page', () => {
                     .map((copy) => copy.textContent.slice(0, 60))
             )
         ).toEqual([]);
-    });
-});
-
-test.describe('the pictured theme switches', () => {
-    /** The words in each button a locator finds, each with whether it is hidden from view. */
-    const wordsOf = (buttons: Locator) =>
-        buttons.evaluateAll((all) =>
-            all.map((button) =>
-                [...button.childNodes].map((node) =>
-                    node instanceof HTMLSpanElement
-                        ? { word: node.textContent, hidden: node.getAttribute('aria-hidden') }
-                        : { node: node.nodeName }
-                )
-            )
-        );
-
-    test("write every choice's word into the button as the kit's attach writes the live switch's, at the widest word's width", async ({
-        page,
-    }) => {
-        // On a phone at twice the text size, where the strip collapses its switch to the button.
-        await page.setViewportSize({ width: 320, height: 900 });
-        await textSize(page, 2);
-        await page.goto('/controls/');
-        const live = page.locator('main .site-copy:not([inert]) .dk-theme-switch');
-        const picture = page.locator('main .site-copy[inert] .dk-theme-switch-button');
-        await expect(picture).toHaveCount(1);
-        // The live switch as the kit attaches it, and the picture, which shows the other theme,
-        // for each choice in turn.
-        const kit: Record<string, unknown> = {};
-        const pictured: Record<string, unknown> = {};
-        for (const [choice, other] of [
-            ['Light', 'Dark'],
-            ['Dark', 'Light'],
-        ] as const) {
-            await live.locator(`input[value="${choice.toLowerCase()}"]`).check();
-            await expect(page.locator('html')).toHaveAttribute('data-theme', choice.toLowerCase());
-            kit[choice] = (await wordsOf(live.locator('.dk-theme-switch-button')))[0];
-            pictured[other] = (await wordsOf(picture))[0];
-        }
-        expect(kit['Light'], "the live switch's words").toEqual([
-            { word: 'System', hidden: 'true' },
-            { word: 'Light', hidden: null },
-            { word: 'Dark', hidden: 'true' },
-        ]);
-        expect(pictured).toEqual(kit);
-        // The strip's two pictures, one choosing each theme, written as the live switch is, and
-        // drawn alike, each as wide as its widest word.
-        await page.goto('/page-chrome/');
-        const theme = await page.locator('html').getAttribute('data-theme');
-        const shown = theme === 'dark' ? 'Dark' : 'Light';
-        const otherShown = shown === 'Dark' ? 'Light' : 'Dark';
-        const buttons = page.locator('main .site-copy[inert] .dk-theme-switch-button');
-        await expect(buttons).toHaveCount(2);
-        expect(await wordsOf(buttons)).toEqual([kit[shown], kit[otherShown]]);
-        const widths = await buttons.evaluateAll((all) =>
-            all.map((button) => {
-                const style = getComputedStyle(button);
-                const width = button.getBoundingClientRect().width;
-                const inner =
-                    width -
-                    parseFloat(style.paddingLeft) -
-                    parseFloat(style.paddingRight) -
-                    parseFloat(style.borderLeftWidth) -
-                    parseFloat(style.borderRightWidth);
-                const widest = Math.max(
-                    ...[...button.children].map((word) => word.getBoundingClientRect().width)
-                );
-                return { width, fits: Math.abs(inner - widest) < 1 };
-            })
-        );
-        const [first, second] = widths;
-        expect(first?.width ?? 0).toBeGreaterThan(0);
-        expect(Math.abs((first?.width ?? 0) - (second?.width ?? Infinity))).toBeLessThan(1);
-        expect(widths.map(({ fits }) => fits)).toEqual([true, true]);
-    });
-
-    test('show one word in a picture that offers no radio for its theme, the last it showed or its first', async ({
-        page,
-    }) => {
-        // The strip's copy in the other theme drawn without its Dark choice, so on a light page
-        // it has no radio for the theme it shows.
-        await page.route('**/page-chrome/', async (route) => {
-            const response = await route.fetch();
-            const html = (await response.text()).replace(
-                /<label class="dk-theme-switch-choice"><input type="radio" name="theme-other" value="dark"\/><span>Dark<\/span><\/label>/,
-                ''
-            );
-            await route.fulfill({ response, body: html });
-        });
-        await page.emulateMedia({ colorScheme: 'light' });
-        await page.goto('/page-chrome/');
-        const button = page.locator('main .site-copy.site-other .dk-theme-switch-button');
-        expect(
-            await page
-                .locator('main .site-copy.site-other .dk-theme-switch input[value="dark"]')
-                .count()
-        ).toBe(0);
-        expect((await wordsOf(button))[0], 'its first').toEqual([
-            { word: 'System', hidden: null },
-            { word: 'Light', hidden: 'true' },
-        ]);
-        // Light on a dark page, then kept when the page is light again.
-        await page.emulateMedia({ colorScheme: 'dark' });
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-        await page.emulateMedia({ colorScheme: 'light' });
-        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-        expect((await wordsOf(button))[0], 'the last it showed').toEqual([
-            { word: 'System', hidden: 'true' },
-            { word: 'Light', hidden: null },
-        ]);
     });
 });
 
@@ -2880,9 +2758,8 @@ test.describe('the own palette page', () => {
             for (const section of await sections.all()) {
                 const name = `${(await section.locator(':scope > h2').textContent()) ?? ''} at ${String(width)}`;
                 const last = section.locator(':scope > :last-child');
-                await expect(last, name).toHaveClass(/\bsite-back-wide\b/);
-                const shown = width < 1024 ? section.locator(':scope > .site-back-narrow') : last;
-                const back = shown.getByRole('link', { includeHidden: true });
+                await expect(last, name).toHaveClass(/\bdk-contents-back\b/);
+                const back = last.getByRole('link', { includeHidden: true });
                 await expect(back, name).toHaveText('Back to contents');
                 await expect(back, name).toHaveAttribute('href', '#contents');
                 if (width < 1024) {
@@ -4787,7 +4664,7 @@ test.describe('the theme switch', () => {
     /** What the page saved under the theme's key. */
     const saved = (page: Page) => page.evaluate(() => localStorage.getItem('theme'));
 
-    test("draws the switch live, showing the page's choice and taking a new one, and its other copy as a picture of that theme", async ({
+    test("draws the switch live, showing the page's choice and taking a new one, and its other copy as a picture", async ({
         page,
     }) => {
         await page.goto('/controls/');
@@ -4803,12 +4680,13 @@ test.describe('the theme switch', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await expect(ownChoice(page, 'Dark')).toBeChecked();
         expect(await saved(page)).toBe('dark');
-        // The other theme's copy shows that theme chosen, as a picture, and takes no press.
+        // The other theme's copy shows System chosen, as its markup checks it, as a picture, and
+        // takes no press.
         const other = state.locator('.site-other .dk-theme-switch');
         await expect(other).toBeVisible();
         expect(
             await other.evaluate(
-                (group) => group.querySelector<HTMLInputElement>('input[value="light"]')?.checked
+                (group) => group.querySelector<HTMLInputElement>('input[value="system"]')?.checked
             )
         ).toBe(true);
     });
@@ -5727,7 +5605,7 @@ test.describe('the state cards', () => {
                     at
                 ).toEqual({ before: true, opening: true, stops: 'SECTION' });
                 const targets = await list
-                    .locator('.site-toc-words > ul > li > a')
+                    .locator('.dk-contents-list > ul > li > a')
                     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
                 const sections = await page
                     .locator('main > section > h2')
@@ -5744,7 +5622,7 @@ test.describe('the state cards', () => {
                 if (width >= 1024) {
                     // Beside the content, at its side, its words starting level with the title.
                     expect(nav.x + nav.width, at).toBeLessThanOrEqual(heading.x);
-                    const words = await list.locator('.site-toc-words').boundingBox();
+                    const words = await list.locator('.dk-contents-list').boundingBox();
                     expect(Math.abs((words?.y ?? 0) - heading.y), at).toBeLessThanOrEqual(1);
                 } else {
                     // Under the lead, before the rest of the opening and the first section.
@@ -5764,7 +5642,7 @@ test.describe('the state cards', () => {
         await page.goto('/tokens/');
         const targets = await page
             .getByRole('navigation', { name: 'On this page' })
-            .locator('.site-toc-words > ul > li > a')
+            .locator('.dk-contents-list > ul > li > a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
         expect(targets).toEqual(['#color', '#contrast', '#scale', '#theme']);
     });
@@ -5827,7 +5705,7 @@ test.describe('the state cards', () => {
             const focused = await page.evaluate(
                 () => document.activeElement?.closest('nav')?.getAttribute('aria-labelledby') ?? ''
             );
-            expect(focused, path).toBe('site-toc-name');
+            expect(focused, path).toBe('contents-name');
         }
     });
 
@@ -5884,19 +5762,19 @@ test.describe('the state cards', () => {
         await page.evaluate(() => {
             window.scrollTo(0, document.documentElement.scrollHeight / 2);
         });
-        const words = page.locator('.site-toc-words');
+        const words = page.locator('.dk-contents-list');
         const bottom = () =>
             words.evaluate((element) => Math.round(element.getBoundingClientRect().bottom));
         expect(await bottom()).toBeLessThanOrEqual(450);
         const scrolled = await page.evaluate(() => window.scrollY);
-        const last = page.locator('.site-toc-words > ul > li:last-child > a');
+        const last = page.locator('.dk-contents-list > ul > li:last-child > a');
         await last.focus();
         await expect(last).toBeInViewport({ ratio: 1 });
         // Its focus ring in view too, clear of the list's scrolling edge.
         const clear = await last.evaluate((link) => {
             const { outlineWidth, outlineOffset } = getComputedStyle(link);
             const ring = parseFloat(outlineWidth) + parseFloat(outlineOffset);
-            const edge = link.closest('.site-toc-words')?.getBoundingClientRect().bottom ?? 0;
+            const edge = link.closest('.dk-contents-list')?.getBoundingClientRect().bottom ?? 0;
             return edge - link.getBoundingClientRect().bottom - ring;
         });
         expect(clear).toBeGreaterThanOrEqual(0);
@@ -5912,17 +5790,17 @@ test.describe('the state cards', () => {
             // The page at its end, and the list, which scrolls on so short a window, at its own.
             await page.evaluate(() => {
                 window.scrollTo(0, document.documentElement.scrollHeight);
-                const words = document.querySelector('.site-toc-words');
+                const words = document.querySelector('.dk-contents-list');
                 words?.scrollTo(0, words.scrollHeight);
             });
             const [last, words, main] = await page.evaluate(() => [
                 Math.round(
                     document
-                        .querySelector('.site-toc-words > ul > li:last-child')
+                        .querySelector('.dk-contents-list > ul > li:last-child')
                         ?.getBoundingClientRect().bottom ?? Infinity
                 ),
                 Math.round(
-                    document.querySelector('.site-toc-words')?.getBoundingClientRect().bottom ??
+                    document.querySelector('.dk-contents-list')?.getBoundingClientRect().bottom ??
                         Infinity
                 ),
                 Math.round(document.querySelector('main')?.getBoundingClientRect().bottom ?? 0),
@@ -5938,7 +5816,7 @@ test.describe('the state cards', () => {
      * links, the text color read from the page's own token.
      */
     const listDrawn = (page: Page) =>
-        page.locator('.site-toc-words > ul > li > a').evaluateAll((links) => {
+        page.locator('.dk-contents-list > ul > li > a').evaluateAll((links) => {
             const probe = document.createElement('span');
             probe.style.color = 'var(--dk-fg)';
             document.body.append(probe);
@@ -5966,7 +5844,7 @@ test.describe('the state cards', () => {
     /** The links of the controls page's contents list, by where each leads. */
     const controlsTargets = (page: Page) =>
         page
-            .locator('.site-toc-words > ul > li > a')
+            .locator('.dk-contents-list > ul > li > a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
 
     test('marks the section in view in the side list, the mark moving as the page scrolls', async ({
@@ -5976,7 +5854,7 @@ test.describe('the state cards', () => {
         await page.goto('/controls/');
         const targets = await controlsTargets(page);
         expect(targets.length).toBeGreaterThan(4);
-        const list = page.locator('.site-toc-words');
+        const list = page.locator('.dk-contents-list');
         for (const href of [targets[2], targets[4], targets.at(-1)]) {
             if (href === undefined) throw new Error('expected a section to scroll to');
             await scrollToSection(page, href);
@@ -6024,11 +5902,19 @@ test.describe('the state cards', () => {
         // The same place on a wide screen is marked, so the list above was not left unmarked by a
         // script that never ran.
         await page.setViewportSize({ width: 1280, height: 900 });
-        await expect(page.locator('.site-toc-words a[aria-current="location"]')).toHaveCount(1);
+        await expect(page.locator('.dk-contents-list a[aria-current="location"]')).toHaveCount(1);
     });
 
-    /** The line a third of the way down the window, which the section in view crosses. */
-    const lineOf = (page: Page) => page.evaluate(() => window.innerHeight * 0.33);
+    /**
+     * The line a third of the way down what the window shows under the root's scroll padding,
+     * which the section in view has passed.
+     */
+    const lineOf = (page: Page) =>
+        page.evaluate(() => {
+            const padding =
+                parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
+            return Math.round(padding + (window.innerHeight - padding) / 3);
+        });
 
     /** Scrolls a page at once so a point now at `y` in the window sits at `to` in it. */
     const scrollBy = (page: Page, y: number, to: number) =>
@@ -6053,13 +5939,13 @@ test.describe('the state cards', () => {
         if (!first) throw new Error('expected a section to mark');
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
         expect((await sectionAt(page, first)).top).toBeLessThan(await lineOf(page));
-        await expect(page.locator('.site-toc-words a[aria-current="location"]')).toHaveAttribute(
+        await expect(page.locator('.dk-contents-list a[aria-current="location"]')).toHaveAttribute(
             'href',
             first
         );
     });
 
-    test('keeps the mark as the page scrolls back up until the section before takes it, and takes it off above the first', async ({
+    test('moves the mark to the section before once the page scrolls back above a section, and takes it off above the first', async ({
         page,
     }) => {
         // A laptop's window short enough that the line a third of the way down can sit above the
@@ -6068,16 +5954,17 @@ test.describe('the state cards', () => {
         await page.goto('/controls/');
         const [first, , before, later] = await controlsTargets(page);
         if (!first || !before || !later) throw new Error('expected sections to scroll to');
-        const marked = page.locator('.site-toc-words a[aria-current="location"]');
+        const marked = page.locator('.dk-contents-list a[aria-current="location"]');
         await scrollToSection(page, later);
         await expect(marked).toHaveAttribute('href', later);
         const line = await lineOf(page);
-        // Back up until the line is in the room between the two sections, which neither crosses.
+        // Back up until the line is in the room between the two sections, above the later one's
+        // top, so the section before is the last whose top has passed it.
         const above = await sectionAt(page, before);
         const below = await sectionAt(page, later);
         expect(below.top - above.bottom).toBeGreaterThan(4);
         await scrollBy(page, (above.bottom + below.top) / 2, line);
-        await expect(marked).toHaveAttribute('href', later);
+        await expect(marked).toHaveAttribute('href', before);
         // On up into the section before, which takes the mark.
         await scrollBy(page, (await sectionAt(page, before)).bottom - 40, line);
         await expect(marked).toHaveAttribute('href', before);
@@ -6095,7 +5982,7 @@ test.describe('the state cards', () => {
         await page.goto('/controls/');
         const targets = await controlsTargets(page);
         const last = targets.at(-1);
-        const marked = page.locator('.site-toc-words a[aria-current="location"]');
+        const marked = page.locator('.dk-contents-list a[aria-current="location"]');
         // Half the footer in sight, the line crossing a section before the last.
         await page.evaluate(() => {
             const footer = document.querySelector('body > footer');
@@ -6106,7 +5993,7 @@ test.describe('the state cards', () => {
             });
         });
         const line = await lineOf(page);
-        const crossing = await page.locator('.site-toc-words > ul > li > a').evaluateAll(
+        const crossing = await page.locator('.dk-contents-list > ul > li > a').evaluateAll(
             (links, at) =>
                 links
                     .find((link) => {
@@ -6139,13 +6026,13 @@ test.describe('the state cards', () => {
             window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
             return window.scrollY;
         });
-        const link = page.locator(`.site-toc-words a[href="${last ?? ''}"]`);
+        const link = page.locator(`.dk-contents-list a[href="${last ?? ''}"]`);
         await expect(link).toHaveAttribute('aria-current', 'location');
         // Inside the part of the list in sight, which the list's own scrolling clips, and the window.
         expect(
             await link.evaluate((element) => {
                 const at = element.getBoundingClientRect();
-                const seen = element.closest('.site-toc-words')?.getBoundingClientRect();
+                const seen = element.closest('.dk-contents-list')?.getBoundingClientRect();
                 return (
                     seen !== undefined &&
                     at.top >= Math.max(seen.top, 0) &&
@@ -6178,7 +6065,7 @@ test.describe('the state cards', () => {
             await page.goto('/controls/');
             await expect(page.locator('h2#\\33 -stepper')).toHaveCount(1);
             await scrollToSection(page, '#\\33 -stepper');
-            await expect(page.locator('.site-toc-words a[href="#3-stepper"]')).toHaveAttribute(
+            await expect(page.locator('.dk-contents-list a[href="#3-stepper"]')).toHaveAttribute(
                 'aria-current',
                 'location'
             );
@@ -6194,9 +6081,9 @@ test.describe('the state cards', () => {
         const href = targets[2];
         if (href === undefined) throw new Error('expected a section to scroll to');
         await scrollToSection(page, href);
-        await expect(page.locator('.site-toc-words a[aria-current]')).toHaveCount(1);
+        await expect(page.locator('.dk-contents-list a[aria-current]')).toHaveCount(1);
         await page.setViewportSize({ width: 390, height: 844 });
-        await expect(page.locator('.site-toc-words a[aria-current]')).toHaveCount(0);
+        await expect(page.locator('.dk-contents-list a[aria-current]')).toHaveCount(0);
     });
 
     test.describe(() => {
@@ -6223,7 +6110,7 @@ test.describe('the state cards', () => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('/controls/');
         const [label, brand] = await Promise.all(
-            [page.locator('.site-toc-name'), page.locator('.dk-site-brand')].map((each) =>
+            [page.locator('#contents-name'), page.locator('.dk-site-brand')].map((each) =>
                 each.evaluate((element) => {
                     const range = document.createRange();
                     range.selectNodeContents(element);
@@ -7679,39 +7566,27 @@ test.describe('the links back to the contents', () => {
             return next.getBoundingClientRect().top + window.scrollY;
         });
 
-    /**
-     * The room between a section's tests and its end while the link is hidden, and whether the
-     * section is a container of its own, whose end the wrapper's step cannot fold through.
-     */
+    /** The room between a section's tests and its end while the link is hidden. */
     const roomAfterTests = (section: Locator) =>
-        section.evaluate((block) => ({
-            room:
+        section.evaluate(
+            (block) =>
                 block.getBoundingClientRect().bottom -
-                (block.querySelector(':scope > .site-held')?.getBoundingClientRect().bottom ?? 0),
-            container: getComputedStyle(block).containerType !== 'normal',
-        }));
+                (block.querySelector(':scope > .site-held')?.getBoundingClientRect().bottom ?? 0)
+        );
 
     /**
-     * The link that ends a section, after its tests, which leads to the list of contents. The
-     * section ends with two wrappers, one shown at each width: narrower a link always in sight, and
-     * on a wide screen the kit's link that is out of sight, taking no room, until it has focus.
+     * The link that ends a section, after its tests, which leads to the list of contents. The kit
+     * keeps it in sight on a narrower screen, and on a wide one out of sight, taking no room, until
+     * it has focus.
      */
     const backOf = async (section: Locator, name: string, width: number) => {
-        const wide = section.locator(':scope > :last-child');
-        await expect(wide, name).toHaveClass(/\bsite-back-wide\b/);
-        const narrow = section.locator(':scope > .site-back-narrow');
-        await expect(narrow, name).toHaveCount(1);
+        const wrapper = section.locator(':scope > :last-child');
+        await expect(wrapper, name).toHaveClass(/\bdk-contents-back\b/);
         expect(
-            await narrow.evaluate(
-                (block) =>
-                    block.previousElementSibling?.matches('.site-held') &&
-                    block.nextElementSibling?.matches('.site-back-wide')
-            ),
+            await wrapper.evaluate((block) => block.previousElementSibling?.matches('.site-held')),
             name
         ).toBe(true);
-        const [shown, unshown] = width < 1024 ? [narrow, wide] : [wide, narrow];
-        await expect(unshown, name).toBeHidden();
-        const back = shown.getByRole('link', { includeHidden: true });
+        const back = wrapper.getByRole('link', { includeHidden: true });
         await expect(back, name).toHaveCount(1);
         await expect(back, name).toHaveText('Back to contents');
         await expect(back, name).toHaveAttribute('href', '#contents');
@@ -7722,8 +7597,7 @@ test.describe('the links back to the contents', () => {
             expect(box?.width ?? 0, name).toBeGreaterThan(24);
             expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
         } else {
-            await expect(back, name).toHaveClass(/\bdk-hidden-until-focus\b/);
-            const hidden = await back.boundingBox();
+            const hidden = await wrapper.boundingBox();
             expect(Math.max(hidden?.width ?? 0, hidden?.height ?? 0), name).toBeLessThanOrEqual(1);
         }
         return back;
@@ -7737,7 +7611,7 @@ test.describe('the links back to the contents', () => {
      */
     const reachBack = async (section: Locator, back: Locator, name: string, width: number) => {
         const before = await nextAfter(section);
-        const { room, container } = await roomAfterTests(section);
+        const room = await roomAfterTests(section);
         await section.locator('.site-held > summary').focus();
         await section.page().keyboard.press('Tab');
         await expect(back, name).toBeFocused();
@@ -7749,9 +7623,9 @@ test.describe('the links back to the contents', () => {
         const after = await nextAfter(section);
         if (width >= 1024) {
             // Its ring clear of the tests above it and of what comes after it, and what comes
-            // after it moved down by its wrapper's line and the step before it, less the room the
-            // step already took while the link was hidden. That step stands while hidden only in
-            // a section that is a container of its own, and folds into the room after any other.
+            // after it moved down by its wrapper's line and the step before it. The kit takes the
+            // hidden wrapper and its step out of the flow, so it keeps no room while hidden, in a
+            // section that is a container of its own as in any other.
             const [scrolled, ring, tests, line, step] = await back.evaluate((link) => {
                 const { outlineWidth, outlineOffset } = getComputedStyle(link);
                 const wrapper = link.parentElement;
@@ -7771,7 +7645,7 @@ test.describe('the links back to the contents', () => {
             });
             expect(line, name).toBeGreaterThanOrEqual(own.height);
             expect(step, name).toBeGreaterThan(0);
-            expect(room, `${name}, the room while hidden`).toBeCloseTo(container ? step : 0, 1);
+            expect(room, `${name}, the room while hidden`).toBeCloseTo(0, 1);
             expect(after - before, name).toBeCloseTo(line - room, 1);
             expect(own.y - ring, name).toBeGreaterThanOrEqual(tests - 0.5);
             expect(own.y + own.height + ring + scrolled, name).toBeLessThanOrEqual(after + 0.5);
@@ -7813,7 +7687,7 @@ test.describe('the links back to the contents', () => {
                     await page.keyboard.press('Enter');
                     await expect(page, name).toHaveURL(/#contents$/);
                     await expect(list, name).toBeFocused();
-                    await expect(list.locator('.site-toc-name'), name).toBeInViewport();
+                    await expect(list.locator('#contents-name'), name).toBeInViewport();
                     await page.keyboard.press('Tab');
                     await expect(list.getByRole('link').first(), name).toBeFocused();
                 }
@@ -7873,7 +7747,7 @@ test.describe('the links back to the contents', () => {
                     .getByRole('main')
                     .getByRole('navigation', { name: 'On this page' });
                 const boxes = await list
-                    .locator('.site-toc-words > ul > li > a')
+                    .locator('.dk-contents-list > ul > li > a')
                     .evaluateAll((links) =>
                         links.map((link) => {
                             const { left, right, width, height } = link.getBoundingClientRect();
@@ -7912,7 +7786,7 @@ test.describe('the links back to the contents', () => {
             await page.setViewportSize({ width, height: 900 });
             await page.goto('/tokens/');
             const split = await page.evaluate(() => {
-                const list = document.querySelector('.site-toc-words > ul');
+                const list = document.querySelector('.dk-contents-list > ul');
                 if (!list) return ['no list'];
                 const middle =
                     list.getBoundingClientRect().left + list.getBoundingClientRect().width / 2;
@@ -7957,7 +7831,7 @@ test.describe('the controls page, in the order a reader works', () => {
         expect(
             await page
                 .getByRole('navigation', { name: 'On this page' })
-                .locator('.site-toc-words > ul > li > a')
+                .locator('.dk-contents-list > ul > li > a')
                 .allTextContents()
         ).toEqual(ORDER);
     });
@@ -8081,7 +7955,7 @@ test.describe('the pages of states, each opened and each section led the same wa
             // with no paragraph of the opening left outside it, the site's status line aside.
             expect(
                 await disclosure.evaluate((details) => [
-                    details.previousElementSibling?.matches('nav.site-toc'),
+                    details.previousElementSibling?.matches('nav.dk-contents'),
                     details.previousElementSibling?.previousElementSibling?.matches('.dk-lead'),
                     details.nextElementSibling?.tagName,
                 ]),
@@ -8220,7 +8094,7 @@ test.describe('the app pieces page, in the order its screen reads', () => {
         expect(
             await page
                 .getByRole('navigation', { name: 'On this page' })
-                .locator('.site-toc-words > ul > li > a')
+                .locator('.dk-contents-list > ul > li > a')
                 .allTextContents()
         ).toEqual(ORDER);
     });

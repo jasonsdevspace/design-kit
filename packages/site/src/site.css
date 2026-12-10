@@ -365,112 +365,6 @@
 }
 
 /*
- * A page's list of sections, inside the main content after the page's lead, before the rest of its
- * opening. On a narrow screen it is a short list of contents in the page's flow, set off by a line
- * on its left. On a screen wide enough for both, it sits in a gutter on the content's left, so the
- * column starts in the same place on every page with a list. The list's text lines up with the
- * column edge, and the hover ground of each link reaches into the gutter.
- */
-.site-toc {
-    margin-top: var(--dk-space-5);
-    padding-inline-start: var(--dk-space-3);
-    border-inline-start: 2px solid var(--dk-line);
-    font-size: var(--dk-text-small);
-}
-
-@media (min-width: 64rem) {
-    /*
-     * The content keeps the kit's column and its own flow, with the gutter for the list inside the
-     * column's start, past the inset where the header's brand starts.
-     */
-    .site-listed {
-        position: relative;
-        padding-left: calc(var(--dk-band-left) + 12rem + var(--dk-space-6));
-    }
-
-    /*
-     * The list runs down the whole gutter, from the top of the content to its end, its words
-     * starting level with the title by the room the content page leaves above it, and they stay in
-     * sight inside it as the page scrolls, stopping at the end of the content rather than over the
-     * footer.
-     */
-    .site-listed > .site-toc {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: calc(var(--dk-band-left) - var(--dk-space-3));
-        width: 12rem;
-        margin: 0;
-        padding: 0;
-        padding-top: inherit;
-        border: 0;
-    }
-
-    /*
-     * On a window too short for the whole list, the list scrolls within the window's height, so
-     * its last link stays in reach, and a link the keyboard reaches scrolls into view with its
-     * ring. The room past its sides and end keeps a focused link's ring clear of the scrolling
-     * edge, with the words where they were.
-     */
-    .site-listed > .site-toc > .site-toc-words {
-        --site-ring-room: calc(var(--dk-ring-width) + var(--dk-ring-offset));
-
-        position: sticky;
-        top: var(--dk-space-4);
-        max-height: calc(100vh - var(--dk-space-4) * 2);
-        overflow-y: auto;
-        margin-inline: calc(var(--site-ring-room) * -1);
-        padding-inline: var(--site-ring-room);
-        padding-bottom: var(--site-ring-room);
-        scroll-padding-block: var(--site-ring-room);
-    }
-}
-
-/*
- * The list's name is the kit's eyebrow, set in as far as the links below it, so its text lines up
- * with theirs and with the column edge.
- */
-.site-toc-name {
-    margin-bottom: var(--dk-space-2);
-    padding-inline: var(--dk-space-3);
-}
-
-.site-toc ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-/* A section's own groups, set in under it by as far as its words are set in. */
-.site-toc ul ul {
-    padding-inline-start: var(--dk-space-3);
-}
-
-.site-toc a,
-.site-state-links a {
-    display: flex;
-    align-items: center;
-    min-height: var(--dk-strip);
-    padding-block: var(--dk-space-2);
-    padding-inline: var(--dk-space-3);
-    border-radius: var(--dk-radius);
-    color: var(--dk-muted);
-    text-decoration: none;
-}
-
-.site-toc a:hover,
-.site-state-links a:hover {
-    background: var(--dk-surface);
-    color: var(--dk-fg);
-}
-
-/* The link of the section in view, which the site's script marks on a wide screen. */
-.site-toc a[aria-current='location'] {
-    color: var(--dk-fg);
-    font-weight: var(--dk-weight-medium);
-}
-
-/*
  * The links to each state of a section, under its lead, set off and drawn as the list of sections
  * is on a narrow screen. They run in columns wide enough for a state's longer name, read down each,
  * so a phone keeps one and a wide screen ends the list sooner.
@@ -487,36 +381,20 @@
     break-inside: avoid;
 }
 
-/*
- * The link back to the list of sections at the end of a section, as tall as a link in the list, so
- * a thumb reaches it as easily. Focus that brings it in from the edge of the screen leaves room for
- * its ring, which also keeps the whole link in sight where the browser stops a fraction short.
- */
-.site-back-narrow a {
-    display: inline-flex;
+.site-state-links a {
+    display: flex;
     align-items: center;
     min-height: var(--dk-strip);
     padding-block: var(--dk-space-2);
-    scroll-margin-block: calc(var(--dk-ring-width) + var(--dk-ring-offset));
+    padding-inline: var(--dk-space-3);
+    border-radius: var(--dk-radius);
+    color: var(--dk-muted);
+    text-decoration: none;
 }
 
-/*
- * Two wrappers end a section and the site shows one at each width, narrower than 64rem a link
- * always in sight, and wider, where the list stays in sight, the kit's link that waits out of sight
- * until it has focus. The site hides its own wrapper, never the kit's class.
- */
-.site-back-wide {
-    display: none;
-}
-
-@media (min-width: 64rem) {
-    .site-back-narrow {
-        display: none;
-    }
-
-    .site-back-wide {
-        display: block;
-    }
+.site-state-links a:hover {
+    background: var(--dk-surface);
+    color: var(--dk-fg);
 }
 
 /*
@@ -1317,17 +1195,6 @@ section:has(> .site-roles) {
     }
 }
 
-/*
- * A dialog's preview is drawn open in its place under its button, since the inert copy cannot be
- * opened, rather than over the page as a dialog that is not modal would be. It holds what the kit
- * places in it, so a dialog drawn with a Close in its corner keeps it in the copy.
- */
-.site-other .dk-dialog {
-    display: block;
-    position: relative;
-    margin: var(--dk-space-3) auto 0;
-}
-
 /* A sheet rises from the bottom of a screen, so its preview stands on its copy's floor. */
 .site-other:has(> .dk-dialog-sheet) {
     padding-bottom: 0;
@@ -1339,24 +1206,8 @@ section:has(> .site-roles) {
  * one width.
  */
 @media (max-width: 48rem) {
-    .site-toc a,
-    .site-state-links a,
-    .site-back-narrow a {
+    .site-state-links a {
         min-height: var(--dk-target);
-    }
-
-    /*
-     * The list of sections runs in two columns, read down the first and then the second, so a
-     * list of links a thumb's height each ends sooner before the first section. A column keeps
-     * room for a long word at any text size, so where two would not hold one the list stays in
-     * one column, and an entry stays in one column with the groups under it.
-     */
-    .site-toc-words > ul {
-        columns: 8em 2;
-    }
-
-    .site-toc-words > ul > li {
-        break-inside: avoid;
     }
 
     /*

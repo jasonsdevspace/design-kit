@@ -124,23 +124,14 @@ const Tests = ({ group, commit }: { readonly group: Group; readonly commit: stri
 /**
  * The end of a section on a page with a list of sections, a link back to the list, so a reader on
  * a phone or zoomed in who jumped to a section has a way back without scrolling the whole page, and
- * a keyboard far down a long page has one on a wide screen too. Narrower than 64rem, the link is
- * always in sight. On a wide screen, where the list stays in sight beside the content, the link waits out of
- * sight until it has focus, then shows in its place and moves what follows it down by its line. The
- * site shows one wrapper at each width and hides the other. The list takes focus when the link is
- * followed, so the keyboard goes on from there.
+ * a keyboard far down a long page has one on a wide screen too. The kit keeps it in sight on a
+ * narrow screen, and where the list stays in sight beside the content it waits out of sight until
+ * it has focus. The list takes focus when the link is followed, so the keyboard goes on from there.
  */
 const BackToContents = () => (
-    <>
-        <p className="site-back-narrow">
-            <a href="#contents">Back to contents</a>
-        </p>
-        <p className="site-back-wide">
-            <a className="dk-hidden-until-focus" href="#contents">
-                Back to contents
-            </a>
-        </p>
-    </>
+    <p className="dk-contents-back">
+        <a href="#contents">Back to contents</a>
+    </p>
 );
 
 /**
@@ -320,9 +311,9 @@ const listed = (names: readonly string[]): readonly Listed[] =>
  * reader and one zoomed in, a screen reader among them, need the overview of a long page most.
  */
 const OnThisPage = ({ sections }: { readonly sections: readonly Listed[] }) => (
-    <nav className="site-toc" id="contents" tabIndex={-1} aria-labelledby="site-toc-name">
-        <div className="site-toc-words">
-            <p className="dk-eyebrow site-toc-name" id="site-toc-name">
+    <nav className="dk-contents" id="contents" tabIndex={-1} aria-labelledby="contents-name">
+        <div className="dk-contents-list">
+            <p className="dk-eyebrow" id="contents-name">
                 On this page
             </p>
             <ListedLinks sections={sections} />
@@ -371,11 +362,7 @@ const Page = ({
         <SkipLink />
         <CopyToCome />
         <SiteNav current={current} />
-        <main
-            id="main-content"
-            tabIndex={-1}
-            className={sections === undefined ? 'dk-page' : 'dk-page site-listed'}
-        >
+        <main id="main-content" tabIndex={-1} className="dk-page">
             {title === undefined ? null : <h1>{title}</h1>}
             {lead === undefined ? null : <p className="dk-lead">{lead}</p>}
             {sections === undefined ? null : <OnThisPage sections={sections} />}

@@ -1,4 +1,5 @@
 import {
+    attachContents,
     attachCopyButton,
     attachDialog,
     attachPanel,
@@ -14,16 +15,16 @@ import {
 import { countVisit } from './analytics.js';
 
 /*
- * The site's own script, which attaches the kit's theme switch and Pages button in the header,
- * puts a copy button beside each block of code, attaches the kit's steppers, dialogs, panels, toast
- * and arrow keys where a page shows them, and adds what the kit does not ship: tabs drawn where a
- * state's code has two blocks, the live copies of the states a reader can change, and the note a
- * tap on a preview or on a picture's button brings, said on the kit's status line. The theme script
- * the kit puts inline has already drawn the theme before this runs, so the switch shows the choice,
- * and saves and draws a new one. A choice is saved for the origin, so it holds on every page of
- * design-kit.dev. The behavior page's examples are attached by `behavior-script.ts`, which that
- * page alone loads, so no other page downloads their code. Each page also counts its own view, as
- * `analytics.ts` says, on the live address only.
+ * The site's own script, which attaches the kit's theme switch and Pages button in the header, puts
+ * a copy button beside each block of code, attaches the kit's contents list, steppers, dialogs,
+ * panels, toast and arrow keys where a page shows them, and adds what the kit does not ship: tabs
+ * drawn where a state's code has two blocks, the live copies of the states a reader can change, and
+ * the note a tap on a preview or on a picture's button brings, said on the kit's status line. The
+ * theme script the kit puts inline has already drawn the theme before this runs, so the switch
+ * shows the choice, and saves and draws a new one. A choice is saved for the origin, so it holds on
+ * every page of design-kit.dev. The behavior page's examples are attached by `behavior-script.ts`,
+ * which that page alone loads, so no other page downloads their code. Each page also counts its own
+ * view, as `analytics.ts` says, on the live address only.
  */
 void countVisit();
 
@@ -54,63 +55,11 @@ const pagesButton = document.querySelector<HTMLButtonElement>(
 if (pagesButton) attachSitePages(pagesButton);
 
 /*
- * Where the contents list sits beside the content, on a screen as wide as the sheet's side column,
- * the link of the section in view is marked as the reader's place: the section that crosses a line
- * a third of the way down the window, or the last once the whole footer is in sight, since a short
- * last section never reaches the line. Between two sections the mark stays where it was, and above
- * the first it goes. A list too long for the window scrolls within itself to keep the marked link
- * in sight. A narrower screen shows the list in the page's flow, where nothing is marked.
+ * The page's list of sections, where the kit marks the section in view while the list stays in
+ * sight beside the content.
  */
-const wide = matchMedia('(min-width: 64rem)');
-const listedAt = new Map<Element, HTMLAnchorElement>();
-const listWords = document.querySelector('.site-toc-words');
-let here: HTMLAnchorElement | undefined;
-let first: HTMLAnchorElement | undefined;
-let last: HTMLAnchorElement | undefined;
-let atEnd = false;
-for (const link of document.querySelectorAll<HTMLAnchorElement>('.site-toc-words>ul>li>a')) {
-    // The id as the page wrote it, which a selector would refuse where it starts with a figure.
-    const listedSection = document.getElementById(
-        link.getAttribute('href')?.slice(1) ?? ''
-    )?.parentElement;
-    if (listedSection) listedAt.set(listedSection, (last = link));
-    first ??= last;
-}
-const markHere = () => {
-    const shown = wide.matches ? (atEnd ? last : here) : undefined;
-    for (const link of listedAt.values()) link.ariaCurrent = link === shown ? 'location' : null;
-    const at = shown?.getBoundingClientRect();
-    const seen = listWords?.getBoundingClientRect();
-    if (at && seen && (at.top < seen.top || at.bottom > seen.bottom)) {
-        shown?.scrollIntoView({ block: 'nearest' });
-    }
-};
-const spy = new IntersectionObserver(
-    (entries) => {
-        for (const { target, isIntersecting, boundingClientRect, rootBounds } of entries) {
-            const link = listedAt.get(target);
-            if (isIntersecting) here = link;
-            else if (link === first && boundingClientRect.top > (rootBounds?.top ?? 0)) {
-                here = undefined;
-            }
-        }
-        markHere();
-    },
-    { rootMargin: '-33% 0px -67%' }
-);
-for (const listedSection of listedAt.keys()) spy.observe(listedSection);
-const foot = document.querySelector('body>footer');
-if (foot) {
-    // The window's foot a pixel lower, so a footer drawn a fraction of a pixel past it counts.
-    new IntersectionObserver(
-        ([entry]) => {
-            atEnd = entry?.isIntersecting === true;
-            markHere();
-        },
-        { rootMargin: '0px 0px 1px', threshold: 1 }
-    ).observe(foot);
-}
-wide.addEventListener('change', markHere);
+const contents = document.querySelector<HTMLElement>('main > .dk-contents');
+if (contents) attachContents(contents);
 
 /*
  * One copy button for each state's code, beside the title of its block, or beside the tabs where
@@ -303,73 +252,20 @@ for (const code of codes) {
 /*
  * The states of the switch and the copy button. The live copy of each is attached as a page
  * attaches it, so the switch on the page shows the page's choice and saves a new one, and the copy
- * button copies the block beside it. The copy in the other theme is inert, so it is not attached,
- * and since the kit keeps a switch hidden until a script attaches it, a picture is shown by hand
- * with its own theme chosen, so it never shows a choice its colors are not in. A switch pictured in
- * a strip is a picture in the visitor's theme too, so it shows the page's own theme.
+ * button copies the block beside it. A copy that is a picture is inert, so it is not attached, and
+ * the kit draws both as attached there, the switch showing System, the choice its markup checks.
  */
 for (const group of document.querySelectorAll<HTMLElement>(
     'main .site-copy:not([inert]) .dk-theme-switch'
 )) {
     attachThemeSwitch(group);
 }
-const pictured = [
-    ...document.querySelectorAll<HTMLElement>('main .site-copy[inert] .dk-theme-switch'),
-].map((group) => {
-    const radios = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-    // The button holds every choice's word, as the kit's attach writes them, so the sheet sets
-    // them one over another and the picture is as wide as the widest, as the live switch is.
-    const words = radios.map((radio) => {
-        const word = document.createElement('span');
-        word.textContent = radio.nextElementSibling?.textContent ?? '';
-        return word;
-    });
-    group.querySelector('.dk-theme-switch-button')?.replaceChildren(...words);
-    // A picture that offers no radio for its theme keeps the word it last showed, or its first,
-    // as the kit's switch does, so its button shows one word.
-    return { group, radios, words, seen: 0 };
-});
-/**
- * Shows each pictured switch with its copy's theme chosen, its button showing that choice's word
- * alone, again on every change of the page's theme, so a picture never shows a choice its colors
- * are not in.
- */
-const pictureSwitches = () => {
-    const shown = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    const other = shown === 'dark' ? 'light' : 'dark';
-    for (const picture of pictured) {
-        const { group, radios, words } = picture;
-        group.hidden = false;
-        const choice = group.closest('.site-other') ? other : shown;
-        const chosen = radios.findIndex((radio) => radio.value === choice);
-        if (chosen >= 0) {
-            picture.seen = chosen;
-            radios.forEach((radio, at) => {
-                radio.checked = at === chosen;
-            });
-        }
-        words.forEach((word, at) => {
-            if (at === picture.seen) word.removeAttribute('aria-hidden');
-            else word.setAttribute('aria-hidden', 'true');
-        });
-    }
-};
-if (pictured.length > 0) {
-    pictureSwitches();
-    new MutationObserver(pictureSwitches).observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-theme'],
-    });
-}
 // A state's copy button says what it did on the status line drawn beside it, as the React shown
 // for the state attaches it, and on the page's own line where its copy draws none.
 for (const button of document.querySelectorAll<HTMLButtonElement>('main .site-copy .dk-copy')) {
     const block = button.parentElement?.querySelector<HTMLElement>('pre.dk-code');
     const line = button.parentElement?.querySelector<HTMLElement>(`:scope > ${LINE}`) ?? status;
-    if (button.closest('[inert]') || !block || !line) {
-        button.hidden = false;
-        continue;
-    }
+    if (button.closest('[inert]') || !block || !line) continue;
     attachCopyButton(button, { source: () => block, status: line });
 }
 
