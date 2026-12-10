@@ -2091,6 +2091,10 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
         'The size of a hero’s title at every width once set, a length or a clamp(), min() or max() of lengths, a page title’s on a phone and the larger of the hero size and a page title from 48rem unless set',
     '--dk-band-heading-size':
         'The size of a band’s heading, an h2 straight in a band or in a split band’s stack, the heading size unless set',
+    '--dk-eyebrow-font':
+        'The face of an eyebrow, a list that ends in a generic family, the face around it unless set',
+    '--dk-eyebrow-color':
+        'The color of an eyebrow, a kit text role that holds 4.5 to 1 on the kit’s own grounds, the muted text unless set',
 };
 
 /** What a property a page sets changes, or a build that fails for one with no words. */

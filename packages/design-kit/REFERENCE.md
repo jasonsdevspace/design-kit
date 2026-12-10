@@ -332,6 +332,8 @@ may change in any release.
 | `--dk-page-title-size`     | `--dk-text-display`                                                                   | The size of a page's, an explainer's and a band's title and an `h1` in a stack, and a hero's on a phone. A length, or a `clamp()`, `min()` or `max()` of lengths, since a keyword such as `xx-large` leaves a hero's title at the body size from 48rem |
 | `--dk-hero-title-size`     | a page title's on a phone, the larger of `--dk-text-hero` and a page title from 48rem | The size of a hero's title at every width once set, so a size that fits a phone, such as a `clamp()` with a rem term. A length, or a `clamp()`, `min()` or `max()` of lengths                                                                          |
 | `--dk-band-heading-size`   | `--dk-text-heading`                                                                   | The size of a band's heading, an `h2` straight in a band or in a split band's stack, such as `var(--dk-page-title-size)` set on `:root, .dk-look`                                                                                                      |
+| `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                 |
+| `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, a kit text role such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on the kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's         |
 
 ## Page chrome
 
@@ -2690,6 +2692,25 @@ The class draws nothing on its own, without `dk-eyebrow`. An eyebrow is text, no
 adds nothing to the page's outline, and it has no margin of its own, so in the explainer, a panel,
 an app's body or a dialog it stands one of the container's steps from what is above it, and
 `--dk-space-1` from a heading after it, since it names that heading.
+
+An eyebrow draws in the face around it and the muted text, and a page sets `--dk-eyebrow-font` and
+`--dk-eyebrow-color` for others, such as the mono face and the accent, on a part of the page by a
+class of its own or on `:root, .dk-look` for every eyebrow. The color is a kit text role, such as
+`--dk-accent`, which holds 4.5 to 1 on the kit's own grounds, the page's, the card's, a raised
+panel's and a callout's, in both themes, and forced colors draw it in the system's text color. On a
+ground a page sets, such as a tile's or a band's own, and with an accent a page sets, holding it is
+the page's. A page sets a value that names a token on a look as well as the root, as `tokens.css`
+sets its own, since a value is worked out where it is set, and a look with an accent of its own
+would otherwise keep the root's. A page that sets an accent on one part alone sets the color there
+too, or the eyebrows in that part keep the root's accent:
+
+```css
+:root,
+.dk-look {
+    --dk-eyebrow-font: var(--dk-font-mono);
+    --dk-eyebrow-color: var(--dk-accent);
+}
+```
 
 ### React components
 
