@@ -245,6 +245,11 @@ describe('the controls', () => {
             'a table needs its frame',
         ],
         [
+            "a page's contents with no nav",
+            (signal) => controls.attachContents(nothing as unknown as HTMLElement, { signal }),
+            'a contents list needs its nav',
+        ],
+        [
             'a pinned site header a query did not find',
             (signal) =>
                 controls.attachSiteHeader(null as unknown as HTMLElement, {
