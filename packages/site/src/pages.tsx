@@ -2092,7 +2092,7 @@ const PROPERTY_WORDS: Readonly<Record<string, string>> = {
     '--dk-eyebrow-font':
         'The face of an eyebrow, a list that ends in a generic family, the face around it unless set',
     '--dk-eyebrow-color':
-        'The color of an eyebrow, a kit text role that holds 4.5 to 1 on every ground an eyebrow sits on, the muted text unless set',
+        'The color of an eyebrow, a kit text role that holds 4.5 to 1 on the kit’s own grounds, the muted text unless set',
 };
 
 /** What a property a page sets changes, or a build that fails for one with no words. */

@@ -467,7 +467,8 @@ test(
 
 /**
  * An eyebrow on the page, one as written, one in a part marked by a class of the page's own, one in
- * a look with an accent of its own, one in a band set apart and one in a raised panel.
+ * a look with an accent of its own, one in a band set apart, one in a raised panel and one in a
+ * callout.
  */
 const EYEBROWS = `<main id="main-content"><div class="dk-page"><h1>Eyebrows</h1>
 <p class="dk-eyebrow" id="plain">Signed in as a guest</p><h2>Your basket</h2>
@@ -475,7 +476,8 @@ const EYEBROWS = `<main id="main-content"><div class="dk-page"><h1>Eyebrows</h1>
 <div class="code-eyebrows"><p class="dk-eyebrow" id="marked">Work</p><h2>Projects</h2></div>
 <section class="dk-look" style="--dk-accent: rgb(0, 102, 0)"><p class="dk-eyebrow" id="look">In a look</p><h2>A look</h2></section></div>
 <section class="dk-band dk-band-apart" aria-labelledby="apart-heading"><p class="dk-eyebrow" id="apart">Apart</p><h2 id="apart-heading">A band set apart</h2></section>
-<div class="dk-page"><div class="dk-panel dk-panel-raised"><p class="dk-eyebrow" id="raised">Raised</p><h3 class="dk-panel-title">A raised panel</h3></div></div></main>`;
+<div class="dk-page"><div class="dk-panel dk-panel-raised"><p class="dk-eyebrow" id="raised">Raised</p><h3 class="dk-panel-title">A raised panel</h3></div>
+<div class="dk-callout"><div class="dk-callout-body"><p class="dk-eyebrow" id="callout">Saved</p><p>Your basket is kept for a week.</p></div></div></div></main>`;
 
 /**
  * Each eyebrow's face, color, case and tracking beside its parent's face and tracking, and the mono
@@ -548,19 +550,23 @@ test('sets an eyebrow in the face and the color a page names', async ({ page }) 
             expect(line.color, `${where}, ${line.id}`).toBe(named ? line.accent : line.muted);
         }
     }
-    // One as written keeps its case and the text's spacing in the face and the color a page names.
+    // One as written takes the face and the color a page names, and keeps its case and the text's
+    // spacing.
+    await writePage(page, { title: 'Eyebrows', body: EYEBROWS, css: MONO_ACCENT });
     const written = of(await eyebrows(page), 'written');
+    expect(written.face).toBe(written.mono);
+    expect(written.color).toBe(written.accent);
     expect(written.transform).toBe('none');
     expect(written.tracking).toBe(written.spacing);
 });
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`holds an eyebrow in the accent to 4.5 to 1 on the page, a band set apart and a raised panel in the ${theme} theme`, async ({
+    test(`holds an eyebrow in the accent to 4.5 to 1 on the page, a band set apart, a raised panel and a callout in the ${theme} theme`, async ({
         page,
     }) => {
         await writePage(page, { title: 'Eyebrows', body: EYEBROWS, css: MONO_ACCENT, theme });
         const drawn = await eyebrows(page);
-        for (const id of ['plain', 'apart', 'raised']) {
+        for (const id of ['plain', 'apart', 'raised', 'callout']) {
             const line = drawn.find((each) => each.id === id);
             expect(line?.color, id).toBe(line?.accent);
             const ground = await groundOf(page.locator(`#${id}`));
