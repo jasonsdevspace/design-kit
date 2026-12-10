@@ -376,45 +376,67 @@ test("holds a band's and a stack's own prose to the measure, as a content page's
 });
 
 /**
- * A content page and then a band, each the last piece before a footer, the page's last piece
- * followed by what is given, such as a piece out of sight.
+ * The kinds of page that end on a band's room, each as it writes its main around what it holds: a
+ * content page, an explainer that is the page's main, and an explainer straight in a plain main.
+ */
+const PAGE_KINDS = [
+    [
+        'a content page',
+        (inner: string) => `<main id="main-content" class="dk-page">${inner}</main>`,
+    ],
+    [
+        'an explainer as main',
+        (inner: string) => `<main id="main-content" class="dk-explainer">${inner}</main>`,
+    ],
+    [
+        'an explainer in main',
+        (inner: string) =>
+            `<main id="main-content"><div class="dk-explainer">${inner}</div></main>`,
+    ],
+] as const;
+
+/**
+ * A page of the kind given and then a band, each the last piece before a footer, the page's last
+ * piece followed by what is given, such as a piece out of sight.
  */
 const ends = (
-    after: string
-) => `<main id="main-content" class="dk-page"><h1>About</h1><p id="page-last">It keeps the score.</p>${after}</main>
+    after: string,
+    write: (inner: string) => string = PAGE_KINDS[0][1]
+) => `${write(`<h1>About</h1><p id="page-last">It keeps the score.</p>${after}`)}
 <footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>
 <div><section class="dk-band" id="end-band" aria-label="Install"><h2>Install it</h2><p id="band-last">Put it on your home screen.</p></section></div>
 <footer class="dk-footer" id="band-footer"><p>Game Table Tally</p></footer>`;
 
-for (const room of ['', '4rem'])
-    for (const [last, after] of [
-        ['', ''],
-        [', its last piece out of sight', '<p hidden>Later rounds.</p>'],
-    ] as const)
-        test(`ends a content page on a band's room before the footer${room ? ` with --dk-band-room at ${room}` : ''}${last}`, async ({
-            page,
-        }) => {
-            await writePage(page, {
-                width: 1280,
-                title: 'Ends',
-                body: ends(after),
-                css: room ? `:root { --dk-band-room: ${room} }` : '',
+for (const [kind, write] of PAGE_KINDS)
+    for (const room of ['', '4rem'])
+        for (const [last, after] of [
+            ['', ''],
+            [', its last piece out of sight', '<p hidden>Later rounds.</p>'],
+        ] as const)
+            test(`ends ${kind} on a band's room before the footer${room ? ` with --dk-band-room at ${room}` : ''}${last}`, async ({
+                page,
+            }) => {
+                await writePage(page, {
+                    width: 1280,
+                    title: 'Ends',
+                    body: ends(after, write),
+                    css: room ? `:root { --dk-band-room: ${room} }` : '',
+                });
+                // The room from the last piece to the footer's rule is a band's room and the
+                // footer's step, after the page as after the band.
+                const gap = async (piece: string, footer: string): Promise<number> => {
+                    const end = await box(page.locator(piece));
+                    return Math.round((await box(page.locator(footer))).y - (end.y + end.height));
+                };
+                const expected = Math.round(
+                    (await lengthOf(page, room || 'var(--dk-space-7)')) +
+                        (await lengthOf(page, 'var(--dk-space-6)'))
+                );
+                expect(await gap('#band-last', '#band-footer')).toBe(expected);
+                expect(await gap('#page-last', '#page-footer')).toBe(expected);
             });
-            // The room from the last piece to the footer's rule is a band's room and the
-            // footer's step, after the page as after the band.
-            const gap = async (piece: string, footer: string): Promise<number> => {
-                const end = await box(page.locator(piece));
-                return Math.round((await box(page.locator(footer))).y - (end.y + end.height));
-            };
-            const expected = Math.round(
-                (await lengthOf(page, room || 'var(--dk-space-7)')) +
-                    (await lengthOf(page, 'var(--dk-space-6)'))
-            );
-            expect(await gap('#band-last', '#band-footer')).toBe(expected);
-            expect(await gap('#page-last', '#page-footer')).toBe(expected);
-        });
 
-/** The content page's markup as given, in a footer page with the class on the body or a root. */
+/** A page's markup as given, in a footer page with the class on the body or a root. */
 const inFooterPage = async (
     page: Page,
     mount: 'body' | 'root',
@@ -448,20 +470,21 @@ const endRoom = async (page: Page, room: string): Promise<number> =>
             (await lengthOf(page, 'var(--dk-space-6)'))
     );
 
-for (const mount of ['body', 'root'] as const)
-    for (const room of ['', '4rem'])
-        for (const [last, after] of [
-            ['', ''],
-            [', its last piece out of sight', '<p hidden>Later rounds.</p>'],
-        ] as const)
-            test(`ends a content page in a footer page on a band's room before the footer, the class on the ${mount}${room ? `, with --dk-band-room at ${room}` : ''}${last}`, async ({
-                page,
-            }) => {
-                await inFooterPage(page, mount, ends(after), room);
-                expect(await gapOf(page, '#page-last', '#page-footer')).toBe(
-                    await endRoom(page, room)
-                );
-            });
+for (const [kind, write] of PAGE_KINDS)
+    for (const mount of ['body', 'root'] as const)
+        for (const room of ['', '4rem'])
+            for (const [last, after] of [
+                ['', ''],
+                [', its last piece out of sight', '<p hidden>Later rounds.</p>'],
+            ] as const)
+                test(`ends ${kind} in a footer page on a band's room before the footer, the class on the ${mount}${room ? `, with --dk-band-room at ${room}` : ''}${last}`, async ({
+                    page,
+                }) => {
+                    await inFooterPage(page, mount, ends(after, write), room);
+                    expect(await gapOf(page, '#page-last', '#page-footer')).toBe(
+                        await endRoom(page, room)
+                    );
+                });
 
 for (const mount of ['body', 'root'] as const)
     test(`ends a content page inside a footer page's main on a band's room before the footer, the class on the ${mount}`, async ({
@@ -476,6 +499,76 @@ for (const mount of ['body', 'root'] as const)
         );
         expect(await gapOf(page, '#page-last', '#page-footer')).toBe(await endRoom(page, ''));
     });
+
+test('ends an explainer with no footer after it as a content page with no footer ends', async ({
+    page,
+}) => {
+    const ends = async (write: (inner: string) => string): Promise<number> => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Ends',
+            body: write('<h1>About</h1><p id="page-last">It keeps the score.</p>'),
+        });
+        return read(page.locator('#page-last'), 'margin-bottom');
+    };
+    const content = await ends(PAGE_KINDS[0][1]);
+    expect(content).toBe(await endRoom(page, ''));
+    for (const [kind, write] of PAGE_KINDS.slice(1)) expect(await ends(write), kind).toBe(content);
+});
+
+test("ends an explainer last in sight in main, a piece out of sight after it, on a band's room before the footer", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Ends',
+        body: `<main id="main-content"><div class="dk-explainer"><h1>About</h1><p id="page-last">It keeps the score.</p></div><p hidden>Later rounds.</p></main>
+<footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>`,
+    });
+    expect(await gapOf(page, '#page-last', '#page-footer')).toBe(await endRoom(page, ''));
+});
+
+for (const [where, write] of [
+    [
+        'with a piece after it in main',
+        (inner: string) =>
+            `<main id="main-content"><div class="dk-explainer">${inner}</div><p id="after">Later rounds.</p></main>`,
+    ],
+    [
+        'with a piece after it in a content page as main',
+        (inner: string) =>
+            `<main id="main-content" class="dk-page"><div class="dk-explainer">${inner}</div><p id="after">Later rounds.</p></main>`,
+    ],
+    [
+        "wrapped in an element of the page's own in main",
+        (inner: string) =>
+            `<main id="main-content"><div><div class="dk-explainer">${inner}</div></div></main>`,
+    ],
+] as const)
+    test(`ends an explainer ${where} at its last piece`, async ({ page }) => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Ends',
+            body: `${write('<h1>About</h1><p id="page-last">It keeps the score.</p>')}
+<footer class="dk-footer"><p>Game Table Tally</p></footer>`,
+        });
+        expect(await read(page.locator('#page-last'), 'margin-bottom')).toBe(0);
+    });
+
+test('ends an explainer drawn in a card, as the site draws its copies, at its last piece', async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Explainer pieces',
+        body: `<main id="main-content" class="dk-page"><h1>Explainer pieces</h1><div class="dk-panel"><div class="site-explained dk-explainer" id="copy"><h2>Steps</h2><p id="copy-last">The order names a product.</p></div></div></main>
+<footer class="dk-footer"><p>Design kit</p></footer>`,
+    });
+    expect(await read(page.locator('#copy-last'), 'margin-bottom')).toBe(0);
+    const last = await box(page.locator('#copy-last'));
+    const copy = await box(page.locator('#copy'));
+    expect(Math.round(copy.y + copy.height)).toBe(Math.round(last.y + last.height));
+});
 
 test("ends a content page whose last piece is a band on the band's own room before the footer", async ({
     page,

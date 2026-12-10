@@ -11,7 +11,8 @@ import { KIT, style } from './page.js';
  * than cut at the frame, and what does nothing on paper, the theme switch, the copy button, the
  * skip link, a strip's switches and a site header's tools and pages, does not print, while the
  * header's brand and a nav of the page's own in it do. A command prints whole in one edge of the
- * line color without its copy button.
+ * line color without its copy button, and a pinned site header prints where it is written, at the
+ * top, after the page has scrolled.
  */
 
 const LONG = 'const answer = '.repeat(20);
@@ -173,4 +174,27 @@ test('prints a command whole, wrapping its line, in one edge of the line color, 
         'border-top-color': await lineColor(page),
     });
     expect(await style(block, 'border-top-style')).toEqual({ 'border-top-style': 'none' });
+});
+
+test('prints a pinned site header where it is written, at the top, after the page has scrolled', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.setContent(
+        `<!doctype html><html lang="en" data-theme="light"><head><title>Print</title>
+<style>${KIT}</style></head><body>
+<header class="dk-site-header dk-site-header-pinned"><a class="dk-site-brand" href="/">Scorekeeper</a></header>
+<main id="main-content" tabindex="-1">${'<p>A round of the game.</p>'.repeat(80)}</main></body></html>`
+    );
+    const header = page.locator('.dk-site-header');
+    await expect(header).toHaveCSS('position', 'sticky');
+    await page.evaluate(() => {
+        window.scrollTo(0, 1500);
+    });
+    await page.emulateMedia({ media: 'print' });
+    await expect(header).toHaveCSS('position', 'static');
+    // Drawn at the top of the document, whatever the screen had scrolled to.
+    expect(
+        await header.evaluate((element) => element.getBoundingClientRect().top + window.scrollY)
+    ).toBe(0);
 });

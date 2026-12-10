@@ -68,8 +68,10 @@ export type PortfolioStripProps = {
     /**
      * The switches as they will be drawn, held unseen and out of reach in the room while they are
      * on their way, so the browser wraps the room as it will wrap them, at any width and text size,
-     * where one row of controls would not hold. Only a waiting strip draws it. React still mounts
-     * it, so it is plain markup drawn as the switches are, with no state, effects or handlers.
+     * where one row of controls would not hold, as a collapsed theme switch whose button drops
+     * under its name, which needs a copy of its name and button here. Only a waiting strip draws
+     * it. React still mounts it, so it is plain markup drawn as the switches are, with no state,
+     * effects or handlers.
      */
     readonly toolsRoom?: ReactNode;
     /**

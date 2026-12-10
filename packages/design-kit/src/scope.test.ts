@@ -886,16 +886,29 @@ describe('what the sheets style', () => {
                 ])
             );
 
+    /** The custom properties a sheet given registers as a length, which compute to px. */
+    const lengthsIn = (css: string): Set<string> =>
+        new Set(
+            [...css.matchAll(/@property\s+(--[\w-]+)\s*\{[^}]*syntax:\s*'<length>'/g)].map(
+                ([, name = '']) => name
+            )
+        );
+
     /**
      * Each rule that reads one of the root's twins in em anywhere but in a property of the root's
      * own: in a rule that draws another element, where an em is that element's text size, or in a
-     * custom property, which hands the em on to whatever reads it.
+     * custom property, which hands the em on to whatever reads it. A property registered as a
+     * length and declared on the root alone is worked out to px there, so it hands on no em.
      */
-    const twinsAstray = (css: string): string[] =>
+    const twinsAstray = (css: string, lengths: ReadonlySet<string> = lengthsIn(css)): string[] =>
         rulesOf(css).flatMap(({ selector, body }) =>
             declarationsOf(body)
                 .filter(([, value]) => value.includes('--_dk-root-'))
-                .filter(([name]) => name.startsWith('--') || !membersOf(selector).every(isRoot))
+                .filter(([name]) =>
+                    membersOf(selector).every(isRoot)
+                        ? name.startsWith('--') && !lengths.has(name)
+                        : true
+                )
                 .map(([name]) => `${selector} reads a twin in ${name}`)
         );
 
@@ -979,6 +992,11 @@ describe('what the sheets style', () => {
                 :where(:root:has(.d)) > body { padding: var(--_dk-root-target); }
                 :where(:root) { --dk-room: calc(2 * var(--_dk-root-target)); }
                 :where(.e) { --_dk-own: var(--_dk-root-space-4); }
+                @property --dk-held { syntax: '<length>'; inherits: true; initial-value: 0px; }
+                @property --dk-any { syntax: '*'; inherits: true; }
+                :where(:root:has(.f)) { --dk-held: var(--_dk-root-target); }
+                :where(:root:has(.f)) { --dk-any: var(--_dk-root-target); }
+                :where(.g) { --dk-held: var(--_dk-root-target); }
             `)
         ).toEqual([
             ':where(.b) reads a twin in padding',
@@ -987,6 +1005,8 @@ describe('what the sheets style', () => {
             ':where(:root:has(.d)) > body reads a twin in padding',
             ':where(:root) reads a twin in --dk-room',
             ':where(.e) reads a twin in --_dk-own',
+            ':where(:root:has(.f)) reads a twin in --dk-any',
+            ':where(.g) reads a twin in --dk-held',
         ]);
     });
 
@@ -1014,7 +1034,9 @@ describe('what the sheets style', () => {
         // element's text size.
         expect(
             sheets.flatMap((name, at) =>
-                twinsAstray(texts[at] ?? '').map((found) => `${name}: ${found}`)
+                twinsAstray(texts[at] ?? '', lengthsIn(texts.join('\n'))).map(
+                    (found) => `${name}: ${found}`
+                )
             )
         ).toEqual([]);
     });
@@ -1301,6 +1323,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // the room kept for a toast. The rule between rows passes over a hidden row.
     ':nth-child(1 of :not(HIDDEN))': PASSES,
     ':nth-last-child(1 of :not(HIDDEN))': PASSES,
+    // An explainer that ends a page's main.
+    '.dk-explainer:nth-last-child(1 of :not(HIDDEN))': PASSES,
     // A dock's main action that holds its words in a label.
     ':nth-last-child(1 of :not(HIDDEN)):has(> .dk-button-label)': PASSES,
     ':is(th, td):nth-child(1 of :not(HIDDEN))': PASSES,

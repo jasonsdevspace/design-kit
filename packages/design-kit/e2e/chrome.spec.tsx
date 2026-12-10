@@ -51,15 +51,16 @@ import { textSize } from './text-size.js';
 /**
  * The demo's switches as a demo draws them, plain buttons or the kit's own, which stand as tall as
  * the room the strip keeps for them while they are on their way, or none yet, with the room holding
- * nothing or the kit's buttons unseen.
+ * nothing, the kit's buttons unseen, or a copy of the collapsed switch's name and button.
  */
-type Tools = 'none' | 'plain' | 'kit' | 'switch' | 'waiting' | 'room' | 'switchRoom';
+type Tools = 'none' | 'plain' | 'kit' | 'switch' | 'waiting' | 'room' | 'switchRoom' | 'switchCopy';
 
 const SWITCHES: Readonly<Record<Tools, ReactNode>> = {
     none: null,
     waiting: null,
     room: null,
     switchRoom: null,
+    switchCopy: null,
     plain: (
         <>
             <button type="button">Shopping as a guest</button>
@@ -79,6 +80,15 @@ const SWITCHES: Readonly<Record<Tools, ReactNode>> = {
 const ROOMS: Readonly<Partial<Record<Tools, ReactNode>>> = {
     room: SWITCHES.kit,
     switchRoom: SWITCHES.switch,
+    // The collapsed switch as a page copies it, the word that draws widest on its button.
+    switchCopy: (
+        <div className="dk-theme-switch">
+            <span className="dk-theme-switch-name">Theme</span>
+            <button type="button" className="dk-theme-switch-button">
+                System
+            </button>
+        </div>
+    ),
 };
 
 /** Where the chrome sits: on a demo, or on its explainer, where it marks the explainer's link. */
@@ -99,7 +109,7 @@ const chrome = (tools: Tools, where: Where = 'demo', aside = false) => {
                 about={about}
                 source={SOURCE}
                 {...(switches === undefined ? {} : { tools: switches, toolsLabel: 'Settings' })}
-                toolsWaiting={tools === 'waiting' || tools === 'room' || tools === 'switchRoom'}
+                toolsWaiting={['waiting', 'room', 'switchRoom', 'switchCopy'].includes(tools)}
                 toolsRoom={ROOMS[tools]}
                 {...current}
             />
@@ -1540,6 +1550,91 @@ test("hangs a site header's open list from its button where the button drops und
     expect(list.x + list.width).toBeGreaterThanOrEqual(held.x + held.width - 1);
     expect(list.x).toBeGreaterThanOrEqual(0);
     expect(list.x + list.width).toBeLessThanOrEqual(320);
+    expect(await sideways(page)).toBe(0);
+});
+
+/** The page's script, which attaches the strip's switch only once the test asks it to. */
+const ATTACH_STRIP = `import { attachThemeSwitch } from './controls.js';
+window.attachTools = () => attachThemeSwitch(document.querySelector('.dk-strip-tools'));`;
+
+test("keeps a strip's collapsed switch on screen and the strip still as it comes, at 320 wide, twice the text size and the wider spacing in a wide font", async ({
+    page,
+}) => {
+    const css = SPACED + WIDE_FONT;
+    /** The strip's height and where the content starts. */
+    const placed = async () => ({
+        strip: Math.round((await box(page.locator('.dk-strip'), 'the strip')).height),
+        main: Math.round((await box(page.locator('main'), 'the content')).y),
+    });
+    // Before the script, the room holds a copy of the switch's name and button.
+    await open(page, { width: 320, tools: 'switchCopy', css });
+    await textSize(page, 2);
+    const waiting = await placed();
+    expect(await sideways(page)).toBe(0);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await servePage(page, { title: 'Example', body: chrome('switch'), css, script: ATTACH_STRIP });
+    await textSize(page, 2);
+    await attachTools(page);
+    const tools = page.locator('.dk-strip-tools > .dk-theme-switch');
+    const button = tools.getByRole('button');
+    await expect(button).toBeVisible();
+    // The button is on a row of its own under the name, so the room's copy held two rows.
+    const name = await box(tools.locator('.dk-theme-switch-name'));
+    expect((await box(button)).y).toBeGreaterThanOrEqual(name.y + name.height);
+    expect(await placed()).toEqual(waiting);
+    expect(await sideways(page)).toBe(0);
+    expect(await cutOff(page, '.dk-strip a, .dk-strip-tools button')).toEqual([]);
+    // The open list hangs under the button, across it, and inside the screen.
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const [held, list] = await Promise.all([
+        box(button),
+        box(tools.locator('.dk-theme-switch-choices')),
+    ]);
+    expect(list.y).toBeGreaterThanOrEqual(held.y + held.height);
+    expect(list.x).toBeLessThanOrEqual(held.x + 1);
+    expect(list.x + list.width).toBeGreaterThanOrEqual(held.x + held.width - 1);
+    expect(list.x).toBeGreaterThanOrEqual(0);
+    expect(list.x + list.width).toBeLessThanOrEqual(320);
+    expect(await sideways(page)).toBe(0);
+});
+
+test("keeps a strip's empty room still as its collapsed switch comes on one row, at 320 wide and twice the text size in a wide font", async ({
+    page,
+}) => {
+    /** The strip's height and where the content starts. */
+    const placed = async () => ({
+        strip: Math.round((await box(page.locator('.dk-strip'), 'the strip')).height),
+        main: Math.round((await box(page.locator('main'), 'the content')).y),
+    });
+    // Before the script the room holds nothing, one row of a control's height.
+    await open(page, { width: 320, tools: 'waiting', css: WIDE_FONT });
+    await textSize(page, 2);
+    const waiting = await placed();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await servePage(page, {
+        title: 'Example',
+        body: chrome('switch'),
+        css: WIDE_FONT,
+        script: ATTACH_STRIP,
+    });
+    await textSize(page, 2);
+    await attachTools(page);
+    const tools = page.locator('.dk-strip-tools > .dk-theme-switch');
+    const button = tools.getByRole('button');
+    await expect(button).toBeVisible();
+    // The name and the button share a row, inside the column.
+    const [name, held, strip] = await Promise.all([
+        box(tools.locator('.dk-theme-switch-name')),
+        box(button),
+        page.locator('.dk-strip').evaluate((element) => {
+            const drawn = element.getBoundingClientRect();
+            return drawn.right - parseFloat(getComputedStyle(element).paddingRight);
+        }),
+    ]);
+    expect(held.y).toBeLessThan(name.y + name.height);
+    expect(held.x + held.width).toBeLessThanOrEqual(strip + 0.5);
+    expect(await placed()).toEqual(waiting);
     expect(await sideways(page)).toBe(0);
 });
 

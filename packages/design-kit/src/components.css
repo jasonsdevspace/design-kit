@@ -250,6 +250,27 @@
     }
 
     /*
+     * A site header the page pins stays at the top of the screen on the page's ground, over what
+     * scrolls under it and under the skip link. The tokens keep the room under it that what the
+     * keyboard or a link in the page scrolls into view stops short of. It scrolls with the page
+     * where it would cover too much: past a third of the screen, as attachSiteHeader marks it,
+     * and without the script on a phone at a large text size, under 20rem, or on a screen under
+     * 24rem tall. In a picture it stays where it is drawn.
+     */
+    :where(.dk-site-header-pinned:not(.dk-picture, .dk-picture *, [data-unpinned])) {
+        position: sticky;
+        top: var(--dk-safe-top);
+        z-index: var(--dk-stack-bar);
+        background: var(--dk-bg);
+    }
+
+    @media (width < 20rem), (height < 24rem) {
+        :where(.dk-site-header-pinned) {
+            position: static;
+        }
+    }
+
+    /*
      * The exit after a long scroll, its rule the width of the page and its text in the column. A
      * demo's own line sits at the end of the text's row on a wide screen, and wraps below it
      * when the row has no room.
@@ -1985,15 +2006,33 @@
     }
 
     /*
-     * A content page ends on a band's room and the footer's step, as a margin on its last piece in
-     * sight, so a step out of sight at its end and the footer's own margin fold into it. A page in
-     * a picture, or one that is the picture, has no footer after it, so it ends at its last piece.
-     * In a footer page, as its main or inside it, the column keeps the margin from folding, so
-     * there the margin is the band's room alone, and the footer's own step makes up the rest. A
-     * band last in the page keeps its own room, so it takes no more.
+     * A content page, and an explainer that is a page's main or last in it, end on a band's room
+     * and the footer's step, as a margin on the last piece in sight, so a step out of sight at the
+     * end and the footer's own margin fold into it. A page in a picture, or one that is the
+     * picture, has no footer after it, so it ends at its last piece. In a footer page, as its main
+     * or inside it, the column keeps the margin from folding, so there the margin is the band's
+     * room alone, and the footer's own step makes up the rest. A band last in the page keeps its
+     * own room, so it takes no more.
      */
     :where(
-        .dk-page:not(.dk-picture, .dk-picture *, .dk-footer-page *)
+        :is(
+                .dk-page,
+                main.dk-explainer,
+                main
+                    > .dk-explainer:nth-last-child(
+                        1
+                            of
+                            :not(
+                                .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                :root[data-theme='dark'] .dk-only-light,
+                                :root[data-theme='light'] .dk-only-dark,
+                                dialog
+                            )
+                    )
+            ):not(.dk-picture, .dk-picture *, .dk-footer-page *)
             > :nth-last-child(
                 1
                     of
@@ -2013,7 +2052,24 @@
 
     :where(
         .dk-footer-page
-            .dk-page:not(.dk-picture, .dk-picture *)
+            :is(
+                .dk-page,
+                main.dk-explainer,
+                main
+                    > .dk-explainer:nth-last-child(
+                        1
+                            of
+                            :not(
+                                .dk-visually-hidden,
+                                .dk-hidden-until-focus:not(:focus-within),
+                                [hidden]:not([hidden='until-found' i]),
+                                .dk-callout[data-empty],
+                                :root[data-theme='dark'] .dk-only-light,
+                                :root[data-theme='light'] .dk-only-dark,
+                                dialog
+                            )
+                    )
+            ):not(.dk-picture, .dk-picture *)
             > :nth-last-child(
                 1
                     of
@@ -2943,8 +2999,7 @@
      * phone, the choices wrap onto as many rows as they need rather than scroll out of sight, and
      * only a word wider than the column on its own scrolls. In a demo's strip on a screen narrower
      * than 20rem, which is a phone with the browser's text set larger, the switch collapses to its
-     * name and one button instead, below, as it does in a site's header, so it stays one row tall
-     * in the room the strip keeps.
+     * name and one button instead, below, as it does in a site's header.
      */
     :where(.dk-theme-switch) {
         display: flex;
@@ -2957,6 +3012,7 @@
         padding-inline: calc(var(--dk-ring-width) + var(--dk-ring-offset));
         font-size: var(--dk-text-small);
         line-height: var(--dk-leading-tight);
+        anchor-scope: --dk-theme-button;
     }
 
     /*
@@ -3006,6 +3062,7 @@
         border-radius: var(--dk-radius-pill);
         font: inherit;
         cursor: pointer;
+        anchor-name: --dk-theme-button;
     }
 
     /*
@@ -3102,13 +3159,17 @@
 
     /*
      * The open list of either collapsed form, under the button's end, one to a row, over the page.
-     * Until a collapsed form shows it, the group makes no box, so none of this draws. The switch's
-     * padding leaves room for the ring, so the list's end lands on the button's.
+     * Until a collapsed form shows it, the group makes no box, so none of this draws. The list
+     * hangs from the button's end, so it stays under the button when the button drops to the row's
+     * start, and starts at the switch's start, past the room it keeps for the ring, where it is
+     * wider than the room before the button's end.
      */
     :where(:is(.dk-strip-tools, .dk-site-header-tools) .dk-theme-switch-choices) {
         position: absolute;
-        inset-inline-end: calc(var(--dk-ring-width) + var(--dk-ring-offset));
         top: calc(100% + var(--dk-space-1));
+        position-anchor: --dk-theme-button;
+        inset-inline: calc(var(--dk-ring-width) + var(--dk-ring-offset)) anchor(end);
+        justify-self: safe end;
         z-index: var(--dk-stack-raised);
         flex-direction: column;
         gap: var(--dk-space-1);
@@ -3126,15 +3187,21 @@
      * and the button opens the choices, each a thumb's target the width of the list, over the page
      * rather than in the strip, so opening them moves nothing. The width is in rem, so the
      * threshold follows the browser's text size and is decided before any script runs. The switch
-     * stands as tall as the room the strip keeps, a thumb's target, so the strip is one height
-     * either way.
+     * stands at least a thumb's target tall, as the strip's room does. The name sits closer to the
+     * button than to the choices, so the two fit one row at twice the text size in a wide font,
+     * and the strip's empty room holds them. Where they still do not, as with the wider text
+     * spacing, the button drops under the name, and only a room copy of the two keeps the strip's
+     * height.
      */
     @media (width < 20rem) {
         :where(.dk-strip-tools .dk-theme-switch) {
             position: relative;
-            flex-wrap: nowrap;
             min-height: var(--dk-target);
             overflow: visible;
+        }
+
+        :where(.dk-strip-tools .dk-theme-switch-name) {
+            margin: 0;
         }
 
         :where(.dk-strip-tools .dk-theme-switch-button) {
@@ -3166,29 +3233,20 @@
     /*
      * In a site's header the switch is collapsed at every width, its button a target tall, and the
      * button drops under the name where the two do not fit side by side, as at a large text size.
-     * The list hangs from the button's end, so it stays under the button when the button drops to
-     * the row's start, and starts at the switch's start where it is wider than the room before the
-     * button's end. A browser without anchor positioning drops those lines and keeps the list under
-     * the switch's end.
      */
     :where(.dk-site-header-tools .dk-theme-switch) {
         position: relative;
         min-height: var(--dk-target);
         overflow: visible;
-        anchor-scope: --dk-theme-button;
     }
 
     :where(.dk-site-header-tools .dk-theme-switch-button) {
         display: inline-grid;
         min-height: var(--dk-target);
-        anchor-name: --dk-theme-button;
     }
 
     :where(.dk-site-header-tools .dk-theme-switch-choices) {
-        position-anchor: --dk-theme-button;
-        inset-inline: calc(var(--dk-ring-width) + var(--dk-ring-offset)) anchor(end);
         top: calc(anchor(bottom) + var(--dk-space-1));
-        justify-self: safe end;
         display: none;
     }
 
@@ -4380,7 +4438,7 @@
 
     :where(
         .dk-footer-page
-            > main:not(.dk-page)
+            > main:not(.dk-page, .dk-explainer)
             > :nth-last-child(
                 1
                     of
@@ -6465,8 +6523,7 @@
      * header's pages and tools, and a strip's section of switches with the room it keeps for them.
      * A site header's pages are the nav that holds the pills' popover list, at any depth, the Pages
      * button with them, so its brand still prints and a nav of the page's own in it does too, pills
-     * of its own included. An app's frame prints as a
-     * page, as long as what it holds.
+     * of its own included. An app's frame prints as a page, as long as what it holds.
      */
     @media print {
         :where(.dk-callout, .dk-code, .dk-command) {
@@ -6505,6 +6562,11 @@
 
         :where(.dk-app-body) {
             overflow: visible;
+        }
+
+        /* A pinned site header prints where it is written, at the top of the first page. */
+        :where(.dk-site-header-pinned) {
+            position: static;
         }
 
         /* Weighted as the section's own rule is, which sets its display outside :where(). */
