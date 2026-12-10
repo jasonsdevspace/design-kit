@@ -28,7 +28,7 @@ limits of every function of the controls and of the status hooks with the focus 
 `useArrivalFocus`, and in 0.9.12 for a control an inert picture draws as attached, by the sheet
 alone, with the switch's markup checking System by record 39, for the limits of `components.css`
 and `tokens.css`, and for the size entries of `keepFocus` alone and `useKeptFocus` alone, with
-`useKeptFocus` joining the set a store page uses
+`useKeptFocus` joining the set a store page uses.
 
 ## Context
 
@@ -671,7 +671,7 @@ entry 1,780 with 268 under 2 KB.
 In 0.9.12 the limit of `components.css` rose to 50 KiB, sized once for the batch from its design
 notes. A band heading's size, an eyebrow's face and color, an explainer's end room and a card's mark
 take it to about 51,035 bytes. Jason gave the call before the batch, and the pull request for a
-card's mark ([#1258]), the first to fail the old limit, raised it.
+card's mark ([#1261]), the first to fail the old limit, raised it.
 
 A pinned site header ([#1264]) took `components.css` from 51,004 bytes to 51,297, past 50 KiB, and
 `tokens.css` from 8,003 to 8,441, past 8 KiB, so their limits rose to 53 KiB and 8.5 KiB, the sizes
@@ -732,7 +732,7 @@ the focus pair, `useArrivalFocus` and `useKeptFocus` 6,815 with 97, `keepFocus` 
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
 [#1264]: https://github.com/jasonsdevspace/design-kit/issues/1264
 [#1137]: https://github.com/jasonsdevspace/design-kit/issues/1137
-[#1258]: https://github.com/jasonsdevspace/design-kit/issues/1258
+[#1261]: https://github.com/jasonsdevspace/design-kit/pull/1261
 
 ## The sheets beside other systems
 

@@ -36,10 +36,10 @@ and adds two entries. `components.css` is within 53 KB, at 54,207 bytes, up from
 `tokens.css` within 8.5 KB, at 8,703, up from 8,003. Every function of the controls is within 20.25
 KB, at 20,734 bytes, up from 19,055, `attachTable` alone within 2.25 KB, at 1,312, up from 1,298,
 `attachForm` alone within 8 KB, at 6,951, up from 6,946, and `Callout` alone within 1 KB, at 1,018,
-up from 1,003. The status hooks with the focus pair and `useArrivalFocus` now take in `useKeptFocus`
-as well, and are within 6.75 KB, at 6,815 bytes, up from 6,167. The new entries hold `keepFocus`
-alone within 2.75 KB, at 2,582 bytes, and `useKeptFocus` alone within 3 KB, at 2,827. Every other
-figure is the one 0.9.11 gives.
+up from 1,003. The store page's set, the status hooks with the focus pair and `useArrivalFocus`, now
+measures `useKeptFocus` as well under the same limit, and is within 6.75 KB, at 6,815 bytes, up from
+6,167. The new entries hold `keepFocus` alone within 2.75 KB, at 2,582 bytes, and `useKeptFocus`
+alone within 3 KB, at 2,827. Every other figure is the one 0.9.11 gives.
 
 - **Upgrading.** A page that added its own room at an explainer's end can drop its rule, since the
   kit now keeps the band's room there. An eyebrow now takes the face around it unless a page sets
