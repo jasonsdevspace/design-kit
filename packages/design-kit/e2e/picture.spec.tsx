@@ -173,3 +173,32 @@ for (const dir of ['ltr', 'rtl'] as const) {
         }
     });
 }
+
+test('starts a dialog first in its picture at the top, and leaves a dialog in a picture that is not inert for a page to open', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const dialog = (id: string) =>
+        `<dialog class="dk-dialog" id="${id}" aria-labelledby="${id}-title"><h2 class="dk-dialog-title" id="${id}-title">End the game?</h2></dialog>`;
+    await servePage(page, {
+        title: 'Pictures',
+        body:
+            `<main class="dk-page"><h1>Pictures</h1>` +
+            `<div class="dk-picture" id="first" inert>${dialog('first-dialog')}</div>` +
+            `<div class="dk-picture" id="live"><button type="button" class="dk-button">Open</button>${dialog('live-dialog')}</div>` +
+            `</main>`,
+        // The page draws the picture's edge, as the reference asks, so no margin passes through.
+        css: '#first { border: 1px solid; }',
+    });
+    // First in its picture, with nothing before it to stand a step under.
+    const first = await box(page.locator('#first-dialog'), 'the first dialog');
+    expect(first.y - (await box(page.locator('#first'), 'its picture')).y).toBeCloseTo(1, 0);
+    // A picture that is not inert keeps its dialog closed, and the page opens it as a modal.
+    const live = page.locator('#live-dialog');
+    await expect(live).toBeHidden();
+    await live.evaluate((element: HTMLDialogElement) => element.showModal());
+    await expect(live).toBeVisible();
+    expect(await live.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
+    const opened = await box(live, 'the opened dialog');
+    expect(opened.x + opened.width / 2).toBeCloseTo(640, 0);
+});

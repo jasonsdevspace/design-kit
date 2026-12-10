@@ -5959,15 +5959,43 @@
     }
 
     /*
-     * A dialog in a picture is drawn open in its place, since no one can open an inert copy,
-     * rather than over the page: its width, edge, corners and shadow as it opens, centered in what
-     * holds it, a sheet on its square foot and a side panel as tall as what it holds. It stands
-     * the step of what holds it under the piece before it, the flow passing over a dialog, and
-     * none where nothing that holds it gives a step.
+     * A dialog in an inert picture is drawn open in its place, since no one can open an inert
+     * copy, rather than over the page: its width, edge, corners and shadow as it opens, centered in
+     * what holds it, a sheet on its square foot and a side panel as tall as what it holds. A
+     * picture that is not inert may hold a dialog a page opens, so it is left alone. The dialog
+     * starts at the top of what holds it, and stands the step of what holds it under a piece in
+     * sight before it, passing over one out of sight as the flow does, and none where nothing that
+     * holds it gives a step.
      */
-    :where(.dk-picture .dk-dialog, .dk-dialog.dk-picture) {
+    :where(.dk-picture[inert] .dk-dialog, .dk-dialog.dk-picture[inert]) {
         display: block;
         position: relative;
+        margin-block-start: 0;
+    }
+
+    :where(
+        .dk-picture[inert]
+            :not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+            ~ .dk-dialog,
+        :not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog
+            )
+            ~ .dk-dialog.dk-picture[inert]
+    ) {
         margin-block-start: var(--dk-flow-step);
     }
 

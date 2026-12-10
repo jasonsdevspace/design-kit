@@ -39,6 +39,8 @@ stored choice before the live switch shows.
   choice in place of System.
 - A form restored by Back never shows two choices checked before the attach runs, since radios that
   share a name keep one checked.
+- A form's reset puts back the checked default, System, so `attachThemeSwitch` checks the choice the
+  page draws again once the reset has run.
 - A page that pictures a switch in each theme shows System in both, rather than each copy's theme.
 - A page that writes the switch by hand writes `checked` on System, as the reference does.
 - The sheet does not change.
@@ -48,5 +50,6 @@ stored choice before the live switch shows.
 The paths are in `packages/design-kit`.
 
 - `src/react.test.tsx` draws `ThemeSwitch` with System alone checked.
-- `e2e/attach.spec.tsx` attaches a switch under a saved choice and finds that choice alone checked.
+- `e2e/attach.spec.tsx` attaches a switch under a saved choice and finds that choice alone checked,
+  and finds it checked again after the reset of a form that holds the switch.
 - `e2e/picture.spec.tsx` finds System checked in a switch in an inert picture.

@@ -1100,6 +1100,19 @@ test(
         );
         // The live page around the picture keeps its dialog closed and its own place.
         await expect(page.locator('body > dialog')).toBeHidden();
+        // First in the body, it starts at the body's padding, with nothing to stand a step under.
+        await writePage(page, {
+            width: 1280,
+            title: 'Pieces',
+            body: contentPage(pictured.replace('<p>Ana leads.</p>', '')),
+        });
+        const top = await body.evaluate(
+            (element) =>
+                element.getBoundingClientRect().top +
+                element.clientTop +
+                Number.parseFloat(getComputedStyle(element).paddingTop)
+        );
+        expect((await box(dialog, 'the first pictured dialog')).y).toBeCloseTo(top, 0);
     }
 );
 

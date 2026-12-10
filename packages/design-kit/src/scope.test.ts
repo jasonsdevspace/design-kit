@@ -1322,6 +1322,9 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':not(HIDDEN) ~ :not(dialog)': PASSES,
     ':not(HIDDEN) ~ :is(section, .dk-sections)': PASSES,
     ':not(HIDDEN) ~ h3': PASSES,
+    // A dialog an inert picture draws open in its place, which no modal centers.
+    ':not(HIDDEN) ~ .dk-dialog': PASSES,
+    ':not(HIDDEN) ~ .dk-dialog.dk-picture[inert]': PASSES,
     ':is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(HIDDEN) ~ :is(.dk-field, .dk-field-intro, .dk-fields, .dk-actions, .dk-callout):not(HIDDEN)':
         PASSES,
     // The steps that differ, each from the piece in sight before, over one out of sight between.
