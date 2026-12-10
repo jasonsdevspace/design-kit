@@ -2326,6 +2326,22 @@ test("keeps a tile's cover at the tile's inner radius and its link square, whate
     ).toBe('0px');
 });
 
+test('rounds a covered figure inside a tile, and its press area, by --dk-covered-radius', async ({
+    page,
+}) => {
+    await openCovered(page, {
+        body:
+            '<main><h1>Projects</h1><ul class="dk-rows dk-rows-tiles" role="list"><li>' +
+            '<div class="dk-row"><figure class="dk-covered" id="figure"><figcaption>' +
+            '<a class="dk-cover" href="#f">Figure</a></figcaption></figure></div></li></ul></main>',
+        css: '#figure { --dk-covered-radius: 12px; }',
+    });
+    expect(
+        (await style(page.locator('#figure'), 'border-top-left-radius'))['border-top-left-radius']
+    ).toBe('12px');
+    expect(await coverRadius(page)).toBe('12px');
+});
+
 test('changes the corners of no box between a covered card and its link', async ({ page }) => {
     // A callout and a grounded caption between a rounded card and its link, and a tile inside a
     // covered item of a tiles list, each beside its like outside a covered card.

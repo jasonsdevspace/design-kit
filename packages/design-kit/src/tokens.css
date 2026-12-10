@@ -35,7 +35,7 @@
      * where the cover reads it beside smaller words.
      */
     @property --dk-covered-radius {
-        syntax: '<length-percentage>';
+        syntax: '<length>';
         inherits: true;
         initial-value: 0px;
     }

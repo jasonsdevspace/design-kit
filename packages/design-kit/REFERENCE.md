@@ -314,7 +314,7 @@ may change in any release.
 | `--dk-row-picture-size`    | the target                                                                            | The width and height of a picture at a row's start, at most a quarter of the screen, above the text in a narrow row. A tile in columns takes it with `dk-rows-pictures-beside`                                                                         |
 | `--dk-tile-least`          | 15rem                                                                                 | The least width of a tile in a list of tiles in columns, so a name of a few words fits                                                                                                                                                                 |
 | `--dk-tile-picture-height` | the picture's own shape                                                               | The height of a picture across a tile's top in tiles in columns, which an `img` or a `video` fills cropped. A picture written in markup, with no shape of its own, needs one                                                                           |
-| `--dk-covered-radius`      | 0, square corners                                                                     | The corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                                              |
+| `--dk-covered-radius`      | 0, square corners                                                                     | One length for the corners of a covered card that is not a tile, and of the area a press on it follows, such as `var(--dk-radius-large)`                                                                                                               |
 | `--dk-button-grid-columns` | 3                                                                                     | The columns a grid of buttons asks for                                                                                                                                                                                                                 |
 | `--dk-button-grid-least`   | the target, and the larger target in a tall grid                                      | The least width of a grid's cell. A tall grid sets its own, so a page sets this on the grid itself to change it there                                                                                                                                  |
 | `--dk-table-ground`        | the nearest container's, `--dk-ground`                                                | The ground under a pinned column. The cells' text holds 4.5 to 1 on it                                                                                                                                                                                 |
@@ -6271,12 +6271,15 @@ the destination, not the card's whole text. Put the link in the card's heading.
 
 After the keyboard the ring is drawn around the card, in the focus color at the kit's ring width and
 offset. A browser without `:has()` draws the link's own ring instead. The ring follows the covered
-card's own corners. A page rounds the card with `--dk-covered-radius`, not `border-radius`, so the
-press area stops at its corners too, and a tile keeps its own. On a card with an edge the press area
-follows the card's outer curve inside the edge, which leaves a crescent under a third of the edge's
-width inside each corner. On focus the browser scrolls the link into view, not the whole card, so a
-tall card can keep part of its ring below the window until the visitor scrolls. Keep the heading
-link near the card's top, so most of the card comes into view with it.
+card's own corners. The kit rounds the card from `--dk-covered-radius`, and the press area with it,
+so a page rounds the card with the property, never with a `border-radius` of its own, which rounds
+the card and leaves the press area square. The property takes one length, such as
+`var(--dk-radius-large)`, since the forms of `border-radius` with several parts or a percentage do
+not carry over. A tile keeps its own corners. On a card with an edge the press area follows the
+card's outer curve inside the edge, which leaves a crescent under a third of the edge's width inside
+each corner. On focus the browser scrolls the link into view, not the whole card, so a tall card can
+keep part of its ring below the window until the visitor scrolls. Keep the heading link near the
+card's top, so most of the card comes into view with it.
 
 Every other link or button on the card takes `dk-above-cover`, which lifts it over the cover with
 its own press and ring. The class goes on a link or a button only, since it makes what it is on

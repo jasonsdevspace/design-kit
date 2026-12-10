@@ -5329,7 +5329,7 @@
         border-radius: var(--dk-covered-radius, 0);
     }
 
-    :where(.dk-rows-tiles .dk-covered .dk-cover)::after {
+    :where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after {
         content: '';
         position: absolute;
         border-radius: calc(var(--dk-radius-large) - 1px);
