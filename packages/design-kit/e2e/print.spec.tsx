@@ -28,7 +28,9 @@ const PAGE = `<!doctype html><html lang="en" data-theme="light"><head><title>Pri
 <header class="dk-site-header"><a class="dk-site-brand" id="brand" href="/">Scorekeeper</a><section class="dk-site-header-tools" aria-label="Settings"></section>
 <nav aria-label="Site" id="pages"><button type="button" class="dk-button dk-site-pages-button" popovertarget="site-pages">Pages</button>
 <ul class="dk-pills" role="list" id="site-pages" popover=""><li><a class="dk-pill" href="/" aria-current="page">Home</a></li><li><a class="dk-pill" href="/about/">About</a></li></ul></nav></header>
-<header class="dk-site-header"><a class="dk-site-brand" href="/">Scorekeeper</a><nav aria-label="Account" id="own"><a href="/sign-in/">Sign in</a></nav></header>
+<header class="dk-site-header"><a class="dk-site-brand" href="/">Scorekeeper</a><nav aria-label="Account" id="own"><ul class="dk-pills" role="list"><li><a class="dk-pill" id="own-pill" href="/sign-in/">Sign in</a></li></ul></nav></header>
+<header class="dk-site-header"><a class="dk-site-brand" id="wrapped-brand" href="/">Scorekeeper</a><div><nav aria-label="Site" id="wrapped"><button type="button" class="dk-button dk-site-pages-button" id="wrapped-button" popovertarget="wrapped-pages">Pages</button>
+<ul class="dk-pills" role="list" id="wrapped-pages" popover=""><li><a class="dk-pill" href="/">Home</a></li></ul></nav></div></header>
 ${renderToStaticMarkup(
     <>
         <ThemeSwitch id="theme" />
@@ -101,15 +103,19 @@ test('prints none of the controls that do nothing on paper', async ({ page }) =>
         '.dk-skip',
         '.dk-strip-tools',
         '.dk-site-header-tools',
-        '.dk-site-header > nav:has(> .dk-pills)',
+        '#pages',
+        '#wrapped',
     ]) {
         expect(await style(first(page, selector), 'display'), selector).toEqual({
             display: 'none',
         });
     }
-    await expect(page.locator('#brand')).toBeVisible();
-    for (const selector of ['#pages', '.dk-site-pages-button', '.dk-pills'])
+    // The pages go at any depth in the header, while its brand and a nav of the page's own, pills
+    // of its own included, print.
+    for (const selector of ['#site-pages', '#wrapped-pages'])
         await expect(page.locator(selector), selector).toBeHidden();
+    for (const selector of ['#brand', '#wrapped-brand', '#own', '#own-pill'])
+        await expect(page.locator(selector), selector).toBeVisible();
 });
 
 test("prints a site header's brand and a nav of the page's own, and not its pages with their list open", async ({
@@ -118,14 +124,22 @@ test("prints a site header's brand and a nav of the page's own, and not its page
     await page.setContent(PAGE);
     // Under 20rem the pages wait behind the Pages button, here with their list open.
     await page.setViewportSize({ width: 300, height: 640 });
-    await page.locator('.dk-site-pages-button').click();
-    await expect(page.locator('.dk-pills')).toBeVisible();
+    await expect(page.locator('.dk-site-pages-button').first()).toBeVisible();
+    await expect(page.locator('#wrapped-button')).toBeVisible();
+    await page.locator('.dk-site-pages-button').first().click();
+    await expect(page.locator('#site-pages')).toBeVisible();
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('#brand')).toBeVisible();
-    for (const selector of ['#pages', '.dk-site-pages-button', '.dk-pills', '.dk-pill'])
+    for (const selector of [
+        '#pages',
+        '.dk-site-pages-button',
+        '#wrapped-button',
+        '#site-pages',
+        '#site-pages .dk-pill',
+    ])
         await expect(page.locator(selector).first(), selector).toBeHidden();
     await expect(page.locator('#own')).toBeVisible();
-    await expect(page.locator('#own a')).toBeVisible();
+    await expect(page.locator('#own-pill')).toBeVisible();
 });
 
 test('prints a command whole, wrapping its line, in one edge of the line color, with its waiting copy button gone', async ({

@@ -737,9 +737,10 @@ function returns the function that takes it down. Without it the list works as a
 Elsewhere the button is out of sight and the pills draw as before.
 
 On paper the header prints its brand and its rule alone, since a link on paper leads nowhere. The
-nav that holds the pills does not print, the Pages button and an open list with it, nor do the
-tools. A nav of the page's own in the header, one with no pills, still prints, and a site that
-wants its pages on paper shows the nav again with a print rule of its own.
+nav that holds the pages' list, the pills marked `popover`, does not print, at any depth in the
+header, the Pages button and an open list with it, nor do the tools. A nav of the page's own in the
+header still prints, pills with no `popover` of its own included, and a site that wants its pages on
+paper shows the nav again with a print rule of its own.
 
 ```js
 import { attachSitePages } from '@jasonsdevspace/design-kit/controls';

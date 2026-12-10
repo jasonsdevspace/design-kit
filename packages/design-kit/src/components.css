@@ -6463,8 +6463,9 @@
      * rather than cut at the frame, their code and figures wrapping, and what does nothing on paper
      * does not print: the theme switch, the copy button, the skip link, a tab bar, a toast, a site
      * header's pages and tools, and a strip's section of switches with the room it keeps for them.
-     * A site header's pages are the nav that holds its pills, the Pages button with them, so its
-     * brand still prints and a nav of the page's own in it does too. An app's frame prints as a
+     * A site header's pages are the nav that holds the pills' popover list, at any depth, the Pages
+     * button with them, so its brand still prints and a nav of the page's own in it does too, pills
+     * of its own included. An app's frame prints as a
      * page, as long as what it holds.
      */
     @media print {
@@ -6488,7 +6489,7 @@
             .dk-tabbar,
             .dk-toast,
             .dk-site-header-tools,
-            .dk-site-header > nav:has(> .dk-pills)
+            .dk-site-header nav:has(.dk-pills[popover])
         ) {
             display: none;
         }
