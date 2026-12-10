@@ -460,37 +460,37 @@
 
     /* A widget keeps out what its host page sets. */
     :where(.dk-widget) {
-        --dk-focus: initial;
-        --dk-button-shadow: initial;
-        --dk-button-press: initial;
-        --dk-panel-shadow: initial;
-        --dk-tile-ground: initial;
-        --dk-tile-shadow: initial;
-        --dk-row-picture-size: initial;
-        --dk-tile-least: initial;
-        --dk-tile-picture-height: initial;
-        --dk-covered-radius: initial;
+        --_dk-app-page: initial;
+        --dk-band-heading-size: initial;
+        --dk-band-hero-picture: initial;
+        --dk-band-room: initial;
+        --dk-breadcrumb-font: initial;
         --dk-button-grid-columns: initial;
         --dk-button-grid-least: initial;
-        --dk-table-ground: initial;
-        --dk-table-pinned-size: initial;
-        --dk-field-measure: initial;
-        --dk-fields-least: initial;
-        --dk-stepper-digits: initial;
-        --dk-band-room: initial;
-        --dk-sections-least: initial;
-        --dk-band-hero-picture: initial;
-        --dk-tabs-rule-inset: initial;
-        --dk-pill-font: initial;
+        --dk-button-press: initial;
+        --dk-button-shadow: initial;
+        --dk-covered-radius: initial;
         --dk-display-font: initial;
         --dk-display-weight: initial;
-        --dk-page-title-size: initial;
-        --dk-hero-title-size: initial;
-        --dk-band-heading-size: initial;
-        --dk-eyebrow-font: initial;
         --dk-eyebrow-color: initial;
-        --dk-breadcrumb-font: initial;
-        --_dk-app-page: initial;
+        --dk-eyebrow-font: initial;
+        --dk-field-measure: initial;
+        --dk-fields-least: initial;
+        --dk-focus: initial;
+        --dk-hero-title-size: initial;
+        --dk-page-title-size: initial;
+        --dk-panel-shadow: initial;
+        --dk-pill-font: initial;
+        --dk-row-picture-size: initial;
+        --dk-sections-least: initial;
+        --dk-stepper-digits: initial;
+        --dk-table-ground: initial;
+        --dk-table-pinned-size: initial;
+        --dk-tabs-rule-inset: initial;
+        --dk-tile-ground: initial;
+        --dk-tile-least: initial;
+        --dk-tile-picture-height: initial;
+        --dk-tile-shadow: initial;
     }
 
     /*

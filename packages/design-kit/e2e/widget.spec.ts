@@ -61,7 +61,10 @@ const DRAWN = [
 
 const tokens = declaredIn(sheet('tokens.css'));
 
-/** A kit color role in the theme given, as the browser reports a color it computes. */
+/**
+ * A kit color role in the theme given, as the browser reports a color it computes. `colorOf` reads
+ * only a six-digit hex and throws on any other, so the channels are always at the same places.
+ */
 const kitColor = (role: string, theme: Theme): string => {
     const hex = colorOf(tokens, role, theme);
     const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -191,6 +194,49 @@ for (const [scheme, theme] of [
         ]);
     });
 }
+
+/** The text properties a container inherits from its host, each set by the host page below. */
+const TEXT = [
+    'font-style',
+    'font-weight',
+    'font-variant-caps',
+    'letter-spacing',
+    'word-spacing',
+    'text-align',
+    'text-indent',
+    'text-transform',
+    'text-shadow',
+    'white-space-collapse',
+] as const;
+
+test("keeps a host page's text out of a dk-widget container, and keeps the host's direction", async ({
+    page,
+}) => {
+    const drawn = await onPage(page);
+    await host(
+        page,
+        `#widget { font-style: italic; font-weight: 700; font-variant-caps: small-caps;
+letter-spacing: 3px; word-spacing: 5px; text-align: center; text-indent: 2em;
+text-transform: uppercase; text-shadow: 1px 1px red; white-space: pre; direction: rtl; }`
+    );
+    await mount(page, 'closed', `<div class="dk-widget dk-look">${PIECES}</div>`);
+    expect(await inWidget(page, MEASURED, DRAWN)).toEqual(drawn);
+    expect(await inWidget(page, ['.dk-widget'], [...TEXT, 'direction'])).toEqual([
+        [
+            'font-style: normal',
+            'font-weight: 400',
+            'font-variant-caps: normal',
+            'letter-spacing: normal',
+            'word-spacing: 0px',
+            'text-align: start',
+            'text-indent: 0px',
+            'text-transform: none',
+            'text-shadow: none',
+            'white-space-collapse: collapse',
+            'direction: rtl',
+        ],
+    ]);
+});
 
 test("keeps a widget's own band sides on a host that is an app's page", async ({ page }) => {
     // The host is narrower than the column, so a band's sides are the kit's side step alone, where

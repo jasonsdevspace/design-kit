@@ -307,7 +307,7 @@ draws, and a page writes no rule over a kit class for it, as [decision
 sets out. Where a property sets a ground, the page chooses a value that keeps what sits on it to its
 contrast, in both themes, which `light-dark()` writes in one value.
 
-A widget's container, `dk-widget`, sets each of these back to unset, so one a host page sets never
+A widget's container, `dk-widget`, sets each of these to `initial`, so one a host page sets never
 reaches a widget, as [a widget in a shadow root](#a-widget-in-a-shadow-root) sets out.
 
 A property whose name starts with `--_dk-` is the kit's own working value, such as a width a grid of
@@ -371,9 +371,12 @@ root.innerHTML = '<div class="dk-widget dk-look shelf">...</div>';
 ```
 
 The widget's container wears `dk-widget`, which sets every token again and sets each [property a
-page sets](#properties-a-page-sets) back to unset, so none of the host page's values reach a piece in
+page sets](#properties-a-page-sets) to `initial`, so none of the host page's values reach a piece in
 it, whether the host page sets them on its root, on the widget's host element or on anything around
-it. With `dk-look` beside it, the container takes the ground, the text and the font a page's body
+it. It starts again the text the host hands down, its style, weight, caps, spacing, alignment,
+indent, case, shadow and white space, as a page's body starts from the browser's. It keeps the
+host's direction, so a widget on a page that reads right to left reads that way too, and a widget
+that reads one way whatever the page writes `dir` on its container. With `dk-look` beside it, the container takes the ground, the text and the font a page's body
 takes, as [a look of its own](#a-look-of-its-own) does, and paints its ground as an opaque block. The
 widget sets its own values on its container by a class of its own, as above, in its own rules in the
 root, which sit outside the kit's layers and so win over them there.
@@ -4256,8 +4259,8 @@ page loads may read a line shown by then in place, rather than say it as it show
 The statuses need the kit's `components.css` in the tree they sit in, and inside a shadow root its
 three sheets, as [a widget in a shadow root](#a-widget-in-a-shadow-root) loads them. A host page
 that loads no kit sheet draws the lines at once and keeps them with scripts off, so a widget's
-snippet for another site's page writes words that read right in both. A waiting status never sits inside an `aria-busy`
-part, which keeps it out of the tree, so it would never be heard.
+snippet for another site's page writes words that read right in both. A waiting status never sits
+inside an `aria-busy` part, which keeps it out of the tree, so it would never be heard.
 
 ### Progress
 
