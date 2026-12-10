@@ -448,7 +448,9 @@ and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of
 the ones that come, at any width and text size. React still mounts them and runs their effects, so
 `toolsRoom` is plain markup drawn as the switches are, with no state, effects or handlers of its
 own. A theme switch in the room puts the word that draws widest on its button, as `ThemeSwitch` does
-with System. Their words stay in the strip's text, though no screen reader reads them. Without
+with System. An empty room holds one row, so a collapsed theme switch whose button drops under its
+name, as at twice the text size with the wider text spacing in a wide font, moves what is below it
+unless the room holds a copy of its name and button. Their words stay in the strip's text, though no screen reader reads them. Without
 script the switches never come, so the room holds nothing, whatever it was handed, and the line for
 that visitor takes its place. On a wide screen the room has no width of its own, so a demo whose
 switches would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text
@@ -3096,8 +3098,9 @@ its open list keep one size and place as the choice moves, as a native select do
 switch's markup and shown by the sheet alone, so the markup is one whatever the width. The name sits
 closer to the button than to the choices, so the two fit one row at twice the text size in a wide
 font, and the strip's room of one row holds the switch. Where they still do not, as with the wider
-text spacing, the button drops under the name, and a room handed a copy of the name and the button,
-the button holding System, keeps the strip's height. Pressed, the button opens the group under
+text spacing, the button drops under the name and the switch stands a row taller than an empty room.
+Only a room handed a copy of the name and the button, the button holding the word that draws widest,
+keeps the strip's height then. Pressed, the button opens the group under
 itself, over the page, one choice to a row at a thumb's target and focus on the chosen one, so the
 arrow keys move the choice without closing it. A choice picked by a pointer closes the group with
 focus back on the button, as Escape does, and a tap outside or focus leaving the switch closes it

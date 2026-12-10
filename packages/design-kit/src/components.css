@@ -3105,13 +3105,11 @@
      * The open list of either collapsed form, under the button's end, one to a row, over the page.
      * Until a collapsed form shows it, the group makes no box, so none of this draws. The list
      * hangs from the button's end, so it stays under the button when the button drops to the row's
-     * start, and starts at the switch's start where it is wider than the room before the button's
-     * end. A browser without anchor positioning drops those lines and keeps the list under the
-     * switch's end, its padding leaving room for the ring.
+     * start, and starts at the switch's start, past the room it keeps for the ring, where it is
+     * wider than the room before the button's end.
      */
     :where(:is(.dk-strip-tools, .dk-site-header-tools) .dk-theme-switch-choices) {
         position: absolute;
-        inset-inline-end: calc(var(--dk-ring-width) + var(--dk-ring-offset));
         top: calc(100% + var(--dk-space-1));
         position-anchor: --dk-theme-button;
         inset-inline: calc(var(--dk-ring-width) + var(--dk-ring-offset)) anchor(end);
@@ -3133,10 +3131,11 @@
      * and the button opens the choices, each a thumb's target the width of the list, over the page
      * rather than in the strip, so opening them moves nothing. The width is in rem, so the
      * threshold follows the browser's text size and is decided before any script runs. The switch
-     * stands as tall as the room the strip keeps, a thumb's target, so the strip is one height
-     * either way. The name sits closer to the button than to the choices, so the two fit a row at
-     * twice the text size in a wide font, and the button drops under the name where they still do
-     * not, as with the wider text spacing, where a room copy of the two keeps the strip's height.
+     * stands at least a thumb's target tall, as the strip's room does. The name sits closer to the
+     * button than to the choices, so the two fit one row at twice the text size in a wide font,
+     * and the strip's empty room holds them. Where they still do not, as with the wider text
+     * spacing, the button drops under the name, and only a room copy of the two keeps the strip's
+     * height.
      */
     @media (width < 20rem) {
         :where(.dk-strip-tools .dk-theme-switch) {

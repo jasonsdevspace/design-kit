@@ -1578,6 +1578,9 @@ test("keeps a strip's collapsed switch on screen and the strip still as it comes
     const tools = page.locator('.dk-strip-tools > .dk-theme-switch');
     const button = tools.getByRole('button');
     await expect(button).toBeVisible();
+    // The button is on a row of its own under the name, so the room's copy held two rows.
+    const name = await box(tools.locator('.dk-theme-switch-name'));
+    expect((await box(button)).y).toBeGreaterThanOrEqual(name.y + name.height);
     expect(await placed()).toEqual(waiting);
     expect(await sideways(page)).toBe(0);
     expect(await cutOff(page, '.dk-strip a, .dk-strip-tools button')).toEqual([]);
@@ -1593,6 +1596,45 @@ test("keeps a strip's collapsed switch on screen and the strip still as it comes
     expect(list.x + list.width).toBeGreaterThanOrEqual(held.x + held.width - 1);
     expect(list.x).toBeGreaterThanOrEqual(0);
     expect(list.x + list.width).toBeLessThanOrEqual(320);
+    expect(await sideways(page)).toBe(0);
+});
+
+test("keeps a strip's empty room still as its collapsed switch comes on one row, at 320 wide and twice the text size in a wide font", async ({
+    page,
+}) => {
+    /** The strip's height and where the content starts. */
+    const placed = async () => ({
+        strip: Math.round((await box(page.locator('.dk-strip'), 'the strip')).height),
+        main: Math.round((await box(page.locator('main'), 'the content')).y),
+    });
+    // Before the script the room holds nothing, one row of a control's height.
+    await open(page, { width: 320, tools: 'waiting', css: WIDE_FONT });
+    await textSize(page, 2);
+    const waiting = await placed();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await servePage(page, {
+        title: 'Example',
+        body: chrome('switch'),
+        css: WIDE_FONT,
+        script: ATTACH_STRIP,
+    });
+    await textSize(page, 2);
+    await attachTools(page);
+    const tools = page.locator('.dk-strip-tools > .dk-theme-switch');
+    const button = tools.getByRole('button');
+    await expect(button).toBeVisible();
+    // The name and the button share a row, inside the column.
+    const [name, held, strip] = await Promise.all([
+        box(tools.locator('.dk-theme-switch-name')),
+        box(button),
+        page.locator('.dk-strip').evaluate((element) => {
+            const drawn = element.getBoundingClientRect();
+            return drawn.right - parseFloat(getComputedStyle(element).paddingRight);
+        }),
+    ]);
+    expect(held.y).toBeLessThan(name.y + name.height);
+    expect(held.x + held.width).toBeLessThanOrEqual(strip + 0.5);
+    expect(await placed()).toEqual(waiting);
     expect(await sideways(page)).toBe(0);
 });
 
