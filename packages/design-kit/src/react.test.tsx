@@ -646,7 +646,7 @@ describe('the field', () => {
             '<div class="dk-field"><label class="dk-field-label" for="email" id="email-label">Email</label>' +
                 '<p class="dk-field-hint" id="email-hint">Where the receipt goes</p>' +
                 '<p class="dk-field-error" id="email-error">' +
-                '<span class="dk-visually-hidden">Error: </span>Enter an email</p>' +
+                '<span class="dk-visually-hidden">Error:</span> Enter an email</p>' +
                 '<input class="dk-input" id="email" aria-describedby="email-hint email-error"' +
                 ' aria-invalid="true"/></div>'
         );
@@ -731,7 +731,7 @@ describe('the field', () => {
             '<div class="dk-field"><label class="dk-field-label" for="note" id="note-label">Note</label>' +
                 '<p class="dk-field-hint" id="note-hint">Shown to the picker</p>' +
                 '<p class="dk-field-error" id="note-error">' +
-                '<span class="dk-visually-hidden">Error: </span>Write a note</p>' +
+                '<span class="dk-visually-hidden">Error:</span> Write a note</p>' +
                 '<textarea class="dk-textarea" rows="5" id="note"' +
                 ' aria-describedby="note-hint note-error" aria-invalid="true">On its way</textarea></div>'
         );
@@ -798,7 +798,7 @@ describe('the field', () => {
         ).toBe(
             '<div class="dk-field"><label class="dk-field-label" for="sort" id="sort-label">Sort by</label>' +
                 '<p class="dk-field-error" id="sort-error">' +
-                '<span class="dk-visually-hidden">Error: </span>Pick one</p>' +
+                '<span class="dk-visually-hidden">Error:</span> Pick one</p>' +
                 '<select class="dk-select" id="sort" aria-describedby="sort-error"' +
                 ' aria-invalid="true"><option value="">Choose an order</option>' +
                 '<option value="price">Price</option></select></div>'
@@ -838,7 +838,7 @@ describe('the choice field', () => {
         );
         expect(wrong).toContain(
             '<p class="dk-field-error" id="rule-error">' +
-                '<span class="dk-visually-hidden">Error: </span>Choose one</p>'
+                '<span class="dk-visually-hidden">Error:</span> Choose one</p>'
         );
         // Each radio is described by the error too, for a screen reader that reads nothing of the
         // group on landing in it.
@@ -898,7 +898,7 @@ describe('the choice field', () => {
         expect(cards).toContain(
             '<div class="dk-choices dk-choices-cards"><label class="dk-choice">' +
                 '<input type="radio" name="rule" value="DEMO-1"/>' +
-                '<span class="dk-choice-words">DEMO-1<span class="dk-visually-hidden">, </span>' +
+                '<span class="dk-choice-words">DEMO-1<span class="dk-visually-hidden">,</span> ' +
                 '<span class="dk-choice-figure">5</span><span class="dk-choice-hint"> available of 5</span></span></label>'
         );
         // A choice with no figure draws no comma.
@@ -987,7 +987,7 @@ describe('the checkbox field', () => {
             'aria-describedby': 'rules-note',
         });
         expect(wrong).toMatch(
-            /^<div class="dk-field"><p class="dk-field-error" id="double-error"><span class="dk-visually-hidden">Error: <\/span>Check the box to go on.<\/p><div class="dk-choices"><label/
+            /^<div class="dk-field"><p class="dk-field-error" id="double-error"><span class="dk-visually-hidden">Error:<\/span> Check the box to go on.<\/p><div class="dk-choices"><label/
         );
         expect(wrong).toContain('aria-describedby="double-hint double-error rules-note"');
         expect(wrong).toContain('aria-invalid="true"');
@@ -1049,14 +1049,14 @@ describe('the callout', () => {
     it('says its tone in words a screen reader reads, as well as in color', () => {
         expect(renderToStaticMarkup(<Callout tone="success">Saved.</Callout>)).toBe(
             '<div class="dk-callout dk-callout-success"><div class="dk-callout-body">' +
-                '<span class="dk-visually-hidden">Success: </span>Saved.</div></div>'
+                '<span class="dk-visually-hidden">Success:</span> Saved.</div></div>'
         );
         expect(renderToStaticMarkup(<Callout tone="danger">Not loaded.</Callout>)).toContain(
-            '<span class="dk-visually-hidden">Error: </span>Not loaded.'
+            '<span class="dk-visually-hidden">Error:</span> Not loaded.'
         );
         expect(renderToStaticMarkup(<Callout tone="warning">Two left.</Callout>)).toBe(
             '<div class="dk-callout dk-callout-warning"><div class="dk-callout-body">' +
-                '<span class="dk-visually-hidden">Warning: </span>Two left.</div></div>'
+                '<span class="dk-visually-hidden">Warning:</span> Two left.</div></div>'
         );
         expect(
             renderToStaticMarkup(
@@ -1064,7 +1064,7 @@ describe('the callout', () => {
                     This removes every product.
                 </Callout>
             )
-        ).toContain('<span class="dk-visually-hidden">Warning: </span>This removes');
+        ).toContain('<span class="dk-visually-hidden">Warning:</span> This removes');
         expect(
             renderToStaticMarkup(
                 <Callout tone="danger" prefix="">
@@ -1113,7 +1113,7 @@ describe('the callout', () => {
         ).toBe(
             '<div class="dk-callout dk-callout-danger"><div class="dk-callout-body">' +
                 '<p class="dk-callout-title">' +
-                '<span class="dk-visually-hidden">Error: </span>The products could not be loaded' +
+                '<span class="dk-visually-hidden">Error:</span> The products could not be loaded' +
                 '</p>Check the file.</div></div>'
         );
         expect(
@@ -1143,7 +1143,7 @@ describe('the callout', () => {
             )
         ).toBe(
             '<div class="dk-callout dk-callout-danger"><div class="dk-callout-body" role="alert">' +
-                '<p class="dk-callout-title"><span class="dk-visually-hidden">Error: </span>' +
+                '<p class="dk-callout-title"><span class="dk-visually-hidden">Error:</span> ' +
                 'Not loaded</p>Check the file.</div></div>'
         );
     });
@@ -1157,7 +1157,7 @@ describe('the callout', () => {
             )
         ).toBe(
             '<div class="dk-callout dk-callout-danger"><div class="dk-callout-body" role="alert">' +
-                '<span class="dk-visually-hidden">Error: </span>Not loaded.</div>' +
+                '<span class="dk-visually-hidden">Error:</span> Not loaded.</div>' +
                 '<div class="dk-callout-actions">' +
                 '<button type="button" class="dk-button"><span class="dk-button-label">Try again</span></button></div></div>'
         );

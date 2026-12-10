@@ -56,7 +56,7 @@ ${hearing('.screen-status')}window.markWrong = (id, words) => {
     const error = document.createElement('p');
     error.className = 'dk-field-error';
     error.id = id + '-error';
-    error.innerHTML = '<span class="dk-visually-hidden">Error: </span>' + words;
+    error.innerHTML = '<span class="dk-visually-hidden">Error:</span> ' + words;
     holder.before(error);
     holder.setAttribute('aria-describedby', error.id);
     holder.setAttribute('aria-invalid', 'true');

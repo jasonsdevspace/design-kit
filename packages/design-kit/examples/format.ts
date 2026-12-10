@@ -6,7 +6,7 @@ import { format, resolveConfig } from 'prettier';
  */
 
 /**
- * A space beside a tag, such as the one that ends the hidden "Error: ", held as a character the
+ * A space beside a tag, such as the one after the hidden "Error:", held as a character the
  * formatter treats as a word while markup is laid out, so it is kept rather than trimmed.
  */
 const KEPT = '';
@@ -83,8 +83,10 @@ export const laidOut = async (markup: string, free: boolean): Promise<string> =>
         parser: 'html',
         htmlWhitespaceSensitivity: free ? 'ignore' : 'css',
     });
-    // A line that holds nothing but kept spaces is dropped, since the break that ends the line
-    // before it is read as a space.
-    const unlined = formatted.replaceAll(new RegExp(String.raw`\n *${KEPT}+(?=\n)`, 'g'), '');
+    // A line that holds nothing but kept spaces is dropped, and a kept space that starts or ends a
+    // line goes, since the break beside it is read as a space.
+    const unlined = formatted
+        .replaceAll(new RegExp(String.raw`\n *${KEPT}+(?=\n)`, 'g'), '')
+        .replaceAll(new RegExp(String.raw`(?<=\n *)${KEPT}+|${KEPT}+(?=\n)`, 'g'), '');
     return restore(unlined, links).replaceAll(KEPT, ' ').trimEnd();
 };

@@ -271,8 +271,7 @@ export const HandScreen = () => (
                                         id={`remove-${player.toLowerCase()}`}
                                         hidden={live}
                                     >
-                                        Remove
-                                        <span className="dk-visually-hidden"> {player}</span>
+                                        Remove <span className="dk-visually-hidden">{player}</span>
                                     </button>
                                 </div>
                             </li>
@@ -341,7 +340,7 @@ const Players = () => {
                                     }}
                                 >
                                     Remove
-                                    <span className="dk-visually-hidden"> {player}</span>
+                                    {' '}<span className="dk-visually-hidden">{player}</span>
                                 </button>
                             </div>
                         </li>

@@ -8064,7 +8064,7 @@ test.describe('the pages of states, each opened and each section led the same wa
                 .locator('.site-state-attribute > .dk-visually-hidden')
                 .allTextContents();
             expect(said.length, path).toBeGreaterThan(0);
-            expect([...new Set(said)], path).toEqual(['Made with: ']);
+            expect([...new Set(said)], path).toEqual(['Made with:']);
         }
     });
 

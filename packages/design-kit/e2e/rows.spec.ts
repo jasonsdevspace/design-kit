@@ -61,10 +61,10 @@ const gameRows = GAMES.map(
     ([id, title, detail, score]) =>
         `<li><a class="dk-row" href="#game-${id}">` +
         `<span class="dk-row-text"><span class="dk-row-title" id="g${id}">${title}</span>` +
-        `<span class="dk-visually-hidden">, </span>` +
+        `<span class="dk-visually-hidden">,</span> ` +
         `<span class="dk-row-detail" id="g${id}-d">${detail}</span></span>` +
-        `<span class="dk-visually-hidden">, </span>` +
-        `<span class="dk-row-figure" id="g${id}-s">${score}<span class="dk-visually-hidden"> points</span></span>` +
+        `<span class="dk-visually-hidden">,</span> ` +
+        `<span class="dk-row-figure" id="g${id}-s">${score} <span class="dk-visually-hidden">points</span></span>` +
         `<span class="dk-row-sign" aria-hidden="true">›</span></a></li>`
 ).join('');
 
@@ -73,7 +73,7 @@ const playerRows = ['Ana', 'Ben']
         (name) =>
             `<li><div class="dk-row"><span class="dk-row-text"><span class="dk-row-title">${name}</span>` +
             `<span class="dk-row-detail">Played 12 games</span></span>` +
-            `<button type="button" class="dk-button dk-button-text">Remove<span class="dk-visually-hidden"> ${name}</span></button></div></li>`
+            `<button type="button" class="dk-button dk-button-text">Remove <span class="dk-visually-hidden">${name}</span></button></div></li>`
     )
     .join('');
 
@@ -178,7 +178,7 @@ test(
                     '<span class="dk-row-sign" aria-hidden="true">›</span></a></li>' +
                     '<li><div class="dk-row"><span class="dk-row-text"><span class="dk-row-title">Ben</span>' +
                     '<span class="dk-row-detail">Played 9 games</span></span>' +
-                    '<button type="button" class="dk-button dk-button-text">Remove<span class="dk-visually-hidden"> Ben</span></button></div></li>' +
+                    '<button type="button" class="dk-button dk-button-text">Remove <span class="dk-visually-hidden">Ben</span></button></div></li>' +
                     '</ul></main>',
             });
             const rows = page.getByRole('list', { name: 'Players' }).locator('.dk-row');
@@ -228,13 +228,13 @@ test('makes a link row one stop named by its words, title first, with its ring a
 const optionLink = (name: string, count: string): string =>
     `<li><a class="dk-row" href="#${name.toLowerCase()}">` +
     `<span class="dk-row-text"><span class="dk-row-title">${name}</span></span>` +
-    `<span class="dk-visually-hidden">, </span>` +
-    `<span class="dk-row-figure">${count}<span class="dk-visually-hidden"> results</span></span></a></li>`;
+    `<span class="dk-visually-hidden">,</span> ` +
+    `<span class="dk-row-figure">${count} <span class="dk-visually-hidden">results</span></span></a></li>`;
 
 /** A button row with a summary under its title. */
 const optionButton = (name: string, summary: string): string =>
     `<li><button type="button" class="dk-row"><span class="dk-row-text">` +
-    `<span class="dk-row-title">${name}</span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-title">${name}</span><span class="dk-visually-hidden">,</span> ` +
     `<span class="dk-row-detail">${summary}</span></span></button></li>`;
 
 /**
@@ -643,7 +643,7 @@ const openSeats = async (
                 `<li><div class="dk-row">` +
                 (picture ? '<span class="dk-row-picture" style="background: gray"></span>' : '') +
                 `<span class="dk-row-text"><span class="dk-row-title">${name}</span>` +
-                `<span class="dk-visually-hidden">, </span><span class="dk-row-detail">Seat ${String(at + 1)}</span></span>` +
+                `<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">Seat ${String(at + 1)}</span></span>` +
                 `<span class="dk-row-actions">${seatButtons(name, at === 0)}</span></div></li>`
         )
         .join('');
@@ -1258,7 +1258,7 @@ const tiles = (grounds = true): string =>
     ['Flip 7', 'Skyjo', 'Wizard, the long game that runs past midnight and on into the morning']
         .map(
             (name, at) =>
-                `<li><a class="dk-row${grounds ? ` ground-${String(at)}` : ''}" href="#game-${String(at)}"><span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">, </span><span class="dk-row-detail">From 2 to 8 players, each with a hand of cards</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li>`
+                `<li><a class="dk-row${grounds ? ` ground-${String(at)}` : ''}" href="#game-${String(at)}"><span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">,</span> <span class="dk-row-detail">From 2 to 8 players, each with a hand of cards</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li>`
         )
         .join('') +
     `</ul></main></div>`;
@@ -1650,7 +1650,7 @@ const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www
 /** A link row with a picture at its start, its title, its detail and its sign. */
 const pictureRow = (name: string, at: number, size = ''): string =>
     `<li><a class="dk-row" href="#place-${String(at)}"><img class="dk-row-picture" src="${PICTURE}" alt=""${size}>` +
-    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">,</span> ` +
     `<span class="dk-row-detail">Played 12 games</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li>`;
 
 const NAMES = ['Ana', 'Benedict, who keeps the score for the whole table', 'Cal', 'Dee', 'Eve'];
@@ -1843,7 +1843,7 @@ const cards = (): string =>
     SCORED.map(
         ([name, rule, players], at) =>
             `<li><a class="dk-row" href="#start-${String(at)}"><span class="dk-row-text"><span class="dk-row-title">${name}</span>` +
-            `<span class="dk-visually-hidden">, </span><span class="dk-row-detail">${rule}</span>` +
+            `<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">${rule}</span>` +
             `<span class="dk-row-detail">${players}</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li>`
     ).join('') +
     '</ul></main>';
@@ -1983,12 +1983,12 @@ const ADDRESS = 'name@example.com';
 const WAITING_COPY =
     '<button type="button" class="dk-button dk-copy" hidden="" data-waits=""><span class="dk-copy-words">' +
     '<span>Copy</span><span aria-hidden="true">Copied</span><span aria-hidden="true">Selected</span>' +
-    '</span><span class="dk-visually-hidden"> email address</span></button>';
+    '</span> <span class="dk-visually-hidden">email address</span></button>';
 
 /** The reference's tile with actions on its own in one column, as a tile with room. */
 const actionsTile = (classes: string): string =>
     `<ul class="${classes}" role="list"><li><div class="dk-row"><span class="dk-row-text">` +
-    `<span class="dk-row-title">Email</span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-title">Email</span><span class="dk-visually-hidden">,</span> ` +
     `<span class="dk-row-detail">${ADDRESS}</span></span><span class="dk-row-actions">` +
     `<a class="dk-button" href="mailto:${ADDRESS}">Email me</a>${WAITING_COPY}</span></div></li></ul>`;
 
@@ -2523,7 +2523,7 @@ const MARK = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3
 const markTile = (name: string, at: number, seat: boolean): string =>
     (seat ? '<li><div class="dk-row">' : `<li><a class="dk-row" href="#mark-${String(at)}">`) +
     `<img class="dk-row-picture" src="${MARK}" alt="" width="64" height="64">` +
-    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">,</span> ` +
     `<span class="dk-row-detail">Played 12 games</span></span>` +
     (seat
         ? `<span class="dk-row-actions">${seatButtons(name, at === 0)}</span></div></li>`
@@ -2722,8 +2722,8 @@ for (const width of [390, 1280])
 /** A place to stay as a tile with a price for its figure, and a picture where one is given. */
 const priceTile = ([name, price]: readonly [string, string], at: number, picture: string): string =>
     `<li><a class="dk-row" href="#stay-${String(at)}">${picture}` +
-    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">, </span>` +
-    `<span class="dk-row-detail">Two nights</span></span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">,</span> ` +
+    `<span class="dk-row-detail">Two nights</span></span><span class="dk-visually-hidden">,</span> ` +
     `<span class="dk-row-figure">${price}</span><span class="dk-row-sign" aria-hidden="true">›</span></a></li>`;
 
 /** Places to stay, a long price and a short one, each beside a title of long words. */
@@ -2848,7 +2848,7 @@ for (const scale of [1, 2])
 /** A place to stay as a link row with a mark at its start and only its sign at its end. */
 const cabinRow = (name: string, at: number): string =>
     `<li><a class="dk-row" href="#cabin-${String(at)}"><img class="dk-row-picture" src="${MARK}" alt="" width="64" height="64">` +
-    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">, </span>` +
+    `<span class="dk-row-text"><span class="dk-row-title">${name}</span><span class="dk-visually-hidden">,</span> ` +
     `<span class="dk-row-detail">Two nights</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li>`;
 
 /** A list of rows, a list of tiles in columns and a list of tiles in one column, each with marks. */
@@ -3019,7 +3019,7 @@ test(
     { tag: '@no-webkit' },
     async ({ page }) => {
         await textSize(page, 2);
-        const tiles = `<ul class="dk-rows dk-rows-tiles" role="list"><li><a class="dk-row" href="#raised"><span class="dk-row-text"><span class="dk-row-title">Raised panel</span><span class="dk-visually-hidden">, </span><span class="dk-row-detail">Places to go, each on its own ground</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>`;
+        const tiles = `<ul class="dk-rows dk-rows-tiles" role="list"><li><a class="dk-row" href="#raised"><span class="dk-row-text"><span class="dk-row-title">Raised panel</span><span class="dk-visually-hidden">,</span> <span class="dk-row-detail">Places to go, each on its own ground</span></span><span class="dk-row-sign" aria-hidden="true">›</span></a></li></ul>`;
         await writePage(page, {
             width: 320,
             title: 'Pieces',

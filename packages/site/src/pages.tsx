@@ -516,7 +516,7 @@ const PageTiles = () => (
                     </span>
                     <span className="dk-row-text">
                         <span className="dk-row-title">{titleOf(route)}</span>
-                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-visually-hidden">,</span>{' '}
                         <span className="dk-row-detail">{route.card}</span>
                     </span>
                     <span className="dk-row-sign" aria-hidden="true">
@@ -546,7 +546,7 @@ const PageRows = () => (
                 <a className="dk-row" href={route.path}>
                     <span className="dk-row-text">
                         <span className="dk-row-title">{titleOf(route)}</span>
-                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-visually-hidden">,</span>{' '}
                         <span className="dk-row-detail">{route.row}</span>
                     </span>
                     <span className="dk-row-sign" aria-hidden="true">
@@ -794,7 +794,7 @@ const StateChip = ({
     const others = kitClassesIn(markup, attribute, pieces);
     return (
         <p className="site-state-attribute">
-            <span className="dk-visually-hidden">Made with: </span>
+            <span className="dk-visually-hidden">Made with:</span>{' '}
             <code>
                 <Words of={attribute} />
             </code>
@@ -1453,7 +1453,7 @@ export const Together = ({ build }: { readonly build: Build }) => (
                             <a className="dk-row" href={href}>
                                 <span className="dk-row-text">
                                     <span className="dk-row-title">{title}</span>
-                                    <span className="dk-visually-hidden">, </span>
+                                    <span className="dk-visually-hidden">,</span>{' '}
                                     <span className="dk-row-detail">{detail}</span>
                                 </span>
                                 <span className="dk-row-sign" aria-hidden="true">

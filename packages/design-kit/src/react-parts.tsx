@@ -58,7 +58,7 @@ export const ChoiceLabel = ({
             {word}
             {filled(figure) ? (
                 <>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-choice-figure">{figure}</span>
                 </>
             ) : null}

@@ -845,8 +845,8 @@ const ROWS =
         .map(
             (name) =>
                 `<li><a class="dk-row" href="#${name}"><span class="dk-row-text"><span class="dk-row-title">${name}</span>` +
-                `<span class="dk-visually-hidden">, </span><span class="dk-row-detail">Four players</span></span>` +
-                `<span class="dk-visually-hidden">, </span><span class="dk-row-figure">212<span class="dk-visually-hidden"> points</span></span></a></li>`
+                `<span class="dk-visually-hidden">,</span> <span class="dk-row-detail">Four players</span></span>` +
+                `<span class="dk-visually-hidden">,</span> <span class="dk-row-figure">212 <span class="dk-visually-hidden">points</span></span></a></li>`
         )
         .join('')}</ul>` +
     '<div class="dk-callout" data-empty><div class="dk-callout-body" role="status"></div></div>' +

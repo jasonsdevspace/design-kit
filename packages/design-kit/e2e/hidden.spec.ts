@@ -237,8 +237,8 @@ for (const dir of DIRS)
         });
 
 /** A row, a field in error and a live callout waiting for its words. */
-const READ = `<ul class="dk-rows" role="list"><li><a class="dk-row" href="#flip"><span class="dk-row-text"><span class="dk-row-title">Flip 7</span></span><span class="dk-visually-hidden">, </span><span class="dk-row-figure">212<span class="dk-visually-hidden"> points</span></span></a></li></ul>
-<div class="dk-field"><label class="dk-label" for="email">Email</label><p class="dk-field-error" id="email-error"><span class="dk-visually-hidden">Error: </span>Enter an email address</p><input class="dk-input" type="email" id="email" aria-describedby="email-error" aria-invalid="true"></div>
+const READ = `<ul class="dk-rows" role="list"><li><a class="dk-row" href="#flip"><span class="dk-row-text"><span class="dk-row-title">Flip 7</span></span><span class="dk-visually-hidden">,</span> <span class="dk-row-figure">212 <span class="dk-visually-hidden">points</span></span></a></li></ul>
+<div class="dk-field"><label class="dk-label" for="email">Email</label><p class="dk-field-error" id="email-error"><span class="dk-visually-hidden">Error:</span> Enter an email address</p><input class="dk-input" type="email" id="email" aria-describedby="email-error" aria-invalid="true"></div>
 <div class="dk-callout" data-empty><div class="dk-callout-body" role="status"></div></div>`;
 
 test('keeps what hidden words say, and an empty callout a status, in every way of writing', async ({

@@ -527,7 +527,7 @@ for (const dir of ['ltr', 'rtl'] as const)
 
 /** A checkbox field written by hand as the kit drew it before, its label straight in the field. */
 const handWritten = (word: string): string =>
-    `<div class="dk-field"><p class="dk-field-error" id="keep-error"><span class="dk-visually-hidden">Error: </span>Check ${word}</p><label class="dk-choice" for="keep" id="keep-label"><input type="checkbox" id="keep" name="keep" aria-describedby="keep-hint keep-error" aria-invalid="true"><span class="dk-choice-words">Keep</span></label><p class="dk-field-hint" id="keep-hint">Shown ${word}</p></div>`;
+    `<div class="dk-field"><p class="dk-field-error" id="keep-error"><span class="dk-visually-hidden">Error:</span> Check ${word}</p><label class="dk-choice" for="keep" id="keep-label"><input type="checkbox" id="keep" name="keep" aria-describedby="keep-hint keep-error" aria-invalid="true"><span class="dk-choice-words">Keep</span></label><p class="dk-field-hint" id="keep-hint">Shown ${word}</p></div>`;
 
 for (const dir of ['ltr', 'rtl'] as const) {
     const way = dir === 'ltr' ? 'left to right' : 'right to left';

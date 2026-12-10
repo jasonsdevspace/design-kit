@@ -1144,7 +1144,7 @@ not moved there.
     <label class="dk-field-label" for="email" id="email-label">Email</label>
     <p class="dk-field-hint" id="email-hint">Where the receipt goes</p>
     <p class="dk-field-error" id="email-error">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Enter an email address
     </p>
     <input
@@ -1317,7 +1317,7 @@ Wizard, the card game of tricks and bids</textarea>
 <div class="dk-field">
     <label class="dk-field-label" for="cards" id="cards-label">Cards each</label>
     <p class="dk-field-error dk-stepper-range" id="cards-range" hidden="">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Enter a whole number from 1 to 10.
     </p>
     <div class="dk-stepper" role="group" aria-labelledby="cards-label">
@@ -1576,7 +1576,7 @@ a chosen one.
     <div class="dk-field">
         <label class="dk-field-label" for="bid" id="bid-label">Bid</label>
         <p class="dk-field-error dk-stepper-range" id="bid-range" hidden="">
-            <span class="dk-visually-hidden">Error: </span>Enter a whole number from 0 to 10.
+            <span class="dk-visually-hidden">Error:</span> Enter a whole number from 0 to 10.
         </p>
         <div class="dk-stepper" role="group" aria-labelledby="bid-label">
             <button type="button" class="dk-button dk-stepper-down" aria-controls="bid" hidden="">
@@ -1836,7 +1836,7 @@ again. A signal already aborted leaves the form as its markup drew it.
     <legend class="dk-field-label">What the rule does</legend>
     <p class="dk-field-hint" id="rule-hint">A rule applies to every search</p>
     <p class="dk-field-error" id="rule-error">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Choose what the rule does
     </p>
     <div class="dk-choices">
@@ -1941,7 +1941,7 @@ one, which would name the setting twice, once in its legend and once on its box.
             <input type="radio" name="product" checked="" value="DEMO-1" />
             <span class="dk-choice-words">
                 DEMO-1
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">5</span>
                 <span class="dk-choice-hint"> available of 5</span>
             </span>
@@ -1950,7 +1950,7 @@ one, which would name the setting twice, once in its legend and once on its box.
             <input type="radio" name="product" value="DEMO-2" />
             <span class="dk-choice-words">
                 DEMO-2
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">1</span>
                 <span class="dk-choice-hint"> available of 3</span>
             </span>
@@ -1959,7 +1959,7 @@ one, which would name the setting twice, once in its legend and once on its box.
             <input type="radio" name="product" value="DEMO-3" />
             <span class="dk-choice-words">
                 DEMO-3
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-choice-figure">12</span>
                 <span class="dk-choice-hint"> available of 20</span>
             </span>
@@ -2005,7 +2005,7 @@ value held, [a list of options](#a-list-of-options) fits instead.
 <p class="dk-field-intro"><a href="/terms">Read the terms</a> before you agree to them.</p>
 <div class="dk-field">
     <p class="dk-field-error" id="terms-error">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Select if you agree to the terms.
     </p>
     <div class="dk-choices">
@@ -2079,10 +2079,10 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
     <li>
         <a class="dk-row" href="./books/">
             <span class="dk-row-text"><span class="dk-row-title">Books</span></span>
-            <span class="dk-visually-hidden">, </span>
+            <span class="dk-visually-hidden">,</span>
             <span class="dk-row-figure">
                 1,204
-                <span class="dk-visually-hidden"> results</span>
+                <span class="dk-visually-hidden">results</span>
             </span>
         </a>
     </li>
@@ -2092,7 +2092,7 @@ the controls beside it. A box that is off is in the muted text, and in `GrayText
         <button type="button" class="dk-row">
             <span class="dk-row-text">
                 <span class="dk-row-title">Boost new books</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Raises books from this year by two</span>
             </span>
         </button>
@@ -2133,7 +2133,7 @@ row takes `LinkText`, as the link rows beside it do.
 <div class="dk-callout dk-callout-danger">
     <div class="dk-callout-body">
         <p class="dk-callout-title">
-            <span class="dk-visually-hidden">Error: </span>
+            <span class="dk-visually-hidden">Error:</span>
             The products could not be loaded
         </p>
         <p>Check the file, then load it again.</p>
@@ -2183,7 +2183,7 @@ explains. A message that arrives after the page has loaded is made live in three
    the mark away in the same step, as a page does when it gives the callout actions, since a callout
    left marked keeps its words out of sight. A page that empties the message again, with no actions,
    marks it again. For success, warning or danger, put the hidden word in with it, as
-   `<span class="dk-visually-hidden">Success: </span>Saved.`
+   `<span class="dk-visually-hidden">Success:</span> Saved.`
 
 In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
 `{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
@@ -2388,14 +2388,14 @@ face of its own would otherwise keep the root's:
 <ul class="dk-pills" role="list" aria-label="Filters on" id="filters-on">
     <li>
         <button type="button" class="dk-pill">
-            <span class="dk-visually-hidden">Remove brand </span
-            ><span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span>
+            <span class="dk-visually-hidden">Remove brand</span>
+            <span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span>
         </button>
     </li>
     <li>
         <button type="button" class="dk-pill">
-            <span class="dk-visually-hidden">Remove price </span
-            ><span class="dk-pill-label">Under $50</span><span aria-hidden="true">×</span>
+            <span class="dk-visually-hidden">Remove price</span>
+            <span class="dk-pill-label">Under $50</span><span aria-hidden="true">×</span>
         </button>
     </li>
     <li>
@@ -3184,7 +3184,7 @@ limits:
         <span aria-hidden="true">Copied</span>
         <span aria-hidden="true">Selected</span>
     </span>
-    <span class="dk-visually-hidden"> install command</span>
+    <span class="dk-visually-hidden">install command</span>
 </button>
 <div class="dk-visually-hidden" role="log" aria-relevant="additions"></div>
 ```
@@ -3237,7 +3237,7 @@ it to a copy button's attach function.
             <span aria-hidden="true">Copied</span>
             <span aria-hidden="true">Selected</span>
         </span>
-        <span class="dk-visually-hidden"> install command</span>
+        <span class="dk-visually-hidden">install command</span>
     </button>
 </div>
 <pre
@@ -3288,7 +3288,8 @@ a screen where script runs, so the head is as tall before the button shows as af
         <span class="dk-copy-words"
             ><span>Copy</span><span aria-hidden="true">Copied</span
             ><span aria-hidden="true">Selected</span></span
-        ><span class="dk-visually-hidden"> counter code</span>
+        >
+        <span class="dk-visually-hidden">counter code</span>
     </button>
 </div>
 <div>
@@ -3372,7 +3373,7 @@ under a head of its own and builds the tabs in its script, as the kit's site doe
             <span aria-hidden="true">Copied</span>
             <span aria-hidden="true">Selected</span>
         </span>
-        <span class="dk-visually-hidden"> install command</span>
+        <span class="dk-visually-hidden">install command</span>
     </button>
 </div>
 ```
@@ -4262,7 +4263,8 @@ and a look with a face of its own would otherwise keep the root's:
             <span class="dk-copy-words"
                 ><span>Copy</span><span aria-hidden="true">Copied</span
                 ><span aria-hidden="true">Selected</span></span
-            ><span class="dk-visually-hidden"> install command</span>
+            >
+            <span class="dk-visually-hidden">install command</span>
         </button>
     </div>
 </div>
@@ -4369,7 +4371,7 @@ is a `dk-note`, and a figure read from across a table, such as a score, is a `dk
         <h2>Ana</h2>
         <p class="dk-note dk-figures">Round 4 of 10</p>
     </div>
-    <p class="dk-numeral">212<span class="dk-visually-hidden"> points</span></p>
+    <p class="dk-numeral">212 <span class="dk-visually-hidden">points</span></p>
     <p class="dk-note">The first to 300 points wins.</p>
 </div>
 ```
@@ -4772,7 +4774,7 @@ the detail short in a pinned column, since it widens the column as a long name d
                 <th scope="col" class="dk-table-number">Round 1</th>
                 <th scope="col" class="dk-table-number">Round 2</th>
                 <th scope="col" class="dk-table-number">
-                    Round 3<span class="dk-visually-hidden">, </span>
+                    Round 3<span class="dk-visually-hidden">,</span>
                     <div class="dk-note">not yet counted</div>
                 </th>
             </tr>
@@ -4780,8 +4782,8 @@ the detail short in a pinned column, since it widens the column as a long name d
         <tbody>
             <tr>
                 <th scope="row">
-                    Ana<span class="dk-visually-hidden">, </span>
-                    <div class="dk-note">212<span class="dk-visually-hidden"> in all</span></div>
+                    Ana<span class="dk-visually-hidden">,</span>
+                    <div class="dk-note">212 <span class="dk-visually-hidden">in all</span></div>
                 </th>
                 <td class="dk-table-number">104</td>
                 <td class="dk-table-number">108</td>
@@ -4789,8 +4791,8 @@ the detail short in a pinned column, since it widens the column as a long name d
             </tr>
             <tr>
                 <th scope="row">
-                    Ben<span class="dk-visually-hidden">, </span>
-                    <div class="dk-note">95<span class="dk-visually-hidden"> in all</span></div>
+                    Ben<span class="dk-visually-hidden">,</span>
+                    <div class="dk-note">95 <span class="dk-visually-hidden">in all</span></div>
                 </th>
                 <td class="dk-table-number">95</td>
                 <td class="dk-table-number dk-muted">Out</td>
@@ -5124,7 +5126,7 @@ to raise it after.
 <div class="dk-field dk-stepper-inline">
     <label class="dk-field-label" for="players" id="players-label">Players</label>
     <p class="dk-field-error dk-stepper-range" id="players-range" hidden="">
-        <span class="dk-visually-hidden">Error: </span>
+        <span class="dk-visually-hidden">Error:</span>
         Enter a whole number from 2 to 8.
     </p>
     <div class="dk-stepper dk-stepper-tall" role="group" aria-labelledby="players-label">
@@ -5653,13 +5655,13 @@ buttons, with a rule between rows. It is classes alone, since a row holds no sta
         <a class="dk-row" href="/games/12/">
             <span class="dk-row-text">
                 <span class="dk-row-title">Flip 7</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Four players, won by Ana</span>
             </span>
-            <span class="dk-visually-hidden">, </span>
+            <span class="dk-visually-hidden">,</span>
             <span class="dk-row-figure">
                 212
-                <span class="dk-visually-hidden"> points</span>
+                <span class="dk-visually-hidden">points</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
         </a>
@@ -5668,7 +5670,7 @@ buttons, with a rule between rows. It is classes alone, since a row holds no sta
         <button type="button" class="dk-row">
             <span class="dk-row-text">
                 <span class="dk-row-title">Skyjo</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Three players, in play</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -5685,7 +5687,7 @@ buttons, with a rule between rows. It is classes alone, since a row holds no sta
             </span>
             <button type="button" class="dk-button dk-button-text">
                 Remove
-                <span class="dk-visually-hidden"> Ana</span>
+                <span class="dk-visually-hidden">Ana</span>
             </button>
         </div>
     </li>
@@ -5884,7 +5886,7 @@ export const Games = () => {
         <div class="dk-row">
             <span class="dk-row-text">
                 <span class="dk-row-title">Ana</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Seat 1</span>
             </span>
             <span class="dk-row-actions">
@@ -5940,7 +5942,7 @@ places down the list, and a press of it that moved the seat to the top keeps foc
             <img class="dk-row-picture" src="/players/ana.jpg" alt="" loading="lazy" />
             <span class="dk-row-text">
                 <span class="dk-row-title">Ana</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Played 12 games</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -5976,7 +5978,7 @@ A list of tiles offers a few places to go, such as the games to start, each on a
         <a class="dk-row game-flip-7" href="/new/?game=flip-7">
             <span class="dk-row-text">
                 <span class="dk-row-title">Flip 7</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">3 or more players</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -6029,7 +6031,7 @@ panel and to the card's, `--dk-surface`, in a raised one.
             />
             <span class="dk-row-text">
                 <span class="dk-row-title">Buttons</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Every kind and state</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -6077,7 +6079,7 @@ below, and where none is, a tile with actions.
             />
             <span class="dk-row-text">
                 <span class="dk-row-title">Ana</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">Played 12 games</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>
@@ -6190,7 +6192,7 @@ that lead nowhere and link tiles in separate lists.
         <div class="dk-row">
             <span class="dk-row-text">
                 <span class="dk-row-title">Email</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">name@example.com</span>
             </span>
             <span class="dk-row-actions">
@@ -6201,7 +6203,7 @@ that lead nowhere and link tiles in separate lists.
                         <span aria-hidden="true">Copied</span>
                         <span aria-hidden="true">Selected</span>
                     </span>
-                    <span class="dk-visually-hidden"> email address</span>
+                    <span class="dk-visually-hidden">email address</span>
                 </button>
             </span>
         </div>
@@ -6210,7 +6212,7 @@ that lead nowhere and link tiles in separate lists.
         <a class="dk-row" href="https://github.com/jasonsdevspace">
             <span class="dk-row-text">
                 <span class="dk-row-title">GitHub</span>
-                <span class="dk-visually-hidden">, </span>
+                <span class="dk-visually-hidden">,</span>
                 <span class="dk-row-detail">github.com/jasonsdevspace</span>
             </span>
             <span class="dk-row-sign" aria-hidden="true">›</span>

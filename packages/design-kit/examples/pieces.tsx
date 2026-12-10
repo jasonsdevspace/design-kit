@@ -648,7 +648,7 @@ const playerRows = (className: string, { Button }: Kit) => (
                         <span className="dk-row-detail">{detail}</span>
                     </span>
                     <Button text>
-                        Remove<span className="dk-visually-hidden"> {name}</span>
+                        Remove <span className="dk-visually-hidden">{name}</span>
                     </Button>
                 </div>
             </li>
@@ -729,7 +729,7 @@ const pageRows = (
                         <span className="dk-row-title">{title}</span>
                         {details ? (
                             <>
-                                <span className="dk-visually-hidden">, </span>
+                                <span className="dk-visually-hidden">,</span>{' '}
                                 <span className="dk-row-detail">{detail}</span>
                             </>
                         ) : null}
@@ -972,10 +972,10 @@ export const APP: readonly Control[] = [
                                     <span className="dk-row-text">
                                         <span className="dk-row-title">{player}</span>
                                     </span>
-                                    <span className="dk-visually-hidden">, </span>
+                                    <span className="dk-visually-hidden">,</span>{' '}
                                     <span className="dk-row-figure">
-                                        {scores.reduce((sum, score) => sum + score, 0)}
-                                        <span className="dk-visually-hidden"> points</span>
+                                        {scores.reduce((sum, score) => sum + score, 0)}{' '}
+                                        <span className="dk-visually-hidden">points</span>
                                     </span>
                                 </div>
                             </li>
@@ -1375,7 +1375,7 @@ export const LAYOUTS: readonly Control[] = [
                             <p className="dk-note">Round 4 of 10</p>
                         </div>
                         <p className="dk-numeral">
-                            212<span className="dk-visually-hidden"> points</span>
+                            212 <span className="dk-visually-hidden">points</span>
                         </p>
                         <p className="dk-note">The first to 300 points wins.</p>
                     </div>
