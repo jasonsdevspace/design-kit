@@ -269,6 +269,17 @@ export const attachThemeSwitch = (element: HTMLElement, options?: AttachOptions)
     group.addEventListener('pointerdown', onPointerDown, { signal });
     group.addEventListener('keydown', onKeyDown, { signal });
     group.addEventListener('focusout', onFocusOut, { signal });
+    // A form's reset puts back the System its markup checks once the event has run, so the choice
+    // the page draws is checked again after it, unless the switch was taken down meanwhile.
+    radios[0]?.form?.addEventListener(
+        'reset',
+        () => {
+            setTimeout(() => {
+                if (!signal.aborted) show();
+            });
+        },
+        { signal }
+    );
     switches.add(show);
     listen();
     show();

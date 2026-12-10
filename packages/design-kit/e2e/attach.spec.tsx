@@ -198,7 +198,7 @@ test(
 );
 
 test(
-    'shows the saved choice, then saves and draws a new one, with nothing the policy refuses',
+    'shows the saved choice alone checked, then saves and draws a new one, with nothing the policy refuses',
     { tag: '@no-webkit' },
     async ({ browser }) => {
         const context = await browser.newContext({ colorScheme: 'light' });
@@ -211,6 +211,8 @@ test(
         });
         const opened = await tab(context);
         await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
+        // The markup checks System, and the saved choice takes its place, the only one checked.
+        await expect(first(opened).locator('input:checked')).toHaveCount(1);
         expect(await themeOf(opened)).toBe('dark');
         await first(opened).getByRole('radio', { name: 'Light' }).check();
         expect(await themeOf(opened)).toBe('light');
@@ -239,6 +241,39 @@ test(
         await context.close();
     }
 );
+
+test("checks the saved choice again after a form's reset puts back the System its markup checks", async ({
+    browser,
+}) => {
+    const context = await browser.newContext({ colorScheme: 'light' });
+    await context.addInitScript((key) => {
+        localStorage.setItem(key, 'dark');
+    }, THEME_KEY);
+    await servePage(context, {
+        title: 'Settings',
+        head: `<script>${themeScript}</script>`,
+        body: renderToStaticMarkup(
+            <main>
+                <h1>Settings</h1>
+                <form id="settings">
+                    <ThemeSwitch />
+                </form>
+            </main>
+        ),
+        script: `import { attachThemeSwitch } from './controls.js';
+attachThemeSwitch(document.querySelector('.dk-theme-switch'));`,
+        headers: { 'content-security-policy': POLICY },
+    });
+    const opened = await context.newPage();
+    await opened.goto(`${ORIGIN}/`);
+    const dark = first(opened).getByRole('radio', { name: 'Dark' });
+    await expect(dark).toBeChecked();
+    await opened.locator('#settings').evaluate((form: HTMLFormElement) => form.reset());
+    await expect(dark).toBeChecked();
+    await expect(first(opened).locator('input:checked')).toHaveCount(1);
+    expect(await themeOf(opened)).toBe('dark');
+    await context.close();
+});
 
 test('follows a choice saved in another tab', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'light' });
