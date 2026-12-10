@@ -115,7 +115,7 @@ const PIECES: readonly (readonly [string, ReactElement | string, string, string]
     ],
     [
         'a removable chip',
-        `<ul class="dk-pills" role="list" aria-label="Filters on"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove column </span><span class="dk-pill-label">${WORD}</span><span aria-hidden="true">×</span></button></li></ul>`,
+        `<ul class="dk-pills" role="list" aria-label="Filters on"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove column</span> <span class="dk-pill-label">${WORD}</span><span aria-hidden="true">×</span></button></li></ul>`,
         '.dk-pill',
         '.dk-pill-label',
     ],
@@ -448,7 +448,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
             `<li><a class="dk-pill" href="./"><span class="dk-pill-label">${WORD}</span></a></li>`
         );
         const chip = await starts(
-            `<li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove column </span><span class="dk-pill-label">${WORD}</span><span aria-hidden="true">×</span></button></li>`
+            `<li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove column</span> <span class="dk-pill-label">${WORD}</span><span aria-hidden="true">×</span></button></li>`
         );
         expect(link.length, 'the link pill several lines').toBeGreaterThan(1);
         expect(chip.length, 'the chip several lines').toBeGreaterThan(1);

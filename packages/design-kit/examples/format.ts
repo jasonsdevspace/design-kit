@@ -6,10 +6,13 @@ import { format, resolveConfig } from 'prettier';
  */
 
 /**
- * A space beside a tag, such as the one that ends the hidden "Error: ", held as a character the
+ * A space beside a tag, such as the one after the hidden "Error:", held as a character the
  * formatter treats as a word while markup is laid out, so it is kept rather than trimmed.
  */
 const KEPT = '';
+
+/** A `pre` or a `textarea`, whole, whose every space is read, so the parts between them alternate. */
+const WHOLE_SPACES = /(<(?:pre|textarea)\b[\s\S]*?<\/(?:pre|textarea)>)/;
 
 /**
  * A link with words of a sentence beside it, such as a line that links the terms before a consent
@@ -83,8 +86,18 @@ export const laidOut = async (markup: string, free: boolean): Promise<string> =>
         parser: 'html',
         htmlWhitespaceSensitivity: free ? 'ignore' : 'css',
     });
-    // A line that holds nothing but kept spaces is dropped, since the break that ends the line
-    // before it is read as a space.
-    const unlined = formatted.replaceAll(new RegExp(String.raw`\n *${KEPT}+(?=\n)`, 'g'), '');
+    // A line that holds nothing but kept spaces is dropped, and a kept space that starts or ends a
+    // line goes, since the break beside it is read as a space. Inside a `pre` or a `textarea`, whose
+    // every space is read, each kept space stays.
+    const unlined = formatted
+        .split(WHOLE_SPACES)
+        .map((part, at) =>
+            at % 2 === 1
+                ? part
+                : part
+                      .replaceAll(new RegExp(String.raw`\n *${KEPT}+(?=\n)`, 'g'), '')
+                      .replaceAll(new RegExp(String.raw`(?<=\n *)${KEPT}+|${KEPT}+(?=\n)`, 'g'), '')
+        )
+        .join('');
     return restore(unlined, links).replaceAll(KEPT, ' ').trimEnd();
 };

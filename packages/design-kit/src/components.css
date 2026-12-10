@@ -2085,7 +2085,8 @@
      * the page, between what it holds, so a reader's own sheet that adds room under a paragraph
      * adds the room it asks for and breaks nothing. Its title takes --dk-display-font,
      * --dk-display-weight and --dk-page-title-size where a page sets them, and otherwise the face
-     * around it, the heading's weight and the display size, and its lines are balanced.
+     * around it, the heading's weight and the display size, and its lines are balanced. A band's
+     * heading takes --dk-band-heading-size where a page sets it, and the heading size otherwise.
      */
     :where(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-band-hero h1) {
         font-family: var(--dk-display-font, inherit);
@@ -2097,7 +2098,7 @@
     :where(.dk-band > h2, .dk-band-split > .dk-stack > h2) {
         font-family: var(--dk-display-font, inherit);
         font-weight: var(--dk-display-weight, var(--dk-weight-strong));
-        font-size: var(--dk-text-heading);
+        font-size: var(--dk-band-heading-size, var(--dk-text-heading));
     }
 
     :where(:is(.dk-page, .dk-band) > section > h2, .dk-sections > section > :is(h2, h3)) {

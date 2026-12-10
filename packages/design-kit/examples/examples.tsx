@@ -316,9 +316,9 @@ export const rowsOptions: ReactElement = (
                     <span className="dk-row-text">
                         <span className="dk-row-title">Books</span>
                     </span>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-row-figure">
-                        1,204<span className="dk-visually-hidden"> results</span>
+                        1,204 <span className="dk-visually-hidden">results</span>
                     </span>
                 </a>
             </li>
@@ -328,7 +328,7 @@ export const rowsOptions: ReactElement = (
                 <button type="button" className="dk-row">
                     <span className="dk-row-text">
                         <span className="dk-row-title">Boost new books</span>
-                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-visually-hidden">,</span>{' '}
                         <span className="dk-row-detail">Raises books from this year by two</span>
                     </span>
                 </button>
@@ -624,7 +624,7 @@ export const splitRow: ReactElement = (
             <p className="dk-note dk-figures">Round 4 of 10</p>
         </div>
         <p className="dk-numeral">
-            212<span className="dk-visually-hidden"> points</span>
+            212 <span className="dk-visually-hidden">points</span>
         </p>
         <p className="dk-note">The first to 300 points wins.</p>
     </div>
@@ -765,7 +765,7 @@ export const tableDetails: ReactElement = (
                             Round 2
                         </th>
                         <th scope="col" className="dk-table-number">
-                            Round 3<span className="dk-visually-hidden">{', '}</span>
+                            Round 3<span className="dk-visually-hidden">,</span>{' '}
                             <div className="dk-note">not yet counted</div>
                         </th>
                     </tr>
@@ -773,9 +773,9 @@ export const tableDetails: ReactElement = (
                 <tbody>
                     <tr>
                         <th scope="row">
-                            Ana<span className="dk-visually-hidden">{', '}</span>
+                            Ana<span className="dk-visually-hidden">,</span>{' '}
                             <div className="dk-note">
-                                212<span className="dk-visually-hidden"> in all</span>
+                                212 <span className="dk-visually-hidden">in all</span>
                             </div>
                         </th>
                         <td className="dk-table-number">104</td>
@@ -784,9 +784,9 @@ export const tableDetails: ReactElement = (
                     </tr>
                     <tr>
                         <th scope="row">
-                            Ben<span className="dk-visually-hidden">{', '}</span>
+                            Ben<span className="dk-visually-hidden">,</span>{' '}
                             <div className="dk-note">
-                                95<span className="dk-visually-hidden"> in all</span>
+                                95 <span className="dk-visually-hidden">in all</span>
                             </div>
                         </th>
                         <td className="dk-table-number">95</td>
@@ -838,14 +838,14 @@ export const removableChips: ReactElement = (
     <ul className="dk-pills" role="list" aria-label="Filters on" id="filters-on">
         <li>
             <button type="button" className="dk-pill">
-                <span className="dk-visually-hidden">Remove brand </span>
+                <span className="dk-visually-hidden">Remove brand</span>{' '}
                 <span className="dk-pill-label">Acme</span>
                 <span aria-hidden="true">×</span>
             </button>
         </li>
         <li>
             <button type="button" className="dk-pill">
-                <span className="dk-visually-hidden">Remove price </span>
+                <span className="dk-visually-hidden">Remove price</span>{' '}
                 <span className="dk-pill-label">Under $50</span>
                 <span aria-hidden="true">×</span>
             </button>
@@ -1250,12 +1250,12 @@ export const rows: ReactElement = (
                 <a className="dk-row" href="/games/12/">
                     <span className="dk-row-text">
                         <span className="dk-row-title">Flip 7</span>
-                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-visually-hidden">,</span>{' '}
                         <span className="dk-row-detail">Four players, won by Ana</span>
                     </span>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-row-figure">
-                        212<span className="dk-visually-hidden"> points</span>
+                        212 <span className="dk-visually-hidden">points</span>
                     </span>
                     <span className="dk-row-sign" aria-hidden="true">
                         ›
@@ -1266,7 +1266,7 @@ export const rows: ReactElement = (
                 <button type="button" className="dk-row">
                     <span className="dk-row-text">
                         <span className="dk-row-title">Skyjo</span>
-                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-visually-hidden">,</span>{' '}
                         <span className="dk-row-detail">Three players, in play</span>
                     </span>
                     <span className="dk-row-sign" aria-hidden="true">
@@ -1284,7 +1284,7 @@ export const rows: ReactElement = (
                         <span className="dk-row-detail">Played 12 games</span>
                     </span>
                     <Button text>
-                        Remove<span className="dk-visually-hidden"> Ana</span>
+                        Remove <span className="dk-visually-hidden">Ana</span>
                     </Button>
                 </div>
             </li>
@@ -1308,7 +1308,7 @@ export const rowTiles: ReactElement = (
             <a className="dk-row game-flip-7" href="/new/?game=flip-7">
                 <span className="dk-row-text">
                     <span className="dk-row-title">Flip 7</span>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-row-detail">3 or more players</span>
                 </span>
                 <span className="dk-row-sign" aria-hidden="true">
@@ -1327,7 +1327,7 @@ export const rowActions: ReactElement = (
             <div className="dk-row">
                 <span className="dk-row-text">
                     <span className="dk-row-title">Ana</span>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-row-detail">Seat 1</span>
                 </span>
                 <span className="dk-row-actions">
@@ -1379,7 +1379,7 @@ export const rowPicture: ReactElement = (
                 <img className="dk-row-picture" src="/players/ana.jpg" alt="" loading="lazy" />
                 <span className="dk-row-text">
                     <span className="dk-row-title">Ana</span>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-row-detail">Played 12 games</span>
                 </span>
                 <span className="dk-row-sign" aria-hidden="true">
@@ -1406,7 +1406,7 @@ export const tileColumns: ReactElement = (
                 />
                 <span className="dk-row-text">
                     <span className="dk-row-title">Buttons</span>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-row-detail">Every kind and state</span>
                 </span>
                 <span className="dk-row-sign" aria-hidden="true">
@@ -1433,7 +1433,7 @@ export const tilePicturesBeside: ReactElement = (
                 />
                 <span className="dk-row-text">
                     <span className="dk-row-title">Ana</span>
-                    <span className="dk-visually-hidden">, </span>
+                    <span className="dk-visually-hidden">,</span>{' '}
                     <span className="dk-row-detail">Played 12 games</span>
                 </span>
                 <span className="dk-row-sign" aria-hidden="true">
@@ -1476,7 +1476,7 @@ export const tileActions: ReactElement = (
                 <div className="dk-row">
                     <span className="dk-row-text">
                         <span className="dk-row-title">Email</span>
-                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-visually-hidden">,</span>{' '}
                         <span className="dk-row-detail">name@example.com</span>
                     </span>
                     <span className="dk-row-actions">
@@ -1491,7 +1491,7 @@ export const tileActions: ReactElement = (
                 <a className="dk-row" href="https://github.com/jasonsdevspace">
                     <span className="dk-row-text">
                         <span className="dk-row-title">GitHub</span>
-                        <span className="dk-visually-hidden">, </span>
+                        <span className="dk-visually-hidden">,</span>{' '}
                         <span className="dk-row-detail">github.com/jasonsdevspace</span>
                     </span>
                     <span className="dk-row-sign" aria-hidden="true">

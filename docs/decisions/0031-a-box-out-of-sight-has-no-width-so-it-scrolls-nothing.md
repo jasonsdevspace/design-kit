@@ -1,6 +1,7 @@
 # 31. A box out of sight has no width, so it scrolls nothing
 
-**Status:** accepted
+**Status:** accepted, amended in 0.9.12 to quote an error's hidden "Error:" without the space after
+it, which sits outside the hidden span
 
 ## Context
 
@@ -101,7 +102,7 @@ let Tab reach it while hidden. The keyboard then misses it only in Safari 17, on
 ## Consequences
 
 - No rule scrolls a page or a frame in any setup the browser test draws, in Chromium, Firefox and
-  WebKit, and a row's name, an error's "Error: " and a callout's status read as before.
+  WebKit, and a row's name, an error's hidden "Error:" and a callout's status read as before.
 - The box sits where its words are, so a screen reader reads it in order and shows it in its place.
 - Nothing a keyboard reaches wears `dk-visually-hidden` or goes inside it, since the clip hides the
   ring of anything focused there. A skip link is `dk-skip`, and a link shown in its own place once

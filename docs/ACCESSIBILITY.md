@@ -180,7 +180,7 @@ as with `npx vite --host`, so the phones reach it too.
                     <span aria-hidden="true">Copied</span>
                     <span aria-hidden="true">Selected</span>
                 </span>
-                <span class="dk-visually-hidden"> install command</span>
+                <span class="dk-visually-hidden">install command</span>
             </button>
             <button type="button" id="sort">Sort</button>
             <button type="button" id="long">Long first</button>

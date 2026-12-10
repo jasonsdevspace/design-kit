@@ -17,9 +17,9 @@ export type CalloutTone = 'info' | 'success' | 'warning' | 'danger';
 /** The word a screen reader reads before each tone's message, so the tone is not color alone. */
 const TONE_WORDS: Readonly<Record<CalloutTone, string>> = {
     info: '',
-    success: 'Success: ',
-    warning: 'Warning: ',
-    danger: 'Error: ',
+    success: 'Success:',
+    warning: 'Warning:',
+    danger: 'Error:',
 };
 
 /** The element a callout's title is drawn as, at each heading level a page may give it. */
@@ -106,11 +106,18 @@ const drawCallout = (
     }: CalloutProps
 ) => {
     const kind = toneOf(tone);
-    const spoken = prefix ?? TONE_WORDS[kind];
+    const spoken = (prefix ?? TONE_WORDS[kind]).trim();
     const Title = titleOf(headingLevel);
     const given = [filled(title), filled(children), filled(actions)] as const;
     const [titled, said, acting] = held ? [false, false, false] : given;
-    const word = spoken === '' ? null : <span className="dk-visually-hidden">{spoken}</span>;
+    // The space after the word sits outside its hidden span, since a name read where layout is not
+    // run, as in jsdom, trims a span's own spaces and would run the word into the title.
+    const word =
+        spoken === '' ? null : (
+            <>
+                <span className="dk-visually-hidden">{spoken}</span>{' '}
+            </>
+        );
     const waiting = waitingFor(live, [titled, said, acting]);
     return (
         // The page's own props first and the kit's after, as a button's are, so a role, a style,

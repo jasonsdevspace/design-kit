@@ -398,7 +398,7 @@ test(
 const FACES = `<main class="dk-page"><h1>Faces</h1>
 <ul class="dk-pills code-chips" role="list" id="code"><li class="dk-pill">TypeScript</li><li class="dk-pill"><span class="dk-pill-label">Internationalization</span></li></ul>
 <nav aria-label="Pages"><ul class="dk-pills" role="list" id="links"><li><a class="dk-pill" href="#home" aria-current="page">Home</a></li><li><a class="dk-pill" href="#about">About</a></li></ul></nav>
-<ul class="dk-pills" role="list" aria-label="Filters on" id="filters"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove brand </span><span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span></button></li></ul>
+<ul class="dk-pills" role="list" aria-label="Filters on" id="filters"><li><button type="button" class="dk-pill"><span class="dk-visually-hidden">Remove brand</span> <span class="dk-pill-label">Acme</span><span aria-hidden="true">×</span></button></li></ul>
 <section class="dk-look" style="--dk-font-sans: Georgia, serif"><ul class="dk-pills" role="list" id="look"><li class="dk-pill">Serif</li></ul></section>
 <section class="dk-look" style="--dk-font-mono: 'Courier New', monospace"><ul class="dk-pills" role="list" id="look-mono"><li class="dk-pill">Courier</li></ul></section></main>`;
 
@@ -1517,6 +1517,15 @@ const openChips = async (
 };
 
 const firstChip = (page: Page) => page.locator('button.dk-pill').first();
+
+test('names a removable chip by its hidden words and its label, with the space between them', async ({
+    page,
+}) => {
+    await openChips(page);
+    const chips = page.locator('button.dk-pill');
+    await expect(chips.nth(0)).toHaveAccessibleName('Remove brand Acme');
+    await expect(chips.nth(1)).toHaveAccessibleName('Remove price Under $50');
+});
 
 test(
     'draws a removable chip on the highlight with an accent edge and a muted ×, in both themes',
