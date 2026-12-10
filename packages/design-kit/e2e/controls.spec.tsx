@@ -1177,7 +1177,7 @@ test('opens no gap around an empty live callout in a grid, and keeps it for a sc
     // Filled, it takes its cell and its look.
     await page.evaluate(() => {
         const body = document.querySelector('.dk-callout-body');
-        if (body) body.innerHTML = '<span class="dk-visually-hidden">Error: </span>Saved.';
+        if (body) body.innerHTML = '<span class="dk-visually-hidden">Error:</span> Saved.';
         // As the reference's third step says, the mark goes as the words come.
         body?.parentElement?.removeAttribute('data-empty');
     });
@@ -1321,14 +1321,14 @@ test("draws nothing for an empty live callout, and the callout's look once it is
         for (const body of document.querySelectorAll('.dk-callout-body')) {
             const callout = body.parentElement;
             const word = callout?.classList.contains('dk-callout-success')
-                ? 'Success: '
+                ? 'Success:'
                 : callout?.classList.contains('dk-callout-warning')
-                  ? 'Warning: '
+                  ? 'Warning:'
                   : callout?.classList.contains('dk-callout-danger')
-                    ? 'Error: '
+                    ? 'Error:'
                     : '';
             body.innerHTML = word
-                ? `<span class="dk-visually-hidden">${word}</span>Saved.`
+                ? `<span class="dk-visually-hidden">${word}</span> Saved.`
                 : 'Saved.';
             callout?.removeAttribute('data-empty');
         }
