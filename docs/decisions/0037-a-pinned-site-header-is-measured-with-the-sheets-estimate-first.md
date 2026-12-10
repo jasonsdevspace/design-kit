@@ -53,14 +53,19 @@ since Safari draws a rem on the root itself from 16px.
 
 `attachSiteHeader(header)`, from `./controls`, observes the header's size and the window's, and
 writes the drawn height to a working property on the root, which the estimate falls back from. It
-marks the header `data-unpinned` where its height passes a third of the window's, and the sheet
-then lets it scroll and keeps no room. Pinning or letting go does not change the header's height,
-so the two never chase each other. It measures at once as well as when the observer first reports,
-so a jump the browser makes after the script runs already keeps the drawn room, and on that first
-measure it scrolls a part the address names clear where it lies under the header. It follows
-record 22, so attaching twice attaches once, a signal already aborted attaches nothing, and its
-teardown takes off the observer, the listener, the mark and the working property, leaving the
-estimate.
+marks the header `data-unpinned` where its height passes a third of the screen's height with the
+browser's bars put away, which the tokens hand it as a registered length of `100lvh`, and the sheet
+then lets it scroll and keeps no room. A phone's address bar that shows and hides as the page
+scrolls changes the window's height but not that one, so the header does not flip between pinned and
+not, and pinning or letting go does not change the header's height either. It measures at once as
+well as when the observer first reports, so a jump the browser makes after the script runs already
+keeps the drawn room. On that first measure, a part the address names that lies where the browser's
+jump left it, at the estimate's room and under the header, is scrolled clear, and a part a restored
+scroll or the visitor moved elsewhere is left where it is. The newest header attached owns the
+root's height, so an older one, or one taken out of the page, neither writes over it nor takes it
+away. It follows record 22, so attaching twice attaches once, a signal already aborted attaches
+nothing, and its teardown takes off the observer, the listener, the mark and the working property,
+leaving the estimate.
 
 Without the script the header lets go under 20rem, where its pages sit behind the Pages button, and
 on a screen under 24rem tall, as a tab bar does. A header in a picture does not stick and is not
@@ -69,8 +74,8 @@ its place differently in each engine.
 
 ## Consequences
 
-- `components.css` grows by about 300 bytes, `tokens.css` by about 370 and the controls by about
-  210, as record 13 records.
+- `components.css` grows by about 300 bytes, `tokens.css` by about 440 and the controls by about
+  300, as record 13 records.
 - A pinned header is safe for focus at any shape only with the function attached. A page that never
   calls it keeps the reference's room, which a longer header passes, and the reference says so.
 - The function writes one property on the root through the CSSOM. A strict policy that refuses

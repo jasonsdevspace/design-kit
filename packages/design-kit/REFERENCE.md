@@ -853,7 +853,8 @@ without the class scrolls away as before.
 ```js
 import { attachSiteHeader } from '@jasonsdevspace/design-kit/controls';
 
-attachSiteHeader(document.querySelector('.dk-site-header-pinned'));
+const header = document.querySelector('.dk-site-header-pinned');
+if (header) attachSiteHeader(header);
 ```
 
 What the keyboard or a link in the page scrolls into view, a page opened at a link to one of its
@@ -862,8 +863,10 @@ lands, with no rule or script of the page's own. `attachSiteHeader(header)`, fro
 `@jasonsdevspace/design-kit/controls`, writes the header's drawn height to the root each time it
 changes, as its pages wrap at a larger text size, under a visitor's text spacing or in a longer
 language, and lets the header scroll with the page where it would cover more than a third of the
-screen. A page opened at a link to a part the header covers before the function runs has that part
-scrolled clear once. Until the function runs, and on a page that never calls it, the kit keeps the
+screen with the browser's bars put away, so it does not flip as a phone's address bar shows and
+hides. A page opened at a link to a part the header covers before the function runs has that part
+scrolled clear once, where the browser's jump left it rather than where the visitor or a restored
+scroll moved it. Until the function runs, and on a page that never calls it, the kit keeps the
 reference's header's room, two rows under 48rem and one from there, which a header with more pages,
 a longer brand or text spacing can pass, so a page with a pinned header calls it. The function
 returns the function that takes it down, after which the kit's own room applies again. A React page

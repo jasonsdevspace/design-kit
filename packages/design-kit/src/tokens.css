@@ -46,6 +46,12 @@
         initial-value: 0px;
     }
 
+    @property --_dk-screen-height {
+        syntax: '<length>';
+        inherits: false;
+        initial-value: 0px;
+    }
+
     :where(:root) {
         color-scheme: light dark;
 
@@ -239,6 +245,8 @@
 
         /* How far a part that sticks stops below a pinned site header, set below where one is. */
         --dk-sticky-top: 0px;
+        /* The screen's height with its bars put away, in px, which attachSiteHeader reads. */
+        --_dk-screen-height: 100lvh;
 
         /*
          * The order things sit over one another, lowest first: a cell pinned in a table over the
@@ -408,6 +416,7 @@
     @media (width < 20rem), (height < 24rem) {
         :where(:root:has(.dk-site-header-pinned:not(.dk-picture, .dk-picture *))) {
             --dk-sticky-top: 0px;
+            scroll-padding-block-start: auto;
         }
     }
 

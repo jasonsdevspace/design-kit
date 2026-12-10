@@ -244,6 +244,14 @@ describe('the controls', () => {
             (signal) => controls.attachTable(nothing as unknown as HTMLElement, { signal }),
             'a table needs its frame',
         ],
+        [
+            'a pinned site header a query did not find',
+            (signal) =>
+                controls.attachSiteHeader(null as unknown as HTMLElement, {
+                    signal,
+                }),
+            'a pinned site header needs its header',
+        ],
     ];
 
     it.each(missing)(

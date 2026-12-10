@@ -204,6 +204,94 @@ test('lands the part named by the address a page opens at clear of the header', 
         .toBeGreaterThanOrEqual(bottom);
 });
 
+// WebKit follows the address's part again on a reload rather than restoring the scroll.
+test(
+    'leaves a part the visitor scrolled under the header where a reload restores it',
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        await open(page, { brand: LONG_BRAND });
+        await page.goto(`${ORIGIN}/#s4`);
+        await page.waitForFunction(() => 'ready' in window);
+        await frames(page);
+        // The visitor scrolls on, so the heading passes under the header.
+        await page.evaluate(() => {
+            window.scrollBy(0, 40);
+        });
+        await frames(page);
+        const bottom = await headerBottom(page);
+        const scrolled = await page.evaluate(() => window.scrollY);
+        expect(await topOf(page.locator('#h4'), 'the heading')).toBeLessThan(bottom);
+        await page.reload();
+        await page.waitForFunction(() => 'ready' in window);
+        await frames(page);
+        expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+    }
+);
+
+test('leaves a part the visitor scrolled under the header where it is on a late attach', async ({
+    page,
+}) => {
+    await open(page, { brand: LONG_BRAND, attach: false });
+    await page.goto(`${ORIGIN}/#s4`);
+    await page.waitForFunction(() => 'ready' in window);
+    await page.evaluate(() => {
+        window.scrollBy(0, 40);
+    });
+    await frames(page);
+    const before = await page.evaluate(() => window.scrollY);
+    await page.evaluate(async () => {
+        const controls = '/controls.js';
+        const kit = (await import(controls)) as {
+            attachSiteHeader: (header: HTMLElement) => () => void;
+        };
+        kit.attachSiteHeader(document.querySelector<HTMLElement>('.dk-site-header-pinned')!);
+    });
+    await frames(page);
+    expect(
+        await page.evaluate(() =>
+            document.documentElement.style.getPropertyValue('--_dk-site-header')
+        )
+    ).not.toBe('');
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+test('keeps the height of the newest header attached when an older one leaves the page and is taken down', async ({
+    page,
+}) => {
+    await open(page);
+    const height = await page.evaluate(async () => {
+        const controls = '/controls.js';
+        const kit = (await import(controls)) as {
+            attachSiteHeader: (header: HTMLElement) => () => void;
+        };
+        const old = document.querySelector<HTMLElement>('.dk-site-header-pinned')!;
+        const newer = old.cloneNode(true) as HTMLElement;
+        newer
+            .querySelector('ul')
+            ?.insertAdjacentHTML(
+                'beforeend',
+                '<li><a class="dk-pill" href="/rules/">The rules of every game</a></li>'
+            );
+        newer.id = 'newer';
+        old.after(newer);
+        kit.attachSiteHeader(newer);
+        return newer.getBoundingClientRect().height;
+    });
+    const written = () =>
+        page.evaluate(() => document.documentElement.style.getPropertyValue('--_dk-site-header'));
+    expect(await written()).toBe(`${String(height)}px`);
+    // The older header taken out of the page, where its observer reports it at no size.
+    await page.evaluate(() => {
+        document.querySelector('.dk-site-header-pinned:not(#newer)')?.remove();
+    });
+    await frames(page);
+    expect(await written()).toBe(`${String(height)}px`);
+    await page.evaluate(() => {
+        (window as unknown as { detach: () => void }).detach();
+    });
+    expect(await written()).toBe(`${String(height)}px`);
+});
+
 /**
  * Each place the keyboard stops in the page that a press of Tab, or of Shift+Tab backward, leaves
  * under the header, read once the browser has scrolled it, from where focus is until it reaches
@@ -302,6 +390,23 @@ for (const [width, height] of [
         expect(await stickyTop(page)).toBe('0px');
     });
 }
+
+test('holds the header pinned as a phone shows its address bar, by the screen with its bars put away', async ({
+    page,
+}) => {
+    await open(page, { width: 360, height: 900, pages: SIX, brand: LONG_BRAND });
+    const tall = Math.ceil((await box(header(page), 'the header')).height * 3) + 40;
+    // The screen with its bars away, which a phone keeps as its bar shows and hides.
+    await page.addStyleTag({ content: `:root { --_dk-screen-height: ${String(tall)}px; }` });
+    await page.setViewportSize({ width: 360, height: tall });
+    await frames(page);
+    await expect(header(page)).not.toHaveAttribute('data-unpinned');
+    // The bar shown, taking 80 pixels, which would put the header past a third of the window.
+    await page.setViewportSize({ width: 360, height: tall - 80 });
+    await frames(page);
+    await expect(header(page)).not.toHaveAttribute('data-unpinned');
+    await expect(header(page)).toHaveCSS('position', 'sticky');
+});
 
 test('lets the header scroll with the page where it covers more than a third of the screen', async ({
     page,

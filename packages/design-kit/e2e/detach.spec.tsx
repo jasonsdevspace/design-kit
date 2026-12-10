@@ -14,9 +14,9 @@ import { servePage } from './page.js';
 /*
  * A detach called again, after a newer attach of the same element, does nothing: for the theme
  * switch, the copy button, the stepper, the table, a group the arrow keys move through, a busy
- * button, progress and a pinned site header, a page that attaches a piece, detaches it, attaches it again and then calls
- * the first detach again finds the newer attach still in place and still working, with nothing
- * hidden that it showed and nothing built twice.
+ * button, progress and a pinned site header, a page that attaches a piece, detaches it, attaches it
+ * again and then calls the first detach again finds the newer attach still in place and still
+ * working, with nothing hidden that it showed and nothing built twice.
  */
 
 const BODY = `${renderToStaticMarkup(
