@@ -80,6 +80,16 @@ describe('the tokens', () => {
         expect([...declaredIn(all).keys()].filter((name) => page.has(name))).toEqual([]);
     });
 
+    it("sets every property a page sets back to initial on a widget's container, and the app page's switch", () => {
+        const all = ['tokens.css', 'base.css', 'components.css']
+            .map((name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'))
+            .join('\n');
+        const [, body = ''] = /:where\(\.dk-widget\) \{([^}]*)\}/.exec(flatten(sheet)) ?? [];
+        const reset = [...body.matchAll(/(--[\w-]+): initial;/g)].map(([, name = '']) => name);
+        expect(body.replace(/--[\w-]+: initial;/g, '').trim()).toBe('');
+        expect(reset.toSorted()).toEqual([...pagePropertiesIn(all), '--_dk-app-page'].toSorted());
+    });
+
     it('declares every color role with a light and a dark value', () => {
         for (const [role] of ROLES) {
             for (const theme of THEMES) expect(colorOf(declared, role, theme)).toMatch(/^#/);
@@ -162,12 +172,15 @@ describe('the tokens', () => {
         expect(flat).toMatch(
             /:where\(:root:has\(:is\(\.dk-app, \.dk-tabbar-page\):not\(\.dk-picture, \.dk-picture \*\)\)\) \{ --dk-band-left: [^}]*; --_dk-app-page: ; \}/
         );
-        // A picture is no app's page, so it turns the switch off for what it holds.
+        // A picture is no app's page, and neither is a widget on an app's page, so each turns the
+        // switch off for what it holds.
         expect(flat.match(/--_dk-app-page:[^;]*;/g)).toEqual([
             '--_dk-app-page: ;',
             '--_dk-app-page: initial;',
+            '--_dk-app-page: initial;',
         ]);
         expect(flat).toMatch(/:where\(\.dk-picture\) \{[^}]*--_dk-app-page: initial;/);
+        expect(flat).toMatch(/:where\(\.dk-widget\) \{[^}]*--_dk-app-page: initial;/);
         expect(
             holdersOf(
                 sheet,

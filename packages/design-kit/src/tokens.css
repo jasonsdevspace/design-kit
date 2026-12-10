@@ -52,9 +52,12 @@
         initial-value: 0px;
     }
 
+    /* A widget takes its host page's scheme. */
     :where(:root) {
         color-scheme: light dark;
+    }
 
+    :where(:root, :host, .dk-widget) {
         /*
          * What a page is drawn on: the page itself, a card on it, and what floats over both. In the
          * dark theme each steps lighter than the last, since a shadow shows little there, so the
@@ -266,7 +269,7 @@
      * The values worked out from the tokens above, and worked out again on a look from the tokens
      * set on it, since a custom property keeps the value it took where it is declared.
      */
-    :where(:root, .dk-look) {
+    :where(:root, :host, .dk-widget, .dk-look) {
         /*
          * Steps held at their usual size, so a large text size leaves what a panel, a tile, a
          * dialog or a stepper holds its room.
@@ -315,7 +318,7 @@
     }
 
     @media (width <= 48rem) {
-        :where(:root, .dk-look) {
+        :where(:root, :host, .dk-widget, .dk-look) {
             --dk-card-inset: var(--dk-space-4-held);
             --dk-dialog-inset: var(--dk-space-4-held);
         }
@@ -452,6 +455,41 @@
         --dk-safe-bottom: 0px;
         --dk-safe-left: 0px;
         --dk-app-body: 0px;
+        --_dk-app-page: initial;
+    }
+
+    /* A widget keeps out what its host page sets. */
+    :where(.dk-widget) {
+        --dk-focus: initial;
+        --dk-button-shadow: initial;
+        --dk-button-press: initial;
+        --dk-panel-shadow: initial;
+        --dk-tile-ground: initial;
+        --dk-tile-shadow: initial;
+        --dk-row-picture-size: initial;
+        --dk-tile-least: initial;
+        --dk-tile-picture-height: initial;
+        --dk-covered-radius: initial;
+        --dk-button-grid-columns: initial;
+        --dk-button-grid-least: initial;
+        --dk-table-ground: initial;
+        --dk-table-pinned-size: initial;
+        --dk-field-measure: initial;
+        --dk-fields-least: initial;
+        --dk-stepper-digits: initial;
+        --dk-band-room: initial;
+        --dk-sections-least: initial;
+        --dk-band-hero-picture: initial;
+        --dk-tabs-rule-inset: initial;
+        --dk-pill-font: initial;
+        --dk-display-font: initial;
+        --dk-display-weight: initial;
+        --dk-page-title-size: initial;
+        --dk-hero-title-size: initial;
+        --dk-band-heading-size: initial;
+        --dk-eyebrow-font: initial;
+        --dk-eyebrow-color: initial;
+        --dk-breadcrumb-font: initial;
         --_dk-app-page: initial;
     }
 

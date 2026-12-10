@@ -748,7 +748,8 @@ describe('what the sheets style', () => {
     });
 
     it("names a property declared for a piece as the reference names it, or as the kit's own", () => {
-        // The root rule holds the tokens. A rule for a piece declares a property the reference
+        // The root's rule, which a shadow root's host and a widget's container share, holds the
+        // tokens. A rule for a piece declares a property the reference
         // names, a token it sets again or one a page sets, or a working value of the kit's own,
         // whose name starts with --_dk- so a page and the tokens page can tell it from a token.
         const tokens = withoutComments(readFileSync(new URL('tokens.css', folder), 'utf8'));
@@ -766,7 +767,10 @@ describe('what the sheets style', () => {
             ...namedIn('### Properties a page sets', '\n#'),
         ]);
         const unnamed = [...tokens.matchAll(/([^{};]*)\{([^{}]*)\}/g)]
-            .filter(([, selector = '']) => !/^:where\(\s*:root\s*\)$/.test(selector.trim()))
+            .filter(
+                ([, selector = '']) =>
+                    !/^:where\(\s*:root\s*,\s*:host\s*,\s*\.dk-widget\s*\)$/.test(selector.trim())
+            )
             .flatMap(([, , body = '']) => [...body.matchAll(/(--[\w-]+)\s*:/g)])
             .map(([, name = '']) => name)
             .filter((name) => !name.startsWith('--_dk-') && !named.has(name));
