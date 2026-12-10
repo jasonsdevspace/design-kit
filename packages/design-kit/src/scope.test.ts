@@ -1301,6 +1301,8 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     // the room kept for a toast. The rule between rows passes over a hidden row.
     ':nth-child(1 of :not(HIDDEN))': PASSES,
     ':nth-last-child(1 of :not(HIDDEN))': PASSES,
+    // An explainer that ends a page's main.
+    '.dk-explainer:nth-last-child(1 of :not(HIDDEN))': PASSES,
     // A dock's main action that holds its words in a label.
     ':nth-last-child(1 of :not(HIDDEN)):has(> .dk-button-label)': PASSES,
     ':is(th, td):nth-child(1 of :not(HIDDEN))': PASSES,

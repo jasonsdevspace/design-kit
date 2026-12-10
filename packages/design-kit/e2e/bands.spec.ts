@@ -433,6 +433,61 @@ for (const mount of ['body', 'root'] as const)
         expect(await gapOf(page, '#page-last', '#page-footer')).toBe(await endRoom(page, ''));
     });
 
+test('ends an explainer with no footer after it as a content page with no footer ends', async ({
+    page,
+}) => {
+    const ends = async (write: (inner: string) => string): Promise<number> => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Ends',
+            body: write('<h1>About</h1><p id="page-last">It keeps the score.</p>'),
+        });
+        return read(page.locator('#page-last'), 'margin-bottom');
+    };
+    const content = await ends(PAGE_KINDS[0][1]);
+    expect(content).toBe(await endRoom(page, ''));
+    for (const [kind, write] of PAGE_KINDS.slice(1)) expect(await ends(write), kind).toBe(content);
+});
+
+test("ends an explainer last in sight in main, a piece out of sight after it, on a band's room before the footer", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Ends',
+        body: `<main id="main-content"><div class="dk-explainer"><h1>About</h1><p id="page-last">It keeps the score.</p></div><p hidden>Later rounds.</p></main>
+<footer class="dk-footer" id="page-footer"><p>Game Table Tally</p></footer>`,
+    });
+    expect(await gapOf(page, '#page-last', '#page-footer')).toBe(await endRoom(page, ''));
+});
+
+for (const [where, write] of [
+    [
+        'with a piece after it in main',
+        (inner: string) =>
+            `<main id="main-content"><div class="dk-explainer">${inner}</div><p id="after">Later rounds.</p></main>`,
+    ],
+    [
+        'with a piece after it in a content page as main',
+        (inner: string) =>
+            `<main id="main-content" class="dk-page"><div class="dk-explainer">${inner}</div><p id="after">Later rounds.</p></main>`,
+    ],
+    [
+        "wrapped in an element of the page's own in main",
+        (inner: string) =>
+            `<main id="main-content"><div><div class="dk-explainer">${inner}</div></div></main>`,
+    ],
+] as const)
+    test(`ends an explainer ${where} at its last piece`, async ({ page }) => {
+        await writePage(page, {
+            width: 1280,
+            title: 'Ends',
+            body: `${write('<h1>About</h1><p id="page-last">It keeps the score.</p>')}
+<footer class="dk-footer"><p>Game Table Tally</p></footer>`,
+        });
+        expect(await read(page.locator('#page-last'), 'margin-bottom')).toBe(0);
+    });
+
 test('ends an explainer drawn in a card, as the site draws its copies, at its last piece', async ({
     page,
 }) => {
