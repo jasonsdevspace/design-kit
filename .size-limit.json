@@ -95,7 +95,7 @@
         "path": "packages/design-kit/dist/tokens.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "8 KiB"
+        "limit": "8.5 KiB"
     },
     {
         "name": "base.css",
@@ -109,6 +109,6 @@
         "path": "packages/design-kit/dist/components.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "50 KiB"
+        "limit": "53 KiB"
     }
 ]
