@@ -261,7 +261,9 @@ for (const group of document.querySelectorAll<HTMLElement>(
     attachThemeSwitch(group);
 }
 // A state's copy button says what it did on the status line drawn beside it, as the React shown
-// for the state attaches it, and on the page's own line where its copy draws none.
+// for the state attaches it, and on the page's own line where its copy draws none. A picture's
+// button is drawn by the kit and not attached, and every live one on the site sits beside its
+// block.
 for (const button of document.querySelectorAll<HTMLButtonElement>('main .site-copy .dk-copy')) {
     const block = button.parentElement?.querySelector<HTMLElement>('pre.dk-code');
     const line = button.parentElement?.querySelector<HTMLElement>(`:scope > ${LINE}`) ?? status;
@@ -381,13 +383,15 @@ for (const opener of document.querySelectorAll<HTMLButtonElement>(
 }
 
 /*
- * Every stepper, the previews among them, since the kit hides a stepper's buttons until it is
- * attached and a preview without them would be a bare number field. The kit shows the error of a
- * stepper given a number past its limit as it attaches it, with nothing said, describes the field
- * by it and marks it invalid, so the live copy and its previews show the state they name, and it
- * takes the error away once the number is right.
+ * The live copy of each stepper. The kit shows the error of a stepper given a number past its limit
+ * as it attaches it, with nothing said, describes the field by it and marks it invalid, so the live
+ * copy shows the state it names, and it takes the error away once the number is right. The kit
+ * draws a picture's buttons, and the picture of that state writes its error as the attach leaves
+ * it.
  */
-for (const stepper of document.querySelectorAll<HTMLElement>('main .site-copy .dk-stepper')) {
+for (const stepper of document.querySelectorAll<HTMLElement>(
+    'main .site-copy:not([inert]) .dk-stepper'
+)) {
     attachStepper(stepper);
 }
 

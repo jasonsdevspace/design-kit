@@ -1083,6 +1083,16 @@ test.describe('the landing page', () => {
     });
 });
 
+/**
+ * Whether the kit keeps each block out of sight, drawn a pixel or less in each direction, as it
+ * keeps a link back to the contents while the list stays in sight beside the column.
+ */
+const outOfSight = (blocks: readonly Element[]) =>
+    blocks.map((block) => {
+        const { width, height } = block.getBoundingClientRect();
+        return Math.max(width, height) <= 1;
+    });
+
 test("spaces every block of a page by the kit, none of the site's own rules taking its step away", async ({
     page,
 }) => {
@@ -1093,10 +1103,15 @@ test("spaces every block of a page by the kit, none of the site's own rules taki
             // Each block with a block in sight anywhere before it, as the kit steps them, in the
             // page or a section, but the list of sections, which sits in the gutter on a wide
             // screen, and a link back to it, which the kit keeps out of sight there.
-            const flat = await page.evaluate(() => {
+            const backs = await page.locator('main .dk-contents-back').evaluateAll(outOfSight);
+            const flat = await page.evaluate((unseen) => {
+                const away = new Set(
+                    [...document.querySelectorAll('main .dk-contents-back')].filter(
+                        (_back, at) => unseen[at]
+                    )
+                );
                 const shown = (block: Element) =>
-                    !block.matches('.dk-visually-hidden, [hidden]') &&
-                    !(block.matches('.dk-contents-back') && block.clientWidth === 0);
+                    !block.matches('.dk-visually-hidden, [hidden]') && !away.has(block);
                 return [...document.querySelectorAll('.dk-page > *, .dk-page > section > *')]
                     .filter((block) => {
                         const siblings = [...(block.parentElement?.children ?? [])];
@@ -1111,7 +1126,7 @@ test("spaces every block of a page by the kit, none of the site's own rules taki
                         (block) =>
                             `${block.tagName.toLowerCase()}.${[...block.classList].join('.')}`
                     );
-            });
+            }, backs);
             expect(flat, `${path} at ${String(width)}`).toEqual([]);
         }
     }
@@ -2301,7 +2316,9 @@ test.describe('the page chrome page', () => {
                 await expect(section).toHaveAttribute('aria-label', 'Settings');
                 await expect(section.locator('.dk-theme-switch')).toBeVisible();
             }
-            for (const copy of await card.locator('.site-copy').all()) {
+            const copies = card.locator('.site-copy');
+            await expect(copies).toHaveCount(2);
+            for (const copy of await copies.all()) {
                 await expect(copy.locator('input:checked')).toHaveAttribute('value', 'system');
             }
         }
@@ -2329,6 +2346,30 @@ test.describe('the page chrome page', () => {
                     at
                 ).toBeVisible();
         }
+    });
+
+    test("draws each pictured switch's button as wide as the live one, on a phone at twice the text size", async ({
+        page,
+    }) => {
+        // Where the strip collapses its switch to the button. The header's live switch holds every
+        // choice's word in its button, as the kit's attach writes them, and a picture's holds
+        // System alone, the widest.
+        await page.setViewportSize({ width: 320, height: 900 });
+        await textSize(page, 2);
+        await page.goto('/page-chrome/');
+        const live = await page
+            .locator(
+                'body > .dk-site-header > .dk-site-header-tools > .dk-theme-switch .dk-theme-switch-button'
+            )
+            .evaluate((button) => button.getBoundingClientRect().width);
+        expect(live).toBeGreaterThan(0);
+        const pictured = await stateCard(page, 'The strip with a demo’s switches')
+            .locator('.site-copy .dk-theme-switch-button')
+            .evaluateAll((buttons) =>
+                buttons.map((button) => button.getBoundingClientRect().width)
+            );
+        expect(pictured).toHaveLength(2);
+        for (const width of pictured) expect(Math.abs(width - live)).toBeLessThan(1);
     });
 
     test("pictures a site's header between the strip and the footer, its current page marked, on a wide screen and on a phone", async ({
@@ -7597,8 +7638,7 @@ test.describe('the links back to the contents', () => {
             expect(box?.width ?? 0, name).toBeGreaterThan(24);
             expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(width <= 768 ? 44 : 24);
         } else {
-            const hidden = await wrapper.boundingBox();
-            expect(Math.max(hidden?.width ?? 0, hidden?.height ?? 0), name).toBeLessThanOrEqual(1);
+            expect(await wrapper.evaluateAll(outOfSight), name).toEqual([true]);
         }
         return back;
     };

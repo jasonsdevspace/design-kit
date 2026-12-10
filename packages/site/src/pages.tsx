@@ -876,7 +876,10 @@ const StateShown = ({
                         <ThemeName of="page" />, a picture
                     </p>
                     <Explained by={explained}>
-                        {asShown(state.draw(kit, (name) => `${name}-yours`, served))}
+                        {asShown(
+                            state.picture?.(kit, (name) => `${name}-yours`) ??
+                                state.draw(kit, (name) => `${name}-yours`, served)
+                        )}
                     </Explained>
                 </div>
             ) : (
@@ -899,7 +902,12 @@ const StateShown = ({
                         {pictured ? ', a picture' : ', preview only'}
                     </p>
                     <Explained by={explained}>
-                        {inOtherTheme(asShown(state.draw(kit, (name) => `${name}-other`, served)))}
+                        {inOtherTheme(
+                            asShown(
+                                state.picture?.(kit, (name) => `${name}-other`) ??
+                                    state.draw(kit, (name) => `${name}-other`, served)
+                            )
+                        )}
                     </Explained>
                 </div>
             )}
