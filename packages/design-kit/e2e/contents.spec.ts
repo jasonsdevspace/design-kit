@@ -1,0 +1,321 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+import { box, frames, lengthOf, servePage, style, tabKey } from './page.js';
+
+/*
+ * A page's contents as a browser draws them: in the page's flow after the lead on a phone, its
+ * links the target tall, and from 64rem in a gutter at the page's start, its words level with the
+ * title, staying in sight as the page scrolls and scrolling within itself on a short window with a
+ * focused link's ring clear of its edges. The function marks the section in view as the page
+ * scrolls, the last at the page's end, nothing above the first, on a phone or once taken down, and
+ * with scripts off the list draws with nothing marked. Mirrored right to left, under a pinned
+ * header's room, with a script and a fixed region after the page, on paper without its back links,
+ * and with no audit findings.
+ */
+
+const NAMES = ['One', 'Two', 'Three', 'Four'];
+
+const WORDS =
+    '<p>A round of the game, scored by every player at the table, then added to the total.</p>';
+
+/**
+ * A content page with its contents after the lead and words before its first section, each section with two groups and a link back to
+ * the list at its end, the last section short, and a footer after the page.
+ */
+const body = (after = ''): string =>
+    '<main id="main-content" tabindex="-1" class="dk-page"><h1>Rounds</h1>' +
+    '<p class="dk-lead">How a night of cards is scored.</p>' +
+    '<nav class="dk-contents" id="contents" tabindex="-1" aria-labelledby="contents-name">' +
+    '<div class="dk-contents-list"><p class="dk-eyebrow" id="contents-name">On this page</p>' +
+    `<ul role="list">${NAMES.map(
+        (name) =>
+            `<li><a href="#${name}">${name}</a><ul role="list">` +
+            `<li><a href="#${name}-a">${name}, first</a></li>` +
+            `<li><a href="#${name}-b">${name}, second</a></li></ul></li>`
+    ).join('')}</ul></div></nav>${WORDS.repeat(6)}` +
+    NAMES.map((name, index) => {
+        const last = index === NAMES.length - 1;
+        return (
+            `<section><h2 id="${name}">${name}</h2>` +
+            `<h3 id="${name}-a">${name}, first</h3>${WORDS.repeat(last ? 1 : 6)}` +
+            `<h3 id="${name}-b">${name}, second</h3>${WORDS.repeat(last ? 0 : 6)}` +
+            '<p class="dk-contents-back"><a href="#contents">Back to contents</a></p></section>'
+        );
+    }).join('') +
+    `</main>${after}<footer class="dk-footer"><p>Made for a night of cards.</p></footer>`;
+
+/** What the page's script does: attach the contents, held by a signal the test can abort. */
+const ATTACH = `import { attachContents } from './controls.js';
+window.held = new AbortController();
+attachContents(document.querySelector('.dk-contents'), { signal: window.held.signal });
+window.ready = true;`;
+
+const open = async (
+    page: Page,
+    {
+        width = 1280,
+        height = 900,
+        css = '',
+        dir,
+        after,
+        script = ATTACH,
+    }: {
+        readonly width?: number;
+        readonly height?: number;
+        readonly css?: string;
+        readonly dir?: 'ltr' | 'rtl';
+        readonly after?: string;
+        readonly script?: string | null;
+    } = {}
+): Promise<void> => {
+    await page.setViewportSize({ width, height });
+    await servePage(page, {
+        title: 'Rounds',
+        theme: 'light',
+        css,
+        ...(dir ? { dir } : {}),
+        body: body(after),
+        script: script ?? undefined,
+    });
+    // A page without script runs no frames to wait on, so only a page with one waits.
+    if (script === null) return;
+    await page.waitForFunction(() => 'ready' in window);
+    await frames(page);
+};
+
+/** The words of each link marked as the section in view. */
+const marked = (page: Page): Promise<string[]> =>
+    page
+        .locator('.dk-contents a[aria-current]')
+        .evaluateAll((links) =>
+            links.map((link) => `${link.textContent} ${link.getAttribute('aria-current') ?? ''}`)
+        );
+
+/** The line the function marks by, a third of the way down what shows under the scroll padding. */
+const lineOf = (page: Page): Promise<number> =>
+    page.evaluate(() => {
+        const pinned =
+            Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) ||
+            0;
+        return Math.round(pinned + (innerHeight - pinned) / 3);
+    });
+
+/** Scrolls the page so the section's top stands the given distance under the line, or above it. */
+const sectionAt = async (page: Page, name: string, under: number): Promise<void> => {
+    const line = await lineOf(page);
+    await page.evaluate(
+        ([id, at]) => {
+            const top = document
+                .getElementById(id)
+                ?.closest('section')
+                ?.getBoundingClientRect().top;
+            if (top === undefined) throw new Error(`expected the section ${id}`);
+            scrollTo(0, scrollY + top - at);
+        },
+        [name, line + under] as const
+    );
+    await frames(page);
+};
+
+const toEnd = async (page: Page): Promise<void> => {
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await frames(page);
+};
+
+const toTop = async (page: Page): Promise<void> => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await frames(page);
+};
+
+/** The page's scroll padding and --dk-sticky-top at 80px, the room a pinned header keeps. */
+const PINNED = ':root { --dk-sticky-top: 80px; scroll-padding-block-start: 80px; }';
+
+test('draws the list in the flow after the lead on a phone, its links the target tall', async ({
+    page,
+}) => {
+    await open(page, { width: 375, height: 812 });
+    const lead = await box(page.locator('.dk-lead'), 'the lead');
+    const nav = await box(page.locator('.dk-contents'), 'the contents');
+    expect(nav.x).toBeCloseTo(lead.x, 0);
+    expect(nav.y).toBeGreaterThan(lead.y + lead.height);
+    expect(await style(page.locator('.dk-contents-list'), 'position')).toEqual({
+        position: 'static',
+    });
+    const target = await lengthOf(page, 'var(--dk-target)');
+    for (const height of await page
+        .locator('.dk-contents a')
+        .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height)))
+        expect(height).toBeGreaterThanOrEqual(target - 0.5);
+    // The links back to the list are in sight, as tall as its links.
+    const back = page.locator('.dk-contents-back a').first();
+    await expect(back).toBeVisible();
+    expect((await box(back, 'a link back')).height).toBeGreaterThanOrEqual(target - 0.5);
+});
+
+test('draws the list in a gutter at the start from 64rem, its words level with the title', async ({
+    page,
+}) => {
+    await open(page);
+    const title = await box(page.locator('h1'), 'the title');
+    const nav = await box(page.locator('.dk-contents'), 'the contents');
+    const eyebrow = await box(page.locator('.dk-contents .dk-eyebrow'), 'the eyebrow');
+    const step = await lengthOf(page, 'var(--dk-space-6)');
+    expect(nav.x).toBeGreaterThanOrEqual(0);
+    expect(nav.x + nav.width).toBeLessThanOrEqual(title.x - step + 0.5);
+    expect(eyebrow.y).toBeCloseTo(title.y, 0);
+    // The links back to the list wait out of sight until they have focus.
+    const back = page.locator('.dk-contents-back').first();
+    expect((await box(back, 'a link back')).width).toBeLessThanOrEqual(1);
+    await back.locator('a').focus();
+    expect((await box(back, 'a focused link back')).width).toBeGreaterThan(1);
+});
+
+test('keeps the list in sight under the top as the page scrolls', async ({ page }) => {
+    await open(page);
+    const room = await lengthOf(page, 'var(--dk-space-4)');
+    await sectionAt(page, 'Three', 0);
+    expect((await box(page.locator('.dk-contents-list'), 'the list')).y).toBeCloseTo(room, 0);
+});
+
+test("scrolls the list within itself on a short window, the last link's ring inside it", async ({
+    page,
+    browserName,
+}) => {
+    await open(page, { height: 400 });
+    const links = page.locator('.dk-contents a');
+    const count = await links.count();
+    await links.first().focus();
+    for (let at = 1; at < count; at += 1) await page.keyboard.press(tabKey(browserName));
+    await expect(links.last()).toBeFocused();
+    const ring = await lengthOf(page, 'calc(var(--dk-ring-width) + var(--dk-ring-offset))');
+    const fit = await page.locator('.dk-contents-list').evaluate((list) => {
+        const own = list.getBoundingClientRect();
+        const link = document.activeElement?.getBoundingClientRect();
+        return {
+            scrolls: list.scrollHeight > list.clientHeight,
+            top: (link?.top ?? 0) - own.top,
+            bottom: own.bottom - (link?.bottom ?? 0),
+            start: (link?.left ?? 0) - own.left,
+            end: own.right - (link?.right ?? 0),
+        };
+    });
+    expect(fit.scrolls).toBe(true);
+    for (const side of [fit.top, fit.bottom, fit.start, fit.end])
+        expect(side).toBeGreaterThanOrEqual(ring - 0.5);
+});
+
+test('marks the section in view as the page scrolls, the last at the end, and nothing above the first', async ({
+    page,
+}) => {
+    await open(page);
+    await expect.poll(() => marked(page)).toEqual([]);
+    for (const name of NAMES.slice(0, 3)) {
+        await sectionAt(page, name, -20);
+        await expect.poll(() => marked(page)).toEqual([`${name} location`]);
+        // Between two sections the mark stays.
+        await sectionAt(page, name, -200);
+        await expect.poll(() => marked(page)).toEqual([`${name} location`]);
+    }
+    await toEnd(page);
+    await expect.poll(() => marked(page)).toEqual(['Four location']);
+    await toTop(page);
+    await expect.poll(() => marked(page)).toEqual([]);
+    // Taken down by its signal, the mark goes and none comes back.
+    await sectionAt(page, 'Two', -20);
+    await expect.poll(() => marked(page)).toEqual(['Two location']);
+    await page.evaluate(() => {
+        (window as unknown as { held: AbortController }).held.abort();
+    });
+    await expect.poll(() => marked(page)).toEqual([]);
+    await sectionAt(page, 'Three', -20);
+    expect(await marked(page)).toEqual([]);
+});
+
+test('marks nothing on a phone, where the list is in the flow', async ({ page }) => {
+    await open(page, { width: 375, height: 812 });
+    for (const name of NAMES) {
+        await sectionAt(page, name, -20);
+        expect(await marked(page)).toEqual([]);
+    }
+    await toEnd(page);
+    expect(await marked(page)).toEqual([]);
+});
+
+test('draws the list in both forms with nothing marked, with scripts off', async ({ browser }) => {
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    try {
+        const page = await plain.newPage();
+        await open(page, { width: 375, height: 812, script: null });
+        await expect(page.locator('.dk-contents a').first()).toBeVisible();
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.locator('#Three').scrollIntoViewIfNeeded();
+        const list = await box(page.locator('.dk-contents-list'), 'the list');
+        expect(list.y).toBeCloseTo(await lengthOf(page, 'var(--dk-space-4)'), 0);
+        expect(await marked(page)).toEqual([]);
+    } finally {
+        await plain.close();
+    }
+});
+
+test('mirrors the gutter right to left', async ({ page }) => {
+    await open(page, { dir: 'rtl' });
+    const title = await box(page.locator('h1'), 'the title');
+    const nav = await box(page.locator('.dk-contents'), 'the contents');
+    const eyebrow = await box(page.locator('.dk-contents .dk-eyebrow'), 'the eyebrow');
+    const step = await lengthOf(page, 'var(--dk-space-6)');
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(nav.x + nav.width).toBeLessThanOrEqual(width);
+    expect(nav.x).toBeGreaterThanOrEqual(title.x + title.width + step - 0.5);
+    expect(eyebrow.y).toBeCloseTo(title.y, 0);
+    await sectionAt(page, 'Two', -20);
+    await expect.poll(() => marked(page)).toEqual(['Two location']);
+});
+
+test("sticks the list under a pinned header's room and marks by the line below it", async ({
+    page,
+}) => {
+    await open(page, { css: PINNED });
+    const room = await lengthOf(page, 'var(--dk-space-4)');
+    await sectionAt(page, 'Three', 0);
+    expect((await box(page.locator('.dk-contents-list'), 'the list')).y).toBeCloseTo(80 + room, 0);
+    // A third of the way down what shows under the header, past where the line would be without it.
+    const line = await lineOf(page);
+    expect(line).toBe(Math.round(80 + (900 - 80) / 3));
+    await sectionAt(page, 'One', -10);
+    await expect.poll(() => marked(page)).toEqual(['One location']);
+    await sectionAt(page, 'One', 10);
+    await expect.poll(() => marked(page)).toEqual([]);
+});
+
+test('finds the page end at the footer past a script and a fixed region after the page', async ({
+    page,
+}) => {
+    await open(page, {
+        after:
+            '<script type="application/json">{}</script>' +
+            '<div role="status" style="position: fixed; inset-block-end: 0">Saved.</div>',
+    });
+    await sectionAt(page, 'Three', -20);
+    await expect.poll(() => marked(page)).toEqual(['Three location']);
+    await toEnd(page);
+    await expect.poll(() => marked(page)).toEqual(['Four location']);
+});
+
+test('prints the list without its links back', async ({ page }) => {
+    await open(page, { width: 375, height: 812 });
+    await expect(page.locator('.dk-contents-back').first()).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    for (const back of await page.locator('.dk-contents-back').all())
+        await expect(back).toBeHidden();
+    await expect(page.locator('.dk-contents a').first()).toBeVisible();
+});
+
+for (const width of [375, 1280]) {
+    test(`has no audit findings at ${String(width)} wide`, async ({ page }) => {
+        await open(page, { width });
+        await sectionAt(page, 'Two', -20);
+        const results = await new AxeBuilder({ page }).include('.dk-page').analyze();
+        expect(results.violations).toEqual([]);
+    });
+}

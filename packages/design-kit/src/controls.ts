@@ -1,13 +1,13 @@
 /*
  * What the kit's theme switch, copy button, stepper, toast, dialog, panel, a pinned site header and
- * its pages, table and status line do, with moving focus after a change and on a view's arrival,
+ * its pages, a page's contents, table and status line do, with moving focus after a change and on a view's arrival,
  * the arrow keys in a group of cells, a form's check and refusal, a busy button and progress, for a
  * page to attach to the markup the components draw or a page writes by hand. Each attach function
  * finds its control's parts by their classes, `attachPanel` its panel by the id its button names
  * and `attachSitePages` its list by the popover its button names. The switch, the copy button and
  * the stepper show their control, which the markup keeps hidden so a visitor without script meets
  * no control that does nothing, and return a function that takes it down again, as the site
- * header's, the site pages', the table's, the group's, the busy button's and progress's do.
+ * header's, the site pages', the contents', the table's, the group's, the busy button's and progress's do.
  * `attachToast` returns instead the function that shows a message in it, `attachDialog` the
  * function that opens it, `attachPanel` the functions that open or close its panel and take its
  * button down, `attachStatus` the function that says a message, `attachForm` the function that
@@ -27,6 +27,7 @@
 
 export { type ArrivalOptions, focusOnArrival } from './arrival.js';
 export { attachBusy, type BusyOptions } from './busy.js';
+export { attachContents } from './contents.js';
 export { attachCopyButton, type CopyOptions } from './copy.js';
 export { attachDialog, type DialogOpener, type DialogOptions, type OpenDialog } from './dialog.js';
 export { activeOf, type FocusTarget, type MoveFocusOptions } from './focus.js';

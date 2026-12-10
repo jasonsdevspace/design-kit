@@ -77,6 +77,8 @@ export const BODY = `${renderToStaticMarkup(
 <nav aria-label="Site"><button type="button" id="pages-button" popovertarget="site-pages">Pages</button>
 <ul id="site-pages" popover><li><a href="#home" id="home">Home</a></li><li><a href="#about">About</a></li></ul></nav>
 <header id="site-header"><a href="#home">Scorekeeper</a></header>
+<div class="dk-page"><nav class="dk-contents" id="contents" aria-label="Contents"><div class="dk-contents-list"><ul role="list"><li><a href="#rounds">Rounds</a></li></ul></div></nav>
+<section><h2 id="rounds">Rounds</h2></section></div>
 ${renderToStaticMarkup(<Toast />).replaceAll(' tabindex="0"', '')}`;
 
 /*
@@ -271,6 +273,19 @@ window.pieces = {
         detach,
         shows: () => !steps.querySelector('.dk-stepper-up').hidden,
     },
+    // The page scrolled to its sections and the window resized, which builds the line again.
+    "a page's contents": {
+        attach: (signal) => kit.attachContents($('#contents'), { signal }),
+        use: () => {
+            $('#rounds').scrollIntoView();
+            window.dispatchEvent(new Event('resize'));
+        },
+        after: () => {
+            window.scrollTo(0, 0);
+            window.dispatchEvent(new Event('resize'));
+        },
+        detach,
+    },
     "a table's frame": {
         attach: (signal) => kit.attachTable($('.dk-table-scroll'), { signal }),
         use: () => $('.dk-table-scroll').focus(),
@@ -366,6 +381,7 @@ export const PIECES = [
     "a site header's pages",
     'a pinned site header',
     'the stepper',
+    "a page's contents",
     "a table's frame",
     'a group the arrow keys move through',
     'a busy button',
