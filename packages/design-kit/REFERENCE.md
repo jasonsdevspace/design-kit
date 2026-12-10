@@ -13,6 +13,7 @@ each piece live in both themes.
 - [Page chrome](#page-chrome)
     - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
+        - [A pinned site header](#a-pinned-site-header)
     - [Keeping a part's room](#keeping-a-parts-room)
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
@@ -166,14 +167,16 @@ a dialog, a band, a hero or a group of sections that it ends grows by a step. Wh
 wrapper of its own around the link, such as one it hides at some widths, write that wrapper last in
 a section written straight in a content page or an explainer, not in a group's section or a band,
 with another section after it or, last on the page, a `dk-footer` after the page. Its step then
-folds into the room above the next section or the footer. With no footer after an explainer, the
-explainer can end a step lower. A section that starts a formatting context of its own, such as one
-with `container-type: inline-size`, `display: flow-root` or an overflow other than visible, keeps
-the step at its end instead, since margins do not collapse through it, so the next section or the
-footer starts a step lower. Do not make it the first thing the keyboard reaches in a dialog, since a
-dialog moves focus there as it opens and would show it to every visitor. While hidden it takes no
-width, as `dk-visually-hidden` does, so it scrolls nothing and a screen reader reads it in its
-place. Safari 17 does not let the keyboard reach it while it is hidden, and Safari 18 and later do.
+folds into the room above the next section or the footer. An explainer that keeps no end room of its
+own, such as one drawn inside another piece, can end a step lower with no footer after it, while one
+that ends on a band's room folds the step into that room. A section that starts a formatting context
+of its own, such as one with `container-type: inline-size`, `display: flow-root` or an overflow
+other than visible, keeps the step at its end instead, since margins do not collapse through it, so
+the next section or the footer starts a step lower. Do not make it the first thing the keyboard
+reaches in a dialog, since a dialog moves focus there as it opens and would show it to every
+visitor. While hidden it takes no width, as `dk-visually-hidden` does, so it scrolls nothing and a
+screen reader reads it in its place. Safari 17 does not let the keyboard reach it while it is
+hidden, and Safari 18 and later do.
 
 Every token's value, each color in both themes, and the contrast of each color pairing are on [the
 tokens page](https://design-kit.dev/tokens/).
@@ -236,6 +239,7 @@ page.
 | `--dk-duration-short`, `--dk-duration-medium`                                                     | 150ms and 250ms, a change of state and a surface arriving                                                                                                                                                                                                                                                                                                                                          |
 | `--dk-wait`                                                                                       | 400ms, how long a wait goes unremarked before a loading line shows                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-safe-top`, `--dk-safe-right`, `--dk-safe-bottom`, `--dk-safe-left`                          | what a phone keeps at each edge, zero unless the viewport meta says `viewport-fit=cover`                                                                                                                                                                                                                                                                                                           |
+| `--dk-sticky-top`                                                                                 | 0px, and on a page whose site header is pinned the header's height in px, how far a part that sticks stops below it                                                                                                                                                                                                                                                                                |
 | `--dk-column-inset`                                                                               | how far the column stands in from each side of a band the width of the page, `max(0px, (100% - var(--dk-column)) / 2)`                                                                                                                                                                                                                                                                             |
 | `--dk-app-inset`                                                                                  | how far an app's column stands in from each side of the screen, `max(0px, (100vw - var(--dk-app-column)) / 2)`                                                                                                                                                                                                                                                                                     |
 | `--dk-app-side`                                                                                   | `--dk-space-4-held`, how far an app frame's words stand in from its sides, which a toast's sides and a band's on an app's page match                                                                                                                                                                                                                                                               |
@@ -450,7 +454,9 @@ and hidden from a screen reader, in a `.dk-strip-room-copy` that draws no box of
 the ones that come, at any width and text size. React still mounts them and runs their effects, so
 `toolsRoom` is plain markup drawn as the switches are, with no state, effects or handlers of its
 own. A theme switch in the room puts the word that draws widest on its button, as `ThemeSwitch` does
-with System. Their words stay in the strip's text, though no screen reader reads them. Without
+with System. An empty room holds one row, so a collapsed theme switch whose button drops under its
+name, as at twice the text size with the wider text spacing in a wide font, moves what is below it
+unless the room holds a copy of its name and button. Their words stay in the strip's text, though no screen reader reads them. Without
 script the switches never come, so the room holds nothing, whatever it was handed, and the line for
 that visitor takes its place. On a wide screen the room has no width of its own, so a demo whose
 switches would make the strip wrap names their width in `--dk-strip-tools`, in the strip's own text
@@ -663,8 +669,8 @@ footer is never under the address bar and stays put as the bars show and hide wh
 scrolls, and an on-screen keyboard leaves it where it was. On a page longer than the screen the
 footer follows the content, `--dk-space-6` under it as on any page, with nothing pinned. The last
 piece in sight in `main` drops its end margin, so the footer's step alone stands under it, as in
-block flow wherever that margin is no larger. A content page as `main` keeps the band's room under
-its last piece, as [content pages](#content-pages) set out.
+block flow wherever that margin is no larger. A content page or an explainer as `main` keeps the
+band's room under its last piece, as [content pages](#content-pages) set out.
 
 The column's direct children are the page's parts, and anything else written straight in it is
 stretched to the column's width, apart from a link hidden until focus, which shows at its words'
@@ -838,6 +844,57 @@ attaches every switch it finds never wires it. Without script the copy takes no 
 page's script never runs, as when the controls fail to load, the switch stays hidden and the section
 keeps the room copy's room out of sight, so the Settings region holds nothing a visitor can use. On
 paper the section does not print.
+
+#### A pinned site header
+
+A long page of sections keeps its header in reach by writing `dk-site-header-pinned` beside
+`dk-site-header`. The header then stays at the top of the screen as the page scrolls, on the page's
+ground with its rule under it, over what scrolls under it and under the skip link, and a header
+without the class scrolls away as before.
+
+```html
+<header class="dk-site-header dk-site-header-pinned">...</header>
+```
+
+```js
+import { attachSiteHeader } from '@jasonsdevspace/design-kit/controls';
+
+const header = document.querySelector('.dk-site-header-pinned');
+if (header) attachSiteHeader(header);
+```
+
+What the keyboard or a link in the page scrolls into view, a page opened at a link to one of its
+parts included, stops below the header and its focus ring, so the header never covers where focus
+lands, with no rule or script of the page's own. `attachSiteHeader(header)`, from
+`@jasonsdevspace/design-kit/controls`, writes the header's drawn height to the root each time it
+changes, as its pages wrap at a larger text size, under a visitor's text spacing or in a longer
+language, and lets the header scroll with the page where it would cover more than a third of the
+screen with the browser's bars put away, so it does not flip as a phone's address bar shows and
+hides. A page opened at a link to a part the header covers before the function runs has that part
+scrolled clear once, where the browser's jump left it rather than where the visitor or a restored
+scroll moved it. Until the function runs, and on a page that never calls it, the kit keeps the
+reference's header's room, two rows under 48rem and one from there, which a header with more pages,
+a longer brand or text spacing can pass, so a page with a pinned header calls it. The function
+returns the function that takes it down, after which the kit's own room applies again. A React page
+attaches it once the header is drawn, as it attaches the theme switch.
+
+```tsx
+const header = useRef<HTMLElement>(null);
+useEffect(() => (header.current ? attachSiteHeader(header.current) : undefined), []);
+```
+
+Without the function, the header scrolls with the page on a phone at a large text size, under
+20rem, where its pages are behind the Pages button, and on a screen under 24rem tall. A pinned
+header in a picture stays where it is drawn and keeps no room, and on paper it prints where it is
+written. `--dk-sticky-top` holds the header's height in px on the root, and 0px where no header is
+pinned, so a part that sticks under it reads how far down to stop, `--dk-safe-top` included.
+
+The header is a child of the element that holds the whole page, the body or an app's root, with no
+ancestor that scrolls or clips, since `overflow: hidden` there stops it sticking in every browser.
+A page has one pinned header. A page's own unlayered `scroll-padding-top` or `position` on the
+header wins over the kit's, so a page that pinned its header itself drops those rules. Screen
+readers that move by swiping, such as TalkBack and VoiceOver on iOS, place what they read by their
+own rules and may leave an item under the header. NVDA is untested with the pinned header.
 
 ### Keeping a part's room
 
@@ -3138,8 +3195,12 @@ and the choice, "Theme System". At rest the button stands on the control's edge 
 quiet button does, and takes the pressed look only while its list is open. It is as wide as the
 widest of the switch's words whatever the choice, the chosen word in its middle, so the button and
 its open list keep one size and place as the choice moves, as a native select does. It is in every
-switch's markup and shown by the sheet alone, so the markup is one whatever the width, and the
-strip's room of one row holds the switch either way. Pressed, the button opens the group under
+switch's markup and shown by the sheet alone, so the markup is one whatever the width. The name sits
+closer to the button than to the choices, so the two fit one row at twice the text size in a wide
+font, and the strip's room of one row holds the switch. Where they still do not, as with the wider
+text spacing, the button drops under the name and the switch stands a row taller than an empty room.
+Only a room handed a copy of the name and the button, the button holding the word that draws widest,
+keeps the strip's height then. Pressed, the button opens the group under
 itself, over the page, one choice to a row at a thumb's target and focus on the chosen one, so the
 arrow keys move the choice without closing it. A choice picked by a pointer closes the group with
 focus back on the button, as Escape does, and a tap outside or focus leaving the switch closes it
@@ -4174,23 +4235,24 @@ a band. A band last in the page keeps its own room and takes no more. A page in 
 one that is the picture, has no footer after it, so it ends at its last piece. In a [footer
 page](#a-footer-at-the-foot-of-a-short-page), as its `main` or inside it, the column keeps the
 margin from folding, so its last piece keeps the band's room alone and the footer's own step stands
-under it, and the page ends the same. Write a toast, a script or a template before a content page's
-last piece in sight or outside the page, since the room goes to its last piece and one of those
-draws nothing, so the page would end with no room. A link hidden until focus last in a content page
-belongs in a paragraph of its own, as [the sheets](#the-sheets) show, since a bare one takes the
-page's end room when it is focused. Its `h1` is at the display size, with the lead `--dk-space-2`
-under it, as an explainer's is, a section's `h2` at the title size, `--dk-space-3` over its text,
-and a section's `h3` at the body size, `--dk-space-5` under a piece in sight before it, with no room
-of its own as the section's first piece in sight, and `--dk-space-1` over its text, as an
-explainer's is. It starts its text at the strip's inset, by the same band insets, so the page reads
-as one column from the strip to the footer and keeps clear of a phone's sides. Only its prose holds
-to the measure, its paragraphs, its plain lists and a quote, and its [fields](#a-fields-width), so a
-table, a grid of tiles or a figure takes the column. The spacing is set on the page, between what it
-holds, never on a paragraph's own margin, so a reader's own sheet that adds room under a paragraph
-adds the room it asks for and breaks nothing, and nothing is reordered, so focus and reading follow
-the markup. `dk-lead` is the lead, in the page's text color at the lead size and held to the
-measure, the explainer's lead under a name of its own, and `dk-lead dk-muted` is a muted lead.
-[Decision
+under it, and the page ends the same. An explainer that is a page's `main`, or the last piece in
+sight in `main`, ends on the same room in the same way, as [explainer pages](#explainer-pages) say.
+Write a toast, a script or a template before a content page's last piece in sight or outside the
+page, since the room goes to its last piece and one of those draws nothing, so the page would end
+with no room. A link hidden until focus last in a content page belongs in a paragraph of its own, as
+[the sheets](#the-sheets) show, since a bare one takes the page's end room when it is focused. Its
+`h1` is at the display size, with the lead `--dk-space-2` under it, as an explainer's is, a
+section's `h2` at the title size, `--dk-space-3` over its text, and a section's `h3` at the body
+size, `--dk-space-5` under a piece in sight before it, with no room of its own as the section's
+first piece in sight, and `--dk-space-1` over its text, as an explainer's is. It starts its text at
+the strip's inset, by the same band insets, so the page reads as one column from the strip to the
+footer and keeps clear of a phone's sides. Only its prose holds to the measure, its paragraphs, its
+plain lists and a quote, and its [fields](#a-fields-width), so a table, a grid of tiles or a figure
+takes the column. The spacing is set on the page, between what it holds, never on a paragraph's own
+margin, so a reader's own sheet that adds room under a paragraph adds the room it asks for and
+breaks nothing, and nothing is reordered, so focus and reading follow the markup. `dk-lead` is the
+lead, in the page's text color at the lead size and held to the measure, the explainer's lead under
+a name of its own, and `dk-lead dk-muted` is a muted lead. [Decision
 0017](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0017-a-content-page-is-a-container.md)
 says why a content page is a container of its own.
 
@@ -4577,6 +4639,15 @@ the body size. Each part is spaced from the one before it, so a list, a table, a
 block space alike. The h1 is the display size and the lead a step over the body. A section opens on
 a rule in the line color, with 2rem of space above and below it, then its number in the muted
 caption size, its heading in the title size, and its text, with an h3 at the body size.
+
+An explainer that is a page's `main`, or the last piece in sight in `main`, ends on a band's room,
+`--dk-band-room`, `--dk-space-7` until a page sets it, and the footer's step, as [a content
+page](#content-pages) does, in a footer page too, so a page that sets `--dk-band-room` moves the
+bands, the content pages and the explainers together. With no footer after it, it ends on that room
+and step all the same, as a content page with no footer does. An explainer with a piece after it in
+`main`, one wrapped in an element of the page's own inside `main`, and one drawn inside another
+piece, such as a copy shown in a card, end at their last piece. A band last in an explainer is not
+supported, since an explainer holds to the measure.
 
 </details>
 
@@ -6848,17 +6919,17 @@ code and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
-The page chrome and a site header, buttons and a row of them, a quiet button, a button marked as the
-current place, fields and a field with a button, a file field and a drop zone, callouts, pills, tabs
-and a tab row on its container's rule, the eyebrow, an icon, the theme switch, the copy button and a
-code block's head, a content page and its lead, a band, a stack and a group of sections, the
-explainer page and its tables, a pinned first column among them, panels and a raised panel, rows,
-with a picture at a row's start or a group of buttons at its end, as tiles and as tiles in columns,
-and an app's frame, tab bar, toast, grid of buttons, stepper and dialog, a dialog that comes in from
-the side, a dock row for a compact action beside the main one, a busy button, a loading line, a
-field's required or optional mark, read-only fields and a read-only value of words, a row of fields
-set side by side, the stack's steps, a split row, a note and a large numeral, a hero beside its
-picture, an empty state, progress and the mark for a page's own padded column.
+The page chrome and a site header, pinned or not, buttons and a row of them, a quiet button, a
+button marked as the current place, fields and a field with a button, a file field and a drop zone,
+callouts, pills, tabs and a tab row on its container's rule, the eyebrow, an icon, the theme switch,
+the copy button and a code block's head, a content page and its lead, a band, a stack and a group of
+sections, the explainer page and its tables, a pinned first column among them, panels and a raised
+panel, rows, with a picture at a row's start or a group of buttons at its end, as tiles and as tiles
+in columns, and an app's frame, tab bar, toast, grid of buttons, stepper and dialog, a dialog that
+comes in from the side, a dock row for a compact action beside the main one, a busy button, a
+loading line, a field's required or optional mark, read-only fields and a read-only value of words,
+a row of fields set side by side, the stack's steps, a split row, a note and a large numeral, a hero
+beside its picture, an empty state, progress and the mark for a page's own padded column.
 
 ### `@jasonsdevspace/design-kit/theme`
 
@@ -6874,12 +6945,13 @@ press brought, `attachRoving()`, which moves among a group's cells by the arrow 
 `attachForm()`, which checks a form against the browser's constraints on submit, draws the errors
 and refuses it, `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says
 progress at its steps, `attachSitePages()`, which closes a site header's pages when focus leaves the
-button and the list, the button goes out of sight or a page is picked, and the types
-`AttachOptions`, which carries the `signal` that holds a control, `CopyOptions`, `ShowToast`,
-`ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`,
-`StepperOptions`, `Say`, `SayOptions`, `FocusTarget`, `MoveFocusOptions`, `ArrivalOptions`,
-`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
-`Refuse`, `BusyOptions` and `ProgressOptions`.
+button and the list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which
+keeps what scrolls into view clear of a pinned site header, and the types `AttachOptions`, which
+carries the `signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
+`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`,
+`FocusTarget`, `MoveFocusOptions`, `ArrivalOptions`, `RovingOptions`, `RovingOrientation`,
+`FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`, `BusyOptions` and
+`ProgressOptions`.
 
 ### `@jasonsdevspace/design-kit/react`
 

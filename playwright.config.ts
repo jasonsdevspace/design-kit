@@ -87,6 +87,9 @@ export default defineConfig({
                 // A bar stuck to the bottom of the screen, clear of the home indicator, and its
                 // labels measured in the Mac's system font.
                 'design-kit/e2e/tabbar.spec.ts',
+                // A header stuck to the top of the screen, and where each engine scrolls focus and
+                // a jump in the page under it.
+                'design-kit/e2e/site-header-pinned.spec.ts',
                 // Where focus is after a press by pointer, which Safari leaves off the button.
                 'design-kit/e2e/toast.spec.tsx',
                 // The native dialog, its scrim and its sheet at the bottom edge.
@@ -239,6 +242,8 @@ export default defineConfig({
                 'design-kit/e2e/clock.spec.ts',
                 // The words a browser keeps from a form sent, which Firefox lists over the page.
                 'design-kit/e2e/history.spec.ts',
+                // Where each engine scrolls focus and a jump in the page under a pinned header.
+                'design-kit/e2e/site-header-pinned.spec.ts',
                 // A busy button ignoring a press by pointer, Enter, Space or a form, which each
                 // engine sends its own way, its wait said once, and its dots in forced colors,
                 // which each engine emulates its own way.

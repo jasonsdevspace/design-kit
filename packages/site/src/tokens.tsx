@@ -385,7 +385,7 @@ export const SCALE_GROUPS = [
         name: 'Sizes',
         title: 'Every other size',
         worked: 'Every size worked out from other tokens or the screen',
-        holds: /^--dk-(ring|indicator|field|target|strip|measure|column|app|dialog|space-\d+-held|safe|band|card|icon|flow)(-|$)/,
+        holds: /^--dk-(ring|indicator|field|target|strip|measure|column|app|dialog|space-\d+-held|safe|sticky|band|card|icon|flow)(-|$)/,
     },
     {
         id: 'layers',
