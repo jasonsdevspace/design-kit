@@ -119,6 +119,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
     ":where( .dk-button[data-busy][aria-current]:not( .dk-button-text, [aria-current='false'], [aria-current=''] ) )::after":
         [],
     ':where(.dk-covered .dk-cover)::after': [],
+    ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
 };
 
 /**
