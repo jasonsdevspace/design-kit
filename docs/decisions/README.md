@@ -206,3 +206,10 @@ costs, and the test behind it.
     stays at the top as the page scrolls, the room what scrolls into view keeps under it measured by
     `attachSiteHeader` over an estimate in the tokens, letting go past a third of the screen, and why
     an estimate alone and pinning only once measured were turned down.
+38. [A waiting line drawn with the first HTML is kept, never drawn
+    again](0038-a-waiting-line-drawn-with-the-first-html-is-kept-never-drawn-again.md): a status
+    per line with `dk-waiting`, each line shown and joining its status at its own `--dk-wait`, the
+    last saying to reload, every status gone with script off, the element kept until the content
+    draws and hydrated rather than drawn again, the hand checks a reader's speech rests on, and why
+    a function that hands the line over, a mark from the theme script, one container for every line
+    and a log were turned down.

@@ -169,7 +169,7 @@
     }
 
     @media (scripting: none) {
-        :where(.dk-strip-room, .dk-room-copy) {
+        :where(.dk-strip-room, .dk-room-copy, .dk-waiting) {
             display: none !important;
         }
     }
@@ -1935,9 +1935,10 @@
      * animation with no length, delayed by the wait, holds it out of sight until then, and the
      * delay stands under reduced motion, which cuts lengths and not delays, and in forced colors.
      * It is in the muted text at the body size, a line of words and no spinner, and it is timed
-     * from when it first matches, so a page puts it in with the mark.
+     * from when it first matches, so a page puts it in with the mark. A waiting status in the first
+     * HTML holds one, joining the tree once shown, and goes with script off.
      */
-    :where([aria-busy='true'] .dk-loading) {
+    :where([aria-busy='true'] .dk-loading, .dk-waiting .dk-loading) {
         animation: dk-wait 0s var(--dk-wait) backwards;
     }
 

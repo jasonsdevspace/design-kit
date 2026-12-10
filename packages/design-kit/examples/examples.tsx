@@ -1731,6 +1731,34 @@ export const loadingByLine: ReactElement = (
     </article>
 );
 
+/**
+ * The waiting lines a page writes in its first HTML, each a status of its own, a later one waiting
+ * longer by a class of the page's, the last saying to reload, and the line for a browser with
+ * scripts off.
+ */
+export const waiting: ReactElement = (
+    <>
+        <div className="dk-waiting" role="status">
+            <p className="dk-loading">Preparing the store.</p>
+        </div>
+        <div className="dk-waiting first-visit" role="status">
+            <p className="dk-loading">
+                A first visit takes longer, while the store is set up in this browser.
+            </p>
+        </div>
+        <div className="dk-waiting stalled" role="status">
+            <p className="dk-loading">
+                This is taking longer than it should. Reload the page to try again.
+            </p>
+        </div>
+        <noscript>
+            <p className="dk-muted">
+                The store needs JavaScript. Turn it on in this browser and reload the page.
+            </p>
+        </noscript>
+    </>
+);
+
 /** An import working through a file, its label, its bar and the words that say how far it has come. */
 export const progress: ReactElement = (
     <Progress id="import" label="Importing products" value={12} max={40} words="12 of 40" />
@@ -1802,6 +1830,7 @@ export const EXAMPLES = {
     statusLine,
     loading,
     loadingByLine,
+    waiting,
     progress,
     codeHead,
     codeTabs,
