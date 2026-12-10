@@ -207,29 +207,29 @@ export const CONTROLS: readonly Control[] = [
             {
                 name: 'A button whose panel starts open',
                 attribute: 'aria-expanded="true"',
-                react: `<>
+                react: `<div className="dk-stack">
     <Button aria-expanded aria-controls="filters-panel">
         Filters
     </Button>
     <div id="filters-panel" className="dk-panel">
         <p>Brand, size and color.</p>
     </div>
-</>`,
+</div>`,
                 draw: ({ Button }, id) => (
-                    <>
+                    <div className="dk-stack">
                         <Button aria-expanded aria-controls={id('filters-panel')}>
                             Filters
                         </Button>
                         <div id={id('filters-panel')} className="dk-panel">
                             <p>Brand, size and color.</p>
                         </div>
-                    </>
+                    </div>
                 ),
             },
             {
                 name: 'A panel closed by the Close button in its corner',
                 attribute: 'class="dk-close"',
-                react: `<>
+                react: `<div className="dk-stack">
     <Button aria-expanded aria-controls="round-tips">
         Tips
     </Button>
@@ -243,9 +243,9 @@ export const CONTROLS: readonly Control[] = [
         </div>
         <p>Ana deals first, and the cards go round to the left.</p>
     </div>
-</>`,
+</div>`,
                 draw: ({ Button }, id) => (
-                    <>
+                    <div className="dk-stack">
                         <Button aria-expanded aria-controls={id('round-tips')}>
                             Tips
                         </Button>
@@ -259,7 +259,7 @@ export const CONTROLS: readonly Control[] = [
                             </div>
                             <p>Ana deals first, and the cards go round to the left.</p>
                         </div>
-                    </>
+                    </div>
                 ),
             },
             {

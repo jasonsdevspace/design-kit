@@ -2921,6 +2921,34 @@ test.describe('the own palette page', () => {
 });
 
 test.describe('the controls page', () => {
+    test("stands a button's open panel the step of the stack that holds them under it, in both copies", async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const gaps = await page
+            .locator('.site-copy > .dk-stack:has(> .dk-button[aria-expanded="true"] + .dk-panel)')
+            .evaluateAll((stacks) =>
+                stacks.map((stack) => {
+                    const button = stack.querySelector(':scope > .dk-button');
+                    const panel = stack.querySelector(':scope > .dk-panel');
+                    if (!button || !panel) return { gap: NaN, step: NaN };
+                    return {
+                        gap:
+                            panel.getBoundingClientRect().top -
+                            button.getBoundingClientRect().bottom,
+                        step: parseFloat(getComputedStyle(panel).marginBlockStart),
+                    };
+                })
+            );
+        // Two states, each in its live copy and its picture in the other theme.
+        expect(gaps).toHaveLength(4);
+        for (const { gap, step } of gaps) {
+            expect(step).toBeGreaterThan(0);
+            expect(gap).toBeCloseTo(step, 1);
+        }
+        expect(new Set(gaps.map(({ gap }) => Math.round(gap))).size).toBe(1);
+    });
+
     test('draws a live copy of every state but those a live copy would act out at load', async ({
         page,
     }) => {
@@ -4103,6 +4131,34 @@ test.describe('the layouts page', () => {
             .locator('.site-copy:not([inert]) > .dk-stack-pair');
         await expect(pair.locator('> :first-child')).toHaveClass(/\bdk-note\b/);
         await expect(pair.locator('> :last-child')).not.toHaveClass(/\bdk-note\b/);
+    });
+
+    test("starts a pictured content page's words at the page's own inset, its copy keeping no room on its sides", async ({
+        page,
+    }) => {
+        await page.goto('/layouts/');
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            const drawn = await page.locator('.site-copy:has(> .dk-page)').evaluateAll((copies) =>
+                copies.map((copy) => {
+                    const held = copy.querySelector(':scope > .dk-page');
+                    const heading = held?.querySelector(':scope > h1');
+                    if (!held || !heading) return { room: 'none', off: NaN };
+                    const edge = copy.getBoundingClientRect().left + copy.clientLeft;
+                    const inset = parseFloat(getComputedStyle(held).paddingInlineStart);
+                    return {
+                        room: getComputedStyle(copy).getPropertyValue('--site-copy-inline').trim(),
+                        off: heading.getBoundingClientRect().left - edge - inset,
+                    };
+                })
+            );
+            const at = `at ${String(width)}`;
+            expect(drawn, at).toHaveLength(2);
+            for (const { room, off } of drawn) {
+                expect(room, at).toBe('0px');
+                expect(off, at).toBeCloseTo(0, 1);
+            }
+        }
     });
 
     test('gives the hero the one action the content page has, the accent button', async ({

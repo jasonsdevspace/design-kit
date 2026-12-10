@@ -198,7 +198,7 @@ test(
 );
 
 test(
-    'shows the saved choice, then saves and draws a new one, with nothing the policy refuses',
+    'shows the saved choice alone checked, then saves and draws a new one, with nothing the policy refuses',
     { tag: '@no-webkit' },
     async ({ browser }) => {
         const context = await browser.newContext({ colorScheme: 'light' });
@@ -211,6 +211,8 @@ test(
         });
         const opened = await tab(context);
         await expect(first(opened).getByRole('radio', { name: 'Dark' })).toBeChecked();
+        // The markup checks System, and the saved choice takes its place, the only one checked.
+        await expect(first(opened).locator('input:checked')).toHaveCount(1);
         expect(await themeOf(opened)).toBe('dark');
         await first(opened).getByRole('radio', { name: 'Light' }).check();
         expect(await themeOf(opened)).toBe('light');

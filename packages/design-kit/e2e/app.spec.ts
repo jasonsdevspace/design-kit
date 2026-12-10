@@ -6,6 +6,7 @@ import {
     colorOf,
     filling,
     forceColors,
+    height,
     lengthOf,
     settle,
     shadowOf,
@@ -1067,6 +1068,38 @@ test(
             'position',
             'static'
         );
+    }
+);
+
+test(
+    "draws a dialog in a picture of an app's frame open in its place in the body, at an app's sizes",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        const pictured =
+            `<div class="dk-picture" inert><div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header>` +
+            `<main class="dk-app-body" tabindex="0"><p>Ana leads.</p>${DIALOG}</main></div></div>`;
+        await writePage(page, { width: 1280, title: 'Pieces', body: contentPage(pictured) });
+        const body = page.locator('.dk-picture .dk-app-body');
+        const dialog = body.locator('.dk-dialog');
+        await expect(dialog).toBeVisible();
+        expect(await dialog.evaluate((element) => element.matches(':modal'))).toBe(false);
+        const held = await box(body, "the pictured frame's body");
+        const drawn = await box(dialog, 'the pictured dialog');
+        const words = await box(body.locator('p').first(), 'the words before the dialog');
+        // In the body's flow, the body's step under the words before it, inside its sides.
+        expect(drawn.y - (words.y + words.height)).toBeCloseTo(
+            await lengthOf(page, 'var(--dk-space-4)'),
+            0
+        );
+        expect(drawn.x).toBeGreaterThanOrEqual(held.x);
+        expect(drawn.x + drawn.width).toBeLessThanOrEqual(held.x + held.width);
+        // Its field takes a phone's size, as in a live frame, whatever the screen's width.
+        const target = await lengthOf(page, 'var(--dk-target)');
+        expect(await height(dialog.locator('.dk-input'))).toBeGreaterThanOrEqual(
+            Math.floor(target)
+        );
+        // The live page around the picture keeps its dialog closed and its own place.
+        await expect(page.locator('body > dialog')).toBeHidden();
     }
 );
 

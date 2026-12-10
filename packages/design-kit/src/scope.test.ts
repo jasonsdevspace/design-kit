@@ -682,6 +682,21 @@ describe('what the sheets style', () => {
         expect(astray).toEqual([]);
     });
 
+    it('writes no :has() in the rule for hidden, which an inert picture leaves its waiting controls out of', () => {
+        const hiding = sheets
+            .flatMap((name) => rulesOf(readFileSync(new URL(name, folder), 'utf8')))
+            .filter(
+                ({ selector, body, within }) =>
+                    selector.includes("[class*=''])[hidden]") &&
+                    within.every((at) => at.startsWith('@layer')) &&
+                    /^\s*display: none !important;\s*$/.test(body)
+            );
+        expect(hiding).toHaveLength(1);
+        const [rule] = hiding;
+        expect(rule?.selector).toContain('.dk-picture[inert]');
+        expect(rule?.selector).not.toContain(':has(');
+    });
+
     it("leaves a picture out wherever the sheets draw a page as an app's", () => {
         // Each condition on the root or the body, and each the toast's room sets aside, read whole.
         const conditions = [

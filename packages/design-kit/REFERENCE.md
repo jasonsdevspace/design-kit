@@ -404,7 +404,7 @@ section after the links, named for them, and a demo with none leaves the section
                 aria-describedby="theme-note"
             >
                 <label class="dk-theme-switch-choice">
-                    <input type="radio" name="theme" value="system" />
+                    <input type="radio" name="theme" checked="" value="system" />
                     <span>System</span>
                 </label>
                 <label class="dk-theme-switch-choice">
@@ -776,7 +776,7 @@ attachSitePages(document.querySelector('.dk-site-pages-button'));
                 aria-describedby="header-theme-note"
             >
                 <label class="dk-theme-switch-choice"
-                    ><input type="radio" name="header-theme" value="system" /><span
+                    ><input type="radio" name="header-theme" checked="" value="system" /><span
                         >System</span
                     ></label
                 ><label class="dk-theme-switch-choice"
@@ -3049,7 +3049,7 @@ focus on arrival in a production build.
         aria-describedby="theme-note"
     >
         <label class="dk-theme-switch-choice">
-            <input type="radio" name="theme" value="system" />
+            <input type="radio" name="theme" checked="" value="system" />
             <span>System</span>
         </label>
         <label class="dk-theme-switch-choice">
@@ -3077,8 +3077,10 @@ button's name and the group's label both take it through `aria-labelledby`, whic
 so a screen reader hears it once, as part of each. The note sits inside the group, after its
 choices, so it is read with the group it describes, and `aria-describedby` still reaches it while
 the group is collapsed out of sight. A switch written by hand puts them the same way.
+The markup checks System, as a first visit's switch shows it, so a switch no script attaches, such
+as one in an [inert picture](#app-frame), shows a choice.
 `attachThemeSwitch(element)` takes the switch, or an element that holds it, checks the choice the
-page draws, shows the switch, and saves and draws a choice under the theme contract's key, `system`
+page draws in its place, shows the switch, and saves and draws a choice under the theme contract's key, `system`
 following the system's scheme. It follows a choice saved in another tab and a page restored by Back,
 and where the browser refuses storage it holds the choice for as long as the page is open. The
 chosen word is drawn as a pressed button is, with an edge twice as thick in the accent. The choices
@@ -4979,7 +4981,43 @@ when it carries `dk-picture` or sits inside an element with the class, and the p
 keeps its column, its dialogs and its foot as a content page does. A pictured toast sits in its
 place rather than over the foot of the page. A pictured frame or page that ends in a tab bar is as
 tall as what it holds, its bars in their places in it rather than held to the screen, and the page
-draws the edge, the corners and the room around it. Only a toast's attach function reads a height,
+draws the edge, the corners and the room around it.
+
+A picture draws the pieces a page would open or a script would attach as they stand once opened or
+attached, by the sheet alone, since no script attaches a picture. A `dk-dialog` in a picture is
+drawn open in its place, with no `open` written, so the live copy of the same markup stays closed
+for `showModal()`. It keeps its width, edge, corners and shadow and stands the step of what holds
+it under the piece before it, a dialog and a sheet in the middle of what holds them and a side
+dialog at its start, as tall as what it holds. It is not modal, so the page keeps scrolling, and it
+never slides in. A picture shows every dialog it holds open, so a page that wants one closed leaves
+it out. A button's panel is open in its markup already, and where the pair stands outside a
+container that spaces what it holds, a `dk-stack` around them stands the panel the step under its
+button. A content page in a picture starts its words at its own inset, measured on its own width,
+and a picture of a page, a band or a sheet gets no room from what holds it on the sides it runs to,
+so the page sets its own frame's padding to nothing there. In a picture that is `inert`, the theme
+switch, a copy button, with or without `data-waits`, and a stepper's buttons are drawn as attached,
+each at its own display, a read-only stepper shows its value alone, and the switch's line for a
+visitor without script is left out. The switch shows System, the choice its markup checks. A
+picture without `inert` keeps them hidden, so it never draws controls that look live and do
+nothing. Nothing in an inert picture is reached or heard, its live regions included, and its name
+goes with the rest, so a picture that is the only copy on a page is named outside the inert
+element, by a `figure` whose `figcaption` sits outside it or by a wrapper with `role="img"` and an
+`aria-label` around it, never on it:
+
+```html
+<figure>
+    <div class="dk-picture" inert>...</div>
+    <figcaption>The end of a round, with the scores dialog open</figcaption>
+</figure>
+```
+
+Two limits hold. A stepper at its least or its most is not marked so in a picture, since no script
+reads its value, so plain markup writes `aria-disabled="true"` on that button. A waiting control
+written as the bare child of a container that spaces what it holds still counts as out of sight to
+the step, as its `hidden` says, so the piece after it stands the step from the piece before it. The
+control written inside an element of its own takes its step, as a pair of theme pictures does.
+
+Only a toast's attach function reads a height,
 the toast's and the body's, as it shows and while it stays. A dock grows with what it holds and a
 tab bar grows at a large text size, so the body ends where the rows below it begin. A toast floats
 over the foot of the body, just above the dock, so showing or hiding one never moves the dock under

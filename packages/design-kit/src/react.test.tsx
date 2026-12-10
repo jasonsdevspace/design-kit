@@ -1260,7 +1260,8 @@ describe('the switch, the copy button and the status line', () => {
                 ' aria-controls="theme-choices">System</button>' +
                 '<div class="dk-theme-switch-choices" id="theme-choices" role="radiogroup"' +
                 ' aria-labelledby="theme-name" aria-describedby="theme-note">' +
-                '<label class="dk-theme-switch-choice"><input type="radio" name="t" value="system"/>' +
+                '<label class="dk-theme-switch-choice">' +
+                '<input type="radio" name="t" checked="" value="system"/>' +
                 '<span>System</span></label>' +
                 '<label class="dk-theme-switch-choice"><input type="radio" name="t" value="light"/>' +
                 '<span>Light</span></label>' +
@@ -1269,6 +1270,15 @@ describe('the switch, the copy button and the status line', () => {
                 '<span class="dk-visually-hidden" id="theme-note">Kept here.</span></div></div>' +
                 '<noscript><p class="dk-theme-switch-noscript">With scripts on, a Theme switch sits here.</p></noscript>'
         );
+    });
+
+    it('checks System by default and no other choice, so a switch no script attaches shows a choice', () => {
+        const drawn = renderToStaticMarkup(<ThemeSwitch id="theme" name="t" />);
+        expect(drawn.match(/<input [^>]*>/g)).toEqual([
+            '<input type="radio" name="t" checked="" value="system"/>',
+            '<input type="radio" name="t" value="light"/>',
+            '<input type="radio" name="t" value="dark"/>',
+        ]);
     });
 
     it('draws a line after the switch for a visitor without script, worded by the page or turned off', () => {

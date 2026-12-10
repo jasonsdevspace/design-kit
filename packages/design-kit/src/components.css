@@ -5799,6 +5799,19 @@
     }
 
     /*
+     * A dialog in a picture is drawn open in its place, since no one can open an inert copy,
+     * rather than over the page: its width, edge, corners and shadow as it opens, centered in what
+     * holds it, a sheet on its square foot and a side panel as tall as what it holds. It stands
+     * the step of what holds it under the piece before it, the flow passing over a dialog, and
+     * none where nothing that holds it gives a step.
+     */
+    :where(.dk-picture .dk-dialog, .dk-dialog.dk-picture) {
+        display: block;
+        position: relative;
+        margin-block-start: var(--dk-flow-step);
+    }
+
+    /*
      * The flow in what holds a column of pieces, an explainer, a content page and each of their
      * sections, a band and its sections, a stack, a section in a group, a panel, an app's body and
      * a dialog: each piece stands its container's step, --dk-flow-step, from the one before it, and
@@ -6552,11 +6565,40 @@
      * page's own button rule. Important in this layer, the rule wins over a page's rules outside a
      * layer, as a state that is on or off should, so a page shows the element by taking the
      * attribute away. A kit class is one that starts with dk-, and hidden until found is the
-     * browser's to draw.
+     * browser's to draw. In an inert picture, which no one can reach, those three waiting controls
+     * are drawn as attached, each by its own display, since no script attaches a picture.
      */
     :where(
-        :is([class^='dk-'], [class*=' dk-'])[hidden]:not([hidden='until-found' i]),
-        :is([class^='dk-'], [class*=' dk-']) [hidden]:not([hidden='until-found' i])
+        :is([class^='dk-'], [class*=' dk-'])[hidden]:not(
+                [hidden='until-found' i],
+                :is(.dk-picture[inert], .dk-picture[inert] *):is(
+                    .dk-theme-switch,
+                    .dk-copy,
+                    .dk-stepper > .dk-button
+                )
+            ),
+        :is([class^='dk-'], [class*=' dk-'])
+            [hidden]:not(
+                [hidden='until-found' i],
+                :is(.dk-picture[inert], .dk-picture[inert] *):is(
+                    .dk-theme-switch,
+                    .dk-copy,
+                    .dk-stepper > .dk-button
+                )
+            )
+    ) {
+        display: none !important;
+    }
+
+    /*
+     * A read-only stepper in a picture shows its value alone, as an attached one does, and a
+     * switch's line for a visitor without script is not drawn beside the switch a picture shows.
+     */
+    :where(
+        .dk-picture[inert]
+            .dk-stepper:has(> .dk-stepper-value[readonly]:not(:disabled))
+            > .dk-button,
+        .dk-picture[inert] .dk-theme-switch-noscript
     ) {
         display: none !important;
     }
@@ -6598,7 +6640,7 @@
      * after the rule for hidden, and important as that is, to win over it.
      */
     @media screen and (scripting: enabled) {
-        :where(.dk-copy[hidden][data-waits]) {
+        :where(.dk-copy[hidden][data-waits]:not(.dk-picture[inert], .dk-picture[inert] *)) {
             display: inline-flex !important;
             visibility: hidden;
         }
