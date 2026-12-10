@@ -386,6 +386,57 @@ installed, such as with `npx vite --host`, so the phones reach it too:
 - **NVDA.** Not walked. Whether a slow answer pulls NVDA's browse mode cursor back to the heading
   after the visitor has arrowed on into the results needs a walk on Windows.
 
+### A widget in a shadow root
+
+The page is a host page that loads no kit sheet, with a search widget drawn by its script inside an
+open shadow root that links the kit's three sheets. The widget's eyebrow, heading, field and Clear
+button are the kit's, the button named by the kit's hidden text, and a count of results in hidden
+text under the field. It is served from a folder with the kit installed, such as with
+`npx vite --host`, so the phones reach it too:
+
+```html
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Shop</title>
+    </head>
+    <body>
+        <main>
+            <h1>Shop</h1>
+            <div id="shelf"></div>
+        </main>
+        <script type="module">
+            const kit = 'node_modules/@jasonsdevspace/design-kit/dist';
+            const root = document.querySelector('#shelf').attachShadow({ mode: 'open' });
+            root.innerHTML = `
+                <link rel="stylesheet" href="${kit}/tokens.css" />
+                <link rel="stylesheet" href="${kit}/base.css" />
+                <link rel="stylesheet" href="${kit}/components.css" />
+                <div class="dk-widget dk-look">
+                    <p class="dk-eyebrow">Search</p>
+                    <h2>Find a product</h2>
+                    <div class="dk-field">
+                        <label class="dk-field-label" for="q">Name or code</label>
+                        <input class="dk-input" type="search" id="q" aria-describedby="count" />
+                        <p class="dk-visually-hidden" id="count">3 products</p>
+                    </div>
+                    <button type="button" class="dk-button dk-button-text dk-button-quiet">
+                        <span aria-hidden="true">×</span>
+                        <span class="dk-visually-hidden">Clear</span>
+                    </button>
+                </div>`;
+        </script>
+    </body>
+</html>
+```
+
+- **The widget read as a page reads.** With TalkBack in Chrome on a Pixel and VoiceOver in Safari
+  on an iPhone, swipe through the widget from the page's heading. The reader says the eyebrow, the
+  heading, the field by its label with `3 products` after it, and the button as `Clear`, never as
+  the sign it shows. Nothing of the hidden text shows on the screen.
+- **NVDA.** Not walked. The hidden text is the kit's own rule, as on a page, so a widget is expected
+  to read as a page does there, and no walk has confirmed it.
+
 ## Where it works
 
 Baseline widely available, read on 2026-12-04, sets the floor: Chrome and Edge 125, Firefox 126 and

@@ -254,3 +254,12 @@ costs, and the test behind it.
     for a later request until the visitor's next press or for one second, the hand checks a phone
     reader rests on, and why a hook alone, `focusout` alone, one frame, ten seconds and the
     visitor's last press were turned down.
+49. [The tokens are set on a shadow root's host and on a widget's
+    container](0049-the-tokens-are-set-on-a-shadow-roots-host-and-on-a-widgets-container.md): the
+    tokens on `:host` and `dk-widget` beside the root, the scheme on the root alone, every property
+    a page sets reset on `dk-widget`, a widget's support limits, and why `:host` alone and a sheet
+    of tokens for widgets were turned down.
+50. [A widget measures in rem, as its host page sets
+    it](0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md): a widget's lengths following
+    the host page's root size as a support limit, and why every length token again in em was turned
+    down.

@@ -1,0 +1,40 @@
+# 50. A widget measures in rem, as its host page sets it
+
+**Status:** accepted in 0.9.12
+
+## Context
+
+Record 49 sets the tokens on a shadow root's host and on a widget's container, so a widget takes the
+kit's values on any page. The steps, the type, the targets and the widths are tokens in rem, and a
+rem inside a shadow root is the host page's root size, as it is everywhere on that page. A host page
+that sets its root's font size to 10px, as some do to make rem arithmetic easy, draws a widget's
+steps and text at ten sixteenths of the kit's.
+
+## Options
+
+**A. rem, as the host page sets it.** Chosen. The widget follows the page it sits in, as the rest of
+that page does.
+
+**B. Every token in rem written again in em on `dk-widget`.** Rejected. It means each length token
+twice, past what the tokens' budget holds, and a step in em changes how a piece spaces itself inside
+smaller text, which no piece is tested for. It would also keep a widget from following a host page
+that sets its root larger for its readers.
+
+## Decision
+
+Option A. A length in rem inside a widget follows the host page's root size. It is a support limit
+written in the reference. A widget that must keep its size whatever the host sets writes the steps it
+reads again in em on its own container, as the app whose widget led to record 49 does today.
+
+## Consequences
+
+- A widget grows and shrinks with its host page's root, and with the visitor's own text size where
+  the host page follows it.
+- On a host page that sets a small root size, a widget's targets fall under the kit's least target
+  unless the widget sets its own in em.
+- The kit keeps one set of length tokens.
+
+## How it is tested
+
+No test holds it, since a rem inside a shadow root is the browser's own, read from the page's root
+as it is everywhere else. The reference names it among a widget's support limits.

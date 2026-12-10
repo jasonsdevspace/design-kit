@@ -33,10 +33,13 @@ export const pagePropertiesIn = (sheets: string): ReadonlySet<string> =>
 
 /**
  * Whether a rule's selector is the root's, where the sheet declares its tokens, alone or with a
- * look, which works the values worked out from them out again.
+ * shadow root's host and a widget's container, which take them too, and with a look, which works
+ * the values worked out from them out again.
  */
 const isRoot = (selector: string): boolean =>
-    /^(?::where\(\s*:root\s*(?:,\s*\.dk-look\s*)?\)|:root)$/.test(selector.trim());
+    /^(?::where\(\s*:root\s*(?:,\s*:host\s*,\s*\.dk-widget\s*)?(?:,\s*\.dk-look\s*)?\)|:root)$/.test(
+        selector.trim()
+    );
 
 /**
  * Every token the sheets given declare, by name, with its value as written. A token's value is the
@@ -45,8 +48,9 @@ const isRoot = (selector: string): boolean =>
  * only pieces set, such as the step between what a column holds, takes every value they give it,
  * joined by "or". A property whose name starts with `--_dk-` is the kit's own working value, and a
  * property a page sets is the page's to choose even where a piece of the kit's sets its own
- * default, as a tall grid of buttons does, so neither is a token and both are left out. Give it
- * every sheet, so it finds every property a page sets.
+ * default, as a tall grid of buttons does, so neither is a token and both are left out. A property
+ * set back to `initial`, as a widget's container sets each one a page sets, gives no value and is
+ * left out too. Give it every sheet, so it finds every property a page sets.
  */
 export const declaredIn = (sheets: string): ReadonlyMap<string, string> => {
     const page = pagePropertiesIn(sheets);
@@ -58,7 +62,9 @@ export const declaredIn = (sheets: string): ReadonlyMap<string, string> => {
                 value: value.trim(),
             }))
     );
-    const tokens = all.filter(({ name }) => !name.startsWith('--_dk-') && !page.has(name));
+    const tokens = all.filter(
+        ({ name, value }) => !name.startsWith('--_dk-') && !page.has(name) && value !== 'initial'
+    );
     /** The values the rules given declare for a name, each once, in the order written. */
     const valuesOf = (name: string, root: boolean): string[] => [
         ...new Set(

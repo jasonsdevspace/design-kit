@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { waiting } from '../examples/examples.js';
-import { hearing, servePage, writePage } from './page.js';
+import { hearing, KIT, servePage, writePage } from './page.js';
 
 /*
  * The waiting lines a page writes in its first HTML, as the reference draws them, each a status of
@@ -12,7 +12,9 @@ import { hearing, servePage, writePage } from './page.js';
  * motion. With script off no status is in sight or in the tree. A page that keeps the element
  * through its script's start says the waiting words only from its first HTML, where one that draws
  * the statuses again says them a second time, and the statuses leave sight and the tree as their
- * element takes a shadow root, open or closed.
+ * element takes a shadow root, open or closed. Drawn inside a shadow root, open or closed, that
+ * holds the kit's sheets, on a host page that loads none, each status keeps its line out of sight
+ * until its own wait, as on a page.
  */
 
 const STATUSES = renderToStaticMarkup(waiting);
@@ -238,5 +240,53 @@ for (const mode of ['open', 'closed'] as const) {
             '- main:\n  - heading "Store" [level=1]'
         );
         if (browserName === 'chromium') expect(await treeWords(page)).toEqual([]);
+    });
+}
+
+for (const mode of ['open', 'closed'] as const) {
+    test(`keeps every status empty until its wait inside a ${mode} shadow root that holds the kit's sheets`, async ({
+        page,
+        browserName,
+    }) => {
+        await page.setContent(
+            '<!doctype html><html lang="en"><head><title>Store</title></head><body><main>' +
+                '<h1>Store</h1><div id="mount"></div></main></body></html>'
+        );
+        // The statuses go in with the sheets, and every wait is held still in the same task, so
+        // none can end before a test reads it.
+        await page.evaluate(
+            ([kit, shadow, statuses]) => {
+                const root = document.querySelector('#mount')?.attachShadow({ mode: shadow });
+                if (!root) throw new Error('expected the mount');
+                const sheet = new CSSStyleSheet();
+                sheet.replaceSync(kit);
+                root.adoptedStyleSheets = [sheet];
+                root.innerHTML = statuses;
+                for (const animation of root.getAnimations()) animation.pause();
+                (window as unknown as { widget: ShadowRoot }).widget = root;
+            },
+            [KIT + WAITS, mode, STATUSES] as const
+        );
+        for (const [time, count] of [
+            [0, 0],
+            [399, 0],
+            [401, 1],
+            [4999, 1],
+            [5001, 2],
+            [19_999, 2],
+            [20_001, 3],
+        ] as const) {
+            const shown = await page.evaluate((now) => {
+                const { widget } = window as unknown as { widget: ShadowRoot };
+                for (const animation of widget.getAnimations()) animation.currentTime = now;
+                return [...widget.querySelectorAll('.dk-waiting .dk-loading')].map(
+                    (line) => getComputedStyle(line).visibility === 'visible'
+                );
+            }, time);
+            expect(shown, `at ${String(time)}ms`).toEqual(LINES.map((_, index) => index < count));
+            if (browserName === 'chromium') {
+                expect(await treeWords(page), `at ${String(time)}ms`).toEqual(wordsBy(count));
+            }
+        }
     });
 }

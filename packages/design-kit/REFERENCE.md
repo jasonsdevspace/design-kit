@@ -10,6 +10,7 @@ each piece live in both themes.
 - [The sheets](#the-sheets)
     - [A look of its own](#a-look-of-its-own)
     - [Properties a page sets](#properties-a-page-sets)
+    - [A widget in a shadow root](#a-widget-in-a-shadow-root)
 - [Page chrome](#page-chrome)
     - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
@@ -307,6 +308,9 @@ draws, and a page writes no rule over a kit class for it, as [decision
 sets out. Where a property sets a ground, the page chooses a value that keeps what sits on it to its
 contrast, in both themes, which `light-dark()` writes in one value.
 
+A widget's container, `dk-widget`, sets each of these to `initial`, so one a host page sets never
+reaches a widget, as [a widget in a shadow root](#a-widget-in-a-shadow-root) sets out.
+
 A property whose name starts with `--_dk-` is the kit's own working value, such as a width a grid of
 buttons works its columns out with. It is not one of these, a page never reads or sets it, and it
 may change in any release.
@@ -343,6 +347,76 @@ may change in any release.
 | `--dk-eyebrow-font`        | the face around it, the sans face                                                     | The face of an eyebrow, such as `var(--dk-font-mono)` set on `:root, .dk-look` as Eyebrows shows. A list that ends in a generic family                                                                                                                 |
 | `--dk-eyebrow-color`       | `--dk-muted`                                                                          | The color of an eyebrow, a kit text role such as `var(--dk-accent)` set on `:root, .dk-look` as Eyebrows shows, which holds 4.5 to 1 on the kit's own grounds in both themes. On a ground or an accent the page sets, holding it is the page's         |
 | `--dk-breadcrumb-font`     | the face around it, the sans face                                                     | The face of a breadcrumb, such as `var(--dk-font-mono)` set on `:root, .dk-look` to match the eyebrows a trail stands in place of, as Breadcrumb shows. A list that ends in a generic family                                                           |
+
+### A widget in a shadow root
+
+A widget drawn on another site's page, inside a shadow root of its own, loads the three sheets into
+that root in the order a page loads them, as one constructed sheet in `adoptedStyleSheets` or as
+`<style>` or `<link rel="stylesheet">` elements in the root. Each tree keeps its own order of
+layers, so the tokens' first statement comes first there too. The kit's classes then match inside
+the root, open or closed, and the tokens are set on the root's host as well as on a page's root.
+
+```js
+const root = host.attachShadow({ mode: 'open' });
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(tokens + base + components);
+root.adoptedStyleSheets = [sheet];
+root.innerHTML = '<div class="dk-widget dk-look shelf">...</div>';
+```
+
+```css
+.shelf {
+    --dk-accent: light-dark(#2f5bd3, #7b9cff);
+    --dk-focus: var(--dk-accent);
+}
+```
+
+The widget's container wears `dk-widget`, which sets every token again and sets each [property a
+page sets](#properties-a-page-sets) to `initial`, so none of the host page's values reach a piece in
+it, whether the host page sets them on its root, on the widget's host element or on anything around
+it. It starts again the text the host hands down, its style, weight, caps, spacing, alignment,
+indent, case, shadow and white space, as a page's body starts from the browser's. It keeps the
+host's direction, so a widget on a page that reads right to left reads that way too, and a widget
+that reads one way whatever the page writes `dir` on its container. With `dk-look` beside it, the container takes the ground, the text and the font a page's body
+takes, as [a look of its own](#a-look-of-its-own) does, and paints its ground as an opaque block. The
+widget sets its own values on its container by a class of its own, as above, in its own rules in the
+root, which sit outside the kit's layers and so win over them there.
+
+A widget whose container leaves out `dk-widget` lets its host page theme it on purpose. The tokens on
+the host keep the host page's own values on its root out, while a rule of the host page's on the
+host element itself, such as `#shelf { --dk-bg: #fdf8f0; }`, wins over them, and each property a
+page sets reaches the widget from the host page.
+
+The color scheme is the host page's. The kit sets it on the root alone, so a widget inherits it
+through its host and draws its colors in the host page's theme, and in the light values where the
+host page names no scheme. The widget's build leaves `light-dark()` as written, by taking its target
+from the kit's `browserFloor()` or by loading the sheets as they ship, since a build that turns it
+into switches on the root draws no color inside a shadow root.
+
+Some of the kit stays the page's, with no part inside a widget:
+
+- A length in rem follows the host page's root size, as everything in rem on the host page does. A
+  widget that must keep its size whatever the host sets writes its steps again in em on its
+  container, as [decision
+  0050](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md)
+  sets out.
+- `--dk-covered-radius` is registered as a length by the page's sheet, and a shadow root's sheet
+  registers nothing, so in a widget on a page that loads no kit sheet a covered card's radius in em
+  is worked out at the corner that reads it rather than on the card.
+- A picture for each theme, `dk-only-light` and `dk-only-dark`, is hidden in the other theme by
+  rules that read the page's root, which a rule inside a shadow root never sees, so in a widget both
+  show. A widget draws one picture that reads in both themes.
+- The app frame, the tab bar, a toast's lift and a modal dialog's hold on the page's scroll read the
+  page's root, which sees nothing inside a shadow root, so they are pieces of a page and not of a
+  widget.
+- A shadow root needs script, so a widget draws nothing with script off. A waiting line in the
+  element the widget attaches its root to is the one the visitor sees until then, as [a waiting line
+  drawn with the first HTML](#a-waiting-line-drawn-with-the-first-html) sets out.
+
+The controls find ids inside the widget's root and hand focus back there, as [an id inside a shadow
+root](#an-id-inside-a-shadow-root) sets out. [Decision
+0049](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0049-the-tokens-are-set-on-a-shadow-roots-host-and-on-a-widgets-container.md)
+records why.
 
 ## Page chrome
 
@@ -4262,10 +4336,11 @@ records why.
 A screen reader hears or reads each line once. One that reads a page into a view of its own as the
 page loads may read a line shown by then in place, rather than say it as it shows.
 
-The statuses need the kit's `components.css` in the tree they sit in. A host page that loads no kit
-sheet draws the lines at once and keeps them with scripts off, so a widget's snippet for another
-site's page writes words that read right in both. A waiting status never sits inside an `aria-busy`
-part, which keeps it out of the tree, so it would never be heard.
+The statuses need the kit's `components.css` in the tree they sit in, and inside a shadow root its
+three sheets, as [a widget in a shadow root](#a-widget-in-a-shadow-root) loads them. A host page
+that loads no kit sheet draws the lines at once and keeps them with scripts off, so a widget's
+snippet for another site's page writes words that read right in both. A waiting status never sits
+inside an `aria-busy` part, which keeps it out of the tree, so it would never be heard.
 
 ### Progress
 
@@ -7218,8 +7293,8 @@ Import each entry by the package name and the entry's own, such as
 
 ### `@jasonsdevspace/design-kit/tokens.css`
 
-The layer order and every named value, each under the `--dk-` prefix, and the values the kit works
-out for itself under `--_dk-`.
+The layer order and every named value, each under the `--dk-` prefix, set on the root, on a shadow
+root's host and on `dk-widget`, and the values the kit works out for itself under `--_dk-`.
 
 ### `@jasonsdevspace/design-kit/tokens.resolver.json`
 

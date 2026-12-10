@@ -227,6 +227,9 @@ export default defineConfig({
                 // A waiting line in the first HTML, shown and joining each engine's tree at its
                 // wait, and gone with script off.
                 'design-kit/e2e/waiting.spec.tsx',
+                // The kit's sheets and tokens inside a shadow root, by each engine's matching of
+                // the host from a shadow tree's sheet.
+                'design-kit/e2e/widget.spec.ts',
                 // The site's install command held whole in its block, by each engine's widths of
                 // its monospace words.
                 'site/e2e/install.spec.ts',
@@ -363,6 +366,9 @@ export default defineConfig({
                 // A waiting line in the first HTML, shown and joining each engine's tree at its
                 // wait, and gone with script off.
                 'design-kit/e2e/waiting.spec.tsx',
+                // The kit's sheets and tokens inside a shadow root, by each engine's matching of
+                // the host from a shadow tree's sheet.
+                'design-kit/e2e/widget.spec.ts',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {

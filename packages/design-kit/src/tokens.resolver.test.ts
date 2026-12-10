@@ -88,7 +88,9 @@ interface Resolver {
 const declaredOnRoot = (): ReadonlyMap<string, string> => {
     const plain = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
     const declared = new Map<string, string>();
-    for (const { index } of plain.matchAll(/:where\(:root(?:, \.dk-look)?\) \{/g)) {
+    for (const { index } of plain.matchAll(
+        /:where\(:root, :host, \.dk-widget(?:, \.dk-look)?\) \{/g
+    )) {
         const open = plain.indexOf('{', index);
         // The layer holds the rule, so a rule a media query holds sits a level deeper.
         const before = plain.slice(0, open);
@@ -104,7 +106,7 @@ const declaredOnRoot = (): ReadonlyMap<string, string> => {
             .matchAll(/--dk-([\w-]+)\s*:\s*([^;]+);/g))
             if (!declared.has(name)) declared.set(name, value.replace(/\s+/g, ' ').trim());
     }
-    if (declared.size === 0) throw new Error('tokens.css declares no :where(:root) block');
+    if (declared.size === 0) throw new Error('tokens.css declares no block of tokens on the root');
     return declared;
 };
 
