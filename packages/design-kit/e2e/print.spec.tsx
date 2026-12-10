@@ -9,8 +9,9 @@ import { KIT, style } from './page.js';
  * The components on paper, where the browser drops backgrounds: a callout and a
  * code block keep an edge in the line color, a code block and a scrolling table show whole rather
  * than cut at the frame, and what does nothing on paper, the theme switch, the copy button, the
- * skip link, a strip's switches and a site header's tools, does not print. A command prints whole
- * in one edge of the line color without its copy button.
+ * skip link, a strip's switches and a site header's tools and pages, does not print, while the
+ * header's brand and a nav of the page's own in it do. A command prints whole in one edge of the
+ * line color without its copy button.
  */
 
 const LONG = 'const answer = '.repeat(20);
@@ -24,7 +25,10 @@ const PAGE = `<!doctype html><html lang="en" data-theme="light"><head><title>Pri
 <ol class="dk-steps"><li>The first step</li></ol>
 <div class="dk-table-scroll"><table class="dk-table"><tbody><tr><td><code>${'--dk-'.repeat(40)}</code></td><td class="dk-table-number">1234567890</td></tr></tbody></table></div>
 <div class="dk-strip"><section class="dk-strip-tools" aria-label="Settings"><button type="button" class="dk-button">Members</button></section></div>
-<header class="dk-site-header"><section class="dk-site-header-tools" aria-label="Settings"></section></header>
+<header class="dk-site-header"><a class="dk-site-brand" id="brand" href="/">Scorekeeper</a><section class="dk-site-header-tools" aria-label="Settings"></section>
+<nav aria-label="Site" id="pages"><button type="button" class="dk-button dk-site-pages-button" popovertarget="site-pages">Pages</button>
+<ul class="dk-pills" role="list" id="site-pages" popover=""><li><a class="dk-pill" href="/" aria-current="page">Home</a></li><li><a class="dk-pill" href="/about/">About</a></li></ul></nav></header>
+<header class="dk-site-header"><a class="dk-site-brand" href="/">Scorekeeper</a><nav aria-label="Account" id="own"><a href="/sign-in/">Sign in</a></nav></header>
 ${renderToStaticMarkup(
     <>
         <ThemeSwitch id="theme" />
@@ -97,11 +101,31 @@ test('prints none of the controls that do nothing on paper', async ({ page }) =>
         '.dk-skip',
         '.dk-strip-tools',
         '.dk-site-header-tools',
+        '.dk-site-header > nav:has(> .dk-pills)',
     ]) {
         expect(await style(first(page, selector), 'display'), selector).toEqual({
             display: 'none',
         });
     }
+    await expect(page.locator('#brand')).toBeVisible();
+    for (const selector of ['#pages', '.dk-site-pages-button', '.dk-pills'])
+        await expect(page.locator(selector), selector).toBeHidden();
+});
+
+test("prints a site header's brand and a nav of the page's own, and not its pages with their list open", async ({
+    page,
+}) => {
+    await page.setContent(PAGE);
+    // Under 20rem the pages wait behind the Pages button, here with their list open.
+    await page.setViewportSize({ width: 300, height: 640 });
+    await page.locator('.dk-site-pages-button').click();
+    await expect(page.locator('.dk-pills')).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#brand')).toBeVisible();
+    for (const selector of ['#pages', '.dk-site-pages-button', '.dk-pills', '.dk-pill'])
+        await expect(page.locator(selector).first(), selector).toBeHidden();
+    await expect(page.locator('#own')).toBeVisible();
+    await expect(page.locator('#own a')).toBeVisible();
 });
 
 test('prints a command whole, wrapping its line, in one edge of the line color, with its waiting copy button gone', async ({
