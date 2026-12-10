@@ -13,6 +13,7 @@ each piece live in both themes.
 - [Page chrome](#page-chrome)
     - [A footer at the foot of a short page](#a-footer-at-the-foot-of-a-short-page)
     - [Site header](#site-header)
+        - [A pinned site header](#a-pinned-site-header)
     - [Keeping a part's room](#keeping-a-parts-room)
 - [Buttons, fields and callouts](#buttons-fields-and-callouts)
     - [Buttons](#buttons)
@@ -235,6 +236,7 @@ page.
 | `--dk-duration-short`, `--dk-duration-medium`                                                     | 150ms and 250ms, a change of state and a surface arriving                                                                                                                                                                                                                                                                                                                                          |
 | `--dk-wait`                                                                                       | 400ms, how long a wait goes unremarked before a loading line shows                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-safe-top`, `--dk-safe-right`, `--dk-safe-bottom`, `--dk-safe-left`                          | what a phone keeps at each edge, zero unless the viewport meta says `viewport-fit=cover`                                                                                                                                                                                                                                                                                                           |
+| `--dk-sticky-top`                                                                                 | 0px, and on a page whose site header is pinned the header's height in px, how far a part that sticks stops below it                                                                                                                                                                                                                                                                                |
 | `--dk-column-inset`                                                                               | how far the column stands in from each side of a band the width of the page, `max(0px, (100% - var(--dk-column)) / 2)`                                                                                                                                                                                                                                                                             |
 | `--dk-app-inset`                                                                                  | how far an app's column stands in from each side of the screen, `max(0px, (100vw - var(--dk-app-column)) / 2)`                                                                                                                                                                                                                                                                                     |
 | `--dk-app-side`                                                                                   | `--dk-space-4-held`, how far an app frame's words stand in from its sides, which a toast's sides and a band's on an app's page match                                                                                                                                                                                                                                                               |
@@ -836,6 +838,54 @@ attaches every switch it finds never wires it. Without script the copy takes no 
 page's script never runs, as when the controls fail to load, the switch stays hidden and the section
 keeps the room copy's room out of sight, so the Settings region holds nothing a visitor can use. On
 paper the section does not print.
+
+#### A pinned site header
+
+A long page of sections keeps its header in reach by writing `dk-site-header-pinned` beside
+`dk-site-header`. The header then stays at the top of the screen as the page scrolls, on the page's
+ground with its rule under it, over what scrolls under it and under the skip link, and a header
+without the class scrolls away as before.
+
+```html
+<header class="dk-site-header dk-site-header-pinned">...</header>
+```
+
+```js
+import { attachSiteHeader } from '@jasonsdevspace/design-kit/controls';
+
+attachSiteHeader(document.querySelector('.dk-site-header-pinned'));
+```
+
+What the keyboard or a link in the page scrolls into view, a page opened at a link to one of its
+parts included, stops below the header and its focus ring, so the header never covers where focus
+lands, with no rule or script of the page's own. `attachSiteHeader(header)`, from
+`@jasonsdevspace/design-kit/controls`, writes the header's drawn height to the root each time it
+changes, as its pages wrap at a larger text size, under a visitor's text spacing or in a longer
+language, and lets the header scroll with the page where it would cover more than a third of the
+screen. A page opened at a link to a part the header covers before the function runs has that part
+scrolled clear once. Until the function runs, and on a page that never calls it, the kit keeps the
+reference's header's room, two rows under 48rem and one from there, which a header with more pages,
+a longer brand or text spacing can pass, so a page with a pinned header calls it. The function
+returns the function that takes it down, after which the kit's own room applies again. A React page
+attaches it once the header is drawn, as it attaches the theme switch.
+
+```tsx
+const header = useRef<HTMLElement>(null);
+useEffect(() => (header.current ? attachSiteHeader(header.current) : undefined), []);
+```
+
+Without the function, the header scrolls with the page on a phone at a large text size, under
+20rem, where its pages are behind the Pages button, and on a screen under 24rem tall. A pinned
+header in a picture stays where it is drawn and keeps no room, and on paper it prints where it is
+written. `--dk-sticky-top` holds the header's height in px on the root, and 0px where no header is
+pinned, so a part that sticks under it reads how far down to stop, `--dk-safe-top` included.
+
+The header is a child of the element that holds the whole page, the body or an app's root, with no
+ancestor that scrolls or clips, since `overflow: hidden` there stops it sticking in every browser.
+A page has one pinned header. A page's own unlayered `scroll-padding-top` or `position` on the
+header wins over the kit's, so a page that pinned its header itself drops those rules. Screen
+readers that move by swiping, such as TalkBack and VoiceOver on iOS, place what they read by their
+own rules and may leave an item under the header. NVDA is untested with the pinned header.
 
 ### Keeping a part's room
 
@@ -6803,17 +6853,17 @@ code and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
-The page chrome and a site header, buttons and a row of them, a quiet button, a button marked as the
-current place, fields and a field with a button, a file field and a drop zone, callouts, pills, tabs
-and a tab row on its container's rule, the eyebrow, an icon, the theme switch, the copy button and a
-code block's head, a content page and its lead, a band, a stack and a group of sections, the
-explainer page and its tables, a pinned first column among them, panels and a raised panel, rows,
-with a picture at a row's start or a group of buttons at its end, as tiles and as tiles in columns,
-and an app's frame, tab bar, toast, grid of buttons, stepper and dialog, a dialog that comes in from
-the side, a dock row for a compact action beside the main one, a busy button, a loading line, a
-field's required or optional mark, read-only fields and a read-only value of words, a row of fields
-set side by side, the stack's steps, a split row, a note and a large numeral, a hero beside its
-picture, an empty state, progress and the mark for a page's own padded column.
+The page chrome and a site header, pinned or not, buttons and a row of them, a quiet button, a
+button marked as the current place, fields and a field with a button, a file field and a drop zone,
+callouts, pills, tabs and a tab row on its container's rule, the eyebrow, an icon, the theme switch,
+the copy button and a code block's head, a content page and its lead, a band, a stack and a group of
+sections, the explainer page and its tables, a pinned first column among them, panels and a raised
+panel, rows, with a picture at a row's start or a group of buttons at its end, as tiles and as tiles
+in columns, and an app's frame, tab bar, toast, grid of buttons, stepper and dialog, a dialog that
+comes in from the side, a dock row for a compact action beside the main one, a busy button, a
+loading line, a field's required or optional mark, read-only fields and a read-only value of words,
+a row of fields set side by side, the stack's steps, a split row, a note and a large numeral, a hero
+beside its picture, an empty state, progress and the mark for a page's own padded column.
 
 ### `@jasonsdevspace/design-kit/theme`
 
@@ -6829,12 +6879,13 @@ press brought, `attachRoving()`, which moves among a group's cells by the arrow 
 `attachForm()`, which checks a form against the browser's constraints on submit, draws the errors
 and refuses it, `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says
 progress at its steps, `attachSitePages()`, which closes a site header's pages when focus leaves the
-button and the list, the button goes out of sight or a page is picked, and the types
-`AttachOptions`, which carries the `signal` that holds a control, `CopyOptions`, `ShowToast`,
-`ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`,
-`StepperOptions`, `Say`, `SayOptions`, `FocusTarget`, `MoveFocusOptions`, `ArrivalOptions`,
-`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
-`Refuse`, `BusyOptions` and `ProgressOptions`.
+button and the list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which
+keeps what scrolls into view clear of a pinned site header, and the types `AttachOptions`, which
+carries the `signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
+`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`,
+`FocusTarget`, `MoveFocusOptions`, `ArrivalOptions`, `RovingOptions`, `RovingOrientation`,
+`FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`, `BusyOptions` and
+`ProgressOptions`.
 
 ### `@jasonsdevspace/design-kit/react`
 

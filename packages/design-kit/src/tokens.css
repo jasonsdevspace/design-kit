@@ -40,6 +40,12 @@
         initial-value: 0px;
     }
 
+    @property --dk-sticky-top {
+        syntax: '<length>';
+        inherits: true;
+        initial-value: 0px;
+    }
+
     :where(:root) {
         color-scheme: light dark;
 
@@ -368,6 +374,38 @@
         --dk-band-left: calc(max(var(--dk-safe-left), var(--dk-app-inset)) + var(--dk-app-side));
         --dk-band-right: calc(max(var(--dk-safe-right), var(--dk-app-inset)) + var(--dk-app-side));
         --_dk-app-page: ;
+    }
+
+    /*
+     * Under a pinned site header, --dk-sticky-top is its height, worked out in px on the root so
+     * smaller words inherit it, and what scrolls into view stops short of it and the ring.
+     * attachSiteHeader writes the drawn height, and until it runs the reference's header stands
+     * in, in the twins in em, since Safari draws a rem on the root from 16px. A header in a
+     * picture, marked to scroll or scrolling on a small screen keeps no room.
+     */
+    :where(:root:has(.dk-site-header-pinned:not(.dk-picture, .dk-picture *, [data-unpinned]))) {
+        --dk-sticky-top: calc(
+            var(--_dk-site-header, 2 * (var(--_dk-root-target) + var(--_dk-root-space-4)) + 1px) +
+                var(--dk-safe-top)
+        );
+        scroll-padding-block-start: calc(
+            var(--dk-sticky-top) + var(--dk-ring-width) + var(--dk-ring-offset)
+        );
+    }
+
+    @media (width >= 48rem) {
+        :where(:root:has(.dk-site-header-pinned:not(.dk-picture, .dk-picture *, [data-unpinned]))) {
+            --dk-sticky-top: calc(
+                var(--_dk-site-header, var(--_dk-root-target) + var(--_dk-root-space-4) + 1px) +
+                    var(--dk-safe-top)
+            );
+        }
+    }
+
+    @media (width < 20rem), (height < 24rem) {
+        :where(:root:has(.dk-site-header-pinned:not(.dk-picture, .dk-picture *))) {
+            --dk-sticky-top: 0px;
+        }
     }
 
     /*

@@ -654,6 +654,11 @@ notes. A band heading's size, an eyebrow's face and color, an explainer's end ro
 take it to about 51,035 bytes. Jason gave the call before the batch, and this pull request, the
 first to fail the old limit, raised it.
 
+A pinned site header ([#1264]) took `components.css` from 51,004 bytes to 51,297, past 50 KiB, and
+`tokens.css` from 8,003 to 8,339, past 8 KiB, so their limits rose to 53 KiB and 8.5 KiB, the sizes
+Jason set for the rest of the 0.9.12 batch from its design notes, and `attachSiteHeader` joined the
+attach functions with every function of the controls from 19,061 bytes to 19,271 under 20.25 KiB.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -690,6 +695,7 @@ first to fail the old limit, raised it.
 [#1122]: https://github.com/jasonsdevspace/design-kit/issues/1122
 [#1218]: https://github.com/jasonsdevspace/design-kit/issues/1218
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
+[#1264]: https://github.com/jasonsdevspace/design-kit/issues/1264
 
 ## The sheets beside other systems
 

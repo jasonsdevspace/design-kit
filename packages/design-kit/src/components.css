@@ -250,6 +250,27 @@
     }
 
     /*
+     * A site header the page pins stays at the top of the screen on the page's ground, over what
+     * scrolls under it and under the skip link. The tokens keep the room under it that what the
+     * keyboard or a link in the page scrolls into view stops short of. It scrolls with the page
+     * where it would cover too much: past a third of the screen, as attachSiteHeader marks it,
+     * and without the script on a phone at a large text size, under 20rem, or on a screen under
+     * 24rem tall. In a picture it stays where it is drawn.
+     */
+    :where(.dk-site-header-pinned:not(.dk-picture, .dk-picture *, [data-unpinned])) {
+        position: sticky;
+        top: var(--dk-safe-top);
+        z-index: var(--dk-stack-bar);
+        background: var(--dk-bg);
+    }
+
+    @media (width < 20rem), (height < 24rem) {
+        :where(.dk-site-header-pinned) {
+            position: static;
+        }
+    }
+
+    /*
      * The exit after a long scroll, its rule the width of the page and its text in the column. A
      * demo's own line sits at the end of the text's row on a wide screen, and wraps below it
      * when the row has no room.
@@ -6494,6 +6515,11 @@
 
         :where(.dk-app-body) {
             overflow: visible;
+        }
+
+        /* A pinned site header prints where it is written, at the top of the first page. */
+        :where(.dk-site-header-pinned) {
+            position: static;
         }
 
         /* Weighted as the section's own rule is, which sets its display outside :where(). */

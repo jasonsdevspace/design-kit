@@ -1,19 +1,20 @@
 /*
- * What the kit's theme switch, copy button, stepper, toast, dialog, panel, a site header's pages,
- * table and status line do, with moving focus after a change and on a view's arrival, the arrow
- * keys in a group of cells, a form's check and refusal, a busy button and progress, for a page to
- * attach to the markup the components draw or a page writes by hand. Each attach function finds its
- * control's parts by their classes, `attachPanel` its panel by the id its button names and
- * `attachSitePages` its list by the popover its button names. The switch, the copy button and the
- * stepper show their control, which the markup keeps hidden so a visitor without script meets no
- * control that does nothing, and return a function that takes it down again, as the site pages',
- * the table's, the group's, the busy button's and progress's do. `attachToast` returns instead the
- * function that shows a message in it, `attachDialog` the function that opens it, `attachPanel` the
- * functions that open or close its panel and take its button down, `attachStatus` the function that
- * says a message, `attachForm` the function that refuses its form, and `moveFocus` and
- * `focusOnArrival` what call their request off. This module only gathers the others and runs
- * nothing, and nothing here sets a style, so a page's policy can refuse every style it did not
- * serve.
+ * What the kit's theme switch, copy button, stepper, toast, dialog, panel, a pinned site header and
+ * its pages, table and status line do, with moving focus after a change and on a view's arrival,
+ * the arrow keys in a group of cells, a form's check and refusal, a busy button and progress, for a
+ * page to attach to the markup the components draw or a page writes by hand. Each attach function
+ * finds its control's parts by their classes, `attachPanel` its panel by the id its button names
+ * and `attachSitePages` its list by the popover its button names. The switch, the copy button and
+ * the stepper show their control, which the markup keeps hidden so a visitor without script meets
+ * no control that does nothing, and return a function that takes it down again, as the site
+ * header's, the site pages', the table's, the group's, the busy button's and progress's do.
+ * `attachToast` returns instead the function that shows a message in it, `attachDialog` the
+ * function that opens it, `attachPanel` the functions that open or close its panel and take its
+ * button down, `attachStatus` the function that says a message, `attachForm` the function that
+ * refuses its form, and `moveFocus` and `focusOnArrival` what call their request off. This module
+ * only gathers the others and runs nothing, and nothing here writes a style attribute, so a page's
+ * policy can refuse every style it did not serve. `attachSiteHeader` sets one property on the root
+ * through the CSSOM, which such a policy allows.
  *
  * Each piece's code is a module of its own, which this one gathers, so a page's bundler can send a
  * piece only to the pages that import it. The state two pieces share, the focus the kit hands back,
@@ -40,6 +41,7 @@ export { attachPanel, type PanelControl, type SetPanel } from './panel.js';
 export { attachProgress, type ProgressOptions } from './progress.js';
 export { moveFocus } from './request.js';
 export { attachRoving, type RovingOptions, type RovingOrientation } from './roving.js';
+export { attachSiteHeader } from './site-header.js';
 export { attachSitePages } from './site-pages.js';
 export { attachStatus, type Say, type SayOptions } from './status.js';
 export { attachStepper, type StepperOptions } from './stepper.js';
