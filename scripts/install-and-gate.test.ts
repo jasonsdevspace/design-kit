@@ -6,9 +6,9 @@ import { parse } from 'yaml';
 
 /*
  * Promises no workflow linter checks: the kit runs nothing of its own when it is installed, the
- * required Browser tests job waits on every Chromium and site job and fails when any of them did,
- * so a browser job added to CI cannot pass a pull request unseen, and the deploy puts only the
- * commit at the head of main on Pages.
+ * required Browser tests job waits on every job that runs browser tests, in each engine and over
+ * the site, and fails when any of them did, so a browser job added to CI cannot pass a pull request
+ * unseen, and the deploy puts only the commit at the head of main on Pages.
  */
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -39,6 +39,16 @@ interface Workflow {
     readonly jobs: Record<string, Job>;
 }
 
+/*
+ * A job runs browser tests when a step runs Playwright, directly or through the e2e script, so a
+ * job that names its engine through a matrix counts as well. A quarantine project's tests report
+ * and never block, so a job that runs one is left out, whether its project is named outright or
+ * built from a variable.
+ */
+const runsBlockingBrowserTests = ({ steps }: Job) =>
+    (steps ?? []).some(({ run }) => /\b(?:playwright test|npm run e2e)\b/.test(run ?? '')) &&
+    !(steps ?? []).some(({ run }) => /--project[ =]["']?[^\s"']*-quarantine\b/.test(run ?? ''));
+
 const workflow = (name: string) => parse(read(`.github/workflows/${name}.yml`)) as Workflow;
 
 describe('the kit and CI', () => {
@@ -53,19 +63,32 @@ describe('the kit and CI', () => {
         ).toEqual([]);
     });
 
-    it('keep the required Browser tests as a gate on every Chromium and site job', () => {
+    it('count a job as a browser job by what it runs, leaving out a quarantine project', () => {
+        const job = (run: string): Job => ({ steps: [{ run }] });
+        expect(
+            runsBlockingBrowserTests(job('npm run e2e -- --project "${{ matrix.engine }}"'))
+        ).toBe(true);
+        expect(runsBlockingBrowserTests(job('npx playwright test --project webkit'))).toBe(true);
+        expect(runsBlockingBrowserTests(job('npm run e2e -- --project webkit-quarantine'))).toBe(
+            false
+        );
+        expect(runsBlockingBrowserTests(job('npm run e2e -- --project "$ENGINE-quarantine"'))).toBe(
+            false
+        );
+        expect(runsBlockingBrowserTests(job('npm run build'))).toBe(false);
+    });
+
+    it("keep the required Browser tests as a gate on every engine's job and both site jobs", () => {
         const { jobs } = parse(read('.github/workflows/ci.yml')) as {
             jobs: Record<string, Job>;
         };
         const browserJobs = Object.entries(jobs)
-            .filter(([, job]) =>
-                (job.steps ?? []).some(({ run }) =>
-                    /--project chromium|playwright test packages\/site/.test(run ?? '')
-                )
-            )
+            .filter(([, job]) => runsBlockingBrowserTests(job))
             .map(([id]) => id);
         const gate = jobs['browser'];
         expect(browserJobs).toContain('chromium');
+        expect(browserJobs).toContain('webkit');
+        expect(browserJobs).toContain('firefox');
         expect(browserJobs).toContain('site-kit');
         expect(browserJobs).toContain('site');
         expect([...(gate?.needs ?? [])].sort()).toEqual(browserJobs.sort());
