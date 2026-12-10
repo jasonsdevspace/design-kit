@@ -120,7 +120,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         [],
     ':where(.dk-covered .dk-cover)::after': [],
     ':where(.dk-rows-tiles .dk-row.dk-covered .dk-cover)::after': [],
-    ":where( .dk-breadcrumb li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog ) ~ li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog ) )::before":
+    ":where( .dk-breadcrumb li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *) ) ~ li:not( .dk-visually-hidden, .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]), .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light, :root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *) ) )::before":
         [],
 };
 
@@ -502,9 +502,8 @@ describe('what the sheets style', () => {
         const bare = '.dk-app, .dk-tabbar-page';
         const live = `:is(${bare})${picture}`;
         const beside = `${live} ~ .dk-dialog, .dk-dialog:has(~ ${live}), .dk-dialog-app`;
-        // The base list, and the same with a picture of a frame left out, which the dialog's
-        // actions are told by.
-        const forms = [`${bare}, ${beside}`, `${live}, ${beside}`];
+        // The base list, the one form a piece keeps a phone's size by.
+        const forms = [`${bare}, ${beside}`];
         // The pieces that keep a phone's size there too.
         const added = new Set(['.dk-toast']);
         /** Whether the place given is inside a `:has()`, whose frames tell a page rather than size a piece. */

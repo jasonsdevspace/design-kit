@@ -1093,7 +1093,8 @@ test(
         );
         expect(drawn.x).toBeGreaterThanOrEqual(held.x);
         expect(drawn.x + drawn.width).toBeLessThanOrEqual(held.x + held.width);
-        // Its field takes a phone's size, as in a live frame, whatever the screen's width.
+        // Its field and its actions take a phone's size, as in a live frame, whatever the width.
+        await expect(dialog.locator('.dk-dialog-actions > .dk-button')).toHaveCSS('flex-grow', '1');
         const target = await lengthOf(page, 'var(--dk-target)');
         expect(await height(dialog.locator('.dk-input'))).toBeGreaterThanOrEqual(
             Math.floor(target)
@@ -1113,6 +1114,28 @@ test(
                 Number.parseFloat(getComputedStyle(element).paddingTop)
         );
         expect((await box(dialog, 'the first pictured dialog')).y).toBeCloseTo(top, 0);
+    }
+);
+
+test(
+    "keeps a pictured frame's room for its shown toast under a dialog drawn last in its body",
+    { tag: '@no-webkit' },
+    async ({ page }) => {
+        const framed = (inside: string) =>
+            `<div class="dk-picture" inert><div class="dk-app"><header class="dk-app-bar"><h1 class="dk-app-title">Round 3</h1></header>` +
+            `<main class="dk-app-body" tabindex="0"><p>Ana leads.</p>${inside}</main>` +
+            `<div class="dk-app-toast"><div class="dk-toast" data-shown data-rows="3"><p class="dk-toast-message">Saved.</p></div></div></div></div>`;
+        const bottom = (selector: string) =>
+            page
+                .locator(selector)
+                .evaluate((element) => Number.parseFloat(getComputedStyle(element).marginBottom));
+        await writePage(page, { width: 1280, title: 'Pieces', body: contentPage(framed('')) });
+        const room = await bottom('.dk-picture .dk-app-body > p');
+        expect(room).toBeGreaterThan(0);
+        await writePage(page, { width: 1280, title: 'Pieces', body: contentPage(framed(DIALOG)) });
+        // The dialog is drawn last, so the room is under it, not under the words before it.
+        expect(await bottom('.dk-picture .dk-app-body > .dk-dialog')).toBeCloseTo(room, 1);
+        expect(await bottom('.dk-picture .dk-app-body > p')).toBe(0);
     }
 );
 

@@ -4567,7 +4567,8 @@ or a section's heading too, so a pair drawn as a page's section still spaces as 
 inside one takes its step for its own pieces unless it names its own. A piece out of sight adds no
 step: one hidden or visually hidden, a link marked `dk-hidden-until-focus` while it has no focus, an
 empty live callout marked `data-empty`, a [picture](#a-picture-for-each-theme) for the theme the
-root does not name, or a dialog, which the browser draws out of the flow. One
+root does not name, or a dialog, which the browser draws out of the flow unless an [inert
+picture](#app-frame) draws it in place. One
 marked `hidden="until-found"` is in sight and takes its step, since a browser that reads the value
 draws it as a box. Firefox before 139 and Safari before 26.2 hide a paragraph marked so while the
 kit still counts it, as the accessibility notes say. A dialog takes no step either, so a modal opens

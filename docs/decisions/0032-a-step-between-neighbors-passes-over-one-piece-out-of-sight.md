@@ -1,8 +1,8 @@
 # 32. A step between neighbors passes over one piece out of sight
 
 **Status:** accepted, amended in 0.9.11 for a picture shown in one theme alone, which is out of
-sight in the other, and in 0.9.12 for a waiting control and a dialog an inert picture draws, which
-the flow still counts out of sight
+sight in the other, and in 0.9.12 for a waiting control an inert picture draws, which the flow still
+counts out of sight, and a dialog drawn there, which it counts in sight
 
 ## Context
 
@@ -61,7 +61,7 @@ branches: the piece right after, and the piece after one piece out of sight. Eve
 the pieces out of sight names all seven, `.dk-visually-hidden,
 .dk-hidden-until-focus:not(:focus-within), [hidden]:not([hidden='until-found' i]),
 .dk-callout[data-empty], :root[data-theme='dark'] .dk-only-light,
-:root[data-theme='light'] .dk-only-dark, dialog`, in that order. A picture for one theme is out of
+:root[data-theme='light'] .dk-only-dark, dialog:not(.dk-picture[inert] *)`, in that order. A picture for one theme is out of
 sight in the other, and its entry names the theme on the root, since a list cannot read the
 system's scheme from a media query. The kit's theme script always sets a theme on the root, so the
 hidden picture is the one listed. A link hidden until focused is out of sight only
@@ -102,15 +102,16 @@ write them in a `dk-stack` or another container that spaces what it holds to kee
 - A rule added with `+`, `~` or a first or last piece fails the scope test until it is listed, with
   the guard or a reason.
 - In 0.9.12 an inert picture draws a theme switch, a copy button and a stepper's buttons as
-  attached and a dialog open in its place, as record 13 has it. The flow still counts each out of
-  sight, by its `hidden` or as a dialog, since taking a picture out of every list would repeat in
-  every flow selector. A waiting control written as the bare child of a container that spaces what
-  it holds takes no step, and the piece after it stands the step from the piece before it. The
-  reference writes this as a support limit, which the control written inside an element of its own
-  avoids, as a pair of theme pictures does. A pictured dialog stands its step by a rule of its own,
-  since no modal is centered there. The piece after it takes the step it would take after the piece
-  before it, and where it is last in a pictured frame's body, the room kept for a shown toast falls
-  under the piece before it.
+  attached and a dialog open in its place, as record 13 has it. The flow still counts a waiting
+  control out of sight by its `hidden`, since taking a picture out of the rule for hidden in every
+  list would repeat in every flow selector. A waiting control written as the bare child of a
+  container that spaces what it holds takes no step, and the piece after it stands the step from
+  the piece before it. The reference writes this as a support limit, which the control written
+  inside an element of its own avoids, as a pair of theme pictures does. A dialog in an inert
+  picture is drawn in the flow, so the list's entry for a dialog leaves it out,
+  `dialog:not(.dk-picture[inert] *)`. It stands its step by a rule of its own, since no step of the
+  flow lands on a dialog, and it is a piece in sight to every other rule, the room kept for a
+  shown toast under it where it is last in a pictured frame's body.
 
 ## How it is tested
 
