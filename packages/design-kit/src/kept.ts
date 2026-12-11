@@ -29,6 +29,12 @@ const STAND_IN = 1000;
 /** The parts watched, each by its element, so a part watched again joins its watch. */
 const watched = new WeakMap<Element, Kept<() => void, Watch>>();
 
+/**
+ * The places each watched part names, by its element, so a part inside it whose own places left
+ * with it goes on to the nearest outer part's.
+ */
+const named = new WeakMap<Element, () => Element[]>();
+
 /** Whether a control could still hold focus: on the page, drawn, not inert and not disabled. */
 const holdsFocus = (control: Element): boolean =>
     control.isConnected &&
@@ -36,9 +42,13 @@ const holdsFocus = (control: Element): boolean =>
     !control.closest('[inert]') &&
     !control.matches(':disabled');
 
+/** The node around a node, through a shadow root to its host. */
+const parentOf = (node: Node): Node | null =>
+    node.parentNode ?? (node as Partial<ShadowRoot>).host ?? null;
+
 /** Whether the part is the innermost watched part around a node, through any shadow root. */
 const innermost = (part: Element, node: Node | null): boolean => {
-    for (let at = node; at; at = at.parentNode ?? (at as Partial<ShadowRoot>).host ?? null) {
+    for (let at = node; at; at = parentOf(at)) {
         if (at === part) return true;
         if (watched.has(at as Element)) return false;
     }
@@ -75,9 +85,17 @@ export const keepFocus = (
     };
     const { signal } = down;
     const doc = part.ownerDocument;
-    // Read once, as a part taken out of a shadow root reads as sitting in the page's document, so a
-    // widget's part taken away still finds the widget's own places first.
-    const root = rootOf(part);
+    // Read while the part is on the page, so a part moved into a widget's shadow root finds the
+    // widget's own places, and kept once it goes, as a part taken out of a shadow root reads as
+    // sitting in the page's document.
+    let root = rootOf(part);
+    const rootNow = () => (part.isConnected ? (root = rootOf(part)) : root);
+    const places = () => {
+        const near = rootNow();
+        const { fallbacks } = now.options ?? {};
+        return [now.target, ...(fallbacks ?? [])].map((place) => placeOf(place, near));
+    };
+    named.set(part, () => places().filter((place): place is Element => place !== null));
     // A control that has focus inside the part as it is watched, as autofocus or a script gives
     // it, is kept as one focused later is.
     const active = seenNow(doc, part);
@@ -86,7 +104,7 @@ export const keepFocus = (
     let timer = 0;
     let ends = 0;
     let standing: AbortController | null = null;
-    let cancelled = false;
+    let canceled = false;
     part.addEventListener(
         'focusin',
         (event) => {
@@ -105,6 +123,8 @@ export const keepFocus = (
         (event) => {
             const left = event.target as Element;
             queueMicrotask(() => {
+                // A watch taken down since starts nothing again.
+                if (signal.aborted) return;
                 if (had === left && holdsFocus(left)) had = null;
                 keepUp();
             });
@@ -139,15 +159,20 @@ export const keepFocus = (
                     // Focus a request or the page put somewhere since stays where it is.
                     const restored = live(asked) && freeFor(asked);
                     if (!restored) return;
-                    const { fallbacks, preventScroll } = now.options ?? {};
+                    const { preventScroll } = now.options ?? {};
                     const still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
-                    const places = [now.target, ...(fallbacks ?? [])].map((place) =>
-                        placeOf(place, root)
-                    );
+                    // Then the places of each watched part around it, the nearest first, since an
+                    // inner part's own places often leave with the outer part that held them.
+                    const outer = () => {
+                        const found: Element[] = [];
+                        for (let at = parentOf(part); at; at = parentOf(at))
+                            found.push(...(named.get(at as Element)?.() ?? []));
+                        return found;
+                    };
                     // The homes in the part's own root alone, so a widget never sends focus out to
                     // its host page.
-                    const homes = () => homeOf(part)().filter((home) => rootOf(home) === root);
-                    if (!focusWalk([...places, homes], still)) return;
+                    const homes = () => homeOf(part)().filter((home) => rootOf(home) === rootNow());
+                    if (!focusWalk([...places(), outer, homes], still)) return;
                     for (const [dialog] of restored) restoring.delete(dialog);
                     stand(seenNow(part.ownerDocument, part));
                 });
@@ -166,7 +191,8 @@ export const keepFocus = (
         if (!had?.isConnected) settle();
     });
     const keepUp = () => {
-        if (had) gone.observe(root, { childList: true, subtree: true });
+        if (signal.aborted) return;
+        if (had) gone.observe(rootNow(), { childList: true, subtree: true });
         else gone.disconnect();
     };
     keepUp();
@@ -176,7 +202,7 @@ export const keepFocus = (
         // A part taken away with focus in it, as the component that holds it unmounts, still
         // sends focus on, a request handed on as one asked of moveFocus is, unless the page
         // called the watch off itself.
-        if (part.isConnected || cancelled) {
+        if (part.isConnected || canceled) {
             window.cancelAnimationFrame(frame);
             window.clearTimeout(timer);
         } else settle();
@@ -184,7 +210,7 @@ export const keepFocus = (
         standing?.abort();
     });
     return keep(watched, part, down, () => {
-        cancelled = true;
+        canceled = true;
         down.stop();
     });
 };

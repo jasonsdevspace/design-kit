@@ -4093,11 +4093,11 @@ same answer says something on the status line, let the target's name carry what 
 heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
 target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
 
-Where the whole part goes, a place inside it goes too, so the walk passes over the target to the
-first fallback outside the part. Where a part may go as a whole, name a fallback outside it, such as
-the place that takes the part's role in the new layout, or the page's heading. A page that moves
-focus itself as it removes the part keeps that move, since its request lands first. The function
-`keepFocus` returns always calls a waiting landing off.
+Where the whole part goes, a place inside it goes too, so the walk passes over every place inside it
+to the first one named outside the part. Where a part may go as a whole, name a fallback outside it,
+such as the place that takes the part's role in the new layout, or the page's heading. A page that
+moves focus itself as it removes the part keeps that move, since its request lands first. The
+function `keepFocus` returns always calls a waiting landing off.
 
 It lands a task after the second frame that follows the change, and only where focus is still on the
 page's body, so a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the same change
@@ -4110,9 +4110,11 @@ browse mode or by swiping, is never pulled back by a request that comes long aft
 
 The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
 the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its
-own heading. Where watched parts nest, the innermost one around the control keeps it. The function
-`keepFocus` returns takes the watch down, as aborting its `signal` does, and a part watched again
-joins its watch and runs on the newest holder's target and options, as the other controls do.
+own heading. Where watched parts nest, the innermost one around the control keeps it, and where none
+of its own places is left, as where the outer part goes with focus in the inner one, the places each
+part around it names come next, the nearest first. The function `keepFocus` returns takes the watch
+down, as aborting its `signal` does, and a part watched again joins its watch and runs on the newest
+holder's target and options, as the other controls do.
 
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';

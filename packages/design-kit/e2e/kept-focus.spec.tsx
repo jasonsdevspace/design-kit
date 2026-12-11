@@ -7,18 +7,21 @@ import { servePage } from './page.js';
  * Focus moved by `keepFocus` and `useKeptFocus` once a later change takes away the control that had
  * it inside a watched part, in Chromium, WebKit and Firefox: a removal lands on the target, then a
  * fallback, then the main content in the part's own root and never the host page's, a control made
- * hidden, inert or disabled lands too, a keyed reorder moves nothing, focus the visitor moved out of
- * the part first or during the wait stays, a page's own `moveFocus` for the same change wins, a
+ * hidden, inert or disabled lands too, a keyed reorder moves nothing, focus the visitor moved out
+ * of the part first or during the wait stays, a page's own `moveFocus` for the same change wins, a
  * request asked within a second takes the place it landed on while a key press or a second ends
  * that, the innermost of nested parts keeps the control, an open and a closed shadow root find
- * their own heading, a fallback behind a modal dialog is passed over, and a page gone out of sight
- * before the landing and a signal aborted before it move nothing. A part removed whole with focus
- * inside it, alone or with an ancestor, in the frame after a control in it went, or from a shadow
- * root, goes on to the first place outside it in its own root, while focus elsewhere, the page's
- * own request and the watch called off as the part goes are kept. In WebKit, a click that leaves a
- * button without focus moves nothing. With React, a `useArrivalFocus` view drawn in a transition
- * after the landing still takes focus, a part that unmounts with focus inside it goes on to its
- * fallback, and the hook reads a target changed since without attaching again.
+ * their own heading, a part moved into one after the watch among them, a fallback behind a modal
+ * dialog is passed over, and a page gone out of sight before the landing and a signal aborted
+ * before it move nothing, as does a change after the page aborts the watch. A part removed whole
+ * with focus inside it, alone or with an ancestor, in the frame after a control in it went, or from
+ * a shadow root, goes on to the first place outside it in its own root, and one inside an outer
+ * watched part goes on to the outer part's places, while focus elsewhere, the page's own request
+ * and the watch called off as the part goes are kept. In WebKit, a click that leaves a button
+ * without focus moves nothing. With React, a `useArrivalFocus` view drawn in a transition after the
+ * landing still takes focus, a part that unmounts with focus inside it goes on to its fallback, the
+ * hook finds its target in a shadow root its part was moved into, and it reads a target changed
+ * since without attaching again.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -540,6 +543,65 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('main > #results-heading')).not.toBeFocused();
     });
 
+    test("goes on to an outer part's fallback once it is removed with focus in an inner part", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'filters-heading', { fallbacks: ['results-heading'] });
+            keepFocus($('#inner'), 'filters-heading');
+            $('#blue').focus();
+            $('#filters').remove();
+        });
+        await pastLanding(page);
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test("finds its own heading in a widget's shadow root it was moved into after the watch", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const part = document.createElement('div');
+            part.innerHTML = '<button type="button" id="inside">Inside</button>';
+            kept.keepFocus(part, 'widget-heading');
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML = '<h2 id="widget-heading" tabindex="-1">Results</h2>';
+            kept.root = root;
+            root.append(part);
+            const inside = root.querySelector<HTMLElement>('#inside');
+            inside?.focus();
+            inside?.remove();
+        });
+        await expect.poll(() => focusedId(page)).toBe('widget-heading');
+        // The widget's own heading, not the page's that shares its id.
+        await expect(page.locator('main > #widget-heading')).not.toBeFocused();
+    });
+
+    test('starts nothing again where the page aborts the watch and then removes the control', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const controller = new AbortController();
+            keepFocus($('#filters'), 'filters-heading', { signal: controller.signal });
+            $('#blue').focus();
+            controller.abort();
+            $('#blue').remove();
+            // A task on, past the teardown and the microtask Chromium's focusout queues, a change
+            // elsewhere on the page.
+            await new Promise<void>((resolve) => {
+                setTimeout(resolve);
+            });
+            $('#main').append(document.createElement('p'));
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
     test('leaves focus where it is when the whole part is removed with focus elsewhere', async ({
         page,
     }) => {
@@ -688,6 +750,28 @@ MutationObserver.prototype.observe = function (target, options) {
             await expect(page.locator('#sheet')).toHaveCount(0);
             await expect(page.locator('#results-heading')).toBeFocused();
         });
+
+    test("finds its own target in a widget's shadow root the part was moved into", async ({
+        page,
+    }) => {
+        await openApp(page);
+        await page.evaluate(() => {
+            (window as unknown as { moveSheet: () => void }).moveSheet();
+        });
+        await page.evaluate(() => {
+            const root = document.getElementById('sheet-host')?.shadowRoot;
+            const button = root?.getElementById('sheet-button');
+            button?.focus();
+            button?.remove();
+        });
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => document.getElementById('sheet-host')?.shadowRoot?.activeElement?.id
+                )
+            )
+            .toBe('sheet-title');
+    });
 
     test('still gives focus to a view drawn on arrival after a part that unmounted lands', async ({
         page,

@@ -29,10 +29,12 @@ export const useKeptFocus = <Part extends HTMLElement>(
         latest.current = { target, options };
     });
     const attachPart = useCallback((element: Part, signal: AbortSignal) => {
-        // Read as it attaches, so a part that unmounts from a widget's shadow root still finds the
-        // widget's own places first.
-        const root = rootOf(element);
-        keepFocus(element, () => placeOf(latest.current.target, root), {
+        // Read while the part is on the page, so a part moved into a widget's shadow root finds the
+        // widget's own places, and kept once it goes, so one that unmounts from a shadow root still
+        // finds the widget's own places first.
+        let root = rootOf(element);
+        const near = () => (element.isConnected ? (root = rootOf(element)) : root);
+        keepFocus(element, () => placeOf(latest.current.target, near()), {
             get fallbacks() {
                 return latest.current.options.fallbacks;
             },

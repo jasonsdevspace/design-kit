@@ -1,8 +1,8 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
 **Status:** accepted, for `keepFocus` and `useKeptFocus`, amended in 0.9.13 for a part removed with
-focus inside it, which sends focus on from the first place outside it, as record 22's amendment in
-0.9.13 allows
+focus inside it, which sends focus to the first place named that outlives it, as record 22's
+amendment in 0.9.13 allows
 
 ## Context
 
@@ -78,11 +78,15 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - **It goes to the nearest place first.** The target, then each fallback, then the homes `moveFocus`
   would try, the app frame's body and the main content, but only those in the part's own root, so a
   widget never sends focus out to its host page. Where none takes focus, focus stays on the body. An
-  id is found from the root the part was watched in outward, so a part taken out of a shadow root
-  still finds the widget's own place first. Since 0.9.13 a place removed with the part takes no
-  focus, so the walk goes on to the first place outside it. The reference tells a page to name the
-  nearest container or control that outlives the change and fall back to the page's heading, since a
-  sighted keyboard visitor's next Tab from the body continues near where the control was.
+  id is found from the root the part sits in outward, read while the part is on the page and kept
+  once it goes, so a part moved into a shadow root after the watch finds the widget's own place, and
+  one taken out of a shadow root still finds it first. Since 0.9.13 a place removed with the part
+  takes no focus, so the walk goes on to the first place outside it, and where none of the part's
+  own places is left, the places each watched part around it names come next, the nearest first,
+  then the homes, since an inner part's places often leave with the outer part that held them. The
+  reference tells a page to name the nearest container or control that outlives the change and fall
+  back to the page's heading, since a sighted keyboard visitor's next Tab from the body continues
+  near where the control was.
 - **The focus it lands stands in for a short time.** Until the visitor's next `keydown` or
   `pointerdown`, or for one second, whichever comes first, a kit request still takes the place it
   landed on, so an arrival whose effect came later still reaches its heading. It is written to the
@@ -106,9 +110,9 @@ export const useKeptFocus: <Part extends HTMLElement>(
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
   newest holder's target and options, as record 23 has it. Teardown disconnects the observers,
   removes the listeners, cancels a frame and a timer still waiting and ends a stand-in's listeners.
-  Since 0.9.13, a signal that aborts once the part is gone with focus inside it, as `useKeptFocus`
+  Since 0.9.13 a signal that aborts once the part is gone with focus inside it, as `useKeptFocus`
   lets go as its component unmounts, leaves the landing to run as one request, as a `moveFocus`
-  asked as a component unmounts is, while the function it returns always calls it off.
+  asked as a component unmounts is, while the function `keepFocus` returns always calls it off.
 - **The hook reads its latest target and options as the control goes,** through a ref, so a function
   written inline on every render is never attached again. Record 20 says so beside the other hooks.
 
@@ -157,12 +161,15 @@ The paths are in `packages/design-kit`.
   kept, and a part inside a frame of the page's own origin lands there. A part removed whole with
   focus inside it, alone, with an element around it, in the frame after a control in it went, or
   from an open shadow root whose own heading shares an id with the page's, lands on the first
-  fallback outside it in its own root. Since 0.9.13 these held that nothing moved where the part
+  fallback outside it in its own root. Before 0.9.13 these held that nothing moved where the part
   went whole. Focus elsewhere as the part goes stays, a page's `moveFocus` asked as it removes the
   part wins, and the function `keepFocus` returns called once the part is gone moves nothing. A
   `useKeptFocus` part that unmounts with focus inside lands on its fallback, in production and under
   `StrictMode`, and a view drawn on arrival in the transition that took it away takes focus after.
-  In WebKit, a click that gives the button no focus moves nothing.
+  An outer part removed with focus in an inner watched part goes on to the outer part's fallback, a
+  part moved into an open shadow root after the watch finds the root's own heading, through
+  `keepFocus` and through `useKeptFocus`, and a control removed after the page aborts the watch
+  starts nothing again. In WebKit, a click that gives the button no focus moves nothing.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook. The leak spec also takes a kept part away
   with focus inside before its landing, and finds nothing left running past its stand-in's second.

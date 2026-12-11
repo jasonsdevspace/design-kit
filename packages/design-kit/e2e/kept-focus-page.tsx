@@ -10,8 +10,9 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * the kept part's target and fallback and take the filter away, open a drawer whose button React
  * focuses as it draws and take that button away, and every focus the page sees is listed by id. A
  * sheet of its own component holds a kept part whose target sits inside it, and goes as the page
- * closes it, or as its button is pressed, which draws the loaded view a moment later as the filter
- * does. A page that sets `strict` before this script runs draws under `StrictMode`.
+ * closes it, or as its button is pressed, which draws the loaded view once the part has landed on
+ * the results heading. The page can also move the sheet into a shadow root. A page that sets
+ * `strict` before this script runs draws under `StrictMode`.
  */
 
 type KeptPage = {
@@ -21,6 +22,7 @@ type KeptPage = {
     openDrawer: () => void;
     apply: () => void;
     closeSheet: () => void;
+    moveSheet: () => void;
     focused: string[];
     strict?: boolean;
 };
@@ -78,6 +80,11 @@ const App = () => {
     page.closeSheet = () => {
         setSheet(false);
     };
+    page.moveSheet = () => {
+        const host = document.getElementById('sheet-host');
+        const sheet = document.getElementById('sheet');
+        if (host && sheet) host.attachShadow({ mode: 'open' }).append(sheet);
+    };
     return (
         <main>
             <h2 id="results-heading" tabIndex={-1}>
@@ -113,14 +120,20 @@ const App = () => {
                         startTransition(() => {
                             setSheet(false);
                         });
-                        setTimeout(() => {
-                            startTransition(() => {
-                                setLoaded(true);
-                            });
-                        }, 100);
+                        // Drawn once the part that went has landed, as an answer that lands late.
+                        document.getElementById('results-heading')?.addEventListener(
+                            'focus',
+                            () => {
+                                startTransition(() => {
+                                    setLoaded(true);
+                                });
+                            },
+                            { once: true }
+                        );
                     }}
                 />
             ) : null}
+            <div id="sheet-host" />
             {drawer ? (
                 <div id="drawer" ref={drawn}>
                     {apply ? (

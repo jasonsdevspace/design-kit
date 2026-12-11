@@ -4,7 +4,7 @@
 element holds its control, taken down a microtask after the last of them aborts unless the element
 is attached again by then, and the control runs on its newest holder's options, by record 27 in
 0.9.4, for the mark a toast's takedown takes off its app's frame, in 0.9.4 for markup missing a
-part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for
+part, which throws at the first attach even under a signal already aborted, in 0.9.4 for
 `focusOnArrival`, which reads the signal its options name, and in 0.9.13 for a kept part removed
 with focus inside it, which hands its landing on as a single request
 
@@ -125,13 +125,14 @@ is set up follows one of two rules: it lives in a variable an undo kept at setup
 callback reads the attach's signal and does nothing once it is aborted. Anything that waits longer
 than one task, a timer or a frame, is cleared rather than left to check, with one exception since
 0.9.13: a kept part removed with focus inside it hands its landing on as a single request, as
-`moveFocus` asked as a component unmounts is, and the request clears itself, as record 48 has it.
-The listener on the page's signal comes off with the teardown, so a signal a page keeps for longer
-holds nothing of a piece already taken down. Until then the page's signal keeps the piece alive, so
-a page hands over a signal that lives no longer than the piece. In 0.9.3 the theme switch, the copy
-button, the status line, the toast, the form, the panels, the stepper, a table's frame, a group the
-arrow keys move through, a busy button, progress, the dialog and `moveFocus` keep the contract
-through it, and since 0.9.4 `focusOnArrival` does, whose options had named a signal it did not read.
+`moveFocus` asked as a component unmounts is, and the request clears itself, unless the page calls
+the function the attach returns, as record 48 has it. The listener on the page's signal comes off
+with the teardown, so a signal a page keeps for longer holds nothing of a piece already taken down.
+Until then the page's signal keeps the piece alive, so a page hands over a signal that lives no
+longer than the piece. In 0.9.3 the theme switch, the copy button, the status line, the toast, the
+form, the panels, the stepper, a table's frame, a group the arrow keys move through, a busy button,
+progress, the dialog and `moveFocus` keep the contract through it, and since 0.9.4 `focusOnArrival`
+does, whose options had named a signal it did not read.
 
 ## Consequences
 
