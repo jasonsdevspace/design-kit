@@ -1,6 +1,7 @@
 # 42. A page's contents mark the section in view only beside the column
 
-**Status:** accepted in 0.9.12
+**Status:** accepted in 0.9.12, amended in 0.9.12 to find record 44's link back from the list
+rather than by a `:has()` on the page
 
 ## Context
 
@@ -41,6 +42,11 @@ picture, in an app's frame or in a tab bar page keeps the list in its flow at ev
 each is drawn narrower than the screen, and the gutter is drawn on a screen alone, so paper prints
 the list in the flow however wide it is.
 
+Record 44's link back is found from the list, as a later sibling of the `nav` or inside one, never
+by a `:has()` on the page. A `:has()` on the page sits on an ancestor of every node in it, so each
+node added anywhere on a kit page cost a restyle of the whole page in Chromium, which timed out the
+site's tests on 0.9.12-rc.0 (#1280). A link back therefore follows the list, as the reference says.
+
 `attachContents(element)`, from `./controls`, marks the top-level link of the last section, in the
 page's order, whose top has passed a one-pixel line a third of the way down what the window shows
 under the root's `scroll-padding-block-start`, by an `IntersectionObserver` built again on a resize
@@ -79,8 +85,10 @@ line below that scroll padding, the line following a pinned header attached afte
 grows, the page's end found at the footer past a script and a fixed region and past a `main` that
 holds the page, the last section marked at the end with a footer taller than the window, the list in
 the flow in an app's frame, the list in the flow on wide paper with the links back gone on paper at
-both widths, and the audit at both widths. `contents.test.ts` holds the refusal without a `nav`, a
-signal already aborted, one takedown for two attaches, the marks following the page's order and a
+both widths, a link back written in the page itself after the list out of sight until focus, adding
+nodes to a long page with a list costing no more than a few times what the same markup costs outside
+a content page, and the audit at both widths. `contents.test.ts` holds the refusal without a `nav`,
+a signal already aborted, one takedown for two attaches, the marks following the page's order and a
 section's first link in a list written in another order, the mark cleared on abort with the page's
 own marks left alone, and a link whose hash does not decode or that names a section outside the page
 passed over. `scope.test.ts` holds the new rules to the sheet's rules.

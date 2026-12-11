@@ -694,6 +694,13 @@ the focus pair, `useArrivalFocus` and `useKeptFocus` 6,815 with 97, `keepFocus` 
 6,951 and `Callout` alone 1,018, each a little up within its limit, and the other figures are as
 0.9.11 released them.
 
+Hiding a link back to a page's contents without a `:has()` on the page ([#1280]), with a comment
+that says why, took `components.css` from 54,207 bytes to 54,281, past 53 KiB, so on Jason's call
+its limit rose to 53.25 KiB, 54,528 bytes, leaving 247 to spare.
+
+As released in 0.9.12-rc.1, `components.css` is 54,281 bytes with 247 to spare, over the median
+piece of 183, and the other figures are as 0.9.12-rc.0 released them.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -731,6 +738,7 @@ the focus pair, `useArrivalFocus` and `useKeptFocus` 6,815 with 97, `keepFocus` 
 [#1218]: https://github.com/jasonsdevspace/design-kit/issues/1218
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
 [#1264]: https://github.com/jasonsdevspace/design-kit/issues/1264
+[#1280]: https://github.com/jasonsdevspace/design-kit/issues/1280
 [#1137]: https://github.com/jasonsdevspace/design-kit/issues/1137
 [#1261]: https://github.com/jasonsdevspace/design-kit/pull/1261
 
