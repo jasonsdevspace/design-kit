@@ -124,6 +124,8 @@ describe('the tokens', () => {
             'ring-offset',
             'field-height',
             'field-inline',
+            'button-block',
+            'target-small',
             'target',
             'target-large',
             'strip',

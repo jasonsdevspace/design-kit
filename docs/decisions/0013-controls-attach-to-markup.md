@@ -30,7 +30,8 @@ alone, with the switch's markup checking System by record 39, for the limits of 
 `tokens.css`, and for the size entries of `keepFocus` alone and `useKeptFocus` alone, with
 `useKeptFocus` joining the set a store page uses, and in 0.9.13 for the limits of every function of
 the controls, of the status hooks with the focus pair, with and without `useArrivalFocus` and
-`useKeptFocus`, of `tokens.css` and of `components.css`.
+`useKeptFocus`, of `tokens.css` and of `components.css`, and for the size entries of `keepFocus`
+alone and `useKeptFocus` alone.
 
 ## Context
 
@@ -725,6 +726,15 @@ from 54,281 bytes to 54,448. The first step that holds it, 53.25 KiB, would leav
 median piece, so by the same rule its limit rose to the step after, 53.5 KiB, with 336 to spare. The
 limits rose in a pull request of their own ahead of the batch, so no pull request of the batch fails
 on size whatever order they merge in.
+
+Moving focus when a watched part is taken away ([#1285]) grew in review past its design note, to
+hold a part moved into another root, parts inside other parts and a watch called off before the
+removal, taking `keepFocus` alone from 2,582 bytes to 2,794 and `useKeptFocus` alone from 2,827 to
+3,045. Finding what is drawn without `checkVisibility` ([#1286]) adds about 118 to each, so with it
+they come to about 2,912 and 3,163, past 2.75 KiB and 3 KiB. On Jason's call, by the rule above, the
+size and a tenth more rounded up to the next quarter of a kilobyte, their limits rose to 3.25 KiB,
+with about 416 to spare, and 3.5 KiB, with about 421, in a pull request of their own ahead of
+[#1286].
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
