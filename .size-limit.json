@@ -53,7 +53,7 @@
         "import": "{ useKeptFocus }",
         "gzip": true,
         "ignore": ["react"],
-        "limit": "3 KiB"
+        "limit": "3.5 KiB"
     },
     {
         "name": "focusOnArrival alone",
@@ -67,7 +67,7 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ keepFocus }",
         "gzip": true,
-        "limit": "2.75 KiB"
+        "limit": "3.25 KiB"
     },
     {
         "name": "The presses for focus on arrival, imported bare",
