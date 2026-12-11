@@ -76,39 +76,43 @@ export const useKeptFocus: <Part extends HTMLElement>(
   asked from the effect of a transition's render among them. It lands only where focus is still on
   the body, by the same free-focus check `moveFocus` uses, so a visitor who moved on keeps their
   place.
-- **It goes to the nearest place first.** The control itself where it was only moved and can still
-  hold focus, then the target, then each fallback, then the places each watched part around it in
-  its own root names, the nearest first, then the homes `moveFocus` would try, the app frame's body
-  and the main content, but only those in the part's own root, so a widget never sends focus out to
-  its host page. Where none takes focus, focus stays on the body. A place removed with the part
-  takes no focus, so the walk goes on to the first place outside it, and an inner part's places
-  often leave with the outer part that held them. The reference tells a page to name the nearest
-  container or control that outlives the change and fall back to the page's heading, since a
-  sighted keyboard visitor's next Tab from the body continues near where the control was, to make
-  each target a heading with `tabindex="-1"` and a visible focus ring, and to treat a `main` as the
-  last resort, given its own `tabindex="-1"`, since a `main` with none is passed over.
+- **It goes to the nearest place first.** The control itself where it was only moved inside the part
+  and can still hold focus, then the target, then each fallback, then the places each watched part
+  around it in its own root names, the nearest first, then the homes `moveFocus` would try, the app
+  frame's body and the main content, but only those in the part's own root, so a widget never sends
+  focus out to its host page. The homes are read as the landing runs, from the part where it is on
+  the page, else from the nearest node of its path still there, so a `main` a route change put in
+  place of the one around a part taken away takes focus. Where none takes focus, focus stays on the
+  body. A place removed with the part takes no focus, so the walk goes on to the first place outside
+  it, and an inner part's places often leave with the outer part that held them. The reference tells
+  a page to name the nearest container or control that outlives the change and fall back to the
+  page's heading, since a sighted keyboard visitor's next Tab from the body continues near where the
+  control was, to make each target a heading with `tabindex="-1"` and a visible focus ring, and to
+  treat a `main` as the last resort, given its own `tabindex="-1"`, since a `main` with none is
+  passed over.
 - **A watch is in one state at a time, and one function changes it.** Idle keeps no control and
   hears nothing, so the page's other changes cost nothing. Holding keeps a focused control. Pending
   waits to land for a loss it saw. Stopped is taken down. The callbacks, `focusin`, `focusout`, the
-  two observers, a press and the teardown, only ask that function for a change, and it sets the
-  observers, the context and the landing for the state it goes to, as the table has it.
+  two observers, the landing's bound and the teardown, only ask that function for a change, and it
+  sets the observers, the context and the landing for the state it goes to, as the table has it.
 
-    | Change                                                                                                                                                                                                                            | Observers                                                                                                                                                  | Context (root, path, homes, outer watches)                                             | Landing                                                               |
-    | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-    | Start or `focusin`, focus outside the part or in a watched part inside it, to Idle                                                                                                                                                | none                                                                                                                                                       | none                                                                                   | canceled                                                              |
-    | Start or `focusin` in the innermost part, from Idle, Holding or Pending, to Holding                                                                                                                                               | the part and each open shadow root between the control and the part, and the children and `hidden` and `inert` of each node around the part up to its root | read from the live tree                                                                | canceled                                                              |
-    | Holding, a change off the path                                                                                                                                                                                                    | as they were                                                                                                                                               | as it was                                                                              | none                                                                  |
-    | Holding, a change on the path with the control still focused, as `moveBefore` or a moved ancestor makes, stays Holding                                                                                                            | observed again                                                                                                                                             | read again                                                                             | none                                                                  |
-    | Holding, focus left the control with no change on the path and, where the control can no longer hold focus, none in the part, as the visitor moving on, a class or a style hiding it, or its root leaving the page makes, to Idle | none                                                                                                                                                       | dropped                                                                                | none                                                                  |
-    | Holding, a change on the path that leaves focus off the control, to Pending                                                                                                                                                       | the part alone                                                                                                                                             | read again where the part is on the page, else kept, with the outer watches still live | asked                                                                 |
-    | Pending, another change on the path                                                                                                                                                                                               | the part alone                                                                                                                                             | read again where the part is on the page                                               | canceled, then asked                                                  |
-    | Pending, `focusin` elsewhere                                                                                                                                                                                                      | as they were                                                                                                                                               | as it was                                                                              | waits, and the free focus check drops it                              |
-    | Pending, a key or pointer press, to Idle                                                                                                                                                                                          | none                                                                                                                                                       | dropped                                                                                | canceled                                                              |
-    | Pending, the landing runs, to Idle                                                                                                                                                                                                | none                                                                                                                                                       | read from the live tree where the part is back on the page                             | the stand-in starts                                                   |
-    | A watch inside it starts or stops while it is Idle or Holding                                                                                                                                                                     | as the look at focus finds                                                                                                                                 | read again                                                                             | as the look finds                                                     |
-    | The part watched again                                                                                                                                                                                                            | as they were                                                                                                                                               | as it was                                                                              | lands on the newest holder's target                                   |
-    | The function `keepFocus` returns, from any state, to Stopped                                                                                                                                                                      | none                                                                                                                                                       | dropped                                                                                | canceled, one handed on included                                      |
-    | Teardown                                                                                                                                                                                                                          | records not yet heard run through the same check first                                                                                                     | kept only where Pending with the part off the page                                     | Pending with the part off the page hands on, anything else is Stopped |
+    | Change                                                                                                                                                                                                                            | Observers                                                                                                                                                  | Context (root, path, outer watches)                                                                                           | Landing                                                               |
+    | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+    | Start or `focusin`, focus outside the part or in a watched part inside it, to Idle                                                                                                                                                | none                                                                                                                                                       | none                                                                                                                          | canceled                                                              |
+    | Start, or `focusin` in the innermost part from Idle or Pending, to Holding                                                                                                                                                        | the part and each open shadow root between the control and the part, and the children and `hidden` and `inert` of each node around the part up to its root | read from the live tree                                                                                                       | canceled                                                              |
+    | Holding, `focusin` on a control of the innermost part with no change heard                                                                                                                                                        | each open shadow root newly between the control and the part added                                                                                         | the path below the part read again, the rest as it was                                                                        | none                                                                  |
+    | Holding, a change off the path                                                                                                                                                                                                    | as they were                                                                                                                                               | as it was                                                                                                                     | none                                                                  |
+    | Holding, a change on the path with the control still focused, as `moveBefore` or a moved ancestor makes, stays Holding                                                                                                            | observed again                                                                                                                                             | read again                                                                                                                    | none                                                                  |
+    | Holding, focus left the control with no change on the path and, where the control can no longer hold focus, none in the part, as the visitor moving on, a class or a style hiding it, or its root leaving the page makes, to Idle | none                                                                                                                                                       | dropped                                                                                                                       | none                                                                  |
+    | Holding, a change on the path that leaves focus off the control, to Pending                                                                                                                                                       | the part alone                                                                                                                                             | read again where the part is on the page, else kept, with the outer watches still live                                        | asked                                                                 |
+    | Pending, another change on the path                                                                                                                                                                                               | the part alone                                                                                                                                             | read again where the part is on the page                                                                                      | canceled, then asked                                                  |
+    | Pending, `focusin` elsewhere                                                                                                                                                                                                      | as they were                                                                                                                                               | as it was                                                                                                                     | waits, and the free focus check drops it                              |
+    | Pending, ten seconds with no frame, as in a tab out of sight, to Idle                                                                                                                                                             | none                                                                                                                                                       | dropped                                                                                                                       | canceled                                                              |
+    | Pending, the landing runs, to Idle                                                                                                                                                                                                | none                                                                                                                                                       | read from the live tree where the part is back on the page, and the homes from the nearest node of its path still on the page | the stand-in starts                                                   |
+    | A watch inside it starts or stops while it is Idle or Holding                                                                                                                                                                     | as the look at focus finds                                                                                                                                 | read again                                                                                                                    | as the look finds                                                     |
+    | The part watched again                                                                                                                                                                                                            | as they were                                                                                                                                               | as it was                                                                                                                     | lands on the newest holder's target                                   |
+    | The function `keepFocus` returns, from any state, to Stopped                                                                                                                                                                      | none                                                                                                                                                       | dropped                                                                                                                       | canceled, one handed on included                                      |
+    | Teardown                                                                                                                                                                                                                          | records not yet heard run through the same check first                                                                                                     | kept only where Pending with the part off the page                                                                            | Pending with the part off the page hands on, anything else is Stopped |
 
     A focused control is held only by the innermost watched part around it, so a watch that starts
     inside another asks the outer one to look at focus again, which lets the control go, and one
@@ -133,9 +137,14 @@ export const useKeptFocus: <Part extends HTMLElement>(
   removal's record is queued, so the `focusout` handler waits a microtask and reads the records not
   yet heard first. A watch entering Pending keeps the outer watches still live then, so one let go
   by the same removal still names its places, and one taken down before names none.
-- **One landing owns its frames and its timer.** It waits two frames and then a task, listens for
-  the next key or pointer press, which calls it off, and is canceled through that one place by the
-  function `keepFocus` returns, by a new landing and by a teardown that does not hand it on.
+- **One landing owns its frames and its timer.** It waits two frames and then a task, and is
+  canceled through that one place by the function `keepFocus` returns, by a new landing and by a
+  teardown that does not hand it on. No press calls it off, since a screen reader user's Control
+  key, pressed alone to stop speech, Shift and a touch that scrolls move nothing, and the free focus
+  check at landing time already keeps focus a press moved, in the part's document or in the page
+  around its frame. Frames never come in a tab out of sight, so a landing whose frames have not come
+  within the ten seconds a request lives is let go, and a landing handed on holds nothing of a part
+  taken away past then.
 - **The focus it lands stands in for a short time.** Until the visitor's next `keydown` or
   `pointerdown`, or for one second, whichever comes first, a kit request still takes the place it
   landed on, so an arrival whose effect came later still reaches its heading. It is written to the
@@ -175,9 +184,9 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - Two observers per watched part, which watch only while a control in the part has focus, the first
   the part and the open shadow roots inside it on the control's path, the second the children and
   `hidden` and `inert` of each node around the part up to its root, and two capture listeners on the
-  document only while a landing waits or a stand-in stands, so an Idle watch hears nothing and only
-  a change on that chain wakes a Holding one. A page that keeps no focus adds nothing but the bytes
-  of every function of the controls.
+  document only while a stand-in stands, so an Idle watch hears nothing and only a change on that
+  chain wakes a Holding one. A page that keeps no focus adds nothing but the bytes of every function
+  of the controls.
 - A control hidden by a class or a style is seen only where a change inside the part comes in the
   same batch, as a row beside it going, since only three attributes are watched. Above the part,
   `hidden` and `inert` on a node around it are seen, as a drawer hidden with focus in a part inside
@@ -188,8 +197,9 @@ export const useKeptFocus: <Part extends HTMLElement>(
   the reference names beside closed roots.
 - A keyed reorder that moves the focused control, and a part moved with `appendChild` with focus
   inside, drop focus to the body in every engine. Since 0.9.13 that is a loss the watch sees, and
-  the landing gives the control focus back first where it can still hold it, under the same checks,
-  focus still free and no press since. `moveBefore()` keeps focus, so the watch reads the path again
+  the landing gives the control focus back first where it can still hold it and is still inside the
+  part, under the same check of free focus. A control the page moved into a list outside the part is
+  left, and focus goes to the target. `moveBefore()` keeps focus, so the watch reads the path again
   and stays Holding. Before 0.9.13 nothing moved for a keyed reorder.
 - A control a click leaves unfocused, as Safari and Firefox on macOS leave a button, was never kept,
   so nothing moves for it, and a pointer visitor never sees the page scroll to a heading they did
@@ -249,18 +259,21 @@ The paths are in `packages/design-kit`.
   in the part lands once and not again for a later change, a new loss while a landing waits lands
   once, a part `moveBefore()` moved in Chromium and Firefox keeps its watch, a part appended into a
   shadow root and a control a keyed reorder moved take focus back with the target never focused, a
-  key press during the wait calls the landing off while the same wait with no press lands, a change
-  off the path leaves the control kept, a control a class hid moves nothing where a change outside
-  the part comes first, while one a class hides as a row beside it goes lands, focus coming to a
-  control inside the part drops the waiting landing, an outer part takes the control back once the
-  inner part's watch is called off, and a part watched again while its landing waits lands on the
-  newest target. An outer part watched after focus came into an inner one still names its fallback
-  when it goes, and a part in a drawer hidden around it goes on to its fallback. Through
-  `useKeptFocus`, a part moved into a shadow root and then taken from it finds its target there,
-  never the host page's that shares its id, and an outer part that unmounts with focus in an inner
-  one goes on to the outer part's fallback. A page with a form named `host` still lands, a watch
-  that starts inside a part whose group was hidden in the same task leaves that part to land, and a
-  watch that starts outside a part wakes nothing in it.
+  Control key pressed alone during the wait still lands while a Tab to another control keeps focus
+  there, a change off the path leaves the control kept, a control a class hid moves nothing where a
+  change outside the part comes first, while one a class hides as a row beside it goes lands, focus
+  coming to a control inside the part drops the waiting landing, an outer part takes the control
+  back once the inner part's watch is called off, and a part watched again while its landing waits
+  lands on the newest target. An outer part watched after focus came into an inner one still names
+  its fallback when it goes, and a part in a drawer hidden around it goes on to its fallback.
+  Through `useKeptFocus`, a part moved into a shadow root and then taken from it finds its target
+  there, never the host page's that shares its id, and an outer part that unmounts with focus in an
+  inner one goes on to the outer part's fallback. A page with a form named `host` still lands, a
+  watch that starts inside a part whose group was hidden in the same task leaves that part to land,
+  a watch that starts outside a part wakes nothing in it, and focus moving between controls of a
+  part observes nothing again. A control the page moved out of the part is passed over for the
+  target, a `main` put in place of the one around a part taken away takes focus, and a landing
+  handed on whose frames never come cancels its frame after ten seconds.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook. The leak spec also takes a kept part away
   with focus inside before its landing, and finds nothing left running past its stand-in's second.

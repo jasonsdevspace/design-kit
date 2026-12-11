@@ -46,7 +46,7 @@ export const placeOf = (target: FocusTarget, near?: Node | null): Element | null
  * far past any render, since a render held past it on a page in sight would lose its request and
  * leave focus where a removed control left it, on the page's body.
  */
-const STALE = 10_000;
+export const STALE = 10_000;
 
 /**
  * Where focus was as a request is asked, both taken from one read at that moment: the element as

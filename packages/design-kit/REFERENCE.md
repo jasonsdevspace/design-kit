@@ -4098,8 +4098,10 @@ as the window widens. A control that already has focus as the part is watched, b
 script, counts as one focused later does, and a part inside a frame of the page's own origin lands
 in that frame. Focus then goes to the target, or else the first fallback that takes it, then the app
 frame's body or the main content inside the part's own root, so a widget never sends focus out to
-its host page. Where none of them takes focus, focus stays on the page's body, so a widget whose
-root holds no place of its own leaves focus there.
+its host page. Those are read as the landing runs, from the nearest node around the part still on
+the page, so a `main` a route change put in place of the one around the part takes focus. Where none
+of them takes focus, focus stays on the page's body, so a widget whose root holds no place of its
+own leaves focus there.
 
 Name as the target the nearest container or control that outlives the change, such as the filter
 group's heading, and the page's heading as a fallback. A sighted keyboard visitor's next Tab from
@@ -4121,19 +4123,22 @@ page, calls the landing off too, while aborting it once the part was seen going 
 as a React unmount does, still lets it land.
 
 A control moved with `appendChild` or `insertBefore`, alone as a keyed reorder moves it or with its
-part, loses focus to the body as it moves. Where it can still hold focus, the landing gives it focus
-back before it tries the target. `moveBefore()`, where a browser has it, moves a part or a control
-and keeps focus where it is, so nothing needs to land.
+part, loses focus to the body as it moves. Where it can still hold focus and is still inside the
+part, the landing gives it focus back before it tries the target. A control the page moved out of
+the part, into a list elsewhere, is left, and focus goes to the target. `moveBefore()`, where a
+browser has it, moves a part or a control and keeps focus where it is, so nothing needs to land.
 
-It lands a task after the second frame that follows the change, only where focus is still on the
-page's body and only where the visitor has pressed no key or pointer since, so a `moveFocus`, a
-`useFocusAfterDraw` request or a view's arrival for the same change lands first, an arrival asked
-from the effect of a transition's render among them. A visitor who moved focus keeps it where they
-put it, whether they left the part before the change, moved during the wait or pressed anything at
-all. The focus it lands stands in for a later request until the visitor's next key or
-pointer press, or for one second. A kit request asked by then still takes it, so an arrival whose
-effect comes later still reaches its heading, and a reader who reads on without moving focus, in
-browse mode or by swiping, is never pulled back by a request that comes long after.
+It lands a task after the second frame that follows the change, and only where focus is still on the
+page's body, so a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the same change
+lands first, an arrival asked from the effect of a transition's render among them. A visitor who
+moved focus keeps it where they put it, whether they left the part before the change or moved during
+the wait, by Tab, a click or a script. A press that moves nothing calls nothing off, so a screen
+reader user who presses Control alone to stop speech, a Shift, a scroll key or a touch that scrolls
+still finds focus at the target. A landing whose frames have not come in ten seconds, as in a tab
+out of sight, is let go. The focus it lands stands in for a later request until the visitor's next
+key or pointer press, or for one second. A kit request asked by then still takes it, so an arrival
+whose effect comes later still reaches its heading, and a reader who reads on without moving focus,
+in browse mode or by swiping, is never pulled back by a request that comes long after.
 
 The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
 the control goes. Each is looked for in the part's own root: the root it sits in while it is on the
@@ -4193,11 +4198,14 @@ comes with it, as a row beside it going, since only the three attributes are wat
 on a node around the part, such as a fieldset, is not seen either, so a page that hides or disables
 a control that way moves focus itself. Focus inside a closed shadow root nested in the part reads as
 that root's host, so a removal inside it is seen only where the root holds a watched part of its
-own. A control of the page slotted into a watched part inside a shadow root is not kept, since the
-watch follows a control out through parents and shadow hosts, never through a slot, so a widget that
-slots the page's controls watches a part of the page around them. A part inside a shadow root is
-seen going only where it leaves that root, so a widget whose host the page removes moves nothing,
-even once the watch is let go later or an answer draws inside the part.
+own. For a part inside a frame of the page's own origin, a click on the page around the frame that
+leaves focus on that page's body reads as focus still free, so the landing still moves focus into
+the frame, while focus the visitor moves to a control of the page stays there. A control of the page
+slotted into a watched part inside a shadow root is not kept, since the watch follows a control out
+through parents and shadow hosts, never through a slot, so a widget that slots the page's controls
+watches a part of the page around them. A part inside a shadow root is seen going only where it
+leaves that root, so a widget whose host the page removes moves nothing, even once the watch is let
+go later or an answer draws inside the part.
 
 ### Where focus can be
 

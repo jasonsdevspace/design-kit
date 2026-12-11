@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { bundle } from './bundle.js';
-import { servePage } from './page.js';
+import { servePage, stillClock, tabKey } from './page.js';
 
 /*
  * Focus moved by `keepFocus` and `useKeptFocus` once a later change takes away the control that had
@@ -25,7 +25,10 @@ import { servePage } from './page.js';
  * without focus moves nothing. With React, a `useArrivalFocus` view drawn in a transition after the
  * landing still takes focus, a part that unmounts with focus inside it goes on to its fallback, the
  * hook finds its target in a shadow root its part was moved into, and it reads a target changed
- * since without attaching again.
+ * since without attaching again. A Control key pressed alone during the wait still lands while a
+ * Tab keeps focus where it went, a control the page moved out of the part is passed over, a `main`
+ * put in place of the one around a part taken away takes focus, focus moving between controls of a
+ * part observes nothing again, and a landing handed on whose frames never come is let go.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -126,6 +129,56 @@ const focusThenRemove = (page: Page, selector: string) =>
         button.focus();
         button.remove();
     }, selector);
+
+/**
+ * Counts, as `window.observes`, each node a MutationObserver is asked to watch from here on, so a
+ * test finds a watch that reads its part again.
+ */
+const countObserves = (page: Page) =>
+    page.evaluate(() => {
+        const counted = window as unknown as { observes: number };
+        counted.observes = 0;
+        const own = Object.getOwnPropertyDescriptor(MutationObserver.prototype, 'observe');
+        const observe = own?.value as MutationObserver['observe'];
+        MutationObserver.prototype.observe = function (
+            this: MutationObserver,
+            ...given: Parameters<MutationObserver['observe']>
+        ) {
+            counted.observes += 1;
+            observe.apply(this, given);
+        };
+    });
+
+/** How many nodes a MutationObserver was asked to watch since `countObserves`. */
+const observes = (page: Page) =>
+    page.evaluate(() => (window as unknown as { observes: number }).observes);
+
+/**
+ * Holds the page's frames from here on until `window.release` runs those not canceled, so a real
+ * key press comes while a landing waits.
+ */
+const holdFrames = (page: Page) =>
+    page.evaluate(() => {
+        const held = new Map<number, FrameRequestCallback>();
+        const request = window.requestAnimationFrame.bind(window);
+        const cancel = window.cancelAnimationFrame.bind(window);
+        // Far past any frame the page has asked for, so a held frame is never one of its own.
+        let next = 1_000_000;
+        window.requestAnimationFrame = (callback) => {
+            next += 1;
+            held.set(next, callback);
+            return next;
+        };
+        window.cancelAnimationFrame = (frame) => {
+            if (!held.delete(frame)) cancel(frame);
+        };
+        (window as unknown as { release: () => void }).release = () => {
+            window.requestAnimationFrame = request;
+            window.cancelAnimationFrame = cancel;
+            for (const callback of held.values()) request(callback);
+            held.clear();
+        };
+    });
 
 test.describe('a part that keeps focus', () => {
     test('moves focus to the target once the focused control is removed', async ({ page }) => {
@@ -1199,7 +1252,7 @@ test.describe('a part that keeps focus', () => {
         expect(landed).toBeLessThan(ended);
     });
 
-    test('moves nothing where the visitor presses a key in the frame of the part during the wait', async ({
+    test('leaves focus the visitor moves in the frame of the part during the wait', async ({
         page,
     }) => {
         await open(page);
@@ -1208,18 +1261,14 @@ test.describe('a part that keeps focus', () => {
             const frame = document.createElement('iframe');
             frame.srcdoc =
                 '<main><h2 id="frame-heading" tabindex="-1">Results</h2><div id="part">' +
-                '<button type="button" id="inside">Inside</button></div></main>';
+                '<button type="button" id="inside">Inside</button></div>' +
+                '<button type="button" id="other">Other</button></main>';
             const loaded = new Promise((resolve) => {
                 frame.addEventListener('load', resolve, { once: true });
             });
             document.body.append(frame);
             await loaded;
-            // A frame's clock starts later than the page's, so its presses carry smaller times.
-            await new Promise<void>((resolve) => {
-                setTimeout(resolve, 200);
-            });
             const inner = frame.contentDocument as Document;
-            const view = frame.contentWindow as Window & typeof globalThis;
             keepFocus(inner.querySelector('#part') as Element, 'frame-heading');
             const inside = inner.querySelector<HTMLElement>('#inside');
             inside?.focus();
@@ -1227,12 +1276,10 @@ test.describe('a part that keeps focus', () => {
             await new Promise<void>((resolve) => {
                 queueMicrotask(resolve);
             });
-            inner.body.dispatchEvent(
-                new view.KeyboardEvent('keydown', { key: 'Shift', bubbles: true })
-            );
+            inner.querySelector<HTMLElement>('#other')?.focus();
         });
         await pastLanding(page);
-        await expect(page.frameLocator('iframe').locator('#frame-heading')).not.toBeFocused();
+        await expect(page.frameLocator('iframe').locator('#other')).toBeFocused();
     });
 
     test('drops a landing where the page went out of sight before a new loss asked again', async ({
@@ -1266,23 +1313,15 @@ test.describe('a part that keeps focus', () => {
             const { keepFocus, $ } = window as unknown as Kept;
             keepFocus($('#filters'), 'filters-heading');
             $('#blue').focus();
-            const counted = window as unknown as { reads: number };
-            counted.reads = 0;
-            const own = Object.getOwnPropertyDescriptor(Element.prototype, 'matches');
-            const matches = own?.value as (this: Element, selectors: string) => boolean;
-            // Each read of the homes around the part asks each node whether it is an app frame.
-            Object.defineProperty(Element.prototype, 'matches', {
-                ...own,
-                value(this: Element, selectors: string) {
-                    if (selectors === '.dk-app') counted.reads += 1;
-                    return matches.call(this, selectors);
-                },
-            });
+        });
+        // A watch that reads its part again observes the part and each node around it again.
+        await countObserves(page);
+        await page.evaluate(() => {
             // A toast or a portal drawn at the end of the page.
             document.body.append(document.createElement('div'));
         });
         await pastLanding(page);
-        expect(await page.evaluate(() => (window as unknown as { reads: number }).reads)).toBe(0);
+        expect(await observes(page)).toBe(0);
         await expect(page.locator('#blue')).toBeFocused();
     });
 
@@ -1340,22 +1379,119 @@ test.describe('a part that keeps focus', () => {
             $('#main').insertAdjacentHTML('beforeend', '<div id="elsewhere"></div>');
             keepFocus($('#filters'), 'filters-heading');
             $('#blue').focus();
-            const counted = window as unknown as { reads: number };
-            counted.reads = 0;
-            const own = Object.getOwnPropertyDescriptor(Element.prototype, 'matches');
-            const matches = own?.value as (this: Element, selectors: string) => boolean;
-            // Each read of the homes around a part asks each node whether it is an app frame.
-            Object.defineProperty(Element.prototype, 'matches', {
-                ...own,
-                value(this: Element, selectors: string) {
-                    if (selectors === '.dk-app') counted.reads += 1;
-                    return matches.call(this, selectors);
-                },
-            });
+        });
+        // A watch that reads its part again observes the part and each node around it again.
+        await countObserves(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
             keepFocus($('#elsewhere'), 'results-heading');
         });
-        expect(await page.evaluate(() => (window as unknown as { reads: number }).reads)).toBe(0);
+        expect(await observes(page)).toBe(0);
         await expect(page.locator('#blue')).toBeFocused();
+    });
+
+    test('observes nothing again as focus moves between controls of the part', async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'filters-heading');
+            $('#blue').focus();
+        });
+        await countObserves(page);
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#ceramic').focus();
+        });
+        expect(await observes(page)).toBe(0);
+        // The control focus moved to is the one kept.
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#ceramic').remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('lands for a removal inside an open shadow root focus moved into from another control in the part', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const root = kept.$('#inner').attachShadow({ mode: 'open' });
+            root.append(kept.$('#blue'));
+            kept.root = root;
+            kept.keepFocus(kept.$('#filters'), 'filters-heading');
+            kept.$('#ceramic').focus();
+            root.querySelector<HTMLElement>('#blue')?.focus();
+        });
+        await page.evaluate(() => {
+            (window as unknown as Kept).root?.querySelector('#blue')?.remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('passes over a control the page moved out of the part for the target', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#main').insertAdjacentHTML('beforeend', '<ul id="list"></ul>');
+            keepFocus($('#filters'), 'filters-heading');
+            $('#blue').focus();
+            $('#list').appendChild($('#blue'));
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('goes to the main content a route change put in place of the one around the part', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'missing');
+            $('#blue').focus();
+            const next = document.createElement('main');
+            next.id = 'next-main';
+            next.tabIndex = -1;
+            // The part goes with the main content around it.
+            $('#main').replaceWith(next);
+        });
+        await expect(page.locator('#next-main')).toBeFocused();
+    });
+
+    test('lets a landing its teardown handed on go once its frames have not come in ten seconds', async ({
+        page,
+    }) => {
+        await stillClock(page.clock);
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & { frames: number[]; canceled: number[] };
+            const { keepFocus, $ } = kept;
+            kept.frames = [];
+            kept.canceled = [];
+            // Frames never come in a tab out of sight.
+            window.requestAnimationFrame = () => kept.frames.push(kept.frames.length + 1);
+            window.cancelAnimationFrame = (frame) => {
+                kept.canceled.push(frame);
+            };
+            const controller = new AbortController();
+            keepFocus($('#filters'), 'filters-heading', { signal: controller.signal });
+            $('#blue').focus();
+            $('#filters').remove();
+            controller.abort();
+        });
+        const waiting = () =>
+            page.evaluate(() => {
+                const { frames, canceled } = window as unknown as {
+                    frames: number[];
+                    canceled: number[];
+                };
+                return frames.filter((frame) => !canceled.includes(frame)).length;
+            });
+        await page.clock.runFor(9000);
+        expect(await waiting()).toBe(1);
+        await page.clock.runFor(1500);
+        expect(await waiting()).toBe(0);
     });
 
     test('goes on to a fallback once a drawer around the part is hidden', async ({ page }) => {
@@ -1395,29 +1531,33 @@ test.describe('a part that keeps focus', () => {
         );
     });
 
-    for (const pressed of [false, true])
-        test(`${pressed ? 'moves nothing where the visitor presses a key' : 'lands where the visitor presses nothing'} during the wait`, async ({
+    for (const key of ['Control', 'Tab'])
+        test(`${key === 'Tab' ? 'leaves focus where a Tab moved it' : 'lands where the visitor presses Control alone'} during the wait`, async ({
             page,
+            browserName,
         }) => {
             await open(page);
-            await page.evaluate(async (press) => {
+            await page.evaluate(() => {
                 const { keepFocus, $ } = window as unknown as Kept;
                 keepFocus($('#filters'), 'filters-heading');
                 $('#blue').focus();
-                $('#blue').remove();
-                // The observer hears the removal in a microtask queued before this one, so the
-                // press comes while the landing waits.
-                await new Promise<void>((resolve) => {
-                    queueMicrotask(resolve);
-                });
-                if (press)
-                    document.body.dispatchEvent(
-                        new KeyboardEvent('keydown', { key: 'Shift', bubbles: true })
-                    );
-            }, pressed);
+            });
+            await holdFrames(page);
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#blue').remove();
+            });
+            // A reader presses Control alone to stop speech, which moves nothing.
+            await page.keyboard.press(key === 'Tab' ? tabKey(browserName) : key);
+            const moved = await focusedId(page);
+            await page.evaluate(() => {
+                (window as unknown as { release: () => void }).release();
+            });
             await pastLanding(page);
-            if (pressed) expect(await focusedId(page)).toBe('body');
-            else await expect(page.locator('#filters-heading')).toBeFocused();
+            if (key === 'Control') await expect(page.locator('#filters-heading')).toBeFocused();
+            else {
+                expect(moved).not.toBe('body');
+                expect(await focusedId(page)).toBe(moved);
+            }
         });
 
     test('keeps a control still focused through a change off its path', async ({ page }) => {

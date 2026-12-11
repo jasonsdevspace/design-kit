@@ -736,6 +736,12 @@ size and a tenth more rounded up to the next quarter of a kilobyte, their limits
 with about 416 to spare, and 3.5 KiB, with about 421, in a pull request of their own ahead of
 [#1286].
 
+Review of [#1285] then had a landing whose frames never come let go, the homes read as it lands and
+only focus the visitor moved call it off, taking `keepFocus` alone to 3,361 bytes, past 3.25 KiB,
+and `useKeptFocus` alone to 3,599, past 3.5 KiB. On Jason's call, made ahead of the review, by the
+rule above, the size and a tenth more, 3,698 and 3,959, rounded up to the next quarter of a
+kilobyte, their limits rose in that pull request to 3.75 KiB, with 479 to spare, and 4 KiB, with 497.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
