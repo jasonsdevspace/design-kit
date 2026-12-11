@@ -1031,6 +1031,35 @@ test("puts a demo's own line beside the footer's links on a wide screen and unde
     expect(Math.round(aside.x)).toBe(Math.round(links.x));
 });
 
+test("puts a demo's own line under the notice on a wide screen, lined up with the links", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        height: 800,
+        title: 'Example',
+        body: renderToStaticMarkup(
+            <DemoFooter
+                about="./about/"
+                source={SOURCE}
+                links={[OWN_LINK]}
+                privacy="./privacy/"
+                notice={NOTICE}
+                aside="Version 1.0.0, built at commit abc1234."
+            />
+        ),
+    });
+    const lines = page.locator('.dk-footer > p');
+    await expect(lines).toHaveCount(3);
+    const links = await box(lines.nth(0), "the footer's links");
+    const notice = await box(lines.nth(1), 'the notice');
+    const aside = await box(page.locator('.dk-footer-aside'), "the demo's line");
+    expect(notice.y).toBeGreaterThanOrEqual(links.y + links.height);
+    expect(aside.y).toBeGreaterThanOrEqual(notice.y + notice.height);
+    expect(Math.round(aside.x)).toBe(Math.round(links.x));
+    expect(Math.round(notice.x)).toBe(Math.round(links.x));
+});
+
 test("wraps a long unbroken word in the footer's own link and its own line on a phone", async ({
     page,
 }) => {

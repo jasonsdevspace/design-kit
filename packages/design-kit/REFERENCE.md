@@ -699,7 +699,7 @@ which is why the room has one.
 
 The default `license` is `LICENSE` on the main branch of `source`, with any trailing slash on
 `source` dropped first. A `notice` needs `privacy`, since the line ends in the link to it, and
-TypeScript refuses the one without the other. `privacy` alone draws the Privacy link alone on the
+TypeScript refuses a `notice` without `privacy`. `privacy` alone draws the Privacy link alone on the
 second line, and without `privacy` the footer has no second line. A `notice` or an `aside` that
 draws nothing, as for `tools`, adds nothing. The kit's links are marked through `current`, and a
 demo's own through its link's `current`, and the footer marks every link it is told to, so a page

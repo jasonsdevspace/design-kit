@@ -173,9 +173,11 @@ export const siteHeaderTools: State = {
 
 /**
  * The footer as the site draws it, from the version of the kit the site pins, whose footer opens
- * its text with the demo's name.
+ * its text with the demo's name, so these states pass that name through a cast the sources'
+ * props refuse. The cast and the old props go when the site pins a version whose footer draws a
+ * line of links, and these states take the new props then.
  */
-const SiteFooter = ({
+const PinnedFooter = ({
     kit,
     ...props
 }: DemoFooterProps & { readonly kit: Kit; readonly name: string }) => {
@@ -196,7 +198,7 @@ export const footerAside: State = {
     aside="Built at commit abc1234."
 />`,
     draw: (kit) => (
-        <SiteFooter
+        <PinnedFooter
             kit={kit}
             name="Example"
             about={ABOUT}
@@ -271,7 +273,7 @@ export const footerPage: State = {
                 <h1>Scorekeeper</h1>
                 <p>Keep score for any card game on one phone.</p>
             </main>
-            <SiteFooter kit={kit} name="Example" about={ABOUT} source={SOURCE} />
+            <PinnedFooter kit={kit} name="Example" about={ABOUT} source={SOURCE} />
         </div>
     ),
 };
@@ -370,7 +372,7 @@ export const CHROME: readonly Control[] = [
                 attribute: 'class="dk-footer"',
                 react: `<DemoFooter name="Example" about="./about/" source="https://github.com/jasonsdevspace/example" />`,
                 draw: (kit) => (
-                    <SiteFooter kit={kit} name="Example" about={ABOUT} source={SOURCE} />
+                    <PinnedFooter kit={kit} name="Example" about={ABOUT} source={SOURCE} />
                 ),
             },
             footerAside,
@@ -384,7 +386,7 @@ export const CHROME: readonly Control[] = [
     current="about"
 />`,
                 draw: (kit) => (
-                    <SiteFooter
+                    <PinnedFooter
                         kit={kit}
                         name="Example"
                         about={ABOUT}

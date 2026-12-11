@@ -185,7 +185,11 @@ export type DemoFooterProps = {
           /** What the demo counts of a visit, before the link to its notice. */
           readonly notice?: ReactNode;
       }
-    | { readonly privacy?: undefined; readonly notice?: undefined }
+    | {
+          readonly privacy?: undefined;
+          /** With no privacy notice to link, a notice that draws nothing, as an empty slot is. */
+          readonly notice?: null | false | '' | undefined;
+      }
 );
 
 export const DemoFooter = ({

@@ -79,7 +79,7 @@ const HOISTED = /<link rel="preload" as="image"[^>]*\/>/g;
  * as `&nbsp;`, so a page written by hand sees the space it has to copy rather than one it cannot
  * tell from a plain space.
  */
-const NO_BREAK = ' ';
+const NO_BREAK = '\u00a0';
 
 /** An example's markup as a page writes it, laid out as the repository's formatter lays out. */
 export const htmlOf = async (name: ExampleName): Promise<string> => {

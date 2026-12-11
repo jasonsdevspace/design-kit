@@ -231,6 +231,20 @@ describe('the footer', () => {
             ).toMatch(/<\/p><p><a href="\.\/privacy\/">Privacy<\/a><\/p><\/footer>$/);
         }
         const plain = renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />);
+        // With no privacy notice, a notice that draws nothing is taken, and draws no second line.
+        for (const nothing of [undefined, null, false, ''] as const) {
+            expect(
+                renderToStaticMarkup(
+                    <DemoFooter about="./about/" source={SOURCE} notice={nothing} />
+                )
+            ).toBe(plain);
+        }
+        expect(
+            renderToStaticMarkup(
+                // @ts-expect-error A notice with words needs the privacy notice its line links to.
+                <DemoFooter about="./about/" source={SOURCE} notice="Counted." />
+            )
+        ).toBe(plain);
         expect(plain.startsWith(`<footer class="dk-footer">${links}`)).toBe(true);
         expect(plain.match(/<p>/g)).toHaveLength(1);
         expect(

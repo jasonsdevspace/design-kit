@@ -721,7 +721,7 @@ export const explainerPage: ReactElement = (
                 <a href="./" aria-current="page">
                     How it works
                 </a>
-                <span aria-hidden="true">{' · '}</span>...
+                <span aria-hidden="true">{'\u00a0· '}</span>...
             </p>
         </footer>
     </>
