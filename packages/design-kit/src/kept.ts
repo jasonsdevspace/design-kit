@@ -80,14 +80,21 @@ const holdsFocus = (control: Element): boolean =>
     !control.closest('[inert]') &&
     !control.matches(':disabled');
 
-/** The node above a node, through the host of a shadow root. */
-const up = (at: Node): Node | null => at.parentNode ?? (at as Partial<ShadowRoot>).host ?? null;
+/**
+ * The node above a node, through the host of a shadow root, told by its node type, since a form or
+ * a frame named `host` would answer for a document.
+ */
+const up = (at: Node): Node | null =>
+    at.parentNode ?? (at.nodeType === 11 ? (at as ShadowRoot).host : null);
 
-/** Whether the part is the innermost watched part around a node, through any shadow root. */
-const innermost = (part: Element, node: Node | null): boolean => {
+/**
+ * Whether the part is around a node, through any shadow root, and, where `first` is set, the
+ * innermost watched part around it.
+ */
+const around = (part: Element, node: Node | null, first?: boolean): boolean => {
     for (let at = node; at; at = up(at)) {
         if (at === part) return true;
-        if (watched.has(at as Element)) return false;
+        if (first && watched.has(at as Element)) return false;
     }
     return false;
 };
@@ -257,11 +264,18 @@ export const keepFocus = (
     };
     // The one place a watch changes state. It sets the observers, the context and the landing for
     // the state it goes to, so a callback only asks for a change.
-    const to = (asked: number) => {
+    // Records not yet heard are read first, about the control they were made for, so no change of
+    // state throws one away. A loss they show stands, unless focus came to another control.
+    const to = (want: number, control: Element | null = had) => {
+        const was = state;
+        const queued = unheard();
+        if (queued.length) check(queued);
+        if (state !== was && state === PENDING && (want !== HOLDING || control === had)) return;
+        had = control;
         watch.disconnect();
         gone.disconnect();
         // A watch taken down lands only what it handed on, and goes no further.
-        const next = signal.aborted && asked !== PENDING ? STOPPED : asked;
+        const next = signal.aborted && want !== PENDING ? STOPPED : want;
         if (next !== PENDING) cancel();
         state =
             next === HOLDING && had
@@ -290,7 +304,7 @@ export const keepFocus = (
                 ({ type, target, removedNodes }) =>
                     (type === 'attributes' && path.includes(target)) ||
                     [...removedNodes].some((node) => path.includes(node)) ||
-                    (!holds && state === HOLDING && innermost(part, target))
+                    (!holds && state === HOLDING && around(part, target, true))
             );
         if (seen) to(left ? PENDING : HOLDING);
         else if (left && state === HOLDING) to(IDLE);
@@ -306,8 +320,8 @@ export const keepFocus = (
         // A control that has focus inside the part, as autofocus or a script gives it, is kept as
         // one focused later is, where this part is the innermost watched one around it.
         const active = seenNow(doc, part);
-        had = innermost(part, active) ? active : null;
-        to(had ? HOLDING : IDLE);
+        if (around(part, active, true)) to(HOLDING, active);
+        else to(IDLE, null);
     };
     // Each watch from a node up to the part, or out past it, looks at focus again.
     const wakeFrom = (from: Node | null) => {
@@ -323,10 +337,8 @@ export const keepFocus = (
         (event) => {
             // The innermost watched part keeps the control, so an outer one lets it go.
             const control = event.composedPath()[0] as Element;
-            if (innermost(part, control)) {
-                had = control;
-                to(HOLDING);
-            } else if (state === HOLDING) to(IDLE);
+            if (around(part, control, true)) to(HOLDING, control);
+            else if (state === HOLDING) to(IDLE);
         },
         { signal }
     );
@@ -388,7 +400,10 @@ export const keepFocus = (
         if (holding) wakeFrom(up(part));
     });
     // Each watch around a part that holds the control lets it go to this one, and each watch inside
-    // this part that holds it reads again what is around it, this watch among it.
-    wakeFrom(state === HOLDING ? up(part) : seenNow(doc, part));
+    // this part that holds it reads again what is around it, this watch among it. Focus outside
+    // the part wakes nothing.
+    const active = seenNow(doc, part);
+    if (state === HOLDING) wakeFrom(up(part));
+    else if (around(part, active)) wakeFrom(active);
     return stop;
 };

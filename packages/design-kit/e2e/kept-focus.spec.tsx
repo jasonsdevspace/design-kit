@@ -1286,6 +1286,78 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('#blue')).toBeFocused();
     });
 
+    test('lands on a page whose form is named host', async ({ page }) => {
+        // A walk that read a document's host would never end, so the page would hang.
+        test.setTimeout(15_000);
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            document.body.insertAdjacentHTML('beforeend', '<form name="host"></form>');
+            // Focused first, so the watch walks out from the part to the page as it starts.
+            $('#blue').focus();
+            keepFocus($('#filters'), 'filters-heading');
+            $('#outside').focus();
+            $('#blue').focus();
+            $('#blue').remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('lands where another part starts its watch in the task its control is hidden', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#main').insertAdjacentHTML('beforeend', '<div id="elsewhere"></div>');
+            keepFocus($('#filters'), 'filters-heading');
+            $('#blue').focus();
+            $('#inner').hidden = true;
+            keepFocus($('#elsewhere'), 'results-heading');
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('lands where an inner part starts its watch in the task its group is hidden', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'filters-heading');
+            $('#blue').focus();
+            $('#inner').hidden = true;
+            // The outer watch lets the control go to the inner one only once its records are read.
+            keepFocus($('#inner'), 'missing');
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('leaves a watch alone where a part outside it starts its own', async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#main').insertAdjacentHTML('beforeend', '<div id="elsewhere"></div>');
+            keepFocus($('#filters'), 'filters-heading');
+            $('#blue').focus();
+            const counted = window as unknown as { reads: number };
+            counted.reads = 0;
+            const own = Object.getOwnPropertyDescriptor(Element.prototype, 'matches');
+            const matches = own?.value as (this: Element, selectors: string) => boolean;
+            // Each read of the homes around a part asks each node whether it is an app frame.
+            Object.defineProperty(Element.prototype, 'matches', {
+                ...own,
+                value(this: Element, selectors: string) {
+                    if (selectors === '.dk-app') counted.reads += 1;
+                    return matches.call(this, selectors);
+                },
+            });
+            keepFocus($('#elsewhere'), 'results-heading');
+        });
+        expect(await page.evaluate(() => (window as unknown as { reads: number }).reads)).toBe(0);
+        await expect(page.locator('#blue')).toBeFocused();
+    });
+
     test('goes on to a fallback once a drawer around the part is hidden', async ({ page }) => {
         await open(page);
         await page.evaluate(() => {

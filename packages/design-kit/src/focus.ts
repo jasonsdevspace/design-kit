@@ -142,7 +142,8 @@ export const holds = (place: Element, node: Node | null): boolean => {
         inside =
             (inside as Partial<Element>).assignedSlot ??
             inside.parentNode ??
-            (inside as Partial<ShadowRoot>).host ??
+            // Told by its node type, since a form or a frame named `host` answers for a document.
+            (inside.nodeType === 11 ? (inside as ShadowRoot).host : null) ??
             frameOf(inside);
     return !!inside;
 };

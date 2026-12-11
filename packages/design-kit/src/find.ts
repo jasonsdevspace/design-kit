@@ -219,6 +219,6 @@ export const drawnBefore = (one: Node, other: Node): boolean => {
     if (!b) return false;
     const inA = a.getRootNode();
     const inB = b.getRootNode();
-    if (inA !== inB) return (inA as Partial<ShadowRoot>).host === mine[at - 1];
+    if (inA !== inB) return inA.nodeType === 11 && (inA as ShadowRoot).host === mine[at - 1];
     return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 };

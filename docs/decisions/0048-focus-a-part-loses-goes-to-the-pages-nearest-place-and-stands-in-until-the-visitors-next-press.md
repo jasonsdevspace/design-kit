@@ -258,7 +258,9 @@ The paths are in `packages/design-kit`.
   when it goes, and a part in a drawer hidden around it goes on to its fallback. Through
   `useKeptFocus`, a part moved into a shadow root and then taken from it finds its target there,
   never the host page's that shares its id, and an outer part that unmounts with focus in an inner
-  one goes on to the outer part's fallback.
+  one goes on to the outer part's fallback. A page with a form named `host` still lands, a watch
+  that starts inside a part whose group was hidden in the same task leaves that part to land, and a
+  watch that starts outside a part wakes nothing in it.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook. The leak spec also takes a kept part away
   with focus inside before its landing, and finds nothing left running past its stand-in's second.
