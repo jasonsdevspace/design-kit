@@ -724,7 +724,7 @@ MutationObserver.prototype.observe = function (target, options) {
                 (window as unknown as { closeSheet: () => void }).closeSheet();
             });
             await expect(page.locator('#sheet')).toHaveCount(0);
-            await expect(page.locator('#results-heading')).toBeFocused();
+            await expect(page.locator('main > #results-heading')).toBeFocused();
         });
 
     test("finds its own target in a widget's shadow root once a part there unmounts", async ({
