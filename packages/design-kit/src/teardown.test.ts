@@ -568,13 +568,14 @@ describe('a part that keeps focus', () => {
         const later = new AbortController();
         const stop = keepFocus(part, 'results', { signal: first.signal });
         expect(keepFocus(part, 'results', { signal: later.signal })).toBe(stop);
-        expect(observers).toHaveLength(1);
+        // One for the part, and one for its root while a control in the part has focus.
+        expect(observers).toHaveLength(2);
         first.abort();
         await Promise.resolve();
         expect(observers[0]?.disconnected).toBe(false);
         later.abort();
         await Promise.resolve();
-        expect(observers[0]?.disconnected).toBe(true);
+        expect(observers.map(({ disconnected }) => disconnected)).toEqual([true, true]);
     });
 
     it('cancels a frame still waiting as it is taken down', () => {
@@ -595,5 +596,26 @@ describe('a part that keeps focus', () => {
         expect(timers.size).toBe(1);
         stop();
         expect(timers.size).toBe(0);
+    });
+
+    it('leaves a frame waiting where the part is gone as its signal aborts', async () => {
+        const part = partOf();
+        const signal = new AbortController();
+        keepFocus(part, 'results', { signal: signal.signal });
+        focusThenRemove(part);
+        Object.assign(part, { isConnected: false });
+        signal.abort();
+        await Promise.resolve();
+        expect(observers.every(({ disconnected }) => disconnected)).toBe(true);
+        expect(frames.size).toBe(1);
+    });
+
+    it('cancels a frame still waiting where the page calls the watch off with the part gone', () => {
+        const part = partOf();
+        const stop = keepFocus(part, 'results');
+        focusThenRemove(part);
+        Object.assign(part, { isConnected: false });
+        stop();
+        expect(frames.size).toBe(0);
     });
 });

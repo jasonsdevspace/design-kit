@@ -9,7 +9,9 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * answer that lands late does, with a heading that asks for focus on arrival. The page can change
  * the kept part's target and fallback and take the filter away, open a drawer whose button React
  * focuses as it draws and take that button away, and every focus the page sees is listed by id. A
- * page that sets `strict` before this script runs draws under `StrictMode`.
+ * sheet of its own component holds a kept part whose target sits inside it, and goes as the page
+ * closes it, or as its button is pressed, which draws the loaded view a moment later as the filter
+ * does. A page that sets `strict` before this script runs draws under `StrictMode`.
  */
 
 type KeptPage = {
@@ -18,6 +20,7 @@ type KeptPage = {
     clear: () => void;
     openDrawer: () => void;
     apply: () => void;
+    closeSheet: () => void;
     focused: string[];
     strict?: boolean;
 };
@@ -36,6 +39,21 @@ const Loaded = () => {
     );
 };
 
+/** A part that goes as a whole, as a drawer drawn only on a narrow screen goes as it widens. */
+const Sheet = ({ onDone }: { readonly onDone: () => void }) => {
+    const part = useKeptFocus<HTMLDivElement>('sheet-title', { fallbacks: ['results-heading'] });
+    return (
+        <div id="sheet" ref={part}>
+            <h2 id="sheet-title" tabIndex={-1}>
+                Filters
+            </h2>
+            <button type="button" id="sheet-button" onClick={onDone}>
+                Show results
+            </button>
+        </div>
+    );
+};
+
 const App = () => {
     const [target, setTarget] = useState('results-heading');
     const [filter, setFilter] = useState(true);
@@ -43,6 +61,7 @@ const App = () => {
     const [fallback, setFallback] = useState('results-heading');
     const [drawer, setDrawer] = useState(false);
     const [apply, setApply] = useState(true);
+    const [sheet, setSheet] = useState(true);
     const results = useKeptFocus<HTMLDivElement>(target, { fallbacks: [fallback] });
     const drawn = useKeptFocus<HTMLDivElement>('other-heading');
     page.target = setTarget;
@@ -55,6 +74,9 @@ const App = () => {
     };
     page.apply = () => {
         setApply(false);
+    };
+    page.closeSheet = () => {
+        setSheet(false);
     };
     return (
         <main>
@@ -85,6 +107,20 @@ const App = () => {
                 ) : null}
             </div>
             {loaded ? <Loaded /> : null}
+            {sheet ? (
+                <Sheet
+                    onDone={() => {
+                        startTransition(() => {
+                            setSheet(false);
+                        });
+                        setTimeout(() => {
+                            startTransition(() => {
+                                setLoaded(true);
+                            });
+                        }, 100);
+                    }}
+                />
+            ) : null}
             {drawer ? (
                 <div id="drawer" ref={drawn}>
                     {apply ? (

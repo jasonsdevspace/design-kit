@@ -4078,12 +4078,13 @@ export const Round = ({ round }: { readonly round: number }) => {
 `keepFocus(part, target, { fallbacks, preventScroll })` from `./controls` moves focus to the target
 once a change no handler asked for takes away the control that had focus inside the part, such as a
 filter that an answer landing late removes from the results. It acts where the focused control is
-removed, or made `hidden`, `inert` or disabled, while the part stays. A control that already has
-focus as the part is watched, by autofocus or a script, counts as one focused later does, and a part
-inside a frame of the page's own origin lands in that frame. Focus then goes to the target,
-or else the first fallback that takes it, then the app frame's body or the main content inside the
-part's own root, so a widget never sends focus out to its host page. Where none of them takes focus,
-focus stays on the page's body.
+removed, or made `hidden`, `inert` or disabled, and where the whole part is removed with focus
+inside it, as when a component that holds it unmounts, or a panel drawn only on a narrow screen goes
+as the window widens. A control that already has focus as the part is watched, by autofocus or a
+script, counts as one focused later does, and a part inside a frame of the page's own origin lands
+in that frame. Focus then goes to the target, or else the first fallback that takes it, then the app
+frame's body or the main content inside the part's own root, so a widget never sends focus out to
+its host page. Where none of them takes focus, focus stays on the page's body.
 
 Name as the target the nearest container or control that outlives the change, such as the filter
 group's heading, and the page's heading as a fallback. A sighted keyboard visitor's next Tab from
@@ -4091,6 +4092,12 @@ the body goes on near where the control was, and a far heading costs them their 
 same answer says something on the status line, let the target's name carry what changed, as a
 heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
 target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
+
+Where the whole part goes, a place inside it goes too, so the walk passes over the target to the
+first fallback outside the part. Where a part may go as a whole, name a fallback outside it, such as
+the place that takes the part's role in the new layout, or the page's heading. A page that moves
+focus itself as it removes the part keeps that move, since its request lands first. The function
+`keepFocus` returns always calls a waiting landing off.
 
 It lands a task after the second frame that follows the change, and only where focus is still on the
 page's body, so a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the same change
@@ -4116,8 +4123,9 @@ keepFocus(filters, 'filters-heading', { fallbacks: ['results-heading'] });
 ```
 
 In React, `useKeptFocus(target, options)` returns a ref for the part, reads its target and options
-as the control goes, so a function written inline on every render is never attached again, and
-takes the part down as it unmounts.
+as the control goes, so a function written inline on every render is never attached again, and takes
+the part down as it unmounts. A part that goes as its component unmounts, with focus inside it,
+still sends focus to the first place that outlives it.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -4145,8 +4153,9 @@ seen, since only the three attributes are watched, so a page that hides a contro
 focus itself. A keyed reorder that moves the focused control drops focus to the body in every
 engine, but the control is still on the page and can hold focus, so nothing moves. Focus inside a
 shadow root nested in the part reads as that root's host, so a removal inside it is seen only where
-the root holds a watched part of its own. Where the whole part is removed, nothing moves, since the
-page's own change took the part away, and so is one the page takes away before the landing.
+the root holds a watched part of its own. A part inside a shadow root is seen going only where it
+leaves that root, or where `useKeptFocus` holds it, so through `keepFocus` a widget whose host the
+page removes moves nothing.
 
 ### Where focus can be
 
