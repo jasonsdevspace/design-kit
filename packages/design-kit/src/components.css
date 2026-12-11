@@ -6651,7 +6651,29 @@
                 :root[data-theme='light'] .dk-only-dark,
                 dialog:not(.dk-picture[inert] *)
             )
-            + :is(h1, h2, h3, h4, h5, h6),
+            + :is(
+                h1,
+                h2,
+                h3,
+                h4,
+                h5,
+                h6,
+                :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(
+                        > :is(h1, h2, h3, h4, h5, h6):nth-child(
+                                1
+                                    of
+                                    :not(
+                                        .dk-visually-hidden,
+                                        .dk-hidden-until-focus:not(:focus-within),
+                                        [hidden]:not([hidden='until-found' i]),
+                                        .dk-callout[data-empty],
+                                        :root[data-theme='dark'] .dk-only-light,
+                                        :root[data-theme='light'] .dk-only-dark,
+                                        dialog:not(.dk-picture[inert] *)
+                                    )
+                            )
+                    )
+            ),
         :is(.dk-eyebrow, .dk-breadcrumb):not(
                 .dk-visually-hidden,
                 .dk-hidden-until-focus:not(:focus-within),
@@ -6661,7 +6683,29 @@
                 :root[data-theme='light'] .dk-only-dark,
                 dialog:not(.dk-picture[inert] *)
             )
-            + :is(h1, h2, h3, h4, h5, h6)
+            + :is(
+                h1,
+                h2,
+                h3,
+                h4,
+                h5,
+                h6,
+                :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(
+                        > :is(h1, h2, h3, h4, h5, h6):nth-child(
+                                1
+                                    of
+                                    :not(
+                                        .dk-visually-hidden,
+                                        .dk-hidden-until-focus:not(:focus-within),
+                                        [hidden]:not([hidden='until-found' i]),
+                                        .dk-callout[data-empty],
+                                        :root[data-theme='dark'] .dk-only-light,
+                                        :root[data-theme='light'] .dk-only-dark,
+                                        dialog:not(.dk-picture[inert] *)
+                                    )
+                            )
+                    )
+            )
     ) {
         margin-block-start: var(--dk-space-1);
     }

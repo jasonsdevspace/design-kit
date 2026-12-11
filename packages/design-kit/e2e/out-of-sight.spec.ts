@@ -173,6 +173,12 @@ const RULES: Readonly<
         ),
         steps: ['var(--dk-space-1)'],
     },
+    'the smallest step above a title row under a breadcrumb': {
+        body: inPage(
+            '<div class="dk-stack" id="held"><nav class="dk-breadcrumb" aria-label="Breadcrumb"><ol role="list"><li><a href="/">Rounds</a></li></ol></nav><div class="dk-split"><h2>Scores</h2><button class="dk-button" type="button">Add a round</button></div></div>'
+        ),
+        steps: ['var(--dk-space-1)'],
+    },
     "a pair stack's step": {
         body: inPage(
             '<div class="dk-stack dk-stack-pair" id="held"><h2>Next</h2><p>Ana</p><p>Ben</p></div>'
