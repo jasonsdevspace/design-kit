@@ -12,10 +12,17 @@ import { servePage } from './page.js';
  * request asked within a second takes the place it landed on while a key press or a second ends
  * that, the innermost of nested parts keeps the control, an open and a closed shadow root find
  * their own heading, a fallback behind a modal dialog is passed over, and a page gone out of sight
- * before the landing, a signal aborted before it and the whole part removed move nothing. In
- * WebKit, a click that leaves a button without focus moves nothing. With React, a `useArrivalFocus`
- * view drawn in a transition after the landing still takes focus, and the hook reads a target
- * changed since without attaching again.
+ * before the landing, a signal aborted before it and the whole part removed move nothing. A part
+ * whose watch is let go, by its signal or its function, and then removed, alone or with an element
+ * around it, goes to its fallback, one in a widget's shadow root to the widget's own place, while
+ * focus elsewhere stays, a widget's host gone long before its watch is let go moves nothing, and the
+ * function called after the abort calls the landing off. In WebKit, a click that leaves a button
+ * without focus moves nothing. With React, a `useArrivalFocus` view drawn in a transition after the
+ * landing still takes focus, and the hook reads a target changed since without attaching again. A
+ * part that unmounts with focus inside goes to its fallback, in production and under `StrictMode`,
+ * one in a widget's shadow root finds the widget's own target, a view drawn on arrival after it
+ * lands or in the transition it unmounts in takes focus, and a `StrictMode` remount with focus
+ * inside moves nothing.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -496,6 +503,131 @@ test.describe('a part that keeps focus', () => {
         await pastLanding(page);
         expect(await focusedId(page)).toBe('body');
     });
+
+    for (const by of ['signal', 'function'] as const)
+        test(`moves focus to a fallback outside the part once its watch is let go by its ${by} and the whole part removed`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate((letGoBy) => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                const controller = new AbortController();
+                const stop = keepFocus($('#filters'), 'filters-heading', {
+                    fallbacks: ['results-heading'],
+                    signal: controller.signal,
+                });
+                $('#blue').focus();
+                if (letGoBy === 'signal') controller.abort();
+                else stop();
+                $('#filters').remove();
+            }, by);
+            await expect(page.locator('#results-heading')).toBeFocused();
+        });
+
+    test('moves focus to a fallback outside the part once its watch is let go and an element around it removed', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const controller = new AbortController();
+            keepFocus($('#inner'), 'filters-heading', {
+                fallbacks: ['results-heading'],
+                signal: controller.signal,
+            });
+            $('#blue').focus();
+            controller.abort();
+            $('#filters').remove();
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test("finds a fallback in a widget's own root once its watch is let go and its part removed from it", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<h2 id="results-heading" tabindex="-1">Results</h2><div id="part">' +
+                '<h3 id="part-heading" tabindex="-1">Filters</h3>' +
+                '<button type="button" id="inside">Inside</button></div>';
+            kept.root = root;
+            const part = root.querySelector('#part') as Element;
+            const stop = kept.keepFocus(part, 'part-heading', { fallbacks: ['results-heading'] });
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            stop();
+            part.remove();
+        });
+        await expect.poll(() => focusedId(page)).toBe('results-heading');
+        // The widget's own heading, not the page's that shares its id.
+        await expect(page.locator('main > #results-heading')).not.toBeFocused();
+    });
+
+    test('leaves focus where it is when the watch is let go and the whole part removed with focus elsewhere', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const stop = keepFocus($('#filters'), 'filters-heading', {
+                fallbacks: ['results-heading'],
+            });
+            $('#blue').focus();
+            $('#outside').focus();
+            stop();
+            $('#filters').remove();
+        });
+        await pastLanding(page);
+        await expect(page.locator('#outside')).toBeFocused();
+    });
+
+    test("moves nothing where a widget's host went with focus inside long before its watch is let go", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & { later?: AbortController };
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<div id="part"><button type="button" id="inside">Inside</button></div>';
+            kept.root = root;
+            kept.later = new AbortController();
+            kept.keepFocus(root.querySelector('#part') as Element, 'missing', {
+                fallbacks: ['results-heading'],
+                signal: kept.later.signal,
+            });
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            kept.$('#host').remove();
+        });
+        await pastLanding(page);
+        await page.evaluate(() => {
+            (window as unknown as { later: AbortController }).later.abort();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test('calls off the landing a watch let go by its signal asked, once the page calls its function', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const controller = new AbortController();
+            const stop = keepFocus($('#filters'), 'filters-heading', {
+                fallbacks: ['results-heading'],
+                signal: controller.signal,
+            });
+            $('#blue').focus();
+            controller.abort();
+            $('#filters').remove();
+            stop();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
 });
 
 test.describe('a part React keeps focus in', () => {
@@ -581,6 +713,87 @@ MutationObserver.prototype.observe = function (target, options) {
     });
 
     const WAYS = { production: 'in production', strict: 'under StrictMode' } as const;
+
+    for (const mode of ['production', 'strict'] as const)
+        test(`moves focus to the fallback once a part unmounts with focus inside it, ${WAYS[mode]}`, async ({
+            page,
+        }) => {
+            await openApp(page, mode);
+            await page.locator('#sheet-button').focus();
+            await page.evaluate(() => {
+                (window as unknown as { closeSheet: () => void }).closeSheet();
+            });
+            await expect(page.locator('#sheet')).toHaveCount(0);
+            await expect(page.locator('#results-heading')).toBeFocused();
+        });
+
+    test("finds its own target in a widget's shadow root once a part there unmounts", async ({
+        page,
+    }) => {
+        await openApp(page);
+        await page.evaluate(() => {
+            document
+                .getElementById('widget-host')
+                ?.shadowRoot?.getElementById('widget-button')
+                ?.focus();
+            (window as unknown as { closeWidget: () => void }).closeWidget();
+        });
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => document.getElementById('widget-host')?.shadowRoot?.activeElement?.id
+                )
+            )
+            .toBe('results-heading');
+        // The widget's own heading, never the page's that shares its id.
+        await expect(page.locator('main > #results-heading')).not.toBeFocused();
+    });
+
+    test('still gives focus to a view drawn on arrival after a part that unmounted lands', async ({
+        page,
+    }) => {
+        await openApp(page);
+        await page.locator('#sheet-button').focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#loaded')).toBeFocused();
+        const focused = await page.evaluate(
+            () => (window as unknown as { focused: string[] }).focused
+        );
+        // The part that unmounted landed on its fallback first, and the view's heading took its
+        // place.
+        expect(focused.slice(-2)).toEqual(['results-heading', 'loaded']);
+    });
+
+    test('gives focus to a view drawn on arrival in the transition a part unmounts in', async ({
+        page,
+    }) => {
+        await openApp(page);
+        await page.locator('#sheet-show').focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#loaded')).toBeFocused();
+        await pastLanding(page);
+        await expect(page.locator('#loaded')).toBeFocused();
+        const focused = await page.evaluate(
+            () => (window as unknown as { focused: string[] }).focused
+        );
+        expect(focused).not.toContain('results-heading');
+    });
+
+    test('moves nothing as StrictMode lets a part go with focus inside and takes it back', async ({
+        page,
+    }) => {
+        await openApp(page, 'strict');
+        await page.evaluate(() => {
+            (window as unknown as { openDrawer: () => void }).openDrawer();
+        });
+        await expect(page.locator('#apply')).toBeFocused();
+        await pastLanding(page);
+        await expect(page.locator('#apply')).toBeFocused();
+        const focused = await page.evaluate(
+            () => (window as unknown as { focused: string[] }).focused
+        );
+        expect(focused.at(-1)).toBe('apply');
+    });
 
     for (const mode of ['production', 'strict'] as const)
         test(`keeps a control React focused before the part's ref attached, ${WAYS[mode]}`, async ({

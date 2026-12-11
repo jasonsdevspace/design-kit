@@ -12,8 +12,9 @@ import { BODY, DRAW_FRAME, KEPT, type Piece, PIECES, script } from './teardown-p
  * Chromium, WebKit and Firefox: each piece in the table teardown-pieces.tsx shares with
  * teardown.spec.tsx, used and taken down, brings every count back to where it started, joined twice
  * grows none, and one given a signal already aborted, used and called after, starts
- * nothing. This spec makes every count of what a piece leaves running after an attach, and the
- * teardown spec counts only what this one does not.
+ * nothing. A kept part React takes away with focus inside it lands and then leaves nothing running
+ * once its stand-in ends. This spec makes every count of what a piece leaves running after an
+ * attach, and the teardown spec counts only what this one does not.
  * The theme's listeners on the window stay for the page's life, as the record has it, so the table
  * attaches a switch and takes it down once before every count starts. The clock is a stand-in that
  * moves only by the test's steps, so a timer still to come at the abort is one the abort has to
@@ -476,6 +477,35 @@ test.describe('the hooks', () => {
                     read: withoutReact,
                 });
             }
+        });
+
+        test(`leave nothing running once a kept part taken away with focus inside lands, ${mode === 'strict' ? 'under StrictMode' : 'in production'}`, async ({
+            page,
+        }) => {
+            await openCounted(page, {
+                clock: true,
+                ready: false,
+                title: 'Lists',
+                body: '<div id="root"></div>',
+                script: apps[mode],
+                head: mode === 'strict' ? '<script>window.strict = true</script>' : '',
+            });
+            await expect(page.locator('h1')).toHaveText('Lists');
+            const before = await withoutReact(page);
+            await page.evaluate(() => {
+                (window as unknown as Leaks).show();
+                document.getElementById('filter')?.focus();
+            });
+            await expect(page.locator('#filter')).toBeFocused();
+            // Taken away before the landing, which still waits for its frames and its task.
+            await page.evaluate(() => {
+                (window as unknown as Leaks).leave();
+            });
+            await page.clock.runFor(150);
+            await expect(page.locator('#lists-heading')).toBeFocused();
+            // Past the second its stand-in lasts, so nothing it set is left running.
+            await page.clock.runFor(1100);
+            await expectBack(page, before, { what: 'the kept part', read: withoutReact });
         });
     }
 });

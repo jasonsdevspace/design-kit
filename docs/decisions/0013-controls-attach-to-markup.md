@@ -736,6 +736,12 @@ size and a tenth more rounded up to the next quarter of a kilobyte, their limits
 with about 416 to spare, and 3.5 KiB, with about 421, in a pull request of their own ahead of
 [#1286].
 
+[#1285] was then rebuilt small, landing only as a watch is let go with focus inside its part, and
+takes `keepFocus` alone from 2,582 bytes to 2,723 and `useKeptFocus` alone from 2,827 to 2,966.
+The size and a tenth more, 2,996 and 3,263, rounds up to 3 KiB and 3.25 KiB, past the 2.75 KiB and
+3 KiB the limits stood at before the raise, and with about 118 more from [#1286] the rule gives 3.25
+KiB and 3.5 KiB, so the limits stay where the raise put them.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120

@@ -29,6 +29,27 @@ const STAND_IN = 1000;
 /** The parts watched, each by its element, so a part watched again joins its watch. */
 const watched = new WeakMap<Element, Kept<() => void, Watch>>();
 
+/** What reads where focus is as a holder lets each watched part go, by the part. */
+const letGo = new WeakMap<Element, () => void>();
+
+/**
+ * Reads where focus is as the signal given aborts, at once, while the part is still on the page,
+ * since a component's ref cleanup aborts before React takes its nodes away. It listens only while
+ * the watch runs.
+ */
+const readOnAbort = (part: Element, by: AbortSignal | undefined) => {
+    const read = letGo.get(part);
+    const kept = watched.get(part);
+    if (read && kept) by?.addEventListener('abort', read, { once: true, signal: kept.down.signal });
+};
+
+/**
+ * The homes `moveFocus` would try from a part, the app frame's body and the main content, in the
+ * part's own root alone, so a widget never sends focus out to its host page.
+ */
+const homesOf = (part: Element): Element[] =>
+    homeOf(part)().filter((home) => rootOf(home) === rootOf(part));
+
 /** Whether a control could still hold focus: on the page, drawn, not inert and not disabled. */
 const holdsFocus = (control: Element): boolean =>
     control.isConnected &&
@@ -54,7 +75,12 @@ const innermost = (part: Element, node: Node | null): boolean => {
  * in until the visitor's next key or pointer press, or for a second: a request asked by then still
  * takes it. A control that lost focus while it could still hold it, as the visitor moved on, counts
  * for nothing. The innermost watched part around a control watches it. Returns what takes the watch
- * down, as its `signal` does, and a part watched again joins its watch, as record 23 has it.
+ * down, as its `signal` does, and a part watched again joins its watch, as record 23 has it. Where
+ * the watch is taken down, by its last holder's signal or by that function, while focus is inside
+ * the part and the part is the innermost watched one around it, and focus has left the part a
+ * microtask on, as the page's removal of the part takes it, focus goes to the same places by the
+ * same landing, with ids and homes looked for in the part's root as it was let go. That function,
+ * called once the watch is down, calls such a landing off.
  */
 export const keepFocus = (
     part: Element,
@@ -64,7 +90,10 @@ export const keepFocus = (
     if (options.signal?.aborted) return () => undefined;
     const given: Watch = { target, options, signal: options.signal };
     const already = join(watched, part, given);
-    if (already) return already;
+    if (already) {
+        readOnAbort(part, options.signal);
+        return already;
+    }
     const down = teardown<Watch>(options.signal, given);
     let now = given;
     down.set = (next) => {
@@ -72,6 +101,12 @@ export const keepFocus = (
     };
     const { signal } = down;
     const doc = part.ownerDocument;
+    // The part's root and its homes there, read where focus was inside it as a holder last let it
+    // go, else null.
+    let held: readonly [Document | ShadowRoot, Element[]] | null = null;
+    const read = () => {
+        held = innermost(part, seenNow(doc, part)) ? [rootOf(part), homesOf(part)] : null;
+    };
     // A control that has focus inside the part as it is watched, as autofocus or a script gives
     // it, is kept as one focused later is.
     const active = seenNow(doc, part);
@@ -115,9 +150,15 @@ export const keepFocus = (
             doc.addEventListener(type, off, { capture: true, signal: end.signal });
         ends = window.setTimeout(() => end.abort(), STAND_IN);
     };
-    const settle = () => {
-        if (!had || holdsFocus(had) || !part.isConnected) return;
-        had = null;
+    const halt = () => {
+        window.cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
+        window.clearTimeout(ends);
+        standing?.abort();
+    };
+    // Lands on the target, its fallbacks or the homes given, with ids looked for in the root given,
+    // where focus is still on the page's body.
+    const land = (root: Document | ShadowRoot, homes: () => Element[]) => {
         // Asked in the part's own document, so a part inside a frame finds focus free on its body.
         const asked = askedNow(doc.body);
         window.cancelAnimationFrame(frame);
@@ -126,24 +167,27 @@ export const keepFocus = (
             frame = window.requestAnimationFrame(() => {
                 // A task after the frame, so an effect React runs after it asks first.
                 timer = window.setTimeout(() => {
-                    // A part the page took away since leaves focus where the page's change put it.
-                    const restored = part.isConnected && live(asked) && freeFor(asked);
+                    // A part the page took away while its watch runs leaves focus where the page's
+                    // change put it.
+                    const restored =
+                        (signal.aborted || part.isConnected) && live(asked) && freeFor(asked);
                     if (!restored) return;
                     const { fallbacks, preventScroll } = now.options ?? {};
                     const still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
                     const places = [now.target, ...(fallbacks ?? [])].map((place) =>
-                        placeOf(place, part)
+                        placeOf(place, root)
                     );
-                    // The homes in the part's own root alone, so a widget never sends focus out to
-                    // its host page.
-                    const homes = () =>
-                        homeOf(part)().filter((home) => rootOf(home) === rootOf(part));
                     if (!focusWalk([...places, homes], still)) return;
                     for (const [dialog] of restored) restoring.delete(dialog);
-                    stand(seenNow(part.ownerDocument, part));
+                    stand(seenNow(doc, part));
                 });
             });
         });
+    };
+    const settle = () => {
+        if (!had || holdsFocus(had) || !part.isConnected) return;
+        had = null;
+        land(rootOf(part), () => homesOf(part));
     };
     const watch = new MutationObserver(settle);
     watch.observe(part, {
@@ -153,10 +197,27 @@ export const keepFocus = (
     });
     down.add(() => {
         watch.disconnect();
-        window.cancelAnimationFrame(frame);
-        window.clearTimeout(timer);
-        window.clearTimeout(ends);
-        standing?.abort();
+        halt();
+        // A microtask on, so a page that stops the watch and then removes the part in one task has
+        // removed it, and a part that stays on the page with focus inside moves nothing.
+        if (held)
+            queueMicrotask(() => {
+                if (!held || innermost(part, seenNow(doc, part))) return;
+                const [root, homes] = held;
+                land(root, () => homes);
+            });
     });
-    return keep(watched, part, down, down.stop);
+    letGo.set(part, read);
+    const handle = keep(watched, part, down, () => {
+        if (signal.aborted) {
+            // Called once the watch is down, it calls off a landing its teardown asked.
+            held = null;
+            halt();
+        } else {
+            read();
+            down.stop();
+        }
+    });
+    readOnAbort(part, options.signal);
+    return handle;
 };

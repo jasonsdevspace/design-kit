@@ -4142,6 +4142,20 @@ own heading. Where watched parts nest, the innermost one around the control keep
 `keepFocus` returns takes the watch down, as aborting its `signal` does, and a part watched again
 joins its watch and runs on the newest holder's target and options, as the other controls do.
 
+The watch never sees its own part removed, so a page that removes the whole part lets the watch go
+first, by aborting its `signal` or calling the function `keepFocus` returns, and `useKeptFocus` lets
+it go as its component unmounts, since React lets a ref go before it removes the part. Where focus
+is inside the part as the watch is let go, and the part is the innermost watched one around it, the
+watch reads the part's root and its homes there. Once the watch is down, and focus has left the part
+by the microtask after, as the removal takes it, focus goes to the target, or else the first
+fallback that takes it, then those homes, with ids looked for in that root, by the same landing and
+stand-in as above. So a page's own request or a view's arrival for the same change still lands
+first, a control that still has focus keeps it, as one does when `StrictMode` lets a part go and
+takes it back at once, and so does focus elsewhere on the page. Name a target or a fallback outside
+the part, since the places inside it go with it. Where watched parts go together, only the innermost
+one's places are tried, so an inner part names the outer part's fallback too. Calling the function
+`keepFocus` returns once the watch is down calls that landing off.
+
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';
 
@@ -4152,7 +4166,7 @@ keepFocus(filters, 'filters-heading', { fallbacks: ['results-heading'] });
 
 In React, `useKeptFocus(target, options)` returns a ref for the part, reads its target and options
 as the control goes, so a function written inline on every render is never attached again, and
-takes the part down as it unmounts.
+takes the part down as it unmounts, which moves focus inside it on as above.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -4180,8 +4194,9 @@ seen, since only the three attributes are watched, so a page that hides a contro
 focus itself. A keyed reorder that moves the focused control drops focus to the body in every
 engine, but the control is still on the page and can hold focus, so nothing moves. Focus inside a
 shadow root nested in the part reads as that root's host, so a removal inside it is seen only where
-the root holds a watched part of its own. Where the whole part is removed, nothing moves, since the
-page's own change took the part away, and so is one the page takes away before the landing.
+the root holds a watched part of its own. Where the whole part is removed while its watch still
+runs, nothing moves, since the watch never sees it, and so is one the page takes away before the
+landing. A page lets the watch go before it removes the part, as above.
 
 ### Where focus can be
 
