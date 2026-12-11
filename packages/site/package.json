@@ -10,6 +10,6 @@
     },
     "dependencies": {
         "@plausible-analytics/tracker": "0.4.7",
-        "design-kit-release": "npm:@jasonsdevspace/design-kit@0.9.11"
+        "design-kit-release": "npm:@jasonsdevspace/design-kit@0.9.12-rc.1"
     }
 }

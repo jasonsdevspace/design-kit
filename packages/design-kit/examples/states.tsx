@@ -101,6 +101,12 @@ export interface State {
         id: (name: string) => string,
         asset?: (name: string) => string
     ) => ReactElement;
+    /**
+     * Draws the state as an inert picture, where it differs from `draw`: the markup as the attach
+     * function leaves it, for a state whose look comes from the attach and that no picture
+     * attaches, such as a stepper's range error.
+     */
+    readonly picture?: (kit: Kit, id: (name: string) => string) => ReactElement;
 }
 
 /** Whether a node is a main element. */
@@ -898,6 +904,63 @@ export const Tricks = () => {
                         rangeError="Enter a whole number from 0 to 10."
                     />
                 ),
+                // The field as `attachStepper` leaves it: the error shown and describing the
+                // field, which is marked invalid, and the button past the limit marked off.
+                picture: (_kit, id) => {
+                    const field = id('tricks');
+                    return (
+                        <div className="dk-field">
+                            <label className="dk-field-label" htmlFor={field} id={`${field}-label`}>
+                                Tricks taken
+                            </label>
+                            <p className="dk-field-error dk-stepper-range" id={`${field}-range`}>
+                                <span className="dk-visually-hidden">Error:</span> Enter a whole
+                                number from 0 to 10.
+                            </p>
+                            <div
+                                className="dk-stepper"
+                                role="group"
+                                aria-labelledby={`${field}-label`}
+                            >
+                                <button
+                                    type="button"
+                                    className="dk-button dk-stepper-down"
+                                    aria-controls={field}
+                                >
+                                    <span aria-hidden="true">−</span>
+                                    <span className="dk-visually-hidden">Lower Tricks taken</span>
+                                </button>
+                                <input
+                                    className="dk-input dk-stepper-value"
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={0}
+                                    max={10}
+                                    step={1}
+                                    id={field}
+                                    defaultValue={11}
+                                    aria-describedby={`${field}-range`}
+                                    aria-invalid="true"
+                                />
+                                <button
+                                    type="button"
+                                    className="dk-button dk-stepper-up"
+                                    aria-controls={field}
+                                    aria-disabled="true"
+                                >
+                                    <span aria-hidden="true">+</span>
+                                    <span className="dk-visually-hidden">Raise Tricks taken</span>
+                                </button>
+                                <span
+                                    className="dk-visually-hidden dk-stepper-limits"
+                                    id={`${field}-limits`}
+                                >
+                                    From 0 to 10.
+                                </span>
+                            </div>
+                        </div>
+                    );
+                },
             },
         ],
     },
