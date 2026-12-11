@@ -4146,15 +4146,18 @@ The watch never sees its own part removed, so a page that removes the whole part
 first, by aborting its `signal` or calling the function `keepFocus` returns, and `useKeptFocus` lets
 it go as its component unmounts, since React lets a ref go before it removes the part. Where focus
 is inside the part as the watch is let go, and the part is the innermost watched one around it, the
-watch reads the part's root and its homes there. Once the watch is down, and focus has left the part
-by the microtask after, as the removal takes it, focus goes to the target, or else the first
-fallback that takes it, then those homes, with ids looked for in that root, by the same landing and
-stand-in as above. So a page's own request or a view's arrival for the same change still lands
-first, a control that still has focus keeps it, as one does when `StrictMode` lets a part go and
-takes it back at once, and so does focus elsewhere on the page. Name a target or a fallback outside
-the part, since the places inside it go with it. Where watched parts go together, only the innermost
-one's places are tried, so an inner part names the outer part's fallback too. Calling the function
-`keepFocus` returns once the watch is down calls that landing off.
+watch reads that control, the part's root and its homes there. Once the watch is down, and by the
+microtask after the control can no longer hold focus, as removing or hiding the part takes it, focus
+goes to the target, or else the first fallback that takes it, then those homes, with ids looked for
+in that root, by the same landing and stand-in as above. So a page's own request or a view's arrival
+for the same change still lands first, a control that still has focus keeps it, as one does when
+`StrictMode` lets a part go and takes it back at once, and so does focus elsewhere on the page. Name
+a target or a fallback outside the part, since the places inside it go with it. Where watched parts
+go together, only the innermost one's places are tried, so an inner part names the outer part's
+fallback too. The watch reads in its own listener on the signal, so a page removes the part after
+the abort, not in a listener it added to that signal before attaching the watch, or to a signal an
+`AbortSignal.any` it hands over follows. Once the watch is down, the function `keepFocus` returns
+does nothing.
 
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';

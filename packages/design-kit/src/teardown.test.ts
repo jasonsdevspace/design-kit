@@ -524,6 +524,7 @@ describe('a part that keeps focus', () => {
         const doc = Object.assign(new EventTarget(), { nodeType: 9, body: null });
         return Object.assign(new EventTarget(), {
             isConnected: true,
+            checkVisibility: () => true,
             ownerDocument: doc,
             getRootNode: () => doc,
         }) as unknown as Element;
@@ -577,23 +578,25 @@ describe('a part that keeps focus', () => {
         expect(observers[0]?.disconnected).toBe(true);
     });
 
-    it('cancels a frame still waiting as it is taken down', () => {
+    it('cancels a frame still waiting as it is taken down with the part left on the page', async () => {
         const part = partOf();
         const stop = keepFocus(part, 'results');
         focusThenRemove(part);
         expect(frames.size).toBe(1);
         stop();
+        await Promise.resolve();
         expect(frames.size).toBe(0);
         expect(observers[0]?.disconnected).toBe(true);
     });
 
-    it('clears a timer still waiting as it is taken down', () => {
+    it('clears a timer still waiting as it is taken down with the part left on the page', async () => {
         const part = partOf();
         const stop = keepFocus(part, 'results');
         focusThenRemove(part);
         runFrames();
         expect(timers.size).toBe(1);
         stop();
+        await Promise.resolve();
         expect(timers.size).toBe(0);
     });
 });

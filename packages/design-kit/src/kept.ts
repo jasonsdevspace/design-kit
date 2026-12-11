@@ -76,11 +76,12 @@ const innermost = (part: Element, node: Node | null): boolean => {
  * takes it. A control that lost focus while it could still hold it, as the visitor moved on, counts
  * for nothing. The innermost watched part around a control watches it. Returns what takes the watch
  * down, as its `signal` does, and a part watched again joins its watch, as record 23 has it. Where
- * the watch is taken down, by its last holder's signal or by that function, while focus is inside
- * the part and the part is the innermost watched one around it, and focus has left the part a
- * microtask on, as the page's removal of the part takes it, focus goes to the same places by the
- * same landing, with ids and homes looked for in the part's root as it was let go. That function,
- * called once the watch is down, calls such a landing off.
+ * a holder lets the watch go, by its signal or by that function, while focus is inside the part and
+ * the part is the innermost watched one around it, and a microtask after the watch is down the
+ * control that had focus can no longer hold it, as when the page removes or hides the part, focus
+ * goes to the same places by the same landing, with ids and homes looked for in the part's root as
+ * it was let go. A landing the watch already waits on when it is taken down goes on where the part
+ * has left the page or is no longer drawn.
  */
 export const keepFocus = (
     part: Element,
@@ -101,11 +102,12 @@ export const keepFocus = (
     };
     const { signal } = down;
     const doc = part.ownerDocument;
-    // The part's root and its homes there, read where focus was inside it as a holder last let it
-    // go, else null.
-    let held: readonly [Document | ShadowRoot, Element[]] | null = null;
+    // What had focus inside the part as a holder last let it go, with the part's root and its homes
+    // there, read while the part was on the page, else null.
+    let held: readonly [Element, Document | ShadowRoot, Element[]] | null = null;
     const read = () => {
-        held = innermost(part, seenNow(doc, part)) ? [rootOf(part), homesOf(part)] : null;
+        const at = seenNow(doc, part);
+        held = at && innermost(part, at) ? [at, rootOf(part), homesOf(part)] : null;
     };
     // A control that has focus inside the part as it is watched, as autofocus or a script gives
     // it, is kept as one focused later is.
@@ -150,15 +152,9 @@ export const keepFocus = (
             doc.addEventListener(type, off, { capture: true, signal: end.signal });
         ends = window.setTimeout(() => end.abort(), STAND_IN);
     };
-    const halt = () => {
-        window.cancelAnimationFrame(frame);
-        window.clearTimeout(timer);
-        window.clearTimeout(ends);
-        standing?.abort();
-    };
     // Lands on the target, its fallbacks or the homes given, with ids looked for in the root given,
     // where focus is still on the page's body.
-    const land = (root: Document | ShadowRoot, homes: () => Element[]) => {
+    const land = (from: Document | ShadowRoot, homes: () => Element[]) => {
         // Asked in the part's own document, so a part inside a frame finds focus free on its body.
         const asked = askedNow(doc.body);
         window.cancelAnimationFrame(frame);
@@ -167,6 +163,7 @@ export const keepFocus = (
             frame = window.requestAnimationFrame(() => {
                 // A task after the frame, so an effect React runs after it asks first.
                 timer = window.setTimeout(() => {
+                    frame = timer = 0;
                     // A part the page took away while its watch runs leaves focus where the page's
                     // change put it.
                     const restored =
@@ -174,12 +171,14 @@ export const keepFocus = (
                     if (!restored) return;
                     const { fallbacks, preventScroll } = now.options ?? {};
                     const still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
-                    const places = [now.target, ...(fallbacks ?? [])].map((place) =>
-                        placeOf(place, root)
+                    const named = [now.target, ...(fallbacks ?? [])].map((place) =>
+                        placeOf(place, from)
                     );
-                    if (!focusWalk([...places, homes], still)) return;
+                    if (!focusWalk([...named, homes], still)) return;
                     for (const [dialog] of restored) restoring.delete(dialog);
-                    stand(seenNow(doc, part));
+                    // Read through the root, which a closed shadow root the part has left still
+                    // reads into.
+                    stand(seenNow(doc, from));
                 });
             });
         });
@@ -197,26 +196,27 @@ export const keepFocus = (
     });
     down.add(() => {
         watch.disconnect();
-        halt();
-        // A microtask on, so a page that stops the watch and then removes the part in one task has
-        // removed it, and a part that stays on the page with focus inside moves nothing.
-        if (held)
-            queueMicrotask(() => {
-                if (!held || innermost(part, seenNow(doc, part))) return;
-                const [root, homes] = held;
-                land(root, () => homes);
-            });
+        window.clearTimeout(ends);
+        standing?.abort();
+        // A microtask on, so a page that stops the watch and then removes or hides the part in one
+        // task has done so, judged by what was read while the part was on the page.
+        queueMicrotask(() => {
+            const last = held;
+            held = null;
+            if (frame || timer) {
+                // A landing already waiting goes on only where the part has gone.
+                if (part.isConnected && part.checkVisibility()) {
+                    window.cancelAnimationFrame(frame);
+                    window.clearTimeout(timer);
+                }
+            } else if (last && !holdsFocus(last[0])) land(last[1], () => last[2]);
+        });
     });
     letGo.set(part, read);
     const handle = keep(watched, part, down, () => {
-        if (signal.aborted) {
-            // Called once the watch is down, it calls off a landing its teardown asked.
-            held = null;
-            halt();
-        } else {
-            read();
-            down.stop();
-        }
+        if (signal.aborted) return;
+        read();
+        down.stop();
     });
     readOnAbort(part, options.signal);
     return handle;

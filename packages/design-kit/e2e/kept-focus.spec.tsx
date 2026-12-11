@@ -15,14 +15,16 @@ import { servePage } from './page.js';
  * before the landing, a signal aborted before it and the whole part removed move nothing. A part
  * whose watch is let go, by its signal or its function, and then removed, alone or with an element
  * around it, goes to its fallback, one in a widget's shadow root to the widget's own place, while
- * focus elsewhere stays, a widget's host gone long before its watch is let go moves nothing, and the
- * function called after the abort calls the landing off. In WebKit, a click that leaves a button
- * without focus moves nothing. With React, a `useArrivalFocus` view drawn in a transition after the
- * landing still takes focus, and the hook reads a target changed since without attaching again. A
- * part that unmounts with focus inside goes to its fallback, in production and under `StrictMode`,
- * one in a widget's shadow root finds the widget's own target, a view drawn on arrival after it
- * lands or in the transition it unmounts in takes focus, and a `StrictMode` remount with focus
- * inside moves nothing.
+ * focus elsewhere stays, a widget's host gone long before its watch is let go moves nothing, and
+ * the function called after an abort took the watch down still lands, a landing a removed control
+ * started goes on as the part goes with its watch in the next frame, a part hidden in the task its
+ * watch is let go lands, and a closed root's landed place stands in for the widget's next request.
+ * In WebKit, a click that leaves a button without focus moves nothing. With React, a
+ * `useArrivalFocus` view drawn in a transition after the landing still takes focus, and the hook
+ * reads a target changed since without attaching again. A part that unmounts with focus inside goes
+ * to its fallback, in production and under `StrictMode`, one in a widget's shadow root finds the
+ * widget's own target, a view drawn on arrival after it lands or in the transition it unmounts in
+ * takes focus, and a `StrictMode` remount with focus inside moves nothing.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -609,7 +611,7 @@ test.describe('a part that keeps focus', () => {
         expect(await focusedId(page)).toBe('body');
     });
 
-    test('calls off the landing a watch let go by its signal asked, once the page calls its function', async ({
+    test("lands where the page calls the watch's function once its abort took it down, then removes the part", async ({
         page,
     }) => {
         await open(page);
@@ -622,11 +624,83 @@ test.describe('a part that keeps focus', () => {
             });
             $('#blue').focus();
             controller.abort();
-            $('#filters').remove();
-            stop();
+            // Past the microtask the abort takes the watch down in, so the call comes after it.
+            queueMicrotask(() => {
+                stop();
+                $('#filters').remove();
+            });
         });
-        await pastLanding(page);
-        expect(await focusedId(page)).toBe('body');
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('lands where a removed control left focus and the part goes in the next frame with its watch', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const controller = new AbortController();
+            keepFocus($('#filters'), 'missing', {
+                fallbacks: ['results-heading'],
+                signal: controller.signal,
+            });
+            $('#blue').focus();
+            $('#blue').remove();
+            requestAnimationFrame(() => {
+                controller.abort();
+                $('#filters').remove();
+            });
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('lands where the page hides the part in the task it lets the watch go', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const controller = new AbortController();
+            keepFocus($('#filters'), 'missing', {
+                fallbacks: ['results-heading'],
+                signal: controller.signal,
+            });
+            $('#blue').focus();
+            controller.abort();
+            $('#filters').style.display = 'none';
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test("hands the place it landed on in a closed shadow root to the widget's next request", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & { later?: () => void };
+            const root = kept.$('#host').attachShadow({ mode: 'closed' });
+            root.innerHTML =
+                '<h2 id="widget-heading" tabindex="-1">Results</h2><p id="note">Mugs</p>' +
+                '<button type="button" id="later">Later</button>' +
+                '<div id="part"><button type="button" id="inside">Inside</button></div>';
+            kept.root = root;
+            const part = root.querySelector('#part') as Element;
+            const stop = kept.keepFocus(part, 'widget-heading');
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            stop();
+            part.remove();
+            kept.later = () => {
+                kept.moveFocus(root.querySelector('#later'), {
+                    from: root.querySelector('#note'),
+                });
+            };
+        });
+        await expect.poll(() => focusedId(page)).toBe('widget-heading');
+        // Within the stand-in, a request from inside the widget still takes the place it landed on.
+        await page.evaluate(() => {
+            (window as unknown as { later: () => void }).later();
+        });
+        await expect.poll(() => focusedId(page)).toBe('later');
     });
 });
 

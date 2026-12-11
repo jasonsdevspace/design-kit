@@ -29,9 +29,10 @@ export const useKeptFocus = <Part extends HTMLElement>(
         latest.current = { target, options };
     });
     const attachPart = useCallback((element: Part, signal: AbortSignal) => {
-        // An id is looked for from the part while it is on the page, else from the root it was
-        // drawn in, so a part React takes away from a widget's shadow root finds the widget's own.
-        const root = rootOf(element);
+        // An id is looked for from the part while it is on the page, else from the root it was in
+        // as its ref was let go, so a part React takes away from a widget's shadow root finds the
+        // widget's own.
+        let root = rootOf(element);
         keepFocus(
             element,
             () => placeOf(latest.current.target, element.isConnected ? element : root),
@@ -45,7 +46,9 @@ export const useKeptFocus = <Part extends HTMLElement>(
                 signal,
             }
         );
-        return undefined;
+        return () => {
+            root = rootOf(element);
+        };
     }, []);
     return useLiveRef(attachPart)[0];
 };

@@ -125,14 +125,13 @@ is set up follows one of two rules: it lives in a variable an undo kept at setup
 callback reads the attach's signal and does nothing once it is aborted. Anything that waits longer
 than one task, a timer or a frame, is cleared rather than left to check, with one exception since
 0.9.13: a kept part let go with focus inside it starts its landing as its teardown runs, which ends
-by itself once its frames come, its stand-in a second after it lands at most, or is called off by
-the function the attach returns, as record 48 has it. The listener on the page's
-signal comes off with the teardown, so a signal a page keeps for longer holds nothing of a piece
-already taken down. Until then the page's signal keeps the piece alive, so a page hands over a
-signal that lives no longer than the piece. In 0.9.3 the theme switch, the copy button, the status
-line, the toast, the form, the panels, the stepper, a table's frame, a group the arrow keys move
-through, a busy button, progress, the dialog and `moveFocus` keep the contract through it, and since
-0.9.4 `focusOnArrival` does, whose options had named a signal it did not read.
+by itself once its frames come, its stand-in a second after it lands at most, as record 48 has it.
+The listener on the page's signal comes off with the teardown, so a signal a page keeps for longer
+holds nothing of a piece already taken down. Until then the page's signal keeps the piece alive, so
+a page hands over a signal that lives no longer than the piece. In 0.9.3 the theme switch, the copy
+button, the status line, the toast, the form, the panels, the stepper, a table's frame, a group the
+arrow keys move through, a busy button, progress, the dialog and `moveFocus` keep the contract
+through it, and since 0.9.4 `focusOnArrival` does, whose options had named a signal it did not read.
 
 ## Consequences
 

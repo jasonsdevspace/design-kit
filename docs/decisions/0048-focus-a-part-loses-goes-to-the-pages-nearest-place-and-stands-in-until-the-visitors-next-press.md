@@ -141,20 +141,28 @@ the nodes, and a plain page stops its watch before it removes the part. So the k
 watch's own teardown rather than by watching for the part's removal.
 
 - **It reads focus as a holder lets the watch go.** As each holder's signal aborts, or the function
-  `keepFocus` returns is called, the watch reads, at once, whether focus is inside the part and the
-  part is the innermost watched one around it, and if so the part's root and its homes there.
-- **It lands only once the watch is down and focus has left the part.** A microtask after the
-  teardown, where focus is no longer inside the part, it lands on the target, then each fallback,
-  then those homes, with ids looked for in that root, by the same landing and stand-in as a
-  control taken away, two frames and a task on and only on a free body. So a page's own request
-  or a view's arrival for the same change, one asked from the effect of a transition's render among
-  them, lands first. A part that stays on the page with focus inside, or one a `StrictMode` remount
-  or a second holder takes back, moves nothing.
-- **The function the attach returns calls it off.** Called once the watch is down, it cancels a
-  landing the teardown started and ends its stand-in.
-- **The hook needs nothing new,** since its ref cleanup aborts the signal. It looks its target up
-  from the root its part was drawn in once the part has left the page, so a part React takes away
-  from a widget's shadow root finds the widget's own place.
+  `keepFocus` returns is called, the watch reads, at once, the control that has focus where it is
+  inside the part and the part is the innermost watched one around it, and if so the part's root
+  and its homes there. Its listener goes on each holder's signal as the watch is attached, so it
+  reads before a listener the page adds to that signal later.
+- **It lands only once the watch is down and that control can no longer hold focus.** A microtask
+  after the teardown, where the control read is removed, hidden, inert or disabled, as when the
+  page removes the part or hides it in the same task, it lands on the target, then each fallback,
+  then those homes, with ids looked for in that root, by the same landing and stand-in as a control
+  taken away, two frames and a task on and only on a free body. So a page's own request or a view's
+  arrival for the same change, one asked from the effect of a transition's render among them, lands
+  first. A part that stays on the page with focus inside, or one a `StrictMode` remount or a second
+  holder takes back, moves nothing. The place it lands on is read through that root, so a request
+  from inside a closed shadow root still takes it within the stand-in.
+- **A landing already waiting goes on.** Where a control taken away before the teardown started a
+  landing, it goes on once the part has left the page or is no longer drawn, and is canceled where
+  the part stays.
+- **Once the watch is down the function the attach returns does nothing,** as record 22 has it, so a
+  page that aborts its signal and then calls the function still lands.
+- **The hook needs nothing new,** since its ref cleanup aborts the signal. It reads its part's root
+  again in that cleanup, while the part is on the page, and looks its target up from there once the
+  part has left, so a part React takes away from a widget's shadow root finds the widget's own
+  place.
 
 What it leaves:
 
@@ -162,6 +170,9 @@ What it leaves:
   watch go before removing the part.
 - Watched parts that go together try only the innermost part's places, so a part names a fallback
   outside itself, and an inner part the outer part's fallback too.
+- A listener the page added to the holder's signal before attaching the watch, or one on a source
+  signal an `AbortSignal.any` holder follows, runs before the watch reads. A page that removes the
+  part there has taken focus away first, and the reference says to remove the part after the abort.
 
 Turned down:
 
@@ -177,6 +188,11 @@ Turned down:
 - **Asking `moveFocus` from nowhere at the teardown,** as a page does by hand in a ref cleanup. It
   lands in the next frame, before a view's arrival or an effect's request asked in a transition for
   the same change, which then finds focus taken and loses.
+- **Keeping the last control that had focus from `focusin` and `focusout` for the teardown,** so the
+  order of the signal's listeners would not matter. Firefox and WebKit fire no `focusout` as a
+  focused control is removed, so a control kept that way cannot tell a host taken away long before
+  the abort from one the abort's own removal takes, and the watch would land long after the visitor
+  moved on.
 
 ## How it is tested
 
@@ -198,7 +214,10 @@ The paths are in `packages/design-kit`.
   is let go by its signal or its function and then removed, alone or with an element around it,
   goes to its fallback, one in a widget's shadow root to the widget's own place and never the host
   page's that shares its id, while focus elsewhere stays, a widget's host gone long before its watch
-  is let go moves nothing, and the function called after an abort calls the landing off. With
+  is let go moves nothing, the function called after an abort took the watch down still lands, a
+  landing a removed control started goes on as the part goes with its watch in the next frame, a
+  part hidden in the task its watch is let go lands, and a closed root's landed place stands in for
+  the widget's next request. With
   React, a part that unmounts with focus inside goes to its fallback, in production and under
   `StrictMode`, a part React takes away from a widget's shadow root finds the widget's own target,
   a view drawn on arrival after the landing or in the same transition as the unmount takes focus,
