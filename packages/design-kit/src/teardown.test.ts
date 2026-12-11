@@ -476,7 +476,11 @@ describe('a teardown with several holders', () => {
 
 describe('a part that keeps focus', () => {
     /** The observers made, each with its callback and whether it was let go. */
-    let observers: { readonly changed: () => void; disconnected: boolean }[];
+    let observers: {
+        readonly changed: () => void;
+        disconnected: boolean;
+        watching: [unknown, unknown][];
+    }[];
     /** The frames and timers asked for, by the number each was given. */
     let frames: Map<number, () => void>;
     let timers: Map<number, () => void>;
@@ -490,16 +494,24 @@ describe('a part that keeps focus', () => {
         vi.stubGlobal(
             'MutationObserver',
             class {
-                readonly made: { readonly changed: () => void; disconnected: boolean };
+                readonly made: {
+                    readonly changed: () => void;
+                    disconnected: boolean;
+                    watching: [unknown, unknown][];
+                };
                 constructor(changed: () => void) {
-                    this.made = { changed, disconnected: false };
+                    this.made = { changed, disconnected: false, watching: [] };
                     observers.push(this.made);
                 }
-                observe() {
-                    return undefined;
+                observe(target: unknown, options: unknown) {
+                    this.made.watching.push([target, options]);
                 }
                 disconnect() {
                     this.made.disconnected = true;
+                    this.made.watching = [];
+                }
+                takeRecords() {
+                    return [];
                 }
             }
         );
@@ -525,6 +537,7 @@ describe('a part that keeps focus', () => {
         return Object.assign(new EventTarget(), {
             isConnected: true,
             ownerDocument: doc,
+            parentNode: doc,
             getRootNode: () => doc,
         }) as unknown as Element;
     };
@@ -596,6 +609,20 @@ describe('a part that keeps focus', () => {
         expect(timers.size).toBe(1);
         stop();
         expect(timers.size).toBe(0);
+    });
+
+    it('watches only the children of each node around the part, once, while a control has focus', () => {
+        const part = partOf();
+        keepFocus(part, 'results');
+        const control = { isConnected: true, parentNode: part };
+        class Focused extends Event {
+            override composedPath() {
+                return [control as unknown as EventTarget, part];
+            }
+        }
+        part.dispatchEvent(new Focused('focusin'));
+        part.dispatchEvent(new Focused('focusin'));
+        expect(observers[1]?.watching).toEqual([[part.ownerDocument, { childList: true }]]);
     });
 
     it('leaves a frame waiting where the part is gone as its signal aborts', async () => {

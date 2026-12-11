@@ -82,11 +82,12 @@ export const useKeptFocus: <Part extends HTMLElement>(
   once it goes, so a part moved into a shadow root after the watch finds the widget's own place, and
   one taken out of a shadow root still finds it first. Since 0.9.13 a place removed with the part
   takes no focus, so the walk goes on to the first place outside it, and where none of the part's
-  own places is left, the places each watched part around it names come next, the nearest first,
-  then the homes, since an inner part's places often leave with the outer part that held them. The
-  reference tells a page to name the nearest container or control that outlives the change and fall
-  back to the page's heading, since a sighted keyboard visitor's next Tab from the body continues
-  near where the control was.
+  own places is left, the places each watched part around it in its own root names come next, the
+  nearest first, then the homes, since an inner part's places often leave with the outer part that
+  held them. A watch the page called off, or let go while its part stayed, names none. The reference
+  tells a page to name the nearest container or control that outlives the change and fall back to
+  the page's heading, since a sighted keyboard visitor's next Tab from the body continues near where
+  the control was.
 - **The focus it lands stands in for a short time.** Until the visitor's next `keydown` or
   `pointerdown`, or for one second, whichever comes first, a kit request still takes the place it
   landed on, so an arrival whose effect came later still reaches its heading. It is written to the
@@ -110,9 +111,11 @@ export const useKeptFocus: <Part extends HTMLElement>(
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
   newest holder's target and options, as record 23 has it. Teardown disconnects the observers,
   removes the listeners, cancels a frame and a timer still waiting and ends a stand-in's listeners.
-  Since 0.9.13 a signal that aborts once the part is gone with focus inside it, as `useKeptFocus`
-  lets go as its component unmounts, leaves the landing to run as one request, as a `moveFocus`
-  asked as a component unmounts is, while the function `keepFocus` returns always calls it off.
+  Since 0.9.13 a signal that aborts in the task the part is taken away with focus inside it, as
+  `useKeptFocus` lets go as its component unmounts, or while its landing waits, leaves the landing
+  to run as one request, as a `moveFocus` asked as a component unmounts is, while the function
+  `keepFocus` returns always calls it off. A signal that aborts long after the part went, as a
+  widget's host the page removed, moves nothing.
 - **The hook reads its latest target and options as the control goes,** through a ref, so a function
   written inline on every render is never attached again. Record 20 says so beside the other hooks.
 
@@ -120,10 +123,11 @@ export const useKeptFocus: <Part extends HTMLElement>(
 
 - A page names where focus goes when a later change takes the focused control away, in plain script
   or in React, and the app's own hook and its unwritten reliance on effect order go.
-- One observer per watched part, a second that watches the children of the part's root only while a
-  control in the part has focus, and two capture listeners on the document only while a stand-in
-  stands, so the page's other changes cost nothing while focus is outside every watched part. A page
-  that keeps no focus adds nothing but the bytes of every function of the controls.
+- One observer per watched part, a second that watches the children of each node around the part up
+  to its root only while a control in the part has focus, and two capture listeners on the document
+  only while a stand-in stands, so only a change on that chain wakes the second, and the page's
+  other changes cost nothing. A page that keeps no focus adds nothing but the bytes of every
+  function of the controls.
 - A control hidden by a class or a style is not seen, since only three attributes are watched.
 - A keyed reorder that moves the focused control drops focus to the body in every engine, but the
   control is still on the page and can hold focus, so nothing moves.
@@ -169,14 +173,18 @@ The paths are in `packages/design-kit`.
   An outer part removed with focus in an inner watched part goes on to the outer part's fallback, a
   part moved into an open shadow root after the watch finds the root's own heading, through
   `keepFocus` and through `useKeptFocus`, and a control removed after the page aborts the watch
-  starts nothing again. In WebKit, a click that gives the button no focus moves nothing.
+  starts nothing again. An outer watch the page called off before the removal names no place, while
+  one let go by the same removal still does, a widget's part is never sent to a place a watched part
+  of the host page names, and a widget whose host went with focus inside moves nothing when its
+  watch is let go later. In WebKit, a click that gives the button no focus moves nothing.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook. The leak spec also takes a kept part away
   with focus inside before its landing, and finds nothing left running past its stand-in's second.
 - `src/teardown.test.ts` holds in Node that a signal already aborted attaches nothing, that two
   signals hold one watch, its two observers, until both abort, that teardown cancels a waiting frame
-  and timer, that a signal aborting once the part is gone leaves the frame waiting, and that the
-  function `keepFocus` returns cancels it all the same.
+  and timer, that a signal aborting once the part is gone leaves the frame waiting, that the
+  function `keepFocus` returns cancels it all the same, and that the second observer watches the
+  children of each node around the part, once, however often focus comes in.
 - size-limit holds "keepFocus alone", "useKeptFocus alone" and the hooks an app's results page
   sends, with `useKeptFocus` among them.
 

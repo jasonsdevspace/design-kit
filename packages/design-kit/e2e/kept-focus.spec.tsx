@@ -13,15 +13,17 @@ import { servePage } from './page.js';
  * that, the innermost of nested parts keeps the control, an open and a closed shadow root find
  * their own heading, a part moved into one after the watch among them, a fallback behind a modal
  * dialog is passed over, and a page gone out of sight before the landing and a signal aborted
- * before it move nothing, as does a change after the page aborts the watch. A part removed whole
- * with focus inside it, alone or with an ancestor, in the frame after a control in it went, or from
- * a shadow root, goes on to the first place outside it in its own root, and one inside an outer
- * watched part goes on to the outer part's places, while focus elsewhere, the page's own request
- * and the watch called off as the part goes are kept. In WebKit, a click that leaves a button
- * without focus moves nothing. With React, a `useArrivalFocus` view drawn in a transition after the
- * landing still takes focus, a part that unmounts with focus inside it goes on to its fallback, the
- * hook finds its target in a shadow root its part was moved into, and it reads a target changed
- * since without attaching again.
+ * before it move nothing, as does a change after the page aborts the watch, and a widget whose host
+ * went with focus inside when its watch is let go later. A part removed whole with focus inside it,
+ * alone or with an ancestor, in the frame after a control in it went, or from a shadow root, goes
+ * on to the first place outside it in its own root, and one inside an outer watched part goes on to
+ * the outer part's places, unless the page called that watch off first, never to those of a watched
+ * part on a widget's host page, while focus elsewhere, the page's own request and the watch called
+ * off as the part goes are kept. In WebKit, a click that leaves a button without focus moves
+ * nothing. With React, a `useArrivalFocus` view drawn in a transition after the landing still takes
+ * focus, a part that unmounts with focus inside it goes on to its fallback, the hook finds its
+ * target in a shadow root its part was moved into, and it reads a target changed since without
+ * attaching again.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -556,6 +558,90 @@ test.describe('a part that keeps focus', () => {
         });
         await pastLanding(page);
         await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('leaves out the places of an outer watch the page called off before the removal', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const stop = keepFocus($('#filters'), 'filters-heading', {
+                fallbacks: ['results-heading'],
+            });
+            stop();
+            keepFocus($('#inner'), 'filters-heading');
+            $('#blue').focus();
+            $('#filters').remove();
+        });
+        await pastLanding(page);
+        // The main content around where the part was, never the fallback the outer watch named.
+        expect(await focusedId(page)).toBe('main');
+    });
+
+    test('keeps the places of an outer watch let go by the same removal', async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const controller = new AbortController();
+            keepFocus($('#filters'), 'filters-heading', {
+                fallbacks: ['results-heading'],
+                signal: controller.signal,
+            });
+            keepFocus($('#inner'), 'filters-heading');
+            $('#blue').focus();
+            $('#filters').remove();
+            controller.abort();
+        });
+        await pastLanding(page);
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test("never sends a widget's focus to a place a watched part of the host page names", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<div id="part"><button type="button" id="inside">Inside</button></div>';
+            kept.root = root;
+            const part = root.querySelector('#part') as Element;
+            kept.keepFocus(kept.$('#main'), 'page-heading');
+            kept.keepFocus(part, 'missing');
+            const inside = root.querySelector<HTMLElement>('#inside');
+            inside?.focus();
+            inside?.remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test("moves nothing where a widget's host went with focus inside long before its watch is let go", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & { later?: AbortController };
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<div id="part"><button type="button" id="inside">Inside</button></div>';
+            kept.root = root;
+            kept.later = new AbortController();
+            kept.keepFocus(root.querySelector('#part') as Element, 'missing', {
+                fallbacks: ['results-heading'],
+                signal: kept.later.signal,
+            });
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            kept.$('#host').remove();
+        });
+        await pastLanding(page);
+        await page.evaluate(() => {
+            (window as unknown as { later: AbortController }).later.abort();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
     });
 
     test("finds its own heading in a widget's shadow root it was moved into after the watch", async ({

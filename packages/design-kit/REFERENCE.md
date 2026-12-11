@@ -4112,9 +4112,10 @@ The target and each fallback take what `moveFocus` takes, an element, an id or a
 the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its
 own heading. Where watched parts nest, the innermost one around the control keeps it, and where none
 of its own places is left, as where the outer part goes with focus in the inner one, the places each
-part around it names come next, the nearest first. The function `keepFocus` returns takes the watch
-down, as aborting its `signal` does, and a part watched again joins its watch and runs on the newest
-holder's target and options, as the other controls do.
+part around it in the same root names come next, the nearest first, unless the page has called that
+part's watch off. The function `keepFocus` returns takes the watch down, as aborting its `signal`
+does, and a part watched again joins its watch and runs on the newest holder's target and options,
+as the other controls do.
 
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';
@@ -4157,7 +4158,7 @@ engine, but the control is still on the page and can hold focus, so nothing move
 shadow root nested in the part reads as that root's host, so a removal inside it is seen only where
 the root holds a watched part of its own. A part inside a shadow root is seen going only where it
 leaves that root, or where `useKeptFocus` holds it, so through `keepFocus` a widget whose host the
-page removes moves nothing.
+page removes moves nothing, even once the watch is let go later.
 
 ### Where focus can be
 

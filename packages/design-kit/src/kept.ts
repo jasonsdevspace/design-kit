@@ -42,13 +42,9 @@ const holdsFocus = (control: Element): boolean =>
     !control.closest('[inert]') &&
     !control.matches(':disabled');
 
-/** The node around a node, through a shadow root to its host. */
-const parentOf = (node: Node): Node | null =>
-    node.parentNode ?? (node as Partial<ShadowRoot>).host ?? null;
-
 /** Whether the part is the innermost watched part around a node, through any shadow root. */
 const innermost = (part: Element, node: Node | null): boolean => {
-    for (let at = node; at; at = parentOf(at)) {
+    for (let at = node; at; at = at.parentNode ?? (at as Partial<ShadowRoot>).host ?? null) {
         if (at === part) return true;
         if (watched.has(at as Element)) return false;
     }
@@ -95,7 +91,8 @@ export const keepFocus = (
         const { fallbacks } = now.options ?? {};
         return [now.target, ...(fallbacks ?? [])].map((place) => placeOf(place, near));
     };
-    named.set(part, () => places().filter((place): place is Element => place !== null));
+    const mine = () => places().filter((place): place is Element => place !== null);
+    named.set(part, mine);
     // A control that has focus inside the part as it is watched, as autofocus or a script gives
     // it, is kept as one focused later is.
     const active = seenNow(doc, part);
@@ -105,6 +102,8 @@ export const keepFocus = (
     let ends = 0;
     let standing: AbortController | null = null;
     let canceled = false;
+    // Whether a landing is asked for and has yet to run.
+    let waiting = false;
     part.addEventListener(
         'focusin',
         (event) => {
@@ -125,8 +124,12 @@ export const keepFocus = (
             queueMicrotask(() => {
                 // A watch taken down since starts nothing again.
                 if (signal.aborted) return;
-                if (had === left && holdsFocus(left)) had = null;
-                keepUp();
+                // Only where focus left, since a removal heard but not yet delivered would go with
+                // the watch taken anew.
+                if (had === left && holdsFocus(left)) {
+                    had = null;
+                    keepUp();
+                }
             });
         },
         { signal }
@@ -152,20 +155,23 @@ export const keepFocus = (
         const asked = askedNow(doc.body);
         window.cancelAnimationFrame(frame);
         window.clearTimeout(timer);
+        waiting = true;
         frame = window.requestAnimationFrame(() => {
             frame = window.requestAnimationFrame(() => {
                 // A task after the frame, so an effect React runs after it asks first.
                 timer = window.setTimeout(() => {
+                    waiting = false;
                     // Focus a request or the page put somewhere since stays where it is.
                     const restored = live(asked) && freeFor(asked);
                     if (!restored) return;
                     const { preventScroll } = now.options ?? {};
                     const still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
-                    // Then the places of each watched part around it, the nearest first, since an
-                    // inner part's own places often leave with the outer part that held them.
+                    // Then the places of each watched part around it in its own root, the nearest
+                    // first, since an inner part's own places often leave with the outer part that
+                    // held them, and a widget never sends focus out to its host page.
                     const outer = () => {
                         const found: Element[] = [];
-                        for (let at = parentOf(part); at; at = parentOf(at))
+                        for (let at = part.parentNode; at; at = at.parentNode)
                             found.push(...(named.get(at as Element)?.() ?? []));
                         return found;
                     };
@@ -185,24 +191,37 @@ export const keepFocus = (
         subtree: true,
         attributeFilter: ['hidden', 'inert', 'disabled'],
     });
-    // While a control in the part has focus, the root's children are watched too, so the part's
-    // own removal, or one around it, is seen, and the page's other changes cost nothing otherwise.
+    // While a control in the part has focus, the children of each node around it up to its root are
+    // watched too, so the part's own removal, or one around it, is seen, and only a change on that
+    // chain wakes it.
     const gone = new MutationObserver(() => {
         if (!had?.isConnected) settle();
     });
     const keepUp = () => {
         if (signal.aborted) return;
-        if (had) gone.observe(rootNow(), { childList: true, subtree: true });
-        else gone.disconnect();
+        rootNow();
+        gone.disconnect();
+        if (had)
+            for (let at = part.parentNode; at; at = at.parentNode)
+                gone.observe(at, { childList: true });
     };
     keepUp();
     down.add(() => {
+        // A removal not yet heard was made in this task, as React unmounts the component that
+        // holds the part.
+        const just = gone.takeRecords().length + watch.takeRecords().length > 0;
         watch.disconnect();
         gone.disconnect();
-        // A part taken away with focus in it, as the component that holds it unmounts, still
-        // sends focus on, a request handed on as one asked of moveFocus is, unless the page
-        // called the watch off itself.
+        // A watch the page called off, or let go while its part stayed, names no place for a part
+        // inside it.
         if (part.isConnected || canceled) {
+            if (named.get(part) === mine) named.delete(part);
+        }
+        // A part taken away with focus in it just now, or whose landing waits, still sends focus
+        // on, a request handed on as one asked of moveFocus is, unless the page called the watch
+        // off itself. One taken away long before, as a widget whose host the page removed, moves
+        // nothing.
+        if (part.isConnected || canceled || !(just || waiting)) {
             window.cancelAnimationFrame(frame);
             window.clearTimeout(timer);
         } else settle();
