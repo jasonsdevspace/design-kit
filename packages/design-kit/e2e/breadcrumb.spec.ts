@@ -13,6 +13,7 @@ import { doubled } from './text-size.js';
  * the page's text with no underline, wrapping with nothing pushed sideways at 320 at twice the text
  * size and under wider spacing, each link at least 24 pixels square, the slash between the items'
  * boxes in either direction and shown in forced colors, a heading after it at the eyebrow's step,
+ * as is a row that starts with the heading while a part of the page or a box keeps its own step,
  * its face a page's own where it names one, and no audit findings in either theme or in forced
  * colors.
  */
@@ -44,17 +45,22 @@ const draw = (
         theme = 'light',
         css = '',
         dir = 'ltr',
+        within = 'page',
     }: {
         readonly body?: string;
         readonly width?: number;
         readonly theme?: 'light' | 'dark';
         readonly css?: string;
         readonly dir?: 'ltr' | 'rtl';
+        readonly within?: 'page' | 'section';
     } = {}
 ) =>
     writePage(page, {
         title: 'Breadcrumb',
-        body: `<main id="main-content" dir="${dir}"><div class="dk-page">${body}</div></main>`,
+        body:
+            within === 'page'
+                ? `<main id="main-content" dir="${dir}"><div class="dk-page">${body}</div></main>`
+                : `<main id="main-content" dir="${dir}"><section>${body}</section></main>`,
         width,
         theme,
         css,
@@ -320,6 +326,117 @@ test("stands a heading after the trail the eyebrow's step under it, a piece out 
         expect(Math.round(title.y - (trail.y + trail.height)), between || 'nothing between').toBe(
             step
         );
+    }
+});
+
+/** The reference's trail alone, with no heading after it. */
+const NAV = TRAIL.replace('<h1>Toasters</h1>', '');
+
+/**
+ * A row of the title and its actions after the trail, as a results page writes one, with a piece
+ * out of sight before its heading. The row lines its pieces up at their top, so a taller button
+ * never moves the heading.
+ */
+const ROW =
+    '<div class="row"><span hidden>Results</span><h1>Toasters</h1>' +
+    '<button class="dk-button" type="button">Sort by price</button></div>';
+const ROW_CSS =
+    '.row { display: flex; flex-wrap: wrap; align-items: start; gap: var(--dk-space-2); }';
+
+/** A page that sets the heading's own margin in the row, as a results page does. */
+const HEADING_MARGIN = '.row h1 { margin: 0 auto 0 0; }';
+
+/**
+ * Each way a row is drawn: with nothing between it and what is above it or a piece out of sight
+ * there, with the heading's margin the kit's or the page's own, at 1280 and at 320 with twice the
+ * text size.
+ */
+const ROW_CASES = ['', '<p hidden>Later</p>', '<p class="dk-visually-hidden">Shop</p>'].flatMap(
+    (between) =>
+        ['', HEADING_MARGIN].flatMap((own) =>
+            [
+                [1280, false],
+                [320, true],
+            ].map(([width, twice]) => ({
+                between,
+                css: `${ROW_CSS}${own}`,
+                width: Number(width),
+                twice: Boolean(twice),
+                what: `${between || 'nothing between'}, ${own || 'plain'}, ${String(width)}`,
+            }))
+        )
+);
+
+/**
+ * The row's top margin, and the gap from the bottom of what is above it to the row's top, beside
+ * the eyebrow's step resolved at the size the page is drawn.
+ */
+const rowStep = async (page: Page, above: string) => {
+    const over = await box(page.locator(above));
+    const row = await box(page.locator('.row'));
+    const step = await lengthOf(page, 'var(--dk-space-1)');
+    return {
+        found: {
+            margin: (await style(page.locator('.row'), 'margin-block-start'))['margin-block-start'],
+            gap: Math.round(row.y - (over.y + over.height)),
+        },
+        wanted: { margin: `${String(step)}px`, gap: step },
+    };
+};
+
+test("stands a row that starts with the heading the eyebrow's step under the trail, inside a flow container and outside one", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'one selector in every engine, tested in Chromium');
+    for (const within of ['page', 'section'] as const)
+        for (const { between, css, width, twice, what } of ROW_CASES) {
+            await draw(page, { body: `${NAV}${between}${ROW}`, width, within, css });
+            if (twice) await doubled(page, browserName);
+            const { found, wanted } = await rowStep(page, '.dk-breadcrumb');
+            expect(found, `${within}, ${what}`).toEqual(wanted);
+        }
+});
+
+test("stands a row that starts with the heading the eyebrow's step under an eyebrow", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'one selector in every engine, tested in Chromium');
+    for (const { between, css, width, twice, what } of ROW_CASES) {
+        await draw(page, { body: `<p class="dk-eyebrow">Kitchen</p>${between}${ROW}`, width, css });
+        if (twice) await doubled(page, browserName);
+        const { found, wanted } = await rowStep(page, '.dk-eyebrow');
+        expect(found, what).toEqual(wanted);
+    }
+});
+
+test("keeps each piece's own step after a trail where the piece is no heading row", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'one selector in every engine, tested in Chromium');
+    const marginOf = async (above: string, piece: string) => {
+        await draw(page, { body: `${above}${piece}` });
+        return (await style(page.locator('#piece'), 'margin-block-start'))['margin-block-start'];
+    };
+    // A part of the page, a box with an edge and a block that opens with anything else keep the
+    // step they take after a plain paragraph.
+    for (const piece of [
+        '<div id="piece"><p>Every toaster we stock.</p><h2>Toasters</h2></div>',
+        '<div id="piece" class="dk-panel"><h2>Toasters</h2><p>Every toaster we stock.</p></div>',
+        '<section id="piece"><h2>Toasters</h2><p>Every toaster we stock.</p></section>',
+        '<article id="piece"><h2>Toasters</h2><p>Every toaster we stock.</p></article>',
+        '<aside id="piece"><h2>Toasters</h2><p>Every toaster we stock.</p></aside>',
+    ])
+        expect(await marginOf(NAV, piece), piece).toBe(await marginOf('<p>Kitchen</p>', piece));
+    // A stack or a split that opens with its heading is a heading row.
+    for (const piece of [
+        '<div id="piece" class="dk-stack"><h2>Toasters</h2><p>Every toaster we stock.</p></div>',
+        '<div id="piece" class="dk-split"><h2>Toasters</h2><a href="/new/">New in</a></div>',
+    ]) {
+        const margin = await marginOf(NAV, piece);
+        expect(margin, piece).toBe(`${String(await lengthOf(page, 'var(--dk-space-1)'))}px`);
     }
 });
 
