@@ -551,8 +551,8 @@ second line holds the demo's notice of what it counts of a visit, then a link to
 into the link. Any of the footer's links can be marked as the current page with
 `aria-current="page"`, as the strip marks "How it works" on the explainer. A line of the demo's own
 that is neither, such as the version and commit the page was built from, is a last paragraph,
-`.dk-footer-aside`. It sits beside the links on a wide screen when no notice follows them, and under
-the notice otherwise, and under the links on a phone or wherever the row has no room.
+`.dk-footer-aside`. It sits beside the links on a wide screen when no second line follows them, and
+under the second line otherwise, and under the links on a phone or wherever the row has no room.
 
 <!-- example: footer -->
 
@@ -677,17 +677,17 @@ which is why the room has one.
 
 **`DemoFooter` props**
 
-| `DemoFooter`  | Default               | What it does                                                 |
-| ------------- | --------------------- | ------------------------------------------------------------ |
-| `about`       | required              | As on the strip                                              |
-| `source`      | required              | As on the strip                                              |
-| `current`     | none                  | `'about'` or `'privacy'` marks that link as the current page |
-| `license`     | `LICENSE` in `source` | The link to the license                                      |
-| `licenseName` | `'MIT license'`       | The license link's words                                     |
-| `links`       | none                  | The demo's own links, after the license                      |
-| `privacy`     | none                  | The demo's privacy notice, which the second line links to    |
-| `notice`      | none                  | What the demo counts of a visit, before the Privacy link     |
-| `aside`       | none                  | A line of the demo's own after the footer's lines            |
+| `DemoFooter`  | Default               | What it does                                                                  |
+| ------------- | --------------------- | ----------------------------------------------------------------------------- |
+| `about`       | required              | As on the strip                                                               |
+| `source`      | required              | As on the strip                                                               |
+| `current`     | none                  | `'about'`, or `'privacy'` with `privacy`, marks that link as the current page |
+| `license`     | `LICENSE` in `source` | The link to the license                                                       |
+| `licenseName` | `'MIT license'`       | The license link's words                                                      |
+| `links`       | none                  | The demo's own links, after the license                                       |
+| `privacy`     | none                  | The demo's privacy notice, which the second line links to                     |
+| `notice`      | none                  | What the demo counts of a visit, before the Privacy link                      |
+| `aside`       | none                  | A line of the demo's own after the footer's lines                             |
 
 **`DemoFooterLink` fields**
 
@@ -699,11 +699,12 @@ which is why the room has one.
 
 The default `license` is `LICENSE` on the main branch of `source`, with any trailing slash on
 `source` dropped first. A `notice` needs `privacy`, since the line ends in the link to it, and
-TypeScript refuses a `notice` without `privacy`. `privacy` alone draws the Privacy link alone on the
-second line, and without `privacy` the footer has no second line. A `notice` or an `aside` that
-draws nothing, as for `tools`, adds nothing. The kit's links are marked through `current`, and a
-demo's own through its link's `current`, and the footer marks every link it is told to, so a page
-names one at most.
+TypeScript refuses a `notice` without `privacy`, and `current="privacy"` without it too. `privacy`
+alone draws the Privacy link alone on the second line, and without `privacy` the footer has no
+second line. A `notice` or an `aside` that draws nothing, as for `tools`, adds nothing, and a link
+of the demo's own whose `children` draw nothing is left out with its dot. The kit's links are marked
+through `current`, and a demo's own through its link's `current`, and the footer marks every link it
+is told to, so a page names one at most.
 
 The strip and the footer put `about`, `source`, `license`, `privacy` and each link's `href` into
 their links unchecked. Each must be a URL the demo's author writes, never one taken from the page's
@@ -7383,8 +7384,9 @@ It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `Se
 `useRoving()`,
 `useFormRefusal()`, `useBusy()` and `useProgress()`, the `FocusAfterDraw` and `ArrivalKey` types
 they use, the `Choice` and `CalloutTone` types a page writes a choice or a tone with, the
-`DemoFooterLink` type it writes a footer's own link with, and the URLs the chrome links,
-`PORTFOLIO_URL`, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`.
+`DemoFooterLink` type it writes a footer's own link with, and the portfolio's addresses,
+`PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`, which the
+chrome does not link and a page can link itself.
 
 ### `@jasonsdevspace/design-kit/vite`
 

@@ -252,10 +252,10 @@ const policy = `script-src 'self' ${themeScriptHash}`;
 ```
 
 A strict `style-src` also refuses a `style` attribute, so set a property the kit names, such as
-`--dk-tile-ground`, from a class of your own. The portfolio strip and the demo footer put their
-`about`, `source`, `license` and `privacy` values and each footer link's `href` into links
-unchecked. Pass a URL you wrote yourself, never one taken from the page's address or a visitor's
-input, since that could send a visitor anywhere.
+`--dk-tile-ground`, from a class of your own. The portfolio strip puts its `about` and `source`
+values into links unchecked, and the demo footer puts those and its `license` and `privacy` values
+and each of its links' `href` into links unchecked too. Pass a URL you wrote yourself, never one
+taken from the page's address or a visitor's input, since that could send a visitor anywhere.
 
 ## Browser support
 

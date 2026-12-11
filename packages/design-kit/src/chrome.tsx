@@ -161,8 +161,6 @@ export type DemoFooterProps = {
     readonly about: string;
     /** The demo's repository, written by the demo's author. */
     readonly source: string;
-    /** The kit's link that is the page the footer sits on, marked as the current page. */
-    readonly current?: FooterPage | undefined;
     /**
      * The demo's license, written by the demo's author, or `LICENSE` on the main branch of `source`
      * unless given.
@@ -170,12 +168,12 @@ export type DemoFooterProps = {
     readonly license?: string | undefined;
     /** What the license is called, as its link reads. */
     readonly licenseName?: string | undefined;
-    /** The demo's own links, after the license. */
+    /** The demo's own links, after the license. A link whose words draw nothing is left out. */
     readonly links?: readonly DemoFooterLink[] | undefined;
     /**
-     * A line of the demo's own, beside the links on a wide screen when no notice follows them, and
-     * under the notice otherwise. It is drawn in a paragraph, so it holds text, links and code,
-     * never a block.
+     * A line of the demo's own, beside the links on a wide screen when no second line follows
+     * them, and under the second line otherwise. It is drawn in a paragraph, so it holds text,
+     * links and code, never a block.
      */
     readonly aside?: ReactNode;
 } & (
@@ -184,11 +182,15 @@ export type DemoFooterProps = {
           readonly privacy: string;
           /** What the demo counts of a visit, before the link to its notice. */
           readonly notice?: ReactNode;
+          /** The kit's link that is the page the footer sits on, marked as the current page. */
+          readonly current?: FooterPage | undefined;
       }
     | {
           readonly privacy?: undefined;
           /** With no privacy notice to link, a notice that draws nothing, as an empty slot is. */
           readonly notice?: null | false | '' | undefined;
+          /** With no privacy notice, only How it works can be the page the footer sits on. */
+          readonly current?: 'about' | undefined;
       }
 );
 
@@ -212,14 +214,16 @@ export const DemoFooter = ({
             <a href={source}>Source on GitHub</a>
             {DOT}
             <a href={license}>{licenseName}</a>
-            {links.map((link, index) => (
-                <Fragment key={index}>
-                    {DOT}
-                    <a href={link.href} aria-current={link.current ? 'page' : undefined}>
-                        {link.children}
-                    </a>
-                </Fragment>
-            ))}
+            {links
+                .filter((link) => filled(link.children))
+                .map((link, index) => (
+                    <Fragment key={index}>
+                        {DOT}
+                        <a href={link.href} aria-current={link.current ? 'page' : undefined}>
+                            {link.children}
+                        </a>
+                    </Fragment>
+                ))}
         </p>
         {privacy === undefined ? null : (
             <p>

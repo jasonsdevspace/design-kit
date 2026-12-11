@@ -204,6 +204,30 @@ describe('the footer', () => {
         );
     });
 
+    it('leaves out a link of its own whose words draw nothing, and the dot before it', () => {
+        const plain = renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />);
+        for (const nothing of [null, false, '', undefined, <>{false}</>]) {
+            expect(
+                renderToStaticMarkup(
+                    <DemoFooter
+                        about="./about/"
+                        source={SOURCE}
+                        links={[{ href: './try/', children: nothing }]}
+                    />
+                )
+            ).toBe(plain);
+        }
+    });
+
+    it('marks Privacy as the current page only in a footer that links it', () => {
+        expect(
+            renderToStaticMarkup(
+                // @ts-expect-error Privacy is the current page only where the footer links it.
+                <DemoFooter about="./about/" source={SOURCE} current="privacy" />
+            )
+        ).not.toContain('aria-current');
+    });
+
     it('draws the notice and its Privacy link only with `privacy`', () => {
         const links = '<p><a href="./about/">How it works</a>';
         expect(
