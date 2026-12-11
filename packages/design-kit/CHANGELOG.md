@@ -12,14 +12,15 @@ entry as the notes.
 Adding a node to a long page with a contents list no longer restyles the whole page. Nothing a page
 writes changes. No public token is added or renamed, and no property a page sets is added. The
 theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the budgets
-0.9.12-rc.0 held but one, whose limit rises. `components.css` rises from 53 KB to 53.25 KB and is
-within it, at 54,281 bytes, up from 54,207. Every other figure is the one 0.9.12-rc.0 gives.
+0.9.12-rc.0 held but for one sheet, whose limit rises. `components.css` rises from 53 KB to
+53.25 KB and is within it, at 54,281 bytes, up from 54,207. Every other figure is the one
+0.9.12-rc.0 gives.
 
 - **Sheets.** From 64rem the link back to the contents waits out of sight by a rule on what follows
   the list, in a section or in the page itself, in place of a `:has()` on the page, which made
   Chromium restyle every node in the page each time one was added.
-- **Package.** The limit of `components.css` rises from 53 KB to 53.25 KB, the room the new rule
-  takes.
+- **Package.** `components.css` grows by 74 bytes, from 54,207 to 54,281, so its limit rises one
+  step, from 53 KB to 53.25 KB, to hold it.
 - **Docs.** The reference says a link back follows the list.
 
 ## 0.9.12-rc.0
