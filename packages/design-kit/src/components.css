@@ -6658,7 +6658,7 @@
                 h4,
                 h5,
                 h6,
-                :is(div, header):not(.dk-panel):has(
+                :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(
                         > :is(h1, h2, h3, h4, h5, h6):nth-child(
                                 1
                                     of
@@ -6690,7 +6690,7 @@
                 h4,
                 h5,
                 h6,
-                :is(div, header):not(.dk-panel):has(
+                :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(
                         > :is(h1, h2, h3, h4, h5, h6):nth-child(
                                 1
                                     of

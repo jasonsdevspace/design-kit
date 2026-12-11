@@ -1351,14 +1351,14 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     '.dk-explainer-number:not(HIDDEN) + :is(HIDDEN)': PASSES,
     '.dk-explainer-number:not(HIDDEN) + h2': PASSES,
     ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(HIDDEN)': PASSES,
-    ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6, :is(div, header):not(.dk-panel):has(> :is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(HIDDEN))))':
+    ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6, :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(> :is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(HIDDEN))))':
         PASSES,
     ':is(HIDDEN) + :not(dialog)': PASSES,
     ':is(HIDDEN) + .dk-sections': PASSES,
     ':is(HIDDEN) + section': PASSES,
     ':is(HIDDEN) + .dk-field': PASSES,
     ':is(HIDDEN) + h2': PASSES,
-    ':is(HIDDEN) + :is(h1, h2, h3, h4, h5, h6, :is(div, header):not(.dk-panel):has(> :is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(HIDDEN))))':
+    ':is(HIDDEN) + :is(h1, h2, h3, h4, h5, h6, :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(> :is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(HIDDEN))))':
         PASSES,
     // A first or last piece in sight: the footer's text, a table's edge cells, a dock's pair, the
     // room kept for a toast and the heading that opens a row under a trail. The rule between rows

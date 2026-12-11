@@ -2833,8 +2833,8 @@ spaces them as the text the eyebrow sits in, with the size, color, weight and st
 The class draws nothing on its own, without `dk-eyebrow`. An eyebrow is text, not a heading, so it
 adds nothing to the page's outline, and it has no margin of its own, so in the explainer, a panel,
 an app's body or a dialog it stands one of the container's steps from what is above it, and
-`--dk-space-1` from a heading after it, or from a row that starts with that heading, since it names
-that heading.
+`--dk-space-1` from a heading after it, or from a title row that starts with that heading, since it
+names that heading.
 
 An eyebrow draws in the face around it and the muted text, and a page sets `--dk-eyebrow-font` and
 `--dk-eyebrow-color` for others, such as the mono face and the accent, on a part of the page by a
@@ -2887,9 +2887,10 @@ current page takes the page's text and no underline, so it differs by more than 
 link or item is at least 24 pixels square. The trail has no margin of its own, so it stands one of
 its container's steps from what is above it, and `--dk-space-1` from a heading after it, as an
 eyebrow does, a piece out of sight between them included. The step holds where the heading is the
-first child of a `div` or a `header` after the trail, such as a row of the heading and its actions,
-and then the row takes it. A section, an article, a panel or a block that opens with anything else
-keeps its own step.
+first child in sight of a title row after the trail, a `header`, a `dk-split` or a `dk-stack`, such
+as a row of the heading and its actions. The row then takes the step on its top, and its own
+alignment places the heading within it. A section, an article, an aside, a panel, a band, any other
+`div` and a row that opens with anything else keep their own step.
 
 A breadcrumb draws in the face around it, and a page sets `--dk-breadcrumb-font` for another, such
 as the mono face its eyebrows take, since a trail stands in an eyebrow's place over the title:
