@@ -38,7 +38,7 @@ const holdsFocus = (control: Element): boolean =>
 
 /**
  * Whether the part is the innermost watched part around a node, through any shadow root. The host
- * is read from a shadow root alone, since a document's named form or frame called host would
+ * is read from a shadow root alone, since a form, image or embed the document names host would
  * answer for it.
  */
 const innermost = (part: Element, node: Node | null): boolean => {

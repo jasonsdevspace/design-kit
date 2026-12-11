@@ -54,7 +54,7 @@ const titleOf = (dialog: HTMLDialogElement): HTMLElement | undefined =>
 
 /**
  * Whether the page asked for focus where it is, by autofocus on it or a shadow host above it. The
- * host is read from a shadow root alone, since a document's named form or frame called host would
+ * host is read from a shadow root alone, since a form, image or embed the document names host would
  * answer for it.
  */
 const asked = (at: Element | null): boolean => {

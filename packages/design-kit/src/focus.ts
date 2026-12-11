@@ -134,15 +134,15 @@ export const placeNow = (doc: Document, near?: Node | null): Element | null => {
 /**
  * Whether a node is the place or inside it, through the shadow trees it holds, the slots a node is
  * drawn in and the frames of the page's own origin it holds, so a control slotted into a piece
- * drawn inside a shadow root counts as in it, and so does focus inside a frame the piece holds. The
- * host is read from a shadow root alone, since a document's named form or frame called host would
- * answer for it.
+ * drawn inside a shadow root counts as in it, and so does focus inside a frame the piece holds. A
+ * slot is read from an element alone and a host from a shadow root alone, since a form, image or
+ * embed the document names so would answer for it.
  */
 export const holds = (place: Element, node: Node | null): boolean => {
     let inside = node;
     while (inside && inside !== place)
         inside =
-            (inside as Partial<Element>).assignedSlot ??
+            (inside.nodeType === 1 ? (inside as Element).assignedSlot : null) ??
             inside.parentNode ??
             (inside.nodeType === 11 ? (inside as Partial<ShadowRoot>).host : null) ??
             frameOf(inside);
@@ -298,8 +298,8 @@ export const homeOf =
         while (at) {
             if (at.matches('.dk-app')) add(at.querySelector(':scope > .dk-app-body'));
             if (at.matches('main')) add(at);
-            // The host is read from a shadow root alone, since a document's named form or frame
-            // called host would answer for it.
+            // The host is read from a shadow root alone, since a form, image or embed the document
+            // names host would answer for it.
             const parent: Node | null = at.parentNode;
             const up: Element | null =
                 at.assignedSlot ??
