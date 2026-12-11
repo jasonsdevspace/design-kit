@@ -1,4 +1,4 @@
-import { byIdOutward, isOff } from './find.js';
+import { byIdOutward, isOff, rootOf } from './find.js';
 import {
     deepActive,
     type FocusTarget,
@@ -27,14 +27,15 @@ export { byIdOutward };
 /**
  * A place to focus, or nothing where it is an id with no element yet or a control marked off. An id
  * is looked for in the root of the element given, as where focus was when it was asked for, then in
- * each root around it out to that element's document.
+ * each root around it out to that element's document, and a function is handed that element's
+ * root.
  */
 export const placeOf = (target: FocusTarget, near?: Node | null): Element | null => {
     const place =
         typeof target === 'string'
             ? byIdOutward(near, target)
             : typeof target === 'function'
-              ? target()
+              ? target(rootOf(near))
               : (target ?? null);
     return place && !isOff(place) ? place : null;
 };

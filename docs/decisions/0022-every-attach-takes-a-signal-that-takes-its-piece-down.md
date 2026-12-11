@@ -126,13 +126,14 @@ callback reads the attach's signal and does nothing once it is aborted. Anything
 than one task, a timer or a frame, is cleared rather than left to check, with one exception since
 0.9.13: a kept part whose removal it saw with focus inside it hands its landing on as a single
 request, as `moveFocus` asked as a component unmounts is, and the request clears itself, unless the
-page calls the function the attach returns, as record 48 has it. The listener on the page's signal
-comes off with the teardown, so a signal a page keeps for longer holds nothing of a piece already
-taken down. Until then the page's signal keeps the piece alive, so a page hands over a signal that
-lives no longer than the piece. In 0.9.3 the theme switch, the copy button, the status line, the
-toast, the form, the panels, the stepper, a table's frame, a group the arrow keys move through, a
-busy button, progress, the dialog and `moveFocus` keep the contract through it, and since 0.9.4
-`focusOnArrival` does, whose options had named a signal it did not read.
+page calls the function the attach returns, which still reaches a landing the teardown handed on, as
+record 48 has it. The listener on the page's signal comes off with the teardown, so a signal a page
+keeps for longer holds nothing of a piece already taken down. Until then the page's signal keeps the
+piece alive, so a page hands over a signal that lives no longer than the piece. In 0.9.3 the theme
+switch, the copy button, the status line, the toast, the form, the panels, the stepper, a table's
+frame, a group the arrow keys move through, a busy button, progress, the dialog and `moveFocus` keep
+the contract through it, and since 0.9.4 `focusOnArrival` does, whose options had named a signal it
+did not read.
 
 ## Consequences
 

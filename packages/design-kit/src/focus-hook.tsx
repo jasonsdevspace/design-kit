@@ -88,7 +88,7 @@ const inSight = (target: FocusTarget): boolean => {
         typeof target === 'string'
             ? byIdOutward(null, target)
             : typeof target === 'function'
-              ? target()
+              ? target(document)
               : target;
     return place instanceof Element && place.isConnected && place.checkVisibility();
 };

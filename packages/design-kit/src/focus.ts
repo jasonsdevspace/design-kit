@@ -254,8 +254,13 @@ export const handBack = (...places: readonly Place[]): boolean => {
     return true;
 };
 
-/** Where focus is asked to go: an element, an element's id, one found as focus moves, or nothing. */
-export type FocusTarget = Element | string | (() => Element | null) | null | undefined;
+/**
+ * Where focus is asked to go: an element, an element's id, one found as focus moves, or nothing. A
+ * function is handed the root the request looks in, the root of where focus was for `moveFocus`
+ * and the kept part's own root for `keepFocus`, so it can find its place there.
+ */
+export type FocusTarget =
+    Element | string | ((root: Document | ShadowRoot) => Element | null) | null | undefined;
 
 /**
  * The frames a control sits inside, from its own document out to the one given, the innermost

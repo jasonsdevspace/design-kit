@@ -535,6 +535,7 @@ describe('a part that keeps focus', () => {
     const partOf = () => {
         const doc = Object.assign(new EventTarget(), {
             nodeType: 9,
+            isConnected: true,
             body: null,
             querySelector: () => null,
         });
@@ -549,9 +550,17 @@ describe('a part that keeps focus', () => {
         }) as unknown as Element;
     };
 
-    /** A control focused inside the part and then taken from the page. */
-    const focusThenRemove = (part: Element) => {
-        const control = { isConnected: true, parentNode: part };
+    /** A control focused inside the part, drawn and able to hold focus. */
+    const focusIn = (part: Element) => {
+        const control = {
+            isConnected: true,
+            parentNode: part,
+            ownerDocument: part.ownerDocument,
+            getRootNode: () => part.ownerDocument,
+            checkVisibility: () => true,
+            closest: () => null,
+            matches: () => false,
+        };
         class Focused extends Event {
             override get target() {
                 return control as unknown as EventTarget;
@@ -561,8 +570,15 @@ describe('a part that keeps focus', () => {
             }
         }
         part.dispatchEvent(new Focused('focusin'));
+        return control;
+    };
+
+    /** A control focused inside the part and then taken from the page, as its record shows. */
+    const focusThenRemove = (part: Element) => {
+        const control = focusIn(part);
         control.isConnected = false;
-        for (const observer of observers) observer.changed([]);
+        const removal = { type: 'childList', target: part, removedNodes: [control] };
+        for (const observer of observers) observer.changed([removal as unknown as MutationRecord]);
     };
 
     /** Runs every frame waiting, and the frames those ask for in turn. */
@@ -588,14 +604,16 @@ describe('a part that keeps focus', () => {
         const later = new AbortController();
         const stop = keepFocus(part, 'results', { signal: first.signal });
         expect(keepFocus(part, 'results', { signal: later.signal })).toBe(stop);
-        // One for the part, and one for its root while a control in the part has focus.
+        // One for the part, and one for its root, which watch only while a control in the part
+        // has focus.
         expect(observers).toHaveLength(2);
+        focusIn(part);
         first.abort();
         await Promise.resolve();
-        expect(observers[0]?.disconnected).toBe(false);
+        expect(observers.map(({ watching }) => watching.length)).toEqual([1, 1]);
         later.abort();
         await Promise.resolve();
-        expect(observers.map(({ disconnected }) => disconnected)).toEqual([true, true]);
+        expect(observers.map(({ watching }) => watching.length)).toEqual([0, 0]);
     });
 
     it('cancels a frame still waiting as it is taken down', () => {

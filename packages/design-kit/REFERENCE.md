@@ -3902,8 +3902,9 @@ it, out through the hosts to the page, so a widget drawn inside a shadow root fi
 before an element of the page around it that shares the id, and a widget's own button that asks for
 a heading in the page's markup finds that heading. An id the widget's root does not hold as the
 request lands is looked for in the page ahead of the fallbacks, so a widget asks for a control it
-may not have drawn yet by passing the element or a function that returns it, not its id. Focus
-inside a closed shadow root reads as its host, so a request asked there with no `from` looks from
+may not have drawn yet by passing the element or a function that returns it, not its id. A function
+is handed the root the request looks in first, which a function written with no argument ignores.
+Focus inside a closed shadow root reads as its host, so a request asked there with no `from` looks from
 the root the host sits in and finds no id inside the closed root, though `useFocusAfterDraw` given
 its target as an element inside the root reads where focus was through it, so its fallbacks given as
 ids are found there. A widget in a closed root passes its own control as an element, not as an id,
@@ -4097,11 +4098,15 @@ as the window widens. A control that already has focus as the part is watched, b
 script, counts as one focused later does, and a part inside a frame of the page's own origin lands
 in that frame. Focus then goes to the target, or else the first fallback that takes it, then the app
 frame's body or the main content inside the part's own root, so a widget never sends focus out to
-its host page. Where none of them takes focus, focus stays on the page's body.
+its host page. Where none of them takes focus, focus stays on the page's body, so a widget whose
+root holds no place of its own leaves focus there.
 
 Name as the target the nearest container or control that outlives the change, such as the filter
 group's heading, and the page's heading as a fallback. A sighted keyboard visitor's next Tab from
-the body goes on near where the control was, and a far heading costs them their place. Where the
+the body goes on near where the control was, and a far heading costs them their place. A heading
+makes the best target: give it `tabindex="-1"` and a visible focus ring, so a reader hears where
+they are and a sighted visitor sees it. A `main` is the last resort, and takes focus only with a
+`tabindex="-1"` of its own, since a `main` without one is passed over. Where the
 same answer says something on the status line, let the target's name carry what changed, as a
 heading that reads "Results, 12 found" does, since a reader may drop a status said as focus moves. A
 target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11 itself.
@@ -4110,23 +4115,37 @@ Where the whole part goes, a place inside it goes too, so the walk passes over e
 to the first one named outside the part. Where a part may go as a whole, name a fallback outside it,
 such as the place that takes the part's role in the new layout, or the page's heading. A page that
 moves focus itself as it removes the part keeps that move, since its request lands first. The
-function `keepFocus` returns always calls a waiting landing off.
+function `keepFocus` returns always calls a waiting landing off, one its `signal` handed on
+included. Aborting the signal before the part's removal is seen, or while the part stays on the
+page, calls the landing off too, while aborting it once the part was seen going with focus inside,
+as a React unmount does, still lets it land.
 
-It lands a task after the second frame that follows the change, and only where focus is still on the
-page's body, so a `moveFocus`, a `useFocusAfterDraw` request or a view's arrival for the same change
-lands first, an arrival asked from the effect of a transition's render among them. A visitor who
-moved focus keeps it where they put it, whether they left the part before the change or moved
-during the wait. The focus it lands stands in for a later request until the visitor's next key or
+A control moved with `appendChild` or `insertBefore`, alone as a keyed reorder moves it or with its
+part, loses focus to the body as it moves. Where it can still hold focus, the landing gives it focus
+back before it tries the target. `moveBefore()`, where a browser has it, moves a part or a control
+and keeps focus where it is, so nothing needs to land.
+
+It lands a task after the second frame that follows the change, only where focus is still on the
+page's body and only where the visitor has pressed no key or pointer since, so a `moveFocus`, a
+`useFocusAfterDraw` request or a view's arrival for the same change lands first, an arrival asked
+from the effect of a transition's render among them. A visitor who moved focus keeps it where they
+put it, whether they left the part before the change, moved during the wait or pressed anything at
+all. The focus it lands stands in for a later request until the visitor's next key or
 pointer press, or for one second. A kit request asked by then still takes it, so an arrival whose
 effect comes later still reaches its heading, and a reader who reads on without moving focus, in
 browse mode or by swiping, is never pulled back by a request that comes long after.
 
 The target and each fallback take what `moveFocus` takes, an element, an id or a function, read as
-the control goes. An id is looked for from the part outward, so a widget in a shadow root finds its
-own heading. Where watched parts nest, the innermost one around the control keeps it, and where none
-of its own places is left, as where the outer part goes with focus in the inner one, the places each
-part around it in the same root names come next, the nearest first, unless that part's watch was
-taken down before the part went. The function `keepFocus` returns takes the watch down, as aborting
+the control goes. Each is looked for in the part's own root: the root it sits in while it is on the
+page, and the root it left once it is taken away. An id is looked for from that root outward, so a
+widget in a shadow root finds its own heading, and a function is handed that root, so it can look
+there too. A part moved into another root after it is watched, a widget's shadow root among them,
+finds its places as one drawn there from the start would. Where watched parts nest, the innermost
+one around the control keeps it, an outer part takes the control back once the inner part's watch is
+taken down, and where none of the inner part's own places is left, as where the outer part goes with
+focus in the inner one, the places each part around it in the same root names come next, the nearest
+first, unless that part's watch was taken down before the part went. The function `keepFocus`
+returns takes the watch down, as aborting
 its `signal` does, and a part watched again joins its watch and runs on the newest holder's target
 and options, as the other controls do.
 
@@ -4141,7 +4160,9 @@ keepFocus(filters, 'filters-heading', { fallbacks: ['results-heading'] });
 In React, `useKeptFocus(target, options)` returns a ref for the part, reads its target and options
 as the control goes, so a function written inline on every render is never attached again, and takes
 the part down as it unmounts. A part that goes as its component unmounts, with focus inside it,
-still sends focus to the first place that outlives it.
+still sends focus to the first place that outlives it. Its target and fallbacks are looked for in
+the part's own root, as `keepFocus` looks for them, so a part moved into a widget's shadow root
+finds the widget's place, never one of the host page that shares its id.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -4163,15 +4184,17 @@ export const Filters = ({ children }: { readonly children: ReactNode }) => {
 };
 ```
 
-Some changes go unseen. A control a click leaves without focus, as Safari and Firefox on macOS leave
-a button, was never kept, so nothing moves for it. A control hidden by a class or a style is not
-seen, since only the three attributes are watched, so a page that hides a control that way moves
-focus itself. A keyed reorder that moves the focused control drops focus to the body in every
-engine, but the control is still on the page and can hold focus, so nothing moves. Focus inside a
-shadow root nested in the part reads as that root's host, so a removal inside it is seen only where
-the root holds a watched part of its own. A part inside a shadow root is seen going only where it
-leaves that root, or where `useKeptFocus` holds it, so through `keepFocus` a widget whose host the
-page removes moves nothing, even once the watch is let go later or an answer draws inside the part.
+Focus moves only for a change the watch saw: a removal of the control or of a node around it up to
+the part's root, or `hidden`, `inert` or `disabled` set on the control or a node around it inside
+the part, through each open shadow root inside the part that holds the control. Some changes go
+unseen, and move nothing. A control a click leaves without focus, as Safari and Firefox on macOS
+leave a button, was never kept. A control hidden by a class or a style is not seen, since only the
+three attributes are watched, and neither is one of those attributes set on a node above the part,
+so a page that hides a control either way moves focus itself. Focus inside a closed shadow root
+nested in the part reads as that root's host, so a removal inside it is seen only where the root
+holds a watched part of its own. A part inside a shadow root is seen going only where it leaves that
+root, so a widget whose host the page removes moves nothing, even once the watch is let go later or
+an answer draws inside the part.
 
 ### Where focus can be
 

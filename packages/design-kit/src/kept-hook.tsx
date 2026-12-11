@@ -2,7 +2,6 @@
 
 import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 
-import { rootOf } from './find.js';
 import type { FocusTarget } from './focus.js';
 import { useLiveRef } from './hook-ref.js';
 import { keepFocus, type KeptFocusOptions } from './kept.js';
@@ -29,12 +28,9 @@ export const useKeptFocus = <Part extends HTMLElement>(
         latest.current = { target, options };
     });
     const attachPart = useCallback((element: Part, signal: AbortSignal) => {
-        // Read while the part is on the page, so a part moved into a widget's shadow root finds the
-        // widget's own places, and kept once it goes, so one that unmounts from a shadow root still
-        // finds the widget's own places first.
-        let root = rootOf(element);
-        const near = () => (element.isConnected ? (root = rootOf(element)) : root);
-        keepFocus(element, () => placeOf(latest.current.target, near()), {
+        // The target is found in the root the watch hands it, so a part moved into a widget's
+        // shadow root, or one taken away from it, finds the widget's own place first.
+        keepFocus(element, (root) => placeOf(latest.current.target, root), {
             get fallbacks() {
                 return latest.current.options.fallbacks;
             },

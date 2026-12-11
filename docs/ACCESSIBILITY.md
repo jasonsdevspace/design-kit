@@ -383,8 +383,12 @@ installed, such as with `npx vite --host`, so the phones reach it too:
 - **The heading said as focus lands.** On both phones, the reader says `Results, 14 found` as focus
   lands on it. If it says nothing, the target is one a reader cannot hear, which the page fixes by
   its naming, with no change to the kit.
-- **NVDA.** Not walked. Whether a slow answer pulls NVDA's browse mode cursor back to the heading
-  after the visitor has arrowed on into the results needs a walk on Windows.
+- **NVDA's browse mode cursor stays.** On Windows, with NVDA in Firefox and in Chrome, press Blue,
+  then arrow on in browse mode past the filters before the answer lands. Once it lands, NVDA reads
+  on from where the cursor was, and does not pull it back to the results heading. NVDA keeps browse
+  mode's arrows to itself, so the page hears no press. If the cursor is pulled back, that goes to an
+  issue of its own on the kit, since a page cannot tell a reader in browse mode from a keyboard
+  visitor.
 
 ### A widget in a shadow root
 

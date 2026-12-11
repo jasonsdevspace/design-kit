@@ -11,7 +11,8 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * focuses as it draws and take that button away, and every focus the page sees is listed by id. A
  * sheet of its own component holds a kept part whose target sits inside it, and goes as the page
  * closes it, or as its button is pressed, which draws the loaded view once the part has landed on
- * the results heading. The page can also move the sheet into a shadow root. A page that sets
+ * the results heading. The page can also change the sheet's target and move the sheet into a shadow
+ * root that holds a results heading of its own. A page that sets
  * `strict` before this script runs draws under `StrictMode`.
  */
 
@@ -23,6 +24,7 @@ type KeptPage = {
     apply: () => void;
     closeSheet: () => void;
     moveSheet: () => void;
+    sheetTarget: (id: string) => void;
     focused: string[];
     strict?: boolean;
 };
@@ -42,8 +44,8 @@ const Loaded = () => {
 };
 
 /** A part that goes as a whole, as a drawer drawn only on a narrow screen goes as it widens. */
-const Sheet = ({ onDone }: { readonly onDone: () => void }) => {
-    const part = useKeptFocus<HTMLDivElement>('sheet-title', { fallbacks: ['results-heading'] });
+const Sheet = ({ onDone, target }: { readonly onDone: () => void; readonly target: string }) => {
+    const part = useKeptFocus<HTMLDivElement>(target, { fallbacks: ['results-heading'] });
     return (
         <div id="sheet" ref={part}>
             <h2 id="sheet-title" tabIndex={-1}>
@@ -64,6 +66,7 @@ const App = () => {
     const [drawer, setDrawer] = useState(false);
     const [apply, setApply] = useState(true);
     const [sheet, setSheet] = useState(true);
+    const [sheetTarget, setSheetTarget] = useState('sheet-title');
     const results = useKeptFocus<HTMLDivElement>(target, { fallbacks: [fallback] });
     const drawn = useKeptFocus<HTMLDivElement>('other-heading');
     page.target = setTarget;
@@ -83,8 +86,12 @@ const App = () => {
     page.moveSheet = () => {
         const host = document.getElementById('sheet-host');
         const sheet = document.getElementById('sheet');
-        if (host && sheet) host.attachShadow({ mode: 'open' }).append(sheet);
+        if (!host || !sheet) return;
+        const root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = '<h2 id="results-heading" tabindex="-1">Results</h2>';
+        root.append(sheet);
     };
+    page.sheetTarget = setSheetTarget;
     return (
         <main>
             <h2 id="results-heading" tabIndex={-1}>
@@ -116,6 +123,7 @@ const App = () => {
             {loaded ? <Loaded /> : null}
             {sheet ? (
                 <Sheet
+                    target={sheetTarget}
                     onDone={() => {
                         startTransition(() => {
                             setSheet(false);
