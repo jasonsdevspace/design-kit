@@ -5,7 +5,11 @@ import { SOURCE } from './routes.js';
 /** Plausible's own page on what it receives with each request and what it keeps of it. */
 const PLAUSIBLE_POLICY = 'https://plausible.io/data-policy';
 
-/** GitHub's privacy statement, under which GitHub Pages logs the address of each visit. */
+/** GitHub's page on Pages, whose data collection note says it logs the address of each visit. */
+const GITHUB_PAGES_DATA =
+    'https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection';
+
+/** GitHub's privacy statement, under which GitHub handles that log. */
 const GITHUB_PRIVACY =
     'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
 
@@ -84,7 +88,9 @@ export const PrivacyPolicy = () => (
             </p>
             <p>
                 GitHub Pages serves the site, and GitHub logs the IP address of each visit for
-                security, as <a href={GITHUB_PRIVACY}>GitHub&rsquo;s privacy statement</a> says.
+                security, as <a href={GITHUB_PAGES_DATA}>GitHub&rsquo;s Pages documentation</a>{' '}
+                says. GitHub handles that log under{' '}
+                <a href={GITHUB_PRIVACY}>GitHub&rsquo;s privacy statement</a>.
             </p>
             <p>
                 The site itself keeps nothing that says who you are, so there is nothing about you
