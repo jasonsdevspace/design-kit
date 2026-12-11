@@ -174,8 +174,7 @@ export const siteHeaderTools: State = {
 /**
  * The footer as the site draws it, from the version of the kit the site pins, whose footer opens
  * its text with the demo's name, so these states pass that name through a cast the sources'
- * props refuse. The cast and the old props go when the site pins a version whose footer draws a
- * line of links, and these states take the new props then.
+ * props refuse.
  */
 const PinnedFooter = ({
     kit,
