@@ -1037,6 +1037,57 @@ describe('what the sheets style', () => {
         expect(astray).toEqual([]);
     });
 
+    /** A value with each `var()` in it taken out, its fallback included. */
+    const outsideVar = (value: string): string => {
+        let rest = value;
+        for (let at = rest.indexOf('var('); at >= 0; at = rest.indexOf('var(')) {
+            const end = closing(rest, at + 'var'.length);
+            rest = rest.slice(0, at) + (end < 0 ? '' : rest.slice(end + 1));
+        }
+        return rest;
+    };
+
+    /**
+     * Each declaration that writes a length in rem outside a token, in a rule whose subject is a
+     * button of any kind, a pseudo-element of one included. A widget sets the kit's tokens again
+     * in em to keep its size whatever the host page's root, so a rem written straight into a rule
+     * a button reads would follow that root.
+     */
+    const buttonRem = (css: string): string[] =>
+        rulesOf(css)
+            .filter(({ selector }) =>
+                membersOf(selector).some((member) => /\.dk-button\b/.test(subjectOf(member)))
+            )
+            .flatMap(({ selector, body }) =>
+                declarationsOf(body)
+                    .filter(([, value]) => /\d\s*rem\b/.test(outsideVar(value)))
+                    .map(([name, value]) => `${selector} sets ${name}: ${value}`)
+            );
+
+    it('tells a rem a button rule writes from one a token carries, or one in another rule', () => {
+        expect(outsideVar('calc(var(--a, 1rem) + var(--b) / 3)')).toBe('calc( +  / 3)');
+        expect(
+            buttonRem(
+                [
+                    ':where(.dk-button) { padding: 0.375rem var(--dk-space-3); }',
+                    ':where(.dk-button-text.dk-button-small)::after { width: 1.125rem; }',
+                    ':where(.dk-button) { margin: var(--dk-gap, 1rem); }',
+                    ':where(.dk-button .dk-icon) { width: 1rem; }',
+                    ':where(.dk-close) { inset: calc(1.5rem + var(--dk-target)); }',
+                ].join('\n')
+            )
+        ).toEqual([
+            ':where(.dk-button) sets padding: 0.375rem var(--dk-space-3)',
+            ':where(.dk-button-text.dk-button-small)::after sets width: 1.125rem',
+        ]);
+    });
+
+    it("writes no rem length outside a token in a button's own rules", () => {
+        const components = texts[sheets.indexOf('components.css')] ?? '';
+        expect(components).toContain('.dk-button');
+        expect(buttonRem(components)).toEqual([]);
+    });
+
     it("gives each of the root's twins in em the number its token holds in rem", () => {
         const twins = [...rootTokens].filter(([name]) => name.startsWith('--_dk-root-'));
         expect(twins.length).toBeGreaterThan(0);

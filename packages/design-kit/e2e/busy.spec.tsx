@@ -341,6 +341,33 @@ test(
     }
 );
 
+// A floor in plain CSS, which every engine works out the same.
+test(
+    'draws its dots at a size that shows where a page sets the band to nothing',
+    { tag: ['@no-webkit', '@no-firefox'] },
+    async ({ page }) => {
+        await open(page, '0s');
+        await page.addStyleTag({ content: ':root { --dk-button-block: 0px; }' });
+        await page.evaluate(() => {
+            document
+                .querySelector('main')
+                ?.insertAdjacentHTML(
+                    'beforeend',
+                    '<button id="flat" class="dk-button" data-busy="" aria-disabled="true">Save</button>'
+                );
+        });
+        const drawn = await page.locator('#flat').evaluate((element) => {
+            const after = getComputedStyle(element, '::after');
+            return [after.width, after.height, after.backgroundSize.split(' ')[0] ?? ''].map(
+                (length) => Number.parseFloat(length)
+            );
+        });
+        expect((await dots(page, '#flat')).image).toContain('radial-gradient');
+        for (const length of drawn) expect(length).toBeGreaterThan(0);
+        expect(await placed(page, '#flat')).toMatchObject({ across: 3 });
+    }
+);
+
 // Kept in WebKit for the words, measured in the Mac's system font. Firefox lays them out in
 // Chromium's fonts.
 test(

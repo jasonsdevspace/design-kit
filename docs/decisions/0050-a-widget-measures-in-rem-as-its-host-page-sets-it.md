@@ -31,8 +31,15 @@ reads again in em on its own container, as the app whose widget led to record 49
 - A widget grows and shrinks with its host page's root, and with the visitor's own text size where
   the host page follows it.
 - On a host page that sets a small root size, a widget's targets fall under the kit's least target
-  unless the widget sets its own in em.
+  unless the widget sets its own in em, except a small text button's width, which the kit holds at
+  24 pixels.
 - The kit keeps one set of length tokens.
+- A button's padding above and below its words and a small text button's least width are tokens,
+  `--dk-button-block` and `--dk-target-small`, added in 0.9.13, so every length a button's own rules
+  write is one a widget can write again in em.
+- A Close in the corner of a panel or a dialog places itself by an inset and margins worked out from
+  a 1.5rem written in its rules, so inside a widget under a small host root its place follows the
+  host's root. It is a support limit, as it was before those tokens.
 
 ## How it is tested
 

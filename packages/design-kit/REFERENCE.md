@@ -227,6 +227,8 @@ page.
 | `--dk-ring-width`, `--dk-ring-offset`                                                             | 2px and 2px                                                                                                                                                                                                                                                                                                                                                                                        |
 | `--dk-indicator-width`                                                                            | 2px, the line under a chosen tab and over a tab bar's current place                                                                                                                                                                                                                                                                                                                                |
 | `--dk-field-height`, `--dk-field-inline`                                                          | a field's height, 2.25rem, and its inline padding, 0.75rem                                                                                                                                                                                                                                                                                                                                         |
+| `--dk-button-block`                                                                               | 0.375rem, a button's padding above and below its words, which a busy button's dots follow, so a page that sets it smaller makes the dots smaller too                                                                                                                                                                                                                                               |
+| `--dk-target-small`                                                                               | 1.5rem, a small text button's least width, which is never under 24 pixels                                                                                                                                                                                                                                                                                                                          |
 | `--dk-target`                                                                                     | 2.75rem, the touch target on a phone and in an app                                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-target-large`                                                                               | 3.5rem, a target pressed at arm's length                                                                                                                                                                                                                                                                                                                                                           |
 | `--dk-strip`, `--dk-strip-tools`                                                                  | 2.5rem, and `auto`, the room kept for switches                                                                                                                                                                                                                                                                                                                                                     |
@@ -399,7 +401,11 @@ Some of the kit stays the page's, with no part inside a widget:
   widget that must keep its size whatever the host sets writes its steps again in em on its
   container, as [decision
   0050](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md)
-  sets out.
+  sets out. The lengths a button reads, `--dk-button-block` and `--dk-target-small`, are tokens too,
+  so a widget writes them again in em with its steps. A token in em is read at the button, in the
+  button's own text size, so a small text button's `0.375em` padding is 5.4 pixels and a plain
+  button's 6, as its steps shrink in the same way. A small text button is never under 24 pixels
+  wide, whatever the root.
 - `--dk-covered-radius` is registered as a length by the page's sheet, and a shadow root's sheet
   registers nothing, so in a widget on a page that loads no kit sheet a covered card's radius in em
   is worked out at the corner that reads it rather than on the card.
@@ -1076,13 +1082,14 @@ the markup under a demo. It is never the accent button, never a toggle, never la
 A text button is as wide as its words and stands at its column's start, so a grid or a flex column
 never stretches it across, while in an app's dock it spans the dock, or grows as its main action,
 with its words centered. `dk-button-small` beside `dk-button-text` sets it at the small text size,
-for an action under a list such as Show more, and at least 1.5rem wide, so a short word keeps a 24
-pixel target. Its height stays the button's, the target on a phone and in an app. A quiet Close is
-never small, and keeps its square. `dk-button-quiet` beside `dk-button-text` makes it quiet, for a
-Close at the corner of a panel, a tour or a dialog, which a `dk-close` sets there as [A Close in the
-corner](#a-close-in-the-corner) shows: muted with no underline, so it does not compete with the
-view's one strong action. It says one word, Close, written out of sight beside a × hidden from a
-screen reader, as the toast's close does, and it is never off, since a Close always closes.
+for an action under a list such as Show more, and at least `--dk-target-small` wide, 1.5rem, and
+never under 24 pixels, so a short word keeps a 24 pixel target. Its height stays the button's, the
+target on a phone and in an app. A quiet Close is never small, and keeps its square.
+`dk-button-quiet` beside `dk-button-text` makes it quiet, for a Close at the corner of a panel, a
+tour or a dialog, which a `dk-close` sets there as [A Close in the corner](#a-close-in-the-corner)
+shows: muted with no underline, so it does not compete with the view's one strong action. It says
+one word, Close, written out of sight beside a × hidden from a screen reader, as the toast's close
+does, and it is never off, since a Close always closes.
 
 A toggle that stands alone carries `aria-pressed`, `"true"` or `"false"`, and keeps the same label
 in both states, since the attribute already says which it is. An action carries no `aria-pressed` at
@@ -1239,31 +1246,32 @@ export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void 
 A button is 2.25rem tall, `--dk-field-height`, as tall as a field, and 2.75rem, `--dk-target`, at
 48rem wide or less, and at every width in an app's frame, on a page that ends in a tab bar, in a
 dialog inside or beside either and in a toast, and it is never narrower than it is tall. It keeps a
-band of 0.375rem above and below its words, which a button of one line fits inside its height, so
-only words that wrap stand it taller. A text button keeps only what the leading around it leaves
-short of that band, so a line of it in ordinary text keeps the button's height. It takes a tap at
-once, with no wait for a second tap that would zoom the page. It has no ground of its own, so it
-takes the ground of whatever it sits on, a callout included. A large button is 2.75rem tall at every
-width, with wider inline padding and the body text size. A tall button is 3.5rem tall at every width
-and never narrower than that, and changes nothing else. A text button has no edge, no inline padding
-and no minimum width, in the accent and underlined at the size of the text around it, and keeps the
-button's height, so its target holds, which is why it sits beside a block rather than in running
-text, whose line it would push taller. Pointed at, its underline thickens, since it has no edge to
-color. Open, it keeps that thicker underline and nothing else. Off, it keeps its underline, in the
-muted text and still with no edge. Where a pointer can hover, the edge turns to the focus color
-under it, and the accent button, or a link drawn as one, underlines its words instead, its one cue
-under a pointer since its edge is already the accent. Pressed is the highlight with an edge twice as
-thick in the accent, and its words in the page's text, an accent button's included. Current is the
-highlight with the page's text at the strong weight, its edge in the control color and an accent
-line twice as thick at its foot, with its bottom padding a pixel less so it keeps its height. Off is
-the muted text on no ground with an edge in the line color, rather than a fade, so its words keep a
-ratio the palette measures. An off toggle that is on keeps the thicker edge, in the line color. In
-forced colors a pressed button takes the system's `Highlight`, and a current one the same, with its
-foot line in `HighlightText`, and an off one takes `GrayText` on the page's ground, accent or not.
-An off toggle that is on keeps an edge in `Highlight`. A quiet button has no edge and no underline,
-in the muted text at rest and the page's text under a pointer and while held, open or off alike. It
-keeps a button's least width, so a × alone is as wide as the button is tall, and in forced colors
-its words take `ButtonText`, underlined under a pointer and while held.
+band of `--dk-button-block`, 0.375rem, above and below its words, which a button of one line fits
+inside its height, so only words that wrap stand it taller. A text button keeps only what the
+leading around it leaves short of that band, so a line of it in ordinary text keeps the button's
+height. It takes a tap at once, with no wait for a second tap that would zoom the page. It has no
+ground of its own, so it takes the ground of whatever it sits on, a callout included. A large button
+is 2.75rem tall at every width, with wider inline padding and the body text size. A tall button is
+3.5rem tall at every width and never narrower than that, and changes nothing else. A text button has
+no edge, no inline padding and no minimum width, in the accent and underlined at the size of the
+text around it, and keeps the button's height, so its target holds, which is why it sits beside a
+block rather than in running text, whose line it would push taller. Pointed at, its underline
+thickens, since it has no edge to color. Open, it keeps that thicker underline and nothing else.
+Off, it keeps its underline, in the muted text and still with no edge. Where a pointer can hover,
+the edge turns to the focus color under it, and the accent button, or a link drawn as one,
+underlines its words instead, its one cue under a pointer since its edge is already the accent.
+Pressed is the highlight with an edge twice as thick in the accent, and its words in the page's
+text, an accent button's included. Current is the highlight with the page's text at the strong
+weight, its edge in the control color and an accent line twice as thick at its foot, with its bottom
+padding a pixel less so it keeps its height. Off is the muted text on no ground with an edge in the
+line color, rather than a fade, so its words keep a ratio the palette measures. An off toggle that
+is on keeps the thicker edge, in the line color. In forced colors a pressed button takes the
+system's `Highlight`, and a current one the same, with its foot line in `HighlightText`, and an off
+one takes `GrayText` on the page's ground, accent or not. An off toggle that is on keeps an edge in
+`Highlight`. A quiet button has no edge and no underline, in the muted text at rest and the page's
+text under a pointer and while held, open or off alike. It keeps a button's least width, so a ×
+alone is as wide as the button is tall, and in forced colors its words take `ButtonText`, underlined
+under a pointer and while held.
 
 A page with a look of its own for a button sets two custom properties and writes no rule over the
 kit's class. `--dk-button-shadow` is a shadow drawn under a button at rest, such as a hard edge
