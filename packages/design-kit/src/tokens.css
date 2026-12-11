@@ -162,6 +162,9 @@
          */
         --dk-field-height: 2.25rem;
         --dk-field-inline: 0.75rem;
+        /* A button's padding above and below its words, and a small text button's least width. */
+        --dk-button-block: 0.375rem;
+        --dk-target-small: 1.5rem;
         --dk-target: 2.75rem;
         /*
          * A larger target, for what a screen is for where it is pressed at arm's length, as a

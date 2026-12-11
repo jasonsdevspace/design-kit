@@ -277,3 +277,69 @@ test("lets a widget's own rules on its container win over the kit's", async ({ p
         [expect.any(String), `color: ${kitColor('fg', 'light')}`, '--dk-focus: #0000ff'],
     ]);
 });
+
+/** A small text button and a plain one, each with a short word. */
+const BUTTONS = `<button type="button" class="dk-button dk-button-text dk-button-small">Clear</button>
+<button type="button" class="dk-button plain">Search</button>`;
+
+/** What a small text button and a plain button read from the lengths a button keeps. */
+const BAND = ['padding-top', 'padding-bottom', 'min-width'] as const;
+
+/**
+ * The tokens a widget writes again in em to keep its size whatever its host's root, each at the
+ * number the kit holds in rem, on a container whose text size is the browser's own.
+ */
+const IN_EM = `.shelf { font-size: medium; ${[
+    ...[1, 2, 3, 4, 5, 6, 7, 8].map((step) => `space-${String(step)}`),
+    'field-height',
+    'text-small',
+    'button-block',
+    'target-small',
+]
+    .map((name) => {
+        const value = tokens.get(`--dk-${name}`) ?? '';
+        if (!value.endsWith('rem')) throw new Error(`expected --dk-${name} in rem`);
+        return `--dk-${name}: ${value.replace(/rem$/, 'em')};`;
+    })
+    .join(' ')} }`;
+
+/** The band and box of the small text button and the plain button in the widget. */
+const buttonsIn = (page: Page) =>
+    page.evaluate((names) => {
+        const { widget } = window as unknown as { widget: ShadowRoot };
+        return ['.dk-button-small', '.plain'].map((selector) => {
+            const element = widget.querySelector(selector);
+            if (!element) throw new Error(`expected ${selector} in the widget`);
+            const style = getComputedStyle(element);
+            const { width, height } = element.getBoundingClientRect();
+            return { band: names.map((name) => style.getPropertyValue(name)), width, height };
+        });
+    }, BAND);
+
+test("keeps a small text button's padding and least width in a widget that sets the tokens again in em, whatever the host's root", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'the lengths are plain rules every engine reads alike');
+    const drawn = [];
+    for (const root of ['10px', '16px']) {
+        await host(page, `:root { font-size: ${root}; }`);
+        await mount(page, 'closed', `<div class="dk-widget dk-look shelf">${BUTTONS}</div>`, IN_EM);
+        const [small, plain] = await buttonsIn(page);
+        expect(small?.width, root).toBeGreaterThanOrEqual(24);
+        expect(small?.height, root).toBeGreaterThanOrEqual(24);
+        drawn.push([small?.band, plain?.band[0]]);
+    }
+    expect(drawn[0]).toEqual(drawn[1]);
+    // A small text button outside a widget keeps its 24 pixel target under a smaller root too.
+    await writePage(page, {
+        title: 'Shop',
+        body: BUTTONS,
+        css: ':root { font-size: 10px; }',
+    });
+    expect(
+        await page
+            .locator('.dk-button-small')
+            .evaluate((element) => getComputedStyle(element).minWidth)
+    ).toBe('24px');
+});

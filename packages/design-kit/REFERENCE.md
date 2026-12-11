@@ -227,6 +227,8 @@ page.
 | `--dk-ring-width`, `--dk-ring-offset`                                                             | 2px and 2px                                                                                                                                                                                                                                                                                                                                                                                        |
 | `--dk-indicator-width`                                                                            | 2px, the line under a chosen tab and over a tab bar's current place                                                                                                                                                                                                                                                                                                                                |
 | `--dk-field-height`, `--dk-field-inline`                                                          | a field's height, 2.25rem, and its inline padding, 0.75rem                                                                                                                                                                                                                                                                                                                                         |
+| `--dk-button-block`                                                                               | 0.375rem, a button's padding above and below its words, which a busy button's dots follow, so a page that sets it smaller makes the dots smaller too                                                                                                                                                                                                                                               |
+| `--dk-target-small`                                                                               | 1.5rem, a small text button's least width, which is never under 24 pixels                                                                                                                                                                                                                                                                                                                          |
 | `--dk-target`                                                                                     | 2.75rem, the touch target on a phone and in an app                                                                                                                                                                                                                                                                                                                                                 |
 | `--dk-target-large`                                                                               | 3.5rem, a target pressed at arm's length                                                                                                                                                                                                                                                                                                                                                           |
 | `--dk-strip`, `--dk-strip-tools`                                                                  | 2.5rem, and `auto`, the room kept for switches                                                                                                                                                                                                                                                                                                                                                     |
@@ -399,7 +401,10 @@ Some of the kit stays the page's, with no part inside a widget:
   widget that must keep its size whatever the host sets writes its steps again in em on its
   container, as [decision
   0050](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md)
-  sets out.
+  sets out. The lengths a button reads, `--dk-button-block` and `--dk-target-small`, are tokens
+  too, so a widget writes them again in em with its steps. A token in em is read at the button, in
+  the button's small text, so a widget's `0.375em` padding is 5.4 pixels, as its steps shrink in
+  the same way. A small text button is never under 24 pixels wide, whatever the root.
 - `--dk-covered-radius` is registered as a length by the page's sheet, and a shadow root's sheet
   registers nothing, so in a widget on a page that loads no kit sheet a covered card's radius in em
   is worked out at the corner that reads it rather than on the card.
@@ -1076,7 +1081,8 @@ the markup under a demo. It is never the accent button, never a toggle, never la
 A text button is as wide as its words and stands at its column's start, so a grid or a flex column
 never stretches it across, while in an app's dock it spans the dock, or grows as its main action,
 with its words centered. `dk-button-small` beside `dk-button-text` sets it at the small text size,
-for an action under a list such as Show more, and at least 1.5rem wide, so a short word keeps a 24
+for an action under a list such as Show more, and at least `--dk-target-small` wide, 1.5rem, and
+never under 24 pixels, so a short word keeps a 24
 pixel target. Its height stays the button's, the target on a phone and in an app. A quiet Close is
 never small, and keeps its square. `dk-button-quiet` beside `dk-button-text` makes it quiet, for a
 Close at the corner of a panel, a tour or a dialog, which a `dk-close` sets there as [A Close in the
@@ -1239,7 +1245,8 @@ export const SaveRound = ({ saving, save }: { saving: boolean; save: () => void 
 A button is 2.25rem tall, `--dk-field-height`, as tall as a field, and 2.75rem, `--dk-target`, at
 48rem wide or less, and at every width in an app's frame, on a page that ends in a tab bar, in a
 dialog inside or beside either and in a toast, and it is never narrower than it is tall. It keeps a
-band of 0.375rem above and below its words, which a button of one line fits inside its height, so
+band of `--dk-button-block`, 0.375rem, above and below its words, which a button of one line fits
+inside its height, so
 only words that wrap stand it taller. A text button keeps only what the leading around it leaves
 short of that band, so a line of it in ordinary text keeps the button's height. It takes a tap at
 once, with no wait for a second tap that would zoom the page. It has no ground of its own, so it

@@ -223,6 +223,20 @@
                                 "unit": "rem"
                             }
                         },
+                        "button-block": {
+                            "$type": "dimension",
+                            "$value": {
+                                "value": 0.375,
+                                "unit": "rem"
+                            }
+                        },
+                        "target-small": {
+                            "$type": "dimension",
+                            "$value": {
+                                "value": 1.5,
+                                "unit": "rem"
+                            }
+                        },
                         "target": {
                             "$type": "dimension",
                             "$value": {
