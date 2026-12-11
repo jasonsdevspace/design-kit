@@ -91,6 +91,10 @@ const ROOMS: Readonly<Partial<Record<Tools, ReactNode>>> = {
     ),
 };
 
+/** What a demo counts of a visit, as its footer's notice says it. */
+const NOTICE =
+    'The site counts visits with Plausible, without a cookie, and never counts a browser that sends Global Privacy Control.';
+
 /** Where the chrome sits: on a demo, or on its explainer, where it marks the explainer's link. */
 type Where = 'demo' | 'about';
 
@@ -118,7 +122,6 @@ const chrome = (tools: Tools, where: Where = 'demo', aside = false) => {
                 <p>A demo.</p>
             </main>
             <DemoFooter
-                name="Example"
                 about={about}
                 source={SOURCE}
                 aside={aside && 'Version 1.0.0, built at commit abc1234.'}
@@ -843,15 +846,15 @@ test('keeps a skip link inside a positioned box out of sight and out of the way 
     await expect(page.locator('#results')).toBeFocused();
 });
 
-test("runs the footer's rule the width of the page, with its text in the column", async ({
+test("runs the footer's rule the width of the page, with its links in the column", async ({
     page,
 }) => {
     await open(page, { width: 1280 });
     const footer = await box(page.locator('.dk-footer'), 'the footer');
     expect(Math.round(footer.width)).toBe(1280);
-    const text = await box(page.locator('.dk-footer p'), "the footer's text");
+    const text = await box(page.locator('.dk-footer p'), "the footer's links");
     expect(Math.round(text.x)).toBe((1280 - 1152) / 2 + 16);
-    // Its sentence holds to the measure, as the page's prose does, however wide the column.
+    // Its line holds to the measure, as the page's prose does, however wide the column.
     expect(text.width).toBeLessThanOrEqual(34 * 16);
 });
 
@@ -870,7 +873,7 @@ test('keeps the strip and the footer clear of what a phone keeps at its sides an
     // The column leaves no inset at this width, so the phone's side sets where content starts.
     const inset = SIDES.left + 16;
     expect((await stripLayout(page)).inset).toBe(inset);
-    const text = await box(page.locator('.dk-footer p').first(), "the footer's text");
+    const text = await box(page.locator('.dk-footer p').first(), "the footer's links");
     expect(Math.round(text.x)).toBe(inset);
     const aside = await box(page.locator('.dk-footer-aside'), "the demo's line");
     expect(Math.round(aside.x + aside.width)).toBeLessThanOrEqual(844 - SIDES.right - 16);
@@ -980,33 +983,55 @@ for (const [width, css] of [
         expect(Math.round(left)).toBe((await stripLayout(page)).inset);
     });
 
-test("puts a demo's own line beside the footer's text on a wide screen and under it on a phone", async ({
+/** A link of the demo's own on the footer's line, for a footer with four links. */
+const OWN_LINK = { href: './try/', children: 'Search your own products' };
+
+/** More links of the demo's own, which fill the links' line between a phone and a wide screen. */
+const OWN_LINKS = [
+    { href: './api/', children: 'The API behind the search' },
+    { href: './status/', children: 'Service status' },
+];
+
+test("puts a demo's own line beside the footer's links on a wide screen and under them on a phone", async ({
     page,
 }) => {
     await open(page, { width: 1280, aside: true });
-    let sentence = await box(page.locator('.dk-footer p').first(), "the footer's text");
+    let links = await box(page.locator('.dk-footer p').first(), "the footer's links");
     let aside = await box(page.locator('.dk-footer-aside'), "the demo's line");
-    // Beside it, ending at the column's right edge, and on the text's first line.
-    expect(aside.x).toBeGreaterThan(sentence.x + sentence.width);
+    // Beside them, ending at the column's right edge, and on the links' first line.
+    expect(aside.x).toBeGreaterThan(links.x + links.width);
     expect(Math.round(aside.x + aside.width)).toBe(1280 - (1280 - 1152) / 2 - 16);
-    expect(Math.abs(aside.y - sentence.y)).toBeLessThan(4);
+    expect(Math.abs(aside.y - links.y)).toBeLessThan(4);
 
     await open(page, { width: 375, aside: true });
-    sentence = await box(page.locator('.dk-footer p').first(), "the footer's text");
+    links = await box(page.locator('.dk-footer p').first(), "the footer's links");
     aside = await box(page.locator('.dk-footer-aside'), "the demo's line");
-    // Under it, at the same inset.
-    expect(aside.y).toBeGreaterThanOrEqual(sentence.y + sentence.height);
-    expect(Math.round(aside.x)).toBe(Math.round(sentence.x));
+    // Under them, at the same inset.
+    expect(aside.y).toBeGreaterThanOrEqual(links.y + links.height);
+    expect(Math.round(aside.x)).toBe(Math.round(links.x));
 
-    // Between a phone and a screen with room for both, it wraps under the text, at its inset.
-    await open(page, { width: 800, aside: true });
-    sentence = await box(page.locator('.dk-footer p').first(), "the footer's text");
+    // Between a phone and a wide screen, where the links leave it no room, it wraps under them, at
+    // their inset.
+    await writePage(page, {
+        width: 800,
+        height: 800,
+        title: 'Example',
+        body: renderToStaticMarkup(
+            <DemoFooter
+                about="./about/"
+                source={SOURCE}
+                links={[OWN_LINK, ...OWN_LINKS]}
+                aside="Version 1.0.0, built at commit abc1234."
+            />
+        ),
+    });
+    links = await box(page.locator('.dk-footer p').first(), "the footer's links");
     aside = await box(page.locator('.dk-footer-aside'), "the demo's line");
-    expect(aside.y).toBeGreaterThanOrEqual(sentence.y + sentence.height);
-    expect(Math.round(aside.x)).toBe(Math.round(sentence.x));
+    expect(aside.y).toBeGreaterThanOrEqual(links.y + links.height);
+    expect(Math.round(aside.x)).toBe(Math.round(links.x));
 });
 
-test("wraps a long unbroken name in the footer's text and its own line on a phone", async ({
+test("wraps a long unbroken word in the footer's own link and its own line on a phone", async ({
     page,
 }) => {
     const hash = 'a'.repeat(40);
@@ -1016,17 +1041,120 @@ test("wraps a long unbroken name in the footer's text and its own line on a phon
             `<style>${KIT}</style></head><body><main><h1>Example</h1></main>` +
             renderToStaticMarkup(
                 <DemoFooter
-                    name="Example"
                     about="./about/"
                     source={SOURCE}
+                    links={[{ href: './build/', children: `Built at ${hash}` }]}
                     aside={`Built at ${hash}.`}
-                >
-                    Built at {hash}.
-                </DemoFooter>
+                />
             ) +
             `</body></html>`
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test("never starts a wrapped line of the footer's links with a dot", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
+    const body = renderToStaticMarkup(
+        <>
+            <main>
+                <h1>Example</h1>
+            </main>
+            <DemoFooter
+                about="./about/"
+                source={SOURCE}
+                links={[OWN_LINK]}
+                privacy="./privacy/"
+                notice={NOTICE}
+                aside="Version 1.0.0, built at commit abc1234."
+            />
+        </>
+    );
+    for (const scale of [1, 2]) {
+        await textSize(page, scale);
+        for (let width = 320; width <= 480; width += 10) {
+            await writePage(page, { width, height: 900, title: 'Example', body });
+            const at = `${String(width)} wide at ${String(scale)} times the text size`;
+            const drawn = await page.evaluate(() => {
+                const [row, notice, aside] = document.querySelectorAll('.dk-footer > p');
+                if (!row || !notice || !aside) throw new Error('expected the footer to be drawn');
+                const start = row.getBoundingClientRect().left;
+                const children = [...row.childNodes];
+                // Each dot sits between two links, so a footer with none passes nothing.
+                const between = children.flatMap((child, index) =>
+                    child instanceof HTMLElement && child.getAttribute('aria-hidden') === 'true'
+                        ? [
+                              [children[index - 1], children[index + 1]].every(
+                                  (side) => side instanceof HTMLAnchorElement
+                              ),
+                          ]
+                        : []
+                );
+                const starting = [...row.querySelectorAll('[aria-hidden="true"]')].filter((dot) => {
+                    const text = dot.firstChild;
+                    if (!(text instanceof Text)) throw new Error('expected a dot drawn as text');
+                    const index = text.data.indexOf('·');
+                    const range = document.createRange();
+                    range.setStart(text, index);
+                    range.setEnd(text, index + 1);
+                    return range.getBoundingClientRect().left - start < 1;
+                }).length;
+                const [links, said, own] = [row, notice, aside].map((line) =>
+                    line.getBoundingClientRect()
+                );
+                return {
+                    between,
+                    starting,
+                    noticeUnder: (said?.top ?? 0) >= (links?.bottom ?? Infinity) - 0.5,
+                    asideUnder: (own?.top ?? 0) >= (said?.bottom ?? Infinity) - 0.5,
+                    sideways: document.documentElement.scrollWidth - window.innerWidth,
+                };
+            });
+            expect(drawn, at).toEqual({
+                between: [true, true, true],
+                starting: 0,
+                noticeUnder: true,
+                asideUnder: true,
+                sideways: 0,
+            });
+        }
+    }
+});
+
+test("lets a screen reader hear the footer's links and its notice, and no dot", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== 'chromium', "the tree is Chromium's");
+    await writePage(page, {
+        width: 1280,
+        height: 800,
+        title: 'Example',
+        body: renderToStaticMarkup(
+            <DemoFooter
+                about="./about/"
+                source={SOURCE}
+                links={[OWN_LINK]}
+                privacy="./privacy/"
+                notice={NOTICE}
+            />
+        ),
+    });
+    const heard = await page.getByRole('contentinfo').ariaSnapshot();
+    expect(heard).not.toContain('·');
+    await expect(page.getByRole('contentinfo')).toMatchAriaSnapshot(`
+      - contentinfo:
+        - paragraph:
+          - link "How it works"
+          - link "Source on GitHub"
+          - link "MIT license"
+          - link "Search your own products"
+        - paragraph:
+          - text: ${NOTICE}
+          - link "Privacy"
+    `);
 });
 
 test("stacks anything else a page writes after the footer's text under it, as before", async ({
@@ -1192,7 +1320,7 @@ const sitePage = renderToStaticMarkup(
             <h1>Scorekeeper</h1>
             <p>Keep score for any card game.</p>
         </main>
-        <DemoFooter name="Scorekeeper" about="./about/" source={SOURCE} />
+        <DemoFooter about="./about/" source={SOURCE} />
     </>
 );
 
@@ -1355,7 +1483,7 @@ const toolsPage = renderToStaticMarkup(
             <h1>Scorekeeper</h1>
             <p>Keep score for any card game.</p>
         </main>
-        <DemoFooter name="Scorekeeper" about="./about/" source={SOURCE} />
+        <DemoFooter about="./about/" source={SOURCE} />
     </>
 );
 

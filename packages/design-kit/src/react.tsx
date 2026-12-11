@@ -35,6 +35,7 @@ export { Callout, type CalloutProps, type CalloutTone } from './callout.js';
 export { CheckboxField, type CheckboxFieldProps } from './checkbox-field.js';
 export {
     DemoFooter,
+    type DemoFooterLink,
     type DemoFooterProps,
     GITHUB_PROFILE_URL,
     PORTFOLIO_URL,

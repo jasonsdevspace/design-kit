@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { filled } from './react-parts.js';
 
@@ -36,8 +36,11 @@ export const SkipLink = ({
 /** A page of the demo's that the chrome links to, and can mark as the one it sits on. */
 type ChromePage = 'about';
 
+/** A page of the demo's that the footer links to, and can mark as the one it sits on. */
+type FooterPage = 'about' | 'privacy';
+
 /** The mark a link to `page` takes when it is the page the chrome sits on, and none otherwise. */
-const currentAs = (current: ChromePage | undefined, page: ChromePage) =>
+const currentAs = (current: ChromePage | FooterPage | undefined, page: ChromePage | FooterPage) =>
     current === page ? 'page' : undefined;
 
 /**
@@ -135,56 +138,93 @@ export const PortfolioStrip = ({
     </div>
 );
 
+/** A link of the demo's own on the footer's line, after the license. */
+export type DemoFooterLink = {
+    /** Where it leads, written by the demo's author. */
+    readonly href: string;
+    /** Its words. */
+    readonly children: ReactNode;
+    /** Whether it is the page the footer sits on, marked as the current page. */
+    readonly current?: boolean | undefined;
+};
+
+/** The dot between two links, left to the eye and held to the link before it. */
+const DOT = <span aria-hidden="true">{'\u00a0· '}</span>;
+
 /**
- * The exit after a long scroll: whose project this is, how it works, where the source and the rest
- * of the work are, and the license, with anything the demo adds of its own after them.
+ * The exit after a long scroll: a line of links, how it works, the source, the license and any of
+ * the demo's own, then a line on what the demo counts of a visit, ending in a link to its privacy
+ * notice.
  */
 export type DemoFooterProps = {
-    /** The demo's name, as the footer's text opens with it. */
-    readonly name: string;
     /** The demo's explainer, relative to the page or absolute, written by the demo's author. */
     readonly about: string;
     /** The demo's repository, written by the demo's author. */
     readonly source: string;
-    /** The link that is the page the footer sits on, marked as the current page. */
-    readonly current?: ChromePage | undefined;
+    /** The kit's link that is the page the footer sits on, marked as the current page. */
+    readonly current?: FooterPage | undefined;
     /**
      * The demo's license, written by the demo's author, or `LICENSE` on the main branch of `source`
      * unless given.
      */
     readonly license?: string | undefined;
-    /** What the license is called, as the footer's text names it. */
+    /** What the license is called, as its link reads. */
     readonly licenseName?: string | undefined;
-    /** What the demo adds at the end, as sentences of its own. */
-    readonly children?: ReactNode;
+    /** The demo's own links, after the license. */
+    readonly links?: readonly DemoFooterLink[] | undefined;
     /**
-     * A line of the demo's own beside the footer's text on a wide screen and under it on a phone,
-     * such as the version and commit the page was built from. It is drawn in a paragraph, so it
-     * holds text, links and code, never a block.
+     * A line of the demo's own, beside the links on a wide screen when no notice follows them, and
+     * under the notice otherwise. It is drawn in a paragraph, so it holds text, links and code,
+     * never a block.
      */
     readonly aside?: ReactNode;
-};
+} & (
+    | {
+          /** The demo's privacy notice, written by the demo's author. */
+          readonly privacy: string;
+          /** What the demo counts of a visit, before the link to its notice. */
+          readonly notice?: ReactNode;
+      }
+    | { readonly privacy?: undefined; readonly notice?: undefined }
+);
 
 export const DemoFooter = ({
-    name,
     about,
     source,
     current,
     license = `${source.endsWith('/') ? source.slice(0, -1) : source}/blob/main/LICENSE`,
     licenseName = 'MIT license',
-    children,
+    links = [],
+    privacy,
+    notice,
     aside,
 }: DemoFooterProps) => (
     <footer className="dk-footer">
         <p>
-            {name} is a portfolio project by <a href={PORTFOLIO_URL}>Jason Poteet</a>, who has{' '}
-            <a href={GITHUB_PROFILE_URL}>more work</a> on GitHub.{' '}
             <a href={about} aria-current={currentAs(current, 'about')}>
                 How it works
-            </a>{' '}
-            is explained in plain words. The <a href={source}>source</a> is on GitHub under the{' '}
-            <a href={license}>{licenseName}</a>.{filled(children) ? <> {children}</> : null}
+            </a>
+            {DOT}
+            <a href={source}>Source on GitHub</a>
+            {DOT}
+            <a href={license}>{licenseName}</a>
+            {links.map((link, index) => (
+                <Fragment key={index}>
+                    {DOT}
+                    <a href={link.href} aria-current={link.current ? 'page' : undefined}>
+                        {link.children}
+                    </a>
+                </Fragment>
+            ))}
         </p>
+        {privacy === undefined ? null : (
+            <p>
+                {filled(notice) ? <>{notice} </> : null}
+                <a href={privacy} aria-current={currentAs(current, 'privacy')}>
+                    Privacy
+                </a>
+            </p>
+        )}
         {filled(aside) ? <p className="dk-footer-aside">{aside}</p> : null}
     </footer>
 );

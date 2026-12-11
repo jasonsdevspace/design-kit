@@ -74,10 +74,19 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
  */
 const HOISTED = /<link rel="preload" as="image"[^>]*\/>/g;
 
+/**
+ * A space that does not break, which React writes as the character itself. The reference writes it
+ * as `&nbsp;`, so a page written by hand sees the space it has to copy rather than one it cannot
+ * tell from a plain space.
+ */
+const NO_BREAK = ' ';
+
 /** An example's markup as a page writes it, laid out as the repository's formatter lays out. */
 export const htmlOf = async (name: ExampleName): Promise<string> => {
     try {
-        const markup = renderToStaticMarkup(EXAMPLES[name]).replaceAll(HOISTED, '');
+        const markup = renderToStaticMarkup(EXAMPLES[name])
+            .replaceAll(HOISTED, '')
+            .replaceAll(NO_BREAK, '&nbsp;');
         return await laidOut(markup, LAID_OUT.has(name));
     } catch (error) {
         throw new Error(`the ${name} example could not be laid out`, { cause: error });
