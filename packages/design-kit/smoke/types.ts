@@ -108,6 +108,11 @@ export const wrong: Theme = 'sepia';
 // @ts-expect-error The plugin is a Vite plugin, so its name is a string rather than `any`.
 export const notAName: number = themeScriptPlugin().name;
 
+// A target given as a function is handed the root it looks in, and a page that calls one itself may
+// leave the root out.
+const finder: FocusTarget = (root) => root?.getElementById('results') ?? null;
+export const found: Element | null = typeof finder === 'function' ? finder() : null;
+
 // @ts-expect-error The strip needs the demo's explainer and source, so its props are real too.
 export const stripWithout = PortfolioStrip({});
 

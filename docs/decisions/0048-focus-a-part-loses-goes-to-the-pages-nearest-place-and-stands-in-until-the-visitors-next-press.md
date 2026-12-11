@@ -114,14 +114,14 @@ export const useKeptFocus: <Part extends HTMLElement>(
     inside another asks the outer one to look at focus again, which lets the control go, and one
     that stops asks again, so the outer part takes the control back.
 
-- **One function gives the root.** It is the part's live root while the part is on the page, and
-  the root kept as the watch saw it go while it is away. Every lookup is handed it: the part's own
+- **One function gives the root.** It is the part's live root while the part is on the page, and the
+  root kept as the watch saw it go while it is away. Every lookup is handed it: the part's own
   places, the places of the watched parts around it and the hook's target, so the function form of
-  `FocusTarget` takes that root, `(root) => Element | null`, which a function written with no
-  argument still satisfies, and the hook keeps no root of its own. An id is found from that root
-  outward. A part moved into a shadow root after the watch, put back on the page while its landing
-  waits, or taken away from a widget, finds its places as one drawn in that root from the start
-  would, and the app frame's body or main content around where it was.
+  `FocusTarget` takes that root, `(root?: Document | ShadowRoot) => Element | null`, which a
+  function written with no argument still satisfies, and the hook keeps no root of its own. An id is
+  found from that root outward. A part moved into a shadow root after the watch, put back on the
+  page while its landing waits, or taken away from a widget, finds its places as one drawn in that
+  root from the start would, and the app frame's body or main content around where it was.
 - **It lands only for a change it saw.** While Holding, the path is every node from the control up
   through each parent, and through the host of each open shadow root inside the part, to the part's
   root. A batch of records is a loss where it removes a node on that path, or sets `hidden`, `inert`

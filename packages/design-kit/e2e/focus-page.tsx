@@ -539,7 +539,7 @@ const ShadowFind = ({ onDone }: { readonly onDone: () => void }) => {
         await new Promise<void>((resolve) => {
             page.answerShadowFind = resolve;
         });
-        focusHeading((root) => root.getElementById('shadow-found'), { from: near });
+        focusHeading((root) => root?.getElementById('shadow-found') ?? null, { from: near });
     };
     return (
         <button

@@ -7,7 +7,7 @@ import {
     type MoveFocusOptions,
     seenNow,
 } from './focus.js';
-import { askedNow, freeFor, live, placeOf } from './request.js';
+import { type Asked, askedNow, freeFor, live, placeOf } from './request.js';
 import { handed, restoring } from './state.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
@@ -159,6 +159,10 @@ export const keepFocus = (
     let frame = 0;
     let timer = 0;
     let waiting: AbortController | undefined;
+    // The request as the watch first went Pending, and the press being heard then, kept while it
+    // stays Pending, so a new loss neither moves where focus counts as free nor forgets a press.
+    let asked: Asked | undefined;
+    let pressing: Event | undefined;
     const cancel = () => {
         window.cancelAnimationFrame(frame);
         window.clearTimeout(timer);
@@ -167,14 +171,20 @@ export const keepFocus = (
     const ask = () => {
         cancel();
         // Asked in the part's own document, so a part inside a frame finds focus free on its body.
-        const asked = askedNow(doc.body);
+        if (state !== PENDING || !asked) {
+            asked = askedNow(doc.body);
+            // The press being heard as the landing is asked, read from the part's own window, so no
+            // clocks of two frames are compared.
+            pressing = doc.defaultView?.event;
+        }
+        const first = asked;
         const wait = (waiting = new AbortController());
-        // Only a press that began after the landing was asked calls it off, so the press whose own
-        // handler took the control away, heard by the page before the document, lets it land.
+        // Any press but the one being heard as the landing was asked calls it off, so the press whose
+        // own handler took the control away, heard by the page before the document, lets it land.
         onPress(
             doc,
-            ({ timeStamp }) => {
-                if (timeStamp >= asked.at) to(IDLE);
+            (event) => {
+                if (event !== pressing) to(IDLE);
             },
             wait.signal
         );
@@ -187,7 +197,7 @@ export const keepFocus = (
                     const at = root();
                     to(IDLE);
                     // Focus a request or the page put somewhere since stays where it is.
-                    const restored = live(asked) && freeFor(asked);
+                    const restored = live(first) && freeFor(first);
                     if (!restored || !around) return;
                     const { preventScroll } = now.options ?? {};
                     const still = preventScroll === 'fallbacks' ? 2 : preventScroll ? 0 : Infinity;
@@ -271,20 +281,19 @@ export const keepFocus = (
         // control made hidden, inert or disabled still has focus until the next frame.
         const holds = holdsFocus(had);
         const left = !holds || !isFocused(had);
-        // A change inside the part also counts where the control can no longer hold focus, as one
-        // a class hides as a row beside it goes.
+        // While Holding, a change inside the part also counts where the control can no longer hold
+        // focus, as one a class hides as a row beside it goes. Once Pending, only a change on the
+        // path is a new loss, so a part that keeps drawing rows never holds the landing off.
         const seen =
             !!path.at(-1)?.isConnected &&
             records.some(
                 ({ type, target, removedNodes }) =>
                     (type === 'attributes' && path.includes(target)) ||
                     [...removedNodes].some((node) => path.includes(node)) ||
-                    (!holds && innermost(part, target))
+                    (!holds && state === HOLDING && innermost(part, target))
             );
         if (seen) to(left ? PENDING : HOLDING);
         else if (left && state === HOLDING) to(IDLE);
-        // A change around a part still on the page, as a home replaced, is read again.
-        else if (state === HOLDING && records.length) kept = read();
     };
 
     const watch = new MutationObserver(check);

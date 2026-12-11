@@ -260,7 +260,7 @@ export const handBack = (...places: readonly Place[]): boolean => {
  * and the kept part's own root for `keepFocus`, so it can find its place there.
  */
 export type FocusTarget =
-    Element | string | ((root: Document | ShadowRoot) => Element | null) | null | undefined;
+    Element | string | ((root?: Document | ShadowRoot) => Element | null) | null | undefined;
 
 /**
  * The frames a control sits inside, from its own document out to the one given, the innermost
