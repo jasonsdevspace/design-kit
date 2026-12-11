@@ -4186,15 +4186,18 @@ export const Filters = ({ children }: { readonly children: ReactNode }) => {
 
 Focus moves only for a change the watch saw: a removal of the control or of a node around it up to
 the part's root, or `hidden`, `inert` or `disabled` set on the control or a node around it inside
-the part, through each open shadow root inside the part that holds the control. Some changes go
-unseen, and move nothing. A control a click leaves without focus, as Safari and Firefox on macOS
-leave a button, was never kept. A control hidden by a class or a style is not seen, since only the
-three attributes are watched, and neither is one of those attributes set on a node above the part,
-so a page that hides a control either way moves focus itself. Focus inside a closed shadow root
+the part, through each open shadow root inside the part that holds the control, or `hidden` or
+`inert` set on a node around the part, as on a drawer that holds it. Some changes go unseen, and
+move nothing. A control a click leaves without focus, as Safari and Firefox on macOS leave a button,
+was never kept. A control hidden by a class or a style is not seen, since only the three attributes
+are watched, and `disabled` on a node around the part, such as a fieldset, is not seen either, so a
+page that hides or disables a control that way moves focus itself. Focus inside a closed shadow root
 nested in the part reads as that root's host, so a removal inside it is seen only where the root
-holds a watched part of its own. A part inside a shadow root is seen going only where it leaves that
-root, so a widget whose host the page removes moves nothing, even once the watch is let go later or
-an answer draws inside the part.
+holds a watched part of its own. A control of the page slotted into a watched part inside a shadow
+root is not kept, since the watch follows a control out through parents and shadow hosts, never
+through a slot, so a widget that slots the page's controls watches a part of the page around them. A
+part inside a shadow root is seen going only where it leaves that root, so a widget whose host the
+page removes moves nothing, even once the watch is let go later or an answer draws inside the part.
 
 ### Where focus can be
 

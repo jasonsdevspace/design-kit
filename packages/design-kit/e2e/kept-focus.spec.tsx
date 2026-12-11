@@ -1095,26 +1095,60 @@ test.describe('a part that keeps focus', () => {
         expect(focused.filter((id) => id === 'filters-heading')).toHaveLength(1);
     });
 
-    test('keeps watching a part moveBefore moved with focus inside', async ({
+    test('keeps watching a part moved with focus inside, by moveBefore where the browser has it', async ({
         page,
-        browserName,
     }) => {
-        test.skip(browserName === 'webkit', 'WebKit has no moveBefore');
         await open(page);
-        await page.evaluate(() => {
+        const kept = await page.evaluate(() => {
             const { keepFocus, $ } = window as unknown as Kept;
             keepFocus($('#inner'), 'missing', { fallbacks: ['results-heading'] });
             $('#blue').focus();
             const box = document.createElement('div');
             box.id = 'box';
             $('#main').append(box);
-            box.moveBefore($('#inner'), null);
+            const moves = 'moveBefore' in Element.prototype;
+            // A browser without moveBefore drops focus as appendChild moves the part.
+            if (moves) box.moveBefore($('#inner'), null);
+            else box.append($('#inner'));
+            return moves;
         });
         await pastLanding(page);
-        // Moved with focus kept, so nothing lands.
+        // moveBefore keeps focus, so nothing lands, while appendChild's loss gives it back.
         await expect(page.locator('#blue')).toBeFocused();
+        const focused = await page.evaluate(() => (window as unknown as Kept).focused);
+        expect(focused.filter((id) => id === 'blue')).toHaveLength(kept ? 1 : 2);
         await page.evaluate(() => {
             (window as unknown as Kept).$('#inner').remove();
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('goes on to the fallback of an outer part watched after focus came into an inner one', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#inner'), 'missing');
+            $('#blue').focus();
+            keepFocus($('#filters'), 'missing', { fallbacks: ['results-heading'] });
+            $('#filters').remove();
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('goes on to a fallback once a drawer around the part is hidden', async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#main').insertAdjacentHTML(
+                'beforeend',
+                '<aside id="drawer"><div id="drawer-part">' +
+                    '<button type="button" id="red">Red</button></div></aside>'
+            );
+            keepFocus($('#drawer-part'), 'missing', { fallbacks: ['results-heading'] });
+            $('#red').focus();
+            $('#drawer').hidden = true;
         });
         await expect(page.locator('#results-heading')).toBeFocused();
     });
@@ -1399,6 +1433,21 @@ EventTarget.prototype.addEventListener = function (type, listener, options) {
             .toBe('results-heading');
         // The widget's own heading, never the page's that shares its id.
         await expect(page.locator('main > #results-heading')).not.toBeFocused();
+    });
+
+    test("goes on to an outer part's fallback once it unmounts with focus in an inner part", async ({
+        page,
+    }) => {
+        await openApp(page);
+        await page.evaluate(() => {
+            (window as unknown as { openNested: () => void }).openNested();
+        });
+        await page.locator('#nested-button').focus();
+        await page.evaluate(() => {
+            (window as unknown as { closeNested: () => void }).closeNested();
+        });
+        await expect(page.locator('#nested-outer')).toHaveCount(0);
+        await expect(page.locator('#other-heading')).toBeFocused();
     });
 
     test('still gives focus to a view drawn on arrival after a part that unmounted lands', async ({

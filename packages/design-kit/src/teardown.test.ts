@@ -647,7 +647,9 @@ describe('a part that keeps focus', () => {
         }
         part.dispatchEvent(new Focused('focusin'));
         part.dispatchEvent(new Focused('focusin'));
-        expect(observers[1]?.watching).toEqual([[part.ownerDocument, { childList: true }]]);
+        expect(observers[1]?.watching).toEqual([
+            [part.ownerDocument, { childList: true, attributeFilter: ['hidden', 'inert'] }],
+        ]);
     });
 
     it('leaves a frame waiting where the part is gone as its signal aborts', async () => {

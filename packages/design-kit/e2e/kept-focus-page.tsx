@@ -12,7 +12,8 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * sheet of its own component holds a kept part whose target sits inside it, and goes as the page
  * closes it, or as its button is pressed, which draws the loaded view once the part has landed on
  * the results heading. The page can also change the sheet's target and move the sheet into a shadow
- * root that holds a results heading of its own. A page that sets
+ * root that holds a results heading of its own, and open and close an outer kept part holding an
+ * inner one, which unmount together. A page that sets
  * `strict` before this script runs draws under `StrictMode`.
  */
 
@@ -25,6 +26,8 @@ type KeptPage = {
     closeSheet: () => void;
     moveSheet: () => void;
     sheetTarget: (id: string) => void;
+    openNested: () => void;
+    closeNested: () => void;
     focused: string[];
     strict?: boolean;
 };
@@ -58,6 +61,27 @@ const Sheet = ({ onDone, target }: { readonly onDone: () => void; readonly targe
     );
 };
 
+/** An inner kept part whose places go with it, inside an outer one that names a fallback. */
+const Inner = () => {
+    const part = useKeptFocus<HTMLDivElement>('missing');
+    return (
+        <div id="nested-inner" ref={part}>
+            <button type="button" id="nested-button">
+                Apply
+            </button>
+        </div>
+    );
+};
+
+const Outer = () => {
+    const part = useKeptFocus<HTMLDivElement>('missing', { fallbacks: ['other-heading'] });
+    return (
+        <div id="nested-outer" ref={part}>
+            <Inner />
+        </div>
+    );
+};
+
 const App = () => {
     const [target, setTarget] = useState('results-heading');
     const [filter, setFilter] = useState(true);
@@ -67,6 +91,13 @@ const App = () => {
     const [apply, setApply] = useState(true);
     const [sheet, setSheet] = useState(true);
     const [sheetTarget, setSheetTarget] = useState('sheet-title');
+    const [nested, setNested] = useState(false);
+    page.openNested = () => {
+        setNested(true);
+    };
+    page.closeNested = () => {
+        setNested(false);
+    };
     const results = useKeptFocus<HTMLDivElement>(target, { fallbacks: [fallback] });
     const drawn = useKeptFocus<HTMLDivElement>('other-heading');
     page.target = setTarget;
@@ -142,6 +173,7 @@ const App = () => {
                 />
             ) : null}
             <div id="sheet-host" />
+            {nested ? <Outer /> : null}
             {drawer ? (
                 <div id="drawer" ref={drawn}>
                     {apply ? (

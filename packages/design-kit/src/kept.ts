@@ -61,6 +61,12 @@ const INSIDE: MutationObserverInit = {
     attributeFilter: ['hidden', 'inert', 'disabled'],
 };
 
+/**
+ * What the observer of each node around a part hears: its children, and the two attributes that
+ * take focus from everything inside it.
+ */
+const AROUND: MutationObserverInit = { childList: true, attributeFilter: ['hidden', 'inert'] };
+
 /** The parts watched, each by its element, so a part watched again joins its watch. */
 const watched = new WeakMap<Element, Kept<() => void, Watch>>();
 
@@ -194,8 +200,6 @@ export const keepFocus = (
         });
     };
 
-    // The one place a watch changes state. It sets the observers, the context and the landing for
-    // the state it goes to, so a callback only asks for a change.
     // Holding: the control's path read from the live tree, and the part, each open shadow root
     // on the path inside it and the children of each node around it heard.
     const hold = (control: Element) => {
@@ -212,7 +216,7 @@ export const keepFocus = (
         watch.observe(part, INSIDE);
         // The children of each node around the part up to its root, so only a change on that
         // chain wakes the watch.
-        for (const at of path.slice(path.indexOf(part) + 1)) gone.observe(at, { childList: true });
+        for (const at of path.slice(path.indexOf(part) + 1)) gone.observe(at, AROUND);
         return HOLDING;
     };
     // Pending: the context kept for a part taken away, read again for one still on the page, and
@@ -267,6 +271,8 @@ export const keepFocus = (
         const left = !holdsFocus(had) || !isFocused(had);
         if (seen) to(left ? PENDING : HOLDING);
         else if (left && state === HOLDING) to(IDLE);
+        // A change around a part still on the page, as a home replaced, is read again.
+        else if (state === HOLDING && records.length) kept = read();
     };
     const watch = new MutationObserver(check);
     const gone = new MutationObserver(check);
@@ -281,12 +287,14 @@ export const keepFocus = (
         had = innermost(part, active) ? active : null;
         to(had ? HOLDING : IDLE);
     };
-    // Each watch around the part looks at focus again, so one that held the control lets it go to
-    // this part, and takes it back once this part is let go.
-    const wakeAround = () => {
-        for (let at = up(part); at; at = up(at)) held.get(at)?.wake();
+    // Each watch from a node up to the part, or out past it, looks at focus again.
+    const wakeFrom = (from: Node | null) => {
+        for (let at = from; at && at !== part; at = up(at)) held.get(at)?.wake();
     };
-    held.set(part, { places, wake, live: () => !signal.aborted });
+    // Whether the watch was let go while its part was away, so it still names its places for a part
+    // taken away with it, as a component and the one around it unmount together.
+    let away = false;
+    held.set(part, { places, wake, live: () => !signal.aborted || (away && !part.isConnected) });
 
     part.addEventListener(
         'focusin',
@@ -334,6 +342,7 @@ export const keepFocus = (
     wake();
     let holding = false;
     down.add(() => {
+        away = !part.isConnected;
         holding = state === HOLDING;
         // Changes not yet heard were made in this task, as React unmounts the component that
         // holds the part, so they are read first.
@@ -354,8 +363,10 @@ export const keepFocus = (
     });
     // Run once this part has left the registry, so a watch around it can take the control back.
     down.add(() => {
-        if (holding) wakeAround();
+        if (holding) wakeFrom(up(part));
     });
-    if (state === HOLDING) wakeAround();
+    // Each watch around a part that holds the control lets it go to this one, and each watch inside
+    // this part that holds it reads again what is around it, this watch among it.
+    wakeFrom(state === HOLDING ? up(part) : seenNow(doc, part));
     return stop;
 };
