@@ -1248,7 +1248,7 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('#filters-heading')).toBeFocused();
     });
 
-    test('moves nothing for a control a class hid, though it is removed later', async ({
+    test('moves nothing for a control a class hid, where a change outside the part comes first', async ({
         page,
     }) => {
         await open(page);
@@ -1262,8 +1262,8 @@ test.describe('a part that keeps focus', () => {
                     resolve();
                 });
             });
-            // A change in the part that leaves the control alone, then its removal.
-            $('#filters').append(document.createElement('p'));
+            // A change around the part that leaves the control alone, then its removal.
+            $('#main').append(document.createElement('p'));
             await new Promise<void>((resolve) => {
                 setTimeout(resolve);
             });

@@ -250,14 +250,15 @@ The paths are in `packages/design-kit`.
   once, a part `moveBefore()` moved in Chromium and Firefox keeps its watch, a part appended into a
   shadow root and a control a keyed reorder moved take focus back with the target never focused, a
   key press during the wait calls the landing off while the same wait with no press lands, a change
-  off the path leaves the control kept, a control a class hid moves nothing though it is removed
-  later, focus coming to a control inside the part drops the waiting landing, an outer part takes
-  the control back once the inner part's watch is called off, and a part watched again while its
-  landing waits lands on the newest target. An outer part watched after focus came into an inner one
-  still names its fallback when it goes, and a part in a drawer hidden around it goes on to its
-  fallback. Through `useKeptFocus`, a part moved into a shadow root and then taken from it finds its
-  target there, never the host page's that shares its id, and an outer part that unmounts with focus
-  in an inner one goes on to the outer part's fallback.
+  off the path leaves the control kept, a control a class hid moves nothing where a change outside
+  the part comes first, while one a class hides as a row beside it goes lands, focus coming to a
+  control inside the part drops the waiting landing, an outer part takes the control back once the
+  inner part's watch is called off, and a part watched again while its landing waits lands on the
+  newest target. An outer part watched after focus came into an inner one still names its fallback
+  when it goes, and a part in a drawer hidden around it goes on to its fallback. Through
+  `useKeptFocus`, a part moved into a shadow root and then taken from it finds its target there,
+  never the host page's that shares its id, and an outer part that unmounts with focus in an inner
+  one goes on to the outer part's fallback.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook. The leak spec also takes a kept part away
   with focus inside before its landing, and finds nothing left running past its stand-in's second.
