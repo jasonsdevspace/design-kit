@@ -7,6 +7,63 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.12
+
+The code, styles and types of `0.9.12-rc.1`, so a page on that prerelease changes nothing. One
+public token is added since 0.9.11, `--dk-sticky-top`, and none is renamed. The theme script is
+unchanged since 0.9.11, so `themeScriptHash` is the same. size-limit holds the budgets
+`0.9.12-rc.1` held, and every figure is the one it gives.
+
+For a page coming from 0.9.11, the release adds a list of a long content page's sections, in the
+page's flow on a phone and in a sticky gutter on a wide screen with the section in view marked, and
+a link back to it that a wide screen keeps out of sight until it has focus. A site header can
+stay at the top of the screen as a long page scrolls, with what the keyboard or a link in the page
+scrolls into view landing clear of it, and on paper a site header prints its brand without its
+pages. A breadcrumb draws the trail of pages above a page's title, a hero of words alone gives them
+its whole width, and a card that is not a link can hold a large faint mark, such as a game's
+number. An inert picture draws a dialog open in its place and the controls that wait for a script
+as attached, with no page rule or script. A page can say its content is on the way from its first
+HTML, before any script loads, and can name where focus goes when a later change takes away the
+control that had it. The kit's tokens and sheets work inside a shadow root, so a widget on another
+site's page draws kit pieces there, with a container class that keeps the host page's values out.
+An explainer that is the page ends on a band's room before the footer, as a content page does, a
+strip's collapsed theme switch stays on screen in a wide font at twice the text size, and the space
+between hidden words and the words they lead sits outside the hidden span. A page can newly set
+`--dk-eyebrow-font`, `--dk-eyebrow-color`, `--dk-band-heading-size` and `--dk-breadcrumb-font`. The
+controls gain `attachContents`, `attachSiteHeader` and `keepFocus`, and React gains `useKeptFocus`.
+
+- **Upgrading.** A page on 0.9.11 changes these where they apply.
+    - A page that added its own room at an explainer's end can drop its rule, since the kit now
+      keeps the band's room there.
+    - An eyebrow now takes the face around it unless a page sets `--dk-eyebrow-font`, so a page's
+      own layer declared before the kit's that sets a paragraph's face no longer reaches a
+      `dk-eyebrow`, as it stopped reaching a pill in 0.9.11, and an eyebrow written on an element
+      with a face of its own, such as `code` or `kbd`, no longer draws in the mono face. Such a page
+      sets the property instead.
+    - A page that copied markup with a space inside a `dk-visually-hidden` span, such as
+      `<span class="dk-visually-hidden">Success: </span>Saved.`, moves the space outside it, as
+      `<span class="dk-visually-hidden">Success:</span> Saved.`, so a test that reads names in jsdom
+      reads the words apart. Screen readers in browsers read it the same either way.
+- **React.** `ThemeSwitch` checks System by default, so a switch no script attaches shows a choice.
+  The attach function still checks the stored choice before the switch shows.
+  `useKeptFocus(target, options)` returns a ref for the part over `keepFocus`. A field's error, a
+  stepper's range error, a choice's figure and gloss, a copy button's name and a callout's tone word
+  write their space outside the hidden span, and a callout's `prefix` is trimmed and given its space
+  the same way.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.11` tag and over this release,
+  gives `components.css` at 54,281 bytes, up from 50,551, and `tokens.css` at 8,703, up from 8,003.
+  Every function of the controls is at 20,734 bytes, up from 19,055, `attachTable` alone at 1,312,
+  up from 1,298, `attachForm` alone at 6,951, up from 6,946, and `Callout` alone at 1,018, up from
+  1,003. The set a store page uses, the status hooks with the focus pair and `useArrivalFocus`, now
+  measures `useKeptFocus` as well, at 6,815 bytes, up from 6,167. `keepFocus` alone and
+  `useKeptFocus` alone, entries 0.9.11 did not have, send 2,582 bytes within 2.75 KB and 2,827
+  within 3 KB. Every other figure is the one 0.9.11 gives. Since 0.9.11 the limit of
+  `components.css` rose from 49.5 KB to 53.25 KB, and of `tokens.css` from 8 KB to 8.5 KB, each as
+  record 13 gives.
+- **Docs.** The package README's links pinned to a tag, and the reference's own link to the
+  accessibility statement, point at the `design-kit-v0.9.12` tag. Record 13 gives the figures as
+  0.9.12 released them.
+
 ## 0.9.12-rc.1
 
 Adding a node to a long page with a contents list no longer restyles the whole page. Nothing a page

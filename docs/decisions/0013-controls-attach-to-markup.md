@@ -701,6 +701,13 @@ its limit rose to 53.25 KiB, 54,528 bytes, leaving 247 to spare.
 As released in 0.9.12-rc.1, `components.css` is 54,281 bytes with 247 to spare, over the median
 piece of 183, and the other figures are as 0.9.12-rc.0 released them.
 
+As released in 0.9.12, which holds the code of 0.9.12-rc.1, every figure is as 0.9.12-rc.1 released
+it. `components.css` is 54,281 bytes with 247 to spare, `tokens.css` 8,703 with 1, `base.css` 3,810
+with 30, every function of the controls 20,734 with 2, the status hooks with the focus pair,
+`useArrivalFocus` and `useKeptFocus` 6,815 with 97, `keepFocus` alone 2,582 with 234, `useKeptFocus`
+alone 2,827 with 245, and the presses imported bare from the `./arrival-presses` entry 1,780 with
+268 under 2 KiB.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
