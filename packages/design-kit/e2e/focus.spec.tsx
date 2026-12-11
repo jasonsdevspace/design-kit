@@ -753,6 +753,27 @@ test.describe('in React', () => {
         await expect(page.locator('#shadow-results')).toBeFocused();
     });
 
+    test("moves focus asked for late, by a function given the widget's root, by a component in a shadow root since gone", async ({
+        page,
+    }) => {
+        await servePage(page, { title: 'Focus', body: '<div id="root"></div>', script: app });
+        await press(page, '#shadow-find');
+        await expect(page.locator('#shadow-find')).toHaveCount(0);
+        await page.evaluate(() => {
+            (window as unknown as { answerShadowFind: () => void }).answerShadowFind();
+        });
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        document.getElementById('shadow-panels-host')?.shadowRoot?.activeElement?.id
+                )
+            )
+            .toBe('shadow-found');
+        // The widget's own heading, never the page's that shares its id.
+        await expect(page.locator('section > h2#shadow-found')).not.toBeFocused();
+    });
+
     test('moves focus asked for after an await by a component that has since unmounted', async ({
         page,
     }) => {

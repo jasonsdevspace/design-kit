@@ -92,8 +92,8 @@ const innermost = (part: Element, node: Node | null): boolean => {
     return false;
 };
 
-/** Runs on the next keydown or pointerdown in the document, until the signal aborts. */
-const onPress = (doc: Document, run: () => void, signal: AbortSignal) => {
+/** Runs on each keydown or pointerdown in the document, until the signal aborts. */
+const onPress = (doc: Document, run: (event: Event) => void, signal: AbortSignal) => {
     for (const type of ['keydown', 'pointerdown'])
         doc.addEventListener(type, run, { capture: true, signal });
 };
@@ -169,7 +169,15 @@ export const keepFocus = (
         // Asked in the part's own document, so a part inside a frame finds focus free on its body.
         const asked = askedNow(doc.body);
         const wait = (waiting = new AbortController());
-        onPress(doc, () => to(IDLE), wait.signal);
+        // Only a press that began after the landing was asked calls it off, so the press whose own
+        // handler took the control away, heard by the page before the document, lets it land.
+        onPress(
+            doc,
+            ({ timeStamp }) => {
+                if (timeStamp >= asked.at) to(IDLE);
+            },
+            wait.signal
+        );
         frame = window.requestAnimationFrame(() => {
             frame = window.requestAnimationFrame(() => {
                 // A task after the frame, so an effect React runs after it asks first.
@@ -258,22 +266,27 @@ export const keepFocus = (
     // whose root has left the page, as a widget's whose host went, sees nothing more.
     const check = (records: MutationRecord[]) => {
         if (!had || (state !== HOLDING && state !== PENDING)) return;
+        // Focus left the control where it can no longer hold it or focus is elsewhere, read from
+        // the page as it is, since Firefox and WebKit fire nothing as a control is removed, and a
+        // control made hidden, inert or disabled still has focus until the next frame.
+        const holds = holdsFocus(had);
+        const left = !holds || !isFocused(had);
+        // A change inside the part also counts where the control can no longer hold focus, as one
+        // a class hides as a row beside it goes.
         const seen =
             !!path.at(-1)?.isConnected &&
             records.some(
                 ({ type, target, removedNodes }) =>
                     (type === 'attributes' && path.includes(target)) ||
-                    [...removedNodes].some((node) => path.includes(node))
+                    [...removedNodes].some((node) => path.includes(node)) ||
+                    (!holds && innermost(part, target))
             );
-        // Focus left the control where it can no longer hold it or focus is elsewhere, read from
-        // the page as it is, since Firefox and WebKit fire nothing as a control is removed, and a
-        // control made hidden, inert or disabled still has focus until the next frame.
-        const left = !holdsFocus(had) || !isFocused(had);
         if (seen) to(left ? PENDING : HOLDING);
         else if (left && state === HOLDING) to(IDLE);
         // A change around a part still on the page, as a home replaced, is read again.
         else if (state === HOLDING && records.length) kept = read();
     };
+
     const watch = new MutationObserver(check);
     const gone = new MutationObserver(check);
     const unheard = () => [...watch.takeRecords(), ...gone.takeRecords()];

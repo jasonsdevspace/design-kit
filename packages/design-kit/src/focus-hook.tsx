@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 
 import { useAfterCommit } from './after-commit.js';
+import { rootOf } from './find.js';
 import type { FocusTarget, MoveFocusOptions } from './focus.js';
 import { byIdOutward, focusWas, moveFocus } from './request.js';
 
@@ -38,7 +39,7 @@ export type FocusAfterDraw = (target: FocusTarget, options?: MoveFocusOptions) =
  * its target is in sight, so one whose target an `Activity` hides with the component is held until
  * it shows. A late request still finds an id, its target's or a fallback's, in the root where focus
  * was as it was asked, or where the `from` it was given is, then in each root around it out to the
- * page. Focus has most often fallen to the page's body by then, so a widget drawn inside a shadow
+ * page, and hands a function that same root. Focus has most often fallen to the page's body by then, so a widget drawn inside a shadow
  * root passes `from`, an element still in that root, to find its own control, and with no `from` an
  * id is found there only while focus is still in that root. `preventScroll` passes to `moveFocus`,
  * early or late.
@@ -56,10 +57,14 @@ export const useFocusAfterDraw = (): FocusAfterDraw => {
             // Where focus was as the page sees it, read as the request is asked, since a late request
             // is made with no place focus was, which is where `moveFocus` would look for an id. An
             // id is looked for from there by the same walk `moveFocus` takes, in that root and then
-            // in each root around it.
+            // in each root around it, and a function is handed that root.
             const near = page ?? from;
             const within = (place: FocusTarget): FocusTarget =>
-                typeof place === 'string' ? () => byIdOutward(near, place) : place;
+                typeof place === 'string'
+                    ? () => byIdOutward(near, place)
+                    : typeof place === 'function'
+                      ? () => place(rootOf(near))
+                      : place;
             // No signal tied to the component goes with the request, since the unmount that makes
             // a request still waiting would abort it too, so it is called off only by what
             // moveFocus returns.

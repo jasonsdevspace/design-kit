@@ -7,20 +7,20 @@ import { servePage } from './page.js';
  * Focus moved by `keepFocus` and `useKeptFocus` once a later change takes away the control that had
  * it inside a watched part, in Chromium, WebKit and Firefox: a removal lands on the target, then a
  * fallback, then the main content in the part's own root and never the host page's, a control made
- * hidden, inert or disabled lands too, a keyed reorder moves nothing, focus the visitor moved out
- * of the part first or during the wait stays, a page's own `moveFocus` for the same change wins, a
- * request asked within a second takes the place it landed on while a key press or a second ends
- * that, the innermost of nested parts keeps the control, an open and a closed shadow root find
- * their own heading, a part moved into one after the watch among them, a fallback behind a modal
- * dialog is passed over, and a page gone out of sight before the landing and a signal aborted
- * before it move nothing, as does a change after the page aborts the watch, and a widget whose host
- * went with focus inside when its watch is let go later, an answer draws inside its part or the
- * part is emptied and let go. A part removed whole with focus inside it, alone or with an ancestor,
- * in the frame after a control in it went, or from a shadow root, goes on to the first place
- * outside it in its own root, and one inside an outer watched part goes on to the outer part's
- * places, unless that watch was taken down before the part went, and one removed by itself does
- * too, a part removed from an app frame's body or a widget's main content lands there, never to
- * those of a watched part on a widget's host page, while focus elsewhere, the page's own request
+ * hidden, inert or disabled lands too, a control a keyed reorder moved takes focus back, focus the
+ * visitor moved out of the part first or during the wait stays, a page's own `moveFocus` for the
+ * same change wins, a request asked within a second takes the place it landed on while a key press
+ * or a second ends that, the innermost of nested parts keeps the control, an open and a closed
+ * shadow root find their own heading, a part moved into one after the watch among them, a fallback
+ * behind a modal dialog is passed over, and a page gone out of sight before the landing and a
+ * signal aborted before it move nothing, as does a change after the page aborts the watch, and a
+ * widget whose host went with focus inside when its watch is let go later, an answer draws inside
+ * its part or the part is emptied and let go. A part removed whole with focus inside it, alone or
+ * with an ancestor, in the frame after a control in it went, or from a shadow root, goes on to the
+ * first place outside it in its own root, and one inside an outer watched part goes on to the outer
+ * part's places, unless that watch was taken down before the part went, and one removed by itself
+ * does too, a part removed from an app frame's body or a widget's main content lands there, never
+ * to those of a watched part on a widget's host page, while focus elsewhere, the page's own request
  * and the watch called off as the part goes are kept. In WebKit, a click that leaves a button
  * without focus moves nothing. With React, a `useArrivalFocus` view drawn in a transition after the
  * landing still takes focus, a part that unmounts with focus inside it goes on to its fallback, the
@@ -1135,6 +1135,39 @@ test.describe('a part that keeps focus', () => {
             $('#filters').remove();
         });
         await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('lands where the press that took the part away was heard by the page first', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#inner'), 'missing', { fallbacks: ['results-heading'] });
+            window.addEventListener(
+                'keydown',
+                (event) => {
+                    if (event.key === 'Escape') $('#inner').remove();
+                },
+                { capture: true }
+            );
+        });
+        await page.locator('#blue').focus();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('lands where a class hides the control as a row beside it goes', async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            document.head.insertAdjacentHTML('beforeend', '<style>.gone { display: none }</style>');
+            keepFocus($('#filters'), 'filters-heading');
+            $('#blue').focus();
+            $('#inner').classList.add('gone');
+            $('#ceramic').remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
     });
 
     test('goes on to a fallback once a drawer around the part is hidden', async ({ page }) => {

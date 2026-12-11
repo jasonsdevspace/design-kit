@@ -4,17 +4,17 @@ import { createRoot } from 'react-dom/client';
 import { useArrivalFocus, useKeptFocus } from '../src/react.js';
 
 /*
- * The page kept-focus.spec.tsx draws with React: results a kept part watches, holding a filter whose
- * press takes it away in a transition and draws a loaded view in another a moment later, as an
- * answer that lands late does, with a heading that asks for focus on arrival. The page can change
- * the kept part's target and fallback and take the filter away, open a drawer whose button React
- * focuses as it draws and take that button away, and every focus the page sees is listed by id. A
- * sheet of its own component holds a kept part whose target sits inside it, and goes as the page
- * closes it, or as its button is pressed, which draws the loaded view once the part has landed on
- * the results heading. The page can also change the sheet's target and move the sheet into a shadow
- * root that holds a results heading of its own, and open and close an outer kept part holding an
- * inner one, which unmount together. A page that sets
- * `strict` before this script runs draws under `StrictMode`.
+ * The page kept-focus.spec.tsx draws with React: results a kept part watches, holding a filter
+ * whose press takes it away in a transition and draws a loaded view in another a moment later, as
+ * an answer that lands late does, with a heading that asks for focus on arrival. The page can
+ * change the kept part's target and fallback and take the filter away, open a drawer whose button
+ * React focuses as it draws and take that button away, and every focus the page sees is listed by
+ * id. A sheet of its own component holds a kept part whose target sits inside it, and goes as the
+ * page closes it, or as its button is pressed, which draws the loaded view once the part has landed
+ * on the results heading. The page can also change the sheet's target and move the sheet into a
+ * shadow root that holds a results heading of its own, and open and close an outer kept part
+ * holding an inner one, which unmount together. A page that sets `strict` before this script runs
+ * draws under `StrictMode`.
  */
 
 type KeptPage = {

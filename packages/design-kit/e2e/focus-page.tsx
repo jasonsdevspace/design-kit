@@ -24,6 +24,7 @@ type Page = {
     answerNamed?: () => void;
     answerShadow?: () => void;
     answerShadowDone?: () => void;
+    answerShadowFind?: () => void;
     dropOwner?: () => void;
     hideOwner?: () => void;
     showOwner?: () => void;
@@ -51,7 +52,9 @@ const page = window as unknown as Page;
  * that turns on the control it asks focus for, the same with the control in a sibling and with the
  * save pressed inside a shadow root, a view whose key a press inside a shadow root changes, a panel
  * inside a shadow root that asks late for focus on its opener by its id, a Done inside one that
- * asks late for focus on a heading of the page's by its id, a panel that asks for focus on its
+ * asks late for focus on a heading of the page's by its id, a Find inside one that asks late for
+ * focus on the widget's own heading by a function given the root, beside a page heading that shares
+ * its id, a panel that asks for focus on its
  * opener once it is gone, rows that each ask for focus on the next as their own press removes them,
  * a screen that asks for focus late, once it is gone and the visitor is on the next, the same
  * naming that field as where focus was, a view that asks for focus on its first field from that
@@ -527,16 +530,41 @@ const ShadowDone = ({ onDone }: { readonly onDone: () => void }) => {
     );
 };
 
+// A Find drawn inside a shadow root, which goes as it is pressed and asks late for focus on the
+// widget's own heading by a function that looks in the root it is handed, once the test answers.
+const ShadowFind = ({ onDone }: { readonly onDone: () => void }) => {
+    const focusHeading = useFocusAfterDraw();
+    const find = async (near: Element | null) => {
+        onDone();
+        await new Promise<void>((resolve) => {
+            page.answerShadowFind = resolve;
+        });
+        focusHeading((root) => root.getElementById('shadow-found'), { from: near });
+    };
+    return (
+        <button
+            id="shadow-find"
+            type="button"
+            onClick={(event) => {
+                void find(event.currentTarget.parentElement);
+            }}
+        >
+            Find in the widget
+        </button>
+    );
+};
+
 const ShadowPanels = () => {
     const [root, setRoot] = useState<ShadowRoot | null>(null);
     const [open, setOpen] = useState(true);
     const [editing, setEditing] = useState(true);
+    const [finding, setFinding] = useState(true);
     const host = useCallback((element: HTMLDivElement | null) => {
         if (element) setRoot(element.shadowRoot ?? element.attachShadow({ mode: 'open' }));
     }, []);
     return (
         <section>
-            <div ref={host} />
+            <div id="shadow-panels-host" ref={host} />
             {root
                 ? createPortal(
                       <div>
@@ -549,12 +577,19 @@ const ShadowPanels = () => {
                           </button>
                           {open ? <ShadowPanel onClose={() => setOpen(false)} /> : null}
                           {editing ? <ShadowDone onDone={() => setEditing(false)} /> : null}
+                          <h2 id="shadow-found" tabIndex={-1}>
+                              Found in the widget
+                          </h2>
+                          {finding ? <ShadowFind onDone={() => setFinding(false)} /> : null}
                       </div>,
                       root
                   )
                 : null}
             <h2 id="shadow-results" tabIndex={-1}>
                 Results
+            </h2>
+            <h2 id="shadow-found" tabIndex={-1}>
+                Found on the page
             </h2>
         </section>
     );

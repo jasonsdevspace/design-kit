@@ -3904,14 +3904,14 @@ a heading in the page's markup finds that heading. An id the widget's root does 
 request lands is looked for in the page ahead of the fallbacks, so a widget asks for a control it
 may not have drawn yet by passing the element or a function that returns it, not its id. A function
 is handed the root the request looks in first, which a function written with no argument ignores.
-Focus inside a closed shadow root reads as its host, so a request asked there with no `from` looks from
-the root the host sits in and finds no id inside the closed root, though `useFocusAfterDraw` given
-its target as an element inside the root reads where focus was through it, so its fallbacks given as
-ids are found there. A widget in a closed root passes its own control as an element, not as an id,
-and may give its own control as `from`, which the request reads inside the closed root, so it lands
-while focus stays on that control. The form's refusal, a stepper and progress find the errors, hints
-and labels they read in their own element's root alone. A panel is found from its button's root
-outward, as an id is here, and listens on the document the button sits in. `activeOf()` from
+Focus inside a closed shadow root reads as its host, so a request asked there with no `from` looks
+from the root the host sits in and finds no id inside the closed root, though `useFocusAfterDraw`
+given its target as an element inside the root reads where focus was through it, so its fallbacks
+given as ids are found there. A widget in a closed root passes its own control as an element, not as
+an id, and may give its own control as `from`, which the request reads inside the closed root, so it
+lands while focus stays on that control. The form's refusal, a stepper and progress find the errors,
+hints and labels they read in their own element's root alone. A panel is found from its button's
+root outward, as an id is here, and listens on the document the button sits in. `activeOf()` from
 `./controls` returns what has focus, followed into each shadow root that holds it, for a page that
 asks later and passes `from` itself.
 
@@ -4145,9 +4145,8 @@ one around the control keeps it, an outer part takes the control back once the i
 taken down, and where none of the inner part's own places is left, as where the outer part goes with
 focus in the inner one, the places each part around it in the same root names come next, the nearest
 first, unless that part's watch was taken down before the part went. The function `keepFocus`
-returns takes the watch down, as aborting
-its `signal` does, and a part watched again joins its watch and runs on the newest holder's target
-and options, as the other controls do.
+returns takes the watch down, as aborting its `signal` does, and a part watched again joins its
+watch and runs on the newest holder's target and options, as the other controls do.
 
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';
@@ -4189,15 +4188,16 @@ the part's root, or `hidden`, `inert` or `disabled` set on the control or a node
 the part, through each open shadow root inside the part that holds the control, or `hidden` or
 `inert` set on a node around the part, as on a drawer that holds it. Some changes go unseen, and
 move nothing. A control a click leaves without focus, as Safari and Firefox on macOS leave a button,
-was never kept. A control hidden by a class or a style is not seen, since only the three attributes
-are watched, and `disabled` on a node around the part, such as a fieldset, is not seen either, so a
-page that hides or disables a control that way moves focus itself. Focus inside a closed shadow root
-nested in the part reads as that root's host, so a removal inside it is seen only where the root
-holds a watched part of its own. A control of the page slotted into a watched part inside a shadow
-root is not kept, since the watch follows a control out through parents and shadow hosts, never
-through a slot, so a widget that slots the page's controls watches a part of the page around them. A
-part inside a shadow root is seen going only where it leaves that root, so a widget whose host the
-page removes moves nothing, even once the watch is let go later or an answer draws inside the part.
+was never kept. A control hidden by a class or a style is seen only where a change inside the part
+comes with it, as a row beside it going, since only the three attributes are watched, and `disabled`
+on a node around the part, such as a fieldset, is not seen either, so a page that hides or disables
+a control that way moves focus itself. Focus inside a closed shadow root nested in the part reads as
+that root's host, so a removal inside it is seen only where the root holds a watched part of its
+own. A control of the page slotted into a watched part inside a shadow root is not kept, since the
+watch follows a control out through parents and shadow hosts, never through a slot, so a widget that
+slots the page's controls watches a part of the page around them. A part inside a shadow root is
+seen going only where it leaves that root, so a widget whose host the page removes moves nothing,
+even once the watch is let go later or an answer draws inside the part.
 
 ### Where focus can be
 
