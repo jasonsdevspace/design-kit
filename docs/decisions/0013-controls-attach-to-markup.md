@@ -708,6 +708,20 @@ with 30, every function of the controls 20,734 with 2, the status hooks with the
 alone 2,827 with 245, and the presses imported bare from the `./arrival-presses` entry 1,780 with
 268 under 2 KiB.
 
+In 0.9.13 the limits rose once for the batch, sized from its design notes measured together on one
+build. Moving focus when a watched part is taken away ([#1285]), finding what is drawn without
+`checkVisibility` ([#1286]), a breadcrumb that keeps its step when the heading after it sits inside
+a wrapper ([#1287]), a widget's button lengths written as tokens ([#1288]) and the controls watching
+sizes only where `ResizeObserver` exists ([#1289]) take every function of the controls from 20,734
+bytes to 20,886, the status hooks with the focus pair from 4,042 to 4,165, the status hooks with the
+focus pair, `useArrivalFocus` and `useKeptFocus` from 6,815 to 6,990, and `tokens.css` from 8,703 to
+8,749. By the rule above, the size and a tenth more rounded up to the next quarter of a kilobyte,
+the three script limits rose to 22.5 KiB with 2,154 to spare, 4.5 KiB with 443 and 7.75 KiB
+with 946. The first quarter step for `tokens.css`, 8.75 KiB, leaves 211, over the median piece of
+183, so it rose one step. `components.css` grows to 54,448 bytes and stays under 53.25 KiB with 80 to
+spare. The limits rose in a pull request of their own ahead of the batch, so no pull request of the
+batch fails on size whatever order they merge in.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -746,6 +760,11 @@ alone 2,827 with 245, and the presses imported bare from the `./arrival-presses`
 [#1219]: https://github.com/jasonsdevspace/design-kit/issues/1219
 [#1264]: https://github.com/jasonsdevspace/design-kit/issues/1264
 [#1280]: https://github.com/jasonsdevspace/design-kit/issues/1280
+[#1285]: https://github.com/jasonsdevspace/design-kit/issues/1285
+[#1286]: https://github.com/jasonsdevspace/design-kit/issues/1286
+[#1287]: https://github.com/jasonsdevspace/design-kit/issues/1287
+[#1288]: https://github.com/jasonsdevspace/design-kit/issues/1288
+[#1289]: https://github.com/jasonsdevspace/design-kit/issues/1289
 [#1137]: https://github.com/jasonsdevspace/design-kit/issues/1137
 [#1261]: https://github.com/jasonsdevspace/design-kit/pull/1261
 

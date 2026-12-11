@@ -4,7 +4,7 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "*",
         "gzip": true,
-        "limit": "20.25 KiB"
+        "limit": "22.5 KiB"
     },
     {
         "name": "attachTable alone",
@@ -84,7 +84,7 @@
         },
         "gzip": true,
         "ignore": ["react"],
-        "limit": "4 KiB"
+        "limit": "4.5 KiB"
     },
     {
         "name": "The status hooks, useFocusAfterDraw, moveFocus, useArrivalFocus and useKeptFocus",
@@ -95,7 +95,7 @@
         },
         "gzip": true,
         "ignore": ["react"],
-        "limit": "6.75 KiB"
+        "limit": "7.75 KiB"
     },
     {
         "name": "Callout alone",
@@ -110,7 +110,7 @@
         "path": "packages/design-kit/dist/tokens.css",
         "rolldown": false,
         "gzip": true,
-        "limit": "8.5 KiB"
+        "limit": "8.75 KiB"
     },
     {
         "name": "base.css",
