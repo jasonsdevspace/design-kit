@@ -7,7 +7,7 @@ const PLAUSIBLE_POLICY = 'https://plausible.io/data-policy';
 
 /** GitHub's page on Pages, whose data collection note says it logs the address of each visit. */
 const GITHUB_PAGES_DATA =
-    'https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection';
+    'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection';
 
 /** GitHub's privacy statement, under which GitHub handles that log. */
 const GITHUB_PRIVACY =

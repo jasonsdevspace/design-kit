@@ -154,7 +154,7 @@ test('the privacy page opens with the short answer, then says what is counted, w
     ).toHaveAttribute('href', 'https://plausible.io/data-policy');
     await expect(main.getByRole('link', { name: 'GitHub’s Pages documentation' })).toHaveAttribute(
         'href',
-        'https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection'
+        'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection'
     );
     await expect(main.getByRole('link', { name: 'GitHub’s privacy statement' })).toHaveAttribute(
         'href',
