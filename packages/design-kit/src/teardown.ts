@@ -23,9 +23,9 @@ export type AttachOptions = { readonly signal?: AbortSignal | undefined };
  * Work set after the attach is set up follows one of two rules: it lives in a variable an undo kept
  * at setup clears, or its callback reads `signal.aborted` and does nothing. Anything that waits
  * longer than one task, a timer or a frame, is cleared by an undo rather than left to check, with
- * one exception: a kept part removed with focus inside it hands its landing on as a single request,
- * as `moveFocus` asked as a component unmounts is, and the request clears itself, unless the page
- * calls the function the attach returns.
+ * one exception: a kept part whose removal it saw with focus inside it hands its landing on as a
+ * single request, as `moveFocus` asked as a component unmounts is, and the request clears itself,
+ * unless the page calls the function the attach returns.
  */
 export type Teardown<Options = AttachOptions> = {
     /** Given to every listener the attach adds, and aborted as the teardown runs. */

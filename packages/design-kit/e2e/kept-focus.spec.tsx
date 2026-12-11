@@ -14,16 +14,18 @@ import { servePage } from './page.js';
  * their own heading, a part moved into one after the watch among them, a fallback behind a modal
  * dialog is passed over, and a page gone out of sight before the landing and a signal aborted
  * before it move nothing, as does a change after the page aborts the watch, and a widget whose host
- * went with focus inside when its watch is let go later. A part removed whole with focus inside it,
- * alone or with an ancestor, in the frame after a control in it went, or from a shadow root, goes
- * on to the first place outside it in its own root, and one inside an outer watched part goes on to
- * the outer part's places, unless the page called that watch off first, never to those of a watched
- * part on a widget's host page, while focus elsewhere, the page's own request and the watch called
- * off as the part goes are kept. In WebKit, a click that leaves a button without focus moves
- * nothing. With React, a `useArrivalFocus` view drawn in a transition after the landing still takes
- * focus, a part that unmounts with focus inside it goes on to its fallback, the hook finds its
- * target in a shadow root its part was moved into, and it reads a target changed since without
- * attaching again.
+ * went with focus inside when its watch is let go later, an answer draws inside its part or the
+ * part is emptied and let go. A part removed whole with focus inside it, alone or with an ancestor,
+ * in the frame after a control in it went, or from a shadow root, goes on to the first place
+ * outside it in its own root, and one inside an outer watched part goes on to the outer part's
+ * places, unless that watch was taken down before the part went, and one removed by itself does
+ * too, a part removed from an app frame's body or a widget's main content lands there, never to
+ * those of a watched part on a widget's host page, while focus elsewhere, the page's own request
+ * and the watch called off as the part goes are kept. In WebKit, a click that leaves a button
+ * without focus moves nothing. With React, a `useArrivalFocus` view drawn in a transition after the
+ * landing still takes focus, a part that unmounts with focus inside it goes on to its fallback, the
+ * hook finds its target in a shadow root its part was moved into, and it reads a target changed
+ * since without attaching again.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -642,6 +644,141 @@ test.describe('a part that keeps focus', () => {
         });
         await pastLanding(page);
         expect(await focusedId(page)).toBe('body');
+    });
+
+    test("goes on to an outer part's fallback once an inner part is removed by itself", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'missing', { fallbacks: ['results-heading'] });
+            keepFocus($('#inner'), 'missing');
+            $('#blue').focus();
+            $('#inner').remove();
+        });
+        await pastLanding(page);
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test("goes to the app frame's body that held a part once the part is removed", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            document.body.insertAdjacentHTML(
+                'beforeend',
+                '<div class="dk-app"><div class="dk-app-body" id="app-body" tabindex="-1">' +
+                    '<div id="app-part"><button type="button" id="app-button">Blue</button>' +
+                    '</div></div></div>'
+            );
+            keepFocus($('#app-part'), 'missing');
+            $('#app-button').focus();
+            $('#app-part').remove();
+        });
+        await pastLanding(page);
+        await expect(page.locator('#app-body')).toBeFocused();
+    });
+
+    test("goes to the main content in a widget's own root once its part is removed", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<main id="widget-main" tabindex="-1"><div id="part">' +
+                '<button type="button" id="inside">Inside</button></div></main>';
+            kept.root = root;
+            const part = root.querySelector('#part') as Element;
+            kept.keepFocus(part, 'missing');
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            part.remove();
+        });
+        await expect.poll(() => focusedId(page)).toBe('widget-main');
+    });
+
+    test("moves nothing where an answer draws inside a part whose widget's host went long before", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & { part?: Element };
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<div id="part"><button type="button" id="inside">Inside</button></div>';
+            kept.root = root;
+            kept.part = root.querySelector('#part') as Element;
+            kept.keepFocus(kept.part, 'missing', { fallbacks: ['results-heading'] });
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            kept.$('#host').remove();
+        });
+        await pastLanding(page);
+        await page.evaluate(() => {
+            const { part } = window as unknown as { part: Element };
+            part.replaceChildren(document.createElement('p'));
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test("moves nothing where a part whose widget's host went long before is emptied, then let go", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept & { part?: Element; later?: AbortController };
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<div id="part"><button type="button" id="inside">Inside</button></div>';
+            kept.root = root;
+            kept.part = root.querySelector('#part') as Element;
+            kept.later = new AbortController();
+            kept.keepFocus(kept.part, 'missing', {
+                fallbacks: ['results-heading'],
+                signal: kept.later.signal,
+            });
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            kept.$('#host').remove();
+        });
+        await pastLanding(page);
+        await page.evaluate(() => {
+            const { part, later } = window as unknown as { part: Element; later: AbortController };
+            part.replaceChildren();
+            later.abort();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test('leaves out the places of an outer watch let go while its part was away and then put back', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const controller = new AbortController();
+            const filters = $('#filters');
+            keepFocus(filters, 'missing', {
+                fallbacks: ['results-heading'],
+                signal: controller.signal,
+            });
+            filters.remove();
+            controller.abort();
+            // Past the microtask the watch is taken down in.
+            await new Promise<void>((resolve) => {
+                setTimeout(resolve);
+            });
+            $('#main').prepend(filters);
+            keepFocus($('#inner'), 'missing');
+            $('#blue').focus();
+            $('#blue').remove();
+        });
+        await pastLanding(page);
+        // The main content around the part, never the fallback the watch let go named.
+        expect(await focusedId(page)).toBe('main');
     });
 
     test("finds its own heading in a widget's shadow root it was moved into after the watch", async ({

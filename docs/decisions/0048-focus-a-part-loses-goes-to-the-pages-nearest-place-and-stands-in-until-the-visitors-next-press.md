@@ -78,13 +78,16 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - **It goes to the nearest place first.** The target, then each fallback, then the homes `moveFocus`
   would try, the app frame's body and the main content, but only those in the part's own root, so a
   widget never sends focus out to its host page. Where none takes focus, focus stays on the body. An
-  id is found from the root the part sits in outward, read while the part is on the page and kept
-  once it goes, so a part moved into a shadow root after the watch finds the widget's own place, and
-  one taken out of a shadow root still finds it first. Since 0.9.13 a place removed with the part
-  takes no focus, so the walk goes on to the first place outside it, and where none of the part's
-  own places is left, the places each watched part around it in its own root names come next, the
-  nearest first, then the homes, since an inner part's places often leave with the outer part that
-  held them. A watch the page called off, or let go while its part stayed, names none. The reference
+  id is found from the root the part sits in outward. What a landing needs from around the part, its
+  root, the nodes around it up to that root and the homes in that root, is read while the part is on
+  the page and kept once it goes, so a part moved into a shadow root after the watch finds the
+  widget's own place, and a part taken away still finds its root's places first, the watched parts
+  that held it and the app frame's body or main content around where it was. Since 0.9.13 a place
+  removed with the part takes no focus, so the walk goes on to the first place outside it, and where
+  none of the part's own places is left, the places each watched part around it in its own root
+  names come next, the nearest first, then the homes, since an inner part's places often leave with
+  the outer part that held them. A watch taken down names none, unless its part went in the same
+  removal, and once the landing that removal handed on has run, it names none either. The reference
   tells a page to name the nearest container or control that outlives the change and fall back to
   the page's heading, since a sighted keyboard visitor's next Tab from the body continues near where
   the control was.
@@ -111,11 +114,12 @@ export const useKeptFocus: <Part extends HTMLElement>(
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
   newest holder's target and options, as record 23 has it. Teardown disconnects the observers,
   removes the listeners, cancels a frame and a timer still waiting and ends a stand-in's listeners.
-  Since 0.9.13 a signal that aborts in the task the part is taken away with focus inside it, as
-  `useKeptFocus` lets go as its component unmounts, or while its landing waits, leaves the landing
-  to run as one request, as a `moveFocus` asked as a component unmounts is, while the function
-  `keepFocus` returns always calls it off. A signal that aborts long after the part went, as a
-  widget's host the page removed, moves nothing.
+  Since 0.9.13 a signal that aborts once a removal of the part, or of a node around it, was seen
+  with focus inside, as `useKeptFocus` lets go in the task its component unmounts, or while its
+  landing waits, leaves the landing to run as one request, as a `moveFocus` asked as a component
+  unmounts is, while the function `keepFocus` returns always calls it off. A part whose removal went
+  unseen, as a widget whose host the page removed, moves nothing, whether its signal aborts later or
+  an answer draws inside it, since a part taken away hears nothing more of its own.
 - **The hook reads its latest target and options as the control goes,** through a ref, so a function
   written inline on every render is never attached again. Record 20 says so beside the other hooks.
 
@@ -176,7 +180,11 @@ The paths are in `packages/design-kit`.
   starts nothing again. An outer watch the page called off before the removal names no place, while
   one let go by the same removal still does, a widget's part is never sent to a place a watched part
   of the host page names, and a widget whose host went with focus inside moves nothing when its
-  watch is let go later. In WebKit, a click that gives the button no focus moves nothing.
+  watch is let go later, when an answer draws inside its part or when its part is emptied and then
+  let go. An inner part removed by itself goes on to the outer part's fallback, a part removed from
+  an app frame's body or a widget's main content lands there, and an outer watch let go while its
+  part was away and then put back names no place. In WebKit, a click that gives the button no focus
+  moves nothing.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook. The leak spec also takes a kept part away
   with focus inside before its landing, and finds nothing left running past its stand-in's second.

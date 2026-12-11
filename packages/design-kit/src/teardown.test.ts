@@ -477,7 +477,7 @@ describe('a teardown with several holders', () => {
 describe('a part that keeps focus', () => {
     /** The observers made, each with its callback and whether it was let go. */
     let observers: {
-        readonly changed: () => void;
+        readonly changed: (records: MutationRecord[]) => void;
         disconnected: boolean;
         watching: [unknown, unknown][];
     }[];
@@ -495,11 +495,11 @@ describe('a part that keeps focus', () => {
             'MutationObserver',
             class {
                 readonly made: {
-                    readonly changed: () => void;
+                    readonly changed: (records: MutationRecord[]) => void;
                     disconnected: boolean;
                     watching: [unknown, unknown][];
                 };
-                constructor(changed: () => void) {
+                constructor(changed: (records: MutationRecord[]) => void) {
                     this.made = { changed, disconnected: false, watching: [] };
                     observers.push(this.made);
                 }
@@ -533,11 +533,18 @@ describe('a part that keeps focus', () => {
      * element.
      */
     const partOf = () => {
-        const doc = Object.assign(new EventTarget(), { nodeType: 9, body: null });
+        const doc = Object.assign(new EventTarget(), {
+            nodeType: 9,
+            body: null,
+            querySelector: () => null,
+        });
         return Object.assign(new EventTarget(), {
             isConnected: true,
             ownerDocument: doc,
             parentNode: doc,
+            parentElement: null,
+            assignedSlot: null,
+            matches: () => false,
             getRootNode: () => doc,
         }) as unknown as Element;
     };
@@ -555,7 +562,7 @@ describe('a part that keeps focus', () => {
         }
         part.dispatchEvent(new Focused('focusin'));
         control.isConnected = false;
-        for (const observer of observers) observer.changed();
+        for (const observer of observers) observer.changed([]);
     };
 
     /** Runs every frame waiting, and the frames those ask for in turn. */
