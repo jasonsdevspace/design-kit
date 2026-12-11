@@ -30,7 +30,10 @@ An explainer that is the page ends on a band's room before the footer, as a cont
 strip's collapsed theme switch stays on screen in a wide font at twice the text size, and the space
 between hidden words and the words they lead sits outside the hidden span. A page can newly set
 `--dk-eyebrow-font`, `--dk-eyebrow-color`, `--dk-band-heading-size` and `--dk-breadcrumb-font`. The
-controls gain `attachContents`, `attachSiteHeader` and `keepFocus`, and React gains `useKeptFocus`.
+controls gain `attachContents`, `attachSiteHeader` and `keepFocus`, with its `KeptFocusOptions`
+type, and React gains `useKeptFocus`. After the reset of a form that holds the switch,
+`attachThemeSwitch` checks again the choice the page draws, in place of the System its markup
+checks.
 
 - **Upgrading.** A page on 0.9.11 changes these where they apply.
     - A page that added its own room at an explainer's end can drop its rule, since the kit now
@@ -44,12 +47,20 @@ controls gain `attachContents`, `attachSiteHeader` and `keepFocus`, and React ga
       `<span class="dk-visually-hidden">Success: </span>Saved.`, moves the space outside it, as
       `<span class="dk-visually-hidden">Success:</span> Saved.`, so a test that reads names in jsdom
       reads the words apart. Screen readers in browsers read it the same either way.
+    - Under 20rem in a strip, at twice the text size with the wider text spacing in a wide font, a
+      collapsed theme switch's button now drops under its name, where the switch pushed the page
+      sideways before. There, a strip whose room holds no copy of the switch grows as the switch
+      comes. A page that wants the strip to keep its height copies the switch into the room, a
+      `dk-theme-switch` with its name and a button holding the word that draws widest, such as
+      System. React takes the copy in `toolsRoom`, and markup writes it in the `dk-strip-room`,
+      which adds `dk-strip-room-copy`, `aria-hidden="true"` and `inert`.
 - **React.** `ThemeSwitch` checks System by default, so a switch no script attaches shows a choice.
   The attach function still checks the stored choice before the switch shows.
-  `useKeptFocus(target, options)` returns a ref for the part over `keepFocus`. A field's error, a
-  stepper's range error, a choice's figure and gloss, a copy button's name and a callout's tone word
-  write their space outside the hidden span, and a callout's `prefix` is trimmed and given its space
-  the same way.
+  `useKeptFocus(target, options)` returns a ref for the part over `keepFocus`. `toolsRoom` says a
+  collapsed theme switch whose button drops under its name needs a copy of its name and button in
+  the room. A field's error, a stepper's range error, a choice's figure and gloss, a copy button's
+  name and a callout's tone word write their space outside the hidden span, and a callout's `prefix`
+  is trimmed and given its space the same way.
 - **Package.** size-limit, run over a build at the `design-kit-v0.9.11` tag and over this release,
   gives `components.css` at 54,281 bytes, up from 50,551, and `tokens.css` at 8,703, up from 8,003.
   Every function of the controls is at 20,734 bytes, up from 19,055, `attachTable` alone at 1,312,
