@@ -20,7 +20,9 @@ import { frames, hearing, servePage, stillClock, tabKey } from './page.js';
  * to that field and stays open, as it does on an Escape in a component whose shadow tree shares its
  * id and in one in it that marks its host as an open combobox. A file chosen in a field inside an
  * open shadow root that the view it brings removes, and files dropped on a drop zone there, bring
- * that view focus.
+ * that view focus. On a page whose form is named host, a part watched with focus outside it and a
+ * dialog opening on its field or its title each return, since the walks out through shadow hosts
+ * stop at the document.
  */
 
 const BODY = `<main><h1>Shop</h1><h2 id="title" tabindex="-1">The host's own title</h2>
@@ -1699,5 +1701,79 @@ test.describe('the page of hooks inside shadow roots', () => {
         await pressInRoot(page, 'remove-one');
         await expect.poll(() => focusedInRoot(page)).toBe('remove-two');
         expect(errors).toEqual([]);
+    });
+});
+
+test.describe('on a page whose form is named host', () => {
+    /*
+     * A document answers `host` with an element it names so, such as a form, which a walk out
+     * through shadow hosts must never read as a host, or it climbs from that element back to the
+     * document without end. Each call is given a few seconds to return, so a walk that never ends
+     * fails here rather than at the test's own timeout.
+     */
+    const BODY_NAMED = `<main><h1>Shop</h1><form name="host"><button type="button" id="outside">Outside</button></form>
+<h2 id="title" tabindex="-1">Your list</h2>
+<section id="part"><span id="row"></span></section>
+<button type="button" id="opener">Edit</button></main>
+<dialog class="dk-dialog" id="fields" aria-labelledby="fields-title"><h2 id="fields-title">Your name</h2>
+<form class="dk-close" method="dialog"><button type="submit" class="dk-button">Close</button></form>
+<input id="name" aria-label="Name" autofocus></dialog>
+<dialog class="dk-dialog" id="titled" aria-labelledby="titled-title"><h2 class="dk-dialog-title" id="titled-title" tabindex="-1">Edit the round</h2>
+<form class="dk-close" method="dialog"><button type="submit" class="dk-button">Close</button></form>
+<input id="score" aria-label="Score"></dialog>`;
+
+    const SCRIPT_NAMED = `import { attachDialog, keepFocus } from './controls.js';
+document.querySelector('#row').attachShadow({ mode: 'open' }).innerHTML = '<button type="button" id="inner">Remove</button>';
+window.watch = () => keepFocus(document.querySelector('#part'), 'title');
+window.openFields = attachDialog(document.querySelector('#fields'));
+window.openTitled = attachDialog(document.querySelector('#titled'));
+window.ready = true;`;
+
+    type Named = { watch: () => void; openFields: () => void; openTitled: () => void };
+
+    const openNamed = async (page: Page) => {
+        await servePage(page, { title: 'Shop', body: BODY_NAMED, script: SCRIPT_NAMED });
+        await page.waitForFunction(() => 'ready' in window);
+        expect(
+            await page.evaluate(
+                () => (document as unknown as { host: unknown }).host instanceof HTMLFormElement
+            )
+        ).toBe(true);
+    };
+
+    /** Whether a call made in the page returns within a few seconds. */
+    const returns = async (call: Promise<unknown>): Promise<boolean> =>
+        Promise.race([
+            call.then(() => true),
+            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
+        ]);
+
+    test('watches a part with focus outside it, then keeps focus as a host whose shadow root has it goes', async ({
+        page,
+    }) => {
+        await openNamed(page);
+        await page.locator('#outside').focus();
+        expect(await returns(page.evaluate(() => (window as unknown as Named).watch()))).toBe(true);
+        await page.locator('#inner').focus();
+        await page.evaluate(() => document.querySelector('#row')?.remove());
+        await expect(page.locator('#title')).toBeFocused();
+    });
+
+    test('opens a dialog on the field that took its autofocus', async ({ page }) => {
+        await openNamed(page);
+        await page.locator('#outside').focus();
+        expect(await returns(page.evaluate(() => (window as unknown as Named).openFields()))).toBe(
+            true
+        );
+        await expect(page.locator('#name')).toBeFocused();
+    });
+
+    test('opens a dialog on its title where nothing in it asked for focus', async ({ page }) => {
+        await openNamed(page);
+        await page.locator('#outside').focus();
+        expect(await returns(page.evaluate(() => (window as unknown as Named).openTitled()))).toBe(
+            true
+        );
+        await expect(page.locator('#titled-title')).toBeFocused();
     });
 });

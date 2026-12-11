@@ -134,7 +134,9 @@ export const placeNow = (doc: Document, near?: Node | null): Element | null => {
 /**
  * Whether a node is the place or inside it, through the shadow trees it holds, the slots a node is
  * drawn in and the frames of the page's own origin it holds, so a control slotted into a piece
- * drawn inside a shadow root counts as in it, and so does focus inside a frame the piece holds.
+ * drawn inside a shadow root counts as in it, and so does focus inside a frame the piece holds. The
+ * host is read from a shadow root alone, since a document's named form or frame called host would
+ * answer for it.
  */
 export const holds = (place: Element, node: Node | null): boolean => {
     let inside = node;
@@ -142,7 +144,7 @@ export const holds = (place: Element, node: Node | null): boolean => {
         inside =
             (inside as Partial<Element>).assignedSlot ??
             inside.parentNode ??
-            (inside as Partial<ShadowRoot>).host ??
+            (inside.nodeType === 11 ? (inside as Partial<ShadowRoot>).host : null) ??
             frameOf(inside);
     return !!inside;
 };
