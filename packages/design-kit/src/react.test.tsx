@@ -15,6 +15,7 @@ import {
     CopyButton,
     CopyStatus,
     DemoFooter,
+    type DemoFooterLink,
     GITHUB_PROFILE_URL,
     InputField,
     PORTFOLIO_URL,
@@ -137,94 +138,174 @@ describe('the strip', () => {
 });
 
 describe('the footer', () => {
-    it('marks the explainer as the current page when the footer sits on it, as the strip does', () => {
+    const LICENSE = `${SOURCE}/blob/main/LICENSE`;
+    const OWN = [
+        { href: './try/', children: 'Search your own products' },
+        { href: './api/', children: 'The API' },
+    ];
+
+    it("draws the footer's links in order, with a dot between each pair that a screen reader passes", () => {
+        const footer = renderToStaticMarkup(
+            <DemoFooter about="./about/" source={SOURCE} links={OWN} />
+        );
+        const dot = '<span aria-hidden="true">\u00a0· </span>';
+        expect(footer).toBe(
+            '<footer class="dk-footer"><p>' +
+                [
+                    '<a href="./about/">How it works</a>',
+                    `<a href="${SOURCE}">Source on GitHub</a>`,
+                    `<a href="${LICENSE}">MIT license</a>`,
+                    '<a href="./try/">Search your own products</a>',
+                    '<a href="./api/">The API</a>',
+                ].join(dot) +
+                '</p></footer>'
+        );
+        // Each dot is held to the link before it by a space that does not break, never a plain one.
+        expect(footer).not.toContain(' ·');
+        expect(footer).not.toMatch(/portfolio project/i);
+        expect(footer).not.toContain(`href="${PORTFOLIO_URL}"`);
+        expect(footer).not.toContain(`href="${GITHUB_PROFILE_URL}"`);
+    });
+
+    it('marks only the link named as the current page', () => {
+        const marked = ({
+            current,
+            links = OWN,
+        }: {
+            current?: 'about' | 'privacy';
+            links?: readonly DemoFooterLink[];
+        }) =>
+            [
+                ...renderToStaticMarkup(
+                    <DemoFooter
+                        about="./about/"
+                        source={SOURCE}
+                        current={current}
+                        links={links}
+                        privacy="./privacy/"
+                        notice="The demo counts visits."
+                    />
+                ).matchAll(/<a href="([^"]+)"( aria-current="page")?>/g),
+            ].flatMap(([, href, mark]) => (mark === undefined ? [] : [href]));
+        expect(marked({})).toEqual([]);
+        expect(marked({ current: 'about' })).toEqual(['./about/']);
+        expect(marked({ current: 'privacy' })).toEqual(['./privacy/']);
+        expect(
+            marked({
+                links: [
+                    { href: './try/', children: 'Search your own products' },
+                    { href: './api/', children: 'The API', current: true },
+                ],
+            })
+        ).toEqual(['./api/']);
+        // A link of the demo's own marked false is a link like the others.
+        expect(marked({ links: [{ href: './try/', children: 'Try it', current: false }] })).toEqual(
+            []
+        );
+    });
+
+    it('leaves out a link of its own whose words draw nothing, and the dot before it', () => {
+        const plain = renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />);
+        for (const nothing of [null, false, '', undefined, <>{false}</>]) {
+            expect(
+                renderToStaticMarkup(
+                    <DemoFooter
+                        about="./about/"
+                        source={SOURCE}
+                        links={[{ href: './try/', children: nothing }]}
+                    />
+                )
+            ).toBe(plain);
+        }
+    });
+
+    it('marks Privacy as the current page only in a footer that links it', () => {
         expect(
             renderToStaticMarkup(
-                <DemoFooter name="Example" about="./" source={SOURCE} current="about" />
+                // @ts-expect-error Privacy is the current page only where the footer links it.
+                <DemoFooter about="./about/" source={SOURCE} current="privacy" />
             )
-        ).toContain('<a href="./" aria-current="page">How it works</a>');
-        expect(
-            renderToStaticMarkup(<DemoFooter name="Example" about="./" source={SOURCE} />)
         ).not.toContain('aria-current');
     });
 
-    it('names the project and its author, and links the explainer, the source, the work and the license', () => {
-        const footer = renderToStaticMarkup(
-            <DemoFooter name="Example" about="./about/" source={SOURCE} />
-        );
-        expect(footer.startsWith('<footer class="dk-footer"><p>')).toBe(true);
-        expect(footer).toContain(
-            `Example is a portfolio project by <a href="${PORTFOLIO_URL}">Jason Poteet</a>,`
-        );
-        expect(footer).toBe(
-            '<footer class="dk-footer"><p>' +
-                `Example is a portfolio project by <a href="${PORTFOLIO_URL}">Jason Poteet</a>, ` +
-                `who has <a href="${GITHUB_PROFILE_URL}">more work</a> on GitHub. ` +
-                '<a href="./about/">How it works</a> is explained in plain words. ' +
-                `The <a href="${SOURCE}">source</a> is on GitHub under the ` +
-                `<a href="${SOURCE}/blob/main/LICENSE">MIT license</a>.</p></footer>`
-        );
-        const hrefs = [...footer.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
-        expect(hrefs).toEqual([
-            PORTFOLIO_URL,
-            GITHUB_PROFILE_URL,
-            './about/',
-            SOURCE,
-            `${SOURCE}/blob/main/LICENSE`,
-        ]);
-    });
-
-    it('names the license a demo gives, and builds the default link without a doubled slash', () => {
-        const footer = renderToStaticMarkup(
-            <DemoFooter
-                name="Example"
-                about="./about/"
-                source={`${SOURCE}/`}
-                licenseName="Apache License 2.0"
-            />
-        );
-        expect(footer).toContain(
-            `<a href="${SOURCE}/blob/main/LICENSE">Apache License 2.0</a>.</p>`
-        );
-    });
-
-    it('ends with what a demo adds of its own, and with nothing when it adds nothing', () => {
-        for (const nothing of [null, false]) {
-            expect(
-                renderToStaticMarkup(
-                    <DemoFooter name="Example" about="./about/" source={SOURCE}>
-                        {nothing}
-                    </DemoFooter>
-                )
-            ).toMatch(/MIT license<\/a>\.<\/p><\/footer>$/);
-        }
-        const footer = renderToStaticMarkup(
-            <DemoFooter name="Example" about="./about/" source={SOURCE}>
-                You can also <a href="./try/">search your own products</a> with it.
-            </DemoFooter>
-        );
-        expect(footer).toMatch(
-            /MIT license<\/a>\. You can also <a href="\.\/try\/">search your own products<\/a> with it\.<\/p><\/footer>$/
-        );
-    });
-
-    it("draws a demo's own line after the footer's text, and nothing for an aside that holds nothing", () => {
-        const footer = renderToStaticMarkup(
-            <DemoFooter name="Example" about="./about/" source={SOURCE} aside="Built at abc1234.">
-                More.
-            </DemoFooter>
-        );
-        expect(footer).toMatch(
-            /MIT license<\/a>\. More\.<\/p><p class="dk-footer-aside">Built at abc1234\.<\/p><\/footer>$/
+    it('draws the notice and its Privacy link only with `privacy`', () => {
+        const links = '<p><a href="./about/">How it works</a>';
+        expect(
+            renderToStaticMarkup(
+                <DemoFooter
+                    about="./about/"
+                    source={SOURCE}
+                    privacy="./privacy/"
+                    notice="The demo counts visits without a cookie."
+                />
+            )
+        ).toMatch(
+            /<\/p><p>The demo counts visits without a cookie\. <a href="\.\/privacy\/">Privacy<\/a><\/p><\/footer>$/
         );
         for (const nothing of [undefined, null, false, '']) {
             expect(
                 renderToStaticMarkup(
-                    <DemoFooter name="Example" about="./about/" source={SOURCE} aside={nothing} />
+                    <DemoFooter
+                        about="./about/"
+                        source={SOURCE}
+                        privacy="./privacy/"
+                        notice={nothing}
+                    />
                 )
-            ).toBe(
-                renderToStaticMarkup(<DemoFooter name="Example" about="./about/" source={SOURCE} />)
-            );
+            ).toMatch(/<\/p><p><a href="\.\/privacy\/">Privacy<\/a><\/p><\/footer>$/);
+        }
+        const plain = renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />);
+        // With no privacy notice, a notice that draws nothing is taken, and draws no second line.
+        for (const nothing of [undefined, null, false, ''] as const) {
+            expect(
+                renderToStaticMarkup(
+                    <DemoFooter about="./about/" source={SOURCE} notice={nothing} />
+                )
+            ).toBe(plain);
+        }
+        expect(
+            renderToStaticMarkup(
+                // @ts-expect-error A notice with words needs the privacy notice its line links to.
+                <DemoFooter about="./about/" source={SOURCE} notice="Counted." />
+            )
+        ).toBe(plain);
+        expect(plain.startsWith(`<footer class="dk-footer">${links}`)).toBe(true);
+        expect(plain.match(/<p>/g)).toHaveLength(1);
+        expect(
+            renderToStaticMarkup(
+                <DemoFooter about="./about/" source={SOURCE} aside="Built at abc1234." />
+            )
+        ).toMatch(
+            /MIT license<\/a><\/p><p class="dk-footer-aside">Built at abc1234\.<\/p><\/footer>$/
+        );
+    });
+
+    it('names the license a demo gives, and builds the default link without a doubled slash', () => {
+        const footer = renderToStaticMarkup(
+            <DemoFooter about="./about/" source={`${SOURCE}/`} licenseName="Apache License 2.0" />
+        );
+        expect(footer).toContain(`<a href="${LICENSE}">Apache License 2.0</a></p>`);
+    });
+
+    it("draws a demo's own line last, under the notice, and nothing for an aside that holds nothing", () => {
+        const footer = renderToStaticMarkup(
+            <DemoFooter
+                about="./about/"
+                source={SOURCE}
+                privacy="./privacy/"
+                notice="Counted."
+                aside="Built at abc1234."
+            />
+        );
+        expect(footer).toMatch(
+            /Counted\. <a href="\.\/privacy\/">Privacy<\/a><\/p><p class="dk-footer-aside">Built at abc1234\.<\/p><\/footer>$/
+        );
+        for (const nothing of [undefined, null, false, '']) {
+            expect(
+                renderToStaticMarkup(
+                    <DemoFooter about="./about/" source={SOURCE} aside={nothing} />
+                )
+            ).toBe(renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />));
         }
     });
 });
@@ -240,7 +321,13 @@ describe('the chrome', () => {
                     tools={<button type="button">Tour</button>}
                     toolsLabel="Tour"
                 />
-                <DemoFooter name="Example" about="./about/" source={SOURCE} />
+                <DemoFooter
+                    about="./about/"
+                    source={SOURCE}
+                    links={[{ href: './try/', children: 'Try it' }]}
+                    privacy="./privacy/"
+                    notice="Counted."
+                />
             </>
         );
         expect(chrome).not.toContain('target=');
@@ -1319,17 +1406,16 @@ describe('a page that hands on what it may not have been given', () => {
         expect(
             renderToStaticMarkup(
                 <DemoFooter
-                    name="Example"
                     about="./about/"
                     source={SOURCE}
                     current={maybe<'about'>()}
                     license={maybe<string>()}
                     licenseName={maybe<string>()}
+                    links={maybe<[]>()}
+                    privacy={maybe<string>()}
                 />
             )
-        ).toBe(
-            renderToStaticMarkup(<DemoFooter name="Example" about="./about/" source={SOURCE} />)
-        );
+        ).toBe(renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />));
         expect(
             renderToStaticMarkup(
                 <Button off={maybe<boolean>()} pressed={maybe<boolean>()}>
@@ -1372,14 +1458,18 @@ describe('an empty slot', () => {
         ).toBe(renderToStaticMarkup(<PortfolioStrip about="./about/" source={SOURCE} />));
         expect(
             renderToStaticMarkup(
-                <DemoFooter name="Example" about="./about/" source={SOURCE}>
-                    {none && 'One.'}
-                    {none && 'Two.'}
-                </DemoFooter>
+                <DemoFooter
+                    about="./about/"
+                    source={SOURCE}
+                    aside={
+                        <>
+                            {none && 'One.'}
+                            {none && 'Two.'}
+                        </>
+                    }
+                />
             )
-        ).toBe(
-            renderToStaticMarkup(<DemoFooter name="Example" about="./about/" source={SOURCE} />)
-        );
+        ).toBe(renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />));
         expect(renderToStaticMarkup(<Callout title={[none && 'Saved']} />)).toBe(
             renderToStaticMarkup(<Callout />)
         );
@@ -1391,14 +1481,8 @@ describe('an empty slot', () => {
                 <PortfolioStrip about="./about/" source={SOURCE} tools="" toolsLabel="Tour" />
             )
         ).toBe(renderToStaticMarkup(<PortfolioStrip about="./about/" source={SOURCE} />));
-        expect(
-            renderToStaticMarkup(
-                <DemoFooter name="Example" about="./about/" source={SOURCE}>
-                    {''}
-                </DemoFooter>
-            )
-        ).toBe(
-            renderToStaticMarkup(<DemoFooter name="Example" about="./about/" source={SOURCE} />)
+        expect(renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} aside="" />)).toBe(
+            renderToStaticMarkup(<DemoFooter about="./about/" source={SOURCE} />)
         );
     });
 });

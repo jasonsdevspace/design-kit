@@ -96,7 +96,7 @@ const PAGE = renderToStaticMarkup(
     </>
 ).concat(
     EXPLAINER,
-    renderToStaticMarkup(<DemoFooter name="Example" about="./" source={SOURCE} current="about" />)
+    renderToStaticMarkup(<DemoFooter about="./" source={SOURCE} current="about" />)
 );
 
 const open = async (

@@ -1,14 +1,15 @@
 import type { ReactElement } from 'react';
 
+import type { DemoFooterProps } from '../src/react.js';
 import type { Control, Kit, State } from './states.js';
 
 /*
  * The page chrome, an app's pieces, the layouts and an explainer's pieces, named, with the attribute
  * that draws each, for a page that shows them one by one, as `states.tsx` holds the controls. The
  * chrome is drawn by the components passed in, and the pieces no component draws are written as a
- * page writes them by hand. The reference's blocks for the skip link, the footer, a site's header,
- * the steps, the panel, the table and the code block are drawn from here too, so the two never
- * differ.
+ * page writes them by hand. The reference's blocks for the skip link, the footer page, a site's
+ * header, the steps, the panel, the table and the code block are drawn from here too, so the two
+ * never differ.
  */
 
 /** A demo's repository and its explainer, as the examples name them. */
@@ -170,6 +171,21 @@ export const siteHeaderTools: State = {
     ),
 };
 
+/**
+ * The footer as the site draws it, from the version of the kit the site pins, whose footer opens
+ * its text with the demo's name, so these states pass that name through a cast the sources'
+ * props refuse.
+ */
+const PinnedFooter = ({
+    kit,
+    ...props
+}: DemoFooterProps & { readonly kit: Kit; readonly name: string }) => {
+    const DemoFooter = kit.DemoFooter as (
+        props: DemoFooterProps & { readonly name: string }
+    ) => ReactElement;
+    return <DemoFooter {...props} />;
+};
+
 /** The footer with a line of the demo's own after its text. */
 export const footerAside: State = {
     name: 'The footer with a line of the demo’s own',
@@ -180,8 +196,14 @@ export const footerAside: State = {
     source="https://github.com/jasonsdevspace/example"
     aside="Built at commit abc1234."
 />`,
-    draw: ({ DemoFooter }) => (
-        <DemoFooter name="Example" about={ABOUT} source={SOURCE} aside="Built at commit abc1234." />
+    draw: (kit) => (
+        <PinnedFooter
+            kit={kit}
+            name="Example"
+            about={ABOUT}
+            source={SOURCE}
+            aside="Built at commit abc1234."
+        />
     ),
 };
 
@@ -250,7 +272,7 @@ export const footerPage: State = {
                 <h1>Scorekeeper</h1>
                 <p>Keep score for any card game on one phone.</p>
             </main>
-            <kit.DemoFooter name="Example" about={ABOUT} source={SOURCE} />
+            <PinnedFooter kit={kit} name="Example" about={ABOUT} source={SOURCE} />
         </div>
     ),
 };
@@ -348,8 +370,8 @@ export const CHROME: readonly Control[] = [
                 name: 'The footer on a demo’s page',
                 attribute: 'class="dk-footer"',
                 react: `<DemoFooter name="Example" about="./about/" source="https://github.com/jasonsdevspace/example" />`,
-                draw: ({ DemoFooter }) => (
-                    <DemoFooter name="Example" about={ABOUT} source={SOURCE} />
+                draw: (kit) => (
+                    <PinnedFooter kit={kit} name="Example" about={ABOUT} source={SOURCE} />
                 ),
             },
             footerAside,
@@ -362,8 +384,14 @@ export const CHROME: readonly Control[] = [
     source="https://github.com/jasonsdevspace/example"
     current="about"
 />`,
-                draw: ({ DemoFooter }) => (
-                    <DemoFooter name="Example" about={ABOUT} source={SOURCE} current="about" />
+                draw: (kit) => (
+                    <PinnedFooter
+                        kit={kit}
+                        name="Example"
+                        about={ABOUT}
+                        source={SOURCE}
+                        current="about"
+                    />
                 ),
             },
         ],

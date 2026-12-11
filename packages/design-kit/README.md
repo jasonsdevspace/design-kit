@@ -201,9 +201,9 @@ export default defineConfig({
 - **The pieces together.** Tabs, a raised panel and tiles stacked as an app's home page stacks
   them, on [The pieces together](https://design-kit.dev/together/).
 
-The portfolio strip and the demo footer link to the author's portfolio and are meant for its demos.
-Everything else works on any page, and your own styles win over the kit's without extra
-specificity.
+The portfolio strip links to the author's portfolio, and the strip and the demo footer are meant
+for its demos. Everything else works on any page, and your own styles win over the kit's without
+extra specificity.
 
 ## What it exports
 
@@ -252,9 +252,10 @@ const policy = `script-src 'self' ${themeScriptHash}`;
 ```
 
 A strict `style-src` also refuses a `style` attribute, so set a property the kit names, such as
-`--dk-tile-ground`, from a class of your own. The portfolio strip and the demo footer put their
-`about`, `source` and `license` values into links unchecked. Pass a URL you wrote yourself, never
-one taken from the page's address or a visitor's input, since that could send a visitor anywhere.
+`--dk-tile-ground`, from a class of your own. The portfolio strip puts its `about` and `source`
+values into links unchecked, and the demo footer puts those and its `license` and `privacy` values
+and each of its links' `href` into links unchecked too. Pass a URL you wrote yourself, never one
+taken from the page's address or a visitor's input, since that could send a visitor anywhere.
 
 ## Browser support
 

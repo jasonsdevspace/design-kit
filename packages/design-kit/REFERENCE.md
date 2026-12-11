@@ -548,25 +548,30 @@ come as after. Under 40rem they take a row of their own and the width is left as
 
 </details>
 
-The footer is a few short sentences that say whose project the demo is. The author's name links to
-the portfolio and "more work" to the author's GitHub, then come "How it works" and the demo's source
-under its license. On the explainer it marks the "How it works" link with `aria-current="page"`, as
-the strip does. Anything the demo adds comes after the license's name, as sentences of its own. A
-line of the demo's own that is not part of the footer's text, such as the version and commit the
-page was built from, is a second paragraph, `.dk-footer-aside`. It sits at the end of the text's row
-on a wide screen, and under the text on a phone or wherever the row has no room.
+The footer is two lines. The first is a line of links: "How it works", the demo's source as "Source
+on GitHub", its license, then any links of the demo's own. A dot sits between each pair, hidden from
+a screen reader, which hears the links alone, and held to the link before it by a space that does
+not break, written `&nbsp;` in a page written by hand, so a wrapped line never starts with one. The
+second line holds the demo's notice of what it counts of a visit, then a link to its privacy notice,
+"Privacy". The notice is a whole sentence ending in its stop, so a screen reader does not run it
+into the link. Any of the footer's links can be marked as the current page with
+`aria-current="page"`, as the strip marks "How it works" on the explainer. A line of the demo's own
+that is neither, such as the version and commit the page was built from, is a last paragraph,
+`.dk-footer-aside`. It sits beside the links on a wide screen when no second line follows them, and
+under the second line otherwise, and under the links on a phone or wherever the row has no room.
 
 <!-- example: footer -->
 
 ```html
 <footer class="dk-footer">
     <p>
-        Example is a portfolio project by <a href="https://jasonsdevspace.com/">Jason Poteet</a>,
-        who has <a href="https://github.com/jasonsdevspace">more work</a> on GitHub.
-        <a href="./about/">How it works</a> is explained in plain words. The
-        <a href="https://github.com/jasonsdevspace/example">source</a> is on GitHub under the
-        <a href="https://github.com/jasonsdevspace/example/blob/main/LICENSE">MIT license</a>.
+        <a href="./about/">How it works</a><span aria-hidden="true">&nbsp;· </span
+        ><a href="https://github.com/jasonsdevspace/example">Source on GitHub</a
+        ><span aria-hidden="true">&nbsp;· </span
+        ><a href="https://github.com/jasonsdevspace/example/blob/main/LICENSE">MIT license</a
+        ><span aria-hidden="true">&nbsp;· </span><a href="./try/">Try it yourself</a>
     </p>
+    <p>The demo counts visits without a cookie. <a href="./privacy/">Privacy</a></p>
     <p class="dk-footer-aside">Built at commit abc1234.</p>
 </footer>
 ```
@@ -635,7 +640,12 @@ export const Page = () => {
             <main id="main-content" tabIndex={-1}>
                 <h1>Example</h1>
             </main>
-            <DemoFooter name="Example" about="./about/" source={source} />
+            <DemoFooter
+                about="./about/"
+                source={source}
+                privacy="./privacy/"
+                notice="The demo counts visits without a cookie."
+            />
         </>
     );
 };
@@ -673,24 +683,38 @@ which is why the room has one.
 
 **`DemoFooter` props**
 
-| `DemoFooter`  | Default               | What it does                             |
-| ------------- | --------------------- | ---------------------------------------- |
-| `name`        | required              | The demo's name, which opens the footer  |
-| `about`       | required              | As on the strip                          |
-| `source`      | required              | As on the strip                          |
-| `current`     | none                  | As on the strip                          |
-| `license`     | `LICENSE` in `source` | The link to the license                  |
-| `licenseName` | `'MIT license'`       | The license's name in the footer         |
-| `children`    | none                  | Sentences of the demo's own at the end   |
-| `aside`       | none                  | A line of the demo's own beside the text |
+| `DemoFooter`  | Default               | What it does                                                                  |
+| ------------- | --------------------- | ----------------------------------------------------------------------------- |
+| `about`       | required              | As on the strip                                                               |
+| `source`      | required              | As on the strip                                                               |
+| `current`     | none                  | `'about'`, or `'privacy'` with `privacy`, marks that link as the current page |
+| `license`     | `LICENSE` in `source` | The link to the license                                                       |
+| `licenseName` | `'MIT license'`       | The license link's words                                                      |
+| `links`       | none                  | The demo's own links, after the license                                       |
+| `privacy`     | none                  | The demo's privacy notice, which the second line links to                     |
+| `notice`      | none                  | What the demo counts of a visit, before the Privacy link                      |
+| `aside`       | none                  | A line of the demo's own after the footer's lines                             |
+
+**`DemoFooterLink` fields**
+
+| `DemoFooterLink` | Default  | What it does                       |
+| ---------------- | -------- | ---------------------------------- |
+| `href`           | required | Where the link leads               |
+| `children`       | required | The link's words                   |
+| `current`        | `false`  | Marks the link as the current page |
 
 The default `license` is `LICENSE` on the main branch of `source`, with any trailing slash on
-`source` dropped first. Children that draw nothing, as for `tools`, add nothing, and an `aside`
-that draws nothing leaves the footer one paragraph.
+`source` dropped first. A `notice` needs `privacy`, since the line ends in the link to it, and
+TypeScript refuses a `notice` without `privacy`, and `current="privacy"` without it too. `privacy`
+alone draws the Privacy link alone on the second line, and without `privacy` the footer has no
+second line. A `notice` or an `aside` that draws nothing, as for `tools`, adds nothing, and a link
+of the demo's own whose `children` draw nothing is left out with its dot. The kit's links are marked
+through `current`, and a demo's own through its link's `current`, and the footer marks every link it
+is told to, so a page names one at most.
 
-The strip and the footer put `about`, `source` and `license` into their links unchecked. Each must
-be a URL the demo's author writes, never one taken from the page's address or a visitor's input,
-which could send a visitor anywhere.
+The strip and the footer put `about`, `source`, `license`, `privacy` and each link's `href` into
+their links unchecked. Each must be a URL the demo's author writes, never one taken from the page's
+address or a visitor's input, which could send a visitor anywhere.
 
 ### A footer at the foot of a short page
 
@@ -733,12 +757,10 @@ the page into, such as `#root`:
     </main>
     <footer class="dk-footer">
         <p>
-            Example is a portfolio project by
-            <a href="https://jasonsdevspace.com/">Jason Poteet</a>, who has
-            <a href="https://github.com/jasonsdevspace">more work</a> on GitHub.
-            <a href="./about/">How it works</a> is explained in plain words. The
-            <a href="https://github.com/jasonsdevspace/example">source</a> is on GitHub under the
-            <a href="https://github.com/jasonsdevspace/example/blob/main/LICENSE">MIT license</a>.
+            <a href="./about/">How it works</a><span aria-hidden="true">&nbsp;· </span
+            ><a href="https://github.com/jasonsdevspace/example">Source on GitHub</a
+            ><span aria-hidden="true">&nbsp;· </span
+            ><a href="https://github.com/jasonsdevspace/example/blob/main/LICENSE">MIT license</a>
         </p>
     </footer>
 </div>
@@ -4973,7 +4995,9 @@ markup below, which every page writes by hand, since none of these pieces has lo
     </section>
 </main>
 <footer class="dk-footer">
-    <p>... <a href="./" aria-current="page">How it works</a> is explained in plain words. ...</p>
+    <p>
+        <a href="./" aria-current="page">How it works</a><span aria-hidden="true">&nbsp;· </span>...
+    </p>
 </footer>
 ```
 
@@ -7367,8 +7391,10 @@ It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `Se
 `useStatus()`, `useSaid()`, `useFocusAfterDraw()`, `useArrivalFocus()`, `useKeptFocus()`,
 `useRoving()`,
 `useFormRefusal()`, `useBusy()` and `useProgress()`, the `FocusAfterDraw` and `ArrivalKey` types
-they use, the `Choice` and `CalloutTone` types a page writes a choice or a tone with, and the URLs
-the chrome links, `PORTFOLIO_URL`, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`.
+they use, the `Choice` and `CalloutTone` types a page writes a choice or a tone with, the
+`DemoFooterLink` type it writes a footer's own link with, and the portfolio's addresses,
+`PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`, which the
+chrome does not link and a page can link itself.
 
 ### `@jasonsdevspace/design-kit/vite`
 

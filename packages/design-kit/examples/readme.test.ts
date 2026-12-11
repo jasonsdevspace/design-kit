@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { EXAMPLES } from './examples.js';
-import { markedIn, writtenReadme } from './readme.js';
+import { htmlOf, markedIn, writtenReadme } from './readme.js';
 
 const README = new URL('../README.md', import.meta.url);
 const REFERENCE = new URL('../REFERENCE.md', import.meta.url);
@@ -43,6 +43,13 @@ describe('the reference', () => {
         // A panel in an explainer's section starts a part of it, under the section's h2.
         expect(written).toContain('<h3 class="dk-panel-title">');
         expect(written.replaceAll('\r\n', '')).not.toContain('\n');
+    });
+
+    it('writes a space that does not break as `&nbsp;`, so a page written by hand sees it', async () => {
+        const footer = await htmlOf('footer');
+        // A dot between two of the footer's links is held to the link before it by the space.
+        expect(footer).toContain('<span aria-hidden="true">&nbsp;· </span>');
+        expect(footer).not.toContain('\u00a0');
     });
 
     it('refuses a marker that names no example', async () => {

@@ -26,8 +26,9 @@ export { SOURCE } from './pieces.js';
  * The markup each piece of the kit draws, in one place, so the reference prints what the components
  * draw and the browser tests import it rather than keep copies. A piece is drawn by its component
  * where the block shows all of what the component draws, and written as a page without React
- * writes it otherwise. The skip link, the strip, the footer, a site's header, and an explainer's
- * steps, panel, table and code block come from `pieces.tsx`, which the site draws them from too.
+ * writes it otherwise. The skip link, the strip, the footer page, a site's header, and an
+ * explainer's steps, panel, table and code block come from `pieces.tsx`, which the site draws them
+ * from too.
  * The reference prints each example in EXAMPLES as HTML, and a test fails when one of its blocks no
  * longer matches. The reference prints none of the states of each control, which the browser tests
  * draw from `controlStates` and the site from `states.tsx`.
@@ -47,8 +48,17 @@ export const stripWaiting: ReactElement = (
     </section>
 );
 
-/** The footer, with a line of the demo's own. */
-export const footer: ReactElement = pieces.footerAside.draw(kit, pieces.asWritten);
+/** The footer, with a link of the demo's own, its notice and a line of its own. */
+export const footer: ReactElement = (
+    <kit.DemoFooter
+        about="./about/"
+        source={pieces.SOURCE}
+        links={[{ href: './try/', children: 'Try it yourself' }]}
+        privacy="./privacy/"
+        notice="The demo counts visits without a cookie."
+        aside="Built at commit abc1234."
+    />
+);
 
 /** A short page whose footer stands at the foot of the screen, a column of its parts. */
 export const footerPage: ReactElement = pieces.footerPage.draw(kit, pieces.asWritten);
@@ -708,11 +718,10 @@ export const explainerPage: ReactElement = (
         </main>
         <footer className="dk-footer">
             <p>
-                ...{' '}
                 <a href="./" aria-current="page">
                     How it works
-                </a>{' '}
-                is explained in plain words. ...
+                </a>
+                <span aria-hidden="true">{'\u00a0· '}</span>...
             </p>
         </footer>
     </>
