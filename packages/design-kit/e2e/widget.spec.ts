@@ -278,8 +278,8 @@ test("lets a widget's own rules on its container win over the kit's", async ({ p
     ]);
 });
 
-/** A small text button and a plain one, each with a short word. */
-const BUTTONS = `<button type="button" class="dk-button dk-button-text dk-button-small">Clear</button>
+/** A small text button with one letter, narrower than its least width, and a plain one. */
+const BUTTONS = `<button type="button" class="dk-button dk-button-text dk-button-small">X</button>
 <button type="button" class="dk-button plain">Search</button>`;
 
 /** What a small text button and a plain button read from the lengths a button keeps. */
@@ -326,6 +326,7 @@ test("keeps a small text button's padding and least width in a widget that sets 
         await host(page, `:root { font-size: ${root}; }`);
         await mount(page, 'closed', `<div class="dk-widget dk-look shelf">${BUTTONS}</div>`, IN_EM);
         const [small, plain] = await buttonsIn(page);
+        expect(small?.band[2], root).toBe('24px');
         expect(small?.width, root).toBeGreaterThanOrEqual(24);
         expect(small?.height, root).toBeGreaterThanOrEqual(24);
         drawn.push([small?.band, plain?.band[0]]);

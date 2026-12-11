@@ -35,8 +35,11 @@ reads again in em on its own container, as the app whose widget led to record 49
   24 pixels.
 - The kit keeps one set of length tokens.
 - A button's padding above and below its words and a small text button's least width are tokens,
-  `--dk-button-block` and `--dk-target-small`, added in 0.9.13, so every length a button reads is
-  one a widget can write again in em.
+  `--dk-button-block` and `--dk-target-small`, added in 0.9.13, so every length a button's own rules
+  write is one a widget can write again in em.
+- A Close in the corner of a panel or a dialog places itself by an inset and margins worked out from
+  a 1.5rem written in its rules, so inside a widget under a small host root its place follows the
+  host's root. It is a support limit, as it was before those tokens.
 
 ## How it is tested
 

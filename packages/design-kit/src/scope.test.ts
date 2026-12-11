@@ -1082,7 +1082,7 @@ describe('what the sheets style', () => {
         ]);
     });
 
-    it('writes no rem length outside a token in a rule a button reads', () => {
+    it("writes no rem length outside a token in a button's own rules", () => {
         const components = texts[sheets.indexOf('components.css')] ?? '';
         expect(components).toContain('.dk-button');
         expect(buttonRem(components)).toEqual([]);

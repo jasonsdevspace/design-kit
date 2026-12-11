@@ -700,6 +700,8 @@
      * no place in the row, so the button keeps its size, an icon alone or a text button with no
      * inline padding included. They hold no words, so the button's name stays as it was. They wait
      * as a loading line does and then pulse. Reduced motion stops the pulse and they stand still.
+     * Their sizes follow `--dk-button-block` down to a floor in pixels, so a page that sets it to
+     * nothing still sees the button at work.
      */
     :where(.dk-button[data-busy]:is(:disabled, [aria-disabled='true']))::after {
         content: '';
@@ -707,11 +709,11 @@
         inset-block-end: calc(var(--dk-button-block) / 3);
         inset-inline: 0;
         margin-inline: auto;
-        width: calc(var(--dk-button-block) * 3);
-        height: calc(var(--dk-button-block) / 2);
+        width: calc(max(var(--dk-button-block), 4px) * 3);
+        height: max(var(--dk-button-block) / 2, 2px);
         color: var(--dk-fg);
         background: radial-gradient(circle closest-side, currentColor 80%, transparent) 0 /
-            var(--dk-button-block) 100% repeat-x;
+            max(var(--dk-button-block), 4px) 100% repeat-x;
         animation:
             dk-wait 0s var(--dk-wait) backwards,
             dk-busy 0.6s var(--dk-wait) infinite alternate;
