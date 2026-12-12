@@ -10,9 +10,10 @@ entry as the notes.
 ## 0.9.13
 
 The code, styles and types of `0.9.13-rc.0`, so a page on that prerelease changes nothing. Two
-public tokens are added since 0.9.12, `--dk-button-block` and `--dk-target-small`, and none is
-renamed. The theme script is unchanged since 0.9.12, so `themeScriptHash` is the same. size-limit
-holds the budgets `0.9.13-rc.0` held, and every figure is the one it gives.
+public tokens are added since 0.9.12, `--dk-button-block`, a button's padding above and below its
+words, and `--dk-target-small`, a small text button's least width, and none is renamed. The theme
+script is unchanged since 0.9.12, so `themeScriptHash` is the same. size-limit holds the budgets
+`0.9.13-rc.0` held, and every figure is the one it gives.
 
 For a page coming from 0.9.12, the release lets a page's unit tests under jsdom run the kit's focus
 code with no `checkVisibility` shim, and attach the roving group, the toast, the site header and
@@ -21,20 +22,22 @@ title row that starts with the heading it names. A widget that writes the kit's 
 keeps its buttons' padding and a small text button's least width whatever its host page's root
 size, and a small text button is at least 24 by 24 pixels whatever the root. The footer draws a
 line of links, then a line holding the demo's notice and a link to its privacy notice. A page with
-a form, image or embed named `host` or `assignedSlot`, an iframe named `defaultView`, or a form
-whose control is named after a property of the DOM, such as `parentNode` or `nextElementSibling`,
-no longer hangs as a dialog opens, a part is watched, focus is kept or the contents list attaches.
-`keepFocus` no longer throws as a part it watches changes, a form's refusal as it hands a field
-focus, or a late `useFocusAfterDraw` request as it lands. A page can newly set `--dk-button-block`
-and `--dk-target-small`, a button's padding above and below its words and a small text button's
-least width.
+a form, image or embed named `host` or `assignedSlot` no longer hangs as a dialog opens or a part
+is watched, and on a page with a frame named `host` a dialog whose title takes focus opens where it
+threw. A walk up the page from a control inside a form whose controls are named for what the walk
+climbs by, such as `parentNode`, no longer hangs. A page with an iframe named `defaultView`, or a
+form whose control is named `nextElementSibling`, no longer hangs as a dialog opens, focus is kept
+or the contents list attaches. `keepFocus` no longer throws as a part it watches changes, a form's
+refusal as it hands a field focus, or a late `useFocusAfterDraw` request as it lands.
 
-- **Upgrading.** A page on 0.9.12 that draws `DemoFooter` changes it. `DemoFooter` draws a line of
-  links, then a line holding the demo's notice and a Privacy link, in place of its paragraph.
-  `name` and `children` are gone, so TypeScript refuses a footer that passes them. Drop `name`,
-  pass the demo's own links in `links`, and its notice in `notice` with `privacy`. The footer no
-  longer links the author's name or more work on GitHub, and the strip still carries the link to
-  the portfolio. A footer written by hand follows the reference's markup.
+- **Upgrading.** A page on 0.9.12 that draws `DemoFooter` changes the props it passes, since
+  `name` and `children` are gone and TypeScript refuses a footer that passes them. The footer now
+  draws a line of links, then a line holding the demo's notice and a Privacy link, in place of its
+  paragraph. Drop `name`, and move what `children` held into `links`, the demo's own links after
+  the license, or into `notice`, what the demo counts of a visit, which takes `privacy`, the address
+  of the demo's privacy notice. The footer no longer links the author's name or more work on
+  GitHub, and the strip still carries the link to the portfolio. A footer written by hand changes
+  its markup to the reference's.
 - **React.** `DemoFooter` takes `links`, `privacy` and `notice`, and `current` takes `'privacy'` as
   well as `'about'` where `privacy` is given. `DemoFooterLink` types a link of the demo's own, which
   its `current` marks as the current page, and one whose words draw nothing is left out.
