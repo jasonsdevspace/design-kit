@@ -7,6 +7,57 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.13
+
+The code, styles and types of `0.9.13-rc.0`, so a page on that prerelease changes nothing. Two
+public tokens are added since 0.9.12, `--dk-button-block` and `--dk-target-small`, and none is
+renamed. The theme script is unchanged since 0.9.12, so `themeScriptHash` is the same. size-limit
+holds the budgets `0.9.13-rc.0` held, and every figure is the one it gives.
+
+For a page coming from 0.9.12, the release lets a page's unit tests under jsdom run the kit's focus
+code with no `checkVisibility` shim, and attach the roving group, the toast, the site header and
+the pages list with no `ResizeObserver` stub. A breadcrumb or an eyebrow keeps its step above a
+title row that starts with the heading it names. A widget that writes the kit's tokens again in em
+keeps its buttons' padding and a small text button's least width whatever its host page's root
+size, and a small text button is at least 24 by 24 pixels whatever the root. The footer draws a
+line of links, then a line holding the demo's notice and a link to its privacy notice. A page with
+a form, image or embed named `host` or `assignedSlot`, an iframe named `defaultView`, or a form
+whose control is named after a property of the DOM, such as `parentNode` or `nextElementSibling`,
+no longer hangs as a dialog opens, a part is watched, focus is kept or the contents list attaches.
+`keepFocus` no longer throws as a part it watches changes, a form's refusal as it hands a field
+focus, or a late `useFocusAfterDraw` request as it lands. A page can newly set `--dk-button-block`
+and `--dk-target-small`, a button's padding above and below its words and a small text button's
+least width.
+
+- **Upgrading.** A page on 0.9.12 that draws `DemoFooter` changes it. `DemoFooter` draws a line of
+  links, then a line holding the demo's notice and a Privacy link, in place of its paragraph.
+  `name` and `children` are gone, so TypeScript refuses a footer that passes them. Drop `name`,
+  pass the demo's own links in `links`, and its notice in `notice` with `privacy`. The footer no
+  longer links the author's name or more work on GitHub, and the strip still carries the link to
+  the portfolio. A footer written by hand follows the reference's markup.
+- **React.** `DemoFooter` takes `links`, `privacy` and `notice`, and `current` takes `'privacy'` as
+  well as `'about'` where `privacy` is given. `DemoFooterLink` types a link of the demo's own, which
+  its `current` marks as the current page, and one whose words draw nothing is left out.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.12` tag and over this release,
+  gives every function of the controls at 21,065 bytes, up from 20,734, and `attachForm` alone at
+  7,286, up from 6,951. `useFocusAfterDraw` with `moveFocus` is at 2,717 bytes, up from 2,352,
+  `useArrivalFocus` alone at 4,301, up from 4,171, and `focusOnArrival` alone at 3,922, up from
+  3,791. `keepFocus` alone is at 2,932 bytes, up from 2,582, and `useKeptFocus` alone at 3,178, up
+  from 2,827. The presses imported bare from the `./arrival-presses` entry are at 1,861 bytes, up
+  from 1,780. The status hooks with `useFocusAfterDraw` and `moveFocus` are at 4,402 bytes, up from
+  4,042, and the store page's set, those with `useArrivalFocus` and `useKeptFocus`, at 7,150, up
+  from 6,815. `tokens.css` is at 8,749 bytes, up from 8,703, and `components.css` at 54,595, up
+  from 54,281. Every other figure is the one 0.9.12 gives. Since 0.9.12 the limit of every function
+  of the controls rose from 20.25 KB to 22.5 KB, of `useFocusAfterDraw` with `moveFocus` from 2.5
+  KB to 3 KB, of `focusOnArrival` alone from 3.75 KB to 4.25 KB, of `keepFocus` alone from 2.75 KB
+  to 3.25 KB, of `useKeptFocus` alone from 3 KB to 3.5 KB, of the status hooks with
+  `useFocusAfterDraw` and `moveFocus` from 4 KB to 4.5 KB, of the store page's set from 6.75 KB to
+  7.75 KB, of `tokens.css` from 8.5 KB to 8.75 KB, and of `components.css` from 53.25 KB to 53.5
+  KB, each as record 13 gives.
+- **Docs.** The package README's links pinned to a tag, and the reference's own link to the
+  accessibility statement, point at the `design-kit-v0.9.13` tag. Record 13 gives the figures as
+  0.9.13 released them.
+
 ## 0.9.13-rc.0
 
 A page's unit tests under jsdom run the kit's focus code with no `checkVisibility` shim. A
