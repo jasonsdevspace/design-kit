@@ -1,11 +1,13 @@
-import { byIdOutward, isOff } from './find.js';
+import { byIdOutward, isOff, rootOf } from './find.js';
 import {
     deepActive,
     type FocusTarget,
     focusWalk,
     homeOf,
     isBlank,
+    keepTaken,
     liftedFor,
+    mayHandBack,
     type MoveFocusOptions,
     seen,
     seenNow,
@@ -15,10 +17,10 @@ import { teardown } from './teardown.js';
 
 /*
  * A page's requests to move focus once a change is drawn, which land in a frame where focus is
- * still free, and drop where the page went out of sight: `moveFocus` here, and the landing
- * `focusOnArrival` shares, which the arrival module holds with the presses it answers. The form
- * refuses through `moveFocus` too. No entry of the package names this module, so a page imports it
- * only through `./controls` or a hook.
+ * still free, and drop where the page went out of sight: `moveFocus` and `moveFocusOut` here, and
+ * the landing `focusOnArrival` shares, which the arrival module holds with the presses it answers.
+ * The form refuses through `moveFocus` too. No entry of the package names this module, so a page
+ * imports it only through `./controls` or a hook.
  */
 
 /** The walk a request finds an id by, given again for the React hooks, which import this module. */
@@ -185,7 +187,15 @@ export const land = (
  * asked for twice is focused twice. Focus scrolls into view where it lands, unless `preventScroll`
  * asks it not to, for the target and every fallback, or for the fallbacks alone.
  */
-export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): (() => void) => {
+export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): (() => void) =>
+    ask(target, options, false);
+
+/**
+ * The request `moveFocus` makes, which, where `handsBack` is given, keeps the place it lands on as
+ * handed back, as a closing panel's does, so a request asked before it lands, a view's arrival for
+ * the same press among them, still finds that focus free and takes it.
+ */
+const ask = (target: FocusTarget, options: MoveFocusOptions, handsBack: boolean): (() => void) => {
     // Aborting calls off a request that has not landed, as the function it returns does, and one
     // already landed is left where it put focus. A signal already aborted asks for nothing.
     if (options.signal?.aborted) return () => undefined;
@@ -198,10 +208,51 @@ export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): 
     const frame = window.requestAnimationFrame(() => {
         // Stopped as it lands, so a signal the page keeps for longer holds nothing of the request.
         down.stop();
-        land(target, fallbacks, asked, still);
+        if (land(target, fallbacks, asked, still) && handsBack) keepTaken();
     });
     down.add(() => {
         window.cancelAnimationFrame(frame);
     });
     return down.stop;
+};
+
+/** How `moveFocusOut` scrolls and where it goes when its target does not take focus. */
+export type MoveFocusOutOptions = Pick<MoveFocusOptions, 'fallbacks' | 'preventScroll'>;
+
+/**
+ * Moves focus out of a part the page is about to take away, such as a drawer as it closes, to the
+ * target or else the first fallback that takes it, then the app frame's body or the main content in
+ * the part's own root, where focus is inside the part as it is called, through open shadow roots,
+ * and returns what calls the request off. Elsewhere it asks nothing and returns a function that does
+ * nothing. Call it while the part is still on the page, as `useKeptFocus` does as its component
+ * unmounts. Ids are looked for and homes found at the call, from the part outward, so a widget
+ * finds its own place and never the host page's that shares its id. It asks `moveFocus` a frame
+ * on, so a page's own request or a view's arrival asked in the same task or render lands first,
+ * and the request lands only where focus is still free. The place it lands on is kept as handed
+ * back, as a closing panel's is, so one asked later for the same change still takes it. Name a target and fallbacks outside the part, since its own places go
+ * with it.
+ */
+export const moveFocusOut = (
+    part: Element,
+    target: FocusTarget,
+    options: MoveFocusOutOptions = {}
+): (() => void) => {
+    if (!mayHandBack(part, false)) return () => undefined;
+    // Read now, while the part is on the page.
+    const homes = homeOf(part)().filter((home) => rootOf(home) === rootOf(part));
+    const place = placeOf(target, part);
+    const fallbacks = [...(options.fallbacks ?? []).map((given) => placeOf(given, part)), ...homes];
+    const from = seenNow(part.ownerDocument, part);
+    const { preventScroll } = options;
+    // Asked a frame on, so a request asked in the same task or render, a view's arrival among
+    // them, lands first and leaves focus taken.
+    let stop = () => {
+        window.cancelAnimationFrame(frame);
+    };
+    const frame = window.requestAnimationFrame(() => {
+        stop = ask(place, { fallbacks, from, preventScroll }, true);
+    });
+    return () => {
+        stop();
+    };
 };

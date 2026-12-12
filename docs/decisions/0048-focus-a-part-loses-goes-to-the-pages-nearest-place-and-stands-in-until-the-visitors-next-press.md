@@ -1,7 +1,7 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
-**Status:** accepted, for `keepFocus` and `useKeptFocus`, amended in 0.9.13 for a part whose watch
-is let go with focus inside it, as its removal follows
+**Status:** accepted, for `keepFocus` and `useKeptFocus`, amended in 0.9.13 by `moveFocusOut` for a
+part the page takes away with focus inside it
 
 ## Context
 
@@ -103,7 +103,6 @@ export const useKeptFocus: <Part extends HTMLElement>(
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
   newest holder's target and options, as record 23 has it. Teardown disconnects the observer,
   removes the listeners, cancels a frame and a timer still waiting and ends a stand-in's listeners.
-  Since 0.9.13 a part let go with focus inside it then lands as the amendment below says.
 - **The hook reads its latest target and options as the control goes,** through a ref, so a function
   written inline on every render is never attached again. Record 20 says so beside the other hooks.
 
@@ -121,9 +120,8 @@ export const useKeptFocus: <Part extends HTMLElement>(
   not ask for.
 - Focus inside a shadow root nested in the part, not itself watched, reads as its host, so a removal
   inside it is not seen.
-- Where the whole part is removed while its watch runs, nothing moves, since the observer watches
-  only the part's own subtree. Since 0.9.13 the page lets the watch go first, as the amendment below
-  says.
+- Where the whole part is removed, nothing moves, since the page's own change took the part away.
+  Since 0.9.13 the page calls `moveFocusOut` first, as the amendment below says.
 - A target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11
   itself.
 - A status said in the same answer reaches a reader about 100ms after it is said, and the move about
@@ -137,47 +135,35 @@ A part is often taken away whole with focus inside it, as a side drawer drawn on
 unmounts as the window widens, and focus then fell to the page's body with no handler to ask for it
 ([#1285](https://github.com/jasonsdevspace/design-kit/issues/1285)). Such a removal always has an
 owner who knows of it while the part is still on the page: React lets a ref go before it removes
-the nodes, and a plain page stops its watch before it removes the part. So the kit acts at the
-watch's own teardown rather than by watching for the part's removal.
+the nodes, and a plain page knows when it closes a drawer. Every library that restores focus
+outside a focus trap, React Aria, Headless UI, Angular CDK and Ariakit among them, does so at such
+an explicit point, and ShelfLens's `Drawer` already lands by a check of its own in its cleanup. So
+the kit ships that check as it is.
 
-- **It reads focus once, as the first holder lets the watch go.** As the first holder's signal
-  aborts, or the function `keepFocus` returns is called, whichever comes first, the watch reads, at
-  once and only while the part is on the page, the control that has focus where it is inside the
-  part and the part is the innermost watched one around it, and if so the part's root and its homes
-  there. A later abort or call reads nothing, and a holder that joins later lets it read afresh. A
-  part let go this way still counts as watched for an outer part let go before it lands, so
-  `stopInner(); stopOuter()` tries the inner part's places alone. Its listener goes on each
-  holder's signal as the watch is attached, so it reads before a listener the page adds to that
-  signal later.
-- **It lands only once the watch is down and that control can no longer hold focus.** A microtask
-  after the teardown, where the control read is removed, hidden, inert or disabled, as when the
-  page removes the part or hides it in the same task, it lands on the target, then each fallback,
-  then those homes, with ids looked for in that root, by the same landing and stand-in as a control
-  taken away, two frames and a task on and only on a free body. So a page's own request or a view's
-  arrival for the same change, one asked from the effect of a transition's render among them, lands
-  first. A part that stays on the page with focus inside, or one a `StrictMode` remount or a second
-  holder takes back, moves nothing. The place it lands on is read through that root, so a request
-  from inside a closed shadow root still takes it within the stand-in.
-- **Once the watch is down the function the attach returns does nothing,** as record 22 has it, so a
-  page that aborts its signal and then calls the function still lands.
-- **The hook needs nothing new,** since its ref cleanup aborts the signal. It reads its part's root
-  again in that cleanup, while the part is on the page, and looks its target up from there once the
-  part has left, so a part React takes away from a widget's shadow root finds the widget's own
-  place.
+- **`moveFocusOut(part, target, { fallbacks, preventScroll })`,** exported beside `moveFocus`.
+  Where focus is inside the part as it is called, through open shadow roots, it reads the target,
+  the fallbacks and the part's homes from the part outward, while the part is on the page, and asks
+  `moveFocus` for them, returning what calls the request off. Elsewhere it asks nothing and returns
+  a function that does nothing. It keeps no state.
+- **It asks a frame on and hands back what it lands on.** `moveFocus` from the call lands in the
+  next frame, before a view's arrival asked in the same render, which then finds focus taken. So
+  it asks a frame later, after any request asked in the same task or render, and that request
+  lands first and leaves focus taken. The place it lands on is kept as handed back, as a closing
+  panel's is, so a view asked later for the same press still finds focus
+  free and takes it.
+- **`useKeptFocus` calls it in its ref cleanup,** where React lets the part go while it is still on
+  the page, with its latest target and fallbacks, and calls the request off as the part is attached
+  again, as `StrictMode` lets a part go and takes it back at once.
+- **`keepFocus`'s watch is as on 0.9.12.** It reads nothing at its teardown and carries nothing past
+  it.
 
 What it leaves:
 
-- A part removed with no teardown moves nothing, as on 0.9.12, and the reference says to let the
-  watch go before removing the part.
-- Watched parts that go together try only the innermost part's places, so a part names a fallback
-  outside itself, and an inner part the outer part's fallback too.
-- A listener the page added to the holder's signal before attaching the watch, or one on a source
-  signal an `AbortSignal.any` holder follows, runs before the watch reads. A page that removes the
-  part there has taken focus away first, and the reference says to remove the part after the abort.
-- A landing a control taken away inside the part already waits on when the watch is let go is
-  canceled, as on 0.9.12, so a late answer that removes the focused control just before the part
-  unmounts leaves focus on the body. Carrying it across the teardown would judge it against a part
-  already off the page.
+- A part a plain page takes away without calling `moveFocusOut` moves nothing, as on 0.9.12, and
+  the reference shows the call.
+- A closed shadow root reads as its host, as everywhere in the kit, so focus inside one in the part
+  counts as inside the part.
+- Nested parts that go together each ask, so a part names a target and fallbacks outside itself.
 
 Turned down:
 
@@ -186,18 +172,13 @@ Turned down:
   one state per watch and the roots a part was in kept for a landing held what a removed part,
   nested parts and parts moved between roots need, but every review of it from its second round on
   found bugs that came from reasoning about a part already off the page, its roots, its nesting and
-  the visitor's presses read from a tree that no longer had them. No established library repairs
-  focus by watching for removals outside an active focus trap.
-- **Narrowing that design to a part removed while focus is inside,** which still reasons about a
-  part already off the page, where those bugs were found.
-- **Asking `moveFocus` from nowhere at the teardown,** as a page does by hand in a ref cleanup. It
-  lands in the next frame, before a view's arrival or an effect's request asked in a transition for
-  the same change, which then finds focus taken and loses.
-- **Keeping the last control that had focus from `focusin` and `focusout` for the teardown,** so the
-  order of the signal's listeners would not matter. Firefox and WebKit fire no `focusout` as a
-  focused control is removed, so a control kept that way cannot tell a host taken away long before
-  the abort from one the abort's own removal takes, and the watch would land long after the visitor
-  moved on.
+  the visitor's presses read from a tree that no longer had them.
+- **Landing at the watch's own teardown,** the first rounds of pull request
+  [#1302](https://github.com/jasonsdevspace/design-kit/pull/1302). The watch read focus as a holder
+  let it go and landed once the part had gone. A watch can have several holders, whose reads went
+  stale or were overwritten, nested watches let go together needed the read to remember the inner
+  one, and a page can let the watch go well before it takes the part away, as at the start of a
+  close animation. Each review found more such bugs in the read.
 
 ## How it is tested
 
@@ -215,25 +196,23 @@ The paths are in `packages/design-kit`.
   focused before the part is watched, by a script, by autofocus or by React before the part's ref
   attaches, in production and under `StrictMode`, is kept, a part inside a frame of the page's own
   origin lands there, and a part the page takes away in the frame after the removal moves nothing.
-  In WebKit, a click that gives the button no focus moves nothing. Since 0.9.13, a part whose watch
-  is let go by its signal or its function and then removed, alone or with an element around it,
-  goes to its fallback, one in a widget's shadow root to the widget's own place and never the host
-  page's that shares its id, while focus elsewhere stays, a widget's host gone long before its watch
-  is let go moves nothing, the function called after an abort took the watch down still lands, a
-  landing a removed control started is called off as the part goes with its watch in the next frame,
-  nested watches let go inner first try the inner part's places alone, a part hidden in the task its
-  watch is let go lands, and a closed root's landed place stands in for the widget's next request.
-  With React, a part that unmounts with focus inside goes to its fallback, in production and under
-  `StrictMode`, a part React takes away from a widget's shadow root finds the widget's own target,
-  a view drawn on arrival after the landing or in the same transition as the unmount takes focus,
-  and a `StrictMode` remount with focus inside moves nothing.
+  In WebKit, a click that gives the button no focus moves nothing. Since 0.9.13, `moveFocusOut`
+  called with focus inside a part the page then removes lands on the target, then a fallback, then
+  the main content, called with focus elsewhere moves nothing, called an await or a frame before
+  the removal still lands, follows focus into an open shadow root inside the part, finds a widget's
+  own place and never the host page's that shares its id, leaves the place it landed on to a page's
+  request asked before it, and is called off by the function it returns. With React, a part that
+  unmounts with focus inside goes to its fallback, in production and under `StrictMode`, one React
+  takes away from a widget's shadow root finds the widget's own target, a view drawn on arrival
+  after the landing or in the same transition as the unmount takes focus, and a `StrictMode`
+  remount with focus inside moves nothing.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounting with focus inside
-  lands and leaves nothing running once its stand-in ends, in production and under `StrictMode`.
+  lands and leaves nothing running, in production and under `StrictMode`.
 - `src/teardown.test.ts` holds in Node that a signal already aborted attaches nothing, that two
   signals hold one watch until both abort, and that teardown cancels a waiting frame and timer.
-- size-limit holds "keepFocus alone", "useKeptFocus alone" and the hooks an app's results page
-  sends, with `useKeptFocus` among them.
+- size-limit holds "keepFocus alone", "useKeptFocus alone", "moveFocusOut alone" and the hooks an
+  app's results page sends, with `useKeptFocus` among them.
 
 Under [Steps to check by hand](../ACCESSIBILITY.md#a-part-that-keeps-focus), each with what follows
 if it fails:

@@ -251,9 +251,14 @@ export const mayHandBack = (piece: Element, had: boolean): boolean => {
  */
 export const handBack = (...places: readonly Place[]): boolean => {
     if (!focusFirst(...places)) return false;
+    keepTaken();
+    return true;
+};
+
+/** Keeps the place the last walk focused as handed back, as `handBack` does once it focuses one. */
+export const keepTaken = (): void => {
     handed.to = deepActive(taken);
     handed.at = performance.now();
-    return true;
 };
 
 /** Where focus is asked to go: an element, an element's id, one found as focus moves, or nothing. */

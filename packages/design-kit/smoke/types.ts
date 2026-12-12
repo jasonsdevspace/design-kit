@@ -50,6 +50,7 @@ import {
     focusOnArrival,
     keepFocus,
     moveFocus,
+    moveFocusOut,
     type ArrivalOptions,
     type AttachOptions,
     type BusyOptions,
@@ -58,6 +59,7 @@ import {
     type FormOptions,
     type KeptFocusOptions,
     type MoveFocusOptions,
+    type MoveFocusOutOptions,
     type PanelControl,
     type ProgressOptions,
     type Refuse,
@@ -367,6 +369,10 @@ export const settledByWord = (say: Say) => say('Saved.', { settle: 'soon' });
 // Focus moves to an element or an id, with fallbacks, and the request can be called off.
 export const cancelOf = (heading: HTMLElement): (() => void) =>
     moveFocus('remove-ben', { fallbacks: [heading, null] });
+
+// Focus inside a part about to go moves out of it, and the request can be called off.
+export const outOf = (drawer: Element, options: MoveFocusOutOptions): (() => void) =>
+    moveFocusOut(drawer, 'filters-button', options);
 
 // A view's heading takes focus on an arrival a press brought, from where focus was as it began.
 export const arrivalOf = (heading: HTMLElement, from: Element | null): (() => void) =>

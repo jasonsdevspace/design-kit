@@ -4142,27 +4142,6 @@ own heading. Where watched parts nest, the innermost one around the control keep
 `keepFocus` returns takes the watch down, as aborting its `signal` does, and a part watched again
 joins its watch and runs on the newest holder's target and options, as the other controls do.
 
-The watch never sees its own part removed, so a page that removes the whole part lets the watch go
-first, by aborting its `signal` or calling the function `keepFocus` returns, and `useKeptFocus` lets
-it go as its component unmounts, since React lets a ref go before it removes the part. Where focus
-is inside the part as the watch is let go, and the part is the innermost watched one around it, the
-watch reads that control, the part's root and its homes there. Once the watch is down, and by the
-microtask after the control can no longer hold focus, as removing or hiding the part takes it, focus
-goes to the target, or else the first fallback that takes it, then those homes, with ids looked for
-in that root, by the same landing and stand-in as above. So a page's own request or a view's arrival
-for the same change still lands first, a control that still has focus keeps it, as one does when
-`StrictMode` lets a part go and takes it back at once, and so does focus elsewhere on the page. Name
-a target or a fallback outside the part, since the places inside it go with it. Where watched parts
-go together, only the innermost one's places are tried, so an inner part names the outer part's
-fallback too. The watch reads in its own listener on the signal, so a page removes the part after
-the abort, not in a listener it added to that signal before attaching the watch, or to a signal an
-`AbortSignal.any` it hands over follows. The watch reads once, as the first holder lets it go, and
-only while the part is on the page, so a page lets the watch go before removing the part, not after.
-Once the watch is down, the function `keepFocus` returns does nothing. A landing the watch already
-waits on, for a control taken away inside the part just before, is called off as the watch is let
-go, so a page that removes the focused control and then the whole part in the next frame moves focus
-itself.
-
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';
 
@@ -4173,7 +4152,9 @@ keepFocus(filters, 'filters-heading', { fallbacks: ['results-heading'] });
 
 In React, `useKeptFocus(target, options)` returns a ref for the part, reads its target and options
 as the control goes, so a function written inline on every render is never attached again, and
-takes the part down as it unmounts, which moves focus inside it on as above.
+takes the part down as it unmounts. Where focus is inside the part as it unmounts, it then moves
+focus to the same places by `moveFocusOut`, below, unless the part is attached again first, as
+`StrictMode` lets a part go and takes it back at once.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -4201,9 +4182,35 @@ seen, since only the three attributes are watched, so a page that hides a contro
 focus itself. A keyed reorder that moves the focused control drops focus to the body in every
 engine, but the control is still on the page and can hold focus, so nothing moves. Focus inside a
 shadow root nested in the part reads as that root's host, so a removal inside it is seen only where
-the root holds a watched part of its own. Where the whole part is removed while its watch still
-runs, nothing moves, since the watch never sees it, and so is one the page takes away before the
-landing. A page lets the watch go before it removes the part, as above.
+the root holds a watched part of its own. Where the whole part is removed, nothing moves, since the
+page's own change took the part away, and so is one the page takes away before the landing. A plain
+page calls `moveFocusOut` before it takes the part away.
+
+`moveFocusOut(part, target, { fallbacks, preventScroll })` from `./controls` moves focus out of a
+part the page is about to take away, such as a drawer as it closes. Where focus is inside the part
+as it is called, through open shadow roots and a closed one read as its host, it asks `moveFocus`
+for the target, or else the first fallback that takes it, then the app frame's body or the main
+content in the part's own root, and returns what calls the request off. Elsewhere it asks nothing
+and returns a function that does nothing. Call it while the part is still on the page, just before
+it goes or at the start of a close animation: ids are looked for and homes found at the call, from
+the part outward, so a widget finds its own place and never the host page's that shares its id.
+Name a target and fallbacks outside the part, since its own places go with it. It asks a frame on,
+so a page's own request or a view's arrival asked in the same task or render lands first, and it
+lands only where focus is still free, as any request does. The place it lands on counts as handed
+back, as a closing panel's does, so a view asked later for the same press still takes it.
+
+```js
+import { moveFocusOut } from '@jasonsdevspace/design-kit/controls';
+
+// A drawer that closes once its animation ends. Focus inside it goes to the button that opened it,
+// or else to the results heading.
+const drawer = document.querySelector('.drawer');
+const close = () => {
+    moveFocusOut(drawer, 'filters-button', { fallbacks: ['results-heading'] });
+    drawer.addEventListener('animationend', () => drawer.remove(), { once: true });
+    drawer.classList.add('closing');
+};
+```
 
 ### Where focus can be
 
@@ -7388,19 +7395,20 @@ beside its picture, an empty state, progress and the mark for a page's own padde
 
 `attachThemeSwitch()`, `attachCopyButton()`, `attachStepper()`, `attachToast()`, `attachDialog()`,
 `attachPanel()`, `attachTable()`, `attachStatus()` and `chooseTheme()`, which make the controls
-work, `moveFocus()`, which moves focus once a change is drawn, `activeOf()`, which reads what has
-focus inside a shadow root too, `focusOnArrival()`, which focuses a view's heading on an arrival a
-press brought, `keepFocus()`, which moves focus once a later change takes away the control that had
-it inside a part, `attachRoving()`, which moves among a group's cells by the arrow keys,
-`attachContents()`, which marks the section in view in a page's contents, `attachForm()`, which
-checks a form against the browser's constraints on submit, draws the errors and refuses it,
-`attachBusy()`, which says a busy button's wait, `attachProgress()`, which says progress at its
-steps, `attachSitePages()`, which closes a site header's pages when focus leaves the button and the
-list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which
-keeps what scrolls into view clear of a pinned site header, and the types `AttachOptions`, which
-carries the `signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
-`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`,
-`FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`, `RovingOptions`,
+work, `moveFocus()`, which moves focus once a change is drawn, `moveFocusOut()`, which moves focus
+out of a part the page is about to take away, `activeOf()`, which reads what has focus inside a
+shadow root too, `focusOnArrival()`, which focuses a view's heading on an arrival a press brought,
+`keepFocus()`, which moves focus once a later change takes away the control that had it inside a
+part, `attachRoving()`, which moves among a group's cells by the arrow keys, `attachContents()`,
+which marks the section in view in a page's contents, `attachForm()`, which checks a form against
+the browser's constraints on submit, draws the errors and refuses it, `attachBusy()`, which says a
+busy button's wait, `attachProgress()`, which says progress at its steps, `attachSitePages()`, which
+closes a site header's pages when focus leaves the button and the list, the button goes out of sight
+or a page is picked, `attachSiteHeader()`, which keeps what scrolls into view clear of a pinned site
+header, and the types `AttachOptions`, which carries the `signal` that holds a control,
+`CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`, `DialogOpener`, `DialogOptions`,
+`PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`, `FocusTarget`,
+`MoveFocusOptions`, `MoveFocusOutOptions`, `KeptFocusOptions`, `ArrivalOptions`, `RovingOptions`,
 `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`,
 `BusyOptions` and `ProgressOptions`.
 

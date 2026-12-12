@@ -22,9 +22,7 @@ export type AttachOptions = { readonly signal?: AbortSignal | undefined };
  * together, and what a signal cannot take off, an observer, a timer or a frame, is kept with `add`.
  * Work set after the attach is set up follows one of two rules: it lives in a variable an undo kept
  * at setup clears, or its callback reads `signal.aborted` and does nothing. Anything that waits
- * longer than one task, a timer or a frame, is cleared by an undo rather than left to check, but
- * for the landing a kept part let go with focus inside it starts as its teardown runs, which ends
- * by itself once its frames come, its stand-in a second after it lands at most.
+ * longer than one task, a timer or a frame, is cleared by an undo rather than left to check.
  */
 export type Teardown<Options = AttachOptions> = {
     /** Given to every listener the attach adds, and aborted as the teardown runs. */
