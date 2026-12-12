@@ -141,14 +141,12 @@ const BackToContents = () => (
 const THEME_NOTE = 'Your choice is saved for every page on design-kit.dev.';
 
 /**
- * The site's own footer, drawn in the kit's footer style, as a site of its own draws one rather
- * than a demo's: a line of links to how it works, its source, its license and its package on npm,
- * with no portfolio, so the site reads as the kit's own, then one line on what the site counts of a
- * visit, which leads to the privacy page that says it in full. The build line under them names the
- * version of the kit the page is drawn from, linked to its release on GitHub, which says what that
- * version changed. The dots between the links are left to the eye, so a screen reader hears the
- * links alone, and each is held to the link before it by a space that does not break, so a wrapped
- * line never starts with one.
+ * The site's own footer, the kit's footer as a site of its own draws one rather than a demo's: a
+ * line of links to how it works, its source, its license and its package on npm, with no
+ * portfolio, so the site reads as the kit's own, then one line on what the site counts of a visit,
+ * which leads to the privacy page that says it in full. The build line under them names the version
+ * of the kit the page is drawn from, linked to its release on GitHub, which says what that version
+ * changed.
  */
 const SiteFooter = ({
     build,
@@ -158,33 +156,27 @@ const SiteFooter = ({
     /** The page the footer sits on, whose link in the footer, if it has one, is marked as the page. */
     readonly current: Route['file'];
 }) => (
-    <footer className="dk-footer">
-        <p>
-            <a
-                href={ABOUT}
-                aria-current={current === 'how-it-works/index.html' ? 'page' : undefined}
-            >
-                How it works
-            </a>
-            <span aria-hidden="true">{'\u00a0· '}</span>
-            <a href={SOURCE}>Source on GitHub</a>
-            <span aria-hidden="true">{'\u00a0· '}</span>
-            <a href={licenseAt(build.commit)}>MIT license</a>
-            <span aria-hidden="true">{'\u00a0· '}</span>
-            <a href={NPM}>Package on npm</a>
-        </p>
-        <p>
-            The site counts visits with Plausible, without a cookie, and never counts a browser that
-            sends Global Privacy Control.{' '}
-            <a href={PRIVACY} aria-current={current === 'privacy/index.html' ? 'page' : undefined}>
-                Privacy
-            </a>
-        </p>
-        <p className="dk-footer-aside">
-            This site uses design kit{' '}
-            <a href={`${SOURCE}/releases/tag/design-kit-v${build.version}`}>{build.version}</a>.
-        </p>
-    </footer>
+    <kit.DemoFooter
+        about={ABOUT}
+        source={SOURCE}
+        license={licenseAt(build.commit)}
+        links={[{ href: NPM, children: 'Package on npm' }]}
+        privacy={PRIVACY}
+        notice="The site counts visits with Plausible, without a cookie, and never counts a browser that sends Global Privacy Control."
+        current={
+            current === 'how-it-works/index.html'
+                ? 'about'
+                : current === 'privacy/index.html'
+                  ? 'privacy'
+                  : undefined
+        }
+        aside={
+            <>
+                This site uses design kit{' '}
+                <a href={`${SOURCE}/releases/tag/design-kit-v${build.version}`}>{build.version}</a>.
+            </>
+        }
+    />
 );
 
 /**
