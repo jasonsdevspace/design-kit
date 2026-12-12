@@ -71,6 +71,24 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(drawnIn(markup.replace('<details>', '<details open>'), 'in'))).toBe(true);
     });
 
+    it('reads a second summary of a closed details as out of sight, as its content', () => {
+        const markup =
+            '<details><summary id="first">More</summary><summary id="second">Again</summary></details>';
+        expect(isDrawn(drawnIn(markup, 'first'))).toBe(true);
+        expect(isDrawn(drawnIn(markup, 'second'))).toBe(false);
+    });
+
+    it("reads a slot's own content as out of sight where something is slotted into it", () => {
+        document.body.innerHTML = '<div id="host"></div>';
+        const host = document.getElementById('host') as HTMLElement;
+        const root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = '<slot><button id="fallback">Default</button></slot>';
+        const fallback = root.getElementById('fallback') as Element;
+        expect(isDrawn(fallback)).toBe(true);
+        host.append(document.createElement('p'));
+        expect(isDrawn(fallback)).toBe(false);
+    });
+
     it('reads an element under visibility hidden as out of sight only where asked', () => {
         const markup = '<div style="visibility: hidden"><button id="in">Save</button></div>';
         expect(isDrawn(drawnIn(markup, 'in'), true)).toBe(false);

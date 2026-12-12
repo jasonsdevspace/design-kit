@@ -155,15 +155,20 @@ export const isDrawn = (element: Element, visibilityProperty = false): boolean =
 /**
  * Whether an element on a walk out from one asked about keeps it from being drawn, with no layout:
  * by its display, by its `content-visibility` where it holds the one asked about, as a closed
- * details' content past its summary, or as a host's child no slot takes.
+ * details' content past its first summary, as a host's child no slot takes, or as a slot's own
+ * content where something is slotted into it. A host's shadow root is read only where it is open.
  */
 const hides = (at: Element, holding: boolean, style: CSSStyleDeclaration | undefined): boolean => {
-    const parent = parentOf(at);
+    const parent = parentOf(at) as Element | null;
     return (
         style?.display === 'none' ||
         (holding && style?.contentVisibility === 'hidden') ||
-        matchesOf(at, 'details:not([open]) > :not(summary)') ||
-        (!slotOf(at) && parent?.nodeType === 1 && !!shadowOf(parent))
+        matchesOf(at, 'details:not([open]) > :not(summary:first-of-type)') ||
+        (parent?.nodeType === 1 &&
+            (shadowOf(parent)
+                ? !slotOf(at)
+                : matchesOf(parent, 'slot') &&
+                  (parent as HTMLSlotElement).assignedNodes().length > 0))
     );
 };
 

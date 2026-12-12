@@ -4233,13 +4233,17 @@ frame, as the page reads it, since the page cannot reach into the outer frame. A
 hands focus back to the outer frame rather than to the control inside, and a press there is not
 heard.
 
-Where an element has no `checkVisibility`, as under jsdom in a page's unit tests, the controls read
-it as out of sight when it is off the page, when it or an element around it has `display: none`,
-which `hidden`, a closed dialog and React's hidden Activity give it, when an element around it has
-`content-visibility: hidden`, which `hidden="until-found"` gives it, when it sits in a closed details
-after its summary, when it is a shadow host's child that no slot takes, or, where the browser's
-check would read it, when its `visibility` is hidden. Around an element means through the slot that
-draws it and out to a shadow root's host. A page's unit tests need no shim for it.
+Where an element has no `checkVisibility`, as under jsdom in a page's unit tests, the controls
+approximate it from what needs no layout: display, visibility, `content-visibility`, closed details
+and the slots of open shadow roots. They read an element as out of sight when it is off the page,
+when it or an element around it has `display: none`, which `hidden`, a closed dialog and React's
+hidden Activity give it, when an element around it has `content-visibility: hidden`, which
+`hidden="until-found"` gives it, when it sits in a closed details after its first summary, when it
+is a child of a host with an open shadow root that no slot takes, or a slot's own content where
+something is slotted into it, or, where the browser's check would read it, when its `visibility` is
+hidden. Around an element means through the slot that draws it and out to a shadow root's host. A
+closed shadow root is not read, so a host's child reads as drawn there. A page's unit tests need no
+shim for it, and a page that needs to know exactly what is drawn tests it in a browser.
 
 A form control named after a property of the DOM, such as `children`, `matches`, `elements` or
 `parentNode`, takes the place of the form's own property of that name, as the HTML standard warns.
