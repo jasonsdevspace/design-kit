@@ -12,9 +12,10 @@ import { servePage } from './page.js';
  * request asked within a second takes the place it landed on while a key press or a second ends
  * that, the innermost of nested parts keeps the control, an open and a closed shadow root find
  * their own heading, a fallback behind a modal dialog is passed over, and a page gone out of sight
- * before the landing, a signal aborted before it and the whole part removed move nothing. In
- * WebKit, a click that leaves a button without focus moves nothing. With React, a `useArrivalFocus`
- * view drawn in a transition after the landing still takes focus, and the hook reads a target
+ * before the landing, a signal aborted before it and the whole part removed move nothing, and a
+ * form whose controls are named for what a walk out reads holds no walk. In WebKit, a click that
+ * leaves a button without focus moves nothing. With React, a `useArrivalFocus` view drawn in a
+ * transition after the landing still takes focus, and the hook reads a target
  * changed since without attaching again.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
@@ -120,6 +121,34 @@ test.describe('a part that keeps focus', () => {
         });
         await focusThenRemove(page, '#blue');
         await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('moves focus from a control removed from a form whose controls are named for what a walk reads', async ({
+        page,
+    }) => {
+        // A walk that never ends holds the page, so the test fails at its own time rather than
+        // hang.
+        test.setTimeout(15_000);
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        // A form gives a control named for one of its own properties in place of that property.
+        const names = ['parentNode', 'parentElement', 'assignedSlot', 'shadowRoot', 'matches'];
+        await servePage(page, {
+            title: 'Kept focus',
+            body:
+                '<main><h2 id="heading" tabindex="-1">Filters</h2><section id="part"><form>' +
+                names.map((name) => `<input name="${name}" aria-label="${name}">`).join('') +
+                '<button type="button" id="blue">Blue</button></form></section></main>',
+            script: SCRIPT,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#part'), 'heading');
+        });
+        await focusThenRemove(page, '#blue');
+        await expect(page.locator('#heading')).toBeFocused({ timeout: 3000 });
+        expect(errors).toEqual([]);
     });
 
     test('goes on to a fallback where the target is gone', async ({ page }) => {

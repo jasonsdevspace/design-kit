@@ -1,4 +1,12 @@
-import { frameOf, isElement, rootOf } from './find.js';
+import {
+    frameOf,
+    isElement,
+    matchesOf,
+    parentElementOf,
+    parentOf,
+    rootOf,
+    slotOf,
+} from './find.js';
 import { holdRoot } from './frames-held.js';
 import { deepActive as readActive, handed } from './state.js';
 import type { AttachOptions } from './teardown.js';
@@ -142,8 +150,8 @@ export const holds = (place: Element, node: Node | null): boolean => {
     let inside = node;
     while (inside && inside !== place)
         inside =
-            (inside.nodeType === 1 ? (inside as Element).assignedSlot : null) ??
-            inside.parentNode ??
+            (inside.nodeType === 1 ? slotOf(inside) : null) ??
+            parentOf(inside) ??
             (inside.nodeType === 11 ? (inside as Partial<ShadowRoot>).host : null) ??
             frameOf(inside);
     return !!inside;
@@ -296,14 +304,14 @@ export const homeOf =
         };
         let at: Element | null = element;
         while (at) {
-            if (at.matches('.dk-app')) add(at.querySelector(':scope > .dk-app-body'));
-            if (at.matches('main')) add(at);
+            if (matchesOf(at, '.dk-app')) add(at.querySelector(':scope > .dk-app-body'));
+            if (matchesOf(at, 'main')) add(at);
             // The host is read from a shadow root alone, since a form, image or embed the document
             // names host would answer for it.
-            const parent: Node | null = at.parentNode;
+            const parent = parentOf(at);
             const up: Element | null =
-                at.assignedSlot ??
-                at.parentElement ??
+                slotOf(at) ??
+                parentElementOf(at) ??
                 (parent?.nodeType === 11 ? (parent as ShadowRoot).host : null);
             if (!up || rootOf(up) !== rootOf(at)) add(rootOf(at).querySelector('main'));
             at = up;

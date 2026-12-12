@@ -1,3 +1,4 @@
+import { parentElementOf } from './find.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
 /*
@@ -52,7 +53,7 @@ const sectionsOf = (list: HTMLElement, page: Element | null): [Element, HTMLAnch
  * at all, it is the page's own last.
  */
 const endOf = (page: Element | null): Element | undefined => {
-    for (let from = page; from; from = from.parentElement) {
+    for (let from = page; from; from = parentElementOf(from)) {
         let end = from.nextElementSibling;
         while (end && !inFlow(end)) end = end.nextElementSibling;
         if (end) return end;

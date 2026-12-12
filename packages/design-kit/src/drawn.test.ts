@@ -109,6 +109,23 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(drawnIn(markup, 'in'))).toBe(true);
     });
 
+    it("reads a form's content past controls named for what the walk reads", () => {
+        const names = ['shadowRoot', 'assignedSlot', 'parentElement', 'parentNode', 'matches'];
+        const markup =
+            '<section><form id="form">' +
+            names.map((name) => `<input name="${name}" aria-label="${name}">`).join('') +
+            '<button id="in">Save</button></form></section>';
+        const button = drawnIn(markup, 'in');
+        const form = document.getElementById('form') as HTMLFormElement;
+        // A browser gives a form's named control in place of its own property of that name, which
+        // jsdom does not, so each is set on the form as a browser reads it.
+        for (const name of names)
+            Object.defineProperty(form, name, { value: form.elements.namedItem(name) });
+        expect(isDrawn(button)).toBe(true);
+        (document.querySelector('section') as HTMLElement).hidden = true;
+        expect(isDrawn(button)).toBe(false);
+    });
+
     it('calls the method where an element has its own', () => {
         const element = drawnIn('<div hidden><button id="in">Save</button></div>', 'in');
         const asked: unknown[] = [];

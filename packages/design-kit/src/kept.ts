@@ -1,4 +1,4 @@
-import { isDrawn, rootOf } from './find.js';
+import { isDrawn, parentOf, rootOf } from './find.js';
 import { type FocusTarget, focusWalk, homeOf, type MoveFocusOptions, seenNow } from './focus.js';
 import { askedNow, freeFor, live, placeOf } from './request.js';
 import { handed, restoring } from './state.js';
@@ -45,7 +45,7 @@ const innermost = (part: Element, node: Node | null): boolean => {
     for (
         let at = node;
         at;
-        at = at.parentNode ?? (at.nodeType === 11 ? (at as ShadowRoot).host : null)
+        at = parentOf(at) ?? (at.nodeType === 11 ? (at as ShadowRoot).host : null)
     ) {
         if (at === part) return true;
         if (watched.has(at as Element)) return false;

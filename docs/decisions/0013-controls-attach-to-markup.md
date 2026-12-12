@@ -30,8 +30,9 @@ alone, with the switch's markup checking System by record 39, for the limits of 
 `tokens.css`, and for the size entries of `keepFocus` alone and `useKeptFocus` alone, with
 `useKeptFocus` joining the set a store page uses, and in 0.9.13 for the limits of every function of
 the controls, of the status hooks with the focus pair, with and without `useArrivalFocus` and
-`useKeptFocus`, of `tokens.css` and of `components.css`, and for the size entries of `keepFocus`
-alone and `useKeptFocus` alone.
+`useKeptFocus`, of `tokens.css` and of `components.css`, for the size entries of `keepFocus` alone
+and `useKeptFocus` alone, and for those of `useFocusAfterDraw` with `moveFocus` and of
+`focusOnArrival` alone.
 
 ## Context
 
@@ -736,6 +737,16 @@ size and a tenth more rounded up to the next quarter of a kilobyte, their limits
 with about 416 to spare, and 3.5 KiB, with about 421, in a pull request of their own ahead of
 [#1286].
 
+Finding what is drawn without `checkVisibility` ([#1286]) grew in review past its design note, to
+read an element off the page, content hidden until found and slotted content as a browser does,
+and with it the walks out from a node now read what they climb by through the DOM's own getters, so
+a form whose controls are named for them cannot answer for them ([#1304]). Measured on 2026-12-12,
+that took `useFocusAfterDraw` with `moveFocus` from 2,365 bytes to 2,657, past 2.5 KiB, and
+`focusOnArrival` alone from 3,802 to 3,898, past 3.75 KiB. On Jason's call, by the rule above, the
+size and a tenth more, 2,923 bytes and 4,288, rounded up to the next quarter of a kilobyte, their
+limits rose to 3 KiB, with 415 to spare, and 4.25 KiB, with 454, in the pull request for [#1286]
+and [#1304].
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -781,6 +792,7 @@ with about 416 to spare, and 3.5 KiB, with about 421, in a pull request of their
 [#1289]: https://github.com/jasonsdevspace/design-kit/issues/1289
 [#1137]: https://github.com/jasonsdevspace/design-kit/issues/1137
 [#1261]: https://github.com/jasonsdevspace/design-kit/pull/1261
+[#1304]: https://github.com/jasonsdevspace/design-kit/issues/1304
 
 ## The sheets beside other systems
 

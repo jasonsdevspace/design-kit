@@ -139,44 +139,79 @@ export const isOff = (control: Element | undefined): boolean =>
  * through the slot that draws an element and a shadow root's host. The method is looked for on the
  * element, so one a test takes it from reads as jsdom's do, and styles are read through the
  * element's own window, so an element of a frame reads its own. A host is read from a shadow root
- * alone and a shadow root from an element alone, since a form, image or embed the document names so
- * would answer for it.
+ * alone, since a form, image or embed the document names host would answer for it, and what the
+ * walk reads off an element is read as `own` reads it, so a form's named controls never answer.
  */
 export const isDrawn = (element: Element, visibilityProperty = false): boolean => {
     if ((element as Partial<Element>).checkVisibility)
         return element.checkVisibility({ visibilityProperty });
     if (!element.isConnected) return false;
+    const view = element.ownerDocument.defaultView;
     for (let at: Element | null = element; at; at = outFrom(at))
-        if (hides(at, at !== element)) return false;
-    return !visibilityProperty || styleOf(element)?.visibility === 'visible';
+        if (hides(at, at !== element, view?.getComputedStyle(at))) return false;
+    return !visibilityProperty || view?.getComputedStyle(element).visibility === 'visible';
 };
-
-/** An element's computed style, read through its own window. */
-const styleOf = (element: Element): CSSStyleDeclaration | undefined =>
-    element.ownerDocument.defaultView?.getComputedStyle(element);
 
 /**
  * Whether an element on a walk out from one asked about keeps it from being drawn, with no layout:
  * by its display, by its `content-visibility` where it holds the one asked about, as a closed
  * details' content past its summary, or as a host's child no slot takes.
  */
-const hides = (at: Element, holding: boolean): boolean => {
-    const style = styleOf(at);
-    const parent: Node | null = at.parentNode;
+const hides = (at: Element, holding: boolean, style: CSSStyleDeclaration | undefined): boolean => {
+    const parent = parentOf(at);
     return (
         style?.display === 'none' ||
         (holding && style?.contentVisibility === 'hidden') ||
-        at.matches('details:not([open]) > :not(summary)') ||
-        (!at.assignedSlot && parent?.nodeType === 1 && !!(parent as Element).shadowRoot)
+        matchesOf(at, 'details:not([open]) > :not(summary)') ||
+        (!slotOf(at) && parent?.nodeType === 1 && !!shadowOf(parent))
     );
 };
 
+/**
+ * The prototype of the DOM's own that a property is read through, the element's or the node's, or
+ * none where there is no DOM, as in plain Node, where a node is read as it is. It is read at each
+ * call, not as the module loads, since the kit's modules also load where there is no DOM, as React
+ * renders on a server.
+ */
+const domOf = (element?: boolean): object | undefined =>
+    typeof Node === 'function' ? (element ? Element : Node).prototype : undefined;
+
+/**
+ * Reads a property of the DOM's own through the getter on its prototype, so a form's control named
+ * for it, which the form gives in place of its own property, never answers for it.
+ */
+const own =
+    <Value>(name: string, element?: boolean) =>
+    (node: Node): Value =>
+        Reflect.get(domOf(element) ?? node, name, node) as Value;
+
+/** A node's parent, read as `own` reads it. */
+export const parentOf = own<ParentNode | null>('parentNode');
+
+/** A node's parent element, read as `own` reads it. */
+export const parentElementOf = own<Element | null>('parentElement');
+
+/** The slot an element is drawn in, read as `own` reads it. */
+export const slotOf = own<HTMLSlotElement | null>('assignedSlot', true);
+
+/** The open shadow root an element hosts, read as `own` reads it. */
+export const shadowOf = own<ShadowRoot | null>('shadowRoot', true);
+
+/** Whether an element matches a selector, by the DOM's own method, as `own` reads a property. */
+export const matchesOf = (element: Element, selector: string): boolean =>
+    (
+        Reflect.get(domOf(true) ?? element, 'matches') as (
+            this: Element,
+            selector: string
+        ) => boolean
+    ).call(element, selector);
+
 /** The next element out from one as it is drawn: the slot that draws it, its parent or a host. */
 const outFrom = (at: Element): Element | null => {
-    const parent: Node | null = at.parentNode;
+    const parent = parentOf(at);
     return (
-        at.assignedSlot ??
-        at.parentElement ??
+        slotOf(at) ??
+        parentElementOf(at) ??
         (parent?.nodeType === 11 ? (parent as ShadowRoot).host : null)
     );
 };
@@ -236,9 +271,9 @@ export const FOCUSABLE = 'a[*|href], button, input, select, textarea, summary, [
  * where the page can reach that frame.
  */
 const drawnParent = (node: Node): Node | null => {
-    const slot = (node as Partial<Element>).assignedSlot;
+    const slot = node.nodeType === 1 ? slotOf(node) : null;
     if (slot) return slot;
-    const parent = node.parentNode;
+    const parent = parentOf(node);
     if (parent?.nodeType === 11) return (parent as Partial<ShadowRoot>).host ?? null;
     if (parent?.nodeType === 9) return frameOf(parent);
     return parent;
