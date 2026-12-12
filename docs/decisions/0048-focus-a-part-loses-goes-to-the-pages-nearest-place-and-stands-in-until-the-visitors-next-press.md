@@ -145,12 +145,12 @@ the kit ships that check as it is.
   the fallbacks and the part's homes from the part outward, while the part is on the page, and asks
   `moveFocus` for them, returning what calls the request off. Elsewhere it asks nothing and returns
   a function that does nothing. It keeps no state.
-- **It asks a frame on and hands back what it lands on.** `moveFocus` from the call lands in the
-  next frame, before a view's arrival asked in the same render, which then finds focus taken. So
-  it asks a frame later, after any request asked in the same task or render, and that request
-  lands first and leaves focus taken. The place it lands on is kept as handed back, as a closing
-  panel's is, so a view asked later for the same press still finds focus
-  free and takes it.
+- **It waits as a kept part's landing does and hands back what it lands on.** `moveFocus` from the
+  call lands in the next frame, before a view's arrival asked from an effect of the same render,
+  which then finds focus taken. So it asks a task after the second frame, the wait a kept part's
+  landing takes so an effect React runs after the frame asks first, and that request lands first and
+  leaves focus taken. The place it lands on is kept as handed back, as a closing panel's is, so a
+  view asked later for the same press still finds focus free and takes it.
 - **`useKeptFocus` calls it in its ref cleanup,** where React lets the part go while it is still on
   the page, with its latest target and fallbacks, and calls the request off as the part is attached
   again, as `StrictMode` lets a part go and takes it back at once.

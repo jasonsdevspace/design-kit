@@ -4193,11 +4193,12 @@ for the target, or else the first fallback that takes it, then the app frame's b
 content in the part's own root, and returns what calls the request off. Elsewhere it asks nothing
 and returns a function that does nothing. Call it while the part is still on the page, just before
 it goes or at the start of a close animation: ids are looked for and homes found at the call, from
-the part outward, so a widget finds its own place and never the host page's that shares its id.
-Name a target and fallbacks outside the part, since its own places go with it. It asks a frame on,
-so a page's own request or a view's arrival asked in the same task or render lands first, and it
-lands only where focus is still free, as any request does. The place it lands on counts as handed
-back, as a closing panel's does, so a view asked later for the same press still takes it.
+the part outward, so a widget finds its own place and never the host page's that shares its id. Name
+a target and fallbacks outside the part, since its own places go with it. It asks a task after the
+second frame, as a kept part's landing waits, so a page's own request or a view's arrival asked in
+the same task or render, from an effect React runs after the frame too, lands first, and it lands
+only where focus is still free, as any request does. The place it lands on counts as handed back, as
+a closing panel's does, so a view asked later for the same press still takes it.
 
 ```js
 import { moveFocusOut } from '@jasonsdevspace/design-kit/controls';

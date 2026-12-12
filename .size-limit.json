@@ -74,7 +74,7 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ moveFocusOut }",
         "gzip": true,
-        "limit": "2.25 KiB"
+        "limit": "2.5 KiB"
     },
     {
         "name": "The presses for focus on arrival, imported bare",

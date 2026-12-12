@@ -223,14 +223,15 @@ export type MoveFocusOutOptions = Pick<MoveFocusOptions, 'fallbacks' | 'preventS
  * Moves focus out of a part the page is about to take away, such as a drawer as it closes, to the
  * target or else the first fallback that takes it, then the app frame's body or the main content in
  * the part's own root, where focus is inside the part as it is called, through open shadow roots,
- * and returns what calls the request off. Elsewhere it asks nothing and returns a function that does
- * nothing. Call it while the part is still on the page, as `useKeptFocus` does as its component
- * unmounts. Ids are looked for and homes found at the call, from the part outward, so a widget
- * finds its own place and never the host page's that shares its id. It asks `moveFocus` a frame
- * on, so a page's own request or a view's arrival asked in the same task or render lands first,
- * and the request lands only where focus is still free. The place it lands on is kept as handed
- * back, as a closing panel's is, so one asked later for the same change still takes it. Name a target and fallbacks outside the part, since its own places go
- * with it.
+ * and returns what calls the request off. Elsewhere it asks nothing and returns a function that
+ * does nothing. Call it while the part is still on the page, as `useKeptFocus` does as its
+ * component unmounts. Ids are looked for and homes found at the call, from the part outward, so a
+ * widget finds its own place and never the host page's that shares its id. It asks `moveFocus` a
+ * task after the second frame, as a kept part's landing waits, so a page's own request or a view's
+ * arrival asked in the same task or render, from an effect React runs after the frame too, lands
+ * first, and the request lands only where focus is still free. The place it lands on is kept as
+ * handed back, as a closing panel's is, so one asked later for the same change still takes it. Name
+ * a target and fallbacks outside the part, since its own places go with it.
  */
 export const moveFocusOut = (
     part: Element,
@@ -244,13 +245,21 @@ export const moveFocusOut = (
     const fallbacks = [...(options.fallbacks ?? []).map((given) => placeOf(given, part)), ...homes];
     const from = seenNow(part.ownerDocument, part);
     const { preventScroll } = options;
-    // Asked a frame on, so a request asked in the same task or render, a view's arrival among
+    // Asked a task after the second frame, as a kept part's landing waits, so a request asked in
+    // the same task or render, a view's arrival from an effect React runs after the frame among
     // them, lands first and leaves focus taken.
+    let frame = 0;
+    let timer = 0;
     let stop = () => {
         window.cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
     };
-    const frame = window.requestAnimationFrame(() => {
-        stop = ask(place, { fallbacks, from, preventScroll }, true);
+    frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+            timer = window.setTimeout(() => {
+                stop = ask(place, { fallbacks, from, preventScroll }, true);
+            });
+        });
     });
     return () => {
         stop();
