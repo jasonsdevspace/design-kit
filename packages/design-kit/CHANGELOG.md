@@ -7,6 +7,91 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.13-rc.0
+
+A page's unit tests under jsdom run the kit's focus code with no `checkVisibility` shim. A
+breadcrumb or an eyebrow keeps its step above a title row that starts with the heading it names. A
+widget that writes the kit's tokens again in em keeps its buttons' padding and a small text
+button's least width whatever its host page's root size. A page's unit tests under jsdom attach
+the roving group, the toast, the site header and the pages list with no `ResizeObserver` stub. The
+footer draws a line of links, then a line holding the demo's notice and a link to its privacy
+notice. A page with a form, image or embed named `host` or `assignedSlot` no longer hangs as a
+dialog opens or a part is watched. A walk up the page from a control inside a form whose controls
+are named for what the walk climbs by no longer hangs. A page with an iframe named `defaultView`,
+or a form whose control is named `nextElementSibling`, no longer hangs as a dialog opens, focus is
+kept or the contents list attaches, and a small text button is at least 24 by 24 pixels whatever
+the root. Upgrading names what a page that draws `DemoFooter` changes. Two public tokens are
+added, `--dk-button-block` and `--dk-target-small`, and none is renamed. The theme script is
+unchanged, so `themeScriptHash` is the same. size-limit holds the budgets 0.9.12 held but for nine
+entries, whose limits rise to the sizes record 13 gives for this release's rules, and adds none.
+Every function of the controls is within 22.5 KB, up from 20.25 KB, at 21,065 bytes, up from
+20,734, and `attachForm` alone within 8 KB, at 7,286, up from 6,951. `useFocusAfterDraw` with
+`moveFocus` is within 3 KB, up from 2.5 KB, at 2,717 bytes, up from 2,352, `useArrivalFocus` alone
+within 4.5 KB, at 4,301, up from 4,171, and `focusOnArrival` alone within 4.25 KB, up from 3.75
+KB, at 3,922, up from 3,791. `keepFocus` alone is within 3.25 KB, up from 2.75 KB, at 2,932 bytes,
+up from 2,582, and `useKeptFocus` alone within 3.5 KB, up from 3 KB, at 3,178, up from 2,827. The
+presses imported bare from the `./arrival-presses` entry are within 2 KB, at 1,861 bytes, up from
+1,780. The status hooks with `useFocusAfterDraw` and `moveFocus` are within 4.5 KB, up from 4 KB,
+at 4,402 bytes, up from 4,042, and the store page's set, those with `useArrivalFocus` and
+`useKeptFocus`, within 7.75 KB, up from 6.75 KB, at 7,150, up from 6,815. `tokens.css` is within
+8.75 KB, up from 8.5 KB, at 8,749 bytes, up from 8,703, and `components.css` within 53.5 KB, up
+from 53.25 KB, at 54,595, up from 54,281. Every other figure is the one 0.9.12 gives.
+
+- **Upgrading.** `DemoFooter` draws a line of links, then a line holding the demo's notice and a
+  Privacy link, in place of its paragraph. `name` and `children` are gone, so TypeScript refuses a
+  footer that passes them. Drop `name`, pass the demo's own links in `links`, and its notice in
+  `notice` with `privacy`. The footer no longer links the author's name or more work on GitHub, and
+  the strip still carries the link to the portfolio. A footer written by hand follows the
+  reference's markup.
+- **Tokens.** `--dk-button-block` and `--dk-target-small`, a button's padding above and below its
+  words and a small text button's least width.
+- **Sheets.** A breadcrumb or an eyebrow keeps its step above a title row, a `header`, a `dk-split`
+  or a `dk-stack` whose first child in sight is the heading, such as a row of a title and its
+  actions. The row takes `--dk-space-1` from the trail, inside a flow container or outside one,
+  while a section, an article, an aside, a panel, a band, any other `div` and a row that opens with
+  anything else keep their own step. A button's padding above and below its words, a current
+  button's foot, a busy button's dots and a small text button's least width read the two tokens. A
+  small text button is never under 24 pixels wide or tall, so under a 10 pixel root on a wide screen
+  it keeps its 24 pixel target, and a busy button's dots never shrink under a floor in pixels.
+- **Controls.** Where `checkVisibility` is missing, as under jsdom, the focus code reads whether an
+  element is in sight with no layout, by whether it is on the page, its display and its
+  `content-visibility` and those around it through slots and shadow hosts, a closed details, a
+  host's child no slot takes and, where asked, its visibility, so a page's unit tests need no shim.
+  `keepFocus` no longer throws as a part it watches changes, a form's refusal as it hands a field
+  focus, or a late `useFocusAfterDraw` request as it lands. The roving group, the toast, the site
+  header and the pages list attach where the window has no `ResizeObserver`, as under jsdom, and
+  watch no size there, since nothing is laid out. Every browser the kit supports watches their size
+  as before. The walks out through slots and shadow hosts read a slot from an element alone and a
+  host from a shadow root alone, as finding a piece's main content already did. A document answers a
+  name it has no property for with an element it names so, and `keepFocus`, a dialog opening and the
+  other pieces that ask whether focus is inside them climbed from that element back to the document
+  without end. A frame named `host` made a dialog whose title takes focus throw as it opened, and
+  opens it now. A form control named after a property of the DOM, such as `children`, `matches`,
+  `elements` or `parentNode`, takes the place of the form's own property, as the HTML standard
+  warns. The walks up the page read what they climb by, `parentNode`, `parentElement`,
+  `assignedSlot` and `shadowRoot`, through the DOM's own getters, so `keepFocus` no longer climbs
+  without end as a control inside such a form goes. The kit does not otherwise support such a form.
+  The walks out through frames read a document's window and a node's type through the DOM's own
+  getters, so an iframe named `defaultView`, which a document gives in place of its own window, no
+  longer holds a dialog opening or focus read inside a frame of the page's origin. The contents list
+  reads each element after the page the same way, so a hidden form whose control named
+  `nextElementSibling` stands before it no longer holds `attachContents`.
+- **React.** `DemoFooter` takes `links`, `privacy` and `notice`, and `current` takes `'privacy'` as
+  well as `'about'` where `privacy` is given. `DemoFooterLink` types a link of the demo's own, which
+  its `current` marks as the current page, and one whose words draw nothing is left out.
+- **Docs.** The reference says, under where focus can be, what the controls read where an element
+  has no `checkVisibility`. The reference's Breadcrumb and Eyebrows sections say where the step
+  holds. The reference and record 50 give the two tokens. The reference says, under where focus can
+  be, which controls attach without a `ResizeObserver`, what they cannot hear under jsdom, and that
+  a unit test of the contents list stubs `IntersectionObserver` as well. The reference's footer
+  section says what the two lines hold, how to write them by hand and how to mark the current page,
+  with the props of the new form. The reference says the kit does not support a form control named
+  after a property of the DOM, except that no walk up the page hangs. The reference says an element
+  the document names after one of its own properties can still make the kit throw or misplace focus
+  but never hang, and that under jsdom Tab passes over a roving group attached out of sight until a
+  cell is clicked or focused. Record 13 gives the raises of every limit that rose and the figures as
+  0.9.13-rc.0 releases them.
+
 ## 0.9.12
 
 The code, styles and types of `0.9.12-rc.1`, so a page on that prerelease changes nothing. One
