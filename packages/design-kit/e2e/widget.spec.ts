@@ -316,7 +316,7 @@ const buttonsIn = (page: Page) =>
         });
     }, BAND);
 
-test("keeps a small text button's padding and least width in a widget that sets the tokens again in em, whatever the host's root", async ({
+test("keeps a small text button's padding, least width and 24 pixel target in a widget that sets the tokens again in em, whatever the host's root", async ({
     page,
     browserName,
 }) => {
@@ -332,15 +332,17 @@ test("keeps a small text button's padding and least width in a widget that sets 
         drawn.push([small?.band, plain?.band[0]]);
     }
     expect(drawn[0]).toEqual(drawn[1]);
-    // A small text button outside a widget keeps its 24 pixel target under a smaller root too.
+    // A small text button outside a widget keeps its 24 pixel target under a smaller root too, on a
+    // wide screen, where no larger target for a phone or an app applies.
+    await page.setViewportSize({ width: 1280, height: 800 });
     await writePage(page, {
         title: 'Shop',
         body: BUTTONS,
         css: ':root { font-size: 10px; }',
     });
-    expect(
-        await page
-            .locator('.dk-button-small')
-            .evaluate((element) => getComputedStyle(element).minWidth)
-    ).toBe('24px');
+    const small = page.locator('.dk-button-small');
+    expect(await small.evaluate((element) => getComputedStyle(element).minWidth)).toBe('24px');
+    const drawnBox = await small.boundingBox();
+    expect(drawnBox?.width).toBeGreaterThanOrEqual(24);
+    expect(drawnBox?.height).toBeGreaterThanOrEqual(24);
 });

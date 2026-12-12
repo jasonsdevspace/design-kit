@@ -8,7 +8,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { siteHeaderTools } from '../examples/examples.js';
-import { isDrawn } from './find.js';
+import { drawnBefore, isDrawn } from './find.js';
+import { homeOf } from './focus.js';
 import { keepFocus } from './kept.js';
 import { Toast } from './react.js';
 import { attachRoving } from './roving.js';
@@ -35,6 +36,45 @@ const drawnIn = (markup: string, id: string): Element => {
     const element = document.getElementById(id);
     if (!element) throw new Error(`no element ${id}`);
     return element;
+};
+
+/** How many times a walk may read a name before it is taken to loop. */
+const BOUND = 100;
+
+/**
+ * Sets each name on the object given to the value given, as a browser gives a form's named control
+ * or a document's named element in place of its own property, which jsdom does not. Each read is
+ * counted and one past the bound throws, naming the property, since a walk that loops never yields
+ * to the test's timeout, so it fails here under its own test's name.
+ */
+const named = (on: object, values: Record<string, unknown>): void => {
+    for (const [name, value] of Object.entries(values)) {
+        let reads = 0;
+        Object.defineProperty(on, name, {
+            configurable: true,
+            get: () => {
+                reads += 1;
+                if (reads > BOUND) throw new Error(`read ${name} more than ${String(BOUND)} times`);
+                return value;
+            },
+        });
+    }
+};
+
+/**
+ * A form in a section of the page's main, holding a control named after each name given, then two
+ * buttons, with each name set on the form as a browser reads it. It gives the buttons and the main.
+ */
+const namedForm = (names: readonly string[]) => {
+    document.body.innerHTML =
+        '<main><section><form id="form">' +
+        names.map((name) => `<input name="${name}" aria-label="${name}">`).join('') +
+        '<button id="first">Save</button><button id="second">Undo</button></form></section></main>';
+    const form = document.getElementById('form') as HTMLFormElement;
+    named(form, Object.fromEntries(names.map((name) => [name, form.elements.namedItem(name)])));
+    const [first, second] = [...form.querySelectorAll('button')];
+    if (!first || !second) throw new Error('expected two buttons');
+    return { first, second, main: document.querySelector('main') as HTMLElement };
 };
 
 describe('isDrawn with no checkVisibility', () => {
@@ -133,25 +173,30 @@ describe('isDrawn with no checkVisibility', () => {
     });
 
     it('stops at the document on a page whose form is named host', () => {
-        const markup = '<form name="host"></form><p><button id="in">Save</button></p>';
-        expect(isDrawn(drawnIn(markup, 'in'))).toBe(true);
+        // jsdom gives a form named host in place of the document's own, but refuses a property set
+        // under a name it gives, so the form here carries none and the document is given it as a
+        // browser reads it, to count each read.
+        const markup = '<form></form><p><button id="in">Save</button></p>';
+        const button = drawnIn(markup, 'in');
+        named(document, { host: document.querySelector('form') });
+        try {
+            expect(isDrawn(button)).toBe(true);
+        } finally {
+            delete (document as Partial<Record<'host', unknown>>).host;
+        }
     });
 
     it('returns from the walk past a form whose controls are named for what it climbs by', () => {
-        const names = ['shadowRoot', 'assignedSlot', 'parentElement', 'parentNode', 'matches'];
-        const markup =
-            '<section><form id="form">' +
-            names.map((name) => `<input name="${name}" aria-label="${name}">`).join('') +
-            '<button id="in">Save</button></form></section>';
-        const button = drawnIn(markup, 'in');
-        const form = document.getElementById('form') as HTMLFormElement;
-        // A browser gives a form's named control in place of its own property of that name, which
-        // jsdom does not, so each is set on the form as a browser reads it.
-        for (const name of names)
-            Object.defineProperty(form, name, { value: form.elements.namedItem(name) });
-        expect(isDrawn(button)).toBe(true);
+        const { first } = namedForm([
+            'shadowRoot',
+            'assignedSlot',
+            'parentElement',
+            'parentNode',
+            'matches',
+        ]);
+        expect(isDrawn(first)).toBe(true);
         (document.querySelector('section') as HTMLElement).hidden = true;
-        expect(isDrawn(button)).toBe(false);
+        expect(isDrawn(first)).toBe(false);
     });
 
     it('calls the method where an element has its own', () => {
@@ -168,11 +213,41 @@ describe('isDrawn with no checkVisibility', () => {
     });
 });
 
+describe('the walks past a form whose controls are named for what they climb by', () => {
+    const names = ['matches', 'parentElement', 'assignedSlot', 'parentNode'];
+
+    it("finds the page's main as the place focus goes when nothing nearer takes it", () => {
+        const { first, main } = namedForm(names);
+        expect(homeOf(first)()).toEqual([main]);
+    });
+
+    it('orders two controls of the form as the page draws them, either way round', () => {
+        const { first, second } = namedForm(names);
+        expect(drawnBefore(first, second)).toBe(true);
+        expect(drawnBefore(second, first)).toBe(false);
+    });
+});
+
+/**
+ * Waits past the moment `keepFocus` moves focus, a task after the second frame after the change,
+ * with a frame and a task to spare, since the frames this asks for first run before those the
+ * watch asks for as it hears the change.
+ */
+const pastLanding = () =>
+    new Promise<void>((done) => {
+        requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() => setTimeout(() => setTimeout(done)))
+            )
+        );
+    });
+
 describe('keepFocus with no checkVisibility', () => {
-    it('reports no error as a part it watches changes with focus inside', async () => {
+    /** Watches the part with focus on its button, and gives the part and each error heard. */
+    const watched = () => {
         document.body.innerHTML =
             '<h2 id="heading" tabindex="-1">Filters</h2><div id="part"><button id="blue">Blue</button></div>';
-        const part = document.getElementById('part') as Element;
+        const part = document.getElementById('part') as HTMLElement;
         const errors: unknown[] = [];
         const heard = (event: ErrorEvent) => {
             errors.push(event.error);
@@ -180,15 +255,38 @@ describe('keepFocus with no checkVisibility', () => {
         };
         window.addEventListener('error', heard);
         const stop = keepFocus(part, 'heading');
+        (document.getElementById('blue') as HTMLElement).focus();
+        return {
+            part,
+            errors,
+            stop: () => {
+                stop();
+                window.removeEventListener('error', heard);
+            },
+        };
+    };
+
+    it('leaves focus where it is as a part it watches changes with focus inside', async () => {
+        const { part, errors, stop } = watched();
         try {
-            (document.getElementById('blue') as HTMLElement).focus();
             part.append(document.createElement('p'));
-            await new Promise((done) => setTimeout(done, 0));
+            await pastLanding();
             expect(errors).toEqual([]);
             expect(document.activeElement?.id).toBe('blue');
         } finally {
             stop();
-            window.removeEventListener('error', heard);
+        }
+    });
+
+    it('moves focus to the target as the part holding the focused control is hidden', async () => {
+        const { part, errors, stop } = watched();
+        try {
+            part.hidden = true;
+            await pastLanding();
+            expect(errors).toEqual([]);
+            expect(document.activeElement?.id).toBe('heading');
+        } finally {
+            stop();
         }
     });
 });

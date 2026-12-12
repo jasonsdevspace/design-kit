@@ -2232,6 +2232,77 @@ window.ready = true;`,
         expect(errors).toEqual([]);
     });
 
+test.describe('on a page holding an iframe named defaultView', () => {
+    /*
+     * A document answers a name with the element that carries it, and an iframe named
+     * `defaultView` answers with its own window, whose frame is that iframe on the same page, so a
+     * walk out through frames that read the window off the document would never end. A walk that
+     * never ends holds the page, so each test fails at its own time rather than hang.
+     */
+    const NAMED = '<iframe name="defaultView" title="Notes"></iframe>';
+
+    type Named = { openEdit: () => void; keepFocus: (part: Element, target: string) => void };
+
+    const openNamed = async (page: Page, body: string, script: string) => {
+        test.setTimeout(15_000);
+        await servePage(page, { title: 'Focus', body, script: `${script}\nwindow.ready = true;` });
+        await page.waitForFunction(() => 'ready' in window);
+        expect(
+            await page.evaluate(
+                () => (document as unknown as { defaultView: unknown }).defaultView !== window
+            )
+        ).toBe(true);
+    };
+
+    test('opens a dialog with focus on its first field', async ({ page }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        await openNamed(
+            page,
+            `<main><button type="button" id="opener">Edit</button>${NAMED}</main>` +
+                '<dialog class="dk-dialog" id="edit" aria-labelledby="edit-title"><h2 id="edit-title">Edit the round</h2>' +
+                '<form class="dk-close" method="dialog"><button type="submit" class="dk-button">Close</button></form>' +
+                '<input id="score" aria-label="Score"></dialog>',
+            `import { attachDialog } from './controls.js';
+window.openEdit = attachDialog(document.querySelector('#edit'));`
+        );
+        await page.locator('#opener').focus();
+        await page.evaluate(() => {
+            (window as unknown as Named).openEdit();
+        });
+        await expect(page.locator('#edit')).toHaveJSProperty('open', true, { timeout: 3000 });
+        await expect(page.locator('#score')).toBeFocused({ timeout: 3000 });
+        expect(errors).toEqual([]);
+    });
+
+    test('keeps focus in a part of a frame beside it as the focused control goes', async ({
+        page,
+    }) => {
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        await openNamed(
+            page,
+            `<main><h1>Scores</h1>${NAMED}<iframe id="results" title="Results" srcdoc="<main><h2 id=heading tabindex=-1>Results</h2><div id=part><button type=button id=inside>Inside</button></div></main>"></iframe></main>`,
+            `import { keepFocus } from './controls.js';
+const frame = document.querySelector('#results');
+if (frame.contentDocument?.readyState !== 'complete' || !frame.contentDocument.querySelector('#part'))
+    await new Promise((loaded) => frame.addEventListener('load', loaded, { once: true }));
+window.keepFocus = keepFocus;`
+        );
+        const inner = page.frameLocator('#results');
+        await inner.locator('#inside').focus();
+        await page.evaluate(() => {
+            const doc = document.querySelector<HTMLIFrameElement>('#results')?.contentDocument;
+            const part = doc?.querySelector('#part');
+            if (!part) throw new Error('expected the part in the frame');
+            (window as unknown as Named).keepFocus(part, 'heading');
+            doc?.querySelector('#inside')?.remove();
+        });
+        await expect(inner.locator('#heading')).toBeFocused({ timeout: 3000 });
+        expect(errors).toEqual([]);
+    });
+});
+
 test("finds a request's id on the page, where focus was in a frame inside a shadow root", async ({
     page,
 }) => {

@@ -25,9 +25,15 @@ export const readIn = <Name extends 'document' | 'frameElement'>(
     }
 };
 
-/** The frame that shows a document, where the page can reach it, and null for any other node. */
+/**
+ * The frame that shows a document, where the page can reach it, and null for any other node. The
+ * node's type and the document's window are read as `own` reads them, since a document answers a
+ * name with the element that carries it, and an iframe named `defaultView` answers with its own
+ * window, whose frame is that iframe on the same page, so a walk out through frames would never
+ * end.
+ */
 export const frameOf = (node: Node | null | undefined): Element | null =>
-    readIn((node as Partial<Document> | null | undefined)?.defaultView, 'frameElement');
+    node && nodeTypeOf(node) === 9 ? readIn(viewOf(node as Document), 'frameElement') : null;
 
 /**
  * The root a node lives in: a shadow root where it sits in one, else the document it sits in, the
@@ -179,23 +185,34 @@ const hides = (at: Element, holding: boolean, style: CSSStyleDeclaration | undef
     );
 };
 
+/** The interfaces of the DOM's own that a property is read through. */
+type Dom = 'Node' | 'Element' | 'Document';
+
 /**
- * The prototype of the DOM's own that a property is read through, the element's or the node's, or
- * none where there is no DOM, as in plain Node, where a node is read as it is. It is read at each
- * call, not as the module loads, since the kit's modules also load where there is no DOM, as React
- * renders on a server.
+ * The prototype of the DOM's own that a property is read through, the node's unless another is
+ * named, or none where there is no DOM, as in plain Node, where a node is read as it is. It is read
+ * at each call, not as the module loads, since the kit's modules also load where there is no DOM,
+ * as React renders on a server.
  */
-const domOf = (element?: boolean): object | undefined =>
-    typeof Node === 'function' ? (element ? Element : Node).prototype : undefined;
+const domOf = (dom: Dom = 'Node'): object | undefined =>
+    (globalThis as Partial<Record<Dom, { prototype: object }>>)[dom]?.prototype;
 
 /**
  * Reads a property of the DOM's own through the getter on its prototype, so a form's control named
- * for it, which the form gives in place of its own property, never answers for it.
+ * for it, which the form gives in place of its own property, or an element a document names so,
+ * never answers for it. The getter takes a node of a frame of the page's origin as well as the
+ * page's own.
  */
 const own =
-    <Value>(name: string, element?: boolean) =>
+    <Value>(name: string, dom?: Dom) =>
     (node: Node): Value =>
-        Reflect.get(domOf(element) ?? node, name, node) as Value;
+        Reflect.get(domOf(dom) ?? node, name, node) as Value;
+
+/** A node's type, read as `own` reads it. */
+const nodeTypeOf = own<number>('nodeType');
+
+/** The window a document shows in, read as `own` reads it. */
+const viewOf = own<Window | null>('defaultView', 'Document');
 
 /** A node's parent, read as `own` reads it. */
 export const parentOf = own<ParentNode | null>('parentNode');
@@ -204,15 +221,18 @@ export const parentOf = own<ParentNode | null>('parentNode');
 export const parentElementOf = own<Element | null>('parentElement');
 
 /** The slot an element is drawn in, read as `own` reads it. */
-export const slotOf = own<HTMLSlotElement | null>('assignedSlot', true);
+export const slotOf = own<HTMLSlotElement | null>('assignedSlot', 'Element');
 
 /** The open shadow root an element hosts, read as `own` reads it. */
-export const shadowOf = own<ShadowRoot | null>('shadowRoot', true);
+export const shadowOf = own<ShadowRoot | null>('shadowRoot', 'Element');
+
+/** The element after an element among its parent's children, read as `own` reads it. */
+export const nextElementOf = own<Element | null>('nextElementSibling', 'Element');
 
 /** Whether an element matches a selector, by the DOM's own method, as `own` reads a property. */
 export const matchesOf = (element: Element, selector: string): boolean =>
     (
-        Reflect.get(domOf(true) ?? element, 'matches') as (
+        Reflect.get(domOf('Element') ?? element, 'matches') as (
             this: Element,
             selector: string
         ) => boolean
