@@ -36,9 +36,17 @@ const holdsFocus = (control: Element): boolean =>
     !control.closest('[inert]') &&
     !control.matches(':disabled');
 
-/** Whether the part is the innermost watched part around a node, through any shadow root. */
+/**
+ * Whether the part is the innermost watched part around a node, through any shadow root. The host
+ * is read from a shadow root alone, since a form, image or embed the document names host would
+ * answer for it.
+ */
 const innermost = (part: Element, node: Node | null): boolean => {
-    for (let at = node; at; at = at.parentNode ?? (at as Partial<ShadowRoot>).host ?? null) {
+    for (
+        let at = node;
+        at;
+        at = at.parentNode ?? (at.nodeType === 11 ? (at as ShadowRoot).host : null)
+    ) {
         if (at === part) return true;
         if (watched.has(at as Element)) return false;
     }
