@@ -1,6 +1,7 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
-**Status:** accepted, for `keepFocus` and `useKeptFocus`
+**Status:** accepted, for `keepFocus` and `useKeptFocus`, amended in 0.9.13 by `moveFocusOut` for a
+part the page takes away with focus inside it
 
 ## Context
 
@@ -120,12 +121,71 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - Focus inside a shadow root nested in the part, not itself watched, reads as its host, so a removal
   inside it is not seen.
 - Where the whole part is removed, nothing moves, since the page's own change took the part away.
+  Since 0.9.13 the page calls `moveFocusOut` first, as the amendment below says.
 - A target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11
   itself.
 - A status said in the same answer reaches a reader about 100ms after it is said, and the move about
   two frames after the removal. Whether a phone's reader speaks both rests on the hand checks below,
   so the reference has the target's name carry what changed, as "Results, 12 found" does, and a
   dropped status loses nothing.
+
+## Amended on 2026-12-11, for 0.9.13
+
+A part is often taken away whole with focus inside it, as a side drawer drawn only below a width
+unmounts as the window widens, and focus then fell to the page's body with no handler to ask for it
+([#1285](https://github.com/jasonsdevspace/design-kit/issues/1285)). Such a removal always has an
+owner who knows of it while the part is still on the page: React lets a ref go before it removes
+the nodes, and a plain page knows when it closes a drawer. Every library that restores focus
+outside a focus trap, React Aria, Headless UI, Angular CDK and Ariakit among them, does so at such
+an explicit point, and ShelfLens's `Drawer` already lands by a check of its own in its cleanup. So
+the kit ships that check as it is.
+
+- **`moveFocusOut(part, target, { fallbacks, preventScroll })`,** exported beside `moveFocus`. Where
+  focus is inside the part as it is called, through open shadow roots, it reads the part's root and
+  its homes, in `homeOf`'s order from the part outward, while the part is on the page, and asks
+  `moveFocus` for the target and fallbacks, looked up in that root as the request lands, returning
+  what calls the request off. Elsewhere it asks nothing and returns a function that does nothing. It
+  keeps nothing past its own request. The request is asked at the call, so a page gone out of sight
+  since, or a wait past the stale limit, drops it, and it lands only once the part has gone or focus
+  has left it, so a close the page calls off moves nothing. Where a part inside another leaves with
+  it, through slots and shadow roots, the request made for the inner part gives way to the outer
+  part's, read at the call while both are on the page, and an inner part that leaves alone lands as
+  usual.
+- **It waits as a kept part's landing does and hands back what it lands on.** `moveFocus` from the
+  call lands in the next frame, before a view's arrival asked from an effect of the same render,
+  which then finds focus taken. So it asks a task after the second frame, the wait a kept part's
+  landing takes so an effect React runs after the frame asks first, and that request lands first and
+  leaves focus taken. The place it lands on is kept as handed back, as a closing panel's is, so a
+  view asked later for the same press still finds focus free and takes it.
+- **`useKeptFocus` calls it in its ref cleanup,** where React lets the part go while it is still on
+  the page, with its latest target and fallbacks, and calls that element's request off as the same
+  element is attached again, as `StrictMode` lets a part go and takes it back at once, while a part
+  drawn afresh under a new key leaves the old one's request to land.
+- **`keepFocus`'s watch is as on 0.9.12.** It reads nothing at its teardown and carries nothing past
+  it.
+
+What it leaves:
+
+- A part a plain page takes away without calling `moveFocusOut` moves nothing, as on 0.9.12, and
+  the reference shows the call.
+- A closed shadow root reads as its host, as everywhere in the kit, so focus inside one in the part
+  counts as inside the part.
+- A `keepFocus` landing still waiting when the hook's part unmounts is canceled, as on 0.9.12.
+
+Turned down:
+
+- **Finishing the observer design for parts already off the page,** pull request
+  [#1293](https://github.com/jasonsdevspace/design-kit/pull/1293). A second observer on the root,
+  one state per watch and the roots a part was in kept for a landing held what a removed part,
+  nested parts and parts moved between roots need, but every review of it from its second round on
+  found bugs that came from reasoning about a part already off the page, its roots, its nesting and
+  the visitor's presses read from a tree that no longer had them.
+- **Landing at the watch's own teardown,** the first rounds of pull request
+  [#1302](https://github.com/jasonsdevspace/design-kit/pull/1302). The watch read focus as a holder
+  let it go and landed once the part had gone. A watch can have several holders, whose reads went
+  stale or were overwritten, nested watches let go together needed the read to remember the inner
+  one, and a page can let the watch go well before it takes the part away, as at the start of a
+  close animation. Each review found more such bugs in the read.
 
 ## How it is tested
 
@@ -143,13 +203,29 @@ The paths are in `packages/design-kit`.
   focused before the part is watched, by a script, by autofocus or by React before the part's ref
   attaches, in production and under `StrictMode`, is kept, a part inside a frame of the page's own
   origin lands there, and a part the page takes away in the frame after the removal moves nothing.
-  In WebKit, a click that gives the button no focus moves nothing.
+  In WebKit, a click that gives the button no focus moves nothing. Since 0.9.13, `moveFocusOut`
+  called with focus inside a part the page then removes lands on the target, then a fallback, then
+  the main content, called with focus elsewhere moves nothing, called an await or a frame before the
+  removal still lands, follows focus into an open shadow root inside the part, finds a widget's own
+  place and never the host page's that shares its id, leaves the place it landed on to a page's
+  request asked before it lands, is called off by the function it returns, drops a request where the
+  page went out of sight after the call, lands on a target drawn afresh under the same id and on
+  what a function target gives once the change draws it, lands on the app frame's body around a
+  widget's shadow root with no main, moves nothing where the page calls the close off with focus
+  still inside, and gives the outer part's place where nested parts, or a part slotted into another,
+  leave together, while an inner part leaving alone lands. With React, a part that unmounts with
+  focus inside goes to its fallback, in production and under `StrictMode`, one React takes away from
+  a widget's shadow root finds the widget's own target, a view drawn on arrival after the landing or
+  in the same transition as the unmount takes focus, a `StrictMode` remount with focus inside moves
+  nothing, with one part or two on one ref, a part drawn afresh under a key its own button changes
+  lands, and a render that changes the target as it takes the part away lands on the new target.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
-  other attach, and `e2e/leaks-page.tsx` uses the hook.
+  other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounting with focus inside
+  lands and leaves nothing running, in production and under `StrictMode`.
 - `src/teardown.test.ts` holds in Node that a signal already aborted attaches nothing, that two
   signals hold one watch until both abort, and that teardown cancels a waiting frame and timer.
-- size-limit holds "keepFocus alone", "useKeptFocus alone" and the hooks an app's results page
-  sends, with `useKeptFocus` among them.
+- size-limit holds "keepFocus alone", "useKeptFocus alone", "moveFocusOut alone" and the hooks an
+  app's results page sends, with `useKeptFocus` among them.
 
 Under [Steps to check by hand](../ACCESSIBILITY.md#a-part-that-keeps-focus), each with what follows
 if it fails:

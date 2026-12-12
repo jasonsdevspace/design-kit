@@ -42,7 +42,7 @@ export {
 export { keepFocus, type KeptFocusOptions } from './kept.js';
 export { attachPanel, type PanelControl, type SetPanel } from './panel.js';
 export { attachProgress, type ProgressOptions } from './progress.js';
-export { moveFocus } from './request.js';
+export { moveFocus, moveFocusOut, type MoveFocusOutOptions } from './request.js';
 export { attachRoving, type RovingOptions, type RovingOrientation } from './roving.js';
 export { attachSiteHeader } from './site-header.js';
 export { attachSitePages } from './site-pages.js';

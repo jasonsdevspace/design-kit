@@ -736,6 +736,11 @@ size and a tenth more rounded up to the next quarter of a kilobyte, their limits
 with about 416 to spare, and 3.5 KiB, with about 421, in a pull request of their own ahead of
 [#1286].
 
+[#1285] then shipped `moveFocusOut`, which `useKeptFocus` calls as its part unmounts, and gained
+"moveFocusOut alone" at 2,242 bytes. The size and a tenth more, 2,467, rounds up to 2.5 KiB, its
+limit. It takes `useKeptFocus` alone from 2,827 bytes to 3,270 and `keepFocus` alone from 2,582 to
+2,597, inside the 3.5 KiB and 3.25 KiB the raise for [#1286] set, so those limits stay.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
