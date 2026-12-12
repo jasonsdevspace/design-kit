@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react';
 
-import type { DemoFooterProps } from '../src/react.js';
 import type { Control, Kit, State } from './states.js';
 
 /*
@@ -171,37 +170,30 @@ export const siteHeaderTools: State = {
     ),
 };
 
-/**
- * The footer as the site draws it, from the version of the kit the site pins, whose footer opens
- * its text with the demo's name, so these states pass that name through a cast the sources'
- * props refuse.
- */
-const PinnedFooter = ({
-    kit,
-    ...props
-}: DemoFooterProps & { readonly kit: Kit; readonly name: string }) => {
-    const DemoFooter = kit.DemoFooter as (
-        props: DemoFooterProps & { readonly name: string }
-    ) => ReactElement;
-    return <DemoFooter {...props} />;
-};
+/** A link of the demo's own, as a footer's states pass it. */
+const TRY = { href: './try/', children: 'Try it yourself' };
 
-/** The footer with a line of the demo's own after its text. */
+/** The demo's privacy notice and what it counts of a visit, as a footer's states pass them. */
+const PRIVACY = './privacy/';
+const NOTICE = 'The demo counts visits without a cookie.';
+
+/** The footer with a line of the demo's own after its notice. */
 export const footerAside: State = {
     name: 'The footer with a line of the demo’s own',
     attribute: 'class="dk-footer-aside"',
     react: `<DemoFooter
-    name="Example"
     about="./about/"
     source="https://github.com/jasonsdevspace/example"
+    privacy="./privacy/"
+    notice="${NOTICE}"
     aside="Built at commit abc1234."
 />`,
-    draw: (kit) => (
-        <PinnedFooter
-            kit={kit}
-            name="Example"
+    draw: ({ DemoFooter }) => (
+        <DemoFooter
             about={ABOUT}
             source={SOURCE}
+            privacy={PRIVACY}
+            notice={NOTICE}
             aside="Built at commit abc1234."
         />
     ),
@@ -255,11 +247,7 @@ export const footerPage: State = {
         <h1>Scorekeeper</h1>
         <p>Keep score for any card game on one phone.</p>
     </main>
-    <DemoFooter
-        name="Example"
-        about="./about/"
-        source="https://github.com/jasonsdevspace/example"
-    />
+    <DemoFooter about="./about/" source="https://github.com/jasonsdevspace/example" />
 </div>`,
     draw: (kit, id) => (
         <div className="dk-footer-page">
@@ -272,7 +260,7 @@ export const footerPage: State = {
                 <h1>Scorekeeper</h1>
                 <p>Keep score for any card game on one phone.</p>
             </main>
-            <PinnedFooter kit={kit} name="Example" about={ABOUT} source={SOURCE} />
+            <kit.DemoFooter about={ABOUT} source={SOURCE} />
         </div>
     ),
 };
@@ -363,37 +351,70 @@ export const CHROME: readonly Control[] = [
     },
     {
         name: 'Footer',
-        lead: 'The footer ends every page of a demo with a few short sentences: whose project it is, how it works, and where its source and license are. Anything the demo adds comes after them, as sentences of its own.',
+        lead: 'The footer ends every page of a demo with a line of links, how it works, its source, its license and any of its own, then a line on what the demo counts of a visit, ending in a link to its privacy notice.',
         pictured: true,
         states: [
             {
                 name: 'The footer on a demo’s page',
                 attribute: 'class="dk-footer"',
-                react: `<DemoFooter name="Example" about="./about/" source="https://github.com/jasonsdevspace/example" />`,
-                draw: (kit) => (
-                    <PinnedFooter kit={kit} name="Example" about={ABOUT} source={SOURCE} />
+                react: `<DemoFooter
+    about="./about/"
+    source="https://github.com/jasonsdevspace/example"
+    links={[{ href: './try/', children: 'Try it yourself' }]}
+    privacy="./privacy/"
+    notice="${NOTICE}"
+/>`,
+                draw: ({ DemoFooter }) => (
+                    <DemoFooter
+                        about={ABOUT}
+                        source={SOURCE}
+                        links={[TRY]}
+                        privacy={PRIVACY}
+                        notice={NOTICE}
+                    />
                 ),
             },
-            footerAside,
             {
                 name: 'The footer on a demo’s How it works page',
                 attribute: 'aria-current="page"',
                 react: `<DemoFooter
-    name="Example"
     about="./about/"
     source="https://github.com/jasonsdevspace/example"
+    privacy="./privacy/"
+    notice="${NOTICE}"
     current="about"
 />`,
-                draw: (kit) => (
-                    <PinnedFooter
-                        kit={kit}
-                        name="Example"
+                draw: ({ DemoFooter }) => (
+                    <DemoFooter
                         about={ABOUT}
                         source={SOURCE}
+                        privacy={PRIVACY}
+                        notice={NOTICE}
                         current="about"
                     />
                 ),
             },
+            {
+                name: 'The footer on a demo’s privacy page',
+                attribute: 'aria-current="page"',
+                react: `<DemoFooter
+    about="./about/"
+    source="https://github.com/jasonsdevspace/example"
+    privacy="./privacy/"
+    notice="${NOTICE}"
+    current="privacy"
+/>`,
+                draw: ({ DemoFooter }) => (
+                    <DemoFooter
+                        about={ABOUT}
+                        source={SOURCE}
+                        privacy={PRIVACY}
+                        notice={NOTICE}
+                        current="privacy"
+                    />
+                ),
+            },
+            footerAside,
         ],
     },
     {

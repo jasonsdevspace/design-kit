@@ -2410,7 +2410,7 @@ test.describe('the page chrome page', () => {
         ]);
     });
 
-    test("pictures the footer with a line of the demo's own beside its text", async ({ page }) => {
+    test("pictures the footer with a line of the demo's own after its notice", async ({ page }) => {
         await page.goto('/page-chrome/');
         await expect(
             page.locator('.site-state-pictured .site-copy .dk-footer > p.dk-footer-aside')
