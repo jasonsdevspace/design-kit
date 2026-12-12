@@ -10,9 +10,9 @@ import { keepFocus } from './kept.js';
 
 /*
  * Whether an element is drawn, read in jsdom as a page's unit tests read it. jsdom has no
- * `checkVisibility` and runs no layout, so the kit reads what needs none: `display` on the element
- * or around it, through a shadow root's host, a closed details past its summary, and `visibility`
- * where asked. The browser tests hold the browser's own check.
+ * `checkVisibility` and runs no layout, so the kit reads what needs none: whether the element is on
+ * the page, `display` on it or around it through the slot that draws it and a shadow root's host,
+ * `content-visibility` around it, a closed details past its summary, and `visibility` where asked. The browser tests hold the browser's own check.
  */
 
 afterEach(() => {
@@ -76,6 +76,32 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(drawnIn(markup, 'in'), true)).toBe(false);
         expect(isDrawn(drawnIn(markup, 'in'))).toBe(true);
         expect(isDrawn(drawnIn('<p id="in">Words</p>', 'in'), true)).toBe(true);
+    });
+
+    it('reads an element taken from the page as out of sight', () => {
+        const element = drawnIn('<p><button id="in">Save</button></p>', 'in');
+        element.remove();
+        expect(isDrawn(element)).toBe(false);
+    });
+
+    it('reads an element inside a part hidden until found as out of sight, and the part as drawn', () => {
+        const markup =
+            '<div id="part" hidden="until-found"><p><a id="in" href="#">Go</a></p></div>';
+        expect(isDrawn(drawnIn(markup, 'in'))).toBe(false);
+        expect(isDrawn(drawnIn(markup, 'part'))).toBe(true);
+    });
+
+    it('reads slotted content by the slot that draws it, and content no slot takes as out of sight', () => {
+        document.body.innerHTML =
+            '<div id="host"><button id="slotted">Save</button><button id="loose" slot="none">Skip</button></div>';
+        const host = document.getElementById('host') as HTMLElement;
+        const root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = '<div id="wrap"><slot></slot></div>';
+        const slotted = document.getElementById('slotted') as Element;
+        expect(isDrawn(slotted)).toBe(true);
+        expect(isDrawn(document.getElementById('loose') as Element)).toBe(false);
+        (root.getElementById('wrap') as HTMLElement).style.display = 'none';
+        expect(isDrawn(slotted)).toBe(false);
     });
 
     it('stops at the document on a page whose form is named host', () => {

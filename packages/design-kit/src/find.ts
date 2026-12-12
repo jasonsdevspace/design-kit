@@ -132,24 +132,53 @@ export const isOff = (control: Element | undefined): boolean =>
 
 /**
  * Whether an element is drawn, by the browser's own check, or where its document has none, as jsdom
- * in a page's unit tests, by what needs no layout: `display: none` on it or around it, through a
- * shadow root's host, as `hidden`, a closed dialog and React's hidden Activity give it, a closed
- * details around it past its summary, and, where asked, its own `visibility`. The method is looked
- * for on the element, so one a test takes it from reads as jsdom's do, and styles are read through
- * the element's own window, so an element of a frame reads its own. The host is read from a shadow
- * root alone, since a form, image or embed the document names host would answer for it.
+ * in a page's unit tests, by what needs no layout: the element on the page, `display: none` on it or
+ * around it, as `hidden`, a closed dialog and React's hidden Activity give it, `content-visibility:
+ * hidden` around it, as `hidden="until-found"` gives it, a closed details around it past its
+ * summary, a host's child no slot takes, and, where asked, its own `visibility`. The walk goes out
+ * through the slot that draws an element and a shadow root's host. The method is looked for on the
+ * element, so one a test takes it from reads as jsdom's do, and styles are read through the
+ * element's own window, so an element of a frame reads its own. A host is read from a shadow root
+ * alone and a shadow root from an element alone, since a form, image or embed the document names so
+ * would answer for it.
  */
 export const isDrawn = (element: Element, visibilityProperty = false): boolean => {
     if ((element as Partial<Element>).checkVisibility)
         return element.checkVisibility({ visibilityProperty });
-    const style = (at: Element) => at.ownerDocument.defaultView?.getComputedStyle(at);
-    for (let at: Element | null = element; at;) {
-        if (style(at)?.display === 'none' || at.matches('details:not([open]) > :not(summary)'))
-            return false;
-        const parent: Node | null = at.parentNode;
-        at = at.parentElement ?? (parent?.nodeType === 11 ? (parent as ShadowRoot).host : null);
-    }
-    return !visibilityProperty || style(element)?.visibility === 'visible';
+    if (!element.isConnected) return false;
+    for (let at: Element | null = element; at; at = outFrom(at))
+        if (hides(at, at !== element)) return false;
+    return !visibilityProperty || styleOf(element)?.visibility === 'visible';
+};
+
+/** An element's computed style, read through its own window. */
+const styleOf = (element: Element): CSSStyleDeclaration | undefined =>
+    element.ownerDocument.defaultView?.getComputedStyle(element);
+
+/**
+ * Whether an element on a walk out from one asked about keeps it from being drawn, with no layout:
+ * by its display, by its `content-visibility` where it holds the one asked about, as a closed
+ * details' content past its summary, or as a host's child no slot takes.
+ */
+const hides = (at: Element, holding: boolean): boolean => {
+    const style = styleOf(at);
+    const parent: Node | null = at.parentNode;
+    return (
+        style?.display === 'none' ||
+        (holding && style?.contentVisibility === 'hidden') ||
+        at.matches('details:not([open]) > :not(summary)') ||
+        (!at.assignedSlot && parent?.nodeType === 1 && !!(parent as Element).shadowRoot)
+    );
+};
+
+/** The next element out from one as it is drawn: the slot that draws it, its parent or a host. */
+const outFrom = (at: Element): Element | null => {
+    const parent: Node | null = at.parentNode;
+    return (
+        at.assignedSlot ??
+        at.parentElement ??
+        (parent?.nodeType === 11 ? (parent as ShadowRoot).host : null)
+    );
 };
 
 /** Whether a control can take focus: enabled, not inert, and in sight. */
