@@ -4248,14 +4248,16 @@ shim for it, and a page that needs to know exactly what is drawn tests it in a b
 Where the window has no `ResizeObserver`, as in jsdom, the roving group, the toast, the site header
 and the pages list attach and work without a stub, and watch no size. The contents list, attached by
 `attachContents`, also needs `IntersectionObserver`, which jsdom lacks, so a unit test of it stubs
-both. Under jsdom a control hears no size change, so a roving group attached out of sight takes its
-stop only once a cell is clicked or focused, the site header measures once as it attaches, and the
-pages list does not close as its button stops being drawn.
+both. Under jsdom a control hears no size change, so the site header measures once as it attaches,
+the pages list does not close as its button stops being drawn, and a roving group attached out of
+sight takes its stop only once a cell is clicked or focused, which leaves Tab passing over the group
+until then.
 
 A form control named after a property of the DOM, such as `children`, `matches`, `elements` or
 `parentNode`, takes the place of the form's own property of that name, as the HTML standard warns.
 The kit does not support such a form, except that no walk up the page from a control inside it
-hangs.
+hangs. An element the document names after one of its own properties, such as `activeElement` or
+`nodeType`, can still make the kit throw or misplace focus, but never makes it hang.
 
 ### A part of the page that is loading
 

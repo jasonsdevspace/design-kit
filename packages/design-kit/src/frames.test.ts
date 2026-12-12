@@ -106,6 +106,7 @@ describe('a piece attached in a frame before the presses load', () => {
             document: {} as object,
         };
         const doc = {
+            nodeType: 9,
             activeElement: null,
             defaultView: inner,
             addEventListener: (type: string, listener: (event: object) => void) =>

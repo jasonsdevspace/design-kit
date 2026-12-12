@@ -419,6 +419,31 @@ test('finds the page end past the main that holds the page', async ({ page }) =>
     await expect.poll(() => marked(page)).toEqual(['Four location']);
 });
 
+test('finds the page end past a hidden form whose control named nextElementSibling stands before it', async ({
+    page,
+}) => {
+    // A form gives a control named for one of its own properties in place of that property, so a
+    // walk along the page's elements that read it off the form would never end, and would hold the
+    // page, so the test fails at its own time rather than hang.
+    test.setTimeout(15_000);
+    await open(page, {
+        after:
+            '<input type="hidden" form="named" name="nextElementSibling">' +
+            '<form id="named" hidden></form>',
+    });
+    expect(
+        await page.evaluate(
+            () =>
+                (document.querySelector('#named') as unknown as { nextElementSibling: Element })
+                    .nextElementSibling.localName
+        )
+    ).toBe('input');
+    await sectionAt(page, 'Three', -20);
+    await expect.poll(() => marked(page)).toEqual(['Three location']);
+    await toEnd(page);
+    await expect.poll(() => marked(page)).toEqual(['Four location']);
+});
+
 /** The content page with many more sections, each ending in its link back. */
 const LONG = (markup: string): string =>
     markup.replace(

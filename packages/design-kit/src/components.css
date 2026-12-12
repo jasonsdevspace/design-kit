@@ -565,6 +565,15 @@
     }
 
     /*
+     * A small text button is never under 24 pixels tall, whatever the root, as its least width
+     * below keeps it 24 wide. It comes before the rules for a narrow screen and for an app, so
+     * their larger target wins there by their order.
+     */
+    :where(.dk-button-text.dk-button-small:not(.dk-button-quiet)) {
+        min-height: max(var(--dk-field-height), 24px);
+    }
+
+    /*
      * The theme switch's collapsed button rests as a quiet button does, on the control's edge, and
      * takes the pressed look below only while its list is open, which wins over this by order.
      */
@@ -896,8 +905,8 @@
 
     /*
      * A small text button, for an action under a list such as Show more, at the small text size.
-     * At least `--dk-target-small` wide, and never under 24 pixels, so a short word keeps a 24
-     * pixel target whatever the root. It comes after the rules for a narrow screen and for an app,
+     * At least `--dk-target-small` wide, and never under 24 pixels, so with its least height above
+     * a short word keeps a 24 pixel target whatever the root. It comes after the rules for a narrow screen and for an app,
      * which take a text button's least width away, and a button grid leaves it out where it takes
      * a cell's away. A quiet one keeps its square.
      */
