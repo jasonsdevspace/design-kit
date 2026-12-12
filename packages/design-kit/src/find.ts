@@ -1,9 +1,9 @@
 /*
  * How the controls find a piece's parts: the root a node lives in, the element an id names there
  * or in a root around it, the ids an attribute names and the field a control stands for, whether an
- * element is drawn and whether a control is off or takes focus, and the words that name a field,
- * shared by the parts of the controls and the kit's words for a failure. No entry of the package
- * exports this module, so a page never reaches it.
+ * element is drawn and whether a control is off or takes focus, a watch on an element's size, and
+ * the words that name a field, shared by the parts of the controls and the kit's words for a
+ * failure. No entry of the package exports this module, so a page never reaches it.
  */
 
 /**
@@ -129,6 +129,13 @@ export const isChecked = (
 /** Whether a control is marked off, kept in the tab order to say why rather than to act. */
 export const isOff = (control: Element | undefined): boolean =>
     control?.getAttribute('aria-disabled') === 'true';
+
+/**
+ * A watch on an element's size, or none where the window has no `ResizeObserver`, as jsdom in a
+ * page's unit tests, which lays nothing out whose size could change.
+ */
+export const sizeWatch = (heard: () => void): ResizeObserver | undefined =>
+    typeof ResizeObserver === 'function' ? new ResizeObserver(heard) : undefined;
 
 /**
  * Whether an element is drawn, by the browser's own check, or where its document has none, as jsdom

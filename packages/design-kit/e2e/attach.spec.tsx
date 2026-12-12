@@ -3,7 +3,7 @@ import { type Browser, type BrowserContext, expect, type Page, test } from '@pla
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { codeTabs, siteHeaderTools } from '../examples/examples.js';
-import { CopyButton, CopyStatus, StatusLine, ThemeSwitch } from '../src/react.js';
+import { CopyButton, CopyStatus, StatusLine, ThemeSwitch, Toast } from '../src/react.js';
 import { THEME_KEY, themeScript } from '../src/theme.js';
 import { themeScriptHash } from '../src/vite.js';
 import {
@@ -31,7 +31,9 @@ import { textSize } from './text-size.js';
  * silent, a press whose source changed before the clipboard answered saying what it did but
  * selecting nothing, and the block a code head's chosen tab shows copied, and a screen's own status
  * line saying each message on an element of its own, taken out as it leaves, the same words twice
- * heard twice, and another part's message added beside one already there.
+ * heard twice, and another part's message added beside one already there. The roving group, the
+ * toast, the site header and its pages attach, work and take down in a window with no
+ * `ResizeObserver`, as jsdom has none.
  */
 
 const POLICY = `default-src 'self'; script-src 'self' ${themeScriptHash}; style-src 'self'`;
@@ -854,6 +856,132 @@ test("closes a site header's pages as its button goes out of sight, as when a ph
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(page.locator('.dk-site-pages-button')).toBeHidden();
     await expect.poll(isOpen).toBe(false);
+});
+
+/** A site's page with a toolbar and a toast, beside the header and its pages button. */
+const UNSIZED = renderToStaticMarkup(
+    <>
+        {siteHeaderTools}
+        <main>
+            <h1>Scorekeeper</h1>
+            <div className="dk-button-grid" role="group" aria-label="Score">
+                <button className="dk-button" type="button">
+                    1
+                </button>
+                <button className="dk-button" type="button">
+                    2
+                </button>
+                <button className="dk-button" type="button">
+                    3
+                </button>
+            </div>
+        </main>
+        <Toast />
+    </>
+);
+
+test('attaches the roving group, the toast, the site header and its pages with no ResizeObserver, as jsdom has none', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(
+        browserName !== 'chromium',
+        'the cause is a missing global, the same in every engine'
+    );
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+        delete (window as Partial<Window & typeof globalThis>).ResizeObserver;
+    });
+    await servePage(page, {
+        title: 'Scorekeeper',
+        head: `<script>${themeScript}</script>`,
+        body: UNSIZED,
+        script: `import { attachRoving, attachSiteHeader, attachSitePages, attachToast } from './controls.js';
+window.kit = { attachRoving, attachSiteHeader, attachSitePages, attachToast };
+window.ready = true;`,
+        headers: { 'content-security-policy': POLICY },
+    });
+    await page.waitForFunction(() => 'ready' in window);
+    expect(await page.evaluate(() => typeof window.ResizeObserver)).toBe('undefined');
+    type Kit = Record<string, (target: Element, options?: { signal: AbortSignal }) => unknown>;
+    /** Attaches a control to what the selector finds, keeping its takedown, or its error. */
+    const attach = (name: string, selector: string) =>
+        page.evaluate(
+            ([fn, query]) => {
+                const held = new AbortController();
+                const target = document.querySelector(query) as Element;
+                try {
+                    const handle = (window as unknown as { kit: Kit }).kit[fn]?.(target, {
+                        signal: held.signal,
+                    });
+                    Object.assign(window, { held, handle });
+                    return '';
+                } catch (error) {
+                    return String(error);
+                }
+            },
+            [name, selector] as const
+        );
+    const takeDown = () =>
+        page.evaluate(() => {
+            (window as unknown as { held: AbortController }).held.abort();
+        });
+    // Each attach is judged on its own, so every control that throws is named in one run.
+    await test.step('attachRoving', async () => {
+        const error = await attach('attachRoving', '.dk-button-grid');
+        expect.soft(error, 'attachRoving').toBe('');
+        if (error) return;
+        const cells = page.getByRole('toolbar', { name: 'Score' }).getByRole('button');
+        await cells.first().focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(cells.nth(1)).toBeFocused();
+        await expect(cells.nth(1)).toHaveAttribute('tabindex', '0');
+        await takeDown();
+        await expect(page.locator('.dk-button-grid')).toHaveAttribute('role', 'group');
+    });
+    await test.step('attachToast', async () => {
+        const error = await attach('attachToast', '.dk-toast');
+        expect.soft(error, 'attachToast').toBe('');
+        if (error) return;
+        await page.evaluate(() => {
+            const show = (window as unknown as { handle: (words: string) => () => void }).handle;
+            Object.assign(window, { dismiss: show('Round saved.') });
+        });
+        await expect(page.locator('.dk-toast-message')).toHaveText('Round saved.');
+        await page.evaluate(() => {
+            (window as unknown as { dismiss: () => void }).dismiss();
+        });
+        await expect(page.locator('.dk-toast')).not.toHaveAttribute('data-shown');
+        await takeDown();
+    });
+    await test.step('attachSiteHeader', async () => {
+        const error = await attach('attachSiteHeader', '.dk-site-header');
+        expect.soft(error, 'attachSiteHeader').toBe('');
+        if (error) return;
+        const room = () =>
+            page.evaluate(() =>
+                document.documentElement.style.getPropertyValue('--_dk-site-header')
+            );
+        expect(Number.parseFloat(await room())).toBeGreaterThan(0);
+        await takeDown();
+        await expect.poll(room).toBe('');
+    });
+    await test.step('attachSitePages', async () => {
+        await page.setViewportSize({ width: 300, height: 900 });
+        const error = await attach('attachSitePages', '.dk-site-pages-button');
+        expect.soft(error, 'attachSitePages').toBe('');
+        if (error) return;
+        const button = page.getByRole('button', { name: 'Pages' });
+        await button.focus();
+        await page.keyboard.press('Enter');
+        const list = page.locator('.dk-site-header .dk-pills');
+        await expect
+            .poll(() => list.evaluate((element) => element.matches(':popover-open')))
+            .toBe(true);
+        await takeDown();
+    });
+    expect(errors).toEqual([]);
 });
 
 /**

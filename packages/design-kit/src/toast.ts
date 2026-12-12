@@ -1,4 +1,4 @@
-import { isOff } from './find.js';
+import { isOff, sizeWatch } from './find.js';
 import { deepActive, framesOf, handBack, holds, homeOf, mayHandBack, placeNow } from './focus.js';
 import { claimLine, hush, releaseLine, say } from './line.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
@@ -263,7 +263,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
     const remeasure = () => {
         marked = measureToast(element, close, marked);
     };
-    const watch = new ResizeObserver(remeasure);
+    const watch = sizeWatch(remeasure);
     let timer = 0;
     // Each message's number, which only grows, so what dismisses one never dismisses a later one.
     let count = 0;
@@ -359,7 +359,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         actionButton.removeAttribute('aria-keyshortcuts');
         doc.removeEventListener('keydown', onKey);
         close.hidden = true;
-        watch.disconnect();
+        watch?.disconnect();
         doc.defaultView?.removeEventListener('resize', remeasure);
         hush(status);
     };
@@ -393,7 +393,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         element.classList.add('dk-toast-shown');
         element.dataset['shown'] = '';
         remeasure();
-        watch.observe(element);
+        watch?.observe(element);
         // Added once however many messages are shown, as the DOM ignores the same listener again.
         doc.defaultView?.addEventListener('resize', remeasure, { signal });
         // Only where focus was outside the toast as the message came, since focus in it needs no
