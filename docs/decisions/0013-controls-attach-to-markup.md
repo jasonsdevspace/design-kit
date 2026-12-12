@@ -712,26 +712,27 @@ with 30, every function of the controls 20,734 with 2, the status hooks with the
 alone 2,827 with 245, and the presses imported bare from the `./arrival-presses` entry 1,780 with
 268 under 2 KiB.
 
-In 0.9.13, on Jason's call before the batch, the limits rose once for it, sized from its design
-notes measured together on one build. Those notes put every function of the controls at 20,886
-bytes, up from 20,734, the status hooks with the focus pair at 4,165, up from 4,042, the status
-hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` at 6,990, up from 6,815, and
-`tokens.css` at 8,749, up from 8,703. The size and a tenth more, 22,975 bytes, 4,582 and 7,689,
-rounded up to the next quarter of a kilobyte gives 22.5 KiB, 4.5 KiB and 7.75 KiB. For `tokens.css`
-the first step that holds it, 8.75 KiB, leaves 211 to spare, over the median piece of 183 bytes, so
-its limit rose to that step. The notes put `components.css` at 54,448 bytes, up from 54,281. The
-first step that holds it, 53.25 KiB, would leave 80, under the median piece, so by the same rule its
-limit rose to the step after, 53.5 KiB. The limits rose in a pull request of their own ahead of the
-batch, so no pull request of the batch fails on size whatever order they merge in. Those figures are
-the notes' projections, and the last paragraph below gives each as 0.9.13-rc.0 measures it.
+In 0.9.13, on Jason's call before the batch, the limits rose once for it, sized from the design
+notes of [#1285] to [#1289] measured together on one build. Those notes projected every function of
+the controls at 20,886 bytes, up from 20,734, the status hooks with the focus pair at 4,165, up from
+4,042, the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` at 6,990, up from
+6,815, and `tokens.css` at 8,749, up from 8,703. The size and a tenth more, 22,975 bytes, 4,582 and
+7,689, rounded up to the next quarter of a kilobyte gives 22.5 KiB, 4.5 KiB and 7.75 KiB. For
+`tokens.css` the first step that holds it, 8.75 KiB, leaves 211 to spare, over the median piece of
+183 bytes, so its limit rose to that step. The notes projected `components.css` at 54,448 bytes, up
+from 54,281. The first step that holds it, 53.25 KiB, would leave 80, under the median piece, so by
+the same rule its limit rose to the step after, 53.5 KiB. The limits rose in a pull request of their
+own ahead of the batch, so no pull request of the batch fails on size whatever order they merge in.
+The paragraph that opens "As released in 0.9.13-rc.0" gives each figure as that release measures it.
 
 The limits of `keepFocus` alone and `useKeptFocus` alone rose on Jason's call, by the rule above, to
 3.25 KiB and 3.5 KiB, in a pull request of their own ahead of [#1286]. They were sized for moving
 focus when a watched part is taken away ([#1285]), which grew in review past its design note to hold
-a part moved into another root, parts inside other parts and a watch called off before the removal,
-with about 118 bytes more for [#1286]. [#1285] then moved to the next batch, and on Jason's call the
-two limits stay where they are, so they hold room for [#1285]. As 0.9.13-rc.0 releases them, without
-it, `keepFocus` alone is 2,932 bytes with 396 to spare and `useKeptFocus` alone 3,178 with 406.
+a part moved into another root, parts inside other parts and a watch called off before the removal.
+With it and about 118 bytes more for [#1286], `keepFocus` alone was projected at about 2,912 bytes
+and `useKeptFocus` alone at about 3,163. [#1285] then moved to the next batch, and on Jason's call
+the two limits stay where they are, so they hold room for it. As 0.9.13-rc.0 releases them, without
+[#1285], `keepFocus` alone is 2,932 bytes with 396 to spare and `useKeptFocus` alone 3,178 with 406.
 
 Finding what is drawn without `checkVisibility` ([#1286]) grew in review past its design note, to
 read an element off the page, content hidden until found and slotted content as a browser does, and
@@ -807,8 +808,8 @@ with 6 and `base.css` 3,810 with 30, as 0.9.12 released them.
 [#1289]: https://github.com/jasonsdevspace/design-kit/issues/1289
 [#1137]: https://github.com/jasonsdevspace/design-kit/issues/1137
 [#1261]: https://github.com/jasonsdevspace/design-kit/pull/1261
-[#1304]: https://github.com/jasonsdevspace/design-kit/issues/1304
 [#1301]: https://github.com/jasonsdevspace/design-kit/issues/1301
+[#1304]: https://github.com/jasonsdevspace/design-kit/issues/1304
 [#1306]: https://github.com/jasonsdevspace/design-kit/issues/1306
 
 ## The sheets beside other systems

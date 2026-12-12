@@ -11,31 +11,31 @@ entry as the notes.
 
 A page's unit tests under jsdom run the kit's focus code with no `checkVisibility` shim. A
 breadcrumb or an eyebrow keeps its step above a title row that starts with the heading it names. A
-widget that writes the kit's tokens again in em keeps its buttons' padding and a small text button's
-least width whatever its host page's root size. A page's unit tests under jsdom attach the roving
-group, the toast, the site header and the pages list with no `ResizeObserver` stub. The footer draws
-a line of links, then a line holding the demo's notice and a link to its privacy notice. A page with
-a form, image or embed named `host` or `assignedSlot` no longer hangs as a dialog opens or a part is
-watched. A walk up the page from a control inside a form whose controls are named for what the walk
-climbs by no longer hangs. A page with an iframe named `defaultView`, or a form whose control is
-named `nextElementSibling`, no longer hangs as a dialog opens, focus is kept or the contents list
-attaches, and a small text button is at least 24 by 24 pixels whatever the root. Upgrading names
-what a page that draws `DemoFooter` changes. Two public tokens are added, `--dk-button-block` and
-`--dk-target-small`, and none is renamed. The theme script is unchanged, so
-`themeScriptHash` is the same. size-limit holds the budgets 0.9.12 held but for nine entries, whose
-limits rise to the sizes record 13 gives for this release's rules, and adds none. Every function of
-the controls is within 22.5 KB, up from 20.25 KB, at 21,065 bytes, up from 20,734, and `attachForm`
-alone within 8 KB, at 7,286, up from 6,951. `useFocusAfterDraw` with `moveFocus` is within 3 KB, up
-from 2.5 KB, at 2,717 bytes, up from 2,352, `useArrivalFocus` alone within 4.5 KB, at 4,301, up from
-4,171, and `focusOnArrival` alone within 4.25 KB, up from 3.75 KB, at 3,922, up from 3,791.
-`keepFocus` alone is within 3.25 KB, up from 2.75 KB, at 2,932 bytes, up from 2,582, and
-`useKeptFocus` alone within 3.5 KB, up from 3 KB, at 3,178, up from 2,827. The presses imported bare
-from the `./arrival-presses` entry are within 2 KB, at 1,861 bytes, up from 1,780. The status hooks
-with `useFocusAfterDraw` and `moveFocus` are within 4.5 KB, up from 4 KB, at 4,402 bytes, up from
-4,042, and the store page's set, those with `useArrivalFocus` and `useKeptFocus`, within 7.75 KB, up
-from 6.75 KB, at 7,150, up from 6,815. `tokens.css` is within 8.75 KB, up from 8.5 KB, at 8,749
-bytes, up from 8,703, and `components.css` within 53.5 KB, up from 53.25 KB, at 54,595, up from
-54,281. Every other figure is the one 0.9.12 gives.
+widget that writes the kit's tokens again in em keeps its buttons' padding and a small text
+button's least width whatever its host page's root size. A page's unit tests under jsdom attach
+the roving group, the toast, the site header and the pages list with no `ResizeObserver` stub. The
+footer draws a line of links, then a line holding the demo's notice and a link to its privacy
+notice. A page with a form, image or embed named `host` or `assignedSlot` no longer hangs as a
+dialog opens or a part is watched. A walk up the page from a control inside a form whose controls
+are named for what the walk climbs by no longer hangs. A page with an iframe named `defaultView`,
+or a form whose control is named `nextElementSibling`, no longer hangs as a dialog opens, focus is
+kept or the contents list attaches, and a small text button is at least 24 by 24 pixels whatever
+the root. Upgrading names what a page that draws `DemoFooter` changes. Two public tokens are
+added, `--dk-button-block` and `--dk-target-small`, and none is renamed. The theme script is
+unchanged, so `themeScriptHash` is the same. size-limit holds the budgets 0.9.12 held but for nine
+entries, whose limits rise to the sizes record 13 gives for this release's rules, and adds none.
+Every function of the controls is within 22.5 KB, up from 20.25 KB, at 21,065 bytes, up from
+20,734, and `attachForm` alone within 8 KB, at 7,286, up from 6,951. `useFocusAfterDraw` with
+`moveFocus` is within 3 KB, up from 2.5 KB, at 2,717 bytes, up from 2,352, `useArrivalFocus` alone
+within 4.5 KB, at 4,301, up from 4,171, and `focusOnArrival` alone within 4.25 KB, up from 3.75
+KB, at 3,922, up from 3,791. `keepFocus` alone is within 3.25 KB, up from 2.75 KB, at 2,932 bytes,
+up from 2,582, and `useKeptFocus` alone within 3.5 KB, up from 3 KB, at 3,178, up from 2,827. The
+presses imported bare from the `./arrival-presses` entry are within 2 KB, at 1,861 bytes, up from
+1,780. The status hooks with `useFocusAfterDraw` and `moveFocus` are within 4.5 KB, up from 4 KB,
+at 4,402 bytes, up from 4,042, and the store page's set, those with `useArrivalFocus` and
+`useKeptFocus`, within 7.75 KB, up from 6.75 KB, at 7,150, up from 6,815. `tokens.css` is within
+8.75 KB, up from 8.5 KB, at 8,749 bytes, up from 8,703, and `components.css` within 53.5 KB, up
+from 53.25 KB, at 54,595, up from 54,281. Every other figure is the one 0.9.12 gives.
 
 - **Upgrading.** `DemoFooter` draws a line of links, then a line holding the demo's notice and a
   Privacy link, in place of its paragraph. `name` and `children` are gone, so TypeScript refuses a
