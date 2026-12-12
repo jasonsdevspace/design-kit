@@ -144,7 +144,10 @@ the kit ships that check as it is.
   Where focus is inside the part as it is called, through open shadow roots, it reads the target,
   the fallbacks and the part's homes from the part outward, while the part is on the page, and asks
   `moveFocus` for them, returning what calls the request off. Elsewhere it asks nothing and returns
-  a function that does nothing. It keeps no state.
+  a function that does nothing. It keeps nothing past its own request. The request is asked at the
+  call, so a page gone out of sight since, or a wait past the stale limit, drops it. Where a part
+  inside another leaves with it, the request made for the inner part gives way to the outer part's,
+  read at the call while both are on the page, and an inner part that leaves alone lands as usual.
 - **It waits as a kept part's landing does and hands back what it lands on.** `moveFocus` from the
   call lands in the next frame, before a view's arrival asked from an effect of the same render,
   which then finds focus taken. So it asks a task after the second frame, the wait a kept part's
@@ -152,8 +155,9 @@ the kit ships that check as it is.
   leaves focus taken. The place it lands on is kept as handed back, as a closing panel's is, so a
   view asked later for the same press still finds focus free and takes it.
 - **`useKeptFocus` calls it in its ref cleanup,** where React lets the part go while it is still on
-  the page, with its latest target and fallbacks, and calls the request off as the part is attached
-  again, as `StrictMode` lets a part go and takes it back at once.
+  the page, with its latest target and fallbacks, and calls that element's request off as the same
+  element is attached again, as `StrictMode` lets a part go and takes it back at once, while a part
+  drawn afresh under a new key leaves the old one's request to land.
 - **`keepFocus`'s watch is as on 0.9.12.** It reads nothing at its teardown and carries nothing past
   it.
 
@@ -163,7 +167,7 @@ What it leaves:
   the reference shows the call.
 - A closed shadow root reads as its host, as everywhere in the kit, so focus inside one in the part
   counts as inside the part.
-- Nested parts that go together each ask, so a part names a target and fallbacks outside itself.
+- A `keepFocus` landing still waiting when the hook's part unmounts is canceled, as on 0.9.12.
 
 Turned down:
 
@@ -198,14 +202,17 @@ The paths are in `packages/design-kit`.
   origin lands there, and a part the page takes away in the frame after the removal moves nothing.
   In WebKit, a click that gives the button no focus moves nothing. Since 0.9.13, `moveFocusOut`
   called with focus inside a part the page then removes lands on the target, then a fallback, then
-  the main content, called with focus elsewhere moves nothing, called an await or a frame before
-  the removal still lands, follows focus into an open shadow root inside the part, finds a widget's
-  own place and never the host page's that shares its id, leaves the place it landed on to a page's
-  request asked before it, and is called off by the function it returns. With React, a part that
-  unmounts with focus inside goes to its fallback, in production and under `StrictMode`, one React
-  takes away from a widget's shadow root finds the widget's own target, a view drawn on arrival
-  after the landing or in the same transition as the unmount takes focus, and a `StrictMode`
-  remount with focus inside moves nothing.
+  the main content, called with focus elsewhere moves nothing, called an await or a frame before the
+  removal still lands, follows focus into an open shadow root inside the part, finds a widget's own
+  place and never the host page's that shares its id, leaves the place it landed on to a page's
+  request asked before it lands, is called off by the function it returns, drops a request where the
+  page went out of sight after the call, and gives the outer part's place where nested parts leave
+  together, while an inner part leaving alone lands. With React, a part that unmounts with focus
+  inside goes to its fallback, in production and under `StrictMode`, one React takes away from a
+  widget's shadow root finds the widget's own target, a view drawn on arrival after the landing or
+  in the same transition as the unmount takes focus, a `StrictMode` remount with focus inside moves
+  nothing, with one part or two on one ref, and a part drawn afresh under a key its own button
+  changes lands.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounting with focus inside
   lands and leaves nothing running, in production and under `StrictMode`.

@@ -14,8 +14,9 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * page closes it, as its first button is pressed, which draws the loaded view once the part has
  * landed on the results heading, or as its second is, which draws the loaded view in the same
  * transition. A widget draws a kept part into its open shadow root, beside a results heading of its
- * own, and the page can close that part. A page that sets `strict` before this script runs draws
- * under `StrictMode`.
+ * own, and the page can close that part. A kept part drawn under a key goes as its own button
+ * changes the key, and the page can open two parts on one ref, the first holding a button React
+ * focuses as it draws. A page that sets `strict` before this script runs draws under `StrictMode`.
  */
 
 type KeptPage = {
@@ -26,6 +27,7 @@ type KeptPage = {
     apply: () => void;
     closeSheet: () => void;
     closeWidget: () => void;
+    openPair: () => void;
     focused: string[];
     strict?: boolean;
 };
@@ -68,6 +70,49 @@ const Sheet = ({
     );
 };
 
+/** A kept part drawn under a key, which its own button changes, so React draws it afresh. */
+const Views = () => {
+    const part = useKeptFocus<HTMLDivElement>('views-heading');
+    const [view, setView] = useState(0);
+    return (
+        <>
+            <h2 id="views-heading" tabIndex={-1}>
+                Views
+            </h2>
+            <div key={view} id={`view-${String(view)}`} ref={part}>
+                <button
+                    type="button"
+                    id={`next-${String(view)}`}
+                    onClick={() => {
+                        setView((now) => now + 1);
+                    }}
+                >
+                    Next view
+                </button>
+            </div>
+        </>
+    );
+};
+
+/** Two parts on one ref, the first holding a button React focuses as it draws. */
+const Pair = () => {
+    const part = useKeptFocus<HTMLDivElement>('other-heading');
+    return (
+        <>
+            <div id="pair-first" ref={part}>
+                <button type="button" id="pair-apply" autoFocus>
+                    Apply
+                </button>
+            </div>
+            <div id="pair-second" ref={part}>
+                <button type="button" id="pair-reset">
+                    Reset
+                </button>
+            </div>
+        </>
+    );
+};
+
 /** A kept part React draws into a widget's open shadow root, which holds a results heading too. */
 const Widget = ({ open }: { readonly open: boolean }) => {
     const [root, setRoot] = useState<ShadowRoot | null>(null);
@@ -107,6 +152,7 @@ const App = () => {
     const [apply, setApply] = useState(true);
     const [sheet, setSheet] = useState(true);
     const [widget, setWidget] = useState(true);
+    const [pair, setPair] = useState(false);
     const results = useKeptFocus<HTMLDivElement>(target, { fallbacks: [fallback] });
     const drawn = useKeptFocus<HTMLDivElement>('other-heading');
     page.target = setTarget;
@@ -125,6 +171,9 @@ const App = () => {
     };
     page.closeWidget = () => {
         setWidget(false);
+    };
+    page.openPair = () => {
+        setPair(true);
     };
     return (
         <main>
@@ -156,6 +205,8 @@ const App = () => {
             </div>
             {loaded ? <Loaded /> : null}
             <Widget open={widget} />
+            <Views />
+            {pair ? <Pair /> : null}
             {sheet ? (
                 <Sheet
                     onDone={() => {

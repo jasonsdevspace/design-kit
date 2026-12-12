@@ -17,13 +17,16 @@ import { servePage } from './page.js';
  * target, then a fallback, then the main content, called with focus elsewhere moves nothing, called
  * an await or a frame before the removal still lands, follows focus into an open shadow root inside
  * the part, finds a widget's own place and never the host page's that shares its id, leaves the
- * place it landed on to a page's request asked before it, and is called off by the function it
- * returns. In WebKit, a click that leaves a button without focus moves nothing. With React, a
- * `useArrivalFocus` view drawn in a transition after the landing still takes focus, and the hook
- * reads a target changed since without attaching again. A part that unmounts with focus inside goes
- * to its fallback, in production and under `StrictMode`, one in a widget's shadow root finds the
- * widget's own target, a view drawn on arrival after it lands or in the transition it unmounts in
- * takes focus, and a `StrictMode` remount with focus inside moves nothing.
+ * place it landed on to a page's request asked before it lands, is called off by the function it
+ * returns, drops a request where the page went out of sight after the call, and gives the outer
+ * part's place where nested parts leave together, while an inner part leaving alone lands. In
+ * WebKit, a click that leaves a button without focus moves nothing. With React, a `useArrivalFocus`
+ * view drawn in a transition after the landing still takes focus, and the hook reads a target
+ * changed since without attaching again. A part that unmounts with focus inside goes to its
+ * fallback, in production and under `StrictMode`, one in a widget's shadow root finds the widget's
+ * own target, a view drawn on arrival after it lands or in the transition it unmounts in takes
+ * focus, a `StrictMode` remount with focus inside moves nothing, with one part or two on one ref,
+ * and a part drawn afresh under a key its own button changes lands.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -614,7 +617,7 @@ test.describe('moving focus out of a part about to go', () => {
         await expect(page.locator('main > #widget-heading')).not.toBeFocused();
     });
 
-    test("leaves the place it landed on to the page's own request asked before it", async ({
+    test("leaves the place it landed on to the page's own request asked before it lands", async ({
         page,
     }) => {
         await open(page);
@@ -624,10 +627,67 @@ test.describe('moving focus out of a part about to go', () => {
             const from = $('#blue');
             moveFocusOut($('#filters'), 'results-heading');
             $('#filters').remove();
-            // A request the page asks a frame on, from where focus was, as an effect does.
+            // Asked once the helper has asked its own request, a task after the second frame, and
+            // before that request lands in the frame after.
             requestAnimationFrame(() => {
-                moveFocus('outside', { from });
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        moveFocus('outside', { from });
+                    });
+                });
             });
+        });
+        await expect(page.locator('#outside')).toBeFocused();
+    });
+
+    test('drops the request where the page went out of sight after the call', async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { moveFocusOut, outOfSight, inSight, $ } = window as unknown as Kept;
+            $('#blue').focus();
+            moveFocusOut($('#filters'), 'results-heading');
+            outOfSight(true);
+            outOfSight(false);
+            inSight();
+            $('#filters').remove();
+        });
+        await pastLanding(page);
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    for (const order of ['outer first', 'inner first'] as const)
+        test(`gives the outer part's place where nested parts leave together, ${order}`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate((first) => {
+                const { moveFocusOut, $ } = window as unknown as Kept;
+                $('#blue').focus();
+                const outer = () => moveFocusOut($('#filters'), 'results-heading');
+                const inner = () => moveFocusOut($('#inner'), 'outside');
+                if (first === 'outer first') {
+                    outer();
+                    inner();
+                } else {
+                    inner();
+                    outer();
+                }
+                $('#filters').remove();
+            }, order);
+            await expect(page.locator('#results-heading')).toBeFocused();
+            await pastLanding(page);
+            await pastLanding(page);
+            await expect(page.locator('#results-heading')).toBeFocused();
+        });
+
+    test("moves focus to the inner part's place where it leaves alone", async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { moveFocusOut, $ } = window as unknown as Kept;
+            $('#blue').focus();
+            moveFocusOut($('#inner'), 'outside');
+            $('#inner').remove();
         });
         await expect(page.locator('#outside')).toBeFocused();
     });
@@ -793,6 +853,29 @@ MutationObserver.prototype.observe = function (target, options) {
             () => (window as unknown as { focused: string[] }).focused
         );
         expect(focused).not.toContain('results-heading');
+    });
+
+    test('moves focus to the target as a part drawn under a key its own button changes goes', async ({
+        page,
+    }) => {
+        await openApp(page);
+        await page.locator('#next-0').focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#view-1')).toBeAttached();
+        await expect(page.locator('#views-heading')).toBeFocused();
+    });
+
+    test('moves nothing as StrictMode lets two parts on one ref go and takes them back', async ({
+        page,
+    }) => {
+        await openApp(page, 'strict');
+        await page.evaluate(() => {
+            (window as unknown as { openPair: () => void }).openPair();
+        });
+        await expect(page.locator('#pair-apply')).toBeFocused();
+        await pastLanding(page);
+        await pastLanding(page);
+        await expect(page.locator('#pair-apply')).toBeFocused();
     });
 
     test('moves nothing as StrictMode lets a part go with focus inside and takes it back', async ({

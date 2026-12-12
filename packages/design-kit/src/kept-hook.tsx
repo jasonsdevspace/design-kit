@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefCallback, useCallback, useEffect, useRef } from 'react';
+import { type RefCallback, useCallback, useEffect, useRef, useState } from 'react';
 
 import type { FocusTarget } from './focus.js';
 import { useLiveRef } from './hook-ref.js';
@@ -27,25 +27,29 @@ export const useKeptFocus = <Part extends HTMLElement>(
     useEffect(() => {
         latest.current = { target, options };
     });
-    // The request made as the part last went, called off as it is attached again, as `StrictMode`
-    // lets a part go and takes it back at once.
-    const out = useRef<() => void>(() => undefined);
-    const attachPart = useCallback((element: Part, signal: AbortSignal) => {
-        out.current();
-        keepFocus(element, () => placeOf(latest.current.target, element), {
-            get fallbacks() {
-                return latest.current.options.fallbacks;
-            },
-            get preventScroll() {
-                return latest.current.options.preventScroll;
-            },
-            signal,
-        });
-        // React lets the ref go while the part is still on the page, before it takes it away.
-        return () => {
-            const { target: place, options: given } = latest.current;
-            out.current = moveFocusOut(element, place, given);
-        };
-    }, []);
+    // The request made as each part last went, called off as that part is attached again, as
+    // `StrictMode` lets a part go and takes it back at once.
+    const [outs] = useState(() => new WeakMap<Element, () => void>());
+    const attachPart = useCallback(
+        (element: Part, signal: AbortSignal) => {
+            outs.get(element)?.();
+            outs.delete(element);
+            keepFocus(element, () => placeOf(latest.current.target, element), {
+                get fallbacks() {
+                    return latest.current.options.fallbacks;
+                },
+                get preventScroll() {
+                    return latest.current.options.preventScroll;
+                },
+                signal,
+            });
+            // React lets the ref go while the part is still on the page, before it takes it away.
+            return () => {
+                const { target: place, options: given } = latest.current;
+                outs.set(element, moveFocusOut(element, place, given));
+            };
+        },
+        [outs]
+    );
     return useLiveRef(attachPart)[0];
 };

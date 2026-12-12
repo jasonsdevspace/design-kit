@@ -4151,10 +4151,11 @@ keepFocus(filters, 'filters-heading', { fallbacks: ['results-heading'] });
 ```
 
 In React, `useKeptFocus(target, options)` returns a ref for the part, reads its target and options
-as the control goes, so a function written inline on every render is never attached again, and
-takes the part down as it unmounts. Where focus is inside the part as it unmounts, it then moves
-focus to the same places by `moveFocusOut`, below, unless the part is attached again first, as
-`StrictMode` lets a part go and takes it back at once.
+as the control goes, so a function written inline on every render is never attached again, and takes
+the part down as it unmounts. Where focus is inside the part as it unmounts, it then moves focus to
+the same places by `moveFocusOut`, below, unless the part is attached again first, as `StrictMode`
+lets a part go and takes it back at once. A `keepFocus` landing still waiting as the part unmounts
+is canceled.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -4198,7 +4199,10 @@ a target and fallbacks outside the part, since its own places go with it. It ask
 second frame, as a kept part's landing waits, so a page's own request or a view's arrival asked in
 the same task or render, from an effect React runs after the frame too, lands first, and it lands
 only where focus is still free, as any request does. The place it lands on counts as handed back, as
-a closing panel's does, so a view asked later for the same press still takes it.
+a closing panel's does, so a view asked later for the same press still takes it. A request is asked
+at the call, so a page gone out of sight before it lands drops it. Where a part inside another
+leaves with it, only the outer part's places are tried, and an inner part that leaves alone lands on
+its own.
 
 ```js
 import { moveFocusOut } from '@jasonsdevspace/design-kit/controls';

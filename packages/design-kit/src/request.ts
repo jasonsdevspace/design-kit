@@ -216,6 +216,20 @@ const ask = (target: FocusTarget, options: MoveFocusOptions, handsBack: boolean)
     return down.stop;
 };
 
+/** The parts whose `moveFocusOut` request is still waiting, each with what calls it off. */
+const leaving = new Set<{ readonly part: Element; readonly stop: () => void }>();
+
+/** Whether a node sits inside the element given, through the host of each shadow root around it. */
+const within = (node: Node, outer: Element): boolean => {
+    for (
+        let at = node.parentNode;
+        at;
+        at = at.parentNode ?? (at.nodeType === 11 ? (at as ShadowRoot).host : null)
+    )
+        if (at === outer) return true;
+    return false;
+};
+
 /** How `moveFocusOut` scrolls and where it goes when its target does not take focus. */
 export type MoveFocusOutOptions = Pick<MoveFocusOptions, 'fallbacks' | 'preventScroll'>;
 
@@ -239,25 +253,39 @@ export const moveFocusOut = (
     options: MoveFocusOutOptions = {}
 ): (() => void) => {
     if (!mayHandBack(part, false)) return () => undefined;
+    // Parts leaving together give the place to the outermost, read while both are on the page.
+    for (const other of leaving)
+        if (other.part.isConnected && within(part, other.part)) return () => undefined;
+    for (const other of leaving)
+        if (other.part.isConnected && within(other.part, part)) other.stop();
     // Read now, while the part is on the page.
     const homes = homeOf(part)().filter((home) => rootOf(home) === rootOf(part));
     const place = placeOf(target, part);
     const fallbacks = [...(options.fallbacks ?? []).map((given) => placeOf(given, part)), ...homes];
     const from = seenNow(part.ownerDocument, part);
     const { preventScroll } = options;
+    // Asked now, so a page out of sight since, or a wait past the stale limit, drops the request.
+    const asked = askedNow(from);
     // Asked a task after the second frame, as a kept part's landing waits, so a request asked in
     // the same task or render, a view's arrival from an effect React runs after the frame among
     // them, lands first and leaves focus taken.
     let frame = 0;
     let timer = 0;
-    let stop = () => {
-        window.cancelAnimationFrame(frame);
-        window.clearTimeout(timer);
+    const waiting = {
+        part,
+        stop: () => {
+            leaving.delete(waiting);
+            window.cancelAnimationFrame(frame);
+            window.clearTimeout(timer);
+        },
     };
+    let stop = waiting.stop;
+    leaving.add(waiting);
     frame = window.requestAnimationFrame(() => {
         frame = window.requestAnimationFrame(() => {
             timer = window.setTimeout(() => {
-                stop = ask(place, { fallbacks, from, preventScroll }, true);
+                leaving.delete(waiting);
+                if (live(asked)) stop = ask(place, { fallbacks, from, preventScroll }, true);
             });
         });
     });
