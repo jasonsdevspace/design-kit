@@ -1,3 +1,4 @@
+import { sizeWatch } from './find.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
 /*
@@ -66,11 +67,11 @@ export const attachSiteHeader = (header: HTMLElement, options?: AttachOptions): 
         )
             part?.scrollIntoView();
     };
-    const sized = new ResizeObserver(measure);
-    sized.observe(header);
+    const sized = sizeWatch(measure);
+    sized?.observe(header);
     view?.addEventListener('resize', measure, { signal: down.signal });
     down.add(() => {
-        sized.disconnect();
+        sized?.disconnect();
         header.removeAttribute('data-unpinned');
         if (!owns()) return;
         owners.delete(root);

@@ -1,4 +1,4 @@
-import { isElement, isOff, takesFocus } from './find.js';
+import { isElement, isOff, sizeWatch, takesFocus } from './find.js';
 import { docOf, seenNow } from './focus.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
@@ -257,8 +257,8 @@ export const attachRoving = (group: HTMLElement, options?: RovingOptions): (() =
     // for a details' toggle would miss a panel or a dialog. Giving the named or first cell the stop
     // while none is in sight cannot tell a cell hidden with its group from one hidden on its own,
     // which would keep the stop out of sight once the group shows.
-    const drawn = new ResizeObserver(settle);
-    drawn.observe(group);
+    const drawn = sizeWatch(settle);
+    drawn?.observe(group);
     group.addEventListener('keydown', onKey, { signal });
     group.addEventListener('focusin', onReach, { signal });
     group.addEventListener('focusout', onLeave, { signal });
@@ -270,7 +270,7 @@ export const attachRoving = (group: HTMLElement, options?: RovingOptions): (() =
     place();
     down.add(() => {
         kept.disconnect();
-        drawn.disconnect();
+        drawn?.disconnect();
         for (const cell of group.querySelectorAll<HTMLElement>(CELLS)) {
             if (!ownTabIndex.has(cell)) continue;
             const own = ownTabIndex.get(cell) ?? null;

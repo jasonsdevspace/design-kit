@@ -1,3 +1,4 @@
+import { sizeWatch } from './find.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
 /*
@@ -87,12 +88,12 @@ export const attachSitePages = (
     );
     // The button drawn no longer, as when a phone turns past the width that shows it, closes the
     // list, which would otherwise stay open with no button to close it.
-    const sized = new ResizeObserver(() => {
+    const sized = sizeWatch(() => {
         if (!button.getClientRects().length) close();
     });
-    sized.observe(button);
+    sized?.observe(button);
     down.add(() => {
-        sized.disconnect();
+        sized?.disconnect();
     });
     return keep(attachedButtons, button, down, down.stop);
 };
