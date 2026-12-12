@@ -713,39 +713,54 @@ alone 2,827 with 245, and the presses imported bare from the `./arrival-presses`
 268 under 2 KiB.
 
 In 0.9.13, on Jason's call before the batch, the limits rose once for it, sized from its design
-notes measured together on one build. Moving focus when a watched part is taken away ([#1285]),
-finding what is drawn without `checkVisibility` ([#1286]), a breadcrumb that keeps its step when the
-heading after it sits inside a wrapper ([#1287]), a widget's button lengths written as tokens
-([#1288]) and the controls watching sizes only where `ResizeObserver` exists ([#1289]) take every
-function of the controls from 20,734 bytes to 20,886, the status hooks with the focus pair from
-4,042 to 4,165, the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` from
-6,815 to 6,990, and `tokens.css` from 8,703 to 8,749. The size and a tenth more, 22,975 bytes, 4,582
-and 7,689, rounded up to the next quarter of a kilobyte gives 22.5 KiB with 2,154 to spare, 4.5 KiB
-with 443 and 7.75 KiB with 946. For `tokens.css` the first step that holds it, 8.75 KiB, leaves 211
-to spare, over the median piece of 183 bytes, so its limit rose to that step. `components.css` grows
-from 54,281 bytes to 54,448. The first step that holds it, 53.25 KiB, would leave 80, under the
-median piece, so by the same rule its limit rose to the step after, 53.5 KiB, with 336 to spare. The
-limits rose in a pull request of their own ahead of the batch, so no pull request of the batch fails
-on size whatever order they merge in.
+notes measured together on one build. Those notes put every function of the controls at 20,886
+bytes, up from 20,734, the status hooks with the focus pair at 4,165, up from 4,042, the status
+hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` at 6,990, up from 6,815, and
+`tokens.css` at 8,749, up from 8,703. The size and a tenth more, 22,975 bytes, 4,582 and 7,689,
+rounded up to the next quarter of a kilobyte gives 22.5 KiB, 4.5 KiB and 7.75 KiB. For `tokens.css`
+the first step that holds it, 8.75 KiB, leaves 211 to spare, over the median piece of 183 bytes, so
+its limit rose to that step. The notes put `components.css` at 54,448 bytes, up from 54,281. The
+first step that holds it, 53.25 KiB, would leave 80, under the median piece, so by the same rule its
+limit rose to the step after, 53.5 KiB. The limits rose in a pull request of their own ahead of the
+batch, so no pull request of the batch fails on size whatever order they merge in. Those figures are
+the notes' projections, and the last paragraph below gives each as 0.9.13-rc.0 measures it.
 
-Moving focus when a watched part is taken away ([#1285]) grew in review past its design note, to
-hold a part moved into another root, parts inside other parts and a watch called off before the
-removal, taking `keepFocus` alone from 2,582 bytes to 2,794 and `useKeptFocus` alone from 2,827 to
-3,045. Finding what is drawn without `checkVisibility` ([#1286]) adds about 118 to each, so with it
-they come to about 2,912 and 3,163, past 2.75 KiB and 3 KiB. On Jason's call, by the rule above, the
-size and a tenth more rounded up to the next quarter of a kilobyte, their limits rose to 3.25 KiB,
-with about 416 to spare, and 3.5 KiB, with about 421, in a pull request of their own ahead of
-[#1286].
+The limits of `keepFocus` alone and `useKeptFocus` alone rose on Jason's call, by the rule above, to
+3.25 KiB and 3.5 KiB, in a pull request of their own ahead of [#1286]. They were sized for moving
+focus when a watched part is taken away ([#1285]), which grew in review past its design note to hold
+a part moved into another root, parts inside other parts and a watch called off before the removal,
+with about 118 bytes more for [#1286]. [#1285] then moved to the next batch, and on Jason's call the
+two limits stay where they are, so they hold room for [#1285]. As 0.9.13-rc.0 releases them, without
+it, `keepFocus` alone is 2,932 bytes with 396 to spare and `useKeptFocus` alone 3,178 with 406.
 
 Finding what is drawn without `checkVisibility` ([#1286]) grew in review past its design note, to
-read an element off the page, content hidden until found and slotted content as a browser does,
-and with it the walks out from a node now read what they climb by through the DOM's own getters, so
-no walk up the page hangs on a form whose controls are named for them ([#1304]). Measured on 2026-12-12,
-that took `useFocusAfterDraw` with `moveFocus` from 2,365 bytes to 2,657, past 2.5 KiB, and
-`focusOnArrival` alone from 3,802 to 3,898, past 3.75 KiB. On Jason's call, by the rule above, the
+read an element off the page, content hidden until found and slotted content as a browser does, and
+with it the walks out from a node now read what they climb by through the DOM's own getters, so no
+walk up the page hangs on a form whose controls are named for them ([#1304]). Measured on 2026-12-12
+on its pull request, after a slot or a host read only from a node that has one ([#1301]), that took
+`useFocusAfterDraw` with `moveFocus` from 2,352 bytes in 0.9.12 to 2,657, past 2.5 KiB, and
+`focusOnArrival` alone from 3,791 to 3,898, past 3.75 KiB. On Jason's call, by the rule above, the
 size and a tenth more, 2,923 bytes and 4,288, rounded up to the next quarter of a kilobyte, their
-limits rose to 3 KiB, with 415 to spare, and 4.25 KiB, with 454, in the pull request for [#1286]
-and [#1304].
+limits rose to 3 KiB and 4.25 KiB in the pull request for [#1286] and [#1304].
+
+As released in 0.9.13-rc.0, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.12` tag, finding what is drawn without `checkVisibility` ([#1286]), the walks up
+the page read through the DOM's own getters ([#1304]), the controls watching sizes only where
+`ResizeObserver` exists ([#1289]), a slot or a host read only from a node that has one ([#1301]) and
+a document's window and the next element read through the DOM's own getters ([#1306]) take every
+function of the controls from 20,734 bytes to 21,065, with 1,975 to spare, the status hooks with the
+focus pair from 4,042 to 4,402, with 206, the status hooks with the focus pair, `useArrivalFocus`
+and `useKeptFocus` from 6,815 to 7,150, with 786, `useFocusAfterDraw` with `moveFocus` from 2,352 to
+2,717, with 355, `focusOnArrival` alone from 3,791 to 3,922, with 430, `useArrivalFocus` alone from
+4,171 to 4,301, with 307, and `attachForm` alone from 6,951 to 7,286, with 906. `keepFocus` alone
+and `useKeptFocus` alone are as the paragraph on their limits gives. A document's window read
+through its getter ([#1306]) takes the presses imported bare from the `./arrival-presses` entry from
+1,780 bytes to 1,861, with 187 under 2 KiB. A breadcrumb's step above a title row ([#1287]), a
+widget's button lengths written as tokens ([#1288]) and a small text button's least height ([#1306])
+take `components.css` from 54,281 bytes to 54,595, with 189 to spare, just over the median piece of
+183, and the two tokens ([#1288]) take `tokens.css` from 8,703 to 8,749, with 211. `attachTable`
+alone is 1,312 bytes with 992 to spare, the status hooks alone 2,249 with 55, `Callout` alone 1,018
+with 6 and `base.css` 3,810 with 30, as 0.9.12 released them.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
@@ -793,6 +808,8 @@ and [#1304].
 [#1137]: https://github.com/jasonsdevspace/design-kit/issues/1137
 [#1261]: https://github.com/jasonsdevspace/design-kit/pull/1261
 [#1304]: https://github.com/jasonsdevspace/design-kit/issues/1304
+[#1301]: https://github.com/jasonsdevspace/design-kit/issues/1301
+[#1306]: https://github.com/jasonsdevspace/design-kit/issues/1306
 
 ## The sheets beside other systems
 
