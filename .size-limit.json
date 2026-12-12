@@ -37,7 +37,7 @@
         },
         "gzip": true,
         "ignore": ["react"],
-        "limit": "2.5 KiB"
+        "limit": "3 KiB"
     },
     {
         "name": "useArrivalFocus alone",
@@ -60,7 +60,7 @@
         "path": "packages/design-kit/dist/controls.js",
         "import": "{ focusOnArrival }",
         "gzip": true,
-        "limit": "3.75 KiB"
+        "limit": "4.25 KiB"
     },
     {
         "name": "keepFocus alone",

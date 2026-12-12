@@ -1,4 +1,15 @@
-import { byIdOutward, drawnBefore, FOCUSABLE, isElement, isOff, rootOf } from './find.js';
+import {
+    byIdOutward,
+    drawnBefore,
+    FOCUSABLE,
+    isElement,
+    isOff,
+    parentElementOf,
+    parentOf,
+    rootOf,
+    shadowOf,
+    slotOf,
+} from './find.js';
 import { handBack, holds, homeOf, mayHandBack } from './focus.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
@@ -77,7 +88,7 @@ const drawnChildrenOf = (element: Element): readonly Element[] => {
         const assigned = (element as HTMLSlotElement).assignedElements({ flatten: true });
         return assigned.length > 0 ? assigned : [...element.children];
     }
-    return [...(element.shadowRoot ?? element).children];
+    return [...(shadowOf(element) ?? element).children];
 };
 
 /**
@@ -87,17 +98,16 @@ const drawnChildrenOf = (element: Element): readonly Element[] => {
  * from the element itself.
  */
 const drawnIn = (element: Element): readonly [Element, readonly Element[]] | undefined => {
-    const slot = element.assignedSlot;
+    const slot = slotOf(element);
     if (slot) {
         const assigned = slot.assignedElements();
         return [slot, assigned.length > 0 ? assigned : [...slot.children]];
     }
-    const parent = element.parentNode;
+    const parent = parentOf(element);
     if (parent?.nodeType === 11)
         return [(parent as ShadowRoot).host, [...(parent as ShadowRoot).children]];
-    return element.parentElement
-        ? [element.parentElement, drawnChildrenOf(element.parentElement)]
-        : undefined;
+    const holder = parentElementOf(element);
+    return holder ? [holder, drawnChildrenOf(holder)] : undefined;
 };
 
 /**
