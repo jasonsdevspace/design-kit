@@ -32,6 +32,15 @@ const watched = new WeakMap<Element, Kept<() => void, Watch>>();
 /** What reads where focus is as a holder lets each watched part go, by the part. */
 const letGo = new WeakMap<Element, () => void>();
 
+/** What lets a part's watch read again once a new holder joins it, by the part. */
+const joined = new WeakMap<Element, () => void>();
+
+/**
+ * Parts whose watch read focus inside them as it was let go and has not yet landed, so an outer
+ * part let go in the same task still counts them as watched.
+ */
+const letting = new WeakSet<Element>();
+
 /**
  * Reads where focus is as the signal given aborts, at once, while the part is still on the page,
  * since a component's ref cleanup aborts before React takes its nodes away. It listens only while
@@ -69,7 +78,7 @@ const innermost = (part: Element, node: Node | null): boolean => {
         at = at.parentNode ?? (at.nodeType === 11 ? (at as ShadowRoot).host : null)
     ) {
         if (at === part) return true;
-        if (watched.has(at as Element)) return false;
+        if (watched.has(at as Element) || letting.has(at as Element)) return false;
     }
     return false;
 };
@@ -88,8 +97,8 @@ const innermost = (part: Element, node: Node | null): boolean => {
  * the part is the innermost watched one around it, and a microtask after the watch is down the
  * control that had focus can no longer hold it, as when the page removes or hides the part, focus
  * goes to the same places by the same landing, with ids and homes looked for in the part's root as
- * it was let go. A landing the watch already waits on when it is taken down goes on where the part
- * has left the page or is no longer drawn.
+ * it was let go. The first holder to let the watch go reads, and only while the part is on the
+ * page, and a landing the watch already waits on is called off as it is taken down.
  */
 export const keepFocus = (
     part: Element,
@@ -100,6 +109,7 @@ export const keepFocus = (
     const given: Watch = { target, options, signal: options.signal };
     const already = join(watched, part, given);
     if (already) {
+        joined.get(part)?.();
         readOnAbort(part, options.signal);
         return already;
     }
@@ -110,13 +120,23 @@ export const keepFocus = (
     };
     const { signal } = down;
     const doc = part.ownerDocument;
-    // What had focus inside the part as a holder last let it go, with the part's root and its homes
-    // there, read while the part was on the page, else null.
+    // What had focus inside the part as the first holder let it go, with the part's root and its
+    // homes there, read once and only while the part was on the page, else null. A holder that
+    // joins later lets the watch read afresh.
     let held: readonly [Element, Document | ShadowRoot, Element[]] | null = null;
+    let readOnce = false;
     const read = () => {
-        const at = seenNow(doc, part);
+        if (readOnce) return;
+        readOnce = true;
+        const at = part.isConnected ? seenNow(doc, part) : null;
         held = at && innermost(part, at) ? [at, rootOf(part), homesOf(part)] : null;
+        if (held) letting.add(part);
     };
+    joined.set(part, () => {
+        readOnce = false;
+        held = null;
+        letting.delete(part);
+    });
     // A control that has focus inside the part as it is watched, as autofocus or a script gives
     // it, is kept as one focused later is.
     const active = seenNow(doc, part);
@@ -161,8 +181,8 @@ export const keepFocus = (
         ends = window.setTimeout(() => end.abort(), STAND_IN);
     };
     // Lands on the target, its fallbacks or the homes given, with ids looked for in the root given,
-    // where focus is still on the page's body.
-    const land = (from: Document | ShadowRoot, homes: () => Element[]) => {
+    // where focus is still on the page's body, and for a part let go even once it is off the page.
+    const land = (from: Document | ShadowRoot, homes: () => Element[], gone = false) => {
         // Asked in the part's own document, so a part inside a frame finds focus free on its body.
         const asked = askedNow(doc.body);
         window.cancelAnimationFrame(frame);
@@ -174,8 +194,7 @@ export const keepFocus = (
                     frame = timer = 0;
                     // A part the page took away while its watch runs leaves focus where the page's
                     // change put it.
-                    const restored =
-                        (signal.aborted || part.isConnected) && live(asked) && freeFor(asked);
+                    const restored = (gone || part.isConnected) && live(asked) && freeFor(asked);
                     if (!restored) return;
                     const { fallbacks, preventScroll } = now.options ?? {};
                     const still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
@@ -204,20 +223,19 @@ export const keepFocus = (
     });
     down.add(() => {
         watch.disconnect();
+        // A landing a control taken away asked before the watch was let go is called off.
+        window.cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
         window.clearTimeout(ends);
         standing?.abort();
         // A microtask on, so a page that stops the watch and then removes or hides the part in one
-        // task has done so, judged by what was read while the part was on the page.
+        // task has done so. The control read is judged only while it is on the page, and one off
+        // it can no longer hold focus.
         queueMicrotask(() => {
             const last = held;
             held = null;
-            if (frame || timer) {
-                // A landing already waiting goes on only where the part has gone.
-                if (part.isConnected && part.checkVisibility()) {
-                    window.cancelAnimationFrame(frame);
-                    window.clearTimeout(timer);
-                }
-            } else if (last && !holdsFocus(last[0])) land(last[1], () => last[2]);
+            letting.delete(part);
+            if (last && !holdsFocus(last[0])) land(last[1], () => last[2], true);
         });
     });
     letGo.set(part, read);

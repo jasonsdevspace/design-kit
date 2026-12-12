@@ -4156,8 +4156,12 @@ a target or a fallback outside the part, since the places inside it go with it. 
 go together, only the innermost one's places are tried, so an inner part names the outer part's
 fallback too. The watch reads in its own listener on the signal, so a page removes the part after
 the abort, not in a listener it added to that signal before attaching the watch, or to a signal an
-`AbortSignal.any` it hands over follows. Once the watch is down, the function `keepFocus` returns
-does nothing.
+`AbortSignal.any` it hands over follows. The watch reads once, as the first holder lets it go, and
+only while the part is on the page, so a page lets the watch go before removing the part, not after.
+Once the watch is down, the function `keepFocus` returns does nothing. A landing the watch already
+waits on, for a control taken away inside the part just before, is called off as the watch is let
+go, so a page that removes the focused control and then the whole part in the next frame moves focus
+itself.
 
 ```js
 import { keepFocus } from '@jasonsdevspace/design-kit/controls';
