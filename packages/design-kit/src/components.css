@@ -906,9 +906,9 @@
     /*
      * A small text button, for an action under a list such as Show more, at the small text size.
      * At least `--dk-target-small` wide, and never under 24 pixels, so with its least height above
-     * a short word keeps a 24 pixel target whatever the root. It comes after the rules for a narrow screen and for an app,
-     * which take a text button's least width away, and a button grid leaves it out where it takes
-     * a cell's away. A quiet one keeps its square.
+     * a short word keeps a 24 pixel target whatever the root. It comes after the rules for a
+     * narrow screen and for an app, which take a text button's least width away, and a button grid
+     * leaves it out where it takes a cell's away. A quiet one keeps its square.
      */
     :where(.dk-button-text.dk-button-small:not(.dk-button-quiet)) {
         min-width: max(var(--dk-target-small), 24px);

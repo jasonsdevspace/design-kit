@@ -29,7 +29,8 @@ export const readIn = <Name extends 'document' | 'frameElement'>(
  * The frame that shows a document, where the page can reach it, and null for any other node. The
  * node's type and the document's window are read as `own` reads them, since a document answers a
  * name with the element that carries it, and an iframe named `defaultView` answers with its own
- * window, whose frame is that iframe on the same page, so a walk out through frames would never end.
+ * window, whose frame is that iframe on the same page, so a walk out through frames would never
+ * end.
  */
 export const frameOf = (node: Node | null | undefined): Element | null =>
     node && nodeTypeOf(node) === 9 ? readIn(viewOf(node as Document), 'frameElement') : null;
