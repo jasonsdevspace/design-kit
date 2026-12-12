@@ -3,6 +3,7 @@ import {
     deepActive,
     type FocusTarget,
     focusWalk,
+    holds,
     homeOf,
     isBlank,
     keepTaken,
@@ -142,13 +143,20 @@ export const freeFor = (
  * Focuses a request's target or a fallback, where focus is still where it was, or where the kit has
  * handed it back since the request was asked, and the request is live, and returns whether it did.
  * Each place from the one at `still` on, where given, is focused without scrolling the page, so 0
- * spares the target and every fallback, and 1 the fallbacks alone.
+ * spares the target and every fallback, and 1 the fallbacks alone. The homes given take the place
+ * of those walked from the target or from where focus was.
  */
 export const land = (
     target: FocusTarget,
     fallbacks: readonly FocusTarget[] | undefined,
     asked: Asked,
-    still?: number
+    {
+        still,
+        homes,
+    }: {
+        readonly still?: number | undefined;
+        readonly homes?: (() => readonly Element[]) | undefined;
+    } = {}
 ): boolean => {
     const restored = live(asked) && freeFor(asked);
     if (!restored) return false;
@@ -159,7 +167,7 @@ export const land = (
         [
             place,
             ...(fallbacks ?? []).map((fallback) => placeOf(fallback, near)),
-            homeOf(place ?? near ?? document.body),
+            homes ?? homeOf(place ?? near ?? document.body),
         ],
         still
     );
@@ -188,14 +196,18 @@ export const land = (
  * asks it not to, for the target and every fallback, or for the fallbacks alone.
  */
 export const moveFocus = (target: FocusTarget, options: MoveFocusOptions = {}): (() => void) =>
-    ask(target, options, false);
+    ask(target, options);
+
+/** What a request made for a part leaving asks besides: its homes, and whether it may land. */
+type Out = { readonly homes: () => readonly Element[]; readonly may: () => boolean };
 
 /**
- * The request `moveFocus` makes, which, where `handsBack` is given, keeps the place it lands on as
- * handed back, as a closing panel's does, so a request asked before it lands, a view's arrival for
- * the same press among them, still finds that focus free and takes it.
+ * The request `moveFocus` makes, which, for a part leaving, lands only where `may` allows, tries
+ * the homes given, and keeps the place it lands on as handed back, as a closing panel's does, so a
+ * request asked before it lands, a view's arrival for the same press among them, still finds that
+ * focus free and takes it.
  */
-const ask = (target: FocusTarget, options: MoveFocusOptions, handsBack: boolean): (() => void) => {
+const ask = (target: FocusTarget, options: MoveFocusOptions, out?: Out): (() => void) => {
     // Aborting calls off a request that has not landed, as the function it returns does, and one
     // already landed is left where it put focus. A signal already aborted asks for nothing.
     if (options.signal?.aborted) return () => undefined;
@@ -208,7 +220,8 @@ const ask = (target: FocusTarget, options: MoveFocusOptions, handsBack: boolean)
     const frame = window.requestAnimationFrame(() => {
         // Stopped as it lands, so a signal the page keeps for longer holds nothing of the request.
         down.stop();
-        if (land(target, fallbacks, asked, still) && handsBack) keepTaken();
+        if (out && !out.may()) return;
+        if (land(target, fallbacks, asked, { still, homes: out?.homes }) && out) keepTaken();
     });
     down.add(() => {
         window.cancelAnimationFrame(frame);
@@ -219,33 +232,27 @@ const ask = (target: FocusTarget, options: MoveFocusOptions, handsBack: boolean)
 /** The parts whose `moveFocusOut` request is still waiting, each with what calls it off. */
 const leaving = new Set<{ readonly part: Element; readonly stop: () => void }>();
 
-/** Whether a node sits inside the element given, through the host of each shadow root around it. */
-const within = (node: Node, outer: Element): boolean => {
-    for (
-        let at = node.parentNode;
-        at;
-        at = at.parentNode ?? (at.nodeType === 11 ? (at as ShadowRoot).host : null)
-    )
-        if (at === outer) return true;
-    return false;
-};
+/** Whether an element sits inside another, through slots and shadow roots, as `holds` reads it. */
+const within = (inner: Element, outer: Element): boolean => inner !== outer && holds(outer, inner);
 
 /** How `moveFocusOut` scrolls and where it goes when its target does not take focus. */
 export type MoveFocusOutOptions = Pick<MoveFocusOptions, 'fallbacks' | 'preventScroll'>;
 
 /**
  * Moves focus out of a part the page is about to take away, such as a drawer as it closes, to the
- * target or else the first fallback that takes it, then the app frame's body or the main content in
- * the part's own root, where focus is inside the part as it is called, through open shadow roots,
- * and returns what calls the request off. Elsewhere it asks nothing and returns a function that
- * does nothing. Call it while the part is still on the page, as `useKeptFocus` does as its
- * component unmounts. Ids are looked for and homes found at the call, from the part outward, so a
- * widget finds its own place and never the host page's that shares its id. It asks `moveFocus` a
- * task after the second frame, as a kept part's landing waits, so a page's own request or a view's
- * arrival asked in the same task or render, from an effect React runs after the frame too, lands
- * first, and the request lands only where focus is still free. The place it lands on is kept as
- * handed back, as a closing panel's is, so one asked later for the same change still takes it. Name
- * a target and fallbacks outside the part, since its own places go with it.
+ * target or else the first fallback that takes it, then the app frame's body or the main content
+ * around the part, where focus is inside the part as it is called, through open shadow roots, and
+ * returns what calls the request off. Elsewhere it asks nothing and returns a function that does
+ * nothing. Call it while the part is still on the page, as `useKeptFocus` does as its component
+ * unmounts. The part's root and its homes are read at the call, and ids are looked for and function
+ * targets called in that root as the request lands, so a widget finds its own place and never the
+ * host page's that shares its id, and a place the same change draws afresh counts. It asks
+ * `moveFocus` a task after the second frame, as a kept part's landing waits, so a page's own
+ * request or a view's arrival asked in the same task or render, from an effect React runs after the
+ * frame too, lands first, and the request lands only where focus is still free and the part has
+ * gone or focus has left it. The place it lands on is kept as handed back, as a closing panel's is,
+ * so one asked later for the same change still takes it. Name a target and fallbacks outside the
+ * part, since its own places go with it.
  */
 export const moveFocusOut = (
     part: Element,
@@ -258,11 +265,16 @@ export const moveFocusOut = (
         if (other.part.isConnected && within(part, other.part)) return () => undefined;
     for (const other of leaving)
         if (other.part.isConnected && within(other.part, part)) other.stop();
-    // Read now, while the part is on the page.
-    const homes = homeOf(part)().filter((home) => rootOf(home) === rootOf(part));
-    const place = placeOf(target, part);
-    const fallbacks = [...(options.fallbacks ?? []).map((given) => placeOf(given, part)), ...homes];
+    // The part's root and homes are read now, while it is on the page, and the target and fallbacks
+    // as the request lands, looked up in that root, so a place the same change draws afresh counts.
+    const root = rootOf(part);
+    const homes = homeOf(part)();
+    const place = () => placeOf(target, root);
+    const fallbacks = (options.fallbacks ?? []).map((given) => () => placeOf(given, root));
     const from = seenNow(part.ownerDocument, part);
+    // It lands only once the part has gone or focus has left it, so a close the page calls off
+    // with focus still inside moves nothing.
+    const may = () => !part.isConnected || !mayHandBack(part, false);
     const { preventScroll } = options;
     // Asked now, so a page out of sight since, or a wait past the stale limit, drops the request.
     const asked = askedNow(from);
@@ -285,7 +297,12 @@ export const moveFocusOut = (
         frame = window.requestAnimationFrame(() => {
             timer = window.setTimeout(() => {
                 leaving.delete(waiting);
-                if (live(asked)) stop = ask(place, { fallbacks, from, preventScroll }, true);
+                if (live(asked))
+                    stop = ask(
+                        place,
+                        { fallbacks, from, preventScroll },
+                        { homes: () => homes, may }
+                    );
             });
         });
     });

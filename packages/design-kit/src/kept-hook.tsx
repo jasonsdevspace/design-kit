@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefCallback, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefCallback, useCallback, useRef, useState } from 'react';
 
 import type { FocusTarget } from './focus.js';
 import { useLiveRef } from './hook-ref.js';
@@ -23,10 +23,10 @@ export const useKeptFocus = <Part extends HTMLElement>(
     target: FocusTarget,
     options: Omit<KeptFocusOptions, 'signal'> = {}
 ): RefCallback<Part> => {
+    // Written as the hook renders, so a part React takes away in the render that changes its
+    // target finds the new one as its ref is let go, which comes before any effect of that render.
     const latest = useRef({ target, options });
-    useEffect(() => {
-        latest.current = { target, options };
-    });
+    latest.current = { target, options };
     // The request made as each part last went, called off as that part is attached again, as
     // `StrictMode` lets a part go and takes it back at once.
     const [outs] = useState(() => new WeakMap<Element, () => void>());

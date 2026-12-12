@@ -18,15 +18,19 @@ import { servePage } from './page.js';
  * an await or a frame before the removal still lands, follows focus into an open shadow root inside
  * the part, finds a widget's own place and never the host page's that shares its id, leaves the
  * place it landed on to a page's request asked before it lands, is called off by the function it
- * returns, drops a request where the page went out of sight after the call, and gives the outer
- * part's place where nested parts leave together, while an inner part leaving alone lands. In
+ * returns, drops a request where the page went out of sight after the call, lands on a target drawn
+ * afresh under the same id and on what a function target gives once the change draws it, lands on
+ * the app frame's body around a widget's shadow root with no main, moves nothing where the page
+ * calls the close off with focus still inside, and gives the outer part's place where nested parts,
+ * or a part slotted into another, leave together, while an inner part leaving alone lands. In
  * WebKit, a click that leaves a button without focus moves nothing. With React, a `useArrivalFocus`
  * view drawn in a transition after the landing still takes focus, and the hook reads a target
  * changed since without attaching again. A part that unmounts with focus inside goes to its
  * fallback, in production and under `StrictMode`, one in a widget's shadow root finds the widget's
  * own target, a view drawn on arrival after it lands or in the transition it unmounts in takes
- * focus, a `StrictMode` remount with focus inside moves nothing, with one part or two on one ref,
- * and a part drawn afresh under a key its own button changes lands.
+ * focus, a `StrictMode` remount with focus inside moves nothing, with one part or two on one ref, a
+ * part drawn afresh under a key its own button changes lands, and a render that changes the target
+ * as it takes the part away lands on the new target.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -692,6 +696,98 @@ test.describe('moving focus out of a part about to go', () => {
         await expect(page.locator('#outside')).toBeFocused();
     });
 
+    test('lands on a target the same change draws afresh under the same id', async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { moveFocusOut, $ } = window as unknown as Kept;
+            $('#blue').focus();
+            moveFocusOut($('#filters'), 'outside');
+            const fresh = document.createElement('button');
+            fresh.type = 'button';
+            fresh.id = 'outside';
+            fresh.className = 'fresh';
+            fresh.textContent = 'Outside';
+            $('#outside').replaceWith(fresh);
+            $('#filters').remove();
+        });
+        await expect(page.locator('#outside.fresh')).toBeFocused();
+    });
+
+    test('lands on what a function target gives once the change has drawn it', async ({ page }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { moveFocusOut, $ } = window as unknown as Kept;
+            $('#blue').focus();
+            moveFocusOut($('#filters'), () => document.getElementById('late'));
+            $('#filters').remove();
+            $('#outside').insertAdjacentHTML(
+                'afterend',
+                '<button type="button" id="late">Late</button>'
+            );
+        });
+        await expect(page.locator('#late')).toBeFocused();
+    });
+
+    test("lands on the app frame's body around a widget's shadow root with no main of its own", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            kept.$('#outside').insertAdjacentHTML(
+                'afterend',
+                '<div class="dk-app"><div class="dk-app-body" id="app-body" tabindex="-1">' +
+                    '<div id="app-host"></div></div></div>'
+            );
+            const root = kept.$('#app-host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<div id="part"><button type="button" id="inside">Inside</button></div>';
+            const part = root.querySelector('#part') as Element;
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            kept.moveFocusOut(part, 'missing');
+            part.remove();
+        });
+        await expect(page.locator('#app-body')).toBeFocused();
+    });
+
+    test('moves nothing where the page calls the close off with focus still inside the part', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { moveFocusOut, $ } = window as unknown as Kept;
+            $('#blue').focus();
+            moveFocusOut($('#filters'), 'results-heading');
+        });
+        await pastLanding(page);
+        await pastLanding(page);
+        await expect(page.locator('#blue')).toBeFocused();
+    });
+
+    test("gives the outer part's place where a part slotted into another leaves with it", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { moveFocusOut, $ } = window as unknown as Kept;
+            $('#outside').insertAdjacentHTML(
+                'afterend',
+                '<div id="slot-host"><div id="slotted"><button type="button" id="slotted-button">' +
+                    'Slotted</button></div></div>'
+            );
+            const root = $('#slot-host').attachShadow({ mode: 'open' });
+            root.innerHTML = '<div id="outer-part"><slot></slot></div>';
+            $('#slotted-button').focus();
+            moveFocusOut(root.querySelector('#outer-part') as Element, 'results-heading');
+            moveFocusOut($('#slotted'), 'page-heading');
+            $('#slot-host').remove();
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await pastLanding(page);
+        await pastLanding(page);
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
     test('calls the request off through the function it returns', async ({ page }) => {
         await open(page);
         await page.evaluate(() => {
@@ -863,6 +959,15 @@ MutationObserver.prototype.observe = function (target, options) {
         await page.keyboard.press('Enter');
         await expect(page.locator('#view-1')).toBeAttached();
         await expect(page.locator('#views-heading')).toBeFocused();
+    });
+
+    test('moves focus to the target a render gives as the same render takes the part away', async ({
+        page,
+    }) => {
+        await openApp(page);
+        await page.locator('#retarget-button').focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#other-heading')).toBeFocused();
     });
 
     test('moves nothing as StrictMode lets two parts on one ref go and takes them back', async ({

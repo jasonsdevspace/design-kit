@@ -140,14 +140,17 @@ outside a focus trap, React Aria, Headless UI, Angular CDK and Ariakit among the
 an explicit point, and ShelfLens's `Drawer` already lands by a check of its own in its cleanup. So
 the kit ships that check as it is.
 
-- **`moveFocusOut(part, target, { fallbacks, preventScroll })`,** exported beside `moveFocus`.
-  Where focus is inside the part as it is called, through open shadow roots, it reads the target,
-  the fallbacks and the part's homes from the part outward, while the part is on the page, and asks
-  `moveFocus` for them, returning what calls the request off. Elsewhere it asks nothing and returns
-  a function that does nothing. It keeps nothing past its own request. The request is asked at the
-  call, so a page gone out of sight since, or a wait past the stale limit, drops it. Where a part
-  inside another leaves with it, the request made for the inner part gives way to the outer part's,
-  read at the call while both are on the page, and an inner part that leaves alone lands as usual.
+- **`moveFocusOut(part, target, { fallbacks, preventScroll })`,** exported beside `moveFocus`. Where
+  focus is inside the part as it is called, through open shadow roots, it reads the part's root and
+  its homes, in `homeOf`'s order from the part outward, while the part is on the page, and asks
+  `moveFocus` for the target and fallbacks, looked up in that root as the request lands, returning
+  what calls the request off. Elsewhere it asks nothing and returns a function that does nothing. It
+  keeps nothing past its own request. The request is asked at the call, so a page gone out of sight
+  since, or a wait past the stale limit, drops it, and it lands only once the part has gone or focus
+  has left it, so a close the page calls off moves nothing. Where a part inside another leaves with
+  it, through slots and shadow roots, the request made for the inner part gives way to the outer
+  part's, read at the call while both are on the page, and an inner part that leaves alone lands as
+  usual.
 - **It waits as a kept part's landing does and hands back what it lands on.** `moveFocus` from the
   call lands in the next frame, before a view's arrival asked from an effect of the same render,
   which then finds focus taken. So it asks a task after the second frame, the wait a kept part's
@@ -206,13 +209,16 @@ The paths are in `packages/design-kit`.
   removal still lands, follows focus into an open shadow root inside the part, finds a widget's own
   place and never the host page's that shares its id, leaves the place it landed on to a page's
   request asked before it lands, is called off by the function it returns, drops a request where the
-  page went out of sight after the call, and gives the outer part's place where nested parts leave
-  together, while an inner part leaving alone lands. With React, a part that unmounts with focus
-  inside goes to its fallback, in production and under `StrictMode`, one React takes away from a
-  widget's shadow root finds the widget's own target, a view drawn on arrival after the landing or
+  page went out of sight after the call, lands on a target drawn afresh under the same id and on
+  what a function target gives once the change draws it, lands on the app frame's body around a
+  widget's shadow root with no main, moves nothing where the page calls the close off with focus
+  still inside, and gives the outer part's place where nested parts, or a part slotted into another,
+  leave together, while an inner part leaving alone lands. With React, a part that unmounts with
+  focus inside goes to its fallback, in production and under `StrictMode`, one React takes away from
+  a widget's shadow root finds the widget's own target, a view drawn on arrival after the landing or
   in the same transition as the unmount takes focus, a `StrictMode` remount with focus inside moves
-  nothing, with one part or two on one ref, and a part drawn afresh under a key its own button
-  changes lands.
+  nothing, with one part or two on one ref, a part drawn afresh under a key its own button changes
+  lands, and a render that changes the target as it takes the part away lands on the new target.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounting with focus inside
   lands and leaves nothing running, in production and under `StrictMode`.

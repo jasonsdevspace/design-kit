@@ -4191,29 +4191,48 @@ page calls `moveFocusOut` before it takes the part away.
 part the page is about to take away, such as a drawer as it closes. Where focus is inside the part
 as it is called, through open shadow roots and a closed one read as its host, it asks `moveFocus`
 for the target, or else the first fallback that takes it, then the app frame's body or the main
-content in the part's own root, and returns what calls the request off. Elsewhere it asks nothing
-and returns a function that does nothing. Call it while the part is still on the page, just before
-it goes or at the start of a close animation: ids are looked for and homes found at the call, from
-the part outward, so a widget finds its own place and never the host page's that shares its id. Name
-a target and fallbacks outside the part, since its own places go with it. It asks a task after the
-second frame, as a kept part's landing waits, so a page's own request or a view's arrival asked in
-the same task or render, from an effect React runs after the frame too, lands first, and it lands
-only where focus is still free, as any request does. The place it lands on counts as handed back, as
-a closing panel's does, so a view asked later for the same press still takes it. A request is asked
-at the call, so a page gone out of sight before it lands drops it. Where a part inside another
-leaves with it, only the outer part's places are tried, and an inner part that leaves alone lands on
-its own.
+content around the part, and returns what calls the request off. Elsewhere it asks nothing and
+returns a function that does nothing. Call it while the part is still on the page, just before it
+goes: the part's root and its homes are read at the call, and ids are looked for and function
+targets called in that root as the request lands, so a widget finds its own place and never the host
+page's that shares its id, and a place the same change draws afresh counts. Name a target and
+fallbacks outside the part, since its own places go with it. It asks a task after the second frame,
+as a kept part's landing waits, so a page's own request or a view's arrival asked in the same task
+or render, from an effect React runs after the frame too, lands first, and it lands only where focus
+is still free, as any request does, and only once the part has gone or focus has left it. A page
+that calls off the close still calls the function `moveFocusOut` returned, so the request goes too.
+The place it lands on counts as handed back, as a closing panel's does, so a view asked later for
+the same press still takes it. A request is asked at the call, so a page gone out of sight before it
+lands drops it. Where a part inside another leaves with it, only the outer part's places are tried,
+and an inner part that leaves alone lands on its own.
 
 ```js
 import { moveFocusOut } from '@jasonsdevspace/design-kit/controls';
 
-// A drawer that closes once its animation ends. Focus inside it goes to the button that opened it,
-// or else to the results heading.
+// A drawer that closes once its animation ends, or at once where nothing animates, as under
+// reduced motion. Focus inside it goes to the button that opened it, or else to the results
+// heading.
 const drawer = document.querySelector('.drawer');
 const close = () => {
-    moveFocusOut(drawer, 'filters-button', { fallbacks: ['results-heading'] });
-    drawer.addEventListener('animationend', () => drawer.remove(), { once: true });
     drawer.classList.add('closing');
+    const remove = () => {
+        moveFocusOut(drawer, 'filters-button', { fallbacks: ['results-heading'] });
+        drawer.remove();
+    };
+    if (drawer.getAnimations().length === 0) {
+        remove();
+        return;
+    }
+    const done = new AbortController();
+    const end = () => {
+        done.abort();
+        window.clearTimeout(backstop);
+        remove();
+    };
+    drawer.addEventListener('animationend', end, { signal: done.signal });
+    drawer.addEventListener('animationcancel', end, { signal: done.signal });
+    // A backstop for an animation that never ends, as a drawer hidden before it runs.
+    const backstop = window.setTimeout(end, 1000);
 };
 ```
 

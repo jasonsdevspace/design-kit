@@ -15,8 +15,9 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * landed on the results heading, or as its second is, which draws the loaded view in the same
  * transition. A widget draws a kept part into its open shadow root, beside a results heading of its
  * own, and the page can close that part. A kept part drawn under a key goes as its own button
- * changes the key, and the page can open two parts on one ref, the first holding a button React
- * focuses as it draws. A page that sets `strict` before this script runs draws under `StrictMode`.
+ * changes the key, a part's own button changes its target and takes it away in one render, and the
+ * page can open two parts on one ref, the first holding a button React focuses as it draws. A page
+ * that sets `strict` before this script runs draws under `StrictMode`.
  */
 
 type KeptPage = {
@@ -92,6 +93,27 @@ const Views = () => {
             </div>
         </>
     );
+};
+
+/** A part whose own button changes its target and takes it away in one render. */
+const Retarget = () => {
+    const [target, setTarget] = useState('views-heading');
+    const [shown, setShown] = useState(true);
+    const part = useKeptFocus<HTMLDivElement>(target);
+    return shown ? (
+        <div id="retarget" ref={part}>
+            <button
+                type="button"
+                id="retarget-button"
+                onClick={() => {
+                    setTarget('other-heading');
+                    setShown(false);
+                }}
+            >
+                Done
+            </button>
+        </div>
+    ) : null;
 };
 
 /** Two parts on one ref, the first holding a button React focuses as it draws. */
@@ -206,6 +228,7 @@ const App = () => {
             {loaded ? <Loaded /> : null}
             <Widget open={widget} />
             <Views />
+            <Retarget />
             {pair ? <Pair /> : null}
             {sheet ? (
                 <Sheet
