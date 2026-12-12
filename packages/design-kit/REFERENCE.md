@@ -4233,6 +4233,12 @@ frame, as the page reads it, since the page cannot reach into the outer frame. A
 hands focus back to the outer frame rather than to the control inside, and a press there is not
 heard.
 
+Where an element has no `checkVisibility`, as under jsdom in a page's unit tests, the controls read
+it as out of sight when it or an element around it has `display: none`, which `hidden`, a closed
+dialog and React's hidden Activity give it, when it sits in a closed details after its summary, or,
+where the browser's check would read it, when its `visibility` is hidden. They do not read
+`hidden="until-found"` there. A page's unit tests need no shim for it.
+
 ### A part of the page that is loading
 
 <!-- example: loading -->

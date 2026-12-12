@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 
 import { useAfterCommit } from './after-commit.js';
+import { isDrawn } from './find.js';
 import type { FocusTarget, MoveFocusOptions } from './focus.js';
 import { byIdOutward, focusWas, moveFocus } from './request.js';
 
@@ -90,5 +91,5 @@ const inSight = (target: FocusTarget): boolean => {
             : typeof target === 'function'
               ? target()
               : target;
-    return place instanceof Element && place.isConnected && place.checkVisibility();
+    return place instanceof Element && place.isConnected && isDrawn(place);
 };

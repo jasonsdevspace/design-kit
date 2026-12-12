@@ -1,9 +1,9 @@
 /*
  * How the controls find a piece's parts: the root a node lives in, the element an id names there
- * or in a root around it, the ids an attribute names and the field a control stands for, whether a
- * control is off or takes focus, and the words that name a field, shared by the parts of the
- * controls and the kit's words for a failure. No entry of the package exports this module, so a
- * page never reaches it.
+ * or in a root around it, the ids an attribute names and the field a control stands for, whether an
+ * element is drawn and whether a control is off or takes focus, and the words that name a field,
+ * shared by the parts of the controls and the kit's words for a failure. No entry of the package
+ * exports this module, so a page never reaches it.
  */
 
 /**
@@ -130,12 +130,34 @@ export const isChecked = (
 export const isOff = (control: Element | undefined): boolean =>
     control?.getAttribute('aria-disabled') === 'true';
 
+/**
+ * Whether an element is drawn, by the browser's own check, or where its document has none, as jsdom
+ * in a page's unit tests, by what needs no layout: `display: none` on it or around it, through a
+ * shadow root's host, as `hidden`, a closed dialog and React's hidden Activity give it, a closed
+ * details around it past its summary, and, where asked, its own `visibility`. The method is looked
+ * for on the element, so one a test takes it from reads as jsdom's do, and styles are read through
+ * the element's own window, so an element of a frame reads its own. The host is read from a shadow
+ * root alone, since a form, image or embed the document names host would answer for it.
+ */
+export const isDrawn = (element: Element, visibilityProperty = false): boolean => {
+    if ((element as Partial<Element>).checkVisibility)
+        return element.checkVisibility({ visibilityProperty });
+    const style = (at: Element) => at.ownerDocument.defaultView?.getComputedStyle(at);
+    for (let at: Element | null = element; at;) {
+        if (style(at)?.display === 'none' || at.matches('details:not([open]) > :not(summary)'))
+            return false;
+        const parent: Node | null = at.parentNode;
+        at = at.parentElement ?? (parent?.nodeType === 11 ? (parent as ShadowRoot).host : null);
+    }
+    return !visibilityProperty || style(element)?.visibility === 'visible';
+};
+
 /** Whether a control can take focus: enabled, not inert, and in sight. */
 export const takesFocus = (control: Element): control is HTMLElement =>
     isHtml(control) &&
     !control.matches(':disabled') &&
     !control.closest('[inert]') &&
-    control.checkVisibility();
+    isDrawn(control);
 
 /**
  * The words of the shown elements an element's attribute names by id, in order, as a screen reader

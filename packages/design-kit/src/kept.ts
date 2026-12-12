@@ -1,4 +1,4 @@
-import { rootOf } from './find.js';
+import { isDrawn, rootOf } from './find.js';
 import { type FocusTarget, focusWalk, homeOf, type MoveFocusOptions, seenNow } from './focus.js';
 import { askedNow, freeFor, live, placeOf } from './request.js';
 import { handed, restoring } from './state.js';
@@ -32,7 +32,7 @@ const watched = new WeakMap<Element, Kept<() => void, Watch>>();
 /** Whether a control could still hold focus: on the page, drawn, not inert and not disabled. */
 const holdsFocus = (control: Element): boolean =>
     control.isConnected &&
-    control.checkVisibility({ visibilityProperty: true }) &&
+    isDrawn(control, true) &&
     !control.closest('[inert]') &&
     !control.matches(':disabled');
 

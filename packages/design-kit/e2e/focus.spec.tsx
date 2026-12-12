@@ -49,6 +49,8 @@ import { box, frames, ORIGIN, servePage, stillClock, tabKey } from './page.js';
  * drawn above a heading Back changes takes none, nor a view asked after a Back whose view was
  * called off after its frame. A file field a view removes inside a frame brings that view focus,
  * and a view first drawn soon after a loading view left with nothing in its place takes none.
+ * With `checkVisibility` taken from the page, as jsdom has none, `keepFocus`, a grid of cells, a
+ * form's refusal and a late request from React still move focus, with no page error.
  *
  * A browser run headless cannot be sent out of sight, nor made to order its frames and its
  * visibility events as a real one does in each engine, so the tests that need the page out of sight
@@ -760,6 +762,55 @@ test.describe('in React', () => {
         await press(page, '#panel-close');
         await expect(page.locator('#panel-close')).toHaveCount(0);
         await expect(page.locator('#panel-open')).toBeFocused();
+    });
+
+    test('moves focus with no checkVisibility, as jsdom has none', async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'the method is taken away, which no engine changes');
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        await page.addInitScript(() => {
+            delete (Element.prototype as Partial<Element>).checkVisibility;
+        });
+        await servePage(page, {
+            title: 'Focus',
+            body:
+                '<main><h2 id="heading" tabindex="-1">Filters</h2>' +
+                '<div id="part"><button type="button" id="blue">Blue</button></div>' +
+                '<div role="toolbar" aria-label="Moves" id="bar">' +
+                '<button type="button" id="one">One</button><button type="button" id="two">Two</button></div>' +
+                '<form id="rule" novalidate><label for="name">Rule name</label><input id="name" required>' +
+                '<button type="submit">Save rule</button></form></main>',
+            script: `import { attachForm, attachRoving, keepFocus } from './controls.js';
+window.ready = true;
+keepFocus(document.querySelector('#part'), 'heading');
+attachRoving(document.querySelector('#bar'), { orientation: 'horizontal' });
+attachForm(document.querySelector('#rule'));`,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        expect(await page.evaluate(() => 'checkVisibility' in Element.prototype)).toBe(false);
+        expect(errors).toEqual([]);
+        // A change beside the focused control reads whether it is still drawn, and leaves it.
+        await page.evaluate(() => {
+            document.querySelector<HTMLElement>('#blue')?.focus();
+            document.querySelector('#part')?.append(document.createElement('p'));
+        });
+        await settled(page);
+        await expect(page.locator('#blue')).toBeFocused();
+        await page.evaluate(() => document.querySelector('#blue')?.remove());
+        await expect(page.locator('#heading')).toBeFocused();
+        await page.locator('#one').focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.locator('#two')).toBeFocused();
+        await page.getByRole('button', { name: 'Save rule' }).click();
+        await expect(page.getByLabel('Rule name')).toBeFocused();
+        await servePage(page, { title: 'Focus', body: '<div id="root"></div>', script: app });
+        await press(page, '#panel-close');
+        await expect(page.locator('#panel-close')).toHaveCount(0);
+        await expect(page.locator('#panel-open')).toBeFocused();
+        expect(errors).toEqual([]);
     });
 
     test('moves focus asked for after an await by a component since gone to a link inside an inline svg', async ({
