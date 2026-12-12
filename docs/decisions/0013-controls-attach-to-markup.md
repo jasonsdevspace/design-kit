@@ -740,7 +740,7 @@ with about 416 to spare, and 3.5 KiB, with about 421, in a pull request of their
 Finding what is drawn without `checkVisibility` ([#1286]) grew in review past its design note, to
 read an element off the page, content hidden until found and slotted content as a browser does,
 and with it the walks out from a node now read what they climb by through the DOM's own getters, so
-a form whose controls are named for them cannot answer for them ([#1304]). Measured on 2026-12-12,
+no walk up the page hangs on a form whose controls are named for them ([#1304]). Measured on 2026-12-12,
 that took `useFocusAfterDraw` with `moveFocus` from 2,365 bytes to 2,657, past 2.5 KiB, and
 `focusOnArrival` alone from 3,802 to 3,898, past 3.75 KiB. On Jason's call, by the rule above, the
 size and a tenth more, 2,923 bytes and 4,288, rounded up to the next quarter of a kilobyte, their

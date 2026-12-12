@@ -109,7 +109,7 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(drawnIn(markup, 'in'))).toBe(true);
     });
 
-    it("reads a form's content past controls named for what the walk reads", () => {
+    it('returns from the walk past a form whose controls are named for what it climbs by', () => {
         const names = ['shadowRoot', 'assignedSlot', 'parentElement', 'parentNode', 'matches'];
         const markup =
             '<section><form id="form">' +

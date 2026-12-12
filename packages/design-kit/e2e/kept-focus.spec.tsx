@@ -13,10 +13,10 @@ import { servePage } from './page.js';
  * that, the innermost of nested parts keeps the control, an open and a closed shadow root find
  * their own heading, a fallback behind a modal dialog is passed over, and a page gone out of sight
  * before the landing, a signal aborted before it and the whole part removed move nothing, and a
- * form whose controls are named for what a walk out reads holds no walk. In WebKit, a click that
- * leaves a button without focus moves nothing. With React, a `useArrivalFocus` view drawn in a
- * transition after the landing still takes focus, and the hook reads a target
- * changed since without attaching again.
+ * walk up the page past a form whose controls are named for what it climbs by returns. In WebKit,
+ * a click that leaves a button without focus moves nothing. With React, a `useArrivalFocus` view
+ * drawn in a transition after the landing still takes focus, and the hook reads a target changed
+ * since without attaching again.
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
@@ -123,7 +123,7 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('#filters-heading')).toBeFocused();
     });
 
-    test('moves focus from a control removed from a form whose controls are named for what a walk reads', async ({
+    test('returns from a walk up the page past a form whose controls are named for what it climbs by, as a control inside it goes', async ({
         page,
     }) => {
         // A walk that never ends holds the page, so the test fails at its own time rather than

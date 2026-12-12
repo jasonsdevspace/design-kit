@@ -4241,6 +4241,11 @@ after its summary, when it is a shadow host's child that no slot takes, or, wher
 check would read it, when its `visibility` is hidden. Around an element means through the slot that
 draws it and out to a shadow root's host. A page's unit tests need no shim for it.
 
+A form control named after a property of the DOM, such as `children`, `matches`, `elements` or
+`parentNode`, takes the place of the form's own property of that name, as the HTML standard warns.
+The kit does not support such a form, except that no walk up the page from a control inside it
+hangs.
+
 ### A part of the page that is loading
 
 <!-- example: loading -->
