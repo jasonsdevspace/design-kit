@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { siteHeaderTools } from '../examples/examples.js';
+import { attachContents } from './contents.js';
 import { drawnBefore, isDrawn } from './find.js';
 import { homeOf } from './focus.js';
 import { keepFocus } from './kept.js';
@@ -22,8 +23,9 @@ import { attachToast } from './toast.js';
  * `checkVisibility` and runs no layout, so the kit reads what needs none: whether the element is on
  * the page, `display` on it or around it through the slot that draws it and a shadow root's host,
  * `content-visibility` around it, a closed details past its summary, and `visibility` where asked.
- * The browser tests hold the browser's own check. jsdom has no `ResizeObserver` either, so the
- * controls that watch a size attach and work here with no stub.
+ * The browser tests hold the browser's own check. jsdom has no `ResizeObserver` or
+ * `IntersectionObserver` either, so the controls that watch a size or a crossing attach and work
+ * here with no stub.
  */
 
 afterEach(() => {
@@ -291,7 +293,7 @@ describe('keepFocus with no checkVisibility', () => {
     });
 });
 
-describe('the controls with no ResizeObserver', () => {
+describe('the controls with no ResizeObserver or IntersectionObserver', () => {
     it('has no ResizeObserver to build in jsdom', () => {
         expect((globalThis as Partial<typeof globalThis>).ResizeObserver).toBeUndefined();
     });
@@ -354,6 +356,35 @@ describe('the controls with no ResizeObserver', () => {
         expect(root.style.getPropertyValue('--_dk-site-header')).toBe('');
     });
 
+    it('has no IntersectionObserver to build in jsdom', () => {
+        expect((globalThis as Partial<typeof globalThis>).IntersectionObserver).toBeUndefined();
+    });
+
+    it('attaches the contents list, marks nothing, follows a resize, and takes down', () => {
+        document.body.innerHTML = `<main class="dk-page">
+<nav class="dk-contents" id="contents" aria-labelledby="contents-name">
+<div class="dk-contents-list" style="position: sticky">
+<p class="dk-eyebrow" id="contents-name">On this page</p>
+<ul role="list"><li><a href="#rules">Rules</a></li><li><a href="#scores">Scores</a></li></ul>
+</div>
+</nav>
+<section><h2 id="rules">Rules</h2></section>
+<section><h2 id="scores">Scores</h2></section>
+</main>
+<footer>Made by hand</footer>`;
+        const nav = document.getElementById('contents') as HTMLElement;
+        const stop = attachContents(nav);
+        expect(attachContents(nav)).toBe(stop);
+        window.dispatchEvent(new Event('resize'));
+        document.documentElement.style.scrollPaddingBlockStart = '48px';
+        expect(document.querySelector('[aria-current]')).toBeNull();
+        stop();
+        document.documentElement.style.removeProperty('scroll-padding-block-start');
+        const again = attachContents(nav);
+        expect(again).not.toBe(stop);
+        again();
+    });
+
     it('attaches the pages button of the site header, and takes down', () => {
         document.body.innerHTML = renderToStaticMarkup(siteHeaderTools);
         const button = document.querySelector<HTMLButtonElement>(
@@ -386,7 +417,10 @@ describe('the one guarded call', () => {
         expect(found).toEqual([]);
     });
 
-    it('names ResizeObserver only inside sizeWatch in find.ts, and in contents.ts', () => {
+    it.each([
+        ['ResizeObserver', 'sizeWatch'],
+        ['IntersectionObserver', 'sightWatch'],
+    ])('names %s only inside %s in find.ts', (observer, helper) => {
         const folder = dirname(fileURLToPath(import.meta.url));
         const modules = readdirSync(folder).filter(
             (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)
@@ -395,16 +429,14 @@ describe('the one guarded call', () => {
         for (const file of modules) {
             let source = readFileSync(join(folder, file), 'utf8');
             if (file === 'find.ts') {
-                const named = source.indexOf('export const sizeWatch');
+                const named = source.indexOf(`export const ${helper}`);
                 const start = source.lastIndexOf('/**', named);
                 const end = source.indexOf(';\n', named);
                 expect(named).toBeGreaterThan(-1);
                 source = source.slice(0, start) + source.slice(end);
             }
-            if (source.includes('ResizeObserver')) found.push(file);
+            if (source.includes(observer)) found.push(file);
         }
-        // The contents list also builds IntersectionObservers, which jsdom lacks as well, so a
-        // unit test of it stubs both and a guard on its size watch alone would change nothing.
-        expect(found).toEqual(['contents.ts']);
+        expect(found).toEqual([]);
     });
 });
