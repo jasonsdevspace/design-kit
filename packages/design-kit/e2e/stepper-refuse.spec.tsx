@@ -12,7 +12,8 @@ import { hearing, ORIGIN, servePage, stillClock } from './page.js';
  * which are said as ever. A plain page puts the value back from an `input` listener, and a React
  * page refuses the change while it saves. Each starts at `?value=`, 5 unless given. With `?line`
  * the plain page's stepper speaks on the page's own line, where the listener that puts the value
- * back can say why as polite words. Both lines are heard.
+ * back can say why as polite words. Both lines are heard. The plain page can put the value back
+ * from a change listener too.
  */
 
 const BODY = renderToStaticMarkup(
@@ -44,6 +45,12 @@ window.putBack = (why) => {
         if (why) say(why, { polite: true });
     });
 };
+window.putBackOnChange = () => {
+    const kept = input.value;
+    input.addEventListener('change', () => {
+        input.value = kept;
+    });
+};
 window.takeDownOn = (type) => {
     input.addEventListener(type, () => {
         detach();
@@ -54,6 +61,7 @@ type Shown = {
     heard: string[];
     log: string[];
     putBack: (why?: string) => void;
+    putBackOnChange: () => void;
     takeDownOn: (type: string) => void;
     save: () => void;
     refuse: () => void;
@@ -176,7 +184,7 @@ test('steps no further and says nothing once an input listener takes it down', a
 });
 
 for (const defer of [50, 300])
-    test(`says a value the page accepts within the wait, and leaves one accepted after it unsaid (React, drawn at 9 of 10, accepted after ${String(defer)} ms)`, async ({
+    test(`leaves a value the page accepts after the press's events unsaid, its buttons following it (React, drawn at 9 of 10, accepted after ${String(defer)} ms)`, async ({
         page,
     }) => {
         await open(page, true, `?value=9&defer=${String(defer)}`);
@@ -184,16 +192,13 @@ for (const defer of [50, 300])
         await page.clock.runFor(defer);
         await expect(page.locator('#bid')).toHaveValue('10');
         await putIn(page);
-        const raise = page.locator('.dk-stepper-up');
-        if (defer < PUT_IN_AFTER) {
-            expect(await heard(page)).toEqual(['10, the most']);
-            await expect(raise).toHaveAttribute('aria-disabled', 'true');
-            return;
-        }
-        // The written limit: the value is not said, and its buttons are marked at the next focus.
         expect(await heard(page)).toEqual([]);
-        await expect(raise).not.toHaveAttribute('aria-disabled');
-        await page.locator('#bid').focus();
+        const raise = page.locator('.dk-stepper-up');
+        // Taken before the run ends, the buttons follow it then, and taken after, at the next focus.
+        if (defer > PUT_IN_AFTER) {
+            await expect(raise).not.toHaveAttribute('aria-disabled');
+            await page.locator('#bid').focus();
+        }
         await expect(raise).toHaveAttribute('aria-disabled', 'true');
     });
 
@@ -274,19 +279,18 @@ for (const react of [false, true])
         await expect(page.locator('#bid')).toHaveValue('9');
     });
 
-test('draws the error for a value the page takes within the wait after putting back a press on a field drawn past its limit', async ({
+test('draws the error for a value a change listener puts back past the limit, with nothing said', async ({
     page,
 }) => {
     await open(page, false, '?value=12');
-    await call(page, 'putBack');
-    await press(page, '.dk-stepper-down');
-    await page.clock.runFor(50);
-    // Set by the page with no event, as a value taken by a timer is.
-    await page.locator('#bid').evaluate((input: HTMLInputElement) => {
-        input.value = '10';
+    await page.evaluate(() => {
+        (window as unknown as Shown).putBackOnChange();
     });
+    await press(page, '.dk-stepper-down');
     await putIn(page);
-    expect(await heard(page)).toEqual(['10, the most']);
-    await expect(page.locator('.dk-stepper-range')).toBeHidden();
-    await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await heard(page)).toEqual([]);
+    expect(await log(page)).toEqual(['input 10', 'change 10']);
+    await expect(page.locator('#bid')).toHaveValue('12');
+    await expect(page.locator('.dk-stepper-range')).toBeVisible();
+    await expect(page.locator('#bid')).toHaveAttribute('aria-invalid', 'true');
 });
