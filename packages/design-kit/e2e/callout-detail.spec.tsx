@@ -1,0 +1,135 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { bundle } from './bundle.js';
+import type { Drawing, Lab } from './callout-detail-page.js';
+import { servePage } from './page.js';
+import { doubled } from './text-size.js';
+
+/*
+ * A live callout's detail, a disclosure holding what a store returned, drawn under the message and
+ * outside its live region. Opening the disclosure changes nothing inside the region, for a status
+ * and an alert. At 320 pixels it opens downward inside the callout, at one and two times text and
+ * right to left, its code scrolls inside itself and the page scrolls nothing sideways, and a
+ * paragraph before it stands at the message's own step.
+ */
+
+let app = '';
+
+test.beforeAll(async () => {
+    test.setTimeout(120_000);
+    app = await bundle('callout-detail-page.tsx');
+});
+
+/** Opens the page, draws the callout and waits out its hold, until its detail shows. */
+const drawn = async (page: Page, drawing: Drawing, dir?: 'ltr' | 'rtl') => {
+    await servePage(page, {
+        title: 'Try to break it',
+        body: '<main class="dk-page" id="root"></main>',
+        script: app,
+        ...(dir && { dir }),
+    });
+    await page.evaluate((drawing) => {
+        (window as unknown as Lab).draw(drawing);
+    }, drawing);
+    await expect(page.locator('.dk-callout:not([data-empty]) summary')).toBeVisible();
+};
+
+for (const live of ['status', 'alert'] as const)
+    test(`changes nothing inside a live callout's region as a disclosure in its detail opens, ${live}`, async ({
+        page,
+    }) => {
+        await drawn(page, { live });
+        // One watch on the region and one on the whole callout, so a watch that records nothing
+        // is shown to be listening. The same watch on the region, with the disclosure inside the
+        // message, records the disclosure's open attribute.
+        const records = await page.evaluate(async (live) => {
+            const region = document.querySelector(`[role="${live}"]`);
+            const callout = document.querySelector('.dk-callout');
+            const summary = document.querySelector('summary');
+            if (!region || !callout || !summary) return null;
+            const inRegion: string[] = [];
+            const inCallout: string[] = [];
+            const watch = (target: Element, into: string[]) => {
+                new MutationObserver((list) => {
+                    into.push(...list.map((one) => `${one.type}:${one.attributeName ?? ''}`));
+                }).observe(target, {
+                    subtree: true,
+                    attributes: true,
+                    childList: true,
+                    characterData: true,
+                });
+            };
+            watch(region, inRegion);
+            watch(callout, inCallout);
+            summary.click();
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            return { inRegion, inCallout };
+        }, live);
+        expect(records?.inCallout).toContain('attributes:open');
+        expect(records?.inRegion).toEqual([]);
+    });
+
+const ROWS = [
+    { name: 'one times text' },
+    { name: 'two times text', twice: true },
+    { name: 'right to left', dir: 'rtl' },
+    { name: 'a paragraph then a disclosure', paragraph: true },
+] as const satisfies readonly {
+    readonly name: string;
+    readonly twice?: boolean;
+    readonly dir?: 'rtl';
+    readonly paragraph?: boolean;
+}[];
+
+for (const row of ROWS)
+    test(`opens a disclosure in the detail downward inside the callout, with no sideways scroll at 320 pixels, ${row.name}`, async ({
+        page,
+        browserName,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        const dir = 'dir' in row ? row.dir : undefined;
+        await drawn(page, { live: 'status', paragraph: 'paragraph' in row }, dir);
+        if ('twice' in row) await doubled(page, browserName);
+        await page.locator('summary').click();
+        await expect(page.locator('details')).toHaveAttribute('open', '');
+        const box = await page.evaluate(() => {
+            const element = (selector: string) => {
+                const found = document.querySelector(selector);
+                if (!found) throw new Error(`no ${selector}`);
+                return found;
+            };
+            const rect = (selector: string) =>
+                element(selector).getBoundingClientRect().toJSON() as DOMRect;
+            const pre = element('pre');
+            const root = document.documentElement;
+            return {
+                callout: rect('.dk-callout'),
+                region: rect('[role="status"]'),
+                details: rect('details'),
+                summary: rect('summary'),
+                actions: rect('.dk-callout-actions'),
+                paragraph: document.querySelector('#kept') ? rect('#kept') : null,
+                step: parseFloat(getComputedStyle(element('.dk-callout-body')).rowGap),
+                pageScroll: root.scrollWidth - root.clientWidth,
+                codeScroll: pre.scrollWidth - pre.clientWidth,
+            };
+        });
+        expect(box.details.left, 'details start inside').toBeGreaterThanOrEqual(box.callout.left);
+        expect(box.details.right, 'details end inside').toBeLessThanOrEqual(box.callout.right);
+        expect(box.details.bottom, 'details above the bottom').toBeLessThanOrEqual(
+            box.callout.bottom
+        );
+        expect(box.summary.top, 'summary under the message').toBeGreaterThanOrEqual(
+            box.region.bottom
+        );
+        expect(box.actions.top, 'actions under the details').toBeGreaterThanOrEqual(
+            box.details.bottom
+        );
+        expect(box.pageScroll, 'page scrolls sideways').toBeLessThanOrEqual(0);
+        expect(box.codeScroll, 'code scrolls inside itself').toBeGreaterThan(0);
+        if (box.paragraph) {
+            const gap = box.details.top - box.paragraph.bottom;
+            expect(gap, 'disclosure under the paragraph').toBeGreaterThanOrEqual(0);
+            expect(gap, "at most the message's own step").toBeLessThanOrEqual(box.step);
+        }
+    });

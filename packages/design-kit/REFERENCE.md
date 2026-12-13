@@ -2334,10 +2334,11 @@ that color's own ground. The words stay in the page's text color in every tone. 
 or danger callout starts its title, or its message when it has no title, with a visually hidden
 "Success:", "Warning:" or "Error:", with the space after it outside the hidden span, so the tone is
 not told by color alone. The title is a paragraph, or a heading from `h2` to `h6` where the callout
-is a section a visitor would jump to, and opens `.dk-callout-body`, the message. The actions, when
-there are some, follow the message, outside it. A word with no place to break breaks inside the
-callout rather than pushing it past its column, on a page without the base sheet too, and a callout
-that content sizes, beside a wide picture or in a float, keeps each word whole.
+is a section a visitor would jump to, and opens `.dk-callout-body`, the message. The detail, when
+there is some, follows the message in `.dk-callout-detail`, outside it, and the actions follow the
+detail. A word with no place to break breaks inside the callout rather than pushing it past its
+column, on a page without the base sheet too, and a callout that content sizes, beside a wide
+picture or in a float, keeps each word whole.
 
 A callout has no role unless the page gives it one, whatever its tone, so a message on the page when
 it loads is read in its place rather than over the page's title, as [decision
@@ -2346,35 +2347,77 @@ explains. A message that arrives after the page has loaded is made live in three
 
 1. Put the callout on the page with `role="status"` on `.dk-callout-body`, read when the screen
    reader is next idle, or `role="alert"`, read at once. The title and the tone's word are read with
-   the message, and the actions are not.
+   the message, and the detail and the actions are not. Put a disclosure, raw output or anything a
+   visitor opens in `.dk-callout-detail`, since a change inside a live message reads the whole
+   message again in most screen readers, or only the change in others, and a change in the detail
+   reads nothing, for `role="status"` and `role="alert"` alike. A callout without `live` may hold
+   detail in the message or in the detail.
 2. Leave the message empty at first, and mark the callout `data-empty`, as `Callout` does for a live
-   callout with no title, message or actions, and for one mounted on the client with them until it
-   puts them in. A marked callout leaves the flow, drawn as visually hidden text is, so it takes no
-   room and opens no gap, the flow's step and the room kept for a toast pass over it, and it stays
-   in the tree a screen reader reads. The mark holds whatever the message holds, a space left in it
-   for one. A callout with an empty message and no actions is also taken out of sight unmarked, so
-   one written without the mark is not drawn while its message is empty, though [a plain
-   form](#a-plain-form) still counts it as a block and stands the block after it a step below, so a
-   page marks it there too.
+   callout with no title, message, detail or actions, and for one mounted on the client with them
+   until it puts them in. A marked callout leaves the flow, drawn as visually hidden text is, so it
+   takes no room and opens no gap, the flow's step and the room kept for a toast pass over it, and
+   it stays in the tree a screen reader reads. The mark holds whatever the message holds, a space
+   left in it for one. A callout with an empty message and no detail or actions is also taken out of
+   sight unmarked, so one written without the mark is not drawn while its message is empty, though
+   [a plain form](#a-plain-form) still counts it as a block and stands the block after it a step
+   below, so a page marks it there too.
 3. Fill the message when there is something to say, which is when a screen reader reads it, and take
-   the mark away in the same step, as a page does when it gives the callout actions, since a callout
-   left marked keeps its words out of sight. A page that empties the message again, with no actions,
-   marks it again. For success, warning or danger, put the hidden word in with it, as
-   `<span class="dk-visually-hidden">Success:</span> Saved.`
+   the mark away in the same step, as a page does when it gives the callout a detail or actions,
+   since a callout left marked keeps its words out of sight. A page that empties the message again,
+   with no detail or actions, marks it again. For success, warning or danger, put the hidden word in
+   with it, as `<span class="dk-visually-hidden">Success:</span> Saved.`
+
+The detail is never read out, so the message carries everything a visitor needs to know or do. The
+detail holds only more of it, reached by reading on from the message. Draw a live callout straight
+after the control that fills it, so reading on from the control reaches the message and then its
+detail.
+
+<!-- example: calloutDetail -->
+
+```html
+<div class="dk-callout dk-callout-danger">
+    <div class="dk-callout-body" role="status">
+        <span class="dk-visually-hidden">Error:</span>
+        The store refused a quantity below one.
+    </div>
+    <div class="dk-callout-detail">
+        <details>
+            <summary id="returned-title">What the store returned</summary>
+            <pre
+                class="dk-code"
+                role="region"
+                aria-labelledby="returned-title"
+                tabindex="0"
+                translate="no"
+            ><code>ERROR: quantity below one (SQLSTATE 23514)</code></pre>
+        </details>
+    </div>
+    <div class="dk-callout-actions">
+        <button type="button" class="dk-button">
+            <span class="dk-button-label">Try again</span>
+        </button>
+    </div>
+</div>
+```
+
+Its React form is
+`<Callout live="status" tone="danger" detail={<details>…</details>}>…</Callout>`.
 
 In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
 `{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
-title, a message or actions, it draws its message empty and marks itself `data-empty`, then puts the
-words and the actions in 100 ms later, so a screen reader reads them, and a callout mounted again
-with the same words is read again. A callout the server drew keeps its words through hydration and
-is not read again for them, a part of the page streamed in late included. Where React gives up on
-hydrating a part of the page and draws it again on the client, after a mismatch or an update that
-reaches it first, a live callout there waits as one mounted on the client does. Giving `live` or
-taking it away, or a different `live`, while a callout shows its words changes only the message's
-role, so the callout stays the same element, focus stays where it was, and the words stay in sight.
-Given `live` with words it did not show, as `Saving` becomes `Saved.`, it waits as one just mounted
-does, its actions out of the page for the wait too, so focus on one of them falls to the page, and
-taking `live` away ends a wait. A callout without `live` never waits.
+title, a message, a detail or actions, it draws its message empty and marks itself `data-empty`,
+then puts the words, the detail and the actions in 100 ms later, so a screen reader reads them, and
+a callout mounted again with the same words is read again. A callout the server drew keeps its words
+through hydration and is not read again for them, a part of the page streamed in late included.
+Where React gives up on hydrating a part of the page and draws it again on the client, after a
+mismatch or an update that reaches it first, a live callout there waits as one mounted on the client
+does. Giving `live` or taking it away, or a different `live`, while a callout shows its words
+changes only the message's role, so the callout stays the same element, focus stays where it was,
+and the words stay in sight. Given `live` with words it did not show, as `Saving` becomes `Saved.`,
+it waits as one just mounted does, its detail and actions out of the page for the wait too, so focus
+in either falls to the page, and a page moves nothing into a callout someone may be reading in the
+render that gives it `live`. Taking `live` away ends a wait. A detail that changes alone starts no
+wait and is not read. A callout without `live` never waits.
 
 The wait runs for every live callout the client mounts with words, after a client-side navigation
 too, since the callout cannot tell a new screen from a message that arrived on the one in sight. A

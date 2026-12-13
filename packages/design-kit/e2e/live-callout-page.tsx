@@ -6,14 +6,14 @@ import { Button, Callout } from '../src/react.js';
 
 /*
  * The page live-callout.spec.tsx draws with React's development build, so `StrictMode` runs each
- * effect twice: a danger callout the page shows or takes away, live or not, with words and a Try
- * again or without, mounted afresh or hydrated over markup the server drew, under a profiler that
- * counts the commits. The page mounts and sets what it shows at once, each drawn before the call
- * returns, and a set gives back what the callout shows then and the moment it was asked for, as
- * hydrating does. A log keeps each change to the callout
- * as it lands in the page, with the moment it landed: whether it is there and marked empty, its
- * message's words and role, how many controls in it take focus, how tall it is drawn, and whether
- * the page's ref holds it. A count keeps the elements taken out of the page.
+ * effect twice: a danger callout the page shows or takes away, live or not, with words, a detail
+ * and a Try again or without, mounted afresh or hydrated over markup the server drew, under a
+ * profiler that counts the commits. The page mounts and sets what it shows at once, each drawn
+ * before the call returns, and a set gives back what the callout shows then and the moment it was
+ * asked for, as hydrating does. A log keeps each change to the callout as it lands in the page,
+ * with the moment it landed: whether it is there and marked empty, its message's words and role,
+ * its detail's words, how many controls in it take focus, how tall it is drawn, and whether the
+ * page's ref holds it. A count keeps the elements taken out of the page.
  */
 
 export type Shown = {
@@ -21,6 +21,7 @@ export type Shown = {
     readonly live?: 'status' | 'alert' | undefined;
     readonly words?: string;
     readonly actions?: boolean;
+    readonly detail?: string;
 };
 
 export type Seen = {
@@ -29,6 +30,7 @@ export type Seen = {
     readonly empty: boolean;
     readonly text: string | null;
     readonly role: string | null;
+    readonly detail: string | null;
     readonly focusable: number;
     readonly height: number;
     readonly reffed: boolean;
@@ -71,6 +73,7 @@ const Host = ({ first }: { readonly first: Shown }) => {
             live={state.live}
             tone="danger"
             actions={state.actions ? <Button>Try again</Button> : undefined}
+            detail={state.detail}
         >
             {state.words}
         </Callout>
@@ -108,6 +111,10 @@ lab.hydrate = (state) => {
     return started;
 };
 
+/** The words of a callout's detail, or null where it draws none. */
+const detailOf = (callout: Element | null | undefined) =>
+    callout?.querySelector('.dk-callout-detail')?.textContent ?? null;
+
 /** What the callout shows now. */
 const look = (): Seen => {
     const callout = document.querySelector('#root .dk-callout');
@@ -118,6 +125,7 @@ const look = (): Seen => {
         empty: callout?.hasAttribute('data-empty') ?? false,
         text: body?.textContent ?? null,
         role: body?.getAttribute('role') ?? null,
+        detail: detailOf(callout),
         focusable: callout?.querySelectorAll('button, a[href], input').length ?? 0,
         height: callout?.getBoundingClientRect().height ?? 0,
         reffed: callout !== null && lab.ref === callout,
@@ -133,8 +141,8 @@ lab.set = (state) => {
 };
 
 /** What the log compares between one change and the next. */
-const kept = ({ present, empty, text, role, focusable }: Seen) =>
-    JSON.stringify([present, empty, text, role, focusable]);
+const kept = ({ present, empty, text, role, detail, focusable }: Seen) =>
+    JSON.stringify([present, empty, text, role, detail, focusable]);
 
 new MutationObserver((records) => {
     for (const record of records)

@@ -1250,6 +1250,40 @@ describe('the callout', () => {
         );
     });
 
+    it.each([undefined, 'status', 'alert'] as const)(
+        'draws its detail under the message and before its actions, outside a live message, live %s',
+        (live) => {
+            expect(
+                renderToStaticMarkup(
+                    <Callout
+                        tone="danger"
+                        live={live}
+                        detail={<p>The file is empty.</p>}
+                        actions={<Button>Try again</Button>}
+                    >
+                        Not loaded.
+                    </Callout>
+                )
+            ).toBe(
+                '<div class="dk-callout dk-callout-danger">' +
+                    `<div class="dk-callout-body"${live ? ` role="${live}"` : ''}>` +
+                    '<span class="dk-visually-hidden">Error:</span> Not loaded.</div>' +
+                    '<div class="dk-callout-detail"><p>The file is empty.</p></div>' +
+                    '<div class="dk-callout-actions">' +
+                    '<button type="button" class="dk-button"><span class="dk-button-label">Try again</span></button></div></div>'
+            );
+        }
+    );
+
+    it('draws a live callout holding only a detail in sight, unmarked', () => {
+        expect(
+            renderToStaticMarkup(<Callout live="status" detail={<p>The file is empty.</p>} />)
+        ).toBe(
+            '<div class="dk-callout"><div class="dk-callout-body" role="status"></div>' +
+                '<div class="dk-callout-detail"><p>The file is empty.</p></div></div>'
+        );
+    });
+
     it('takes an id and a class of the page, after its own, as a button and a field do', () => {
         expect(
             renderToStaticMarkup(

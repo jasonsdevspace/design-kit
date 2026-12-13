@@ -4,7 +4,8 @@
 leaves the flow in a browser without `:has()`, as `Callout` writes it and a page writing the markup
 by hand writes it too, and in 0.9.9 for `Callout`, which holds back the words of a live callout
 mounted on the client with them, so a React page may mount one with its words, and in 0.9.12 to
-quote the tone's word without the space after it, which sits outside the hidden span
+quote the tone's word without the space after it, which sits outside the hidden span, and in 0.9.14
+for `detail`, a part outside the message's live region
 
 ## Context
 
@@ -31,20 +32,22 @@ is about, not whether it just arrived.
 
 Option B. `Callout` draws no role in any tone unless the page passes `live`. The role goes on
 `.dk-callout-body`, the message, which holds the title too, so the title and the tone's word are
-read with it and the actions after it are not. A live callout is drawn even when it is empty, so a
-page mounts it first and fills it after, which is when a screen reader reads it. `Callout` takes
-that step itself where a page mounts a live callout with its words on the client, after hydration:
-it draws the message empty and marked, and puts the words and the actions in 100 ms later, the wait
-the status line keeps. A callout the server drew keeps its words through hydration, a part of the
-page streamed in late included, while one React draws again on the client after a mismatch or an
-update that reaches its part of the page before it hydrates waits as one mounted there. A change of
-`live` on a callout that shows its words changes only the role, so the callout keeps its element and
-focus, while `live` given with words it did not show waits as a mount does. While its message holds
-nothing, not even a space, and it has no actions, it leaves the flow, drawn as visually hidden text
-is, so it takes no room and opens no gap in a grid or a column, and the page needs no holder of its
-own to hide it. The tone is told by a visually hidden "Success:" or "Error:", with the space after
-it outside the hidden span, before the title, or before the message when there is no title, rather
-than by a role or by color alone. `prefix` gives another word, and an empty string drops it.
+read with it, and the detail and the actions after it are not. A change in the detail is not a
+change in the region, the same for `status` and `alert`. A live callout is drawn even when it is
+empty, so a page mounts it first and fills it after, which is when a screen reader reads it.
+`Callout` takes that step itself where a page mounts a live callout with its words on the client,
+after hydration: it draws the message empty and marked, and puts the words, the detail and the
+actions in 100 ms later, the wait the status line keeps. A callout the server drew keeps its words
+through hydration, a part of the page streamed in late included, while one React draws again on the
+client after a mismatch or an update that reaches its part of the page before it hydrates waits as
+one mounted there. A change of `live` on a callout that shows its words changes only the role, so
+the callout keeps its element and focus, while `live` given with words it did not show waits as a
+mount does. While its message holds nothing, not even a space, and it has no detail or actions, it
+leaves the flow, drawn as visually hidden text is, so it takes no room and opens no gap in a grid or
+a column, and the page needs no holder of its own to hide it. The tone is told by a visually hidden
+"Success:" or "Error:", with the space after it outside the hidden span, before the title, or before
+the message when there is no title, rather than by a role or by color alone. `prefix` gives another
+word, and an empty string drops it.
 
 ## Consequences
 
@@ -54,6 +57,13 @@ than by a role or by color alone. `prefix` gives another word, and an empty stri
 - A page writing the markup by hand mounts a live callout before it fills it. A React page need
   not, since `Callout` mounted with its words holds them back, and its words show 100 ms after the
   mount.
+- The detail is never read out, so the message carries everything a visitor needs to know or do. The
+  detail holds only more of it, reached by reading on from the message. A page draws a live callout
+  straight after the control that fills it, so reading on from the control reaches the message and
+  then its detail.
+- A callout given `live` with words it did not show takes its detail and actions out of the page for
+  the wait, so focus in either falls to the page, and a page moves nothing into a callout someone
+  may be reading in the render that gives it `live`.
 - A page never moves focus to a live callout, which is empty and out of sight while it waits, and a
   live region that holds focus as its words change can be read twice.
 - A live callout in a part of the page the server streams in late arrives with its words and keeps
@@ -72,11 +82,12 @@ than by a role or by color alone. `prefix` gives another word, and an empty stri
 
 The paths are in `packages/design-kit`.
 
-- `src/react.test.tsx` holds a callout of each tone to no role and no `aria-live` without `live`,
-  to `role="status"` or `role="alert"` on `.dk-callout-body` with it, to a live body drawn when it
-  is empty, to its actions outside the body, to the hidden word before the title or the message, to
-  the word a `prefix` gives and to none for an empty one, and to a title drawn as the heading
-  `headingLevel` names.
+- `src/react.test.tsx` holds a callout of each tone to no role and no `aria-live` without `live`, to
+  `role="status"` or `role="alert"` on `.dk-callout-body` with it, to a live body drawn when it is
+  empty, to its actions outside the body, to its detail under the body and before the actions,
+  outside a live body, live or not, to a live callout holding only a detail drawn unmarked, to the
+  hidden word before the title or the message, to the word a `prefix` gives and to none for an empty
+  one, and to a title drawn as the heading `headingLevel` names.
 - `e2e/controls.spec.tsx` draws a callout of each tone with a link, a field and a button in it, and
   finds the focus ring on the button in each, the edge drawn in forced colors, and no axe findings
   in either theme. It draws an empty live callout of each tone at a pixel out of the flow, on no
@@ -84,6 +95,14 @@ The paths are in `packages/design-kit`.
   and finds the callout's ground, padding and cell once it is filled.
 - `src/tokens.test.ts` measures text, muted text and the accent at 4.5 to 1, and a control's edge at
   3 to 1, on the highlight and on each callout's ground, in both themes.
+- `e2e/callout-detail.spec.tsx` watches a live callout's region, as a status and as an alert, and
+  finds nothing in it change as a disclosure in the detail opens, while a watch on the whole callout
+  records the disclosure opening. At 320 pixels it finds the open disclosure inside the callout,
+  under the message and above the actions, its code scrolling inside itself and the page not
+  scrolling sideways, at one and two times text and right to left, and a paragraph before it at no
+  more than the message's own step.
+- `e2e/hidden.spec.ts` finds a callout written by hand with an empty message beside its actions or a
+  detail drawn at its full width.
 - `smoke/types.ts` fails to compile a tone outside the three against the packed package.
 - `e2e/controls.spec.tsx` finds a live callout marked `data-empty` out of sight and out of the flow
   until it has words, with no `:has()`.
@@ -97,4 +116,6 @@ The paths are in `packages/design-kit`.
   mismatch held, and a callout without `live` hydrated in one commit. It finds a callout keeping its
   element, and focus on its Try again, as `live` is given or taken away, and one that drew nothing,
   given `live` and words at once, held. It finds a callout given `live` with words it did not show
-  held, its actions too, and `live` taken away during a hold ending it.
+  held, its actions too, and `live` taken away during a hold ending it. It finds a detail held with
+  the words while a live callout waits, kept through hydration, and a new detail given with `live`
+  and the message shown starting no hold.
