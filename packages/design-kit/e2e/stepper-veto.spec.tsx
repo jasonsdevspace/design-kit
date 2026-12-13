@@ -316,3 +316,24 @@ test('reports letters left in the field by a press the page cancels, as their bl
     expect(await shown(page, 'steps')).toEqual(['1 true']);
     expect((await shown(page, 'log')).filter((type) => type.startsWith('change'))).toEqual([]);
 });
+
+test('leaves letters the field still has focus on unreported for a press the page cancels', async ({
+    page,
+}) => {
+    await open(page, false, '?value=');
+    await page.evaluate(() => {
+        (window as unknown as Shown).veto();
+    });
+    await page.locator('#bid').focus();
+    await page.keyboard.type('e');
+    // Clicked by a script, so focus stays in the field, whose blur never comes.
+    await page.locator('.dk-stepper-up').evaluate((up: HTMLButtonElement) => {
+        up.click();
+    });
+    await putIn(page);
+    await expect(page.locator('#bid')).toBeFocused();
+    await expect(page.locator('.dk-stepper-range')).toBeHidden();
+    await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await shown(page, 'heard')).toEqual([]);
+    expect(await shown(page, 'steps')).toEqual(['1 true']);
+});

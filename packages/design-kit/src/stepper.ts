@@ -303,9 +303,16 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     const drawnWrong = () => !locked() && outOfRange() && !pageError();
     /**
      * Whether letters typed into the field leave it blank with no error shown, which nothing but
-     * focus leaving reports, since they fire no change.
+     * focus leaving reports, since they fire no change, and focus has left the field, while the
+     * page's window still holds it.
      */
-    const lettersLeft = () => range?.hidden && input.validity.badInput && !locked() && !pageError();
+    const lettersLeft = () =>
+        range?.hidden &&
+        input.validity.badInput &&
+        !locked() &&
+        !pageError() &&
+        !isFocused(input) &&
+        document.hasFocus();
     // Each press counts, so a message still waiting when the value is typed over, the form is reset
     // or the stepper is taken away is left unsaid, and only the stepper's own words are cleared
     // from a page's line, so the page's own words are left alone.
@@ -392,7 +399,8 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         // still wait are said, and the buttons follow the value that stands. The field steps
         // itself, so React's value tracker sees the change.
         if (!asked || isOff(button) || input.value !== before || would() !== value) {
-            // Letters whose blur was left to this press are reported as that blur would have.
+            // Letters whose blur was left to this press are reported as that blur would have, and
+            // letters the field still has focus on stay quiet, as they do without a press.
             if (lettersLeft()) onChange();
             return;
         }
@@ -529,13 +537,7 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     input.addEventListener(
         'blur',
         () => {
-            if (
-                lettersLeft() &&
-                !field.querySelector(':active') &&
-                !isFocused(input) &&
-                document.hasFocus()
-            )
-                onChange();
+            if (lettersLeft() && !field.querySelector(':active')) onChange();
         },
         { signal }
     );
