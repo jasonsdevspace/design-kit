@@ -289,3 +289,30 @@ for (const what of ['off', 'step', '10'] as const)
         if (what === 'off') await expect(down).toHaveAttribute('aria-disabled', 'true');
         else await expect(down).not.toHaveAttribute('aria-disabled');
     });
+
+test('reports letters left in the field by a press the page cancels, as their blur would have', async ({
+    page,
+}) => {
+    await open(page, false, '?value=');
+    await page.evaluate(() => {
+        (window as unknown as Shown).veto();
+    });
+    await page.locator('#bid').focus();
+    // A letter every engine takes in a number field, leaving it blank with input it cannot read.
+    await page.keyboard.type('e');
+    expect(
+        await page.locator('#bid').evaluate((input: HTMLInputElement) => input.validity.badInput)
+    ).toBe(true);
+    // By the pointer, so the button is pressed as the field's blur comes, which leaves the letters
+    // to the press.
+    await page.locator('.dk-stepper-up').click();
+    await putIn(page);
+    const range = page.locator('.dk-stepper-range');
+    await expect(range).toBeVisible();
+    await expect(page.locator('#bid')).toHaveAttribute('aria-invalid', 'true');
+    const error = (await range.textContent())?.trim() ?? '';
+    expect(await shown(page, 'heard')).toEqual([`Bid: ${error}`]);
+    // Asked once, and refused, so no change fires, beside the input the letter typed fired.
+    expect(await shown(page, 'steps')).toEqual(['1 true']);
+    expect((await shown(page, 'log')).filter((type) => type.startsWith('change'))).toEqual([]);
+});

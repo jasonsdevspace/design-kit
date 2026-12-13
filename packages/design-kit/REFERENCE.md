@@ -5920,7 +5920,8 @@ React hands `invalid` nothing for it. Letters typed into a blank field leave its
 fire no `change`, so the stepper shows its error for them and says it as focus leaves the field,
 while a blank that focus only passes through stays quiet until it is changed. A press of the
 stepper's own button straight after the letters is left to the press, which sets a number, so no
-error is drawn above the field as the pointer goes down and the press lands. A press on a control
+error is drawn above the field as the pointer goes down and the press lands. A press the page
+refuses by `dk-step` sets none, so it shows and says the error for the letters. A press on a control
 anywhere outside the stepper, as a Save button below it, one tied to the form from outside it, or a
 button beside a stepper in no form, holds the error of a change or of letters back until the press
 ends, however long the press is held, so the error drawn above never moves the control from under
