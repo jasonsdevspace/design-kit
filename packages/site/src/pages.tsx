@@ -1550,8 +1550,9 @@ export const Chrome = ({ build }: { readonly build: Build }) => (
                 Page chrome is what sits around a demo&rsquo;s content: a skip link, a strip across
                 the top that says whose demo it is, a header for a site&rsquo;s own pages and a
                 footer. Every demo built with the design kit puts the same links in the same places.
-                The strip and the footer link to Jason Poteet&rsquo;s portfolio and GitHub, so they
-                are meant for his demos. The skip link and the site header work on any site.
+                The strip links to Jason Poteet&rsquo;s portfolio, so it is meant for his demos. The
+                footer links a demo&rsquo;s own source and license, and the skip link and the site
+                header work on any site.
             </>
         }
         intro={
