@@ -9,12 +9,16 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
  * unless given, attached in an effect with the `say` from `useStatus`, as the reference's example
  * does. Its `onChange` sets no state while the page is saving, from the start with `?saving`, so
  * React puts the old value back, and takes a value after `?defer=` milliseconds by a timer where
- * that is given. `save` starts saving and says so through the same `say`. The spec hears the line
- * through `hearing`.
+ * that is given. `save` starts saving and says so through the same `say`, and `refuse` starts it
+ * saying nothing. With `?held` the stepper is given an inline `words` and held by a signal the
+ * effect aborts, so each draw attaches it again with new options, as the rule for taking a control
+ * down has it, and `attaches` counts the attaches. The spec hears the line through `hearing`.
  */
 
 const query = new URLSearchParams(location.search);
 const defer = query.get('defer');
+const held = query.has('held');
+let attaches = 0;
 
 const Bid = () => {
     const say = useStatus();
@@ -22,15 +26,28 @@ const Bid = () => {
     const [value, setValue] = useState(Number(query.get('value') ?? '5'));
     // Read as the change comes, so a save started from the spec refuses the next press at once.
     const saving = useRef(query.has('saving'));
+    // New on each draw where the stepper is held, so the effect attaches it again with it.
+    const words = held ? () => 'Taken.' : undefined;
     useEffect(() => {
         const stepper = box.current?.querySelector<HTMLElement>('.dk-stepper');
-        return stepper ? attachStepper(stepper, { say }) : undefined;
-    }, [say]);
+        if (!stepper) return undefined;
+        attaches += 1;
+        Object.assign(window, { attaches });
+        if (!held) return attachStepper(stepper, { say });
+        const holder = new AbortController();
+        attachStepper(stepper, { say, words, signal: holder.signal });
+        return () => {
+            holder.abort();
+        };
+    }, [say, words]);
     useEffect(() => {
         Object.assign(window, {
             save: () => {
                 saving.current = true;
                 say('Saving');
+            },
+            refuse: () => {
+                saving.current = true;
             },
         });
     }, [say]);

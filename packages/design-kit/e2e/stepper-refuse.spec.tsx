@@ -49,6 +49,8 @@ type Shown = {
     putBack: () => void;
     takeDownOn: (type: string) => void;
     save: () => void;
+    refuse: () => void;
+    attaches: number;
 };
 
 /** The React page, built once. */
@@ -72,7 +74,7 @@ const open = async (page: Page, react: boolean, query = '') => {
 };
 
 /** Runs a call of the page's. */
-const call = (page: Page, name: 'putBack' | 'save') =>
+const call = (page: Page, name: 'putBack' | 'save' | 'refuse') =>
     page.evaluate((which) => {
         (window as unknown as Shown)[which]();
     }, name);
@@ -218,7 +220,7 @@ test('ends a press the page puts back on a field drawn past its limit with its e
     await expect(page.locator('.dk-stepper-down')).not.toHaveAttribute('aria-disabled');
 });
 
-test('says nothing for a refused press after the page spoke through the same say over a taken press (React, 9 of 10)', async ({
+test('says nothing for a refused press after the page spoke through the same say over a taken press (React, refused at 9 of 10)', async ({
     page,
 }) => {
     await open(page, true, '?value=8');
@@ -232,4 +234,20 @@ test('says nothing for a refused press after the page spoke through the same say
     expect(off).toBe(false);
     await expect(page.locator('#bid')).toHaveValue('9');
     await expect(page.locator('.dk-stepper-up')).not.toHaveAttribute('aria-disabled');
+});
+
+test('says the value taken once for a press put back after it, where the page attaches the stepper again with new words in between (React, an inline words function, taken after 50 ms)', async ({
+    page,
+}) => {
+    await open(page, true, '?held&defer=50');
+    await press(page, '.dk-stepper-up');
+    // The draw that takes 6, inside the wait, attaches the stepper again with its words waiting.
+    await page.clock.runFor(50);
+    await expect(page.locator('#bid')).toHaveValue('6');
+    await expect.poll(() => page.evaluate(() => (window as unknown as Shown).attaches)).toBe(2);
+    await call(page, 'refuse');
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    expect(await heard(page)).toEqual(['6. Taken.']);
+    await expect(page.locator('#bid')).toHaveValue('6');
 });

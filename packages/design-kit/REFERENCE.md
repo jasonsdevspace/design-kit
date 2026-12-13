@@ -5831,20 +5831,21 @@ the numeric one has no minus. A value that needs more than two figures, such as 
 hundreds, takes `--dk-stepper-digits` in the page's sheet, so the value is never cut.
 
 A press steps the value by the step, and one that changes it fires the `input` and `change` events a
-typed value fires. A press the page puts back, as a React field refusing a change while a save is
-under way does, is not said, and the buttons are marked for the value kept. The stepper reads the
-field as it puts the press's words on the line, a moment after the press, so a value the page takes
-within that moment is said and one it takes later is not. A page that takes a value later says it
-itself as it takes it. `words` is not asked for a press that says nothing. A refused press is
-silent, so a page that refuses one says why on its own line, or through the `say` it gives the
-stepper, where it refuses. It may disable the field only while focus is not in it, since a focused
-field that is disabled drops focus in Chromium and Firefox, and a disabled field leaves the tab
-order and the form's data. A disabled `fieldset` around the stepper is not a way to refuse, since it
-drops a focused button's focus and the stepper does not hear it. The buttons' `aria-disabled` is the
-stepper's to set. A button that would pass the least or the greatest value is off, by
+typed value fires. A button that would pass the least or the greatest value is off, by
 `aria-disabled` so focus stays on it, as both are on a field that is disabled or read only, and a
 press of an off button does nothing. Each press reads the value again first, so a value a script or
-a form's reset set is followed. The field still takes a typed value. A stepper is wrong exactly
+a form's reset set is followed. The field still takes a typed value. A press the page puts back, as
+a React field refusing a change while a save is under way does, is not said, and the buttons are
+marked for the value kept. One put back right after a press the page took says the value taken,
+once. The stepper reads the field as it puts the press's words on the line, a tenth of a second
+after the press, so a value the page takes within that time is said and one it takes later is not,
+its buttons following at the next press or focus. A page that takes a value later says it itself as
+it takes it. `words` is not asked for a press that says nothing. A page that refuses a press says
+why on its own line, or through the `say` it gives the stepper, where it refuses. It may disable the
+field only while focus is not in it, since a focused field that is disabled drops focus in Chromium
+and Firefox, and a disabled field leaves the tab order and the form's data. A disabled `fieldset`
+around the stepper is not a way to refuse, since it drops a focused button's focus and the stepper
+does not hear it. The buttons' `aria-disabled` is the stepper's to set. A stepper is wrong exactly
 where the browser's constraints say its field is, so its error and its form's refusal agree. A value
 outside the limits, between steps, such as 2.5 with a step of 1, or that is no number, or none at
 all in a field that is `required`, shows the stepper's own error, which waits hidden in the markup,
