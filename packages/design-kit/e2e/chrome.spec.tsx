@@ -867,9 +867,9 @@ const sidesOf = async (locator: Locator) => {
 };
 
 /**
- * How far the footer's last line ends above the footer's foot, from the line's margin, which the
- * links' line pulls in to give back its extra leading, so this is the room the footer's padding
- * keeps.
+ * How far the footer's last line ends above the footer's foot, measured to the end of its margin,
+ * since the links' paragraph pulls its margin in to give back its extra leading, and a footer may
+ * end with it. That is the room the footer's padding keeps.
  */
 const footClearance = (page: Page) =>
     page.locator('.dk-footer').evaluate((footer) => {
@@ -1192,6 +1192,66 @@ for (const scale of [1, 2]) {
         const steps = lines.slice(1).map((middle, i) => middle - (lines[i] ?? 0));
         // A target's height in CSS pixels, less the rounding of a fraction of a pixel.
         for (const step of steps) expect(step).toBeGreaterThanOrEqual(23.99);
+    });
+}
+
+for (const scale of [1, 2]) {
+    test(`keeps a footer's links on one line to one line of body leading on a wide screen at ${String(scale)} times the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
+        await textSize(page, scale);
+        await writePage(page, {
+            width: 1280,
+            height: 900,
+            title: 'Example',
+            body: renderToStaticMarkup(
+                <DemoFooter
+                    about="./about/"
+                    source={SOURCE}
+                    links={[OWN_LINK]}
+                    privacy="./privacy/"
+                    notice={NOTICE}
+                    aside="Version 1.0.0, built at commit abc1234."
+                />
+            ),
+        });
+        // The links' paragraph to the end of its margin, one line of body leading at its own size,
+        // and where the notice starts, with the class and then without it.
+        const drawn = await page
+            .locator('.dk-footer > p')
+            .first()
+            .evaluate((row) => {
+                const style = getComputedStyle(row);
+                const leading = Number.parseFloat(
+                    getComputedStyle(document.documentElement).getPropertyValue('--dk-leading-body')
+                );
+                const notice = row.nextElementSibling;
+                if (!notice) throw new Error('expected the notice after the links');
+                const lines = new Set(
+                    [...row.querySelectorAll('a')]
+                        .flatMap((link) => [...link.getClientRects()])
+                        .map((rect) => Math.round(rect.top))
+                ).size;
+                const room =
+                    row.getBoundingClientRect().height +
+                    Number.parseFloat(style.marginTop) +
+                    Number.parseFloat(style.marginBottom);
+                const noticeTop = notice.getBoundingClientRect().top;
+                row.classList.remove('dk-footer-links');
+                const before = notice.getBoundingClientRect().top;
+                return {
+                    lines,
+                    room,
+                    line: leading * Number.parseFloat(style.fontSize),
+                    noticeTop,
+                    before,
+                };
+            });
+        expect(drawn.lines, 'the links on one line').toBe(1);
+        expect(drawn.room).toBeCloseTo(drawn.line, 1);
+        expect(drawn.noticeTop).toBeCloseTo(drawn.before, 1);
     });
 }
 
