@@ -360,7 +360,7 @@ describe('the controls with no ResizeObserver or IntersectionObserver', () => {
         expect((globalThis as Partial<typeof globalThis>).IntersectionObserver).toBeUndefined();
     });
 
-    it('attaches the contents list, marks nothing, follows a resize, and takes down', () => {
+    it('attaches the contents list, marks nothing, follows a resize, and takes down', async () => {
         document.body.innerHTML = `<main class="dk-page">
 <nav class="dk-contents" id="contents" aria-labelledby="contents-name">
 <div class="dk-contents-list" style="position: sticky">
@@ -377,6 +377,7 @@ describe('the controls with no ResizeObserver or IntersectionObserver', () => {
         expect(attachContents(nav)).toBe(stop);
         window.dispatchEvent(new Event('resize'));
         document.documentElement.style.scrollPaddingBlockStart = '48px';
+        await Promise.resolve();
         expect(document.querySelector('[aria-current]')).toBeNull();
         stop();
         document.documentElement.style.removeProperty('scroll-padding-block-start');
