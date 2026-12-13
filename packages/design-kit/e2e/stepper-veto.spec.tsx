@@ -60,6 +60,12 @@ window.veto = (words) => {
     refusing = true;
     why = words ?? '';
 };
+window.putBack = () => {
+    const kept = input.value;
+    input.addEventListener('input', () => {
+        input.value = kept;
+    });
+};
 window.takeDownOn = (type) => {
     input.addEventListener(type, () => {
         detach();
@@ -81,6 +87,7 @@ type Shown = {
     beforeInputs: number;
     changes: number;
     veto: (why?: string) => void;
+    putBack: () => void;
     takeDownOn: (type: string) => void;
     onStep: (what: string) => void;
 };
@@ -388,4 +395,40 @@ test('says the value and leaves no error for a press the page takes straight aft
     await expect(page.locator('.dk-stepper-range')).toBeHidden();
     await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
     expect(await shown(page, 'heard')).toEqual(['1']);
+});
+
+for (const react of [false, true])
+    test(`leaves a blank field the page puts back after letters with no error (${react ? 'React' : 'plain'})`, async ({
+        page,
+    }) => {
+        await open(page, react, react ? '?value=&saving' : '?value=');
+        if (!react)
+            await page.evaluate(() => {
+                (window as unknown as Shown).putBack();
+            });
+        await page.locator('#bid').focus();
+        await page.keyboard.type('e');
+        // By the pointer, so the field's blur leaves the letters to the press.
+        await page.locator('.dk-stepper-up').click();
+        await putIn(page);
+        await expect(page.locator('#bid')).toHaveValue('');
+        await expect(page.locator('.dk-stepper-range')).toBeHidden();
+        await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
+        expect(await shown(page, 'heard')).toEqual([]);
+    });
+
+test('follows a value a dk-step listener sets after letters, with no error left over it', async ({
+    page,
+}) => {
+    await open(page, false, '?value=');
+    await call(page, 'onStep', '3');
+    await page.locator('#bid').focus();
+    await page.keyboard.type('e');
+    // By the pointer, so the field's blur leaves the letters to the press.
+    await page.locator('.dk-stepper-up').click();
+    await putIn(page);
+    await expect(page.locator('#bid')).toHaveValue('3');
+    await expect(page.locator('.dk-stepper-range')).toBeHidden();
+    await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await shown(page, 'heard')).toEqual([]);
 });

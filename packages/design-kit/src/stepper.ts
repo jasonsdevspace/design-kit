@@ -357,6 +357,17 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
             return more === '' ? said : `${said}. ${more}`;
         };
     };
+    /**
+     * Follows a value a `dk-step` listener set in place of the press, which fires no input, with
+     * an error the letters drew before the page was asked, taking back their words where the
+     * value is right. Nothing else waits then, since typing the letters quieted the stepper.
+     */
+    const follow = (before: string) => {
+        if (input.value === before || range?.hidden !== false) return;
+        const bad = wrong();
+        if (!bad) quiet();
+        report(bad);
+    };
     const press = (raise: boolean) => () => {
         mark();
         const button = raise ? up : down;
@@ -384,6 +395,11 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         };
         const value = would();
         if (value === before) return;
+        // Read before the letters below are reported and before the input event, whose listener
+        // quiets the stepper and clears it, and may clear the error too, so a value the page puts
+        // back leaves the error as it was before the press.
+        const was = waiting;
+        const shown = range?.hidden === false;
         // Letters whose blur was left to this press are reported as that blur would have, before
         // the page is asked, so words a page says as it refuses the press come after them, and a
         // press that steps clears them in the same task. Letters the field still has focus on stay
@@ -405,12 +421,11 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         // wait are said, unless the page's own words through the same `say` take their place, and
         // the buttons follow the value that stands. The field steps itself, so React's value
         // tracker sees the change.
-        if (!asked || isOff(button) || input.value !== before || would() !== value) return;
+        if (!asked || isOff(button) || input.value !== before || would() !== value) {
+            follow(before);
+            return;
+        }
         step(input);
-        // Read before the input event, whose listener quiets the stepper and clears it, and may
-        // clear the error too.
-        const was = waiting;
-        const shown = range?.hidden === false;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
         // A listener that took the stepper down leaves it as the takedown did.

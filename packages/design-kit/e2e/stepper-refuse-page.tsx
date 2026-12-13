@@ -6,19 +6,19 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
 
 /*
  * The page stepper-refuse.spec.tsx draws with React: a controlled stepper starting at `?value=`, 5
- * unless given, attached in an effect with the `say` from `useStatus`, as the reference's example
- * does. Its `onChange` sets no state while the page is saving, from the start with `?saving`, so
- * React puts the old value back, and takes a value after `?defer=` milliseconds by a timer where
- * that is given. `save` starts saving and says so through the same `say`, and `refuse` starts it
- * saying nothing. With `?why` a refused change says why through that `say` as it is refused. With
- * `?held` the stepper is given an inline `words` and held by a signal the effect aborts, so each
- * draw attaches it again with new options, as the rule for taking a control down has it, and
- * `attaches` counts the attaches. With `?left` its words say what is left of 10, state its change
- * sets in a transition, read through a ref an effect keeps current. With `?raise` its greatest
- * value becomes each value taken, set in a transition. With `?veto` the field's ref listens for
- * `dk-step`, which `steps` records with its detail and which it cancels once `veto` is called, and
- * its `onBeforeInput` and its `onChange` count their calls in `beforeInputs` and `changes`. The
- * spec hears the line through `hearing`.
+ * unless given and blank where it is given empty, attached in an effect with the `say` from
+ * `useStatus`, as the reference's example does. Its `onChange` sets no state while the page is
+ * saving, from the start with `?saving`, so React puts the old value back, and takes a value after
+ * `?defer=` milliseconds by a timer where that is given. `save` starts saving and says so through
+ * the same `say`, and `refuse` starts it saying nothing. With `?why` a refused change says why
+ * through that `say` as it is refused. With `?held` the stepper is given an inline `words` and held
+ * by a signal the effect aborts, so each draw attaches it again with new options, as the rule for
+ * taking a control down has it, and `attaches` counts the attaches. With `?left` its words say what
+ * is left of 10, state its change sets in a transition, read through a ref an effect keeps current.
+ * With `?raise` its greatest value becomes each value taken, set in a transition. With `?veto` the
+ * field's ref listens for `dk-step`, which `steps` records with its detail and which it cancels
+ * once `veto` is called, and its `onBeforeInput` and its `onChange` count their calls in
+ * `beforeInputs` and `changes`. The spec hears the line through `hearing`.
  */
 
 const query = new URLSearchParams(location.search);
@@ -34,14 +34,16 @@ const Bid = () => {
     const say = useStatus();
     const box = useRef<HTMLDivElement>(null);
     const field = useRef<HTMLInputElement>(null);
-    const [value, setValue] = useState(Number(query.get('value') ?? '5'));
+    // Blank where `?value=` is given empty, as a controlled field with no number holds it.
+    const start = query.get('value') ?? '5';
+    const [value, setValue] = useState<number | ''>(start === '' ? '' : Number(start));
     // Read as the change comes, so a save started from the spec refuses the next press at once.
     const saving = useRef(query.has('saving'));
     // New on each draw where the stepper is held, so the effect attaches it again with it.
     const words = held ? () => 'Taken.' : undefined;
     // What is left, state the change sets in a transition, so it is drawn after the press's
     // events, and read through a ref an effect keeps current.
-    const [count, setCount] = useState(10 - value);
+    const [count, setCount] = useState(10 - Number(value));
     // The greatest value, raised to each value taken in a transition, so it is drawn after the
     // press's events.
     const [max, setMax] = useState(10);
