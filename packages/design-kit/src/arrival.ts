@@ -1,4 +1,4 @@
-import { drawnBefore } from './find.js';
+import { drawnBefore, viewOf } from './find.js';
 import { type FocusTarget, liftedFor, type MoveFocusOptions, seen, seenNow } from './focus.js';
 import { inputs, press } from './presses.js';
 import { type Asked, askedNow, focusWas, freeFor, land, live, placeOf } from './request.js';
@@ -47,7 +47,7 @@ const fallenFrom = (from: Element | null): boolean => {
  */
 export const pressedNear = (): Element | null => {
     const { on } = press;
-    const view = on?.ownerDocument.defaultView;
+    const view = on && viewOf(on.ownerDocument);
     return press.at !== null &&
         inputs === press.inputs &&
         (!view || docIn(view) === on.ownerDocument)

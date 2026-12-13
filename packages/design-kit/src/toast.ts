@@ -1,7 +1,8 @@
-import { isOff, sizeWatch } from './find.js';
+import { isOff, parentElementOf, viewOf } from './find.js';
 import { deepActive, framesOf, handBack, holds, homeOf, mayHandBack, placeNow } from './focus.js';
 import { claimLine, hush, releaseLine, say } from './line.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
+import { sizeWatch } from './watches.js';
 
 /*
  * The toast, which shows a message with one action or none, keeps room for itself in an app's
@@ -56,7 +57,7 @@ const partOf = (frame: HTMLElement | undefined, name: string) =>
  */
 const floatsIn = (frame: HTMLElement, rows: string | undefined, target: number): boolean => {
     const body = partOf(frame, 'body');
-    const own = body?.parentElement === frame;
+    const own = !!body && parentElementOf(body) === frame;
     // An unmeasured toast keeps the two rows the sheet gives a mark with no count.
     markWith(frame, 'toastRows', own ? (rows ?? '') : undefined);
     if (!body || rows === undefined) return true;
@@ -99,7 +100,7 @@ const measureToast = (
     if (frame && !floatsIn(frame, rows, target)) {
         element.dataset['row'] = '';
         delete frame.dataset['toastRows'];
-        element.ownerDocument.defaultView?.scrollBy(
+        viewOf(element.ownerDocument)?.scrollBy(
             0,
             (dock?.getBoundingClientRect().top ?? 0) - before
         );
@@ -129,7 +130,7 @@ const clearOf = (element: HTMLElement, control: Element, via: readonly Element[]
     let inner = control.ownerDocument;
     for (const frame of via as HTMLElement[]) {
         const place = frame.getBoundingClientRect();
-        const edges = (frame.ownerDocument.defaultView ?? window).getComputedStyle(frame);
+        const edges = (viewOf(frame.ownerDocument) ?? window).getComputedStyle(frame);
         const across = place.width / frame.offsetWidth;
         const down = place.height / frame.offsetHeight;
         const x = place.left + (frame.clientLeft + parseFloat(edges.paddingLeft)) * across;
@@ -138,7 +139,7 @@ const clearOf = (element: HTMLElement, control: Element, via: readonly Element[]
         // gives the document of a frame scaled by zoom a client size scaled by the zoom, unlike the
         // places read inside it.
         const client = inner.scrollingElement ?? inner.documentElement;
-        const view = inner.defaultView?.visualViewport ?? {
+        const view = viewOf(inner)?.visualViewport ?? {
             width: client.clientWidth,
             height: client.clientHeight,
         };
@@ -249,7 +250,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
     // The document the toast sits in, a frame's where the page attaches it inside one, where the
     // keys are heard. One with no window, as a template's copy or a parsed document is before the
     // page puts it in, counts as the page's, which takes the toast in.
-    const doc = element.ownerDocument.defaultView ? element.ownerDocument : document;
+    const doc = viewOf(element.ownerDocument) ? element.ownerDocument : document;
     // Safari focuses a pressed button only where it has a tabindex, so a press of either button
     // leaves focus in the toast and it goes back as the toast hides. A page's own is kept.
     const given = [actionButton, close].filter((button) => !button.hasAttribute('tabindex'));
@@ -360,7 +361,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         doc.removeEventListener('keydown', onKey);
         close.hidden = true;
         watch?.disconnect();
-        doc.defaultView?.removeEventListener('resize', remeasure);
+        viewOf(doc)?.removeEventListener('resize', remeasure);
         hush(status);
     };
     const show: ShowToast = (words, action) => {
@@ -395,7 +396,7 @@ export const attachToast = (element: HTMLElement, options?: AttachOptions): Show
         remeasure();
         watch?.observe(element);
         // Added once however many messages are shown, as the DOM ignores the same listener again.
-        doc.defaultView?.addEventListener('resize', remeasure, { signal });
+        viewOf(doc)?.addEventListener('resize', remeasure, { signal });
         // Only where focus was outside the toast as the message came, since focus in it needs no
         // room, and in the toast's document or a frame inside it, since a control on the page or
         // in another frame is measured in a view the toast is not drawn in.

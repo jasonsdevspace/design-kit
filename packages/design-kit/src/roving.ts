@@ -1,6 +1,7 @@
-import { isElement, isOff, sizeWatch, takesFocus } from './find.js';
+import { isElement, isOff, takesFocus } from './find.js';
 import { docOf, seenNow } from './focus.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
+import { sizeWatch } from './watches.js';
 
 /*
  * A group of cells with one stop for the Tab key, moved among by the arrow keys, Home and End, and

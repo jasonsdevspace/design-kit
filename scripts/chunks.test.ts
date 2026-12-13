@@ -28,6 +28,7 @@ const SHARED = [
     'state.js',
     'teardown.js',
     'theme.js',
+    'watches.js',
     'words.js',
 ];
 

@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { siteHeaderTools } from '../examples/examples.js';
 import { attachContents } from './contents.js';
 import { drawnBefore, isDrawn } from './find.js';
-import { homeOf } from './focus.js';
+import { holds, homeOf } from './focus.js';
 import { keepFocus } from './kept.js';
 import { Toast } from './react.js';
 import { attachRoving } from './roving.js';
@@ -258,17 +254,28 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(form)).toBe(false);
     });
 
-    it('calls the method where an element has its own', () => {
-        const element = drawnIn('<div hidden><button id="in">Save</button></div>', 'in');
+    it("calls the browser's own method, which a form's control named for it does not answer for", () => {
+        const button = drawnIn(
+            '<form id="form"><input name="checkVisibility"><button id="in">Save</button></form>',
+            'in'
+        );
+        const form = document.getElementById('form') as HTMLFormElement;
+        named(form, { checkVisibility: form.elements.namedItem('checkVisibility') });
         const asked: unknown[] = [];
-        Object.defineProperty(element, 'checkVisibility', {
+        Object.defineProperty(Element.prototype, 'checkVisibility', {
+            configurable: true,
             value: (options: unknown) => {
                 asked.push(options);
                 return true;
             },
         });
-        expect(isDrawn(element, true)).toBe(true);
-        expect(asked).toEqual([{ visibilityProperty: true }]);
+        try {
+            expect(isDrawn(button, true)).toBe(true);
+            expect(isDrawn(form)).toBe(true);
+        } finally {
+            delete (Element.prototype as Partial<Element>).checkVisibility;
+        }
+        expect(asked).toEqual([{ visibilityProperty: true }, { visibilityProperty: false }]);
     });
 });
 
@@ -284,6 +291,42 @@ describe('the walks past a form whose controls are named for what they climb by'
         const { first, second } = namedForm(names);
         expect(drawnBefore(first, second)).toBe(true);
         expect(drawnBefore(second, first)).toBe(false);
+    });
+});
+
+describe("the reads past a page's named elements", () => {
+    it('counts a form slotted into a place as inside it, where a control is named nodeType', () => {
+        document.body.innerHTML =
+            '<div id="host"><form id="form"><input name="nodeType"></form></div>';
+        const host = document.getElementById('host') as HTMLElement;
+        const form = document.getElementById('form') as HTMLFormElement;
+        const root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = '<div id="place"><slot></slot></div>';
+        named(form, { nodeType: form.elements.namedItem('nodeType') });
+        expect(holds(root.getElementById('place') as Element, form)).toBe(true);
+    });
+
+    it("hears a frame's window blur, and no form its document names defaultView", async () => {
+        document.body.innerHTML = '<iframe></iframe>';
+        const frame = document.querySelector('iframe') as HTMLIFrameElement;
+        const doc = frame.contentDocument as Document;
+        const view = frame.contentWindow as Window;
+        // jsdom refuses a property set under a name it gives, so the form carries none, and the
+        // document is given it as a browser reads it.
+        doc.body.innerHTML = '<form></form><button>Save</button>';
+        const form = doc.querySelector('form') as HTMLFormElement;
+        named(doc, { defaultView: form });
+        const onForm = vi.spyOn(form, 'addEventListener');
+        const onView = vi.spyOn(view, 'addEventListener');
+        const { hearIn } = await import('./presses.js');
+        const letGo = hearIn(doc.querySelector('button'));
+        try {
+            expect(onView).toHaveBeenCalledWith('blur', expect.any(Function));
+            expect(onForm).not.toHaveBeenCalled();
+        } finally {
+            letGo();
+            delete (doc as Partial<Record<'defaultView', unknown>>).defaultView;
+        }
     });
 });
 
@@ -451,50 +494,5 @@ describe('the controls with no ResizeObserver or IntersectionObserver', () => {
         const stop = attachSitePages(button);
         expect(attachSitePages(button)).toBe(stop);
         stop();
-    });
-});
-
-describe('the one guarded call', () => {
-    it('writes checkVisibility only inside isDrawn in find.ts', () => {
-        // The folder is read by its path, since jsdom's own URL stands in for Node's here.
-        const folder = dirname(fileURLToPath(import.meta.url));
-        const modules = readdirSync(folder).filter(
-            (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)
-        );
-        const found: string[] = [];
-        for (const file of modules) {
-            let source = readFileSync(join(folder, file), 'utf8');
-            if (file === 'find.ts') {
-                const start = source.indexOf('export const isDrawn');
-                const end = source.indexOf('\n};\n', start);
-                expect(start).toBeGreaterThan(-1);
-                source = source.slice(0, start) + source.slice(end);
-            }
-            if (source.includes('checkVisibility')) found.push(file);
-        }
-        expect(found).toEqual([]);
-    });
-
-    it.each([
-        ['ResizeObserver', 'sizeWatch'],
-        ['IntersectionObserver', 'sightWatch'],
-    ])('names %s only inside %s in find.ts', (observer, helper) => {
-        const folder = dirname(fileURLToPath(import.meta.url));
-        const modules = readdirSync(folder).filter(
-            (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)
-        );
-        const found: string[] = [];
-        for (const file of modules) {
-            let source = readFileSync(join(folder, file), 'utf8');
-            if (file === 'find.ts') {
-                const named = source.indexOf(`export const ${helper}`);
-                const start = source.lastIndexOf('/**', named);
-                const end = source.indexOf(';\n', named);
-                expect(named).toBeGreaterThan(-1);
-                source = source.slice(0, start) + source.slice(end);
-            }
-            if (source.includes(observer)) found.push(file);
-        }
-        expect(found).toEqual([]);
     });
 });

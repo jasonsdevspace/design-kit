@@ -1,5 +1,6 @@
-import { sizeWatch } from './find.js';
+import { viewOf } from './find.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
+import { sizeWatch } from './watches.js';
 
 /*
  * A site header's pages, the popover its pages button names. No entry of the package names this
@@ -64,7 +65,7 @@ export const attachSitePages = (
     // Focus that moved into a frame leaves the frame focused in the page, and focus that left the
     // window leaves the page's focus where it was, which keeps the pages open for the visitor's
     // return.
-    button.ownerDocument.defaultView?.addEventListener(
+    viewOf(button.ownerDocument)?.addEventListener(
         'blur',
         () => {
             const active = root.activeElement ?? button.ownerDocument.activeElement;

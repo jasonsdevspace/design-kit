@@ -1,5 +1,6 @@
-import { nextElementOf, parentElementOf, sightWatch, sizeWatch } from './find.js';
+import { nextElementOf, parentElementOf, viewOf } from './find.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
+import { sightWatch, sizeWatch } from './watches.js';
 
 /*
  * A page's contents, which marks the section in view while the list stays in sight beside the
@@ -94,8 +95,8 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
     if (already) return already;
     const down = teardown(options?.signal);
     const document = list.ownerDocument;
-    const view = document.defaultView;
-    const page = list.parentElement;
+    const view = viewOf(document);
+    const page = parentElementOf(list);
     const scroller = list.querySelector<HTMLElement>(':scope > .dk-contents-list');
     const sections = sectionsOf(list, page);
     const last = sections.at(-1)?.[1];

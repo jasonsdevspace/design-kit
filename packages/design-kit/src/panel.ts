@@ -2,6 +2,7 @@ import {
     byIdOutward,
     drawnBefore,
     FOCUSABLE,
+    hostOf,
     isElement,
     isOff,
     parentElementOf,
@@ -9,6 +10,7 @@ import {
     rootOf,
     shadowOf,
     slotOf,
+    viewOf,
 } from './find.js';
 import { handBack, holds, homeOf, mayHandBack } from './focus.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
@@ -46,7 +48,7 @@ type Scope = Document | ShadowRoot;
  */
 const scopeOfNode = (node: Node): Scope => {
     const root = rootOf(node);
-    return root.nodeType === 9 && !(root as Document).defaultView ? document : root;
+    return root.nodeType === 9 && !viewOf(root) ? document : root;
 };
 
 /** The shadow root a node lives in where that root is closed, which the page cannot read into. */
@@ -104,8 +106,8 @@ const drawnIn = (element: Element): readonly [Element, readonly Element[]] | und
         return [slot, assigned.length > 0 ? assigned : [...slot.children]];
     }
     const parent = parentOf(element);
-    if (parent?.nodeType === 11)
-        return [(parent as ShadowRoot).host, [...(parent as ShadowRoot).children]];
+    const host = hostOf(parent);
+    if (host) return [host, [...(parent as ShadowRoot).children]];
     const holder = parentElementOf(element);
     return holder ? [holder, drawnChildrenOf(holder)] : undefined;
 };
@@ -134,7 +136,7 @@ const followingOf = function* (panel: Element): Generator<Element> {
         if (passedOver(element)) return;
         if (
             (element.matches(STOPS) && (element as HTMLElement).tabIndex === 0) ||
-            (element.localName.includes('-') && !element.shadowRoot)
+            (element.localName.includes('-') && !shadowOf(element))
         )
             yield element;
         const children =
@@ -337,7 +339,8 @@ const onPanelPress = (event: Event): void => {
             );
         return;
     }
-    const panel = at[closeAt]?.parentElement;
+    const closer = at[closeAt];
+    const panel = closer && parentElementOf(closer);
     const id = panel?.id;
     if (!panel || !id) return;
     const scope = scopeOfNode(panel);
@@ -442,7 +445,7 @@ const onPanelKey = (event: KeyboardEvent): void => {
  */
 const letGo = (doc: Document): boolean => {
     for (const [button, held] of openers)
-        if (!held.defaultView) {
+        if (!viewOf(held)) {
             openers.delete(button);
             if (![...openers.values()].includes(held)) listen(held, false);
             holdClosed(button, false);
@@ -529,7 +532,7 @@ export const attachPanel = (opener: HTMLButtonElement, options?: AttachOptions):
     // inside one, which holds its panel and hears its presses, focus and keys. One with no window,
     // as a template's copy or a parsed document is before the page puts it in, counts as the
     // page's, which takes the button in.
-    const doc = opener.ownerDocument.defaultView ? opener.ownerDocument : document;
+    const doc = viewOf(opener.ownerDocument) ? opener.ownerDocument : document;
     const control: PanelControl = {
         set: (open) => {
             const id = panelIdOf(opener);
