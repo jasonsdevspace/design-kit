@@ -330,6 +330,16 @@
     }
 
     /*
+     * Wrapped rows of links sit at least 24 pixels apart, and the margin gives back the extra half
+     * leading, so one line keeps its height. In pixels, since a rem would double at twice the text
+     * size.
+     */
+    :where(.dk-footer-links) {
+        line-height: max(var(--dk-leading-body) * 1em, 24px);
+        margin-block: min(0px, (var(--dk-leading-body) * 1em - 24px) / 2);
+    }
+
+    /*
      * Anything else a page writes after the footer's text stacks under it, as before the row. Its
      * text holds to the measure, and a margin fills the rest of the row, so it never fits beside.
      */

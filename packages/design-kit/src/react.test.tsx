@@ -150,7 +150,7 @@ describe('the footer', () => {
         );
         const dot = '<span aria-hidden="true">\u00a0· </span>';
         expect(footer).toBe(
-            '<footer class="dk-footer"><p>' +
+            '<footer class="dk-footer"><p class="dk-footer-links">' +
                 [
                     '<a href="./about/">How it works</a>',
                     `<a href="${SOURCE}">Source on GitHub</a>`,
@@ -229,7 +229,7 @@ describe('the footer', () => {
     });
 
     it('draws the notice and its Privacy link only with `privacy`', () => {
-        const links = '<p><a href="./about/">How it works</a>';
+        const links = '<p class="dk-footer-links"><a href="./about/">How it works</a>';
         expect(
             renderToStaticMarkup(
                 <DemoFooter
@@ -270,7 +270,7 @@ describe('the footer', () => {
             )
         ).toBe(plain);
         expect(plain.startsWith(`<footer class="dk-footer">${links}`)).toBe(true);
-        expect(plain.match(/<p>/g)).toHaveLength(1);
+        expect(plain.match(/<p[ >]/g)).toHaveLength(1);
         expect(
             renderToStaticMarkup(
                 <DemoFooter about="./about/" source={SOURCE} aside="Built at abc1234." />
