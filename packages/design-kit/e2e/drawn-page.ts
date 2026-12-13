@@ -38,10 +38,18 @@ const hosting = (inner: string, children = ''): { host: HTMLElement; root: Shado
     return { host, root };
 };
 
-/** A form whose controls are named for what a walk climbs by, in a section of the page's main. */
+/** A form whose controls are named for what a walk reads, in a section of the page's main. */
 const NAMED_FORM =
     '<main><section><form id="form">' +
-    ['shadowRoot', 'assignedSlot', 'parentElement', 'parentNode', 'matches']
+    [
+        'shadowRoot',
+        'assignedSlot',
+        'parentElement',
+        'parentNode',
+        'matches',
+        'ownerDocument',
+        'isConnected',
+    ]
         .map((name) => `<input name="${name}" aria-label="${name}">`)
         .join('') +
     '<button id="first">Save</button><button id="second">Undo</button></form></section></main>';
@@ -116,6 +124,9 @@ const CASES: Readonly<Record<string, Case>> = {
     },
     'a page whose form is named host': markup(
         '<form name="host"></form><p><button id="in">Save</button></p>'
+    ),
+    'a page whose image is named defaultView': markup(
+        '<img name="defaultView" alt=""><p><button id="in">Save</button></p>'
     ),
     'a form whose controls are named for what the walk climbs by': markup(NAMED_FORM),
     'a hidden section holding that form': (body) => {

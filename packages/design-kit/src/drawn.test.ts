@@ -164,7 +164,10 @@ describe('isDrawn with no checkVisibility', () => {
 
     it("reads the element's computed style once, where visibility is asked as well", () => {
         const button = drawnIn('<div><p><button id="in">Save</button></p></div>', 'in');
-        const read = vi.spyOn(window, 'getComputedStyle');
+        // The window read through the DOM's own getter, as the kit reads it, which under the test
+        // runner is jsdom's own rather than the global the runner gives as the document's.
+        const view = Reflect.get(Document.prototype, 'defaultView', document) as Window;
+        const read = vi.spyOn(view, 'getComputedStyle');
         try {
             expect(isDrawn(button, true)).toBe(true);
             expect(read.mock.calls.filter(([element]) => element === button)).toHaveLength(1);
@@ -219,17 +222,19 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(slotted)).toBe(false);
     });
 
-    it('stops at the document on a page whose form is named host', () => {
+    it('stops at the document on a page whose form is named host or defaultView', () => {
         // jsdom gives a form named host in place of the document's own, but refuses a property set
         // under a name it gives, so the form here carries none and the document is given it as a
         // browser reads it, to count each read.
         const markup = '<form></form><p><button id="in">Save</button></p>';
         const button = drawnIn(markup, 'in');
-        named(document, { host: document.querySelector('form') });
+        const form = document.querySelector('form');
+        named(document, { host: form, defaultView: form });
         try {
             expect(isDrawn(button)).toBe(true);
         } finally {
-            delete (document as Partial<Record<'host', unknown>>).host;
+            delete (document as Partial<Record<'host' | 'defaultView', unknown>>).host;
+            delete (document as Partial<Record<'host' | 'defaultView', unknown>>).defaultView;
         }
     });
 
@@ -240,10 +245,15 @@ describe('isDrawn with no checkVisibility', () => {
             'parentElement',
             'parentNode',
             'matches',
+            'ownerDocument',
+            'isConnected',
         ]);
+        const form = document.getElementById('form') as Element;
         expect(isDrawn(first)).toBe(true);
+        expect(isDrawn(form)).toBe(true);
         (document.querySelector('section') as HTMLElement).hidden = true;
         expect(isDrawn(first)).toBe(false);
+        expect(isDrawn(form)).toBe(false);
     });
 
     it('calls the method where an element has its own', () => {

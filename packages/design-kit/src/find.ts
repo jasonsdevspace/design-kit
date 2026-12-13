@@ -156,14 +156,14 @@ export const sizeWatch = (heard: () => void): ResizeObserver | undefined =>
  * of a frame reads its own, and the element's own style is read once a call. A document with no
  * window draws nothing, so its elements read as out of sight, as an element off the page does. A
  * host is read from a shadow root alone, since a form, image or embed the document names host would
- * answer for it, and what the walk reads off an element is read as `own` reads it, so a form's
- * named controls never answer.
+ * answer for it, and what is read off an element or its document is read as `own` reads it, so a
+ * form's named controls or a document's named elements never answer.
  */
 export const isDrawn = (element: Element, visibilityProperty = false): boolean => {
     if ((element as Partial<Element>).checkVisibility)
         return element.checkVisibility({ visibilityProperty });
-    const view = element.ownerDocument.defaultView;
-    if (!element.isConnected || !view) return false;
+    const view = viewOf(ownerDocumentOf(element));
+    if (!isConnectedOf(element) || !view) return false;
     const style = view.getComputedStyle(element);
     if (style.display === 'contents') return false;
     for (let at: Element | null = element; at; at = outFrom(at))
@@ -217,6 +217,12 @@ const own =
 
 /** A node's type, read as `own` reads it. */
 const nodeTypeOf = own<number>('nodeType');
+
+/** The document a node belongs to, read as `own` reads it. */
+const ownerDocumentOf = own<Document>('ownerDocument');
+
+/** Whether a node is on its document's page, read as `own` reads it. */
+const isConnectedOf = own<boolean>('isConnected');
 
 /** The window a document shows in, read as `own` reads it. */
 const viewOf = own<Window | null>('defaultView', 'Document');
