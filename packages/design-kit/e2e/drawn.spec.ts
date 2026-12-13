@@ -14,8 +14,7 @@ import { KIT } from './page.js';
  * page, the browser's answer for each of its elements is recorded with and without
  * `visibilityProperty`, then the method is taken away and the fallback asked the same, and every
  * answer matches. It runs with no sheet, as the jsdom tests do, and with the kit's sheets, which
- * draw some closed popovers. A document with no window is left out, since the browser draws nothing
- * of it while the fallback, with no styles to read, reads its elements as drawn.
+ * draw some closed popovers.
  */
 
 /**

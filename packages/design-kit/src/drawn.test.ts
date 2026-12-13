@@ -173,13 +173,24 @@ describe('isDrawn with no checkVisibility', () => {
         }
     });
 
-    it('reads an element of a document with no window as drawn and visible', () => {
+    it('reads an element of a document with no window as out of sight', () => {
         const doc = document.implementation.createHTMLDocument();
         doc.body.innerHTML = '<p><button id="in">Save</button></p>';
         const button = doc.getElementById('in') as Element;
         expect(doc.defaultView).toBeNull();
+        expect(button.isConnected).toBe(true);
+        expect(isDrawn(button)).toBe(false);
+        expect(isDrawn(button, true)).toBe(false);
+    });
+
+    it('reads the root as drawn where its display is contents, which jsdom computes as a block', () => {
+        const button = drawnIn(
+            '<style>html { display: contents }</style><p><button id="in">Save</button></p>',
+            'in'
+        );
+        expect(getComputedStyle(document.documentElement).display).toBe('block');
+        expect(isDrawn(document.documentElement)).toBe(true);
         expect(isDrawn(button)).toBe(true);
-        expect(isDrawn(button, true)).toBe(true);
     });
 
     it('reads an element taken from the page as out of sight', () => {

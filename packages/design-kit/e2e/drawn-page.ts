@@ -8,7 +8,10 @@ import { isDrawn } from '../src/find.js';
  * then with it taken away.
  */
 
-/** Writes a case's markup into the body and gives the elements it took from the page. */
+/**
+ * Writes a case's markup into the body and gives the elements to read besides the body's own, one
+ * it took from the page, the root, or one of a document with no window.
+ */
 type Case = (body: HTMLElement) => readonly Element[];
 
 /** Writes the markup given into the body, with no step after it. */
@@ -82,6 +85,9 @@ const CASES: Readonly<Record<string, Case>> = {
         '<div style="visibility: hidden"><button id="in">Save</button></div>'
     ),
     'a paragraph': markup('<p id="in">Words</p>'),
+    'an element in a paragraph in a part': markup(
+        '<div><p><button id="in">Save</button></p></div>'
+    ),
     'an element taken from the page': (body) => {
         body.innerHTML = '<p><button id="in">Save</button></p>';
         const taken = byId(document, 'in');
@@ -136,6 +142,16 @@ const CASES: Readonly<Record<string, Case>> = {
         '<div id="part" style="display: contents"><p id="words">Words <button id="in">Save</button></p></div>'
     ),
     'a closed popover': markup(POPOVER),
+    'the root with display contents': (body) => {
+        body.innerHTML =
+            '<style>html { display: contents }</style><p><button id="in">Save</button></p>';
+        return [document.documentElement];
+    },
+    'a document with no window': () => {
+        const doc = document.implementation.createHTMLDocument();
+        doc.body.innerHTML = '<p><button id="in">Save</button></p>';
+        return [...doc.querySelectorAll('*')];
+    },
     "a closed popover a page's sheet draws": markup(
         `<style>[popover] { display: block }</style>${POPOVER}`
     ),
