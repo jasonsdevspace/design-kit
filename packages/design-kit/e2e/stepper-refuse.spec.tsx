@@ -14,6 +14,7 @@ import { hearing, ORIGIN, servePage, stillClock } from './page.js';
  * the plain page's stepper speaks on the page's own line, where the listener that puts the value
  * back can say why as polite words. Both lines are heard. The plain page can put the value back
  * from a change listener too, and attach its stepper again with new words, `Taken.`, on demand.
+ * With `?required` its field is required.
  */
 
 const BODY = renderToStaticMarkup(
@@ -30,6 +31,7 @@ const stepper = document.querySelector('.dk-stepper');
 const input = document.querySelector('#bid');
 const line = document.querySelector('.page-status');
 input.defaultValue = query.get('value') ?? '5';
+input.required = query.has('required');
 ${hearing('.dk-stepper-status, .page-status')}const say = attachStatus(line);
 const detach = attachStepper(stepper, query.has('line') ? { status: line } : {});
 const log = [];
@@ -347,4 +349,17 @@ test('draws the error for a value a change listener puts back past the limit, wi
     await expect(page.locator('#bid')).toHaveValue('12');
     await expect(page.locator('.dk-stepper-range')).toBeVisible();
     await expect(page.locator('#bid')).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('leaves a required field drawn blank without an error for a press the page puts back', async ({
+    page,
+}) => {
+    await open(page, false, '?value=&required');
+    await call(page, 'putBack');
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    expect(await heard(page)).toEqual([]);
+    await expect(page.locator('#bid')).toHaveValue('');
+    await expect(page.locator('.dk-stepper-range')).toBeHidden();
+    await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
 });
