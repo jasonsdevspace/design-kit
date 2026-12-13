@@ -5,6 +5,7 @@ import {
     hostOf,
     isElement,
     isOff,
+    nodeTypeOf,
     parentElementOf,
     parentOf,
     rootOf,
@@ -48,7 +49,7 @@ type Scope = Document | ShadowRoot;
  */
 const scopeOfNode = (node: Node): Scope => {
     const root = rootOf(node);
-    return root.nodeType === 9 && !viewOf(root) ? document : root;
+    return nodeTypeOf(root) === 9 && !viewOf(root) ? document : root;
 };
 
 /** The shadow root a node lives in where that root is closed, which the page cannot read into. */

@@ -1,9 +1,10 @@
 /*
- * How the controls find a piece's parts: the root a node lives in, the element an id names there
- * or in a root around it, the ids an attribute names and the field a control stands for, whether an
- * element is drawn and whether a control is off or takes focus, and the words that name a field,
- * shared by the parts of the controls and the kit's words for a failure. No entry of the package
- * exports this module, so a page never reaches it.
+ * How the controls find a piece's parts: the root a node lives in, the element an id names there or
+ * in a root around it, the ids an attribute names and the field a control stands for, whether an
+ * element is drawn and whether a control is off or takes focus, the DOM's own properties read
+ * through their getters, which a page's named elements never answer for, and the words that name a
+ * field, shared by the parts of the controls and the kit's words for a failure. No entry of the
+ * package exports this module, so a page never reaches it.
  */
 
 /**
@@ -42,7 +43,7 @@ export const frameOf = (node: Node | null | undefined): Element | null =>
  */
 export const rootOf = (node: Node | null | undefined): Document | ShadowRoot => {
     const root = node?.getRootNode();
-    return root?.nodeType === 9 || !!hostOf(root)
+    return (!!root && nodeTypeOf(root) === 9) || !!hostOf(root)
         ? (root as Document | ShadowRoot)
         : (node?.ownerDocument ?? document);
 };
@@ -136,20 +137,20 @@ export const isOff = (control: Element | undefined): boolean =>
     control?.getAttribute('aria-disabled') === 'true';
 
 /**
- * Whether an element is drawn, by the browser's own check, or where the browser has none, as jsdom
- * in a page's unit tests, by what needs no layout: the element on the page, `display: none` on it
- * or around it, as `hidden`, a closed dialog, React's hidden Activity and, under a jsdom whose
- * sheet hides one, a closed popover give it, `display: contents` on the element itself, which gives
- * it no box while its children still draw, `content-visibility: hidden` around it, as
- * `hidden="until-found"` gives it, a closed details around it past its summary, a host's child no
- * slot takes, and, where asked, its own `visibility`. The walk goes out through the slot that draws
- * an element and a shadow root's host. The method is read from `Element`'s prototype, as `own`
- * reads a property, so a form's control named for it never answers, and a test that takes it from
- * the prototype reads as jsdom does. Styles are read through the element's own window, so an
- * element of a frame reads its own, and the element's own style is read once a call. A document
- * with no window draws nothing, so its elements read as out of sight, as an element off the page
- * does. What is read off an element or its document is read as `own` reads it, so a form's named
- * controls or a document's named elements never answer.
+ * Whether an element is drawn, by the browser's own check, or where `Element`'s prototype has none,
+ * as under jsdom in a page's unit tests, by what needs no layout: the element on the page,
+ * `display: none` on it or around it, as `hidden`, a closed dialog, React's hidden Activity and,
+ * under a jsdom whose sheet hides one, a closed popover give it, `display: contents` on the element
+ * itself, which gives it no box while its children still draw, `content-visibility: hidden` around
+ * it, as `hidden="until-found"` gives it, a closed details around it past its summary, a host's
+ * child no slot takes, and, where asked, its own `visibility`. The walk goes out through the slot
+ * that draws an element and a shadow root's host. The method is read from `Element`'s prototype, so
+ * a form's control named for it never answers, and a test that takes it from the prototype reads as
+ * jsdom does. Styles are read through the element's own window, so an element of a frame reads its
+ * own, and the element's own style is read once a call. A document with no window draws nothing, so
+ * its elements read as out of sight, as an element off the page does. What is read off an element
+ * or its document is read as `own` reads it, so a form's named controls or a document's named
+ * elements never answer.
  */
 export const isDrawn = (element: Element, visibilityProperty = false): boolean => {
     const check = checkOf(element);
@@ -185,8 +186,8 @@ const hides = (at: Element, holding: boolean, style: CSSStyleDeclaration | undef
 };
 
 /**
- * The properties of the DOM's own read through `own`, by the interface whose prototype the getter
- * is read from, so a name outside them, or one under an interface that does not have it, fails the
+ * The properties of the DOM's own that `own` reads, by the interface whose prototype the getter is
+ * read from, so a name outside them, or one under an interface that does not have it, fails the
  * type check.
  */
 type Guarded = {
@@ -236,7 +237,20 @@ const ownerDocumentOf = own('Element', 'ownerDocument');
 const isConnectedOf = own('Node', 'isConnected');
 
 /** The window a document shows in, read as `own` reads it. */
-export const viewOf = own('Document', 'defaultView');
+const defaultViewOf = own('Document', 'defaultView');
+
+/**
+ * The window a document shows in, or null for anything else the DOM's getter refuses, as the
+ * control or the list of controls a form gives for its `ownerDocument`, where a plain read of
+ * `defaultView` would give nothing rather than throw.
+ */
+export const viewOf = (doc: Node): ReturnType<typeof defaultViewOf> => {
+    try {
+        return defaultViewOf(doc);
+    } catch {
+        return null;
+    }
+};
 
 /** A node's parent, read as `own` reads it. */
 export const parentOf = own('Node', 'parentNode');
@@ -337,11 +351,12 @@ export const FOCUSABLE = 'a[*|href], button, input, select, textarea, summary, [
  * where the page can reach that frame.
  */
 const drawnParent = (node: Node): Node | null => {
-    const slot = node.nodeType === 1 ? slotOf(node) : null;
+    const slot = nodeTypeOf(node) === 1 ? slotOf(node) : null;
     if (slot) return slot;
     const parent = parentOf(node);
-    if (parent?.nodeType === 11) return hostOf(parent);
-    if (parent?.nodeType === 9) return frameOf(parent);
+    const type = parent && nodeTypeOf(parent);
+    if (type === 11) return hostOf(parent);
+    if (type === 9) return frameOf(parent);
     return parent;
 };
 

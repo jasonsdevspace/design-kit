@@ -295,6 +295,35 @@ describe('the walks past a form whose controls are named for what they climb by'
 });
 
 describe("the reads past a page's named elements", () => {
+    it('orders a form slotted into a place as the place draws it, where a control is named nodeType', () => {
+        document.body.innerHTML =
+            '<div id="host"><form id="form"><input name="nodeType"></form></div>';
+        const host = document.getElementById('host') as HTMLElement;
+        const form = document.getElementById('form') as HTMLFormElement;
+        const root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = '<div><slot></slot></div><button id="after">Save</button>';
+        named(form, { nodeType: form.elements.namedItem('nodeType') });
+        const after = root.getElementById('after') as Element;
+        expect(drawnBefore(form, after)).toBe(true);
+        expect(drawnBefore(after, form)).toBe(false);
+    });
+
+    it.each([
+        ['a control', '<input name="ownerDocument">'],
+        ['two controls', '<input name="ownerDocument"><input name="ownerDocument">'],
+    ])(
+        'hears no window for a form with %s named ownerDocument, and throws nothing',
+        async (_, controls) => {
+            document.body.innerHTML = `<form>${controls}</form>`;
+            const form = document.querySelector('form') as HTMLFormElement;
+            named(form, { ownerDocument: form.elements.namedItem('ownerDocument') });
+            const { hearIn } = await import('./presses.js');
+            expect(() => {
+                hearIn(form)();
+            }).not.toThrow();
+        }
+    );
+
     it('counts a form slotted into a place as inside it, where a control is named nodeType', () => {
         document.body.innerHTML =
             '<div id="host"><form id="form"><input name="nodeType"></form></div>';

@@ -47,8 +47,9 @@ export const holdFrame = (node: object): (() => void) => {
     const doc = (node as Partial<Node>).ownerDocument;
     if (hearing) return hearing.hold(doc);
     // The window is read plainly here, since the presses read it again by viewOf as they hear each
-    // document waiting, and the documents waiting are held weakly, so a named one keeps nothing.
-    // eslint-disable-next-line no-restricted-properties -- read again by viewOf in the presses
+    // document waiting, and a document is held weakly, so one whose element is named defaultView is
+    // listed and costs nothing.
+    // eslint-disable-next-line no-restricted-properties -- the presses read it again by viewOf
     if (!doc?.defaultView || doc === globalThis.document) return () => undefined;
     // Each document listed once, and the list kept to documents that live and are still held.
     if (!counts.has(doc))

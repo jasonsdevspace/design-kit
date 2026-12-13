@@ -31,10 +31,11 @@ const deepReader = {
 
 /*
  * The DOM's own properties a page's named element can answer for: a form gives its control named
- * parentNode in place of its own parentNode, and a document an element named defaultView. Each is
- * read through its getter in find.ts, which reads it from the DOM's prototype, so a walk out
- * through them always ends. An exception is an inline disable with its reason, never a later block,
- * since a later block that sets this rule again replaces the whole list for its files.
+ * parentNode in place of its own parentNode, and a document its element named defaultView. Each is
+ * read through its getter in find.ts, which no named element answers for, so a walk out through
+ * them always ends and the browser's check is never a form's control. An exception is an inline
+ * disable with its reason, never a later block, since a later block that sets this rule again
+ * replaces the whole list for its files.
  */
 const guarded = Object.entries({
     parentNode: 'parentOf',
