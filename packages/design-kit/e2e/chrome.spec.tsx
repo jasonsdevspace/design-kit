@@ -866,6 +866,20 @@ const sidesOf = async (locator: Locator) => {
     );
 };
 
+/**
+ * How far the footer's last line ends above the footer's foot, from the line's margin, which the
+ * links' line pulls in to give back its extra leading, so this is the room the footer's padding
+ * keeps.
+ */
+const footClearance = (page: Page) =>
+    page.locator('.dk-footer').evaluate((footer) => {
+        const last = footer.lastElementChild;
+        if (!last) throw new Error("expected the footer's last line to be drawn");
+        const margin = Number.parseFloat(getComputedStyle(last).marginBottom);
+        const end = last.getBoundingClientRect().bottom + margin;
+        return Math.round(footer.getBoundingClientRect().bottom - end);
+    });
+
 test('keeps the strip and the footer clear of what a phone keeps at its sides and its foot', async ({
     page,
 }) => {
@@ -878,9 +892,7 @@ test('keeps the strip and the footer clear of what a phone keeps at its sides an
     const aside = await box(page.locator('.dk-footer-aside'), "the demo's line");
     expect(Math.round(aside.x + aside.width)).toBeLessThanOrEqual(844 - SIDES.right - 16);
     // Its last line ends above what the phone keeps at its foot, a step clear of it.
-    const footer = await box(page.locator('.dk-footer'), 'the footer');
-    const last = await box(page.locator('.dk-footer > :last-child'), "the footer's last line");
-    expect(Math.round(footer.y + footer.height - (last.y + last.height))).toBe(16 + SIDES.bottom);
+    expect(await footClearance(page)).toBe(16 + SIDES.bottom);
     // What may follow a footer and takes no room at the foot, a toast, a dialog, a script and a
     // hidden tab bar, leaves the footer clearing it.
     await page.evaluate(() => {
@@ -892,11 +904,7 @@ test('keeps the strip and the footer clear of what a phone keeps at its sides an
         ])
             document.body.insertAdjacentHTML('beforeend', html);
     });
-    const after = await box(page.locator('.dk-footer'), 'the footer with what follows it');
-    const lastAfter = await box(page.locator('.dk-footer > :last-child'), 'its last line');
-    expect(Math.round(after.y + after.height - (lastAfter.y + lastAfter.height))).toBe(
-        16 + SIDES.bottom
-    );
+    expect(await footClearance(page), 'with what follows it').toBe(16 + SIDES.bottom);
     // Both ends of the strip and the footer clear the phone's sides.
     expect(await sidesOf(page.locator('.dk-strip'))).toEqual([inset, SIDES.right + 16]);
     expect(await sidesOf(page.locator('.dk-footer'))).toEqual([inset, SIDES.right + 16]);
@@ -933,9 +941,7 @@ test("clears a phone's sides and foot once on a page that ends in a tab bar", as
     expect(Math.round(strip.x)).toBe(Math.round(column.x));
     expect(await sidesOf(page.locator('.dk-footer'))).toEqual([16, 16]);
     // The tab bar after the footer clears the foot, so the footer does not again.
-    const footer = await box(page.locator('.dk-footer'), 'the footer');
-    const last = await box(page.locator('.dk-footer > :last-child'), "the footer's last line");
-    expect(Math.round(footer.y + footer.height - (last.y + last.height))).toBe(16);
+    expect(await footClearance(page)).toBe(16);
 });
 
 test('keeps the chrome where it was on a page that reaches under no edge', async ({ page }) => {
@@ -943,11 +949,7 @@ test('keeps the chrome where it was on a page that reaches under no edge', async
         await open(page, { width });
         const inset = Math.max(0, (width - 1152) / 2) + 16;
         expect((await stripLayout(page)).inset, String(width)).toBe(inset);
-        const footer = await box(page.locator('.dk-footer'), 'the footer');
-        const last = await box(page.locator('.dk-footer > :last-child'), "the footer's last line");
-        expect(Math.round(footer.y + footer.height - (last.y + last.height)), String(width)).toBe(
-            16
-        );
+        expect(await footClearance(page), String(width)).toBe(16);
     }
 });
 
@@ -1151,6 +1153,47 @@ test("never starts a wrapped line of the footer's links with a dot", async ({
         }
     }
 });
+
+for (const scale of [1, 2]) {
+    test(`spaces wrapped rows of the footer's links at least a target apart at ${String(scale)} times the text size`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'the text size is set through Chromium');
+        await textSize(page, scale);
+        await writePage(page, {
+            width: 320,
+            height: 900,
+            title: 'Example',
+            body: renderToStaticMarkup(
+                <DemoFooter
+                    about="./about/"
+                    source={SOURCE}
+                    links={[OWN_LINK, ...OWN_LINKS]}
+                    privacy="./privacy/"
+                    notice={NOTICE}
+                    aside="Version 1.0.0, built at commit abc1234."
+                />
+            ),
+        });
+        // The middle of each line a link is drawn on, from each of its boxes, so a link that wraps
+        // counts on both its lines. Links on one line share their middle.
+        const middles = await page
+            .locator('.dk-footer > p')
+            .first()
+            .evaluate((row) =>
+                [...row.querySelectorAll('a')]
+                    .flatMap((link) => [...link.getClientRects()])
+                    .map((rect) => (rect.top + rect.bottom) / 2)
+                    .sort((a, b) => a - b)
+            );
+        const lines = middles.filter((middle, i) => i === 0 || middle - (middles[i - 1] ?? 0) >= 1);
+        expect(lines.length, 'the links wrap').toBeGreaterThan(1);
+        const steps = lines.slice(1).map((middle, i) => middle - (lines[i] ?? 0));
+        // A target's height in CSS pixels, less the rounding of a fraction of a pixel.
+        for (const step of steps) expect(step).toBeGreaterThanOrEqual(23.99);
+    });
+}
 
 test("lets a screen reader hear the footer's links and its notice, and no dot", async ({
     page,

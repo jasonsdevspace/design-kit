@@ -551,7 +551,8 @@ come as after. Under 40rem they take a row of their own and the width is left as
 The footer is two lines. The first is a line of links: "How it works", the demo's source as "Source
 on GitHub", its license, then any links of the demo's own. A dot sits between each pair, hidden from
 a screen reader, which hears the links alone, and held to the link before it by a space that does
-not break, written `&nbsp;` in a page written by hand, so a wrapped line never starts with one. The
+not break, written `&nbsp;` in a page written by hand, so a wrapped line never starts with one. Its
+paragraph takes `dk-footer-links`, which sets wrapped rows of links at least 24 pixels apart. The
 second line holds the demo's notice of what it counts of a visit, then a link to its privacy notice,
 "Privacy". The notice is a whole sentence ending in its stop, so a screen reader does not run it
 into the link. Any of the footer's links can be marked as the current page with
@@ -564,7 +565,7 @@ under the second line otherwise, and under the links on a phone or wherever the 
 
 ```html
 <footer class="dk-footer">
-    <p>
+    <p class="dk-footer-links">
         <a href="./about/">How it works</a><span aria-hidden="true">&nbsp;· </span
         ><a href="https://github.com/jasonsdevspace/example">Source on GitHub</a
         ><span aria-hidden="true">&nbsp;· </span
@@ -756,7 +757,7 @@ the page into, such as `#root`:
         <p>Keep score for any card game on one phone.</p>
     </main>
     <footer class="dk-footer">
-        <p>
+        <p class="dk-footer-links">
             <a href="./about/">How it works</a><span aria-hidden="true">&nbsp;· </span
             ><a href="https://github.com/jasonsdevspace/example">Source on GitHub</a
             ><span aria-hidden="true">&nbsp;· </span
@@ -5021,7 +5022,7 @@ markup below, which every page writes by hand, since none of these pieces has lo
     </section>
 </main>
 <footer class="dk-footer">
-    <p>
+    <p class="dk-footer-links">
         <a href="./" aria-current="page">How it works</a><span aria-hidden="true">&nbsp;· </span>...
     </p>
 </footer>

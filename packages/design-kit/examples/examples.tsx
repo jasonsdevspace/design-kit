@@ -717,7 +717,7 @@ export const explainerPage: ReactElement = (
             </section>
         </main>
         <footer className="dk-footer">
-            <p>
+            <p className="dk-footer-links">
                 <a href="./" aria-current="page">
                     How it works
                 </a>

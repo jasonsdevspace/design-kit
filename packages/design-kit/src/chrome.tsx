@@ -206,7 +206,7 @@ export const DemoFooter = ({
     aside,
 }: DemoFooterProps) => (
     <footer className="dk-footer">
-        <p>
+        <p className="dk-footer-links">
             <a href={about} aria-current={currentAs(current, 'about')}>
                 How it works
             </a>
