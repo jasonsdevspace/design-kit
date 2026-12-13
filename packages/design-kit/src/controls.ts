@@ -47,7 +47,7 @@ export { attachRoving, type RovingOptions, type RovingOrientation } from './rovi
 export { attachSiteHeader } from './site-header.js';
 export { attachSitePages } from './site-pages.js';
 export { attachStatus, type Say, type SayOptions } from './status.js';
-export { attachStepper, type StepperOptions } from './stepper.js';
+export { attachStepper, type StepperOptions, type StepperStep } from './stepper.js';
 export { attachTable } from './table.js';
 export type { AttachOptions } from './teardown.js';
 export { attachThemeSwitch, chooseTheme } from './theme-switch.js';

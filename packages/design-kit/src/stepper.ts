@@ -34,6 +34,21 @@ export type StepperOptions = AttachOptions & {
     readonly words?: ((value: string) => string) | null | undefined;
 };
 
+/** What a stepper's `dk-step` event tells of the press it asks about. */
+export type StepperStep = {
+    /** The value the press would step the field to, as the field's string. */
+    readonly value: string;
+    /** Whether the press is of the raise button. */
+    readonly raise: boolean;
+};
+
+declare global {
+    interface HTMLElementEventMap {
+        /** A stepper press asking its page, before the value changes, whether it may step. */
+        'dk-step': CustomEvent<StepperStep>;
+    }
+}
+
 const attachedSteppers = new WeakMap<HTMLElement, Kept<() => void, StepperOptions>>();
 
 /**
@@ -101,6 +116,15 @@ const stepperParts = (
 /**
  * Makes a stepper work: shows its two buttons, which the markup keeps hidden so a visitor without
  * script meets the number field alone, and steps the value by the field's step when one is pressed.
+ * Before a press changes the value, its field fires `dk-step`, which bubbles, with a detail of the
+ * value the press would step to and whether it raises, and a press whose `dk-step` the page
+ * cancels, or whose field a listener turns off, sets to a value of its own or gives a step or
+ * limits that land the press elsewhere, leaves the value, fires nothing more and says nothing,
+ * while the words of a press taken before it that still wait are said, unless the page says words
+ * of its own through the same `say`, which take their place, as newer words on a `say` always do,
+ * and letters left in the field are reported, as focus leaving them would report them. A press of
+ * an off button, one that would change nothing and one on a field whose step is any fire none, as
+ * do the field's own keys, whose steps are the browser's.
  * A press that changes the value fires the input and change events a typed value fires, and says
  * the new value on the stepper's status line, since focus stays on the button. A press whose value
  * the page puts back during those events, as a controlled React field refusing the change does,
@@ -278,6 +302,18 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
      * own keeps the field to itself.
      */
     const drawnWrong = () => !locked() && outOfRange() && !pageError();
+    /**
+     * Whether letters typed into the field leave it blank with no error shown, which nothing but
+     * focus leaving reports, since they fire no change, and focus has left the field, while the
+     * page's window still holds it.
+     */
+    const lettersLeft = () =>
+        range?.hidden &&
+        input.validity.badInput &&
+        !locked() &&
+        !pageError() &&
+        !isFocused(input) &&
+        document.hasFocus();
     // Each press counts, so a message still waiting when the value is typed over, the form is reset
     // or the stepper is taken away is left unsaid, and only the stepper's own words are cleared
     // from a page's line, so the page's own words are left alone.
@@ -321,23 +357,75 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
             return more === '' ? said : `${said}. ${more}`;
         };
     };
+    /**
+     * Follows a value a `dk-step` listener set in place of the press, which fires no input, with
+     * an error the letters drew before the page was asked, taking back their words where the
+     * value is right. Nothing else waits then, since typing the letters quieted the stepper.
+     */
+    const follow = (before: string) => {
+        if (input.value === before || range?.hidden !== false) return;
+        const bad = wrong();
+        if (!bad) quiet();
+        report(bad);
+    };
     const press = (raise: boolean) => () => {
         mark();
         const button = raise ? up : down;
         if (isOff(button)) return;
         const before = input.value;
-        try {
-            if (raise) input.stepUp();
-            else input.stepDown();
-        } catch {
-            // A field whose step is any has nothing to step by.
-            return;
-        }
-        if (input.value === before) return;
-        // Read before the input event, whose listener quiets the stepper and clears it, and may
-        // clear the error too.
+        /** Steps the field, or a copy of it, by the button pressed, or says it has no step. */
+        const step = (on: HTMLInputElement) => {
+            try {
+                if (raise) on.stepUp();
+                else on.stepDown();
+                return true;
+            } catch {
+                // A field whose step is any has nothing to step by.
+                return false;
+            }
+        };
+        /**
+         * The value the press would reach, read from a copy of the field, which carries the value
+         * it shows, so the field never holds a value the page has not taken, or the value before
+         * the press where it has no step.
+         */
+        const would = () => {
+            const copy = input.cloneNode() as HTMLInputElement;
+            return step(copy) ? copy.value : before;
+        };
+        const value = would();
+        if (value === before) return;
+        // Read before the letters below are reported and before the input event, whose listener
+        // quiets the stepper and clears it, and may clear the error too, so a value the page puts
+        // back leaves the error as it was before the press.
         const was = waiting;
         const shown = range?.hidden === false;
+        // Letters whose blur was left to this press are reported as that blur would have, before
+        // the page is asked, so words a page says as it refuses the press come after them, and a
+        // press that steps clears them in the same task. Letters the field still has focus on stay
+        // quiet, as they do without a press.
+        if (lettersLeft()) onChange();
+        const asked = input.dispatchEvent(
+            new CustomEvent<StepperStep>('dk-step', {
+                bubbles: true,
+                cancelable: true,
+                detail: { value, raise },
+            })
+        );
+        // A listener that took the stepper down leaves it as the takedown did, its buttons hidden.
+        if (!attached()) return;
+        mark();
+        // A press the page refused, or one whose field a listener turned off, set to a value of its
+        // own or gave a step or limits that land it elsewhere than the value the event named,
+        // changes nothing more and says nothing, so the words of a press taken before it that still
+        // wait are said, unless the page's own words through the same `say` take their place, and
+        // the buttons follow the value that stands. The field steps itself, so React's value
+        // tracker sees the change.
+        if (!asked || isOff(button) || input.value !== before || would() !== value) {
+            follow(before);
+            return;
+        }
+        step(input);
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
         // A listener that took the stepper down leaves it as the takedown did.
@@ -466,16 +554,7 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     input.addEventListener(
         'blur',
         () => {
-            if (
-                range?.hidden &&
-                input.validity.badInput &&
-                !locked() &&
-                !pageError() &&
-                !field.querySelector(':active') &&
-                !isFocused(input) &&
-                document.hasFocus()
-            )
-                onChange();
+            if (lettersLeft() && !field.querySelector(':active')) onChange();
         },
         { signal }
     );

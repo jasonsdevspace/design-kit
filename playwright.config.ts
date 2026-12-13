@@ -108,6 +108,8 @@ export default defineConfig({
                 // A press the page puts back, and React writing a controlled value back, in each
                 // engine's number field.
                 'design-kit/e2e/stepper-refuse.spec.tsx',
+                // A press refused by dk-step, read from a copy of each engine's number field.
+                'design-kit/e2e/stepper-veto.spec.tsx',
                 // A stepper's height beside a field's, by each engine's number field.
                 'design-kit/e2e/stepper-height.spec.tsx',
                 // What a table's frame scrolls to as the keyboard reaches a link or a ring in its
@@ -269,6 +271,8 @@ export default defineConfig({
                 // A press the page puts back, and React writing a controlled value back, in each
                 // engine's number field.
                 'design-kit/e2e/stepper-refuse.spec.tsx',
+                // A press refused by dk-step, read from a copy of each engine's number field.
+                'design-kit/e2e/stepper-veto.spec.tsx',
                 // A stepper's height beside a field's, by each engine's number field.
                 'design-kit/e2e/stepper-height.spec.tsx',
                 // Lengths Firefox rounds to a sixty-fourth of a pixel, and a toggle tapped under a

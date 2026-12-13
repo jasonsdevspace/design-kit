@@ -263,3 +263,7 @@ costs, and the test behind it.
     it](0050-a-widget-measures-in-rem-as-its-host-page-sets-it.md): a widget's lengths following
     the host page's root size as a support limit, and why every length token again in em was turned
     down.
+51. [A stepper asks its page before a press, by an event of the kit's own
+    name](0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md): the
+    cancelable `dk-step` a press fires on its field, the buttons alone, its types, and why a
+    synthetic `beforeinput` and a function option were turned down.

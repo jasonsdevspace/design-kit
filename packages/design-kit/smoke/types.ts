@@ -67,6 +67,7 @@ import {
     type SayOptions,
     type SetPanel,
     type StepperOptions,
+    type StepperStep,
 } from '@jasonsdevspace/design-kit/controls';
 import { type Theme, THEME_KEY, themeScript, THEMES } from '@jasonsdevspace/design-kit/theme';
 import {
@@ -354,6 +355,18 @@ export const stepperSaying = (
     words: ((value: string) => string) | undefined,
     say: Say
 ): (() => void) => attachStepper(stepper, { status: line, words, say });
+
+// A field's dk-step listener reads the press it asks about with no cast, and cannot change it.
+export const stepAsked = (field: HTMLInputElement): void => {
+    field.addEventListener('dk-step', (event) => {
+        const asked: StepperStep = event.detail;
+        const value: string = event.detail.value;
+        const raise: boolean = event.detail.raise;
+        if (raise && value === asked.value) event.preventDefault();
+        // @ts-expect-error The press's detail is read only.
+        event.detail.value = '';
+    });
+};
 
 // A status line says at once, or waits for its words to settle, and says nothing back.
 export const sayOf = (line: HTMLElement): Say => attachStatus(line);
