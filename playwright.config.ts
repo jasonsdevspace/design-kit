@@ -105,6 +105,9 @@ export default defineConfig({
                 'design-kit/e2e/stepper-takedown.spec.tsx',
                 // A stepper attached again from a focusout handler, an event each engine fires.
                 'design-kit/e2e/stepper-say.spec.tsx',
+                // A press the page puts back, and React writing a controlled value back, in each
+                // engine's number field.
+                'design-kit/e2e/stepper-refuse.spec.tsx',
                 // A stepper's height beside a field's, by each engine's number field.
                 'design-kit/e2e/stepper-height.spec.tsx',
                 // What a table's frame scrolls to as the keyboard reaches a link or a ring in its
@@ -263,6 +266,9 @@ export default defineConfig({
                 'design-kit/e2e/stepper-takedown.spec.tsx',
                 // A stepper attached again from a focusout handler, an event each engine fires.
                 'design-kit/e2e/stepper-say.spec.tsx',
+                // A press the page puts back, and React writing a controlled value back, in each
+                // engine's number field.
+                'design-kit/e2e/stepper-refuse.spec.tsx',
                 // A stepper's height beside a field's, by each engine's number field.
                 'design-kit/e2e/stepper-height.spec.tsx',
                 // Lengths Firefox rounds to a sixty-fourth of a pixel, and a toggle tapped under a

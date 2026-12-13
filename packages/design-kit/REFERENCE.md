@@ -5791,19 +5791,20 @@ both refuse it, to the frame's own app frame body or main content.
 
 A page that says something of its own after each press, such as how many tricks are still to enter,
 gives `attachStepper` its words as `words`, a function of the value read as the message is put on
-the line, a moment after the press, so the page's own state has caught up with it. One message then
-says the value and the page's words, "2, the most. Every trick is in.", rather than two lines
-changing at once, which can drop one. A page with a status line of its own gives it as `status`, and
-the stepper says each press there in place of its own line, where it leaves as every message there
-does, and clears only what it said there when the value is typed over, the form is reset or the
-stepper is taken down, so the page's own words stay. A page that has a function for its line
-already, as React's `useStatus` returns, gives it as `say`, and each press is said through it, and
-is the one used where both are given. Words said through it leave when the line's time for them is
-up, since the stepper cannot take them back from a function. A message still waiting then is not
-said. Options given when the stepper is attached again take the place of the last, by the rule
-[Taking a control down](#taking-a-control-down) sets for whose options apply. A stepper taken down
-and attached again as focus leaves it, as a page that checks a field on leaving and draws it again
-does, keeps its buttons.
+the line, a moment after the press, so the page's own state has caught up with it. That moment is
+also when the stepper decides whether a press has anything to say. One message then says the value
+and the page's words, "2, the most. Every trick is in.", rather than two lines changing at once,
+which can drop one. A page with a status line of its own gives it as `status`, and the stepper says
+each press there in place of its own line, where it leaves as every message there does, and clears
+only what it said there when the value is typed over, the form is reset or the stepper is taken
+down, so the page's own words stay. A page that has a function for its line already, as React's
+`useStatus` returns, gives it as `say`, and each press is said through it, and is the one used where
+both are given. Words said through it leave when the line's time for them is up, since the stepper
+cannot take them back from a function. A message still waiting then is not said. Options given when
+the stepper is attached again take the place of the last, by the rule [Taking a control
+down](#taking-a-control-down) sets for whose options apply. A stepper taken down and attached again
+as focus leaves it, as a page that checks a field on leaving and draws it again does, keeps its
+buttons.
 
 ```js
 attachStepper(document.querySelector('.dk-stepper'), {
@@ -5830,7 +5831,17 @@ the numeric one has no minus. A value that needs more than two figures, such as 
 hundreds, takes `--dk-stepper-digits` in the page's sheet, so the value is never cut.
 
 A press steps the value by the step, and one that changes it fires the `input` and `change` events a
-typed value fires. A button that would pass the least or the greatest value is off, by
+typed value fires. A press the page puts back, as a React field refusing a change while a save is
+under way does, is not said, and the buttons are marked for the value kept. The stepper reads the
+field as it puts the press's words on the line, a moment after the press, so a value the page takes
+within that moment is said and one it takes later is not. A page that takes a value later says it
+itself as it takes it. `words` is not asked for a press that says nothing. A refused press is
+silent, so a page that refuses one says why on its own line, or through the `say` it gives the
+stepper, where it refuses. It may disable the field only while focus is not in it, since a focused
+field that is disabled drops focus in Chromium and Firefox, and a disabled field leaves the tab
+order and the form's data. A disabled `fieldset` around the stepper is not a way to refuse, since it
+drops a focused button's focus and the stepper does not hear it. The buttons' `aria-disabled` is the
+stepper's to set. A button that would pass the least or the greatest value is off, by
 `aria-disabled` so focus stays on it, as both are on a field that is disabled or read only, and a
 press of an off button does nothing. Each press reads the value again first, so a value a script or
 a form's reset set is followed. The field still takes a typed value. A stepper is wrong exactly
