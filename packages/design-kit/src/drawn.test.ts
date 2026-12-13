@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { siteHeaderTools } from '../examples/examples.js';
 import { drawnBefore, isDrawn } from './find.js';
@@ -144,6 +144,42 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(drawnIn(markup, 'in'), true)).toBe(false);
         expect(isDrawn(drawnIn(markup, 'in'))).toBe(true);
         expect(isDrawn(drawnIn('<p id="in">Words</p>', 'in'), true)).toBe(true);
+    });
+
+    it('reads an element whose own display is contents as out of sight, and its children as drawn', () => {
+        const markup =
+            '<div id="part" style="display: contents"><p id="words">Words <button id="in">Save</button></p></div>';
+        expect(isDrawn(drawnIn(markup, 'part'))).toBe(false);
+        expect(isDrawn(drawnIn(markup, 'words'))).toBe(true);
+        expect(isDrawn(drawnIn(markup, 'in'), true)).toBe(true);
+    });
+
+    it("reads a closed popover and its controls as out of sight, and one a page's sheet draws as drawn", () => {
+        const markup = '<div id="list" popover><button id="in">Save</button></div>';
+        expect(isDrawn(drawnIn(markup, 'list'))).toBe(false);
+        expect(isDrawn(drawnIn(markup, 'in'))).toBe(false);
+        const drawn = `<style>[popover] { display: block }</style>${markup}`;
+        expect(isDrawn(drawnIn(drawn, 'in'))).toBe(true);
+    });
+
+    it("reads the element's computed style once, where visibility is asked as well", () => {
+        const button = drawnIn('<div><p><button id="in">Save</button></p></div>', 'in');
+        const read = vi.spyOn(window, 'getComputedStyle');
+        try {
+            expect(isDrawn(button, true)).toBe(true);
+            expect(read.mock.calls.filter(([element]) => element === button)).toHaveLength(1);
+        } finally {
+            read.mockRestore();
+        }
+    });
+
+    it('reads an element of a document with no window as drawn and visible', () => {
+        const doc = document.implementation.createHTMLDocument();
+        doc.body.innerHTML = '<p><button id="in">Save</button></p>';
+        const button = doc.getElementById('in') as Element;
+        expect(doc.defaultView).toBeNull();
+        expect(isDrawn(button)).toBe(true);
+        expect(isDrawn(button, true)).toBe(true);
     });
 
     it('reads an element taken from the page as out of sight', () => {
