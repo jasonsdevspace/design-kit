@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { PUT_IN_AFTER } from '../src/put-in.js';
-import { StepperField } from '../src/react.js';
+import { StatusLine, StepperField } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { hearing, ORIGIN, servePage, stillClock } from './page.js';
 
@@ -10,10 +10,11 @@ import { hearing, ORIGIN, servePage, stillClock } from './page.js';
  * A stepper press asking its page by `dk-step` before the value changes, which the page can cancel
  * to refuse the press. A plain page draws its stepper in a form, logs `dk-step` with its detail
  * beside `input` and `change`, records in `steps` each `dk-step` alone, and cancels it once `veto`
- * is called. Its form records how the event reached it. It can take the stepper down from a
- * listener, or turn the field off, give it a step of 2 or set a value of its own as `dk-step`
- * fires. The React page is the one stepper-refuse.spec.tsx draws, with `?veto`. Each starts at
- * `?value=`, 5 unless given.
+ * is called, saying why where `veto` is given words, through the `say` of the page's own line. With
+ * `?say` the stepper speaks through that `say` too. Both lines are heard. Its form records how the
+ * event reached it. It can take the stepper down from a listener, or turn the field off, give it a
+ * step of 2 or set a value of its own as `dk-step` fires. The React page is the one
+ * stepper-refuse.spec.tsx draws, with `?veto`. Each starts at `?value=`, 5 unless given.
  */
 
 const BODY = renderToStaticMarkup(
@@ -22,23 +23,28 @@ const BODY = renderToStaticMarkup(
         <form>
             <StepperField id="bid" label="Bid" min={0} max={10} />
         </form>
+        <StatusLine className="page-status" />
     </main>
 );
 
-const SCRIPT = `import { attachStepper } from './controls.js';
+const SCRIPT = `import { attachStatus, attachStepper } from './controls.js';
 const query = new URLSearchParams(location.search);
 const stepper = document.querySelector('.dk-stepper');
 const input = document.querySelector('#bid');
 input.defaultValue = query.get('value') ?? '5';
-${hearing('.dk-stepper-status')}const detach = attachStepper(stepper);
+${hearing('.dk-stepper-status, .page-status')}const say = attachStatus(document.querySelector('.page-status'));
+const detach = attachStepper(stepper, query.has('say') ? { say } : {});
 const log = [];
 const steps = [];
 let refusing = false;
+let why = '';
 input.addEventListener('dk-step', (event) => {
     const step = event.detail.value + ' ' + String(event.detail.raise);
     log.push('dk-step ' + step);
     steps.push(step);
-    if (refusing) event.preventDefault();
+    if (!refusing) return;
+    event.preventDefault();
+    if (why) say(why);
 });
 for (const type of ['input', 'change'])
     input.addEventListener(type, () => {
@@ -50,8 +56,9 @@ input.form.addEventListener('dk-step', (event) => {
 });
 window.log = log;
 window.steps = steps;
-window.veto = () => {
+window.veto = (words) => {
     refusing = true;
+    why = words ?? '';
 };
 window.takeDownOn = (type) => {
     input.addEventListener(type, () => {
@@ -73,7 +80,7 @@ type Shown = {
     reached?: { bubbles: boolean; cancelable: boolean; composed: boolean };
     beforeInputs: number;
     changes: number;
-    veto: () => void;
+    veto: (why?: string) => void;
     takeDownOn: (type: string) => void;
     onStep: (what: string) => void;
 };
@@ -336,4 +343,49 @@ test('leaves letters the field still has focus on unreported for a press the pag
     await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
     expect(await shown(page, 'heard')).toEqual([]);
     expect(await shown(page, 'steps')).toEqual(['1 true']);
+});
+
+test("says the page's reason for a press it refuses after the letters it reports, through the same say", async ({
+    page,
+}) => {
+    await open(page, false, '?value=&say');
+    await page.evaluate(() => {
+        (window as unknown as Shown).veto('Wait for the save to finish.');
+    });
+    await page.locator('#bid').focus();
+    await page.keyboard.type('e');
+    // By the pointer, so the field's blur leaves the letters to the press.
+    await page.locator('.dk-stepper-up').click();
+    await putIn(page);
+    await expect(page.locator('.dk-stepper-range')).toBeVisible();
+    await expect(page.locator('#bid')).toHaveAttribute('aria-invalid', 'true');
+    expect(await shown(page, 'heard')).toEqual(['Wait for the save to finish.']);
+});
+
+test("says the page's reason for a refused press in place of a taken press's waiting words, as newer words on the same say do", async ({
+    page,
+}) => {
+    await open(page, false, '?say');
+    await press(page, '.dk-stepper-up');
+    await page.evaluate(() => {
+        (window as unknown as Shown).veto('Wait for the save to finish.');
+    });
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    expect(await shown(page, 'heard')).toEqual(['Wait for the save to finish.']);
+    await expect(page.locator('#bid')).toHaveValue('6');
+});
+
+test('says the value and leaves no error for a press the page takes straight after letters', async ({
+    page,
+}) => {
+    await open(page, false, '?value=');
+    await page.locator('#bid').focus();
+    await page.keyboard.type('e');
+    await page.locator('.dk-stepper-up').click();
+    await putIn(page);
+    await expect(page.locator('#bid')).toHaveValue('1');
+    await expect(page.locator('.dk-stepper-range')).toBeHidden();
+    await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await shown(page, 'heard')).toEqual(['1']);
 });

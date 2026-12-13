@@ -40,14 +40,15 @@ Option C. Before a press changes the value, the field, the `.dk-stepper-value` i
 with a `detail` of `{ value, raise }`: the value the press would step to as the event fires, read
 from a copy of the field so the field never holds a value the page has not taken, and `true` for the
 raise button. A page that cancels it refuses the press, which then changes nothing, fires nothing
-more and says nothing, while the words of a press taken before it that still wait are said. A
-listener that takes the stepper down, disables the field, sets a value of its own or changes the
-step or the limits so the press would land elsewhere than the value the event named stops the press
-too. Only the buttons fire it, since the field's own keys are the browser's stepping of a native
-field, and taking them would take the field's native behavior from it. The name is `dk-` and a verb,
-as the kit's classes and custom properties carry `dk-` and as Web Awesome names its `wa-` events.
-`StepperStep` types the detail, and `HTMLElementEventMap` names the event, so a listener on a field
-is typed with no cast.
+more and says nothing, while the words of a press taken before it that still wait are said, unless
+the page says words of its own through the same `say`, which take their place, as newer words on a
+`say` always do. A listener that takes the stepper down, disables the field, sets a value of its own
+or changes the step or the limits so the press would land elsewhere than the value the event named
+stops the press too. Only the buttons fire it, since the field's own keys are the browser's stepping
+of a native field, and taking them would take the field's native behavior from it. The name is `dk-`
+and a verb, as the kit's classes and custom properties carry `dk-` and as Web Awesome names its
+`wa-` events. `StepperStep` types the detail, and `HTMLElementEventMap` names the event, so a
+listener on a field is typed with no cast.
 
 ## Consequences
 

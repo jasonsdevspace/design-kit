@@ -5846,15 +5846,16 @@ a `detail` of the `value` the press would step to as the event fires, as the fie
 `raise`, true for the raise button. A page that calls `preventDefault()` on it refuses the press:
 the value stays, no `input` or `change` fires, nothing is said and the buttons are marked for the
 value that stands, while the words of a press the page took that still wait are said, naming the
-value as that press's events ended. A listener that disables the field, sets a value of its own,
-changes the step or the limits so the press would land elsewhere, or takes the stepper down stops
-the press too. A press of an off button, one that would change nothing, or one on a field whose step
-is `any` fires none. Only the buttons fire it, and the field's own keys fire none. A value stepped
-by them is the browser's, whose own `beforeinput` Firefox does not let a page cancel, so a page
-refuses a key step by putting the value back, as it refuses a typed value. React's `onBeforeInput`
-and the field's props do not hear `dk-step`, so a React page listens through a ref. `StepperStep`
-types the detail, and the event is named in `HTMLElementEventMap`, so a listener on the field needs
-no cast. [Decision record
+value as that press's events ended, unless the page says words of its own through the same `say`,
+which take their place, as newer words on a `say` always do. A listener that disables the field,
+sets a value of its own, changes the step or the limits so the press would land elsewhere, or takes
+the stepper down stops the press too. A press of an off button, one that would change nothing, or
+one on a field whose step is `any` fires none. Only the buttons fire it, and the field's own keys
+fire none. A value stepped by them is the browser's, whose own `beforeinput` Firefox does not let a
+page cancel, so a page refuses a key step by putting the value back, as it refuses a typed value.
+React's `onBeforeInput` and the field's props do not hear `dk-step`, so a React page listens through
+a ref. `StepperStep` types the detail, and the event is named in `HTMLElementEventMap`, so a
+listener on the field needs no cast. [Decision record
 0051](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md)
 gives why the event has the kit's own name.
 
@@ -5921,18 +5922,19 @@ fire no `change`, so the stepper shows its error for them and says it as focus l
 while a blank that focus only passes through stays quiet until it is changed. A press of the
 stepper's own button straight after the letters is left to the press, which sets a number, so no
 error is drawn above the field as the pointer goes down and the press lands. A press the page
-refuses by `dk-step` sets none, so it shows and says the error for the letters. A press on a control
-anywhere outside the stepper, as a Save button below it, one tied to the form from outside it, or a
-button beside a stepper in no form, holds the error of a change or of letters back until the press
-ends, however long the press is held, so the error drawn above never moves the control from under
-the pointer, and the click and the submit it makes land. A submit the form refuses then shows the
-error and says one message, a press dragged off and let go without a click shows the error once it
-ends, a press that turns into a drag shows it as the drag starts, and focus leaving by the keyboard
-shows it at once. An error put right as the value is typed clears at once, before any press. A field
-that is disabled or read only, or that shows an error of the page's, shows no error for the letters,
-and focus that stays on the value, as when the window is switched, reports nothing. A value typed
-past the range in a field that already shows an error of the page's shows both, the page's until the
-page clears it. As its error clears, a stepper in a form the kit checks is marked
+refuses by `dk-step` sets none, so it shows the error for the letters and says it, before the page
+is asked, so a reason the page says through the same `say` as it refuses takes its place. A press on
+a control anywhere outside the stepper, as a Save button below it, one tied to the form from outside
+it, or a button beside a stepper in no form, holds the error of a change or of letters back until
+the press ends, however long the press is held, so the error drawn above never moves the control
+from under the pointer, and the click and the submit it makes land. A submit the form refuses then
+shows the error and says one message, a press dragged off and let go without a click shows the error
+once it ends, a press that turns into a drag shows it as the drag starts, and focus leaving by the
+keyboard shows it at once. An error put right as the value is typed clears at once, before any
+press. A field that is disabled or read only, or that shows an error of the page's, shows no error
+for the letters, and focus that stays on the value, as when the window is switched, reports nothing.
+A value typed past the range in a field that already shows an error of the page's shows both, the
+page's until the page clears it. As its error clears, a stepper in a form the kit checks is marked
 `aria-invalid="false"`, as every field not in error is there, and one outside such a form loses the
 mark. A stepper taken down once its field has left the page has every form the kit checks that held
 the field let go of it and takes its mark away, so a stepper drawn again and again in one form

@@ -120,10 +120,11 @@ const stepperParts = (
  * value the press would step to and whether it raises, and a press whose `dk-step` the page
  * cancels, or whose field a listener turns off, sets to a value of its own or gives a step or
  * limits that land the press elsewhere, leaves the value, fires nothing more and says nothing,
- * while the words of a press taken before it that still wait are said, and letters left in the
- * field are reported, as focus leaving them would report them. A press of an off button, one that
- * would change nothing and one on a field whose step is any fire none, as do the field's own keys,
- * whose steps are the browser's.
+ * while the words of a press taken before it that still wait are said, unless the page says words
+ * of its own through the same `say`, which take their place, as newer words on a `say` always do,
+ * and letters left in the field are reported, as focus leaving them would report them. A press of
+ * an off button, one that would change nothing and one on a field whose step is any fire none, as
+ * do the field's own keys, whose steps are the browser's.
  * A press that changes the value fires the input and change events a typed value fires, and says
  * the new value on the stepper's status line, since focus stays on the button. A press whose value
  * the page puts back during those events, as a controlled React field refusing the change does,
@@ -383,6 +384,11 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         };
         const value = would();
         if (value === before) return;
+        // Letters whose blur was left to this press are reported as that blur would have, before
+        // the page is asked, so words a page says as it refuses the press come after them, and a
+        // press that steps clears them in the same task. Letters the field still has focus on stay
+        // quiet, as they do without a press.
+        if (lettersLeft()) onChange();
         const asked = input.dispatchEvent(
             new CustomEvent<StepperStep>('dk-step', {
                 bubbles: true,
@@ -395,15 +401,11 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         mark();
         // A press the page refused, or one whose field a listener turned off, set to a value of its
         // own or gave a step or limits that land it elsewhere than the value the event named,
-        // changes nothing more and says nothing, so the words of a press taken before it that
-        // still wait are said, and the buttons follow the value that stands. The field steps
-        // itself, so React's value tracker sees the change.
-        if (!asked || isOff(button) || input.value !== before || would() !== value) {
-            // Letters whose blur was left to this press are reported as that blur would have, and
-            // letters the field still has focus on stay quiet, as they do without a press.
-            if (lettersLeft()) onChange();
-            return;
-        }
+        // changes nothing more and says nothing, so the words of a press taken before it that still
+        // wait are said, unless the page's own words through the same `say` take their place, and
+        // the buttons follow the value that stands. The field steps itself, so React's value
+        // tracker sees the change.
+        if (!asked || isOff(button) || input.value !== before || would() !== value) return;
         step(input);
         // Read before the input event, whose listener quiets the stepper and clears it, and may
         // clear the error too.
