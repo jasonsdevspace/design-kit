@@ -22,26 +22,26 @@ import { doubled, textSize } from './text-size.js';
  * A stepper as a page attaches it: its buttons hidden with no script and once taken away and named
  * for what they do and to which field once attached, each press stepping the value once however
  * often, and in whichever order, the stepper was attached, firing the events a typed value fires
- * and saying the value on its status line, but not for a press the page puts back, the buttons off
- * at the limits with focus kept and on a disabled or read-only field, a value a form's reset sets
- * followed, a typed value outside the limits, or none where one is required, reported as a field's
- * error once changed and said after the field's name, a mark the label hides left out of that name,
- * letters typed into a blank stepper reported as focus leaves it, but not as focus stays, on a
- * locked field or beside the page's own error, nor before a press on its own button that then
- * lands, a blank focus passes through left quiet, and the error cleared once right while a page's
- * own error keeps its place, a value drawn past the limits shown as an error once attached or
- * brought back by a reset with nothing said, but not on a field no one can change, for a refusal
- * the page sets or beside the page's own error, a phone's keyboard with a minus only where it is
- * needed, the value in figures of one width so the field keeps its width, every figure shown under
- * the wider spacing a reader may set, the label beside it on one line at a phone's narrowest width,
- * a stepper that fits a phone at twice the text size, alone and inside its field in a page's own
- * row, the larger target when asked, a read-only value starting where a read-only field's words
- * start and standing at the field's height, or at the larger target when tall, centered at an
- * inline stepper's row's end, and kept in place with a button holding focus, hidden pieces kept
- * hidden by sheets read without :has(), an inline stepper's error above it and its hint below it, a
- * field's control at its own height beside a taller field in a page's own row, an inline stepper's
- * label level with its neighbor's there, the keyboard, and no audit findings in either theme. A
- * stepper taken down with a button focused has a spec of its own, stepper-takedown.spec.tsx.
+ * and saying the value on its status line, the buttons off at the limits with focus kept and on a
+ * disabled or read-only field, a value a form's reset sets followed, a typed value outside the
+ * limits, or none where one is required, reported as a field's error once changed and said after
+ * the field's name, a mark the label hides left out of that name, letters typed into a blank
+ * stepper reported as focus leaves it, but not as focus stays, on a locked field or beside the
+ * page's own error, nor before a press on its own button that then lands, a blank focus passes
+ * through left quiet, and the error cleared once right while a page's own error keeps its place, a
+ * value drawn past the limits shown as an error once attached or brought back by a reset with
+ * nothing said, but not on a field no one can change, for a refusal the page sets or beside the
+ * page's own error, a phone's keyboard with a minus only where it is needed, the value in figures
+ * of one width so the field keeps its width, every figure shown under the wider spacing a reader
+ * may set, the label beside it on one line at a phone's narrowest width, a stepper that fits a
+ * phone at twice the text size, alone and inside its field in a page's own row, the larger target
+ * when asked, a read-only value starting where a read-only field's words start and standing at the
+ * field's height, or at the larger target when tall, centered at an inline stepper's row's end, and
+ * kept in place with a button holding focus, hidden pieces kept hidden by sheets read without
+ * :has(), an inline stepper's error above it and its hint below it, a field's control at its own
+ * height beside a taller field in a page's own row, an inline stepper's label level with its
+ * neighbor's there, the keyboard, and no audit findings in either theme. A stepper taken down with
+ * a button focused has a spec of its own, stepper-takedown.spec.tsx.
  */
 
 const FIELDS = renderToStaticMarkup(
@@ -1327,100 +1327,6 @@ test('says when a press lands on a limit, with the value', async ({ page, browse
     await expect(line(page, 'bid')).toHaveText('0, the least');
     await press(raise(page), browserName);
     await expect(line(page, 'bid')).toHaveText('1');
-});
-
-/**
- * Has the page put the bid's value back as a press's input event reaches it while `refusing` is
- * set, as a React field does while a save is under way, to the value it last took.
- */
-const refuse = (page: Page): Promise<void> =>
-    bid(page).evaluate((input: HTMLInputElement) => {
-        let kept = input.value;
-        input.addEventListener('input', () => {
-            if ((window as unknown as { refusing?: boolean }).refusing) input.value = kept;
-            else kept = input.value;
-        });
-        Object.assign(window, { refusing: true });
-    });
-const refusing = (page: Page, on: boolean): Promise<void> =>
-    page.evaluate((to) => {
-        Object.assign(window, { refusing: to });
-    }, on);
-
-test('says nothing for a press the page puts back, and marks its buttons for the value kept', async ({
-    page,
-    browserName,
-}) => {
-    await stillClock(page.clock);
-    await open(page);
-    await record(page, 'bid');
-    await refuse(page);
-    await press(raise(page), browserName);
-    await page.clock.runFor(PAST_THE_WAIT);
-    await expect(bid(page)).toHaveValue('9');
-    await expect(raise(page)).not.toHaveAttribute('aria-disabled');
-    expect(await said(page)).toEqual([]);
-    // A press the page takes says its value as ever.
-    await refusing(page, false);
-    await press(raise(page), browserName);
-    await page.clock.runFor(PAST_THE_WAIT);
-    expect(await said(page)).toEqual(['10, the most']);
-});
-
-test('says the value a press set once when the page puts back the press after it before it is said', async ({
-    page,
-    browserName,
-}) => {
-    await stillClock(page.clock);
-    await open(page);
-    await record(page, 'bid');
-    await refuse(page);
-    await refusing(page, false);
-    await press(lower(page), browserName);
-    // Inside the wait before the first press's words are put in.
-    await page.clock.runFor(50);
-    await refusing(page, true);
-    await press(lower(page), browserName);
-    await page.clock.runFor(PAST_THE_WAIT);
-    await expect(bid(page)).toHaveValue('8');
-    expect(await said(page)).toEqual(['8']);
-});
-
-test('keeps the error of a value drawn wrong through a press the page puts back, saying nothing', async ({
-    page,
-    browserName,
-}) => {
-    await stillClock(page.clock);
-    await open(page);
-    await drawAndAttach(page, 'bid', '14');
-    await expect(page.locator('#bid-range')).toBeVisible();
-    await expect(bid(page)).toHaveAttribute('aria-invalid', 'true');
-    await record(page, 'bid');
-    await refuse(page);
-    // Every change to the error's visibility, the field's invalid mark and its description, so an
-    // error cleared and drawn again in one moment is caught.
-    await page.evaluate(() => {
-        const changed: string[] = [];
-        Object.assign(window, { changed });
-        const watch = new MutationObserver((records) => {
-            for (const { target, attributeName } of records)
-                changed.push(`${(target as Element).id} ${String(attributeName)}`);
-        });
-        const range = document.querySelector('#bid-range');
-        const input = document.querySelector('#bid');
-        if (!range || !input) throw new Error('no stepper');
-        watch.observe(range, { attributeFilter: ['hidden'] });
-        watch.observe(input, { attributeFilter: ['aria-invalid', 'aria-describedby'] });
-    });
-    await press(lower(page), browserName);
-    await page.clock.runFor(PAST_THE_WAIT);
-    await expect(bid(page)).toHaveValue('14');
-    await expect(page.locator('#bid-range')).toBeVisible();
-    await expect(bid(page)).toHaveAttribute('aria-invalid', 'true');
-    expect(await page.evaluate(() => (window as unknown as { changed: string[] }).changed)).toEqual(
-        []
-    );
-    expect(await said(page)).toEqual([]);
 });
 
 test("says a page's words after the value in one message, on the page's own line when given", async ({

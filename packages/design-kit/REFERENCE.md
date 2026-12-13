@@ -5772,28 +5772,22 @@ number field alone, and they are named for what they do and to which field, "Low
 players" and "Raise the number of players". A status line out of sight says the value a press sets,
 since focus stays on the button, and that it is the least or the most where a press lands on a
 limit, as "8, the most", or on the last value a step reaches short of the greatest, so a press that
-does nothing next is expected. A press the page puts back as its input or change event arrives, as a
-React field refusing a change while a save is under way does, is not said, and the buttons are
-marked for the value kept. One put back as its input event arrives fires no change and leaves the
-field's error as it stands, and the words of a press before it are still said. The stepper follows a
-press's value once the page's input listeners have run, so one that reads the stepper's error or
-buttons there finds them as they stood before the press. The line is emptied once the value is typed
-over, its form is reset or the stepper is taken down, by the function
-`attachStepper(element, { signal })` returns or by its `signal`. Its box is a group named by the
-label, with `role="group"` and `aria-labelledby` naming the label's id, so the place focus may land
-has a name. A stepper taken down while one of its buttons has focus hands focus to the value where
-the value is read only and enabled, and otherwise, or where the value refuses focus, to the box, so
-a keyboard user keeps their place and an editable value does not open a phone's keyboard. Where the
-box has no tabindex, the kit gives it one of -1 as focus goes to it, and leaves it there, so a
-script can focus the box while the tab order passes it by. A tabindex the page gave the box is kept,
-and the box draws the kit's focus ring where the browser shows focus. Where the box refuses focus
-too, the tabindex it was given goes again at once, and focus goes on to the app frame's body or the
-page's main content, as it does from a toast, a dialog or a panel. A stepper the page attaches
-inside a frame of its own origin that it drives, other than one held inside a frame of another
-origin, as [Where focus can be](#where-focus-can-be) has it, reads focus there as it does on the
-page, so a button that has focus as its value turns read only stays until focus leaves it, and a
-takedown hands focus to the value or the box in the frame, and where both refuse it, to the frame's
-own app frame body or main content.
+does nothing next is expected. The line is emptied once the value is typed over, its form is reset
+or the stepper is taken down, by the function `attachStepper(element, { signal })` returns or by its
+`signal`. Its box is a group named by the label, with `role="group"` and `aria-labelledby` naming
+the label's id, so the place focus may land has a name. A stepper taken down while one of its
+buttons has focus hands focus to the value where the value is read only and enabled, and otherwise,
+or where the value refuses focus, to the box, so a keyboard user keeps their place and an editable
+value does not open a phone's keyboard. Where the box has no tabindex, the kit gives it one of -1 as
+focus goes to it, and leaves it there, so a script can focus the box while the tab order passes it
+by. A tabindex the page gave the box is kept, and the box draws the kit's focus ring where the
+browser shows focus. Where the box refuses focus too, the tabindex it was given goes again at once,
+and focus goes on to the app frame's body or the page's main content, as it does from a toast, a
+dialog or a panel. A stepper the page attaches inside a frame of its own origin that it drives,
+other than one held inside a frame of another origin, as [Where focus can
+be](#where-focus-can-be) has it, reads focus there as it does on the page, so a button that has focus as its value turns read only stays
+until focus leaves it, and a takedown hands focus to the value or the box in the frame, and where
+both refuse it, to the frame's own app frame body or main content.
 
 A page that says something of its own after each press, such as how many tricks are still to enter,
 gives `attachStepper` its words as `words`, a function of the value read as the message is put on
