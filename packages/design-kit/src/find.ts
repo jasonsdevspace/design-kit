@@ -144,6 +144,16 @@ export const sizeWatch = (heard: () => void): ResizeObserver | undefined =>
     typeof ResizeObserver === 'function' ? new ResizeObserver(heard) : undefined;
 
 /**
+ * A watch on elements crossing a band of the window, or none where the window has no
+ * `IntersectionObserver`, as jsdom in a page's unit tests, which lays nothing out that could cross.
+ */
+export const sightWatch = (
+    heard: IntersectionObserverCallback,
+    band: IntersectionObserverInit
+): IntersectionObserver | undefined =>
+    typeof IntersectionObserver === 'function' ? new IntersectionObserver(heard, band) : undefined;
+
+/**
  * Whether an element is drawn, by the browser's own check, or where its document has none, as jsdom
  * in a page's unit tests, by what needs no layout: the element on the page, `display: none` on it or
  * around it, as `hidden`, a closed dialog and React's hidden Activity give it, `content-visibility:

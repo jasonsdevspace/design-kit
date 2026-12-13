@@ -1,4 +1,4 @@
-import { nextElementOf, parentElementOf } from './find.js';
+import { nextElementOf, parentElementOf, sightWatch, sizeWatch } from './find.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 
 /*
@@ -132,17 +132,17 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
             if (section.getBoundingClientRect().top < line + 1) here = link;
         mark();
     };
-    let spy: IntersectionObserver | undefined;
+    let spy: ReturnType<typeof sightWatch>;
     // A band one pixel tall at the line, in pixels, so it is built again as the window resizes or
     // the root's scroll padding changes.
     const watch = () => {
         spy?.disconnect();
         const height = view?.innerHeight ?? 0;
         line = Math.round(pinned + (height - pinned) / 3);
-        spy = new IntersectionObserver(seen, {
+        spy = sightWatch(seen, {
             rootMargin: `-${String(line)}px 0px -${String(height - line - 1)}px`,
         });
-        for (const [section] of sections) spy.observe(section);
+        for (const [section] of sections) spy?.observe(section);
     };
     // A pinned header writes its height on the root and marks itself to scroll, after this
     // attaches or as it grows, so the line moves when the root's scroll padding does.
@@ -157,21 +157,21 @@ export const attachContents = (element: HTMLElement, options?: AttachOptions): (
     const changed = new MutationObserver(() => follow());
     changed.observe(document.documentElement, { attributeFilter: ['style'] });
     changed.observe(document.body, { attributeFilter: ['data-unpinned'], subtree: true });
-    const foot = new IntersectionObserver(
+    const foot = sightWatch(
         ([entry]) => {
             atEnd = entry?.isIntersecting === true;
             mark();
         },
         { rootMargin: '0px 0px 1px', threshold: 1 }
     );
-    if (end) foot.observe(end);
+    if (end) foot?.observe(end);
     // Marked again as the layout turns, as the list starts or stops sticking.
-    const sized = new ResizeObserver(mark);
-    sized.observe(list);
+    const sized = sizeWatch(mark);
+    sized?.observe(list);
     down.add(() => {
         spy?.disconnect();
-        foot.disconnect();
-        sized.disconnect();
+        foot?.disconnect();
+        sized?.disconnect();
         changed.disconnect();
         unmark();
     });
