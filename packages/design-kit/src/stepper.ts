@@ -308,6 +308,18 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
                 ? null
                 : pressWords(input, least(), most(), chosen.words);
     };
+    /**
+     * Follows a new value: the words still waiting go, the buttons are marked for it, and its
+     * error is cleared once it is right.
+     */
+    const follow = () => {
+        quiet();
+        mark();
+        if (!wrong()) report(false);
+    };
+    // Set while a press's own input event runs, so the stepper follows the value only once the
+    // page has kept it or put it back.
+    let pressing = false;
     const press = (raise: boolean) => () => {
         mark();
         const button = raise ? up : down;
@@ -321,11 +333,24 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
             return;
         }
         if (input.value === before) return;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
+        pressing = true;
+        try {
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        } finally {
+            pressing = false;
+        }
         // A page that refuses the change, as a React field does while a save is under way, puts
-        // the value back as the events reach it, so nothing is said and the buttons are marked
-        // again for the value kept, which the input event marked as the stepped one.
+        // the value back as the input event reaches it. Nothing changed, so nothing is said, no
+        // change fires, the words of a press before it still come, and the error stays as drawn.
+        // The buttons are marked again, since the press marked them for the value it stepped from.
+        if (input.value === before) {
+            mark();
+            return;
+        }
+        follow();
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        // A page that puts the value back as the change reaches it has the change draw the error
+        // for the value kept, and the buttons are marked for it, with nothing said.
         if (input.value === before) {
             mark();
             return;
@@ -335,9 +360,7 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         tell(spoken(presses));
     };
     const onInput = () => {
-        quiet();
-        mark();
-        if (!wrong()) report(false);
+        if (!pressing) follow();
     };
     /**
      * Whether a press on anything outside the stepper is down, read by the pressed element, the last

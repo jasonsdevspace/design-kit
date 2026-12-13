@@ -1329,6 +1329,24 @@ test('says when a press lands on a limit, with the value', async ({ page, browse
     await expect(line(page, 'bid')).toHaveText('1');
 });
 
+/**
+ * Has the page put the bid's value back as a press's input event reaches it while `refusing` is
+ * set, as a React field does while a save is under way, to the value it last took.
+ */
+const refuse = (page: Page): Promise<void> =>
+    bid(page).evaluate((input: HTMLInputElement) => {
+        let kept = input.value;
+        input.addEventListener('input', () => {
+            if ((window as unknown as { refusing?: boolean }).refusing) input.value = kept;
+            else kept = input.value;
+        });
+        Object.assign(window, { refusing: true });
+    });
+const refusing = (page: Page, on: boolean): Promise<void> =>
+    page.evaluate((to) => {
+        Object.assign(window, { refusing: to });
+    }, on);
+
 test('says nothing for a press the page puts back, and marks its buttons for the value kept', async ({
     page,
     browserName,
@@ -1336,25 +1354,73 @@ test('says nothing for a press the page puts back, and marks its buttons for the
     await stillClock(page.clock);
     await open(page);
     await record(page, 'bid');
-    // A page that refuses a change, as a React field does while a save is under way, puts the
-    // value back as the press's input event reaches it.
-    await bid(page).evaluate((input: HTMLInputElement) => {
-        const kept = input.value;
-        input.addEventListener('input', () => {
-            if ((window as unknown as { refusing?: boolean }).refusing) input.value = kept;
-        });
-        Object.assign(window, { refusing: true });
-    });
+    await refuse(page);
     await press(raise(page), browserName);
     await page.clock.runFor(PAST_THE_WAIT);
     await expect(bid(page)).toHaveValue('9');
     await expect(raise(page)).not.toHaveAttribute('aria-disabled');
     expect(await said(page)).toEqual([]);
     // A press the page takes says its value as ever.
-    await page.evaluate(() => Object.assign(window, { refusing: false }));
+    await refusing(page, false);
     await press(raise(page), browserName);
     await page.clock.runFor(PAST_THE_WAIT);
     expect(await said(page)).toEqual(['10, the most']);
+});
+
+test('says the value a press set once when the page puts back the press after it before it is said', async ({
+    page,
+    browserName,
+}) => {
+    await stillClock(page.clock);
+    await open(page);
+    await record(page, 'bid');
+    await refuse(page);
+    await refusing(page, false);
+    await press(lower(page), browserName);
+    // Inside the wait before the first press's words are put in.
+    await page.clock.runFor(50);
+    await refusing(page, true);
+    await press(lower(page), browserName);
+    await page.clock.runFor(PAST_THE_WAIT);
+    await expect(bid(page)).toHaveValue('8');
+    expect(await said(page)).toEqual(['8']);
+});
+
+test('keeps the error of a value drawn wrong through a press the page puts back, saying nothing', async ({
+    page,
+    browserName,
+}) => {
+    await stillClock(page.clock);
+    await open(page);
+    await drawAndAttach(page, 'bid', '14');
+    await expect(page.locator('#bid-range')).toBeVisible();
+    await expect(bid(page)).toHaveAttribute('aria-invalid', 'true');
+    await record(page, 'bid');
+    await refuse(page);
+    // Every change to the error's visibility, the field's invalid mark and its description, so an
+    // error cleared and drawn again in one moment is caught.
+    await page.evaluate(() => {
+        const changed: string[] = [];
+        Object.assign(window, { changed });
+        const watch = new MutationObserver((records) => {
+            for (const { target, attributeName } of records)
+                changed.push(`${(target as Element).id} ${String(attributeName)}`);
+        });
+        const range = document.querySelector('#bid-range');
+        const input = document.querySelector('#bid');
+        if (!range || !input) throw new Error('no stepper');
+        watch.observe(range, { attributeFilter: ['hidden'] });
+        watch.observe(input, { attributeFilter: ['aria-invalid', 'aria-describedby'] });
+    });
+    await press(lower(page), browserName);
+    await page.clock.runFor(PAST_THE_WAIT);
+    await expect(bid(page)).toHaveValue('14');
+    await expect(page.locator('#bid-range')).toBeVisible();
+    await expect(bid(page)).toHaveAttribute('aria-invalid', 'true');
+    expect(await page.evaluate(() => (window as unknown as { changed: string[] }).changed)).toEqual(
+        []
+    );
+    expect(await said(page)).toEqual([]);
 });
 
 test("says a page's words after the value in one message, on the page's own line when given", async ({
