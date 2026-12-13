@@ -13,7 +13,7 @@ import { hearing, ORIGIN, servePage, stillClock } from './page.js';
  * page refuses the change while it saves. Each starts at `?value=`, 5 unless given. With `?line`
  * the plain page's stepper speaks on the page's own line, where the listener that puts the value
  * back can say why as polite words. Both lines are heard. The plain page can put the value back
- * from a change listener too.
+ * from a change listener too, and attach its stepper again with new words, `Taken.`, on demand.
  */
 
 const BODY = renderToStaticMarkup(
@@ -51,6 +51,10 @@ window.putBackOnChange = () => {
         input.value = kept;
     });
 };
+window.reattach = () => {
+    const options = query.has('line') ? { status: line } : {};
+    attachStepper(stepper, { ...options, words: () => 'Taken.' });
+};
 window.takeDownOn = (type) => {
     input.addEventListener(type, () => {
         detach();
@@ -62,6 +66,7 @@ type Shown = {
     log: string[];
     putBack: (why?: string) => void;
     putBackOnChange: () => void;
+    reattach: () => void;
     takeDownOn: (type: string) => void;
     save: () => void;
     refuse: () => void;
@@ -149,6 +154,21 @@ test('says the value a press left as its events ended, though the page changes i
     });
     await putIn(page);
     expect(await heard(page)).toEqual(['6']);
+});
+
+test('says the value taken once for a press put back after it, where the page attaches the stepper again with new options in between', async ({
+    page,
+}) => {
+    await open(page, false);
+    await press(page, '.dk-stepper-up');
+    await page.evaluate(() => {
+        (window as unknown as Shown).reattach();
+    });
+    await call(page, 'putBack');
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    expect(await heard(page)).toEqual(['6. Taken.']);
+    await expect(page.locator('#bid')).toHaveValue('6');
 });
 
 test('says the value once for a press refused inside the wait after one the page took', async ({
