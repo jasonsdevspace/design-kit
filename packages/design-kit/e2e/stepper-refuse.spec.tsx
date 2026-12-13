@@ -171,6 +171,28 @@ test('says the value taken once for a press put back after it, where the page at
     await expect(page.locator('#bid')).toHaveValue('6');
 });
 
+test("says the page's words from state its change sets after the press's events (React, a transition)", async ({
+    page,
+}) => {
+    await open(page, true, '?left');
+    await press(page, '.dk-stepper-up');
+    // Drawn after the press's events, as a transition is.
+    await expect(page.locator('#left')).toHaveText('4 left');
+    await putIn(page);
+    expect(await heard(page)).toEqual(['6. 4 left']);
+});
+
+test('says the value a taken run came back to for a press put back after it', async ({ page }) => {
+    await open(page, false);
+    await press(page, '.dk-stepper-up');
+    await press(page, '.dk-stepper-down');
+    await call(page, 'putBack');
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    expect(await heard(page)).toEqual(['5']);
+    await expect(page.locator('#bid')).toHaveValue('5');
+});
+
 test('says the value once for a press refused inside the wait after one the page took', async ({
     page,
 }) => {

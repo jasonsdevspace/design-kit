@@ -50,20 +50,13 @@ const handToStepper = (stepper: HTMLElement, from: Element) => {
     if (isFocused(from)) handBack(homeOf(stepper));
 };
 
-/** What a press says: the value, that it is a limit where it is one, and a page's words after it. */
-const pressWords = (
-    input: HTMLInputElement,
-    least: number,
-    most: number,
-    words: StepperOptions['words']
-): string => {
+/** What a press says of its value: the value, and that it is a limit where it is one. */
+const pressWords = (input: HTMLInputElement, least: number, most: number): string => {
     const { value } = input;
     const at = input.valueAsNumber;
     const low = at <= least;
     const high = at >= most;
-    const said = low && !high ? `${value}, the least` : high && !low ? `${value}, the most` : value;
-    const more = words?.(value) ?? '';
-    return more === '' ? said : `${said}. ${more}`;
+    return low && !high ? `${value}, the least` : high && !low ? `${value}, the most` : value;
 };
 
 /**
@@ -291,14 +284,14 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     let presses = 0;
     // The page's line the stepper last said something on, so only what it said there is cleared.
     let saidOn: HTMLElement | null = null;
-    // The value before the first press whose words still wait, and the stepper's own timer that
-    // ends that wait as the words would be put in. It is the stepper's, not the words', since a
-    // line can drop words uncalled, as a later `say` through the same function does.
-    let origin: string | null = null;
+    // Whether the words of a press the page took still wait, and the stepper's own timer that ends
+    // that wait as the words would be put in. It is the stepper's, not the words', since a line
+    // can drop words uncalled, as a later `say` through the same function does.
+    let waiting = false;
     let putting = 0;
     const quiet = () => {
         presses += 1;
-        origin = null;
+        waiting = false;
         window.clearTimeout(putting);
         if (status) hush(status);
         if (saidOn) unsay(saidOn, part);
@@ -315,12 +308,18 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     };
     formSteppers.set(input, settle);
     /**
-     * What a press says, read as its events end: the value, that it is a limit where it is one,
-     * and the page's words, so a value the page takes later is never said for it.
+     * What a press says: its value, read as its events end, so a value the page takes later is
+     * never said for it, and that it is a limit where it is one, then the page's words, read as
+     * the message is put on the line, so the page's own state has caught up with it.
      */
     const spoken = (pressed: number) => {
-        const words = pressWords(input, least(), most(), chosen.words);
-        return () => (pressed !== presses || !attached() ? null : words);
+        const { value } = input;
+        const said = pressWords(input, least(), most());
+        return () => {
+            if (pressed !== presses || !attached()) return null;
+            const more = chosen.words?.(value) ?? '';
+            return more === '' ? said : `${said}. ${more}`;
+        };
     };
     const press = (raise: boolean) => () => {
         mark();
@@ -335,31 +334,31 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
             return;
         }
         if (input.value === before) return;
-        // Read before the input event, whose listener quiets the stepper and clears the origin.
-        const from = origin ?? before;
+        // Read before the input event, whose listener quiets the stepper and clears it.
+        const was = waiting;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
         // A listener that took the stepper down leaves it as the takedown did.
         if (!attached()) return;
         // The press settles on the value the field holds as its events end. A value the page put
-        // back, from before the press and the run, hands the line nothing, so the page's own words
-        // through the same `say`, and polite words on the same line, stay, and words its change
-        // event gave are taken back, while the buttons and the error follow the value kept.
-        const back = input.value === before && before === from;
-        if (back) settle(false);
+        // back, with no words of a press it took waiting, hands the line nothing, so the page's
+        // own words through the same `say`, and polite words on the same line, stay, and words its
+        // change event gave are taken back, while the buttons and the error follow the value kept.
+        // One put back while such words waited says the value taken in their place.
+        if (input.value === before && !was) settle(false);
         else {
             mark();
             // Kept on the stepper's own line, since focus stays on the button, and on a page's
             // line left to leave as every message there does, so the line is free for the words
             // after it.
             tell(spoken(presses));
+            waiting = true;
         }
-        if (!back) origin = from;
         // As the words would be put in, the run ends and the buttons follow the value the page
         // kept by then.
         putting = window.setTimeout(() => {
             if (!attached()) return;
-            origin = null;
+            waiting = false;
             mark();
         }, PUT_IN_AFTER);
     };

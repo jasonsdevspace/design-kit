@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { attachStepper } from '../src/controls.js';
@@ -13,13 +13,15 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
  * saying nothing. With `?why` a refused change says why through that `say` as it is refused. With
  * `?held` the stepper is given an inline `words` and held by a signal the effect aborts, so each
  * draw attaches it again with new options, as the rule for taking a control down has it, and
- * `attaches` counts the attaches. The spec hears the line through `hearing`.
+ * `attaches` counts the attaches. With `?left` its words say what is left of 10, state its change
+ * sets in a transition, read through a ref an effect keeps current. The spec hears the line through `hearing`.
  */
 
 const query = new URLSearchParams(location.search);
 const defer = query.get('defer');
 const held = query.has('held');
 const why = query.has('why');
+const left = query.has('left');
 let attaches = 0;
 
 const Bid = () => {
@@ -30,11 +32,19 @@ const Bid = () => {
     const saving = useRef(query.has('saving'));
     // New on each draw where the stepper is held, so the effect attaches it again with it.
     const words = held ? () => 'Taken.' : undefined;
+    // What is left, state the change sets in a transition, so it is drawn after the press's
+    // events, and read through a ref an effect keeps current.
+    const [count, setCount] = useState(10 - value);
+    const latest = useRef(() => `${String(count)} left`);
+    useEffect(() => {
+        latest.current = () => `${String(count)} left`;
+    });
     useEffect(() => {
         const stepper = box.current?.querySelector<HTMLElement>('.dk-stepper');
         if (!stepper) return undefined;
         attaches += 1;
         Object.assign(window, { attaches });
+        if (left) return attachStepper(stepper, { say, words: () => latest.current() });
         if (!held) return attachStepper(stepper, { say });
         const holder = new AbortController();
         attachStepper(stepper, { say, words, signal: holder.signal });
@@ -55,6 +65,7 @@ const Bid = () => {
     }, [say]);
     return (
         <div ref={box}>
+            {left ? <p id="left">{count} left</p> : null}
             <StepperField
                 id="bid"
                 label="Bid"
@@ -67,6 +78,10 @@ const Bid = () => {
                         return;
                     }
                     const next = event.currentTarget.valueAsNumber;
+                    if (left)
+                        startTransition(() => {
+                            setCount(10 - next);
+                        });
                     if (defer === null) setValue(next);
                     else
                         window.setTimeout(() => {
