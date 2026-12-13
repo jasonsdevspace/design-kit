@@ -1949,7 +1949,7 @@
     /*
      * The title and the message break a word that cannot fit whole themselves, as the base sheet's
      * body does, so a callout on a page without the base sheet keeps a long word inside it too. The
-     * detail, outside the message's live region, stacks under it as the message's parts do.
+     * detail breaks a word and stacks its parts as the message does.
      */
     :where(.dk-callout-title) {
         margin: 0;

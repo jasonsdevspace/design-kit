@@ -10,7 +10,7 @@ import { doubled } from './text-size.js';
  * outside its live region. Opening the disclosure changes nothing inside the region, for a status
  * and an alert. At 320 pixels it opens downward inside the callout, at one and two times text and
  * right to left, its code scrolls inside itself and the page scrolls nothing sideways, and a
- * paragraph before it stands at the message's own step.
+ * paragraph before it stands no further from it than the message's own step.
  */
 
 let app = '';

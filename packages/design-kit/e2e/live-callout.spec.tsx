@@ -9,16 +9,16 @@ import { servePage } from './page.js';
 /*
  * A live callout a React page mounts with its words, which a screen reader reads only where its
  * region is in the page before the words are: drawn empty, marked and out of sight first, with no
- * control that takes focus, then its words, its detail and its actions together at least 100 ms
- * later, for a status and an alert. The latest words show once the hold ends, nothing shows after
- * an unmount in it, under `StrictMode` too, and a remount with the same words holds again. A live
- * callout mounted empty shows its words as they are given, a callout without `live` shows them as
- * it mounts, and a callout the server drew keeps its words and its detail through hydration with no
- * mismatch, while one mounted later in the same root holds, and so does one React draws again after
- * a mismatch. A callout that shows its words keeps its element and focus as `live` is given or
- * taken away, a new detail given with it included, while one that drew nothing, given `live` and
- * words at once, holds. One given `live` with words it did not show holds, its actions too, and
- * taking `live` away ends a hold.
+ * control that takes focus, then its words and its actions together at least 100 ms later, for a
+ * status and an alert, and its detail with its words. The latest words show once the hold ends,
+ * nothing shows after an unmount in it, under `StrictMode` too, and a remount with the same words
+ * holds again. A live callout mounted empty shows its words as they are given, a callout without
+ * `live` shows them as it mounts, and a callout the server drew keeps its words and its detail
+ * through hydration with no mismatch, while one mounted later in the same root holds, and so does
+ * one React draws again after a mismatch. A callout that shows its words keeps its element and
+ * focus as `live` is given or taken away, and holds nothing as `live` comes with a new detail,
+ * while one that drew nothing, given `live` and words at once, holds. One given `live` with words
+ * it did not show holds, its actions too, and taking `live` away ends a hold.
  */
 
 let app = '';

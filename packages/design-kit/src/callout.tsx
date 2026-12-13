@@ -172,10 +172,10 @@ const drawCallout = (
  * mount it first and fill it after, which is when a screen reader reads it, and a live callout
  * mounted on the client with words draws empty first and puts them in a moment later. The role sits
  * on the message, which holds the title and the tone's word too, so they are read with it, and the
- * detail and the actions are not. A detail that changes starts no wait, since only new words of the
- * message are a change a screen reader reads. Every callout is drawn through the client component
- * that holds, so giving `live`, taking it away or changing it changes only the message's role, and
- * the callout stays the same element.
+ * detail and the actions are not. A detail that changes alone starts no wait, since only new words
+ * of the message are a change a screen reader reads. Every callout is drawn through the client
+ * component that holds, so giving `live`, taking it away or changing it changes only the message's
+ * role, and the callout stays the same element.
  */
 export const Callout = (props: CalloutProps) => (
     <LiveCallout

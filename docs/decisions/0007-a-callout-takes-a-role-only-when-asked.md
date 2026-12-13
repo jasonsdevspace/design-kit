@@ -33,21 +33,23 @@ is about, not whether it just arrived.
 Option B. `Callout` draws no role in any tone unless the page passes `live`. The role goes on
 `.dk-callout-body`, the message, which holds the title too, so the title and the tone's word are
 read with it, and the detail and the actions after it are not. A change in the detail is not a
-change in the region, the same for `status` and `alert`. A live callout is drawn even when it is
-empty, so a page mounts it first and fills it after, which is when a screen reader reads it.
-`Callout` takes that step itself where a page mounts a live callout with its words on the client,
-after hydration: it draws the message empty and marked, and puts the words, the detail and the
-actions in 100 ms later, the wait the status line keeps. A callout the server drew keeps its words
-through hydration, a part of the page streamed in late included, while one React draws again on the
-client after a mismatch or an update that reaches its part of the page before it hydrates waits as
-one mounted there. A change of `live` on a callout that shows its words changes only the role, so
-the callout keeps its element and focus, while `live` given with words it did not show waits as a
-mount does. While its message holds nothing, not even a space, and it has no detail or actions, it
-leaves the flow, drawn as visually hidden text is, so it takes no room and opens no gap in a grid or
-a column, and the page needs no holder of its own to hide it. The tone is told by a visually hidden
-"Success:" or "Error:", with the space after it outside the hidden span, before the title, or before
-the message when there is no title, rather than by a role or by color alone. `prefix` gives another
-word, and an empty string drops it.
+change in the region, the same for `status` and `alert`. The detail is a slot of its own, stacked
+under the message, rather than a block in the row of actions, which would change how every callout's
+buttons lay out, and every callout takes it, live or not, so it stays one element as `live` is given
+or taken away. A live callout is drawn even when it is empty, so a page mounts it first and fills it
+after, which is when a screen reader reads it. `Callout` takes that step itself where a page mounts
+a live callout with its words on the client, after hydration: it draws the message empty and marked,
+and puts the words, the detail and the actions in 100 ms later, the wait the status line keeps. A
+callout the server drew keeps its words through hydration, a part of the page streamed in late
+included, while one React draws again on the client after a mismatch or an update that reaches its
+part of the page before it hydrates waits as one mounted there. A change of `live` on a callout that
+shows its words changes only the role, so the callout keeps its element and focus, while `live`
+given with words it did not show waits as a mount does. While its message holds nothing, not even a
+space, and it has no detail or actions, it leaves the flow, drawn as visually hidden text is, so it
+takes no room and opens no gap in a grid or a column, and the page needs no holder of its own to
+hide it. The tone is told by a visually hidden "Success:" or "Error:", with the space after it
+outside the hidden span, before the title, or before the message when there is no title, rather than
+by a role or by color alone. `prefix` gives another word, and an empty string drops it.
 
 ## Consequences
 
@@ -62,8 +64,10 @@ word, and an empty string drops it.
   straight after the control that fills it, so reading on from the control reaches the message and
   then its detail.
 - A callout given `live` with words it did not show takes its detail and actions out of the page for
-  the wait, so focus in either falls to the page, and a page moves nothing into a callout someone
-  may be reading in the render that gives it `live`.
+  the wait, so focus in either falls to the page, and a page that gives `live` to a callout someone
+  may be reading gives it new words in a later render.
+- `detail` raised the "Callout alone" size budget from 1 KiB to 1.25 KiB, since no new prop fit in
+  the old one.
 - A page never moves focus to a live callout, which is empty and out of sight while it waits, and a
   live region that holds focus as its words change can be read twice.
 - A live callout in a part of the page the server streams in late arrives with its words and keeps

@@ -2350,7 +2350,7 @@ explains. A message that arrives after the page has loaded is made live in three
    the message, and the detail and the actions are not. Put a disclosure, raw output or anything a
    visitor opens in `.dk-callout-detail`, since a change inside a live message reads the whole
    message again in most screen readers, or only the change in others, and a change in the detail
-   reads nothing, for `role="status"` and `role="alert"` alike. A callout without `live` may hold
+   reads nothing, for `role="status"` and `role="alert"` alike. A callout with no role may hold
    detail in the message or in the detail.
 2. Leave the message empty at first, and mark the callout `data-empty`, as `Callout` does for a live
    callout with no title, message, detail or actions, and for one mounted on the client with them
@@ -2400,8 +2400,31 @@ detail.
 </div>
 ```
 
-Its React form is
-`<Callout live="status" tone="danger" detail={<details>…</details>}>…</Callout>`.
+In React, the same callout passes the disclosure as its `detail`.
+
+```tsx
+<Callout
+    tone="danger"
+    live="status"
+    actions={<Button>Try again</Button>}
+    detail={
+        <details>
+            <summary id="returned-title">What the store returned</summary>
+            <pre
+                className="dk-code"
+                role="region"
+                aria-labelledby="returned-title"
+                tabIndex={0}
+                translate="no"
+            >
+                <code>ERROR: quantity below one (SQLSTATE 23514)</code>
+            </pre>
+        </details>
+    }
+>
+    The store refused a quantity below one.
+</Callout>
+```
 
 In React, `Callout` takes those steps itself, so a page may mount a live callout with its words, as
 `{problem && <Callout live="alert" tone="danger">{problem}</Callout>}`. Mounted on the client with a
@@ -2415,9 +2438,9 @@ does. Giving `live` or taking it away, or a different `live`, while a callout sh
 changes only the message's role, so the callout stays the same element, focus stays where it was,
 and the words stay in sight. Given `live` with words it did not show, as `Saving` becomes `Saved.`,
 it waits as one just mounted does, its detail and actions out of the page for the wait too, so focus
-in either falls to the page, and a page moves nothing into a callout someone may be reading in the
-render that gives it `live`. Taking `live` away ends a wait. A detail that changes alone starts no
-wait and is not read. A callout without `live` never waits.
+in either falls to the page, and a page that gives `live` to a callout someone may be reading gives
+it new words in a later render. Taking `live` away ends a wait. A detail that changes alone starts
+no wait. A callout without `live` never waits.
 
 The wait runs for every live callout the client mounts with words, after a client-side navigation
 too, since the callout cannot tell a new screen from a message that arrived on the one in sight. A
