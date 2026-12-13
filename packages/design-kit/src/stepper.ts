@@ -358,12 +358,17 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         else tell(spoken(presses, before, from));
         origin = from;
         // As the words would be put in, the run ends and the buttons follow the value the page
-        // kept by then, and a value put back that the page has taken since is said.
+        // kept by then, and a value put back that the page has taken since is said, its error
+        // drawn for it.
         putting = window.setTimeout(() => {
             if (!attached()) return;
             origin = null;
             mark();
-            if (back && input.value !== before) tell(spoken(presses, before, from));
+            if (back && input.value !== before) {
+                // Set with no event, so its error is drawn here, as a change draws it.
+                report(wrong());
+                tell(spoken(presses, before, from));
+            }
         }, PUT_IN_AFTER);
     };
     const onInput = () => {

@@ -273,3 +273,20 @@ for (const react of [false, true])
         expect(await heard(page)).toEqual(['Wait for the save to finish']);
         await expect(page.locator('#bid')).toHaveValue('9');
     });
+
+test('draws the error for a value the page takes within the wait after putting back a press on a field drawn past its limit', async ({
+    page,
+}) => {
+    await open(page, false, '?value=12');
+    await call(page, 'putBack');
+    await press(page, '.dk-stepper-down');
+    await page.clock.runFor(50);
+    // Set by the page with no event, as a value taken by a timer is.
+    await page.locator('#bid').evaluate((input: HTMLInputElement) => {
+        input.value = '10';
+    });
+    await putIn(page);
+    expect(await heard(page)).toEqual(['10, the most']);
+    await expect(page.locator('.dk-stepper-range')).toBeHidden();
+    await expect(page.locator('#bid')).not.toHaveAttribute('aria-invalid', 'true');
+});
