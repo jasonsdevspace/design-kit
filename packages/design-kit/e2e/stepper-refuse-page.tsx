@@ -10,9 +10,10 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
  * does. Its `onChange` sets no state while the page is saving, from the start with `?saving`, so
  * React puts the old value back, and takes a value after `?defer=` milliseconds by a timer where
  * that is given. `save` starts saving and says so through the same `say`, and `refuse` starts it
- * saying nothing. With `?why` a refused change says why through that `say` as it is refused. With `?held` the stepper is given an inline `words` and held by a signal the
- * effect aborts, so each draw attaches it again with new options, as the rule for taking a control
- * down has it, and `attaches` counts the attaches. The spec hears the line through `hearing`.
+ * saying nothing. With `?why` a refused change says why through that `say` as it is refused. With
+ * `?held` the stepper is given an inline `words` and held by a signal the effect aborts, so each
+ * draw attaches it again with new options, as the rule for taking a control down has it, and
+ * `attaches` counts the attaches. The spec hears the line through `hearing`.
  */
 
 const query = new URLSearchParams(location.search);

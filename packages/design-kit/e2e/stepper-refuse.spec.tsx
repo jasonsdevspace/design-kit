@@ -105,7 +105,7 @@ const press = (page: Page, button: '.dk-stepper-up' | '.dk-stepper-down') =>
         return pressed.getAttribute('aria-disabled') === 'true';
     });
 
-/** Past the moment the line puts a press's words in, and the stepper decides on them. */
+/** Past the moment the line puts a press's words in, as the stepper's own timer ends the run. */
 const putIn = (page: Page) => page.clock.runFor(PUT_IN_AFTER + 50);
 
 const heard = (page: Page) => page.evaluate(() => (window as unknown as Shown).heard);
@@ -136,6 +136,20 @@ for (const react of [false, true])
         expect(await heard(page)).toEqual(['6']);
         await expect(page.locator('#bid')).toHaveValue('6');
     });
+
+test('says the value a press left as its events ended, though the page changes it inside the wait', async ({
+    page,
+}) => {
+    await open(page, false);
+    await press(page, '.dk-stepper-up');
+    await page.clock.runFor(50);
+    // Set by the page with no event, as a value a timer sets is.
+    await page.locator('#bid').evaluate((input: HTMLInputElement) => {
+        input.value = '7';
+    });
+    await putIn(page);
+    expect(await heard(page)).toEqual(['6']);
+});
 
 test('says the value once for a press refused inside the wait after one the page took', async ({
     page,
@@ -248,13 +262,11 @@ test('says nothing for a refused press after the page spoke through the same say
     await expect(page.locator('.dk-stepper-up')).not.toHaveAttribute('aria-disabled');
 });
 
-test('says the value taken once for a press put back after it, where the page attaches the stepper again with new words in between (React, an inline words function, taken after 50 ms)', async ({
+test('says the value taken once for a press put back after it, where the page attaches the stepper again with new words in between (React, an inline words function)', async ({
     page,
 }) => {
-    await open(page, true, '?held&defer=50');
+    await open(page, true, '?held');
     await press(page, '.dk-stepper-up');
-    // The draw that takes 6, inside the wait, attaches the stepper again with its words waiting.
-    await page.clock.runFor(50);
     await expect(page.locator('#bid')).toHaveValue('6');
     await expect.poll(() => page.evaluate(() => (window as unknown as Shown).attaches)).toBe(2);
     await call(page, 'refuse');
