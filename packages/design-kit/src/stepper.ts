@@ -323,6 +323,13 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         if (input.value === before) return;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
+        // A page that refuses the change, as a React field does while a save is under way, puts
+        // the value back as the events reach it, so nothing is said and the buttons are marked
+        // again for the value kept, which the input event marked as the stepped one.
+        if (input.value === before) {
+            mark();
+            return;
+        }
         // Kept on the stepper's own line, since focus stays on the button, and on a page's line
         // left to leave as every message there does, so the line is free for the words after it.
         tell(spoken(presses));

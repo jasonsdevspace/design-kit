@@ -5772,7 +5772,9 @@ number field alone, and they are named for what they do and to which field, "Low
 players" and "Raise the number of players". A status line out of sight says the value a press sets,
 since focus stays on the button, and that it is the least or the most where a press lands on a
 limit, as "8, the most", or on the last value a step reaches short of the greatest, so a press that
-does nothing next is expected. The line is emptied once the value is typed over, its form is reset
+does nothing next is expected. A press the page puts back as its input event arrives, as a React
+field refusing a change while a save is under way does, is not said, and the buttons are marked for
+the value kept. The line is emptied once the value is typed over, its form is reset
 or the stepper is taken down, by the function `attachStepper(element, { signal })` returns or by its
 `signal`. Its box is a group named by the label, with `role="group"` and `aria-labelledby` naming
 the label's id, so the place focus may land has a name. A stepper taken down while one of its
