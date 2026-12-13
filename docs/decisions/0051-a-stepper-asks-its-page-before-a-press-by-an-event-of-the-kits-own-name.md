@@ -1,6 +1,6 @@
 # 51. A stepper asks its page before a press, by an event of the kit's own name
 
-**Status:** accepted in 0.9.14, built on record 13
+**Status:** accepted in 0.9.14, amending record 13
 
 ## Context
 
@@ -36,17 +36,18 @@ its `detail` says the value and the direction plainly.
 ## Decision
 
 Option C. Before a press changes the value, the field, the `.dk-stepper-value` input, fires
-`dk-step`, bubbling, cancelable and not composed, as the press's own `input` and `change` are, with
-a `detail` of `{ value, raise }`: the value the press would step to as the event fires, read from a
-copy of the field so the field never holds a value the page has not taken, and `true` for the raise
-button. A page that cancels it refuses the press, which then changes nothing, fires nothing more and
-says nothing, while the words of a press taken before it that still wait are said. A listener that
-takes the stepper down, disables the field or sets a value of its own stops the press too. Only the
-buttons fire it, since the field's own keys are the browser's stepping of a native field, and taking
-them would take the field's native behavior from it. The name is `dk-` and a verb, as the kit's
-classes and custom properties carry `dk-` and as Web Awesome names its `wa-` events. `StepperStep`
-types the detail, and `HTMLElementEventMap` names the event, so a listener on a field is typed with
-no cast.
+`dk-step`, bubbling and not composed, as the press's own `input` and `change` are, and cancelable,
+with a `detail` of `{ value, raise }`: the value the press would step to as the event fires, read
+from a copy of the field so the field never holds a value the page has not taken, and `true` for the
+raise button. A page that cancels it refuses the press, which then changes nothing, fires nothing
+more and says nothing, while the words of a press taken before it that still wait are said. A
+listener that takes the stepper down, disables the field, sets a value of its own or changes the
+step or the limits so the press would land elsewhere than the value the event named stops the press
+too. Only the buttons fire it, since the field's own keys are the browser's stepping of a native
+field, and taking them would take the field's native behavior from it. The name is `dk-` and a verb,
+as the kit's classes and custom properties carry `dk-` and as Web Awesome names its `wa-` events.
+`StepperStep` types the detail, and `HTMLElementEventMap` names the event, so a listener on a field
+is typed with no cast.
 
 ## Consequences
 
@@ -57,16 +58,16 @@ no cast.
 - A page that refuses a typed value or a key step as well still writes a `beforeinput` listener or
   puts the value back, as it did before.
 - A React page listens through a ref, since no prop of `StepperField` hears the event.
-- The event costs bytes in every function of the controls, measured on the pull request that added
-  it, inside the budget record 13 sets.
+- The event costs bytes in every function of the controls, inside the limit record 13 sets.
 
 ## How it is tested
 
-`stepper-veto.spec.tsx` presses a stepper on a plain page and on a React page that cancel
-`dk-step`, and finds the value kept, no `input` or `change`, nothing said, the buttons marked for
-the value that stands, and the words of a press taken before it still said once. It finds no
-`dk-step` for the field's own ArrowUp, none from an off button or a step of `any`, the event
-reaching a form bubbling, cancelable and not composed, and its `detail.value` equal to the value the
-field then takes. A listener that takes the stepper down, disables the field or sets a value of its
-own stops the press, and a field drawn past its limit keeps its error as drawn. The smoke types read
-the detail on a field's listener with no cast and refuse an assignment to it.
+`stepper-veto.spec.tsx` presses a stepper on a plain page and on a React page that cancel `dk-step`,
+and finds the value kept, no `input` or `change`, nothing said, the buttons marked for the value
+that stands, and the words of a press taken before it still said once. It finds no `dk-step` for the
+field's own ArrowUp, none from an off button or a step of `any`, the event reaching a form bubbling,
+cancelable and not composed, and its `detail.value` equal to the value the field then takes. A
+listener that takes the stepper down, disables the field, sets a value of its own or gives the field
+a step that lands the press elsewhere stops the press, and a field drawn past its limit keeps its
+error as drawn. The smoke types read the detail on a field's listener with no cast and refuse an
+assignment to it.

@@ -17,7 +17,8 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
  * sets in a transition, read through a ref an effect keeps current. With `?raise` its greatest
  * value becomes each value taken, set in a transition. With `?veto` the field's ref listens for
  * `dk-step`, which `steps` records with its detail and which it cancels once `veto` is called, and
- * its `onBeforeInput` counts its calls in `beforeInputs`. The spec hears the line through `hearing`.
+ * its `onBeforeInput` and its `onChange` count their calls in `beforeInputs` and `changes`. The
+ * spec hears the line through `hearing`.
  */
 
 const query = new URLSearchParams(location.search);
@@ -80,6 +81,7 @@ const Bid = () => {
         Object.assign(window, {
             steps,
             beforeInputs: 0,
+            changes: 0,
             veto: () => {
                 refusing = true;
             },
@@ -112,6 +114,7 @@ const Bid = () => {
                         : undefined
                 }
                 onChange={(event) => {
+                    if (vetoing) (window as unknown as { changes: number }).changes += 1;
                     if (saving.current) {
                         if (why) say('Wait for the save to finish');
                         return;

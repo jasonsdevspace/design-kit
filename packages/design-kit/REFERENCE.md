@@ -5845,14 +5845,16 @@ Before a press changes the value, its field fires `dk-step`, which bubbles and i
 a `detail` of the `value` the press would step to as the event fires, as the field's string, and
 `raise`, true for the raise button. A page that calls `preventDefault()` on it refuses the press:
 the value stays, no `input` or `change` fires, nothing is said and the buttons are marked for the
-value that stands, while the words of a press the page took that still wait are said. A listener
-that disables the field, sets a value of its own or takes the stepper down stops the press too. A
-press of an off button, one that would change nothing, or one on a field whose step is `any` fires
-none. Only the buttons fire it. A value stepped by the field's own keys is the browser's, whose own
-`beforeinput` Firefox does not let a page cancel, so a page refuses a key step by putting the value
-back, as it refuses a typed value. React's `onBeforeInput` and the field's props do not hear
-`dk-step`, so a React page listens through a ref. `StepperStep` types the detail, and the event is
-named in `HTMLElementEventMap`, so a listener on the field needs no cast. [Decision record
+value that stands, while the words of a press the page took that still wait are said, naming the
+value as that press's events ended. A listener that disables the field, sets a value of its own,
+changes the step or the limits so the press would land elsewhere, or takes the stepper down stops
+the press too. A press of an off button, one that would change nothing, or one on a field whose step
+is `any` fires none. Only the buttons fire it, and the field's own keys fire none. A value stepped
+by them is the browser's, whose own `beforeinput` Firefox does not let a page cancel, so a page
+refuses a key step by putting the value back, as it refuses a typed value. React's `onBeforeInput`
+and the field's props do not hear `dk-step`, so a React page listens through a ref. `StepperStep`
+types the detail, and the event is named in `HTMLElementEventMap`, so a listener on the field needs
+no cast. [Decision record
 0051](https://github.com/jasonsdevspace/design-kit/blob/main/docs/decisions/0051-a-stepper-asks-its-page-before-a-press-by-an-event-of-the-kits-own-name.md)
 gives why the event has the kit's own name.
 
@@ -5869,6 +5871,7 @@ document.querySelector('#bid').addEventListener('dk-step', (event) => {
 ```tsx
 const say = useStatus();
 const field = useRef<HTMLInputElement>(null);
+const saving = useRef(false);
 useEffect(() => {
     const stop = new AbortController();
     field.current?.addEventListener(
@@ -5885,7 +5888,7 @@ useEffect(() => {
         stop.abort();
     };
 }, [say]);
-// <StepperField ref={field} id="bid" label="Bid" min={0} max={10} ... />
+// <StepperField ref={field} id="bid" label="Bid" min={0} max={10} />
 ```
 
 A page that refuses presses for a while, as while a save is under way, cancels `dk-step` and says

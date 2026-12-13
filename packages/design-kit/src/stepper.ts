@@ -118,10 +118,11 @@ const stepperParts = (
  * script meets the number field alone, and steps the value by the field's step when one is pressed.
  * Before a press changes the value, its field fires `dk-step`, which bubbles, with a detail of the
  * value the press would step to and whether it raises, and a press whose `dk-step` the page
- * cancels, or whose field a listener turns off or sets to a value of its own, leaves the value,
- * fires nothing more and says nothing, while the words of a press taken before it that still wait
- * are said. A press of an off button, one that would change nothing and one on a field whose step
- * is any fire none, as do the field's own keys, whose steps are the browser's.
+ * cancels, or whose field a listener turns off, sets to a value of its own or gives a step or
+ * limits that land the press elsewhere, leaves the value, fires nothing more and says nothing,
+ * while the words of a press taken before it that still wait are said. A press of an off button,
+ * one that would change nothing and one on a field whose step is any fire none, as do the field's
+ * own keys, whose steps are the browser's.
  * A press that changes the value fires the input and change events a typed value fires, and says
  * the new value on the stepper's status line, since focus stays on the button. A press whose value
  * the page puts back during those events, as a controlled React field refusing the change does,
@@ -358,26 +359,34 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
                 return false;
             }
         };
-        // The value the press would reach, read from a copy of the field, which carries the value
-        // it shows, so the field never holds a value the page has not taken.
-        const next = input.cloneNode() as HTMLInputElement;
-        if (!step(next) || next.value === before) return;
+        /**
+         * The value the press would reach, read from a copy of the field, which carries the value
+         * it shows, so the field never holds a value the page has not taken, or the value before
+         * the press where it has no step.
+         */
+        const would = () => {
+            const copy = input.cloneNode() as HTMLInputElement;
+            return step(copy) ? copy.value : before;
+        };
+        const value = would();
+        if (value === before) return;
         const asked = input.dispatchEvent(
             new CustomEvent<StepperStep>('dk-step', {
                 bubbles: true,
                 cancelable: true,
-                detail: { value: next.value, raise },
+                detail: { value, raise },
             })
         );
         // A listener that took the stepper down leaves it as the takedown did, its buttons hidden.
         if (!attached()) return;
         mark();
-        // A press the page refused, or one whose field a listener turned off or set to a value of
-        // its own, changes nothing more and says nothing, so the words of a press taken before it
-        // that still wait are said, and the buttons follow the value that stands. The field steps
+        // A press the page refused, or one whose field a listener turned off, set to a value of its
+        // own or gave a step or limits that land it elsewhere than the value the event named,
+        // changes nothing more and says nothing, so the words of a press taken before it that
+        // still wait are said, and the buttons follow the value that stands. The field steps
         // itself, so React's value tracker sees the change.
-        if (!asked || isOff(button) || input.value !== before || !step(input)) return;
-        if (input.value === before) return;
+        if (!asked || isOff(button) || input.value !== before || would() !== value) return;
+        step(input);
         // Read before the input event, whose listener quiets the stepper and clears it, and may
         // clear the error too.
         const was = waiting;
