@@ -155,24 +155,31 @@ export const sightWatch = (
 
 /**
  * Whether an element is drawn, by the browser's own check, or where its document has none, as jsdom
- * in a page's unit tests, by what needs no layout: the element on the page, `display: none` on it or
- * around it, as `hidden`, a closed dialog and React's hidden Activity give it, `content-visibility:
- * hidden` around it, as `hidden="until-found"` gives it, a closed details around it past its
- * summary, a host's child no slot takes, and, where asked, its own `visibility`. The walk goes out
- * through the slot that draws an element and a shadow root's host. The method is looked for on the
- * element, so one a test takes it from reads as jsdom's do, and styles are read through the
- * element's own window, so an element of a frame reads its own. A host is read from a shadow root
- * alone, since a form, image or embed the document names host would answer for it, and what the
- * walk reads off an element is read as `own` reads it, so a form's named controls never answer.
+ * in a page's unit tests, by what needs no layout: the element on the page, `display: none` on it
+ * or around it, as `hidden`, a closed dialog, React's hidden Activity and, under a jsdom whose
+ * sheet hides one, a closed popover give it, `display: contents` on the element itself, which gives
+ * it no box while its children still draw, `content-visibility: hidden` around it, as
+ * `hidden="until-found"` gives it, a closed details around it past its summary, a host's child no
+ * slot takes, and, where asked, its own `visibility`. The walk goes out through the slot that draws
+ * an element and a shadow root's host. The method is looked for on the element, so one a test takes
+ * it from reads as jsdom's do, and styles are read through the element's own window, so an element
+ * of a frame reads its own, and the element's own style is read once a call. A document with no
+ * window draws nothing, so its elements read as out of sight, as an element off the page does. A
+ * host is read from a shadow root alone, since a form, image or embed the document names host would
+ * answer for it, and what is read off an element or its document is read as `own` reads it, so a
+ * form's named controls or a document's named elements never answer.
  */
 export const isDrawn = (element: Element, visibilityProperty = false): boolean => {
     if ((element as Partial<Element>).checkVisibility)
         return element.checkVisibility({ visibilityProperty });
-    if (!element.isConnected) return false;
-    const view = element.ownerDocument.defaultView;
+    const view = viewOf(ownerDocumentOf(element));
+    if (!isConnectedOf(element) || !view) return false;
+    const style = view.getComputedStyle(element);
+    if (style.display === 'contents') return false;
     for (let at: Element | null = element; at; at = outFrom(at))
-        if (hides(at, at !== element, view?.getComputedStyle(at))) return false;
-    return !visibilityProperty || view?.getComputedStyle(element).visibility === 'visible';
+        if (hides(at, at !== element, at === element ? style : view.getComputedStyle(at)))
+            return false;
+    return !visibilityProperty || style.visibility === 'visible';
 };
 
 /**
@@ -220,6 +227,12 @@ const own =
 
 /** A node's type, read as `own` reads it. */
 const nodeTypeOf = own<number>('nodeType');
+
+/** The document a node belongs to, read as `own` reads it. */
+const ownerDocumentOf = own<Document>('ownerDocument');
+
+/** Whether a node is on its document's page, read as `own` reads it. */
+const isConnectedOf = own<boolean>('isConnected');
 
 /** The window a document shows in, read as `own` reads it. */
 const viewOf = own<Window | null>('defaultView', 'Document');

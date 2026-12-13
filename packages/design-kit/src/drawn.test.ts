@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { siteHeaderTools } from '../examples/examples.js';
 import { attachContents } from './contents.js';
@@ -148,6 +148,56 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(drawnIn('<p id="in">Words</p>', 'in'), true)).toBe(true);
     });
 
+    it('reads an element whose own display is contents as out of sight, and its children as drawn', () => {
+        const markup =
+            '<div id="part" style="display: contents"><p id="words">Words <button id="in">Save</button></p></div>';
+        expect(isDrawn(drawnIn(markup, 'part'))).toBe(false);
+        expect(isDrawn(drawnIn(markup, 'words'))).toBe(true);
+        expect(isDrawn(drawnIn(markup, 'in'), true)).toBe(true);
+    });
+
+    it("reads a closed popover and its controls as out of sight, and one a page's sheet draws as drawn", () => {
+        const markup = '<div id="list" popover><button id="in">Save</button></div>';
+        expect(isDrawn(drawnIn(markup, 'list'))).toBe(false);
+        expect(isDrawn(drawnIn(markup, 'in'))).toBe(false);
+        const drawn = `<style>[popover] { display: block }</style>${markup}`;
+        expect(isDrawn(drawnIn(drawn, 'in'))).toBe(true);
+    });
+
+    it("reads the element's computed style once, where visibility is asked as well", () => {
+        const button = drawnIn('<div><p><button id="in">Save</button></p></div>', 'in');
+        // The window read through the DOM's own getter, as the kit reads it, which under the test
+        // runner is jsdom's own rather than the global the runner gives as the document's.
+        const view = Reflect.get(Document.prototype, 'defaultView', document) as Window;
+        const read = vi.spyOn(view, 'getComputedStyle');
+        try {
+            expect(isDrawn(button, true)).toBe(true);
+            expect(read.mock.calls.filter(([element]) => element === button)).toHaveLength(1);
+        } finally {
+            read.mockRestore();
+        }
+    });
+
+    it('reads an element of a document with no window as out of sight', () => {
+        const doc = document.implementation.createHTMLDocument();
+        doc.body.innerHTML = '<p><button id="in">Save</button></p>';
+        const button = doc.getElementById('in') as Element;
+        expect(doc.defaultView).toBeNull();
+        expect(button.isConnected).toBe(true);
+        expect(isDrawn(button)).toBe(false);
+        expect(isDrawn(button, true)).toBe(false);
+    });
+
+    it('reads the root as drawn where its display is contents, which jsdom computes as a block', () => {
+        const button = drawnIn(
+            '<style>html { display: contents }</style><p><button id="in">Save</button></p>',
+            'in'
+        );
+        expect(getComputedStyle(document.documentElement).display).toBe('block');
+        expect(isDrawn(document.documentElement)).toBe(true);
+        expect(isDrawn(button)).toBe(true);
+    });
+
     it('reads an element taken from the page as out of sight', () => {
         const element = drawnIn('<p><button id="in">Save</button></p>', 'in');
         element.remove();
@@ -174,17 +224,19 @@ describe('isDrawn with no checkVisibility', () => {
         expect(isDrawn(slotted)).toBe(false);
     });
 
-    it('stops at the document on a page whose form is named host', () => {
+    it('stops at the document on a page whose form is named host or defaultView', () => {
         // jsdom gives a form named host in place of the document's own, but refuses a property set
         // under a name it gives, so the form here carries none and the document is given it as a
         // browser reads it, to count each read.
         const markup = '<form></form><p><button id="in">Save</button></p>';
         const button = drawnIn(markup, 'in');
-        named(document, { host: document.querySelector('form') });
+        const form = document.querySelector('form');
+        named(document, { host: form, defaultView: form });
         try {
             expect(isDrawn(button)).toBe(true);
         } finally {
-            delete (document as Partial<Record<'host', unknown>>).host;
+            delete (document as Partial<Record<'host' | 'defaultView', unknown>>).host;
+            delete (document as Partial<Record<'host' | 'defaultView', unknown>>).defaultView;
         }
     });
 
@@ -195,10 +247,15 @@ describe('isDrawn with no checkVisibility', () => {
             'parentElement',
             'parentNode',
             'matches',
+            'ownerDocument',
+            'isConnected',
         ]);
+        const form = document.getElementById('form') as Element;
         expect(isDrawn(first)).toBe(true);
+        expect(isDrawn(form)).toBe(true);
         (document.querySelector('section') as HTMLElement).hidden = true;
         expect(isDrawn(first)).toBe(false);
+        expect(isDrawn(form)).toBe(false);
     });
 
     it('calls the method where an element has its own', () => {
