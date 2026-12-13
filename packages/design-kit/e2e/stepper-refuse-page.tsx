@@ -10,7 +10,7 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
  * does. Its `onChange` sets no state while the page is saving, from the start with `?saving`, so
  * React puts the old value back, and takes a value after `?defer=` milliseconds by a timer where
  * that is given. `save` starts saving and says so through the same `say`, and `refuse` starts it
- * saying nothing. With `?held` the stepper is given an inline `words` and held by a signal the
+ * saying nothing. With `?why` a refused change says why through that `say` as it is refused. With `?held` the stepper is given an inline `words` and held by a signal the
  * effect aborts, so each draw attaches it again with new options, as the rule for taking a control
  * down has it, and `attaches` counts the attaches. The spec hears the line through `hearing`.
  */
@@ -18,6 +18,7 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
 const query = new URLSearchParams(location.search);
 const defer = query.get('defer');
 const held = query.has('held');
+const why = query.has('why');
 let attaches = 0;
 
 const Bid = () => {
@@ -60,7 +61,10 @@ const Bid = () => {
                 max={10}
                 value={value}
                 onChange={(event) => {
-                    if (saving.current) return;
+                    if (saving.current) {
+                        if (why) say('Wait for the save to finish');
+                        return;
+                    }
                     const next = event.currentTarget.valueAsNumber;
                     if (defer === null) setValue(next);
                     else

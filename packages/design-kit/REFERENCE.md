@@ -5837,10 +5837,9 @@ press of an off button does nothing. Each press reads the value again first, so 
 a form's reset set is followed. The field still takes a typed value. A press the page puts back, as
 a React field refusing a change while a save is under way does, is not said, and the buttons are
 marked for the value kept. One put back right after a press the page took says the value taken,
-once. The stepper reads the field as it puts the press's words on the line, a tenth of a second
-after the press, so a value the page takes within that time is said and one it takes later is not,
-its buttons following at the next press or focus. A page that takes a value later says it itself as
-it takes it. `words` is not asked for a press that says nothing. A page that refuses a press says
+once. The stepper reads the field a tenth of a second after the press, so a value the page takes
+within that time is said and one it takes later is not, its buttons following at the next press or
+focus. A page that takes a value later says it itself as it takes it. `words` is not asked for a press that says nothing. A page that refuses a press says
 why on its own line, or through the `say` it gives the stepper, where it refuses. It may disable the
 field only while focus is not in it, since a focused field that is disabled drops focus in Chromium
 and Firefox, and a disabled field leaves the tab order and the form's data. A disabled `fieldset`

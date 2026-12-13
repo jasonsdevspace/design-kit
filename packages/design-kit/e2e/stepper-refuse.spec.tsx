@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { PUT_IN_AFTER } from '../src/put-in.js';
-import { StepperField } from '../src/react.js';
+import { StatusLine, StepperField } from '../src/react.js';
 import { bundle } from './bundle.js';
 import { hearing, ORIGIN, servePage, stillClock } from './page.js';
 
@@ -10,31 +10,38 @@ import { hearing, ORIGIN, servePage, stillClock } from './page.js';
  * A stepper press the page puts back, as a controlled React field refusing a change does, which
  * says nothing and leaves the buttons marked for the value kept, beside presses the page takes,
  * which are said as ever. A plain page puts the value back from an `input` listener, and a React
- * page refuses the change while it saves. Each starts at `?value=`, 5 unless given.
+ * page refuses the change while it saves. Each starts at `?value=`, 5 unless given. With `?line`
+ * the plain page's stepper speaks on the page's own line, where the listener that puts the value
+ * back can say why as polite words. Both lines are heard.
  */
 
 const BODY = renderToStaticMarkup(
     <main>
         <h1>Bid</h1>
         <StepperField id="bid" label="Bid" min={0} max={10} />
+        <StatusLine className="page-status" />
     </main>
 );
 
-const SCRIPT = `import { attachStepper } from './controls.js';
+const SCRIPT = `import { attachStatus, attachStepper } from './controls.js';
+const query = new URLSearchParams(location.search);
 const stepper = document.querySelector('.dk-stepper');
 const input = document.querySelector('#bid');
-input.defaultValue = new URLSearchParams(location.search).get('value') ?? '5';
-${hearing('.dk-stepper-status')}const detach = attachStepper(stepper);
+const line = document.querySelector('.page-status');
+input.defaultValue = query.get('value') ?? '5';
+${hearing('.dk-stepper-status, .page-status')}const say = attachStatus(line);
+const detach = attachStepper(stepper, query.has('line') ? { status: line } : {});
 const log = [];
 for (const type of ['input', 'change'])
     input.addEventListener(type, () => {
         log.push(type + ' ' + input.value);
     });
 window.log = log;
-window.putBack = () => {
+window.putBack = (why) => {
     const kept = input.value;
     input.addEventListener('input', () => {
         input.value = kept;
+        if (why) say(why, { polite: true });
     });
 };
 window.takeDownOn = (type) => {
@@ -46,7 +53,7 @@ window.takeDownOn = (type) => {
 type Shown = {
     heard: string[];
     log: string[];
-    putBack: () => void;
+    putBack: (why?: string) => void;
     takeDownOn: (type: string) => void;
     save: () => void;
     refuse: () => void;
@@ -251,3 +258,18 @@ test('says the value taken once for a press put back after it, where the page at
     expect(await heard(page)).toEqual(['6. Taken.']);
     await expect(page.locator('#bid')).toHaveValue('6');
 });
+
+for (const react of [false, true])
+    test(`says the page's own words for a press it puts back, through the same say or as polite words on the same line (${react ? 'React' : 'plain'})`, async ({
+        page,
+    }) => {
+        await open(page, react, react ? '?value=9&saving&why' : '?value=9&line');
+        if (!react)
+            await page.evaluate(() => {
+                (window as unknown as Shown).putBack('Wait for the save to finish');
+            });
+        await press(page, '.dk-stepper-up');
+        await putIn(page);
+        expect(await heard(page)).toEqual(['Wait for the save to finish']);
+        await expect(page.locator('#bid')).toHaveValue('9');
+    });

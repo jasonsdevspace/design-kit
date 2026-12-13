@@ -348,16 +348,22 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         if (!attached()) return;
         // Marked again, for a value the page put back during the events.
         mark();
-        origin = from;
+        // A value the page put back, from before the press and the run, hands the line nothing,
+        // so the page's own words through the same `say`, and polite words on the same line, stay.
+        // Words its change event gave, such as an error drawn again, are taken back with it.
+        const back = input.value === before && before === from;
+        if (back) quiet();
         // Kept on the stepper's own line, since focus stays on the button, and on a page's line
         // left to leave as every message there does, so the line is free for the words after it.
-        tell(spoken(presses, before, from));
+        else tell(spoken(presses, before, from));
+        origin = from;
         // As the words would be put in, the run ends and the buttons follow the value the page
-        // kept by then.
+        // kept by then, and a value put back that the page has taken since is said.
         putting = window.setTimeout(() => {
             if (!attached()) return;
             origin = null;
             mark();
+            if (back && input.value !== before) tell(spoken(presses, before, from));
         }, PUT_IN_AFTER);
     };
     const onInput = () => {
