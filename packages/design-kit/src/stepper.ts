@@ -51,9 +51,8 @@ const handToStepper = (stepper: HTMLElement, from: Element) => {
 };
 
 /** What a press says of its value: the value, and that it is a limit where it is one. */
-const pressWords = (input: HTMLInputElement, least: number, most: number): string => {
-    const { value } = input;
-    const at = input.valueAsNumber;
+const pressWords = (value: string, least: number, most: number): string => {
+    const at = Number.parseFloat(value);
     const low = at <= least;
     const high = at >= most;
     return low && !high ? `${value}, the least` : high && !low ? `${value}, the most` : value;
@@ -310,14 +309,14 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
     formSteppers.set(input, settle);
     /**
      * What a press says: its value, read as its events end, so a value the page takes later is
-     * never said for it, and that it is a limit where it is one, then the page's words, read as
-     * the message is put on the line, so the page's own state has caught up with it.
+     * never said for it, then whether it is a limit and the page's words, read as the message is
+     * put on the line, so the page's own state, its limits among it, has caught up with it.
      */
     const spoken = (pressed: number) => {
         const { value } = input;
-        const said = pressWords(input, least(), most());
         return () => {
             if (pressed !== presses || !attached()) return null;
+            const said = pressWords(value, least(), most());
             const more = chosen.words?.(value) ?? '';
             return more === '' ? said : `${said}. ${more}`;
         };

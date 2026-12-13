@@ -184,6 +184,17 @@ test("says the page's words from state its change sets after the press's events 
     expect(await heard(page)).toEqual(['6. 4 left']);
 });
 
+test("says a press lands on a limit the page sets after the press's events (React, a transition)", async ({
+    page,
+}) => {
+    await open(page, true, '?raise');
+    await press(page, '.dk-stepper-up');
+    // Drawn after the press's events, as a transition is.
+    await expect(page.locator('#bid')).toHaveAttribute('max', '6');
+    await putIn(page);
+    expect(await heard(page)).toEqual(['6, the most']);
+});
+
 test('says the value a taken run came back to for a press put back after it', async ({ page }) => {
     await open(page, false);
     await press(page, '.dk-stepper-up');

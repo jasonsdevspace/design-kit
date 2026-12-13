@@ -14,7 +14,8 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
  * `?held` the stepper is given an inline `words` and held by a signal the effect aborts, so each
  * draw attaches it again with new options, as the rule for taking a control down has it, and
  * `attaches` counts the attaches. With `?left` its words say what is left of 10, state its change
- * sets in a transition, read through a ref an effect keeps current. The spec hears the line through `hearing`.
+ * sets in a transition, read through a ref an effect keeps current. With `?raise` its greatest
+ * value becomes each value taken, set in a transition. The spec hears the line through `hearing`.
  */
 
 const query = new URLSearchParams(location.search);
@@ -22,6 +23,7 @@ const defer = query.get('defer');
 const held = query.has('held');
 const why = query.has('why');
 const left = query.has('left');
+const raise = query.has('raise');
 let attaches = 0;
 
 const Bid = () => {
@@ -35,6 +37,9 @@ const Bid = () => {
     // What is left, state the change sets in a transition, so it is drawn after the press's
     // events, and read through a ref an effect keeps current.
     const [count, setCount] = useState(10 - value);
+    // The greatest value, raised to each value taken in a transition, so it is drawn after the
+    // press's events.
+    const [max, setMax] = useState(10);
     const latest = useRef(() => `${String(count)} left`);
     useEffect(() => {
         latest.current = () => `${String(count)} left`;
@@ -70,7 +75,7 @@ const Bid = () => {
                 id="bid"
                 label="Bid"
                 min={0}
-                max={10}
+                max={max}
                 value={value}
                 onChange={(event) => {
                     if (saving.current) {
@@ -81,6 +86,10 @@ const Bid = () => {
                     if (left)
                         startTransition(() => {
                             setCount(10 - next);
+                        });
+                    if (raise)
+                        startTransition(() => {
+                            setMax(next);
                         });
                     if (defer === null) setValue(next);
                     else
