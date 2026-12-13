@@ -32,7 +32,8 @@ alone, with the switch's markup checking System by record 39, for the limits of 
 the controls, of the status hooks with the focus pair, with and without `useArrivalFocus` and
 `useKeptFocus`, of `tokens.css` and of `components.css`, for the size entries of `keepFocus` alone
 and `useKeptFocus` alone, and for those of `useFocusAfterDraw` with `moveFocus` and of
-`focusOnArrival` alone.
+`focusOnArrival` alone, and by record 51 in 0.9.14, under which a stepper's press asks its page
+before the value changes, by an event of the kit's own name.
 
 ## Context
 

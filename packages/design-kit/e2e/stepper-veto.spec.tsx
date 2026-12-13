@@ -1,0 +1,275 @@
+import { expect, type Page, test } from '@playwright/test';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { PUT_IN_AFTER } from '../src/put-in.js';
+import { StepperField } from '../src/react.js';
+import { bundle } from './bundle.js';
+import { hearing, ORIGIN, servePage, stillClock } from './page.js';
+
+/*
+ * A stepper press asking its page by `dk-step` before the value changes, which the page can cancel
+ * to refuse the press. A plain page draws its stepper in a form, logs `dk-step` with its detail
+ * beside `input` and `change`, records in `steps` each `dk-step` alone, and cancels it once `veto`
+ * is called. Its form records how the event reached it. It can take the stepper down from a
+ * listener, or turn the field off or set a value of its own as `dk-step` fires. The React page is
+ * the one stepper-refuse.spec.tsx draws, with `?veto`. Each starts at `?value=`, 5 unless given.
+ */
+
+const BODY = renderToStaticMarkup(
+    <main>
+        <h1>Bid</h1>
+        <form>
+            <StepperField id="bid" label="Bid" min={0} max={10} />
+        </form>
+    </main>
+);
+
+const SCRIPT = `import { attachStepper } from './controls.js';
+const query = new URLSearchParams(location.search);
+const stepper = document.querySelector('.dk-stepper');
+const input = document.querySelector('#bid');
+input.defaultValue = query.get('value') ?? '5';
+${hearing('.dk-stepper-status')}const detach = attachStepper(stepper);
+const log = [];
+const steps = [];
+let refusing = false;
+input.addEventListener('dk-step', (event) => {
+    const step = event.detail.value + ' ' + String(event.detail.raise);
+    log.push('dk-step ' + step);
+    steps.push(step);
+    if (refusing) event.preventDefault();
+});
+for (const type of ['input', 'change'])
+    input.addEventListener(type, () => {
+        log.push(type + ' ' + input.value);
+    });
+input.form.addEventListener('dk-step', (event) => {
+    const { bubbles, cancelable, composed } = event;
+    window.reached = { bubbles, cancelable, composed };
+});
+window.log = log;
+window.steps = steps;
+window.veto = () => {
+    refusing = true;
+};
+window.takeDownOn = (type) => {
+    input.addEventListener(type, () => {
+        detach();
+    });
+};
+window.onStep = (what) => {
+    input.addEventListener('dk-step', () => {
+        if (what === 'off') input.disabled = true;
+        else input.value = what;
+    });
+};`;
+
+type Shown = {
+    heard: string[];
+    log: string[];
+    steps: string[];
+    reached?: { bubbles: boolean; cancelable: boolean; composed: boolean };
+    beforeInputs: number;
+    veto: () => void;
+    takeDownOn: (type: string) => void;
+    onStep: (what: string) => void;
+};
+
+/** The React page, built once. */
+let app = '';
+test.beforeAll(async () => {
+    test.setTimeout(120_000);
+    app = hearing('#root > [role="log"]') + (await bundle('stepper-refuse-page.tsx'));
+});
+
+/** The page given, at the query given, on a clock that stands still, with its stepper attached. */
+const open = async (page: Page, react: boolean, query = '') => {
+    await stillClock(page.clock);
+    await servePage(
+        page.context(),
+        react
+            ? { title: 'Bid', body: '<div id="root"></div>', script: app }
+            : { title: 'Bid', body: BODY, script: SCRIPT }
+    );
+    await page.goto(`${ORIGIN}/${query}`);
+    await expect(page.locator('.dk-stepper-up')).toBeVisible();
+};
+
+/**
+ * Presses a button with focus on it, and reads whether it is marked off as the press's events
+ * end, in the same task.
+ */
+const press = (page: Page, button: '.dk-stepper-up' | '.dk-stepper-down') =>
+    page.locator(button).evaluate((pressed: HTMLButtonElement) => {
+        pressed.focus();
+        pressed.click();
+        return pressed.getAttribute('aria-disabled') === 'true';
+    });
+
+/** Past the moment the line puts a press's words in, as the stepper's own timer ends the run. */
+const putIn = (page: Page) => page.clock.runFor(PUT_IN_AFTER + 50);
+
+/** What the page holds by the name given. */
+const shown = <K extends keyof Shown>(page: Page, name: K) =>
+    page.evaluate((which) => (window as unknown as Shown)[which], name);
+
+/** Runs a call of the plain page's with the argument given. */
+const call = (page: Page, name: 'takeDownOn' | 'onStep', what: string) =>
+    page.evaluate(
+        ([which, given]) => {
+            (window as unknown as Shown)[which](given);
+        },
+        [name, what] as const
+    );
+
+for (const react of [false, true])
+    test(`refuses a press whose dk-step the page cancels, and fires dk-step for its buttons alone (${react ? 'React' : 'plain'})`, async ({
+        page,
+    }) => {
+        await open(page, react, react ? '?value=8&veto' : '?value=8');
+        await press(page, '.dk-stepper-up');
+        await expect(page.locator('#bid')).toHaveValue('9');
+        await page.evaluate(() => {
+            (window as unknown as Shown).veto();
+        });
+        // Refused inside the wait for the words of the press taken, which are still said, once.
+        const off = await press(page, '.dk-stepper-up');
+        await putIn(page);
+        expect(await shown(page, 'heard')).toEqual(['9']);
+        // Refused with nothing waiting, which says nothing.
+        await press(page, '.dk-stepper-up');
+        await putIn(page);
+        expect(await shown(page, 'heard')).toEqual(['9']);
+        expect(off).toBe(false);
+        await expect(page.locator('#bid')).toHaveValue('9');
+        await expect(page.locator('.dk-stepper-up')).not.toHaveAttribute('aria-disabled');
+        const asked = ['9 true', '10 true', '10 true'];
+        expect(await shown(page, 'steps')).toEqual(asked);
+        if (react) expect(await shown(page, 'beforeInputs')).toBe(0);
+        else
+            expect(await shown(page, 'log')).toEqual([
+                'dk-step 9 true',
+                'input 9',
+                'change 9',
+                'dk-step 10 true',
+                'dk-step 10 true',
+            ]);
+        // The field's own key steps it as the browser does, asking nothing.
+        await page.locator('#bid').focus();
+        await page.keyboard.press('ArrowUp');
+        await expect(page.locator('#bid')).toHaveValue('10');
+        expect(await shown(page, 'steps')).toEqual(asked);
+    });
+
+test('steps no further and says nothing once a dk-step listener takes it down', async ({
+    page,
+}) => {
+    await open(page, false);
+    await call(page, 'takeDownOn', 'dk-step');
+    await press(page, '.dk-stepper-up');
+    await putIn(page);
+    expect(await shown(page, 'heard')).toEqual([]);
+    await expect(page.locator('#bid')).toHaveValue('5');
+    expect(await shown(page, 'log')).toEqual(['dk-step 6 true']);
+    await expect(page.locator('.dk-stepper')).toBeFocused();
+    await expect(page.locator('.dk-stepper-up')).toBeHidden();
+    await expect(page.locator('.dk-stepper-down')).toBeHidden();
+});
+
+test('leaves a field drawn past its limit as drawn, with nothing said, when the page cancels the press', async ({
+    page,
+}) => {
+    await open(page, false, '?value=12');
+    await expect(page.locator('.dk-stepper-range')).toBeVisible();
+    await page.evaluate(() => {
+        (window as unknown as Shown).veto();
+    });
+    const changed = await page.locator('.dk-stepper-down').evaluate((lower: HTMLButtonElement) => {
+        const input = document.querySelector<HTMLInputElement>('#bid');
+        const error = document.querySelector<HTMLElement>('.dk-stepper-range');
+        const watch = new MutationObserver(() => undefined);
+        if (input) watch.observe(input, { attributeFilter: ['aria-invalid', 'aria-describedby'] });
+        if (error)
+            watch.observe(error, {
+                attributes: true,
+                childList: true,
+                characterData: true,
+                subtree: true,
+            });
+        lower.focus();
+        lower.click();
+        return watch.takeRecords().length;
+    });
+    expect(changed).toBe(0);
+    await putIn(page);
+    expect(await shown(page, 'heard')).toEqual([]);
+    expect(await shown(page, 'log')).toEqual(['dk-step 10 false']);
+    await expect(page.locator('#bid')).toHaveValue('12');
+    await expect(page.locator('.dk-stepper-range')).toBeVisible();
+    await expect(page.locator('#bid')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('.dk-stepper-up')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('.dk-stepper-down')).not.toHaveAttribute('aria-disabled');
+});
+
+/**
+ * A field as a row draws it, from the query given and what a script then sets, and whether a raise
+ * changes its value, which is where it fires `dk-step`.
+ */
+const rows = [
+    { name: 'a value a script set', query: '', set: { value: '3' }, fires: true },
+    { name: 'blank, with a least value of 0', query: '?value=', set: {}, fires: true },
+    { name: '5, by steps of 2 from 0', query: '', set: { step: '2' }, fires: true },
+    { name: 'at its greatest value', query: '?value=10', set: {}, fires: false },
+    { name: 'a step of any', query: '', set: { step: 'any' }, fires: false },
+] as const;
+
+test('fires dk-step once a press would change the value, with the value the field then takes, to a form that listens', async ({
+    page,
+}) => {
+    for (const row of rows) {
+        await test.step(row.name, async () => {
+            await open(page, false, row.query);
+            await page.locator('#bid').evaluate((input: HTMLInputElement, set) => {
+                Object.assign(input, set);
+            }, row.set);
+            const before = await page.locator('#bid').inputValue();
+            await press(page, '.dk-stepper-up');
+            const after = await page.locator('#bid').inputValue();
+            const log = await shown(page, 'log');
+            expect(after !== before).toBe(row.fires);
+            if (!row.fires) expect(log).toEqual([]);
+            else {
+                expect(log).toEqual([`dk-step ${after} true`, `input ${after}`, `change ${after}`]);
+                expect(await shown(page, 'reached')).toEqual({
+                    bubbles: true,
+                    cancelable: true,
+                    composed: false,
+                });
+            }
+        });
+    }
+});
+
+for (const what of ['off', '10'])
+    test(`stops a press whose dk-step listener ${what === 'off' ? 'turns the field off' : 'sets a value of its own'}, saying only the words still waiting`, async ({
+        page,
+    }) => {
+        await open(page, false);
+        await press(page, '.dk-stepper-up');
+        await call(page, 'onStep', what);
+        await press(page, '.dk-stepper-up');
+        await putIn(page);
+        // The words of the press taken before it, read as its events ended.
+        expect(await shown(page, 'heard')).toEqual(['6']);
+        expect(await shown(page, 'log')).toEqual([
+            'dk-step 6 true',
+            'input 6',
+            'change 6',
+            'dk-step 7 true',
+        ]);
+        await expect(page.locator('#bid')).toHaveValue(what === 'off' ? '6' : what);
+        const up = page.locator('.dk-stepper-up');
+        await expect(up).toHaveAttribute('aria-disabled', 'true');
+        if (what === 'off')
+            await expect(page.locator('.dk-stepper-down')).toHaveAttribute('aria-disabled', 'true');
+    });

@@ -1,7 +1,7 @@
 import { startTransition, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { attachStepper } from '../src/controls.js';
+import { attachStepper, type StepperStep } from '../src/controls.js';
 import { StatusProvider, StepperField, useStatus } from '../src/react.js';
 
 /*
@@ -15,7 +15,9 @@ import { StatusProvider, StepperField, useStatus } from '../src/react.js';
  * draw attaches it again with new options, as the rule for taking a control down has it, and
  * `attaches` counts the attaches. With `?left` its words say what is left of 10, state its change
  * sets in a transition, read through a ref an effect keeps current. With `?raise` its greatest
- * value becomes each value taken, set in a transition. The spec hears the line through `hearing`.
+ * value becomes each value taken, set in a transition. With `?veto` the field's ref listens for
+ * `dk-step`, which `steps` records with its detail and which it cancels once `veto` is called, and
+ * its `onBeforeInput` counts its calls in `beforeInputs`. The spec hears the line through `hearing`.
  */
 
 const query = new URLSearchParams(location.search);
@@ -24,11 +26,13 @@ const held = query.has('held');
 const why = query.has('why');
 const left = query.has('left');
 const raise = query.has('raise');
+const vetoing = query.has('veto');
 let attaches = 0;
 
 const Bid = () => {
     const say = useStatus();
     const box = useRef<HTMLDivElement>(null);
+    const field = useRef<HTMLInputElement>(null);
     const [value, setValue] = useState(Number(query.get('value') ?? '5'));
     // Read as the change comes, so a save started from the spec refuses the next press at once.
     const saving = useRef(query.has('saving'));
@@ -68,6 +72,27 @@ const Bid = () => {
             },
         });
     }, [say]);
+    useEffect(() => {
+        const input = field.current;
+        if (!vetoing || !input) return undefined;
+        const steps: string[] = [];
+        let refusing = false;
+        Object.assign(window, {
+            steps,
+            beforeInputs: 0,
+            veto: () => {
+                refusing = true;
+            },
+        });
+        const onStep = (event: CustomEvent<StepperStep>) => {
+            steps.push(`${event.detail.value} ${String(event.detail.raise)}`);
+            if (refusing) event.preventDefault();
+        };
+        input.addEventListener('dk-step', onStep);
+        return () => {
+            input.removeEventListener('dk-step', onStep);
+        };
+    }, []);
     return (
         <div ref={box}>
             {left ? <p id="left">{count} left</p> : null}
@@ -77,6 +102,15 @@ const Bid = () => {
                 min={0}
                 max={max}
                 value={value}
+                ref={field}
+                onBeforeInput={
+                    vetoing
+                        ? () => {
+                              const counted = window as unknown as { beforeInputs: number };
+                              counted.beforeInputs += 1;
+                          }
+                        : undefined
+                }
                 onChange={(event) => {
                     if (saving.current) {
                         if (why) say('Wait for the save to finish');

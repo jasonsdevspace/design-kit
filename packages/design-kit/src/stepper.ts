@@ -34,6 +34,21 @@ export type StepperOptions = AttachOptions & {
     readonly words?: ((value: string) => string) | null | undefined;
 };
 
+/** What a stepper's `dk-step` event tells of the press it asks about. */
+export type StepperStep = {
+    /** The value the press would step the field to, as the field's string. */
+    readonly value: string;
+    /** Whether the press is of the raise button. */
+    readonly raise: boolean;
+};
+
+declare global {
+    interface HTMLElementEventMap {
+        /** A stepper press asking its page, before the value changes, whether it may step. */
+        'dk-step': CustomEvent<StepperStep>;
+    }
+}
+
 const attachedSteppers = new WeakMap<HTMLElement, Kept<() => void, StepperOptions>>();
 
 /**
@@ -101,6 +116,12 @@ const stepperParts = (
 /**
  * Makes a stepper work: shows its two buttons, which the markup keeps hidden so a visitor without
  * script meets the number field alone, and steps the value by the field's step when one is pressed.
+ * Before a press changes the value, its field fires `dk-step`, which bubbles, with a detail of the
+ * value the press would step to and whether it raises, and a press whose `dk-step` the page
+ * cancels, or whose field a listener turns off or sets to a value of its own, leaves the value,
+ * fires nothing more and says nothing, while the words of a press taken before it that still wait
+ * are said. A press of an off button, one that would change nothing and one on a field whose step
+ * is any fire none, as do the field's own keys, whose steps are the browser's.
  * A press that changes the value fires the input and change events a typed value fires, and says
  * the new value on the stepper's status line, since focus stays on the button. A press whose value
  * the page puts back during those events, as a controlled React field refusing the change does,
@@ -326,13 +347,36 @@ export const attachStepper = (element: HTMLElement, options?: StepperOptions): (
         const button = raise ? up : down;
         if (isOff(button)) return;
         const before = input.value;
-        try {
-            if (raise) input.stepUp();
-            else input.stepDown();
-        } catch {
-            // A field whose step is any has nothing to step by.
-            return;
-        }
+        /** Steps the field, or a copy of it, by the button pressed, or says it has no step. */
+        const step = (on: HTMLInputElement) => {
+            try {
+                if (raise) on.stepUp();
+                else on.stepDown();
+                return true;
+            } catch {
+                // A field whose step is any has nothing to step by.
+                return false;
+            }
+        };
+        // The value the press would reach, read from a copy of the field, which carries the value
+        // it shows, so the field never holds a value the page has not taken.
+        const next = input.cloneNode() as HTMLInputElement;
+        if (!step(next) || next.value === before) return;
+        const asked = input.dispatchEvent(
+            new CustomEvent<StepperStep>('dk-step', {
+                bubbles: true,
+                cancelable: true,
+                detail: { value: next.value, raise },
+            })
+        );
+        // A listener that took the stepper down leaves it as the takedown did, its buttons hidden.
+        if (!attached()) return;
+        mark();
+        // A press the page refused, or one whose field a listener turned off or set to a value of
+        // its own, changes nothing more and says nothing, so the words of a press taken before it
+        // that still wait are said, and the buttons follow the value that stands. The field steps
+        // itself, so React's value tracker sees the change.
+        if (!asked || isOff(button) || input.value !== before || !step(input)) return;
         if (input.value === before) return;
         // Read before the input event, whose listener quiets the stepper and clears it, and may
         // clear the error too.
