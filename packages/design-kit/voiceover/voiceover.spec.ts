@@ -90,9 +90,8 @@ const copy = document.querySelector('.dk-copy');
 const say = attachStatus(line);
 attachCopyButton(copy, { source: () => document.querySelector('#code'), status: line });
 document.querySelector('#sort').addEventListener('click', () => {
-    say('26 results.');
-    copy.click();
     say('26 results.', { settle: 750 });
+    copy.click();
 });
 window.ready = true;`;
 
