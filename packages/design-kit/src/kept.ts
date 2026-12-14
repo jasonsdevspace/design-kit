@@ -15,8 +15,8 @@ export type KeptFocusOptions = AttachOptions &
     Pick<MoveFocusOptions, 'fallbacks' | 'preventScroll'>;
 
 /**
- * A holder's target and its options, kept as the page gave them, so options a hook reads through
- * getters are read as the control goes rather than once as the part is watched.
+ * A holder's target and its options, kept as the page gave them and read as focus lands, rather
+ * than once as the part is watched.
  */
 type Watch = AttachOptions & {
     readonly target?: FocusTarget;
@@ -36,9 +36,10 @@ const watched = new WeakMap<Element, Kept<() => void, Watch>>();
 type Gate = (asked: Asked) => readonly [HTMLDialogElement, Element][] | null | false;
 
 /**
- * A landing on its way. `own` is the gate of the watch that asked it, which a landing handed on goes
- * back to as its part is attached again, and is missing on one asked as a part went with focus on a
- * control. One handed on outlives its watch's teardown, and `waits` holds until it lands or gives up.
+ * A landing on its way. `own` is the gate of the watch that asked it, which a landing handed on
+ * goes back to as its part is attached again, and is missing on one asked as a part went with focus
+ * on a control. One handed on outlives its watch's teardown, and `waits` holds until it lands or
+ * gives up.
  */
 type Landing = {
     gate: Gate;
@@ -49,8 +50,8 @@ type Landing = {
 };
 
 /**
- * What the kit keeps of each watched part beside its watch: what gives the watch's newest target and
- * options, the control it keeps, whether a hook holds it, and its landing.
+ * What the kit keeps of each watched part beside its watch: what gives the watch's newest target
+ * and options, the control it keeps, whether a hook holds it, and its landing.
  */
 type Entry = {
     read: () => Watch;
