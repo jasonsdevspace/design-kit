@@ -623,14 +623,13 @@ test.describe('a part that keeps focus', () => {
                 $('#filters').before(fieldset);
                 fieldset.append($('#filters'));
                 const around = attribute === 'disabled' ? fieldset : $('#filters');
-                keepFocus($('#inner'), 'filters-heading', { fallbacks: ['results-heading'] });
+                // A button the attribute takes too, since a disabled fieldset leaves a heading
+                // inside it free to take focus.
+                keepFocus($('#inner'), 'ceramic', { fallbacks: ['results-heading'] });
                 $('#blue').focus();
                 around.setAttribute(attribute, '');
             }, how);
-            // A disabled fieldset disables its controls and leaves the heading inside it to take
-            // focus, so the target still does.
-            const lands = how === 'disabled' ? '#filters-heading' : '#results-heading';
-            await expect(page.locator(lands)).toBeFocused();
+            await expect(page.locator('#results-heading')).toBeFocused();
         });
 
     test('moves nothing where a move drops focus from the part, then or as the page removes it later, a guard', async ({

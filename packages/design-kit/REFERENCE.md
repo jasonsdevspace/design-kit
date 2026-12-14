@@ -4253,19 +4253,24 @@ export const Filters = ({ children }: { readonly children: ReactNode }) => {
 
 Where the page takes the whole part away with focus inside, or an element around it, focus goes to
 the first of its places, and then of each watched part around it, that outlives the part, read the
-last time focus was inside it while it was on the page. Name a fallback outside the part. A move the
-page or a dialog makes for the same change lands first, and the part's own then moves nothing.
+last time focus was inside it while it was on the page, and then the main content as it is when
+focus moves. Name a fallback outside the part. A move the page or a dialog makes for the same change
+lands first, and the part's own then moves nothing.
 
 Some changes go unseen. A control a click leaves without focus, as Safari and Firefox on macOS leave
 a button, was never kept, so nothing moves for it. A control, or an element around the part, hidden
-by a class or a style is not seen, since only the three attributes are watched, so a page that hides
-one that way moves focus itself. An `inert` set outside the shadow root the control is in is not
-seen either, nor a change inside a host's shadow tree the part is slotted through. A keyed reorder,
-or any move that takes the focused control or its part out and puts it back, drops focus to the body
-in every engine, but the control is still on the page and can hold focus, so nothing moves, then or
-when the page later removes it. Changes made in one task are seen together, so a part moved and
-removed at once lands from where it was before the move. Focus inside a closed shadow root nested in
-the part reads as that root's host, so a removal inside it is seen only where the root holds a
+by a class or a style is not seen, since only the three attributes are watched. Every engine drops
+focus from such a control to the body as it stops being drawn, and the watch lets it go, so nothing
+moves then or on a later change, and a page that hides one that way moves focus itself. An `inert`
+set outside the shadow root the control is in lets the control go without moving focus, so a later
+removal moves nothing either. A change inside a host's shadow tree the part is slotted through is
+not seen, nor a `slot` attribute set on the control or an element around it, nor a shadow root
+attached to an element around it. A keyed reorder, or any move that takes the focused control or
+its part out and puts it back, drops focus to the body in every engine, but the control is still on
+the page and can hold focus, so nothing moves, then or when the page later removes it. Changes made
+in one task are seen together, so a part moved and removed at once lands from where it was before
+the move. Focus inside a closed shadow root nested in the part reads as that root's host, so a
+removal inside it, or one of the three attributes set inside it, is seen only where the root holds a
 watched part of its own. A part inside a frame is watched in the frame's document, so nothing moves
 where the page removes the frame. Once the page stops the watch, nothing moves for the part, even
 where the page took it away just before, so a page whose components stop their watches as they go,
