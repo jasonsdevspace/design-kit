@@ -34,7 +34,7 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
 export type Unmount = {
     scene: string;
     strict?: boolean;
-    act: Record<string, () => void>;
+    act: Record<string, (given?: string) => void>;
     focused: string[];
     order: string[];
 };
@@ -66,10 +66,12 @@ document.addEventListener('focusin', (event) => {
 });
 
 /** Puts each action in `act`, each change in it drawn at once. */
-const acts = (actions: Record<string, () => void>) => {
+const acts = (actions: Record<string, (given?: string) => void>) => {
     for (const [name, action] of Object.entries(actions))
-        page.act[name] = () => {
-            flushSync(action);
+        page.act[name] = (given) => {
+            flushSync(() => {
+                action(given);
+            });
         };
 };
 
@@ -863,11 +865,14 @@ const Contents = () => {
 const Merged = () => {
     const kept = useKeptFocus<HTMLDivElement>('results-heading');
     const [hidden, setHidden] = useState<'class' | 'attribute' | null>(null);
+    // The attribute `hideByAttribute` sets, `hidden` unless it is given `inert`.
+    const [attribute, setAttribute] = useState<'hidden' | 'inert'>('hidden');
     acts({
         hide: () => {
             setHidden('class');
         },
-        hideByAttribute: () => {
+        hideByAttribute: (given) => {
+            setAttribute(given === 'inert' ? 'inert' : 'hidden');
             setHidden('attribute');
         },
     });
@@ -878,7 +883,8 @@ const Merged = () => {
             <section
                 id="wrapper"
                 className={hidden === 'class' ? 'gone' : undefined}
-                hidden={hidden === 'attribute'}
+                hidden={hidden === 'attribute' && attribute === 'hidden'}
+                inert={hidden === 'attribute' && attribute === 'inert'}
             >
                 <div
                     id="part"

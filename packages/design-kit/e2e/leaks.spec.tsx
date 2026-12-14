@@ -143,10 +143,10 @@ test("leaves nothing running past the stand-in's second once a watched part is r
     // The watch started with focus outside the part, which observes nothing.
     const watching = await leaksOf(page);
     expect(watching.mutationObservers).toBe(before.mutationObservers);
-    await page.evaluate(`(() => {
-        $('#removed-control').focus();
-        $('#removed-part').remove();
-    })()`);
+    await page.evaluate(`$('#removed-control').focus()`);
+    // Focus inside, so the watch observes the control's line to the page.
+    expect((await leaksOf(page)).mutationObservers).toBe(watching.mutationObservers + 1);
+    await page.evaluate(`$('#removed-part').remove()`);
     // Far enough for the landing's frames and its task, and short of the stand-in's second.
     await page.clock.runFor(150);
     await expect(page.locator('#kept-heading')).toBeFocused();
