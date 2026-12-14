@@ -57,7 +57,6 @@ const say = attachStatus(document.querySelector('.screen-status'));
 const heading = document.querySelector('#results-heading');
 const filters = document.querySelector('.filters');
 keepFocus(filters, 'results-heading');
-${says ? "heading.setAttribute('aria-hidden', 'true');" : ''}
 let found = 15;
 const held = [];
 window.held = () => held.length;
@@ -71,8 +70,11 @@ filters.addEventListener('click', (event) => {
         mark({ name: 'answer' });
         found -= 1;
         filter.remove();
-        ${says ? 'heading.textContent = `Results, ${String(found)} found`;' : ''}
+        heading.textContent = \`Results, \${String(found)} found\`;
         ${says ? 'say(`${String(found)} results.`);' : ''}
+        heading.focus();
+        document.querySelector('#ceramic').focus();
+        heading.focus();
     });
 });
 window.ready = true;`;
