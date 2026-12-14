@@ -5,7 +5,7 @@ name: VoiceOver
 # A run by hand checks a branch that moves a Guidepup version, the only way one moves.
 on:
     push:
-        branches: [main, voiceover-ci]
+        branches: [main]
     workflow_dispatch:
 
 permissions:
