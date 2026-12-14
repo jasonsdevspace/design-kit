@@ -19,7 +19,7 @@ type SaidPage = {
 let app = '';
 test.beforeAll(async () => {
     test.setTimeout(120_000);
-    app = hearing('#outer > [role="log"]') + (await bundle('status-page.tsx'));
+    app = hearing('#outer > [role="log"]', { judge: true }) + (await bundle('status-page.tsx'));
 });
 
 /** The page drawn and its panel opened, the panel's line heard under `inside`. */
@@ -28,7 +28,7 @@ const openPanel = async (page: import('@playwright/test').Page) => {
     await expect(page.locator('#outer > [role="log"]')).toHaveText('Loaded.');
     await page.locator('#filters-button').click();
     await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
-    await page.evaluate(hear, { line: '#filters > [role="log"]', into: 'inside' });
+    await page.evaluate(hear, { line: '#filters > [role="log"]', into: 'inside', judge: true });
 };
 
 const said = (page: import('@playwright/test').Page) =>

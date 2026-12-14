@@ -74,7 +74,8 @@ export const framesIn = (count: number): Promise<void> =>
  * the page asked for and the microtasks after it are done. A page on a still clock steps its
  * frames by the clock instead.
  */
-export const frames = (page: Page, count = 2): Promise<void> => page.evaluate(framesIn, count);
+export const frames = (page: Page | Frame, count = 2): Promise<void> =>
+    page.evaluate(framesIn, count);
 
 /**
  * Waits past the moment a kept part lands, a task after the second frame after the change, with a
@@ -170,36 +171,76 @@ export const movedOnce = async (
 };
 
 /**
- * The words `hear` kept apart under the name given, `heard` where none is given, as written where a
- * screen reader could not hear them, once every read `hear` queued has run, or nothing where no
+ * The words a judging `hear` kept apart under the name given, `heard` where none is given, as
+ * written where a screen reader could not hear them, as they stand, or nothing where no judging
  * `hear` keeps a record under that name.
  */
-export const unheardIn = async (
-    page: Page | Frame,
-    into = 'heard'
-): Promise<Unheard[] | undefined> => {
-    /** The record, and how many reads of it are still to come. */
-    const read = () =>
-        page.evaluate((name) => {
-            const kept = window as unknown as Record<string, unknown>;
-            const unheard = kept[`${name}Unheard`] as Unheard[] | undefined;
-            const judging = kept[`${name}Judging`] as { count: number } | undefined;
-            return { unheard, judging: judging?.count ?? 0 };
-        }, into);
-    await expect.poll(async () => (await read()).judging).toBe(0);
-    return (await read()).unheard;
+export const unheardIn = (page: Page | Frame, into = 'heard'): Promise<Unheard[] | undefined> =>
+    page.evaluate(
+        (name) => (window as unknown as Record<string, Unheard[] | undefined>)[`${name}Unheard`],
+        into
+    );
+
+/**
+ * Waits two of the page's frames, or until its clock is seen standing still, when no frame comes
+ * until the test steps it. A clock stands still where the page's time reads the same across a
+ * pause, which a page on a running clock never does.
+ */
+const framesOrStill = async (page: Page | Frame): Promise<void> => {
+    const drawn = frames(page);
+    // Once a still clock is seen the wait for frames is left behind, and the page may close first.
+    drawn.catch(() => undefined);
+    let waiting = true;
+    const still = async () => {
+        const now = () => page.evaluate(() => performance.now());
+        let before = await now();
+        while (waiting) {
+            await new Promise((done) => setTimeout(done, 50));
+            const after = await now();
+            if (after === before) return;
+            before = after;
+        }
+    };
+    try {
+        await Promise.race([drawn, still()]);
+    } finally {
+        waiting = false;
+    }
 };
 
 /**
- * Passes only where every set of words `hear` kept under the name given was written where a screen
- * reader could hear it. Each write is judged in a task `hear` queues after it, so this waits for
- * those reads, then reads once, after the spec's own read of the words. Its failure names each
- * write's words and the reasons it went unheard, or the error a read threw, and it fails where no
- * record is kept under the name, so a name written wrong never passes.
+ * Passes only where every set of words a judging `hear` kept under the name given was written where
+ * a screen reader could hear it. Each write is judged in the animation frame after it, so where any
+ * wait to be judged this waits two frames first, and fails where any still wait, as on a still
+ * clock the test has not stepped past a frame, so words never judged never pass. Its failure names
+ * each write's words and the reasons it went unheard, or the error a read threw, and it fails where
+ * no record is kept under the name, or one kept without `judge`, so a record that judges nothing
+ * never passes.
  */
 export const heardWhereWritten = async (page: Page | Frame, into = 'heard'): Promise<void> => {
-    const unheard = await unheardIn(page, into);
-    if (!unheard) throw new Error(`No hear keeps a record under ${into}.`);
+    const read = () =>
+        page.evaluate((name) => {
+            const kept = window as unknown as Record<string, unknown>;
+            const judging = kept[`${name}Judging`] as { count: number } | undefined;
+            return {
+                kept: name in kept,
+                unheard: kept[`${name}Unheard`] as Unheard[] | undefined,
+                waiting: judging?.count ?? 0,
+            };
+        }, into);
+    let record = await read();
+    if (!record.kept) throw new Error(`No hear keeps a record under ${into}.`);
+    if (!record.unheard)
+        throw new Error(`The hear under ${into} keeps no judgment, since it was not given judge.`);
+    if (record.waiting > 0) {
+        await framesOrStill(page);
+        record = await read();
+    }
+    if (record.waiting > 0)
+        throw new Error(
+            `Words under ${into} still wait to be judged, step the clock past a frame.`
+        );
+    const unheard = record.unheard ?? [];
     if (unheard.length > 0)
         throw new Error(
             `Words under ${into} were written where a screen reader cannot hear them:\n` +

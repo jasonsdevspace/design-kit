@@ -1,13 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { hear, heardWhereWritten, hearing, KIT } from './page.js';
+import { hear, heardWhereWritten, hearing, KIT, stillClock } from './page.js';
 
 /*
  * The recorder the specs share to hear a status line: each write the line takes kept, each element
  * added to it kept once, and a line put in the page already holding words heard as it arrives,
- * alone or inside what holds it. Words written where a screen reader cannot hear them, inert, under
- * aria-hidden, behind a modal dialog or not drawn, are kept apart with their reasons, each wrong
- * page failing `heardWhereWritten` with its own, while pages a reader still hears pass.
+ * alone or inside what holds it. Asked to judge, it keeps apart words written where a screen
+ * reader cannot hear them, inert, under aria-hidden, behind a modal dialog, not drawn or gone before
+ * the frame that reads them, each wrong page failing `heardWhereWritten` with its own reasons, while
+ * pages a reader still hears pass, and a record that judged nothing, or is still waiting, fails.
  */
 
 const heard = (page: Page): Promise<string[]> =>
@@ -129,7 +130,7 @@ const write = async (page: Page, row: Written) => {
     if (row.setup) await page.evaluate(row.setup);
     const scope = row.framed ? page.frames()[1] : page;
     if (!scope) throw new Error('expected the frame');
-    await scope.evaluate(hearing('.line', { root: row.root ?? 'document' }));
+    await scope.evaluate(hearing('.line', { root: row.root ?? 'document', judge: true }));
     await scope.evaluate(row.write ?? addSpan(row.root ?? 'document', row.into ?? '.line'));
     await expect
         .poll(() => scope.evaluate(() => (window as unknown as { heard: string[] }).heard))
@@ -178,13 +179,19 @@ const UNHEARD: readonly Unheard[] = [
         reasons: 'behind a modal dialog',
     },
     {
-        name: 'a line written while a modal dialog is open, the dialog closed by a task queued after the read',
+        name: 'a line written while a modal dialog is open, the dialog closed a frame later',
         body: `${LINE}<dialog id="ask"><p>Save the notes?</p></dialog>`,
         setup: `document.querySelector('#ask').showModal();`,
-        // The write's task queues a task that queues the close, so the read queued from the
-        // callback in between runs while the dialog is still open.
-        write: `${addSpan('document', '.line')} setTimeout(() => setTimeout(() => document.querySelector('#ask').close()));`,
+        // The close waits a frame past the one the read is queued for.
+        write: `${addSpan('document', '.line')} requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('#ask').close()));`,
         reasons: 'behind a modal dialog',
+    },
+    {
+        name: 'a line whose words are taken out before the frame that reads them',
+        body: LINE,
+        // Asked for before the write, so it runs ahead of the read in the same frame.
+        write: `const span = Object.assign(document.createElement('span'), { textContent: 'Saved.' }); requestAnimationFrame(() => span.remove()); document.querySelector('.line').append(span);`,
+        reasons: 'gone before drawn',
     },
     {
         name: 'a line written in a task that opens a modal dialog in a later microtask',
@@ -280,6 +287,11 @@ const HEARD: readonly Written[] = [
         write: `document.querySelector('.line').append('Saved.');`,
     },
     {
+        name: 'a line whose words are taken out a frame after the frame that reads them',
+        body: LINE,
+        write: `const span = Object.assign(document.createElement('span'), { textContent: 'Saved.' }); requestAnimationFrame(() => requestAnimationFrame(() => span.remove())); document.querySelector('.line').append(span);`,
+    },
+    {
         name: 'a line behind a modal dialog closed in a later microtask of the task that writes it',
         body: `${LINE}<dialog id="ask"><p>Save the notes?</p></dialog>`,
         setup: `document.querySelector('#ask').showModal();`,
@@ -354,7 +366,7 @@ test('passes a line outside an element shown full screen', async ({ page }) => {
     // A refusal rejects here with the browser's own error.
     await page.evaluate(() => (window as unknown as { shown: Promise<void> }).shown);
     expect(await page.evaluate(() => document.querySelector(':modal')?.id)).toBe('stage');
-    await page.evaluate(hearing('.line'));
+    await page.evaluate(hearing('.line', { judge: true }));
     await page.evaluate(addSpan('document', '.line'));
     await expect.poll(() => heard(page)).toEqual(['Saved.']);
     await heardWhereWritten(page);
@@ -365,10 +377,35 @@ test('passes an inert line emptied, which says nothing', async ({ page }) => {
         '<!doctype html><html lang="en"><title>Line</title>' +
             '<div inert><div class="line" role="log"><span>Saved.</span></div></div></html>'
     );
-    await page.evaluate(hearing('.line', { empties: true }));
+    await page.evaluate(hearing('.line', { empties: true, judge: true }));
     await page.evaluate(() => document.querySelector('.line span')?.remove());
     await expect.poll(() => heard(page)).toEqual(['']);
     await heardWhereWritten(page);
+});
+
+test('fails where the clock stands still and no frame has judged the words', async ({ page }) => {
+    await stillClock(page.clock);
+    await page.setContent('<!doctype html><html lang="en"><title>Line</title>' + LINE + '</html>');
+    await page.evaluate(hearing('.line', { judge: true }));
+    await page.evaluate(addSpan('document', '.line'));
+    await expect.poll(() => heard(page)).toEqual(['Saved.']);
+    await expect(heardWhereWritten(page)).rejects.toThrow(
+        whole('Words under heard still wait to be judged, step the clock past a frame.')
+    );
+});
+
+test('fails where the hear under the name given was not asked to judge', async ({ page }) => {
+    await page.setContent('<!doctype html><html lang="en"><title>Line</title>' + LINE + '</html>');
+    await page.evaluate(hear, { line: '.line' });
+    await page.evaluate(hearing('.line', { into: 'written' }));
+    await page.evaluate(addSpan('document', '.line'));
+    await expect.poll(() => heard(page)).toEqual(['Saved.']);
+    await expect(heardWhereWritten(page)).rejects.toThrow(
+        whole('The hear under heard keeps no judgment, since it was not given judge.')
+    );
+    await expect(heardWhereWritten(page, 'written')).rejects.toThrow(
+        whole('The hear under written keeps no judgment, since it was not given judge.')
+    );
 });
 
 test('fails where no hear keeps a record under the name given', async ({ page }) => {
