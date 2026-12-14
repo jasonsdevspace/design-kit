@@ -71,7 +71,6 @@ filters.addEventListener('click', (event) => {
         found -= 1;
         filter.remove();
         heading.textContent = \`Results, \${String(found)} found\`;
-        ${says ? "heading.setAttribute('aria-label', `Results, ${String(found)} total`);" : ''}
         ${says ? 'say(`${String(found)} results.`);' : ''}
     });
 });
