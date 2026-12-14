@@ -59,7 +59,6 @@ filters.addEventListener('click', (event) => {
         filter.remove();
         heading.textContent = \`Results, \${String(found)} found\`;
         say(\`\${String(found)} results.\`);
-        heading.focus();
     });
 });
 window.ready = true;`;
@@ -91,9 +90,9 @@ const copy = document.querySelector('.dk-copy');
 const say = attachStatus(line);
 attachCopyButton(copy, { source: () => document.querySelector('#code'), status: line });
 document.querySelector('#sort').addEventListener('click', () => {
-    say('26 results.', { settle: 750 });
+    say('26 results.');
     copy.click();
-    setTimeout(() => say('26 results.'), 1500);
+    say('26 results.', { settle: 750 });
 });
 window.ready = true;`;
 
