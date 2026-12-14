@@ -50,22 +50,24 @@ export type Unheard = {
  * A read that throws is kept as unread. Each element that holds a run of text with more than white
  * space is judged, inside an element added or a line that arrives holding words as well, up through
  * the flat tree and out of shadow roots through their hosts, and the words are heard where any such
- * run is heard, so a hidden mark beside them leaves them heard. A run goes unheard where its
- * element left the page before the frame, gone before drawn, where the walk meets `inert` or
- * `aria-hidden="true"`, where an open `dialog:modal` in the line's document or an open shadow root
- * in it does not hold it, `:modal` alone matching a fullscreen element too, and where
- * `checkVisibility` with `visibilityProperty` finds it not drawn. An element drawn as `display:
- * contents` has no box of its own, so the nearest box around it is read, with the element's own
- * visibility. The base call takes `content-visibility: hidden` with no option. `opacityProperty`
- * and `contentVisibilityAuto` stay off, since a line at no opacity, or under `content-visibility:
- * auto` out of view, is still heard. In a frame of the page's origin, the frame element is read the
- * same way in its own document. It reads what the tree is built from, not the tree, and not whether
- * a reader speaks. It does not read CSS `interactivity: inert`, a modal dialog or a slot inside a
- * closed shadow root, a dialog still drawn as it closes by an overlay transition, or
- * `aria-modal="true"`, which leaves the page out of the tree in Chromium and WebKit and keeps it in
- * Firefox. A modal dialog opened over another it is not inside reads as behind the lower one, since
- * the order of modal dialogs cannot be read. On a still clock the frame comes only as the clock is
- * stepped.
+ * run is heard, so a hidden mark beside them leaves them heard. A run goes unheard where it left
+ * the page, or the element that held it, before the frame, gone before drawn, unless the line holds
+ * the same words again in an element of their own, as a page drawing them again leaves them, which
+ * is judged instead, where the walk meets `inert` or `aria-hidden="true"`, where an open
+ * `dialog:modal` in the line's document or an open shadow root in it does not hold it, `:modal`
+ * alone matching a fullscreen element too, and where `checkVisibility` with `visibilityProperty`
+ * finds it not drawn. An element drawn as `display: contents` has no box of its own, so the nearest
+ * box around it is read, with the element's own visibility. The base call takes
+ * `content-visibility: hidden` with no option. `opacityProperty` and `contentVisibilityAuto` stay
+ * off, since a line at no opacity, or under `content-visibility: auto` out of view, is still heard.
+ * In a frame of the page's origin, the frame element is read the same way in its own document, and
+ * words in a frame of another origin, whose frame element it keeps to itself, are kept as not read.
+ * It reads what the tree is built from, not the tree, and not whether a reader speaks. It does not
+ * read CSS `interactivity: inert`, a modal dialog or a slot inside a closed shadow root, a dialog
+ * still drawn as it closes by an overlay transition, or `aria-modal="true"`, which leaves the page
+ * out of the tree in Chromium and WebKit and keeps it in Firefox. A modal dialog opened over
+ * another it is not inside reads as behind the lower one, since the order of modal dialogs cannot
+ * be read. On a still clock the frame comes only as the clock is stepped.
  */
 export const hear = ({
     line,
@@ -89,14 +91,16 @@ export const hear = ({
             : [];
     /** The words the nodes hold, together. */
     const wordsOf = (nodes: NodeList) => [...nodes].map((node) => node.textContent).join('');
-    /** The elements that hold the words an element holds, each run of text past white space. */
-    const holdersIn = (element: Element): Element[] => {
+    /** A run of text past white space, and the element that holds it as it is written. */
+    type Run = { readonly text: Node; readonly holder: Element };
+    /** The runs of text past white space an element holds. */
+    const runsIn = (element: Element): Run[] => {
         const texts = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        const holders = new Set<Element>();
+        const runs: Run[] = [];
         for (let text = texts.nextNode(); text; text = texts.nextNode())
             if (/\S/.test(text.textContent ?? '') && text.parentElement)
-                holders.add(text.parentElement);
-        return [...holders];
+                runs.push({ text, holder: text.parentElement });
+        return runs;
     };
     /** The parent in the flat tree: the slot a node is given to, its parent, or its shadow host. */
     const parentOf = (node: Element): Element | null => {
@@ -140,30 +144,45 @@ export const hear = ({
         if (modalsIn(from.ownerDocument).some((dialog) => !holds(dialog, from)))
             reasons.add('behind a modal dialog');
         if (!drawn(from)) reasons.add('not drawn');
-        // A frame of the page's origin is heard only where its frame element is.
-        const frame = from.ownerDocument.defaultView?.frameElement;
+        // A frame is heard only where its frame element is, which another origin keeps to itself.
+        const view = from.ownerDocument.defaultView;
+        const frame = view?.frameElement;
         if (frame) for (const reason of reasonsFor(frame)) reasons.add(reason);
+        else if (view && view !== view.top) throw new Error('cross-origin frame');
         return [...reasons];
     };
+    /** Whether a run is still in the page, under the element that held it as it was written. */
+    const here = ({ text, holder }: Run) => text.isConnected && text.parentElement === holder;
     /**
-     * Keeps words, and where it judges, reads in the next animation frame whether any element
-     * holding them is heard, keeping them apart where none is.
+     * The runs that hold the words now: those written, where any is still here, else the runs of
+     * the first element on the line holding the same words, as a page drawing them again leaves
+     * them, else none.
      */
-    const keep = (words: string, holdersOf: () => readonly Element[]) => {
+    const runsNow = (runs: readonly Run[], words: string, at: Element): readonly Run[] => {
+        if (runs.some(here) || !at.isConnected) return runs;
+        const again = [at, ...at.querySelectorAll('*')].find((each) => each.textContent === words);
+        return again ? runsIn(again) : runs;
+    };
+    /**
+     * Keeps words, and where it judges, reads in the next animation frame whether any run holding
+     * them is heard, keeping them apart where none is.
+     */
+    const keep = (words: string, runsOf: () => readonly Run[], at: Element) => {
         heard.push(words);
         if (!judge || words === '') return;
-        const holders = holdersOf();
-        if (holders.length === 0) return;
+        const written = runsOf();
+        if (written.length === 0) return;
         judging.count += 1;
         requestAnimationFrame(() => {
             try {
-                const each = holders.map((holder): Reason[] =>
-                    holder.isConnected ? reasonsFor(holder) : ['gone before drawn']
+                const each = runsNow(written, words, at).map((run): Reason[] =>
+                    here(run) ? reasonsFor(run.holder) : ['gone before drawn']
                 );
                 if (each.every((reasons) => reasons.length > 0))
                     unheard.push({ words, reasons: [...new Set(each.flat())] });
             } catch (error) {
-                unheard.push({ words, reasons: [], unread: String(error) });
+                const unread = error instanceof Error ? error.message : String(error);
+                unheard.push({ words, reasons: [], unread });
             } finally {
                 judging.count -= 1;
             }
@@ -173,30 +192,24 @@ export const hear = ({
     const wordsIn = (
         { type, target, addedNodes, removedNodes, oldValue }: MutationRecord,
         found: Element
-    ): [string, () => Element[]][] => {
-        // Text set anew, or a run of text added, is read from the element that holds it alone,
-        // and an element added from each run of text inside it.
-        const holder = target.parentElement ?? (target as Element);
+    ): [string, () => Run[]][] => {
+        // Text set anew, or a run of text added, is read from itself and the element that holds
+        // it, and an element added from each run of text inside it.
+        const alone = (text: Node): Run[] =>
+            /\S/.test(text.textContent ?? '') && text.parentElement
+                ? [{ text, holder: text.parentElement }]
+                : [];
         if (type === 'characterData')
             return target.textContent === oldValue
                 ? []
-                : [
-                      [
-                          target.textContent ?? '',
-                          () => (/\S/.test(target.textContent ?? '') ? [holder] : []),
-                      ],
-                  ];
+                : [[target.textContent ?? '', () => alone(target)]];
         // Words that take the place of the same words change nothing a screen reader hears.
         if (removedNodes.length > 0 && wordsOf(removedNodes) === wordsOf(addedNodes)) return [];
         const words = [...addedNodes]
-            .map((added): [string, () => Element[]] => [
+            .map((added): [string, () => Run[]] => [
                 added.textContent ?? '',
                 () =>
-                    added.nodeType === Node.ELEMENT_NODE
-                        ? holdersIn(added as Element)
-                        : /\S/.test(added.textContent ?? '')
-                          ? [target as Element]
-                          : [],
+                    added.nodeType === Node.ELEMENT_NODE ? runsIn(added as Element) : alone(added),
             ])
             .filter(([said]) => said !== '');
         const emptied = empties && removedNodes.length > 0 && found.textContent === '';
@@ -211,10 +224,10 @@ export const hear = ({
         for (const record of records) {
             const found = landedIn(record.target);
             if (found && !arrived.has(found))
-                for (const [words, holders] of wordsIn(record, found)) keep(words, holders);
+                for (const [words, runs] of wordsIn(record, found)) keep(words, runs, found);
         }
         for (const found of arrived)
-            if (found.textContent !== '') keep(found.textContent, () => holdersIn(found));
+            if (found.textContent !== '') keep(found.textContent, () => runsIn(found), found);
     }).observe(root, {
         childList: true,
         characterData: true,

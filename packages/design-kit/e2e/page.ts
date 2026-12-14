@@ -183,9 +183,13 @@ export const unheardIn = (page: Page | Frame, into = 'heard'): Promise<Unheard[]
 
 /**
  * Waits two of the page's frames, or until its clock is seen standing still, when no frame comes
- * until the test steps it. A clock stands still where the page's time reads the same across a
- * pause, which a page on a running clock never does.
+ * until the test steps it, or until `FRAMES_FOR` has passed in real time, as for a page out of
+ * sight, which draws no frame while its clock runs. A clock stands still where the page's time
+ * reads the same across a pause, which a page on a running clock never does.
  */
+/** How long, in milliseconds of real time, a judged write waits for the frames that read it. */
+const FRAMES_FOR = 5000;
+
 const framesOrStill = async (page: Page | Frame): Promise<void> => {
     const drawn = frames(page);
     // Once a still clock is seen the wait for frames is left behind, and the page may close first.
@@ -193,8 +197,9 @@ const framesOrStill = async (page: Page | Frame): Promise<void> => {
     let waiting = true;
     const still = async () => {
         const now = () => page.evaluate(() => performance.now());
+        const deadline = Date.now() + FRAMES_FOR;
         let before = await now();
-        while (waiting) {
+        while (waiting && Date.now() < deadline) {
             await new Promise((done) => setTimeout(done, 50));
             const after = await now();
             if (after === before) return;

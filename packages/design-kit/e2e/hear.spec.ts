@@ -187,6 +187,13 @@ const UNHEARD: readonly Unheard[] = [
         reasons: 'behind a modal dialog',
     },
     {
+        name: 'a run of text added to the line and taken out before the frame that reads it',
+        body: LINE,
+        // Asked for before the write, so it runs ahead of the read in the same frame.
+        write: `const run = document.createTextNode('Saved.'); requestAnimationFrame(() => run.remove()); document.querySelector('.line').append(run);`,
+        reasons: 'gone before drawn',
+    },
+    {
         name: 'a line whose words are taken out before the frame that reads them',
         body: LINE,
         // Asked for before the write, so it runs ahead of the read in the same frame.
@@ -285,6 +292,11 @@ const HEARD: readonly Written[] = [
         name: 'a run of text added to a line that already holds a hidden span',
         body: '<div class="line" role="log"><span hidden>Earlier.</span></div>',
         write: `document.querySelector('.line').append('Saved.');`,
+    },
+    {
+        name: 'a span replaced by one with the same words before the frame that reads them',
+        body: LINE,
+        write: `const span = Object.assign(document.createElement('span'), { textContent: 'Saved.' }); requestAnimationFrame(() => span.replaceWith(Object.assign(document.createElement('span'), { textContent: 'Saved.' }))); document.querySelector('.line').append(span);`,
     },
     {
         name: 'a line whose words are taken out a frame after the frame that reads them',
@@ -391,6 +403,51 @@ test('fails where the clock stands still and no frame has judged the words', asy
     await expect.poll(() => heard(page)).toEqual(['Saved.']);
     await expect(heardWhereWritten(page)).rejects.toThrow(
         whole('Words under heard still wait to be judged, step the clock past a frame.')
+    );
+});
+
+test('fails where the page draws no frame while its clock runs', async ({ page }) => {
+    await page.setContent('<!doctype html><html lang="en"><title>Line</title>' + LINE + '</html>');
+    await page.evaluate(hearing('.line', { judge: true }));
+    // A page out of sight draws no frame, which a frame request that never calls back stands for.
+    await page.evaluate(() => {
+        window.requestAnimationFrame = () => 0;
+    });
+    await page.evaluate(addSpan('document', '.line'));
+    await expect.poll(() => heard(page)).toEqual(['Saved.']);
+    await expect(heardWhereWritten(page)).rejects.toThrow(
+        whole('Words under heard still wait to be judged, step the clock past a frame.')
+    );
+});
+
+test('keeps words written in a frame of another origin as not read', async ({ page }) => {
+    await page.route('https://kit.test/**', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body:
+                '<!doctype html><html lang="en"><title>Line</title>' +
+                '<iframe title="Notes" src="https://other.test/"></iframe></html>',
+        })
+    );
+    await page.route('https://other.test/**', (route) =>
+        route.fulfill({
+            contentType: 'text/html',
+            body: `<!doctype html><html lang="en"><title>Notes</title>${LINE}</html>`,
+        })
+    );
+    await page.goto('https://kit.test/');
+    const frame = page.frame({ url: 'https://other.test/' });
+    if (!frame) throw new Error('expected the frame');
+    await frame.evaluate(hearing('.line', { judge: true }));
+    await frame.evaluate(addSpan('document', '.line'));
+    await expect
+        .poll(() => frame.evaluate(() => (window as unknown as { heard: string[] }).heard))
+        .toEqual(['Saved.']);
+    await expect(heardWhereWritten(frame)).rejects.toThrow(
+        whole(
+            'Words under heard were written where a screen reader cannot hear them:\n' +
+                '"Saved.": not read, cross-origin frame'
+        )
     );
 });
 
