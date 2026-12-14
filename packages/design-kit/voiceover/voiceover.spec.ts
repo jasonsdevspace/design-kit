@@ -71,12 +71,13 @@ filters.addEventListener('click', (event) => {
         found -= 1;
         filter.remove();
         heading.textContent = \`Results, \${String(found)} found\`;
+        ${says ? "heading.setAttribute('aria-label', `Results, ${String(found)} total`);" : ''}
         ${says ? 'say(`${String(found)} results.`);' : ''}
     });
 });
 window.ready = true;`;
 
-const FOCUS_SCRIPT = focusScript({ says: false });
+const FOCUS_SCRIPT = focusScript({ says: true });
 const FOCUS_ONLY_SCRIPT = focusScript({ says: false });
 
 /*
