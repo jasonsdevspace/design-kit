@@ -84,6 +84,13 @@ hand on the system and browser versions current on the day each was walked, and 
   Safari 27.0 and Chrome 158. Before the press, the article was named `Loading the product.` in
   each. Five seconds after it, the article was named `Ceramic mug` and focus was on the heading. No
   screen reader was walked on it.
+- **A part that keeps focus.** On December 13, 2026, the steps under [A part that keeps
+  focus](#a-part-that-keeps-focus) were walked on the live ShelfLens store rather than the page
+  those steps build, with every answer held 3 seconds, in VoiceOver in Safari on macOS, VoiceOver in
+  Safari on an iPhone and TalkBack in Chrome on a Pixel. The versions were not recorded. The store's
+  filters are category links, and the store names the results heading on a wide screen and the
+  Filters drawer's title on a phone. No reader was pulled back from where the visitor had read or
+  swiped on to during the wait.
 
 ## Steps to check by hand
 
@@ -375,14 +382,18 @@ installed, such as with `npx vite --host`, so the phones reach it too:
   every filter and note where VoiceOver's cursor goes and what it says as the last one goes. If a
   double tap leaves focus off the button, the kit moves nothing for that reader, and the fix is to
   count a control pressed but never focused, as an arrival counts a press, landing with
-  `preventScroll` forced on so a sighted tap never scrolls the page.
+  `preventScroll` forced on so a sighted tap never scrolls the page. In the walk, both phones said
+  the drawer's title once the tapped link went, which is also where the drawer puts focus as it
+  opens, so the walk did not settle this step.
 - **The status and the move both heard.** On both phones, double tap a filter. Once the answer
   lands, the reader says the results heading and `14 results.`, each once. If the status is dropped,
   nothing is lost, since the heading's name carries the count, as the reference has a target's name
-  carry what changed.
+  carry what changed. In the walk, VoiceOver on macOS said the status line after the move, and
+  whether the phones said a status was not recorded.
 - **The heading said as focus lands.** On both phones, the reader says `Results, 14 found` as focus
   lands on it. If it says nothing, the target is one a reader cannot hear, which the page fixes by
-  its naming, with no change to the kit.
+  its naming, with no change to the kit. In the walk, both phones said `Filters`, the drawer's
+  title, after the link went, and VoiceOver on macOS said the results heading.
 - **NVDA.** Not walked. Whether a slow answer pulls NVDA's browse mode cursor back to the heading
   after the visitor has arrowed on into the results needs a walk on Windows.
 
