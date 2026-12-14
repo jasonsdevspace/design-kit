@@ -32,13 +32,18 @@ element named after one of them answers for it in fewer.
   wrapped rows as before. A page that sets a stepper's value after the press's events, in a
   transition or by a timer, says the value itself as it sets it, since the stepper no longer says
   it.
-- **Sheets.** `.dk-callout-detail` after `.dk-callout-body` stacks under a callout's message, and
-  `dk-footer-links` sets the footer's links on lines at least 24 pixels tall.
+- **Sheets.** `.dk-callout-detail` after `.dk-callout-body` stacks under a callout's message, and a
+  callout with an empty message and a detail stays drawn. `dk-footer-links` sets the footer's links
+  on lines at least 24 pixels tall, and gives back the extra half leading in a negative margin, so a
+  single line keeps its height.
 - **Controls.** Before a press changes the value, a stepper's field fires `dk-step`, bubbling and
-  cancelable, with `detail.value` and `detail.raise`, and a canceled press changes nothing and says
-  nothing. `StepperStep` types the detail.
-- **React.** `Callout` takes `detail`, drawn under the message and outside the live region.
-  `DemoFooter` writes `dk-footer-links` on its links paragraph.
+  cancelable, with `detail.value`, the value the press would step to, and `detail.raise`, and a
+  canceled press changes nothing, fires nothing more and says nothing. The field's own keys fire
+  none. `StepperStep` types the detail, and `HTMLElementEventMap` names the event on elements.
+- **React.** `useKeptFocus` lands focus as its component unmounts, or Suspense or `Activity` hides
+  it, with focus inside. `Callout` takes `detail`, drawn under the message and before the actions,
+  outside the live region, and held back with the words while a live callout waits, and a detail
+  that changes alone starts no wait. `DemoFooter` writes `dk-footer-links` on its links paragraph.
 - **Package.** size-limit, run over a build at the `design-kit-v0.9.13` tag and over this release,
   gives every function of the controls at 21,588 bytes, up from 21,065, and `attachForm` alone at
   7,330, up from 7,286. `useFocusAfterDraw` with `moveFocus` is at 2,769 bytes, up from 2,717,
