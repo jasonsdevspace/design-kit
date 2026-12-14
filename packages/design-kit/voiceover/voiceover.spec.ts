@@ -134,7 +134,7 @@ const answer = (page: Page, voiceOver: Reader) =>
 test('says the results heading as a late answer lands focus on it', async ({ page, voiceOver }) => {
     await open(page, 'Filters', FOCUS_BODY, FOCUS_SCRIPT);
     await pressBlue(page, voiceOver);
-    const { spokenPhrase } = await answer(page, voiceOver);
+    const { spokenPhrase, itemText } = await answer(page, voiceOver);
     const record = await followedIn(page);
     // Seen before the answer: Blue held focus, so the part had a control to keep.
     const marked = record.findIndex((entry) => 'mark' in entry);
@@ -143,7 +143,10 @@ test('says the results heading as a late answer lands focus on it', async ({ pag
         expect.objectContaining({ focus: 'blue' })
     );
     expect
-        .soft(spokenPhrase, `The answer's window held:\n${spokenPhrase}`)
+        .soft(
+            spokenPhrase,
+            `The answer's window held:\n${spokenPhrase}\nVoiceOver's cursor ended on:\n${itemText}`
+        )
         .toContain('Results, 14 found');
     await movedOnce(page, { to: 'results-heading', after: 'answer' });
 });
