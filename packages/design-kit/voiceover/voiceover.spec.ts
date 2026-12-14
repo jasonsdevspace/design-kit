@@ -57,7 +57,6 @@ const say = attachStatus(document.querySelector('.screen-status'));
 const heading = document.querySelector('#results-heading');
 const filters = document.querySelector('.filters');
 keepFocus(filters, 'results-heading');
-${says ? "heading.setAttribute('aria-label', 'Results');" : ''}
 let found = 15;
 const held = [];
 window.held = () => held.length;
@@ -77,7 +76,7 @@ filters.addEventListener('click', (event) => {
 });
 window.ready = true;`;
 
-const FOCUS_SCRIPT = focusScript({ says: true });
+const FOCUS_SCRIPT = focusScript({ says: false });
 const FOCUS_ONLY_SCRIPT = focusScript({ says: false });
 
 /*
