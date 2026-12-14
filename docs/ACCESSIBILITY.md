@@ -76,6 +76,14 @@ it, and one that could not be set up is kept as untestable rather than read as a
 
 A piece's file is made with its first walk, so a piece below that links to no file has no walk kept.
 
+A trial job, the VoiceOver workflow, hears two of the pages below in VoiceOver in WebKit on a Mac
+runner through Guidepup, on each push to main, and reports without blocking. It asserts the results
+heading said on the focus page with no status words, the count said once on the status page, and,
+on the focus page with its status words, only that focus moved once to the heading and VoiceOver's
+cursor ends on it. Guidepup reads only VoiceOver's single last phrase, and there the heading's phrase
+and the status words come about 67 ms apart, so both cannot be logged. The owner decided that page
+asserts no speech, and hearing both together stays a hand walk.
+
 ## How a hand walk is written
 
 A hand walk takes the shape of the W3C's [ARIA-AT](https://aria-at.w3.org/) tests, kept small, so a

@@ -172,18 +172,19 @@ test('says the results heading as a late answer with no status words lands focus
 
 /*
  * With the status words in the same change, the kit lands focus on the heading about 67 ms before
- * the words are put on the line, and Guidepup reads only VoiceOver's last phrase, from 50 ms after
- * the action and one AppleScript round trip a read, so the heading's phrase is current too briefly
- * to be read. The owner's hand walk heard the heading as focus landed and the status after it, so
- * here the heading is asserted by where VoiceOver's cursor ends rather than by what it said.
+ * the words are put on the line, and Guidepup reads only VoiceOver's single last phrase, so the two
+ * phrases cannot both be logged and either may be the one read. The owner decided this page asserts
+ * no speech: focus moved once to the heading and VoiceOver's cursor ends on it. The heading heard
+ * is asserted on the page with no status words, the count heard once on the status page, and both
+ * heard together stay a hand walk.
  */
-test('lands focus once on the heading under the cursor and says the count once as the late answer lands', async ({
+test('lands focus once on the heading under the cursor as a late answer with status words lands', async ({
     page,
     voiceOver,
 }) => {
     await open(page, 'Filters', FOCUS_BODY, FOCUS_SCRIPT);
     await pressBlue(page, voiceOver);
-    const { spokenPhrase } = await answer(page, voiceOver);
+    await answer(page, voiceOver);
     const record = await followedIn(page);
     keptBlue(record);
     // Where focus left for nothing after the answer, as where VoiceOver's cursor pushes it off the
@@ -198,9 +199,6 @@ test('lands focus once on the heading under the cursor and says the count once a
     await pastLanding(page);
     const item = await voiceOver.itemText();
     expect.soft(item, `VoiceOver's cursor ended on:\n${item}`).toContain('Results, 14 found');
-    expect
-        .soft(spokenPhrase.match(/14 results/g) ?? [], `The answer's window held:\n${spokenPhrase}`)
-        .toHaveLength(1);
     await movedOnce(page, { to: 'results-heading', after: 'answer' });
 });
 
