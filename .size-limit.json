@@ -53,7 +53,7 @@
         "import": "{ useKeptFocus }",
         "gzip": true,
         "ignore": ["react"],
-        "limit": "3.5 KiB"
+        "limit": "3.75 KiB"
     },
     {
         "name": "focusOnArrival alone",

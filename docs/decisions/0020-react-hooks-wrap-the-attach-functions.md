@@ -12,7 +12,8 @@ function is a part of its own and held words are kept for each part, and for `Ca
 through a client component of its own that holds a live callout's words back as it mounts, since
 when React draws is a React matter, as it is for the focus hooks, and in 0.9.11 for `useSaid`,
 which acts on a value a page gives it rather than return a function, and in 0.9.12 by record 48
-for `useKeptFocus`, which reads its target and options as the control goes
+for `useKeptFocus`, which reads its target and options as the control goes, and in 0.9.14 by record
+48 for `useKeptFocus`, which lands focus as its part unmounts or React hides it
 
 ## Context
 
@@ -97,7 +98,11 @@ it uses. Each hook follows the same rules.
 - **It keeps no state of its own beyond the attach's handle and each element's controller,** so what
   a page sees is what the attach does, and a page without React gets the same behavior from the same
   function. The hooks whose request reads what the page draws are the exception below, since when
-  React draws is a React concern a page without React does not have.
+  React draws is a React concern a page without React does not have. `useKeptFocus` is the exception
+  too, since when React removes or hides a part is a React concern. It lands focus as its part goes,
+  and a page without React gets a near equivalent by asking `moveFocus` before it takes the part
+  away, one that takes its homes from the place, judges free focus by `freeFor` and walks no chain
+  of parts.
 
 Where a function acts once rather than attaching to an element, as `moveFocus` does, its hook
 returns the function, the same across renders, and keeps only what calls off a request not yet done,

@@ -2,7 +2,10 @@
 
 **Status:** accepted, for `keepFocus` and `useKeptFocus`, and its late landing kept on 2026-12-13 on
 a walk of the live ShelfLens store in VoiceOver on macOS 26.6.2 with Safari 27.0, with the late move
-untested in VoiceOver on iOS, in TalkBack and in NVDA
+untested in VoiceOver on iOS, in TalkBack and in NVDA, and changed in 0.9.14, when a part a hook
+holds lands focus as its component unmounts or React hides it with focus inside, nested parts walk
+out through each other's places, and one watch keeps a control focused before an inner part is
+watched
 
 ## Context
 
@@ -50,6 +53,29 @@ Within option A, these were turned down:
   here. The walks on the phones below did not settle whether a double tap gives the control focus,
   since the drawer walked opens with focus on its title, where the kit lands too.
 
+For a part a hook holds that unmounts with focus inside, added in 0.9.14, these were turned down:
+
+- **An observer over a detached part,** [#1293] in its first form and its state-table form. Every
+  round found a bug from reading a tree that no longer held the part: a root read at attach that a
+  move made stale, homes read after removal, nested roots, paths and presses.
+- **Observers on the composed roots with a root read at attach,** from the prior-art research. It is
+  the first commit of [#1293] and its second, so the same class.
+- **A landing at the watch's teardown for every abort,** the first design of [#1302]. A watch can
+  have several holders, and a plain page can let go well before the part goes, as at the start of a
+  close animation.
+- **A public `moveFocusOut` helper,** the last design of [#1302]. A second request beside the watch
+  moved focus twice, needed a second home rule, and dropped inner requests behind outer ones.
+- **Writing the hook's target during render,** [#1302]. A render React throws away would leave a
+  target the page never committed.
+- **Calling a handed-on landing off from the teardown helper or from the options a holder sets.**
+  Those options are also set from the microtask that runs as another holder lets go, so the call-off
+  lives where `keepFocus` joins an attach of the same element.
+- **The innermost part's places alone for nested parts.** Turned down by the owner on 2026-12-13,
+  since the outer parts name places that outlive the inner one.
+- **A `focusout` path.** Only Chromium fires it as a control is removed.
+- **Leaving it to each page,** as ShelfLens did by hand. A hook whose job is keeping focus would
+  keep dropping it as its own component unmounts.
+
 ## Decision
 
 Option A:
@@ -75,10 +101,12 @@ export const useKeptFocus: <Part extends HTMLElement>(
   request, a `useFocusAfterDraw` request and a view's arrival for the same change land first, one
   asked from the effect of a transition's render among them. It lands only where focus is still on
   the body, by the same free-focus check `moveFocus` uses, so a visitor who moved on keeps their
-  place.
-- **It goes to the nearest place first.** The target, then each fallback, then the homes `moveFocus`
-  would try, the app frame's body and the main content, but only those in the part's own root, so a
-  widget never sends focus out to its host page. Where none takes focus, focus stays on the body. An
+  place. A landing asked as a part a hook holds unmounts, or one handed on, lands only on a blank
+  body, so a stand-in or a dialog's handback is not free for it.
+- **It goes to the nearest place first.** The target, then each fallback, then the target and
+  fallbacks of each watched part around it, outward, then the homes `moveFocus` would try, the app
+  frame's body and the main content, but only those in the part's own root, so a widget never sends
+  focus out to its host page. Where none takes focus, focus stays on the body. An
   id is found from the part outward. The reference tells a page to name the nearest container or
   control that outlives the change and fall back to the page's heading, since a sighted keyboard
   visitor's next Tab from the body continues near where the control was.
@@ -93,9 +121,11 @@ export const useKeptFocus: <Part extends HTMLElement>(
   part on the event's composed path before itself and lets the control go.
 - **A control focused before the watch counts.** A part watched while a control inside it already
   has focus, by autofocus, a script or React focusing a child before the part's ref attaches, keeps
-  that control, where the part is the innermost watched one around it.
+  that control, where the part is the innermost watched one around it. The watch then takes the
+  control from every watched part around it, so one watch holds it.
 - **It asks in the part's own document,** so a part inside a frame of the page's own origin finds
-  focus free on that frame's body, and it lands only while the part is still on the page.
+  focus free on that frame's body, and it lands only while the part is still on the page, except a
+  landing asked or handed on as a hook's part unmounts.
 - **A control that left while it could still hold focus counts for nothing.** `focusout` clears the
   kept control, a microtask later, only where it could still hold focus, since Chromium fires it
   during a removal and every engine fires it once a control is hidden, made inert or disabled.
@@ -104,9 +134,15 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - **It is taken down as every attach is.** By `signal`, as record 22 has it, or by the function it
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
   newest holder's target and options, as record 23 has it. Teardown disconnects the observer,
-  removes the listeners, cancels a frame and a timer still waiting and ends a stand-in's listeners.
+  removes the listeners, cancels a frame and a timer still waiting and ends a stand-in's listeners,
+  except a landing handed on. An attach of the same element in the same task calls off a landing
+  asked with focus on a control, and hands one handed on from a blank body back to the watch under
+  its own gate, the part on the page and focus free.
 - **The hook reads its latest target and options as the control goes,** through a ref, so a function
   written inline on every render is never attached again. Record 20 says so beside the other hooks.
+- **Everything but the places' values is read in the ref cleanup,** while the parts are on the page:
+  whether focus is inside, the chain of watched parts around the part with each one's root, and the
+  homes in the innermost part's root. The landing reads nothing from the part.
 
 ## Heard in screen readers
 
@@ -151,6 +187,10 @@ where its dialog opens. NVDA has not been walked.
 - Focus inside a shadow root nested in the part, not itself watched, reads as its host, so a removal
   inside it is not seen.
 - Where the whole part is removed, nothing moves, since the page's own change took the part away.
+  That holds for a page without React, and for two shapes with one: a plain part inside an
+  unmounting hook part whose own landing waits, and a plain outer part that unmounts around a hook
+  part while its own landing waits. Each plain part's landing keeps the rule that a part taken away
+  moves nothing, and [#1332] takes both up.
 - A target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11
   itself.
 - A status said in the same answer reaches a reader about 100ms after it is said, and the move about
@@ -174,9 +214,26 @@ The paths are in `packages/design-kit`.
   focused before the part is watched, by a script, by autofocus or by React before the part's ref
   attaches, in production and under `StrictMode`, is kept, a part inside a frame of the page's own
   origin lands there, and a part the page takes away in the frame after the removal moves nothing.
-  In WebKit, a click that gives the button no focus moves nothing.
+  In WebKit, a click that gives the button no focus moves nothing. With React, a part a hook holds
+  lands on its fallback as its component unmounts with focus inside, in production and under
+  `StrictMode`, and as an ancestor unmounts, and leaves focus on the body where no place outside is
+  named. Nested parts that unmount together land once on the outer part's fallback, or on an inner
+  fallback that outlives both before the outer target. An inner part with an autofocused control
+  lands once on its own fallback as it unmounts or as the control goes, and a control removed inside
+  nested parts that stay tries the outer part's target before the homes. A part in an open shadow
+  root lands on the root's own element, and on the page's element found outward once the root's goes
+  with the part. A target changed in the commit that unmounts the part is the one focused, and one
+  from a render thrown into an error boundary never is. A page's `moveFocus` and a dialog's handback
+  in the same commit win with one move, a view's arrival after the landing still takes focus, a
+  control removed before the part unmounts still lands, and focus outside the part stays. A part
+  hidden by `Activity` or by a Suspense boundary lands on its fallback outside in all three engines.
+  A hook part around a plain part lands on the plain part's fallback, and under `StrictMode` the
+  plain part keeps its control. A ref made afresh on every render keeps the control through a render
+  and lands where one commit removes the control and attaches it again, and focus an effect's second
+  run under `StrictMode` puts on the body stays there.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
-  other attach, and `e2e/leaks-page.tsx` uses the hook.
+  other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounted with focus inside
+  lands and holds nothing past the stand-in's second.
 - `src/teardown.test.ts` holds in Node that a signal already aborted attaches nothing, that two
   signals hold one watch until both abort, and that teardown cancels a waiting frame and timer.
 - size-limit holds "keepFocus alone", "useKeptFocus alone" and the hooks an app's results page
@@ -200,3 +257,7 @@ walks above heard and what follows:
   VoiceOver on macOS said the results heading. A target a reader cannot hear is the page's naming to
   fix, so nothing in the kit follows.
 - NVDA has not been walked. Whether a slow answer pulls its browse mode cursor back is untested.
+
+[#1293]: https://github.com/jasonsdevspace/design-kit/pull/1293
+[#1302]: https://github.com/jasonsdevspace/design-kit/pull/1302
+[#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332

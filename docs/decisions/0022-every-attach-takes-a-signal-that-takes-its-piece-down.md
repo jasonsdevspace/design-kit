@@ -5,7 +5,8 @@ element holds its control, taken down a microtask after the last of them aborts 
 is attached again by then, and the control runs on its newest holder's options, by record 27 in
 0.9.4, for the mark a toast's takedown takes off its app's frame, in 0.9.4 for markup missing a
 part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for
-`focusOnArrival`, which reads the signal its options name
+`focusOnArrival`, which reads the signal its options name, and in 0.9.14 for a kept part's landing
+handed on as its component unmounts, which outlives the teardown
 
 ## Context
 
@@ -102,9 +103,11 @@ Option E.
 - **A later attach joins the piece.** Attaching a piece again before it is taken down is the call
   record 13 describes, and returns the first attach's handle. Record 23 sets which signals hold the
   piece and whose options it runs on.
-- **A focus request still lands when its component unmounts before the request is drawn,** so a
-  row that asks for focus on the next one as it is deleted moves focus there, as record 20 already
-  has a request made after unmount.
+- **A focus request still lands when its component unmounts before the request is drawn,** so a row
+  that asks for focus on the next one as it is deleted moves focus there, as record 20 already has a
+  request made after unmount. A kept part's landing handed on as its component unmounts is such a
+  request. It outlives the teardown once, and its stand-in's two document listeners and its timer
+  outlive it by up to a second, then clear themselves.
 - **`Symbol.dispose` waits for a stable Safari** and for the kit's floor to reach it, and then
   only on the attaches that return a detach.
 - **Return shapes stay as they are,** so the signal is added beside what each attach takes now and
