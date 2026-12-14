@@ -1,8 +1,8 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
 **Status:** accepted, for `keepFocus` and `useKeptFocus`, and its late landing kept on 2026-12-13 on
-a walk in VoiceOver on macOS, with the late move untested in VoiceOver on iOS, in TalkBack and in
-NVDA
+a walk of the live ShelfLens store in VoiceOver on macOS 26.6.2 with Safari 27.0, with the late move
+untested in VoiceOver on iOS, in TalkBack and in NVDA
 
 ## Context
 
@@ -119,12 +119,14 @@ is not a 3.2.2 failure, while a page whose answer takes away a checkbox, a radio
 answers for 3.2.2 itself. A page that says the answer on its status line already meets 4.1.3 Status
 Messages, whether focus moves or not.
 
-The late case was walked on the live ShelfLens store on December 13, 2026, in VoiceOver in Safari on
-macOS, with keyboard focus following the VoiceOver cursor and without it. A category link that held
-focus was taken away by an answer held 3 seconds. The versions were not recorded. In neither setting
-was the reader pulled back from where the visitor had read on to during the wait. Where the visitor
-stayed put, VoiceOver said the results heading as focus landed, the next Tab went on into the
-results toolbar, and the status line was heard after the move. The late case stays on that walk.
+The late case was walked on the live ShelfLens store on December 13, 2026, in VoiceOver in Safari
+27.0 on macOS 26.6.2, with keyboard focus following the VoiceOver cursor and without it. A category
+link that held focus was taken away by an answer held 3 seconds. In neither setting was the reader
+pulled back from where the visitor had read on to during the wait. Where the visitor stayed put,
+VoiceOver said the results heading as focus landed, the next Tab went on into the results toolbar,
+and the status line was heard after the move. The late case stays on that walk. The store differs
+from the page the hand checks below build, with links where that page has buttons and an answer 3
+seconds late where it has 2, so that page's own walk stays a hand check.
 
 The walks on the phones, in VoiceOver in Safari on an iPhone and TalkBack in Chrome on a Pixel, did
 not test the late move. The store's Filters drawer opens with focus on its title, which is also the

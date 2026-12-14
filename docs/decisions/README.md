@@ -252,8 +252,9 @@ costs, and the test behind it.
     removed, hidden, made inert or disabled, landing a task after the second frame only where focus
     is still on the body, on the target, its fallbacks or a home in the part's own root, standing in
     for a later request until the visitor's next press or for one second, the walk in VoiceOver on
-    macOS that kept its late landing, with the phones and NVDA untested for it, and why a hook
-    alone, `focusout` alone, one frame, ten seconds and the visitor's last press were turned down.
+    macOS of the live ShelfLens store that kept its late landing, with the phones and NVDA untested
+    for it, and why a hook alone, `focusout` alone, one frame, ten seconds and the visitor's last
+    press were turned down.
 49. [The tokens are set on a shadow root's host and on a widget's
     container](0049-the-tokens-are-set-on-a-shadow-roots-host-and-on-a-widgets-container.md): the
     tokens on `:host` and `dk-widget` beside the root, the scheme on the root alone, every property
