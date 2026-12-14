@@ -181,9 +181,10 @@ The walks on the phones, in VoiceOver in Safari on an iPhone and TalkBack in Chr
 not test the late move. The store's Filters drawer opens with focus on its title, which is also the
 kit's target there, so unless a double tap gives the link focus the kit had nothing to move, and the
 walks cannot tell the two apart. Both phones said "Filters" and neither reader was pulled back,
-which holds either way. The late case on iOS and Android stays a hand check below, settled by a walk
-that reads `document.activeElement` after the double tap or on a page whose target differs from
-where its dialog opens. NVDA has not been walked.
+which holds either way. The late case on iOS and Android stays a hand check below, settled by the
+walks on the kit's own page, whose target differs from where focus starts and whose focus log shows
+whether a double tap gave the filter focus. NVDA has not been walked. Each of these walks is kept,
+with what it did not record, in [the piece's file](../hand-checks/a-part-that-keeps-focus.md).
 
 ## Consequences
 
@@ -264,23 +265,26 @@ The paths are in `packages/design-kit`.
 Under [Steps to check by hand](../ACCESSIBILITY.md#a-part-that-keeps-focus), each with what the
 walks above heard and what follows:
 
-- **A double tap gives the filter focus,** with TalkBack in Chrome on a Pixel and VoiceOver in
-  Safari on an iPhone. Both phones said "Filters" once the link went, which is where the drawer puts
-  focus as it opens and the kit's target there, so the walks settled neither this nor whether the
-  kit moved focus at all. A walk that reads `document.activeElement` after the double tap settles
-  both. Where a double tap gives no focus, the kit counts a control pressed but never focused, as an
-  arrival counts a press, and lands with `preventScroll` forced on, so a sighted tap never scrolls
-  the page.
-- **The status and the move both heard,** on both phones. The status line was heard after the move
-  on macOS, and the walks on the phones did not record whether a status was heard. Where the status
-  is dropped, the target's name already carries what changed, so nothing further follows.
-- **The heading said as focus lands,** on both phones. Both said "Filters", the drawer's title,
-  after the link went, which shows the title is heard but not that the kit moved to it, and
-  VoiceOver on macOS said the results heading. A target a reader cannot hear is the page's naming to
-  fix, so nothing in the kit follows.
-- NVDA has not been walked. Whether a slow answer pulls its browse mode cursor back is untested.
+- **The late move heard where the visitor waits,** with every reader walked each release. Its press
+  step's focus log shows whether a press gives the filter focus. Both phones said "Filters" once the
+  link went, which is where the drawer puts focus as it opens and the kit's target there, so the
+  walks settled neither that nor whether the kit moved focus at all. Where a double tap gives no
+  focus, the kit counts a control pressed but never focused, as an arrival counts a press, and lands
+  with `preventScroll` forced on, so a sighted tap never scrolls the page. VoiceOver on macOS said
+  the results heading as focus landed and the status line after it, and the phones did not record
+  whether a status was heard. Where the status is dropped,
+  the target's name already carries what changed, and a target a reader cannot hear is the page's
+  naming to fix, so nothing in the kit follows either.
+- **The reader not pulled back where the visitor read on,** on macOS with focus not following the
+  VoiceOver cursor, on both phones and in NVDA's browse mode. VoiceOver on macOS was not pulled
+  back. On the phones the readers stayed where they were swiped to, which holds whether or not the
+  kit moved. Where a reader is pulled back, the late case is weighed again, as the review above
+  weighed it.
+- **The kit leaves focus alone once it moved on,** on macOS with focus following the VoiceOver
+  cursor, where VoiceOver went on where it was moved.
+- NVDA has not been walked, so whether a slow answer pulls its browse mode cursor back is untested.
 
 [#1293]: https://github.com/jasonsdevspace/design-kit/pull/1293
 [#1302]: https://github.com/jasonsdevspace/design-kit/pull/1302
-[#1334]: https://github.com/jasonsdevspace/design-kit/pull/1334
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
+[#1334]: https://github.com/jasonsdevspace/design-kit/pull/1334

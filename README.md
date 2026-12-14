@@ -479,9 +479,10 @@ npm run bench:pages
 - `packages/site/` holds the site at design-kit.dev, its browser tests and audit.
 - `scripts/` holds the Node check, the site's kit check, the run summaries, the benchmark writer
   and the tests that read the whole repository.
-- `docs/` holds the accessibility statement in `ACCESSIBILITY.md`, the benchmarks in `benchmarks/`,
-  which say what the package weighs and how the site's pages score, and the decision records in
-  `decisions/`.
+- `docs/` holds the accessibility statement in `ACCESSIBILITY.md`, the hand walks it keeps in
+  `hand-checks/`, a file for each piece walked and one for the whole site, the benchmarks in
+  `benchmarks/`, which say what the package weighs and how the site's pages score, and the decision
+  records in `decisions/`.
 - `.github/` holds the contributing guide, the security policy, the templates, Dependabot and the
   workflows.
 
