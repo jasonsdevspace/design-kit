@@ -477,5 +477,34 @@ test.describe('the hooks', () => {
                 });
             }
         });
+
+        test(`leave nothing running past the stand-in's second once the kept part goes with focus inside it, ${mode === 'strict' ? 'under StrictMode' : 'in production'}`, async ({
+            page,
+        }) => {
+            await openCounted(page, {
+                clock: true,
+                ready: false,
+                title: 'Lists',
+                body: '<div id="root"></div>',
+                script: apps[mode],
+                head: mode === 'strict' ? '<script>window.strict = true</script>' : '',
+            });
+            await expect(page.locator('h1')).toHaveText('Lists');
+            const before = await withoutReact(page);
+            await page.evaluate(() => {
+                (window as unknown as Leaks).show();
+            });
+            await page.evaluate(() => {
+                (window as unknown as Leaks).inside();
+            });
+            await page.evaluate(() => {
+                (window as unknown as Leaks).leave();
+            });
+            // Far enough for the landing's frames and its task, and short of the stand-in's second.
+            await page.clock.runFor(150);
+            await expect(page.locator('#lists-heading')).toBeFocused();
+            await page.clock.runFor(10_000);
+            await expectBack(page, before, { what: 'the kept part gone', read: withoutReact });
+        });
     }
 });

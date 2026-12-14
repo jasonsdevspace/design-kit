@@ -21,16 +21,17 @@ import {
 /*
  * The page leaks.spec.tsx draws with React, which starts with nothing of the kit's drawn, so the
  * counts are taken once React's root is in the page. `show` draws a status provider and a part
- * that uses every hook, `use` does what a visitor and the page do with each, and `leave` takes it
- * all away. Each change is drawn at once, so a count taken after it finds it drawn. A page that
- * sets `strict` before this script runs draws under `StrictMode`, which React's development build
- * runs each ref and effect twice for.
+ * that uses every hook, `use` does what a visitor and the page do with each, `inside` focuses the
+ * kept part's heading, and `leave` takes it all away. Each change is drawn at once, so a count taken
+ * after it finds it drawn. A page that sets `strict` before this script runs draws under
+ * `StrictMode`, which React's development build runs each ref and effect twice for.
  */
 
 export type Leaks = {
     show: () => void;
     use: () => void;
     leave: () => void;
+    inside: () => void;
     strict?: boolean;
 };
 const page = window as unknown as Leaks;
@@ -40,7 +41,9 @@ const Pieces = () => {
     const focusNext = useFocusAfterDraw();
     const [round, setRound] = useState(0);
     const heading = useArrivalFocus<HTMLHeadingElement>(round);
-    const results = useKeptFocus<HTMLDivElement>('results-heading');
+    const results = useKeptFocus<HTMLDivElement>('results-heading', {
+        fallbacks: ['lists-heading'],
+    });
     const [filter, setFilter] = useState(true);
     const [busy, setBusy] = useState(false);
     const [done, setDone] = useState(0);
@@ -135,6 +138,9 @@ const App = () => {
             setShown(true);
         });
     };
+    page.inside = () => {
+        document.getElementById('results-heading')?.focus();
+    };
     page.leave = () => {
         flushSync(() => {
             setShown(false);
@@ -142,7 +148,9 @@ const App = () => {
     };
     return (
         <main>
-            <h1>Lists</h1>
+            <h1 id="lists-heading" tabIndex={-1}>
+                Lists
+            </h1>
             {shown ? (
                 <StatusProvider>
                     <Pieces />

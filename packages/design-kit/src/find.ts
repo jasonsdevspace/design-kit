@@ -58,13 +58,14 @@ export const byId = (near: Node | null | undefined, id: string): Element | null 
 /**
  * The element an id names in the root a node lives in, else in each root around it, out through
  * the hosts to the document the node sits in, so a focus request asked from a widget's shadow root
- * finds the widget's own element first and one of the page around it after. The walk ends at the
- * root that is no shadow root, told by its node type.
+ * finds the widget's own element first and one of the page around it after. An element found in a
+ * root that left the page with its host is passed over, so the walk goes on out to the page's own.
+ * The walk ends at the root that is no shadow root, told by its node type.
  */
 export const byIdOutward = (near: Node | null | undefined, id: string): Element | null => {
     for (let root = rootOf(near); ; root = rootOf(hostOf(root))) {
         const found = root.getElementById(id);
-        if (found || root.nodeType !== 11) return found;
+        if ((found && isConnectedOf(found)) || root.nodeType !== 11) return found;
     }
 };
 
