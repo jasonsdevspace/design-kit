@@ -650,6 +650,53 @@ export const ringByKeyboard = async (locator: Locator, browserName: string): Pro
  */
 export const pixels = (length: string | undefined): number => Number.parseFloat(length ?? '');
 
+/** Whether a picture holds a pixel that is not wholly transparent, read through a canvas. */
+const anyOpaque = (page: Page, shot: Buffer): Promise<boolean> =>
+    page.evaluate(async (data) => {
+        const bytes = Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext('2d');
+        context?.drawImage(image, 0, 0);
+        const drawn = context?.getImageData(0, 0, image.width, image.height).data ?? [];
+        for (let at = 3; at < drawn.length; at += 4) if (drawn[at]) return true;
+        return false;
+    }, shot.toString('base64'));
+
+/**
+ * A screenshot of the page, or of the element the locator finds, for a test that reads what the
+ * browser drew. On a Mac, WebKit draws a screenshot through its GPU process, and where that process
+ * stalls long enough for WebKit to replace it, as on a starved runner, the screenshot comes back
+ * wholly transparent, with no error. Every page under test paints an opaque ground, so a picture
+ * with no opaque pixel is never a picture of the page: it is taken once more, from the new process,
+ * and a second one as empty fails as an empty screenshot rather than as what the test reads.
+ */
+export const capture = async (
+    target: Page | Locator,
+    options: {
+        readonly clip?: {
+            readonly x: number;
+            readonly y: number;
+            readonly width: number;
+            readonly height: number;
+        };
+        readonly scale?: 'css' | 'device';
+    } = {}
+): Promise<Buffer> => {
+    const page = 'goto' in target ? target : target.page();
+    const take = () =>
+        'goto' in target
+            ? target.screenshot({ ...options })
+            : target.screenshot({ ...(options.scale && { scale: options.scale }) });
+    const first = await take();
+    if (await anyOpaque(page, first)) return first;
+    const second = await take();
+    if (await anyOpaque(page, second)) return second;
+    throw new Error('the screenshot came back empty');
+};
+
 /**
  * How much of the width an element's words take is covered by the longest unbroken run of pixels
  * in a color other than the element's own fill, the color most of the element is drawn in, read
@@ -661,7 +708,7 @@ export const pixels = (length: string | undefined): number => Number.parseFloat(
 export const backplateUnderWords = async (locator: Locator): Promise<number> => {
     const page = locator.page();
     await locator.scrollIntoViewIfNeeded();
-    const whole = (await locator.screenshot()).toString('base64');
+    const whole = (await capture(locator)).toString('base64');
     const words = await locator.evaluate((element) => {
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         const rects: DOMRect[] = [];
@@ -679,7 +726,7 @@ export const backplateUnderWords = async (locator: Locator): Promise<number> => 
         const bottom = Math.min(own.bottom, Math.max(...rects.map((rect) => rect.bottom)));
         return { x: left, y: top, width: right - left, height: bottom - top };
     });
-    const under = (await page.screenshot({ clip: words })).toString('base64');
+    const under = (await capture(page, { clip: words })).toString('base64');
     return page.evaluate(
         async ([shotOfWhole = '', shotUnder = '']) => {
             const read = async (data: string) => {

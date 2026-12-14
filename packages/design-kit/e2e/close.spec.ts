@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 import {
+    capture,
     channels,
     colorOf,
     forceColors,
@@ -294,7 +295,7 @@ const ringDrawn = async (page: Page, holder: string) => {
     const color = channels(await colorOf(page, 'var(--dk-focus, var(--dk-accent))'));
     const box = await page.locator(holder).boundingBox();
     if (!box) throw new Error('no holder');
-    const shot = (await page.screenshot({ clip: box })).toString('base64');
+    const shot = (await capture(page, { clip: box })).toString('base64');
     const found = await page.evaluate(
         async ([data, wanted, width]) => {
             const image = new Image();

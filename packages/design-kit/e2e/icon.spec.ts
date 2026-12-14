@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { icon } from '../examples/examples.js';
-import { channels, colorOf, forceColors, pixels, writePage } from './page.js';
+import { capture, channels, colorOf, forceColors, pixels, writePage } from './page.js';
 import { textSize } from './text-size.js';
 
 /*
@@ -58,7 +58,7 @@ const strokeDrawn = async (page: Page, id: string): Promise<number> => {
     const icon = page.locator(`#${id}`);
     const drawn = await icon.boundingBox();
     if (!drawn) throw new Error(`expected ${id} to be drawn`);
-    const shot = await page.screenshot({
+    const shot = await capture(page, {
         clip: {
             x: drawn.x,
             y: Math.round(drawn.y + drawn.height / 4),
