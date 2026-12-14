@@ -10,14 +10,15 @@ import { servePage } from './page.js';
  * A live callout a React page mounts with its words, which a screen reader reads only where its
  * region is in the page before the words are: drawn empty, marked and out of sight first, with no
  * control that takes focus, then its words and its actions together at least 100 ms later, for a
- * status and an alert. The latest words show once the hold ends, nothing shows after an unmount in
- * it, under `StrictMode` too, and a remount with the same words holds again. A live callout mounted
- * empty shows its words as they are given, a callout without `live` shows them as it mounts, and a
- * callout the server drew keeps its words through hydration with no mismatch, while one mounted
- * later in the same root holds, and so does one React draws again after a mismatch. A callout that
- * shows its words keeps its element and focus as `live` is given or taken away, while one that drew
- * nothing, given `live` and words at once, holds. One given `live` with words it did not show
- * holds, its actions too, and taking `live` away ends a hold.
+ * status and an alert, and its detail with its words. The latest words show once the hold ends,
+ * nothing shows after an unmount in it, under `StrictMode` too, and a remount with the same words
+ * holds again. A live callout mounted empty shows its words as they are given, a callout without
+ * `live` shows them as it mounts, and a callout the server drew keeps its words and its detail
+ * through hydration with no mismatch, while one mounted later in the same root holds, and so does
+ * one React draws again after a mismatch. A callout that shows its words keeps its element and
+ * focus as `live` is given or taken away, and holds nothing as `live` comes with a new detail,
+ * while one that drew nothing, given `live` and words at once, holds. One given `live` with words
+ * it did not show holds, its actions too, and taking `live` away ends a hold.
  */
 
 let app = '';
@@ -180,7 +181,12 @@ test('keeps the words of a callout the server drew through hydration, and holds 
 }) => {
     const errors = consoleErrors(page);
     const html = renderToString(
-        <Callout live="alert" tone="danger" actions={<Button>Try again</Button>}>
+        <Callout
+            live="alert"
+            tone="danger"
+            actions={<Button>Try again</Button>}
+            detail="The file is empty."
+        >
             Not loaded.
         </Callout>
     );
@@ -191,12 +197,14 @@ test('keeps the words of a callout the server drew through hydration, and holds 
             live: 'alert',
             words: 'Not loaded.',
             actions: true,
+            detail: 'The file is empty.',
         });
     });
     await settle(page);
     expect(await seen(page)).toEqual([]);
     expect(await page.evaluate(() => (window as unknown as Lab).errors)).toEqual([]);
     await expect(page.getByRole('alert')).toHaveText('Error: Not loaded.');
+    await expect(page.locator('.dk-callout-detail')).toHaveText('The file is empty.');
     await set(page, { shown: false });
     await set(page, { shown: true, live: 'alert', words: 'Not loaded.' });
     await settle(page);
@@ -208,13 +216,22 @@ test('keeps the words of a callout the server drew through hydration, and holds 
 
 test('hydrates a callout without live the server drew in one commit', async ({ page }) => {
     const errors = consoleErrors(page);
-    const html = renderToString(<Callout tone="danger">Not loaded.</Callout>);
+    const html = renderToString(
+        <Callout tone="danger" detail="The file is empty.">
+            Not loaded.
+        </Callout>
+    );
     await open(page, `<main id="root">${html}</main>`);
     await page.evaluate(() => {
-        (window as unknown as Lab).hydrate({ shown: true, words: 'Not loaded.' });
+        (window as unknown as Lab).hydrate({
+            shown: true,
+            words: 'Not loaded.',
+            detail: 'The file is empty.',
+        });
     });
     await settle(page);
     expect(await seen(page)).toEqual([]);
+    await expect(page.locator('.dk-callout-detail')).toHaveText('The file is empty.');
     expect(await page.evaluate(() => (window as unknown as Lab).commits)).toBe(1);
     expect(await page.evaluate(() => (window as unknown as Lab).errors)).toEqual([]);
     expect(errors).toEqual([]);
@@ -316,6 +333,43 @@ test('holds a callout given live with words it did not show, its actions too', a
     const filled = filledWith(log, 'Error: Saved.');
     expect(filled).toMatchObject({ role: 'status', focusable: 1 });
     expect((filled?.at ?? 0) - shown.started).toBeGreaterThanOrEqual(100);
+});
+
+test('holds a detail with the words while a live callout waits, and holds nothing as live is given with the message shown and a new detail', async ({
+    page,
+}) => {
+    await open(page);
+    await mount(page, { shown: false });
+    const shown = await set(page, {
+        shown: true,
+        live: 'status',
+        words: 'Not loaded.',
+        detail: 'The file is empty.',
+    });
+    expect(shown).toMatchObject({ empty: true, text: '', detail: null });
+    await settle(page);
+    const log = await present(page);
+    expect(log.filter((entry) => entry.empty && entry.detail !== null)).toEqual([]);
+    expect(filledWith(log, 'Error: Not loaded.')).toMatchObject({ detail: 'The file is empty.' });
+    await set(page, { shown: false });
+    await set(page, { shown: true, words: 'Saved.', detail: 'Three kept.' });
+    await settle(page);
+    const before = (await seen(page)).length;
+    const given = await set(page, {
+        shown: true,
+        live: 'status',
+        words: 'Saved.',
+        detail: 'Two kept.',
+    });
+    expect(given).toMatchObject({
+        empty: false,
+        text: 'Error: Saved.',
+        role: 'status',
+        detail: 'Two kept.',
+    });
+    await settle(page);
+    const after = (await seen(page)).slice(before);
+    expect(after.filter((entry) => entry.empty || entry.detail === null)).toEqual([]);
 });
 
 test('ends the hold as live is taken away, and holds no more as it is given back', async ({

@@ -66,6 +66,8 @@ export type CalloutProps = Omit<
     readonly prefix?: string | undefined;
     /** Buttons or links that act on the message. */
     readonly actions?: ReactNode;
+    /** More on the message, drawn under it and outside its live region. */
+    readonly detail?: ReactNode;
     readonly children?: ReactNode;
 };
 
@@ -83,13 +85,28 @@ const textOf = (node: ReactNode): string =>
         })
         .join('');
 
-/** Whether a callout is live with nothing to say yet: no title, no message and no actions. */
+/**
+ * Whether a callout is live with nothing to say yet: no title, no message, no detail and no
+ * actions.
+ */
 const waitingFor = (live: CalloutProps['live'], holds: readonly boolean[]): boolean =>
     live !== undefined && !holds.includes(true);
 
 /**
- * Draws a callout, with its title, message and actions left out while `held`, so a live callout
- * that holds its words draws as one with nothing to say yet.
+ * The word a screen reader reads before the title or the message, or nothing for an empty one. The
+ * space after it sits outside its hidden span, since a name read where layout is not run, as in
+ * jsdom, trims a span's own spaces and would run the word into the title.
+ */
+const wordOf = (spoken: string) =>
+    spoken === '' ? null : (
+        <>
+            <span className="dk-visually-hidden">{spoken}</span>{' '}
+        </>
+    );
+
+/**
+ * Draws a callout, with its title, message, detail and actions left out while `held`, so a live
+ * callout that holds its words draws as one with nothing to say yet.
  */
 const drawCallout = (
     held: boolean,
@@ -100,25 +117,18 @@ const drawCallout = (
         live,
         prefix,
         actions,
+        detail,
         className,
         children,
         ...native
     }: CalloutProps
 ) => {
     const kind = toneOf(tone);
-    const spoken = (prefix ?? TONE_WORDS[kind]).trim();
+    const word = wordOf((prefix ?? TONE_WORDS[kind]).trim());
     const Title = titleOf(headingLevel);
-    const given = [filled(title), filled(children), filled(actions)] as const;
-    const [titled, said, acting] = held ? [false, false, false] : given;
-    // The space after the word sits outside its hidden span, since a name read where layout is not
-    // run, as in jsdom, trims a span's own spaces and would run the word into the title.
-    const word =
-        spoken === '' ? null : (
-            <>
-                <span className="dk-visually-hidden">{spoken}</span>{' '}
-            </>
-        );
-    const waiting = waitingFor(live, [titled, said, acting]);
+    const given = [filled(title), filled(children), filled(actions), filled(detail)] as const;
+    const [titled, said, acting, telling] = held ? [false, false, false, false] : given;
+    const waiting = waitingFor(live, [titled, said, acting, telling]);
     return (
         // The page's own props first and the kit's after, as a button's are, so a role, a style,
         // inner HTML or a live region plain JavaScript passes never lands on the callout, whose
@@ -149,26 +159,28 @@ const drawCallout = (
                     {said ? children : null}
                 </div>
             ) : null}
+            {telling ? <div className="dk-callout-detail">{detail}</div> : null}
             {acting ? <div className="dk-callout-actions">{actions}</div> : null}
         </div>
     );
 };
 
 /**
- * A message set apart from the page, with an optional title before it and actions after it. It has
- * no role unless the page gives `live`, whatever its tone, since a message on the page when it
- * loads is read in its place. A live message is drawn even when empty, so the page can mount it
- * first and fill it after, which is when a screen reader reads it, and a live callout mounted on
- * the client with words draws empty first and puts them in a moment later. The role sits on the
- * message, which holds the title and the tone's word too, so they are read with it, and the
- * actions are not. Every callout is drawn through the client component that holds, so giving
- * `live`, taking it away or changing it changes only the message's role, and the callout stays the
- * same element.
+ * A message set apart from the page, with an optional title before it, and a detail and actions
+ * after it. It has no role unless the page gives `live`, whatever its tone, since a message on the
+ * page when it loads is read in its place. A live message is drawn even when empty, so the page can
+ * mount it first and fill it after, which is when a screen reader reads it, and a live callout
+ * mounted on the client with words draws empty first and puts them in a moment later. The role sits
+ * on the message, which holds the title and the tone's word too, so they are read with it, and the
+ * detail and the actions are not. A detail that changes alone starts no wait, since only new words
+ * of the message are a change a screen reader reads. Every callout is drawn through the client
+ * component that holds, so giving `live`, taking it away or changing it changes only the message's
+ * role, and the callout stays the same element.
  */
 export const Callout = (props: CalloutProps) => (
     <LiveCallout
         live={props.live !== undefined}
-        words={[props.title, props.children, props.actions].some(filled)}
+        words={[props.title, props.children, props.actions, props.detail].some(filled)}
         text={textOf([props.title, props.children])}
         empty={props.live === undefined ? null : drawCallout(true, props)}
     >

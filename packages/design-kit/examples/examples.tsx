@@ -362,6 +362,34 @@ export const callout: ReactElement = (
     </Callout>
 );
 
+/**
+ * A store's answer as a live status callout: the message read when the screen reader is next idle,
+ * and what the store returned behind a disclosure in its detail, never read out.
+ */
+export const calloutDetail: ReactElement = (
+    <Callout
+        tone="danger"
+        live="status"
+        actions={<Button>Try again</Button>}
+        detail={
+            <details>
+                <summary id="returned-title">What the store returned</summary>
+                <pre
+                    className="dk-code"
+                    role="region"
+                    aria-labelledby="returned-title"
+                    tabIndex={0}
+                    translate="no"
+                >
+                    <code>ERROR: quantity below one (SQLSTATE 23514)</code>
+                </pre>
+            </details>
+        }
+    >
+        The store refused a quantity below one.
+    </Callout>
+);
+
 /** A failure's callout as the page mounts it: live, read at once, and empty until the failure comes. */
 export const tryAgain: ReactElement = <Callout tone="danger" live="alert" />;
 
@@ -1826,6 +1854,7 @@ export const EXAMPLES = {
     checkboxField,
     rowsOptions,
     callout,
+    calloutDetail,
     tryAgain,
     pills,
     removableChips,

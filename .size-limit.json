@@ -103,7 +103,7 @@
         "import": "{ Callout }",
         "gzip": true,
         "ignore": ["react"],
-        "limit": "1 KiB"
+        "limit": "1.25 KiB"
     },
     {
         "name": "tokens.css",

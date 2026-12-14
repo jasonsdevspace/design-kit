@@ -12,9 +12,10 @@ import { KIT, lengthOf, ORIGIN } from './page.js';
  * width or on the frame itself, a frame whose column runs from the bottom, a dialog, and a
  * positioned span of no width at an end of a line that fills its frame, with the box first and last
  * in it. Nothing scrolls, neither the page nor the frame, sideways or down, a link hidden until
- * focused is drawn as hidden words are, and a callout marked empty stays out of sight by its mark
- * alone. Hidden words still name a row and start an error, and an empty live callout is still a
- * status before and after its words come, in every way of writing.
+ * focused is drawn as hidden words are, a callout marked empty stays out of sight by its mark
+ * alone, and one written by hand with an empty message beside its actions or a detail is drawn.
+ * Hidden words still name a row and start an error, and an empty live callout is still a status
+ * before and after its words come, in every way of writing.
  */
 
 const RULES = {
@@ -235,6 +236,28 @@ for (const dir of DIRS)
                 })
             ).toEqual([]);
         });
+
+/** What a callout written by hand holds beside an empty message, which keeps it drawn. */
+const BESIDE_AN_EMPTY_MESSAGE = {
+    'its actions':
+        '<div class="dk-callout-actions"><button class="dk-button" type="button">Try again</button></div>',
+    'a detail': '<div class="dk-callout-detail"><p>The file is empty.</p></div>',
+} as const;
+
+for (const [beside, part] of Object.entries(BESIDE_AN_EMPTY_MESSAGE))
+    test(`draws a hand-written callout with an empty message beside ${beside}`, async ({
+        page,
+    }) => {
+        await write(
+            page,
+            'ltr',
+            `<main><div class="dk-callout"><div class="dk-callout-body" role="status"></div>${part}</div></main>`
+        );
+        const main = await page.locator('main').boundingBox();
+        const callout = await page.locator('.dk-callout').boundingBox();
+        expect(callout?.width, 'the width of what holds it').toBe(main?.width);
+        expect(callout?.height, 'height').toBeGreaterThan(1);
+    });
 
 /** A row, a field in error and a live callout waiting for its words. */
 const READ = `<ul class="dk-rows" role="list"><li><a class="dk-row" href="#flip"><span class="dk-row-text"><span class="dk-row-title">Flip 7</span></span><span class="dk-visually-hidden">,</span> <span class="dk-row-figure">212 <span class="dk-visually-hidden">points</span></span></a></li></ul>
