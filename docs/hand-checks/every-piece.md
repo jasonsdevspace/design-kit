@@ -19,8 +19,8 @@ kept no more than each block shows.
 - **Browser.** Firefox, its version not recorded
 - **Settings.** Not recorded
 - **Precondition seen.** Not recorded
-- **Logged.** The status line spoke the same words twice when they were put in twice, kept for NVDA
-  without its browser.
+- **Logged.** The status line spoke the same words twice when they were put in twice. The walk kept
+  this for NVDA without naming the browser.
 - **Verdicts.** Each piece worked, as kept, with no assertions written.
 - **Side effects.** Not recorded
 - **Against the last block.** `First block`
@@ -37,8 +37,8 @@ kept no more than each block shows.
 - **Browser.** Chrome, its version not recorded
 - **Settings.** Not recorded
 - **Precondition seen.** Not recorded
-- **Logged.** The status line spoke the same words twice when they were put in twice, kept for NVDA
-  without its browser.
+- **Logged.** The status line spoke the same words twice when they were put in twice. The walk kept
+  this for NVDA without naming the browser.
 - **Verdicts.** Each piece worked, as kept, with no assertions written.
 - **Side effects.** Not recorded
 - **Against the last block.** `First block`
@@ -173,7 +173,7 @@ kept no more than each block shows.
 - **Kit.** 0.9.4
 - **Commit.** `cb3b2c01`, the tag of 0.9.4
 - **Device.** An iPhone, its model not recorded
-- **System.** Not recorded
+- **System.** iOS, its version not recorded
 - **Reader.** VoiceOver, its version not recorded
 - **Browser.** Not recorded
 - **Settings.** Not recorded
@@ -189,7 +189,7 @@ kept no more than each block shows.
 - **Kit.** 0.9.4
 - **Commit.** `cb3b2c01`, the tag of 0.9.4
 - **Device.** A Pixel, its model not recorded
-- **System.** Not recorded
+- **System.** Android, its version not recorded
 - **Reader.** TalkBack, its version not recorded
 - **Browser.** Not recorded
 - **Settings.** Not recorded

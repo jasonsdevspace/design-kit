@@ -86,11 +86,11 @@ answer it, and each time a walk is walked it is kept as a block in the piece's f
 ### Which readers walk
 
 Each release walks the steps of every piece it changes with VoiceOver in Safari on an iPhone,
-TalkBack in Chrome on an Android phone and VoiceOver in Safari on macOS. JAWS in Chrome, NVDA in
-Chrome, NVDA in Firefox and a walk of every piece on both phones are walked from time to time, and
-an NVDA or JAWS walk kept as untestable never holds a release. The pairs follow WebAIM's 2026 survey
-of screen reader users: VoiceOver and TalkBack carry nearly all use on phones, VoiceOver with Safari
-is the pairing that walks WebKit, and JAWS and NVDA with Chrome are the most used on a desktop.
+TalkBack in Chrome on an Android phone and VoiceOver in Safari on macOS. These follow WebAIM's 2026
+survey of screen reader users, where VoiceOver and TalkBack carry nearly all use on phones, and
+VoiceOver with Safari is the pairing that walks WebKit. JAWS in Chrome, NVDA in Chrome, NVDA in
+Firefox and a walk of every piece on both phones are walked from time to time, as the kit's owner
+decided on December 13, 2026, and a JAWS or NVDA walk kept as untestable never holds a release.
 
 ### The checklist
 
@@ -122,12 +122,12 @@ Before the first step:
 
 What the walk expects, in two parts:
 
-- **Logged, compared as text.** The focus log, which holds the status line's words too, and the
-  reader's words, kept as the reader said them and never as the step expected them. VoiceOver's
-  words are read from its caption panel on macOS and iOS, NVDA's from its Speech Viewer, JAWS's from
-  its speech history and TalkBack's from `adb logcat` with TalkBack's verbose logging on. These logs
-  hold what was sent to speech, not whether it finished, so cut off speech is judged by ear and
-  noted under side effects.
+- **Logged, compared as text.** The focus log, which holds the status line's words too, the name an
+  inspector reads, and the reader's words, kept as the reader said them and never as the step
+  expected them. VoiceOver's words are read from its caption panel on macOS and iOS, NVDA's from its
+  Speech Viewer, JAWS's from its speech history and TalkBack's from `adb logcat` with TalkBack's
+  verbose logging on. These logs hold what was sent to speech, not whether it finished, so cut off
+  speech is judged by ear and noted under side effects.
 - **Judged, with a verdict each.** Assertions at MUST and SHOULD of what the reader conveys, each
   given a verdict in the walk's order: pass, fail or untestable. Untestable never counts as a pass,
   and the block says why, such as a phone's service worker the inspector could not reach. What the
@@ -137,14 +137,16 @@ What the walk expects, in two parts:
 
 ### Keeping a walk
 
-A piece's file under `docs/hand-checks` is named for the piece's heading here and holds a section
-for each walk, under the walk's name as written here, with a block for each time it was walked,
-oldest first. A block's heading gives the date, the reader, the browser, the system and the setting
-the walk varies, and its fields come in this order: Page, Kit, Commit, Device, System, Reader,
-Browser, Settings, Precondition seen, Logged, Verdicts, Side effects and Against the last block. A
-block is compared with the last one of the same walk, page, reader, browser and varied setting, and
-says `First block`, `Same` or `Changed`, with what changed. A field the walk did not record says
-`Not recorded`.
+A piece's file under `docs/hand-checks` is named for the piece's heading here, and the whole site's
+walks are kept in `every-piece.md`. A file holds a section for each walk, under the walk's name as
+written here or, for the whole site's walks, a name of their own, with a block for each time it was
+walked, oldest first. A block's heading gives the date, the reader, the browser, the system and the
+setting the walk varies, and its fields come in this order: Page, Kit, Commit, Device, System,
+Reader, Browser, Settings, Precondition seen, Logged, Verdicts, Side effects and Against the last
+block. A block is compared with the last one of the same walk, page, reader, browser and varied
+setting, and says `First block`, `Same` or `Changed`, with what changed. A field the walk did not
+record says `Not recorded`, and so does a verdict a walk kept from before the checklist did not
+record. A walk kept from before its piece had steps gives what it kept in place of verdicts.
 
 ### The focus logger
 
@@ -201,6 +203,9 @@ if (!window.focusLog) {
   such as from the inspector, and not a move.
 - Safari focuses no button on a click or a tap, so a press with the pointer there logs no line for
   the button. Whether a reader's press does is what a walk's log shows.
+- A press on the element that already has focus logs nothing, since focus does not move. Where a
+  reader focuses a button as its cursor reaches it, the button's line is logged then, before the
+  press.
 - It was run in Chromium, Firefox and WebKit as the browser tests drive them. A phone's inspector
   that will not run it makes the walk untestable, and the block says why.
 
@@ -377,23 +382,27 @@ as with `npx vite --host`, so the phones reach it too.
       words. MUST: the reader says `Copied.`, then `26 results.`, each once. SHOULD: a pause between
       them.
     - **Wait 5 seconds.** Logged: the reader's words. MUST: nothing is said again as they leave.
-    - **After.** The status line holds both messages, where it was empty.
+    - **After.** The focus log holds a `log "Copied."` and a `log "26 results."` line, where it held
+      none, and the status line is empty again, since a message leaves it 2 seconds after it is put
+      in.
 - **A long message first.** It answers whether a long message is said whole before a copy button's
   word that waits behind it.
     - **Before.** As in the walk above, the reader on Long first.
     - **Press Long first.** Logged: the long message's line, a `log "Copied."` line and the reader's
       words. MUST: the long message is said whole, then `Copied.`.
-    - **After.** The status line holds both messages, where it was empty.
+    - **After.** The focus log holds the long message's line and a `log "Copied."` line, where it
+      held none.
 - **The same words twice.** It answers whether the same words put in twice are said twice.
     - **Before.** As in the first walk, the reader on Say twice.
     - **Press Say twice.** Logged: a `log "Saved."` line, another 3 seconds later, and the reader's
       words. MUST: `Saved.` is said twice.
-    - **After.** The status line holds `Saved.` twice, where it was empty.
+    - **After.** The focus log holds two `log "Saved."` lines, where it held none.
 - **Each message once on a status.** It answers whether a line written as a status says each message
-  once. The walks above are walked again with the screen's line written as
-  `<p class="dk-visually-hidden" role="status">`, a setting of each, so the logged lines read
-  `status` where they read `log`. MUST: each message is said once, and `Copied.` is not followed by
-  the first message said again.
+  once. Each walk above is walked again with the screen's line written as
+  `<p class="dk-visually-hidden screen-status" role="status">`, the line's role kept as the setting
+  the walk varies, so its logged lines read `status` where they read `log`, with the same Before and
+  After. MUST: each message is said once, and `Copied.` is not followed by the first message said
+  again.
 
 ### A waiting line drawn with the first HTML
 
@@ -460,24 +469,24 @@ after it starts, in one change. It is served from a folder with the kit installe
     - **Before.** The reader on the browser's address bar, the page not loaded.
     - **Load the page,** and leave the reader where it lands.
     - **Wait 35 seconds.** Logged: the reader's words. MUST: each line is said once as it shows, at
-      400ms, 5 seconds and 20. MUST: as the second line shows only its words are said, and the first
-      line is not said again with them, the same as the third shows. MUST: nothing is said as the
-      product draws.
+      400ms, 5 seconds and 20. MUST: as the second and the third line show, only the new line's
+      words are said, never an earlier line's again. MUST: nothing is said as the product draws.
     - **After.** The product drawn and every line gone, where none showed before.
 - **Heard or read once while the page loads.** It answers whether a line is said as it shows or read
   in place, never both, while a reader reads a page that is still loading.
     - **Before.** The slowest throttling preset and the cache turned off, seen in the network panel
       of the browser's developer tools, and the page not loaded.
     - **Load the page.**
-    - **Move on through the page** with the reader's next item command, again as each line shows.
-      Logged: the reader's words. MUST: each line is said as it shows or read in place, never both.
+    - **Move on once as each line shows,** with the reader's next item command. Logged: the reader's
+      words. MUST: each line is said as it shows or read in place, never both.
     - **After.** The product drawn and every line gone, where none showed before.
 - **Script off.** It answers whether, with script off, no waiting line is shown or read and the
   `<noscript>` line is. It is walked in each browser.
     - **Before.** JavaScript turned off, seen in the browser's settings, and the page not loaded.
     - **Load the page.**
-    - **Move on through the page** with the reader's next item command. Logged: the reader's words.
-      MUST: no waiting line shows or is read. MUST: the `<noscript>` line shows and is read.
+    - **Move on through the page one item at a time** with the reader's next item command. Logged:
+      the reader's words. MUST: no waiting line shows or is read. MUST: the `<noscript>` line shows
+      and is read.
     - **After.** The `<noscript>` line shown, where nothing showed before.
 
 NVDA and JAWS read a page into a view of their own once it has loaded, so there a line may be read
@@ -545,11 +554,16 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
 - **The late move heard where the visitor waits.** It answers whether the reader says the results
   heading when a late answer takes the focused filter away and focus lands there.
     - **Before.** The page loaded again with the focus logger pasted, and the reader on Blue, heard
-      as `Blue, button`. DOM focus is on Blue or on nothing, as the log's last focus line shows.
+      as `Blue, button`. DOM focus is on Blue or on nothing, as the log's last focus line shows. A
+      `button "Blue"` line logged as the reader reached Blue, before the press, counts as the
+      press's line, since a press on a focused button logs nothing new.
     - **Press Blue,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA's browse
-      mode. Logged: a `button "Blue"` line. MUST: that line is the last focus line before the
-      heading's. Where it is missing, the kit had nothing to keep for that reader, and record 48
-      gives what follows.
+      mode. Logged: a `button "Blue"` line, or none where one was logged before the press. MUST:
+      `button "Blue"` is the last focus line before the heading's. Where it is missing, the kit kept
+      nothing for that reader, so nothing moves, and the steps after this one are untestable for
+      that reader, as [record
+      48](decisions/0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md#consequences)
+      has it.
     - **Wait 5 seconds.** Logged: an `h2#results-heading "Results, 14 found"` line about 2 seconds
       after Blue's, a `log "14 results."` line just after it, and the reader's words. MUST: the
       reader says `Results, 14 found` as focus lands. SHOULD: the reader says `14 results.` once,
@@ -560,7 +574,8 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
   follows VoiceOver cursor" off, on both phones and in NVDA's browse mode, where moving the reader
   leaves DOM focus on Blue.
     - **Before.** As in the walk above.
-    - **Press Blue.** Logged: a `button "Blue"` line. MUST: the line is there.
+    - **Press Blue.** Logged: a `button "Blue"` line, or none where one was logged before the press.
+      MUST: `button "Blue"` is the last focus line.
     - **Move on once,** with VO-Right, a swipe right or the down arrow, before the answer lands.
       Logged: the reader's words. MUST: the reader says `Ceramic, button`. The precondition is seen
       in the reader's words, `Ceramic, button` heard before `14 results.`. Where the status came
@@ -575,7 +590,8 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
   where a reader that moves it went. It is walked on macOS with "Keyboard focus follows VoiceOver
   cursor" on.
     - **Before.** As in the first walk.
-    - **Press Blue.** Logged: a `button "Blue"` line. MUST: the line is there.
+    - **Press Blue.** Logged: a `button "Blue"` line, or none where one was logged before the press.
+      MUST: `button "Blue"` is the last focus line.
     - **Move on once,** with VO-Right, before the answer lands. Logged: a `button "Ceramic"` line
       and the reader's words. MUST: the `button "Ceramic"` line comes before the `log "14 results."`
       line.
@@ -632,10 +648,14 @@ text under the field. It is served from a folder with the kit installed, such as
     - **Before.** The reader on the page's heading, heard as `Shop, heading level 1`.
     - **Move on once,** with a swipe right on a phone or VO-Right on macOS. Logged: the reader's
       words. MUST: the reader says `Search`.
-    - **Move on once.** MUST: the reader says `Find a product` as a heading.
-    - **Move on once.** MUST: the reader says the field by its label, `Name or code`, with
-      `3 products` after it.
-    - **Move on once.** MUST: the reader says `Clear` as a button, never the sign it shows.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Find a product` as a
+      heading.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says the field by its label,
+      `Name or code`, with `3 products` after it.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `3 products`, the hidden
+      line under the field.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says `Clear` as a button, never
+      the sign it shows.
     - **After.** The reader on Clear, where it started on the page's heading. MUST: nothing of the
       hidden text shows on the screen.
 
@@ -737,8 +757,7 @@ README shows.
   `tabindex="-1"`, so a press anywhere in it leaves focus in it. In Safari's default settings those
   buttons are then stops for Tab where the page's other buttons are not, as with the libraries that
   give their buttons a tabindex. TalkBack and VoiceOver on iOS are walked on a device before a
-  release that changes a panel, as [Which readers walk](#which-readers-walk) has it, since a panel
-  that takes focus may be read as one stop.
+  release that changes a panel, since a panel that takes focus may be read as one stop.
 - Safari 17 does not let the keyboard reach a link with no width, so Option+Tab, or Tab with
   Safari's setting to reach each item, passes a `dk-hidden-until-focus` link while it is hidden. A
   screen reader still reads it in its place and follows it, and Safari 18 and later reach it by the
