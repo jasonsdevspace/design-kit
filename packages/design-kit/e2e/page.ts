@@ -6,6 +6,7 @@ import {
     type BrowserType,
     type Clock,
     expect,
+    type Frame,
     type Locator,
     type Page,
     type PlaywrightWorkerOptions,
@@ -15,9 +16,10 @@ import ts from 'typescript';
 
 import { contrast as ratio } from '../examples/palette.js';
 import type { Followed } from './follow.js';
+import type { Unheard } from './hear.js';
 
 export { follow, type Followed, type Following, following, mark } from './follow.js';
-export { hear, type Hearing, hearing } from './hear.js';
+export { hear, type Hearing, hearing, type Reason, type Unheard } from './hear.js';
 
 /*
  * What every spec that draws the kit in a browser needs: the sheets as the source has them, a page
@@ -165,6 +167,34 @@ export const movedOnce = async (
     });
     if (active !== to)
         fail(`Focus moved to ${to} after the mark ${after}, then to ${active}.`, record);
+};
+
+/**
+ * The words `hear` kept apart under the name given, `heard` where none is given, as written where a
+ * screen reader could not hear them, or nothing where no `hear` keeps a record under that name.
+ */
+export const unheardIn = (page: Page | Frame, into = 'heard'): Promise<Unheard[] | undefined> =>
+    page.evaluate(
+        (name) => (window as unknown as Record<string, Unheard[] | undefined>)[`${name}Unheard`],
+        into
+    );
+
+/**
+ * Passes only where every set of words `hear` kept under the name given was written where a screen
+ * reader could hear it. Each write is judged as it lands, so this reads once, after the spec's own
+ * read of the words. Its failure names each write's words and the reasons it went unheard, and it
+ * fails where no record is kept under the name, so a name written wrong never passes.
+ */
+export const heardWhereWritten = async (page: Page | Frame, into = 'heard'): Promise<void> => {
+    const unheard = await unheardIn(page, into);
+    if (!unheard) throw new Error(`No hear keeps a record under ${into}.`);
+    if (unheard.length > 0)
+        throw new Error(
+            `Words under ${into} were written where a screen reader cannot hear them:\n` +
+                unheard
+                    .map(({ words, reasons }) => `${JSON.stringify(words)}: ${reasons.join(', ')}`)
+                    .join('\n')
+        );
 };
 
 /** A module of the kit's, as a browser loads it, built from the source with its imports kept. */
