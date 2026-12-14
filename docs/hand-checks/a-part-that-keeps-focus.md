@@ -157,10 +157,10 @@ its verdicts read against that walk's assertions.
 - **Reader.** VoiceOver, as macOS 26.6.2 ships it
 - **Browser.** Safari 27.0
 - **Settings.** "Keyboard focus follows VoiceOver cursor" on, verbosity and text size not recorded
-- **Precondition seen.** The old category links stayed about 3 seconds after the press.
+- **Precondition seen.** The old category links stayed about 3 seconds after the press. The next
+  link's focus line before the status line not recorded, with no focus log kept.
 - **Logged.** Not recorded
-- **Verdicts.** MUST the pressed link's line is there: untestable, no focus log was kept. MUST the
-  next link's focus line comes before the status line: untestable, no focus log was kept. MUST no
-  heading line follows it: untestable, no focus log was kept.
+- **Verdicts.** MUST the pressed link's line is there: untestable, no focus log was kept. MUST no
+  heading line follows the next link's: untestable, no focus log was kept.
 - **Side effects.** The reader went on where it was moved and was not pulled back.
 - **Against the last block.** `First block`

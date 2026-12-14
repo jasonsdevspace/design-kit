@@ -572,11 +572,10 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
       press's line, since a press on a focused button logs nothing new.
     - **Press Blue,** with VO-Space on macOS, a double tap on a phone or Enter in NVDA's browse
       mode. Logged: a `button "Blue"` line, or none where one was logged before the press. MUST:
-      `button "Blue"` is the last focus line before the heading's. Where it is missing, the kit kept
-      nothing for that reader, so nothing moves, and the steps after this one are untestable for
-      that reader, as [record
-      48](decisions/0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md#consequences)
-      has it.
+      `button "Blue"` is the last focus line before the heading's. Where it is missing, this MUST
+      fails for that reader, and [record 48's hand
+      checks](decisions/0048-focus-a-part-loses-goes-to-the-pages-nearest-place-and-stands-in-until-the-visitors-next-press.md#how-it-is-tested)
+      give what follows, the kit counting a control pressed but never focused.
     - **Wait 5 seconds.** Logged: an `h2#results-heading "Results, 14 found"` line about 2 seconds
       after Blue's, a `log "14 results."` line just after it, and the reader's words. MUST: the
       reader says `Results, 14 found` as focus lands. SHOULD: the reader says `14 results.` once,
@@ -606,8 +605,9 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
     - **Press Blue.** Logged: a `button "Blue"` line, or none where one was logged before the press.
       MUST: `button "Blue"` is the last focus line.
     - **Move on once,** with VO-Right, before the answer lands. Logged: a `button "Ceramic"` line
-      and the reader's words. MUST: the `button "Ceramic"` line comes before the `log "14 results."`
-      line.
+      and the reader's words. The precondition is seen in the focus log, the `button "Ceramic"` line
+      before the `log "14 results."` line. Where it comes after, the walker moved once the answer had
+      landed, and that try is untestable and is walked again.
     - **Wait 5 seconds.** Logged: the `log "14 results."` line and the reader's words. MUST: no
       `h2#results-heading` line follows the `button "Ceramic"` line.
     - **After.** DOM focus on Ceramic, where it started on Blue or on nothing.

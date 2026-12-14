@@ -189,10 +189,11 @@ walks above heard and what follows:
 - **The late move heard where the visitor waits,** with every reader walked each release. Its press
   step's focus log shows whether a press gives the filter focus. Both phones said "Filters" once the
   link went, which is where the drawer puts focus as it opens and the kit's target there, so the
-  walks settled neither that nor whether the kit moved focus at all. Where a press gives no focus,
-  the kit kept nothing, so nothing moves, as for a click that leaves a button unfocused under
-  Consequences. VoiceOver on macOS said the results heading as focus landed and the status line
-  after it, and the phones did not record whether a status was heard. Where the status is dropped,
+  walks settled neither that nor whether the kit moved focus at all. Where a double tap gives no
+  focus, the kit counts a control pressed but never focused, as an arrival counts a press, and lands
+  with `preventScroll` forced on, so a sighted tap never scrolls the page. VoiceOver on macOS said
+  the results heading as focus landed and the status line after it, and the phones did not record
+  whether a status was heard. Where the status is dropped,
   the target's name already carries what changed, and a target a reader cannot hear is the page's
   naming to fix, so nothing in the kit follows either.
 - **The reader not pulled back where the visitor read on,** on macOS with focus not following the
