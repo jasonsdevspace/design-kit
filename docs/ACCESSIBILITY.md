@@ -606,8 +606,8 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
       MUST: `button "Blue"` is the last focus line.
     - **Move on once,** with VO-Right, before the answer lands. Logged: a `button "Ceramic"` line
       and the reader's words. The precondition is seen in the focus log, the `button "Ceramic"` line
-      before the `log "14 results."` line. Where it comes after, the walker moved once the answer had
-      landed, and that try is untestable and is walked again.
+      before the `log "14 results."` line. Where it comes after, the walker moved once the answer
+      had landed, and that try is untestable and is walked again.
     - **Wait 5 seconds.** Logged: the `log "14 results."` line and the reader's words. MUST: no
       `h2#results-heading` line follows the `button "Ceramic"` line.
     - **After.** DOM focus on Ceramic, where it started on Blue or on nothing.
