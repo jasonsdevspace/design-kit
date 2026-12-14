@@ -98,9 +98,12 @@ Before the first step:
 
 - **The question.** The walk names the one question it answers. A walk's name is kept as written,
   and a reworded question is a new walk.
-- **The build.** The block names the kit's version and the commit walked, and the page walked where
-  it is not the piece's own page under its steps. A walk of a published version, such as on a site
-  that installs the kit from npm, takes the commit the version's tag names.
+- **The build.** A walk for a release installs a pack of the commit under review in the page's
+  folder, as [the steps](#steps-to-check-by-hand) show, and the block's Kit and Commit name the
+  version that pack holds and the commit it was packed from, since a pack's version alone does not
+  tell unreleased code from the version npm published. A walk on a published version, such as on a
+  site that installs the kit from npm, names the version and the commit its tag names. The block
+  names the page walked where it is not the piece's own page under its steps.
 - **The device and the reader's settings.** The block names the device, the system, the reader and
   the browser, each with its version, and the reader's settings that bear on the walk: VoiceOver's
   "Keyboard focus follows VoiceOver cursor", NVDA's browse or focus mode, the verbosity and the text
@@ -143,9 +146,9 @@ written here or, for the whole site's walks, a name of their own, with a block f
 walked, oldest first. A block's heading gives the date, the reader, the browser, the system and the
 setting the walk varies, and its fields come in this order: Page, Kit, Commit, Device, System,
 Reader, Browser, Settings, Precondition seen, Logged, Verdicts, Side effects and Against the last
-block. A block is compared with the last one of the same walk, page, reader, browser and varied
-setting, and says `First block`, `Same` or `Changed`, with what changed. A field the walk did not
-record says `Not recorded`, and so does a verdict a walk kept from before the checklist did not
+block. A block is compared with the last one of the same walk, page, reader, browser, device and
+varied setting, and says `First block`, `Same` or `Changed`, with what changed. A field the walk did
+not record says `Not recorded`, and so does a verdict a walk kept from before the checklist did not
 record. A walk kept from before its piece had steps gives what it kept in place of verdicts.
 
 ### The focus logger
@@ -213,6 +216,16 @@ if (!window.focusLog) {
 
 These steps are walked by hand to [the checklist](#the-checklist), by the readers [each release
 walks](#which-readers-walk), and each walk is kept as a block in the piece's file.
+
+Each page loads the kit from the `node_modules` of the folder it is served from. For a release walk
+that is a pack of the commit under review, not the version npm last published, built and packed
+from the repository's root and installed in the folder that holds the pages:
+
+```sh
+npm run build --workspace @jasonsdevspace/design-kit
+npm pack --workspace @jasonsdevspace/design-kit --pack-destination path/to/pages
+cd path/to/pages && npm install ./jasonsdevspace-design-kit-*.tgz
+```
 
 ### A part named by its loading line
 
