@@ -239,8 +239,8 @@ export default defineConfig({
                 // inert, its modal dialog and what it draws.
                 'design-kit/e2e/hear.spec.ts',
                 // A status line inside an open side panel and on the page behind it, each heard
-                // where it is written.
-                'design-kit/e2e/status.spec.tsx',
+                // where it is written, where each engine makes the page behind the panel inert.
+                'design-kit/e2e/status-heard.spec.tsx',
                 // The site's install command held whole in its block, by each engine's widths of
                 // its monospace words.
                 'site/e2e/install.spec.ts',
@@ -389,8 +389,8 @@ export default defineConfig({
                 // inert, its modal dialog and what it draws.
                 'design-kit/e2e/hear.spec.ts',
                 // A status line inside an open side panel and on the page behind it, each heard
-                // where it is written.
-                'design-kit/e2e/status.spec.tsx',
+                // where it is written, where each engine makes the page behind the panel inert.
+                'design-kit/e2e/status-heard.spec.tsx',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {

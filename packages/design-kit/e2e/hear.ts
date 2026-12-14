@@ -34,14 +34,17 @@ export type Unheard = { readonly words: string; readonly reasons: readonly Reaso
  *
  * Words written where a screen reader cannot hear them are kept apart as well, with their reasons,
  * under the same name with `Unheard` added, and still kept under the name itself. Each write is read
- * as it lands, before the browser's next tree update, so a change before that update can only make
- * it stricter, and a dialog closed a task later cannot hide it. It is read from the node that
- * carries the words, the element added or the parent of the text, or from the line where the line
- * arrives holding them, up through the flat tree and out of shadow roots through their hosts. Words
- * go unheard where that walk meets `inert` or `aria-hidden="true"`, where an open `dialog:modal` in
- * the line's document or an open shadow root in it does not hold them, `:modal` alone matching a
- * fullscreen element too, and where `checkVisibility` with `visibilityProperty` finds them not
- * drawn. That base call takes `content-visibility: hidden` with no option. `opacityProperty` and
+ * in the observer's callback, after the task that wrote it and before the browser's next tree
+ * update, so a dialog closed in that same task is not seen, as a reader builds its tree after the
+ * close too, and a dialog closed a task later cannot hide it. It is read from the element that holds
+ * each run of its text, inside an element added or a line that arrives holding words as well, up
+ * through the flat tree and out of shadow roots through their hosts. Words go unheard where that
+ * walk meets `inert` or `aria-hidden="true"`, where an open `dialog:modal` in the line's document or
+ * an open shadow root in it does not hold them, `:modal` alone matching a fullscreen element too,
+ * and where `checkVisibility` with `visibilityProperty` finds them not drawn. An element drawn as
+ * `display: contents` has no box of its own, so the nearest box around it is read, with the
+ * element's own visibility. The base call takes `content-visibility: hidden` with no option.
+ * `opacityProperty` and
  * `contentVisibilityAuto` stay off, since a line at no opacity, or under `content-visibility: auto`
  * out of view, is still heard. In a frame of the page's origin, the frame element is read the same
  * way in its own document. It reads what the tree is built from, not the tree, and not whether a
@@ -65,9 +68,14 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
             : [];
     /** The words the nodes hold, together. */
     const wordsOf = (nodes: NodeList) => [...nodes].map((node) => node.textContent).join('');
-    /** The element a node's words are drawn by: the node, or the element that holds its text. */
-    const drawnBy = (node: Node): Element | null =>
-        node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+    /** The elements that hold the words an element holds: the parent of each run of its text. */
+    const holdersIn = (element: Element): Element[] => {
+        const texts = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const holders = new Set<Element>();
+        for (let text = texts.nextNode(); text; text = texts.nextNode())
+            if (text.textContent !== '' && text.parentElement) holders.add(text.parentElement);
+        return [...holders];
+    };
     /** The parent in the flat tree: the slot a node is given to, its parent, or its shadow host. */
     const parentOf = (node: Element): Element | null => {
         if (node.assignedSlot) return node.assignedSlot;
@@ -79,6 +87,18 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
     const holds = (holder: Element, node: Element): boolean => {
         for (let at: Element | null = node; at; at = parentOf(at)) if (at === holder) return true;
         return false;
+    };
+    /**
+     * Whether the element is drawn: the nearest box at or around it, past any `display: contents`,
+     * which has none, and the element's own visibility.
+     */
+    const drawn = (element: Element): boolean => {
+        const view = element.ownerDocument.defaultView ?? window;
+        let boxed: Element | null = element;
+        while (boxed && view.getComputedStyle(boxed).display === 'contents')
+            boxed = parentOf(boxed);
+        if (!boxed?.checkVisibility({ visibilityProperty: true })) return false;
+        return view.getComputedStyle(element).visibility === 'visible';
     };
     /** Every open modal dialog in the document or shadow root, and in the open roots inside it. */
     const modalsIn = (scope: Document | ShadowRoot): Element[] => [
@@ -97,37 +117,41 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
         }
         if (modalsIn(from.ownerDocument).some((dialog) => !holds(dialog, from)))
             reasons.add('behind a modal dialog');
-        if (!from.checkVisibility({ visibilityProperty: true })) reasons.add('not drawn');
+        if (!drawn(from)) reasons.add('not drawn');
         // A frame of the page's origin is heard only where its frame element is.
         const frame = from.ownerDocument.defaultView?.frameElement;
         if (frame) for (const reason of reasonsFor(frame)) reasons.add(reason);
         return [...reasons];
     };
-    /** Keeps words, and keeps them apart as well where the element that draws them is unheard. */
-    const keep = (words: string, from: Element | null) => {
+    /** Keeps words, and keeps them apart as well where any element holding them is unheard. */
+    const keep = (words: string, holders: readonly Element[]) => {
         heard.push(words);
-        const reasons = words === '' || !from ? [] : reasonsFor(from);
-        if (reasons.length > 0) unheard.push({ words, reasons });
+        if (words === '') return;
+        const reasons = new Set(holders.flatMap(reasonsFor));
+        if (reasons.size > 0) unheard.push({ words, reasons: [...reasons] });
     };
     /** What a change to a line says: each node added with words, or text set anew. */
     const wordsIn = (
         { type, target, addedNodes, removedNodes, oldValue }: MutationRecord,
         found: Element
-    ): [string, Element | null][] => {
+    ): [string, Element[]][] => {
+        // Text set anew, or a run of text added, is read from the element that holds it alone,
+        // and an element added from each run of text inside it.
+        const holder = target.parentElement ?? (target as Element);
         if (type === 'characterData')
-            return target.textContent === oldValue
-                ? []
-                : [[target.textContent ?? '', drawnBy(target)]];
+            return target.textContent === oldValue ? [] : [[target.textContent ?? '', [holder]]];
         // Words that take the place of the same words change nothing a screen reader hears.
         if (removedNodes.length > 0 && wordsOf(removedNodes) === wordsOf(addedNodes)) return [];
         const words = [...addedNodes]
-            .map((added): [string, Element | null] => [
+            .map((added): [string, Element[]] => [
                 added.textContent ?? '',
-                added.nodeType === Node.ELEMENT_NODE ? (added as Element) : drawnBy(target),
+                added.nodeType === Node.ELEMENT_NODE
+                    ? holdersIn(added as Element)
+                    : [target as Element],
             ])
             .filter(([said]) => said !== '');
         const emptied = empties && removedNodes.length > 0 && found.textContent === '';
-        return emptied ? [...words, ['', null]] : words;
+        return emptied ? [...words, ['', []]] : words;
     };
     new MutationObserver((records) => {
         // A line put in already holding words, alone or inside what holds it, says them as it
@@ -138,9 +162,10 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
         for (const record of records) {
             const found = landedIn(record.target);
             if (found && !arrived.has(found))
-                for (const [words, from] of wordsIn(record, found)) keep(words, from);
+                for (const [words, holders] of wordsIn(record, found)) keep(words, holders);
         }
-        for (const found of arrived) if (found.textContent !== '') keep(found.textContent, found);
+        for (const found of arrived)
+            if (found.textContent !== '') keep(found.textContent, holdersIn(found));
     }).observe(root, {
         childList: true,
         characterData: true,

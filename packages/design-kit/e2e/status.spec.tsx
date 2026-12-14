@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CopyButton } from '../src/react.js';
 import { bundle } from './bundle.js';
-import { hear, heardWhereWritten, hearing, servePage, stillClock } from './page.js';
+import { hear, hearing, servePage, stillClock } from './page.js';
 
 /*
  * A status line said on at once or once its words stop changing, by `attachStatus` and through
@@ -524,47 +524,6 @@ test('says a line inside an open side panel, where the page behind is inert, and
         words: '3 results.',
     });
     await expect(page.locator('#filters-button')).toBeFocused();
-});
-
-test("hears the panel's count where it is written and the page's as the panel closes, in every engine", async ({
-    page,
-}) => {
-    await draw(page);
-    await page.locator('#filters-button').click();
-    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
-    await page.evaluate(hear, { line: '#filters > [role="log"]', into: 'inside' });
-    await page.locator('#in-stock').click();
-    await expect(page.locator('#filters > [role="log"]')).toHaveText('3 results.');
-    await page.locator('#show-results').click();
-    await expect(page.locator('#outer > [role="log"]')).toHaveText('3 results.');
-    expect(await page.evaluate(() => (window as unknown as { inside: string[] }).inside)).toEqual([
-        '3 results.',
-    ]);
-    expect(await page.evaluate(() => (window as unknown as Drawn).heard)).toEqual([
-        'Loaded.',
-        '3 results.',
-    ]);
-    await heardWhereWritten(page, 'inside');
-    await heardWhereWritten(page);
-});
-
-test("says useSaid's words on an open side panel's own line, under the panel's provider", async ({
-    page,
-}) => {
-    await draw(page);
-    await page.locator('#filters-button').click();
-    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
-    await page.evaluate(hear, { line: '#filters > [role="log"]', into: 'inside' });
-    await page.evaluate(() => {
-        (window as unknown as SaidPage).said.panel.words('9 results.');
-    });
-    await expect(page.locator('#filters > [role="log"]')).toHaveText('9 results.');
-    await expect(page.locator('#outer > [role="log"]')).toHaveText('Loaded.');
-    expect(await page.evaluate(() => (window as unknown as { inside: string[] }).inside)).toEqual([
-        '9 results.',
-    ]);
-    await heardWhereWritten(page, 'inside');
-    await heardWhereWritten(page);
 });
 
 /** The page of two parts, bundled with React's development build so `StrictMode` runs twice. */

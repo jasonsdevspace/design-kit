@@ -103,9 +103,10 @@ type Written = {
     readonly write?: string;
     /** Whether the line sits in the page's frame, heard and written there. */
     readonly framed?: boolean;
-    /** What the record holds as unheard, as `heardWhereWritten` prints it. */
-    readonly reasons?: string;
 };
+
+/** A page whose words go unheard, and every reason the record gives, as printed. */
+type Unheard = Written & { readonly reasons: string };
 
 /** Adds a span of words to the element the selector finds in the scope given. */
 const addSpan = (scope: string, selector: string) =>
@@ -136,7 +137,11 @@ const write = async (page: Page, row: Written) => {
     return scope;
 };
 
-const UNHEARD: readonly Written[] = [
+/** A failure message matched whole, since a string given to `toThrow` matches any part of one. */
+const whole = (message: string): RegExp =>
+    new RegExp(`^${message.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+
+const UNHEARD: readonly Unheard[] = [
     {
         name: 'a line inside an inert element',
         body: `<div inert>${LINE}</div>`,
@@ -220,6 +225,18 @@ const UNHEARD: readonly Written[] = [
         setup: `document.querySelector('#host').attachShadow({ mode: 'open' }).innerHTML = '<p>Inside</p>';`,
         reasons: 'not drawn',
     },
+    {
+        name: 'a line put in already holding words in an aria-hidden span',
+        body: '<div id="room"></div>',
+        write: `document.querySelector('#room').innerHTML = '<div class="line" role="log"><span aria-hidden="true">Saved.</span></div>';`,
+        reasons: 'aria-hidden',
+    },
+    {
+        name: 'an element added to the line whose words sit in a hidden span inside it',
+        body: LINE,
+        write: `document.querySelector('.line').insertAdjacentHTML('beforeend', '<span><span hidden>Saved.</span></span>');`,
+        reasons: 'not drawn',
+    },
 ];
 
 for (const row of UNHEARD)
@@ -228,12 +245,30 @@ for (const row of UNHEARD)
     }) => {
         const scope = await write(page, row);
         await expect(heardWhereWritten(scope)).rejects.toThrow(
-            'Words under heard were written where a screen reader cannot hear them:\n' +
-                `"Saved.": ${row.reasons ?? ''}`
+            whole(
+                'Words under heard were written where a screen reader cannot hear them:\n' +
+                    `"Saved.": ${row.reasons}`
+            )
         );
     });
 
 const HEARD: readonly Written[] = [
+    {
+        name: 'a line set with text while it is drawn as display contents',
+        body: '<div class="line" role="log" style="display: contents"></div>',
+        write: `document.querySelector('.line').textContent = 'Saved.';`,
+    },
+    {
+        name: 'a run of text added to a line that already holds a hidden span',
+        body: '<div class="line" role="log"><span hidden>Earlier.</span></div>',
+        write: `document.querySelector('.line').append('Saved.');`,
+    },
+    {
+        name: 'a line behind a modal dialog closed in the task that writes it',
+        body: `${LINE}<dialog id="ask"><p>Save the notes?</p></dialog>`,
+        setup: `document.querySelector('#ask').showModal();`,
+        write: `${addSpan('document', '.line')} document.querySelector('#ask').close();`,
+    },
     {
         name: 'a line inside the open modal dialog',
         body: `<dialog id="ask">${LINE}</dialog>`,
