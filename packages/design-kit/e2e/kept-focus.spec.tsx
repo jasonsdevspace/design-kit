@@ -927,6 +927,15 @@ test.describe('a part React takes away with focus inside', () => {
         await expect(page.locator('#results-heading')).toBeFocused();
     });
 
+    test('lands on the fallback outside as one commit removes the control and a hidden Activity hides the part', async ({
+        page,
+    }) => {
+        await openScene(page, 'hidden');
+        await page.locator('#inside').focus();
+        await act(page, 'removeAndHide');
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
     test('lands on the fallback outside as a Suspense boundary hides the part with focus inside', async ({
         page,
     }) => {

@@ -69,16 +69,18 @@ const Headings = () => (
 );
 
 /** A part whose target is inside it, with the fallbacks given. */
-const Part = ({ fallbacks }: { fallbacks: string[] }) => {
+const Part = ({ fallbacks, control = true }: { fallbacks: string[]; control?: boolean }) => {
     const part = useKeptFocus<HTMLDivElement>('inside-heading', { fallbacks });
     return (
         <div id="part" ref={part}>
             <h2 id="inside-heading" tabIndex={-1}>
                 Filters
             </h2>
-            <button type="button" id="inside">
-                Blue
-            </button>
+            {control ? (
+                <button type="button" id="inside">
+                    Blue
+                </button>
+            ) : null}
         </div>
     );
 };
@@ -493,8 +495,13 @@ const Waits = ({ when }: { when: boolean }) => {
 const Hidden = () => {
     const [mode, setMode] = useState<'visible' | 'hidden'>('visible');
     const [waits, setWaits] = useState(false);
+    const [control, setControl] = useState(true);
     acts({
         hide: () => {
+            setMode('hidden');
+        },
+        removeAndHide: () => {
+            setControl(false);
             setMode('hidden');
         },
         suspend: () => {
@@ -506,7 +513,7 @@ const Hidden = () => {
             <Headings />
             <Activity mode={mode}>
                 <section id="activity">
-                    <Part fallbacks={['results-heading']} />
+                    <Part fallbacks={['results-heading']} control={control} />
                 </section>
             </Activity>
             <Suspense fallback={<p id="waiting">Loading</p>}>
