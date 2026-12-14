@@ -513,8 +513,9 @@ draws beside the content takes focus was not probed, and no test holds it.
   element of the page that takes focus, so it is looked for only once the place a link went to and
   every button has refused focus, inside the same walk, and a close whose button takes focus
   searches nothing.
-- TalkBack and VoiceOver on iOS are walked on a device before a release that changes this, since a
-  focusable panel may be read as one stop, which no browser test shows.
+- TalkBack and VoiceOver on iOS are walked on a device before a release that changes this, as the
+  accessibility notes have each release walk a changed piece, since a focusable panel may be read
+  as one stop, which no browser test shows.
 - Back and Forward bring no focus in Safari before 26.2, every browser on iOS 18, and Firefox before
   147, where 0.9.8 brought it through `changed`, so there focus stays where the browser leaves it,
   and the accessibility notes give it as a known limit.

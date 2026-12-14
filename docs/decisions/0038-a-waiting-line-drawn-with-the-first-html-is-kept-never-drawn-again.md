@@ -104,8 +104,10 @@ fails:
 
 - **Each line heard once as it shows**, with TalkBack in Chrome on a Pixel, VoiceOver in Safari on
   an iPhone and VoiceOver on macOS. Where a pairing stays silent, the line is read in place there,
-  and the reference says so for that pairing. No form drawn before any script can do more.
-- **The first line not said again as the second shows**, on both phones. A status per line is
-  already the answer to a region read whole, so nothing further follows.
-- **Each line heard or read once, not both, while the page loads behind a slow script.** Where a
-  pairing does both, the reference narrows its promise to the pairings that pass.
+  and the reference says so for that pairing. No form drawn before any script can do more. Its
+  assertion that the first line is not said again as the second shows, on both phones, needs
+  nothing further where it fails, since a status per line is already the answer to a region read
+  whole.
+- **Heard or read once while the page loads,** behind a slow script. Where a pairing does both, the
+  reference narrows its promise to the pairings that pass.
+- **Script off,** in each browser, for the `<noscript>` line no browser test draws.
