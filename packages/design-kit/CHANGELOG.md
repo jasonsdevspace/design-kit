@@ -18,24 +18,24 @@ contents list with no `ResizeObserver` or `IntersectionObserver` stub. Where an 
 `checkVisibility`, as under jsdom, the controls now read it as the browser does when its own
 `display` is `contents` or its document has no window. The controls read the DOM's own properties
 through its getters in more places, so a form's control or a document's element named after one of
-them answers for it in fewer. Upgrading names what a unit test that gives `checkVisibility` to one
-element, a footer written by hand and a page that sets a stepper's value after a press's events
-change. No public token is added or renamed. The public API adds `Callout`'s `detail`, the stepper's
-`dk-step` event with its `StepperStep` type, and the `dk-callout-detail` and `dk-footer-links`
-classes. The theme script is unchanged, so `themeScriptHash` is the same. size-limit holds the
-budgets 0.9.13 held but for two entries, whose limits rise a quarter of a kilobyte each as record 13
-gives, and adds none. Every function of the controls is within 22.5 KB, at 21,588 bytes, up from
-21,065, and `attachForm` alone within 8 KB, at 7,330, up from 7,286. `useFocusAfterDraw` with
-`moveFocus` is within 3 KB, at 2,769 bytes, up from 2,717, `useArrivalFocus` alone within 4.5 KB, at
-4,334, up from 4,301, and `focusOnArrival` alone within 4.25 KB, at 3,959, up from 3,922.
-`keepFocus` alone is within 3.25 KB, at 3,241 bytes, up from 2,932, and `useKeptFocus` alone within
-3.75 KB, up from 3.5 KB, at 3,739, up from 3,178. The presses imported bare from the
-`./arrival-presses` entry are within 2 KB, at 1,892 bytes, up from 1,861. The status hooks with
-`useFocusAfterDraw` and `moveFocus` are within 4.5 KB, at 4,451 bytes, up from 4,402, and the store
-page's set, those with `useArrivalFocus` and `useKeptFocus`, within 7.75 KB, at 7,711, up from
-7,150. `Callout` alone is within 1.25 KB, up from 1 KB, at 1,046 bytes, up from 1,018, and
-`components.css` within 53.5 KB, at 54,774, up from 54,595. Every other figure is the one 0.9.13
-gives.
+them answers for it in fewer. Upgrading names what changes for a unit test that gives
+`checkVisibility` to one element, for a footer written by hand and for a page that sets a stepper's
+value after a press's events. No public token is added or renamed. The public API adds `Callout`'s
+`detail`, the stepper's `dk-step` event with its `StepperStep` type, and the `dk-callout-detail` and
+`dk-footer-links` classes. The theme script is unchanged, so `themeScriptHash` is the same.
+size-limit holds the budgets 0.9.13 held but for two entries, whose limits rise a quarter of a
+kilobyte each as record 13 gives, and adds none. Every function of the controls is within 22.5 KB,
+at 21,588 bytes, up from 21,065, and `attachForm` alone within 8 KB, at 7,330, up from 7,286.
+`useFocusAfterDraw` with `moveFocus` is within 3 KB, at 2,769 bytes, up from 2,717,
+`useArrivalFocus` alone within 4.5 KB, at 4,334, up from 4,301, and `focusOnArrival` alone within
+4.25 KB, at 3,959, up from 3,922. `keepFocus` alone is within 3.25 KB, at 3,241 bytes, up from
+2,932, and `useKeptFocus` alone within 3.75 KB, up from 3.5 KB, at 3,739, up from 3,178. The presses
+imported bare from the `./arrival-presses` entry are within 2 KB, at 1,892 bytes, up from 1,861. The
+status hooks with `useFocusAfterDraw` and `moveFocus` are within 4.5 KB, at 4,451 bytes, up from
+4,402, and the store page's set, those with `useArrivalFocus` and `useKeptFocus`, within 7.75 KB, at
+7,711, up from 7,150. `Callout` alone is within 1.25 KB, up from 1 KB, at 1,046 bytes, up from
+1,018, and `components.css` within 53.5 KB, at 54,774, up from 54,595. Every other figure is the one
+0.9.13 gives.
 
 - **Upgrading.** A page's unit test under jsdom that gives `checkVisibility` to one element gives it
   to `Element.prototype` instead, which every element then reads, and deletes it after, since the
@@ -83,17 +83,18 @@ gives.
   wait. `DemoFooter` writes `dk-footer-links` on its links paragraph.
 - **Docs.** The reference and records 20, 22, 23 and 48 say where focus moves as a held part
   unmounts with focus inside. The Callouts section gives the detail, with a live callout holding a
-  disclosure as its example. The reference's footer markup writes `dk-footer-links`. The Stepper
-  section says a refused press is silent, gives the limit, and tells a page that refuses a press to
-  say why on its own line or through its `say`, with disabling the field allowed only while focus is
-  not in it. It gives the `dk-step` event, with examples for a plain page and React, and its advice
-  for a page that refuses presses opens with canceling `dk-step` and saying why. The reference lists
-  the contents list with the controls that attach without a `ResizeObserver`, says it marks nothing
-  under jsdom, and no longer says a unit test of it stubs both observers. The reference's list of
-  what the controls read with no `checkVisibility` names a closed popover, `display: contents` and a
-  document with no window, and says the controls look for `checkVisibility` on `Element`'s
-  prototype. Record 13 gives the raises of the two limits that rose and the figures as 0.9.14-rc.0
-  releases them.
+  disclosure as its example, and record 7 gives the detail's place outside the live region. The
+  reference's footer markup writes `dk-footer-links`. The Stepper section says a refused press is
+  silent, gives the limit, and tells a page that refuses a press to say why on its own line or
+  through its `say`, with disabling the field allowed only while focus is not in it. It gives the
+  `dk-step` event, with examples for a plain page and React, and its advice for a page that refuses
+  presses opens with canceling `dk-step` and saying why. Record 51 holds the event's design. The
+  reference lists the contents list with the controls that attach without a `ResizeObserver`, says
+  it marks nothing under jsdom, and no longer says a unit test of it stubs both observers. The
+  reference's list of what the controls read with no `checkVisibility` names a closed popover,
+  `display: contents` and a document with no window, and says the controls look for
+  `checkVisibility` on `Element`'s prototype. Record 13 gives the raises of the two limits that rose
+  and the figures as 0.9.14-rc.0 releases them.
 
 ## 0.9.13
 

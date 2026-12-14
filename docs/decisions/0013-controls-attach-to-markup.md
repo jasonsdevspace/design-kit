@@ -775,8 +775,8 @@ alone 2,932 with 396, `useKeptFocus` alone 3,178 with 406, the presses imported 
 8,749 with 211, `attachTable` alone 1,312 with 992, the status hooks alone 2,249 with 55, `Callout`
 alone 1,018 with 6 and `base.css` 3,810 with 30.
 
-In 0.9.14 two limits rose on Jason's call, by the rule above, one quarter of a kilobyte each, in the
-pull requests that needed them. Moving focus as a part `useKeptFocus` holds unmounts with focus
+In 0.9.14 two limits rose on Jason's call to the first step that holds each, one quarter of a
+kilobyte, each in the pull request that failed it, which gives the size before and after. Moving focus as a part `useKeptFocus` holds unmounts with focus
 inside ([#1285]) took `useKeptFocus` alone from 3,224 bytes before it to 3,739, past 3.5 KiB, so its
 limit rose to 3.75 KiB, and took `keepFocus` alone from 2,971 to 3,241, within the 3.25 KiB that
 0.9.13 kept for it. A live callout's detail ([#1298]) took `Callout` alone from 1,018 bytes to
