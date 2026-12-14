@@ -1,9 +1,10 @@
 /*
- * How the controls find a piece's parts: the root a node lives in, the element an id names there
- * or in a root around it, the ids an attribute names and the field a control stands for, whether an
- * element is drawn and whether a control is off or takes focus, a watch on an element's size, and
- * the words that name a field, shared by the parts of the controls and the kit's words for a
- * failure. No entry of the package exports this module, so a page never reaches it.
+ * How the controls find a piece's parts: the root a node lives in, the element an id names there or
+ * in a root around it, the ids an attribute names and the field a control stands for, whether an
+ * element is drawn and whether a control is off or takes focus, the DOM's own properties read
+ * through their getters, which a page's named elements never answer for, and the words that name a
+ * field, shared by the parts of the controls and the kit's words for a failure. No entry of the
+ * package exports this module, so a page never reaches it.
  */
 
 /**
@@ -38,12 +39,11 @@ export const frameOf = (node: Node | null | undefined): Element | null =>
 /**
  * The root a node lives in: a shadow root where it sits in one, else the document it sits in, the
  * page's or a frame's, or the document itself where a document is given, told apart by node type
- * and host without the page's own `ShadowRoot`, which a frame's is not. A document is never asked
- * whether it has a host, since an element named `host` on it answers for it.
+ * and host without the page's own `ShadowRoot`, which a frame's is not.
  */
 export const rootOf = (node: Node | null | undefined): Document | ShadowRoot => {
     const root = node?.getRootNode();
-    return root?.nodeType === 9 || (root?.nodeType === 11 && !!(root as Partial<ShadowRoot>).host)
+    return (!!root && nodeTypeOf(root) === 9) || !!hostOf(root)
         ? (root as Document | ShadowRoot)
         : (node?.ownerDocument ?? document);
 };
@@ -59,11 +59,10 @@ export const byId = (near: Node | null | undefined, id: string): Element | null 
  * The element an id names in the root a node lives in, else in each root around it, out through
  * the hosts to the document the node sits in, so a focus request asked from a widget's shadow root
  * finds the widget's own element first and one of the page around it after. The walk ends at the
- * root that is no shadow root, told by its node type, since an element named `host` on a document
- * would answer for it.
+ * root that is no shadow root, told by its node type.
  */
 export const byIdOutward = (near: Node | null | undefined, id: string): Element | null => {
-    for (let root = rootOf(near); ; root = rootOf((root as ShadowRoot).host)) {
+    for (let root = rootOf(near); ; root = rootOf(hostOf(root))) {
         const found = root.getElementById(id);
         if (found || root.nodeType !== 11) return found;
     }
@@ -107,8 +106,9 @@ const CHECKBOX_FIELD = '.dk-field:not(fieldset, .dk-choice-field)';
  */
 export const fieldOf = (marked: Element): Element => {
     if (!marked.matches(CHOICE)) return marked;
-    const label = marked.closest('.dk-choice')?.parentElement;
-    const holder = label?.matches('.dk-choices') ? label.parentElement : label;
+    const choice = marked.closest('.dk-choice');
+    const label = choice && parentElementOf(choice);
+    const holder = label?.matches('.dk-choices') ? parentElementOf(label) : label;
     if (holder?.matches(CHECKBOX_FIELD)) return marked;
     const set = marked.closest('fieldset');
     return set && holdsOneSet(set) ? set : marked;
@@ -137,41 +137,24 @@ export const isOff = (control: Element | undefined): boolean =>
     control?.getAttribute('aria-disabled') === 'true';
 
 /**
- * A watch on an element's size, or none where the window has no `ResizeObserver`, as jsdom in a
- * page's unit tests, which lays nothing out whose size could change.
- */
-export const sizeWatch = (heard: () => void): ResizeObserver | undefined =>
-    typeof ResizeObserver === 'function' ? new ResizeObserver(heard) : undefined;
-
-/**
- * A watch on elements crossing a band of the window, or none where the window has no
- * `IntersectionObserver`, as jsdom in a page's unit tests, which lays nothing out that could cross.
- */
-export const sightWatch = (
-    heard: IntersectionObserverCallback,
-    band: IntersectionObserverInit
-): IntersectionObserver | undefined =>
-    typeof IntersectionObserver === 'function' ? new IntersectionObserver(heard, band) : undefined;
-
-/**
- * Whether an element is drawn, by the browser's own check, or where its document has none, as jsdom
- * in a page's unit tests, by what needs no layout: the element on the page, `display: none` on it
- * or around it, as `hidden`, a closed dialog, React's hidden Activity and, under a jsdom whose
- * sheet hides one, a closed popover give it, `display: contents` on the element itself, which gives
- * it no box while its children still draw, `content-visibility: hidden` around it, as
- * `hidden="until-found"` gives it, a closed details around it past its summary, a host's child no
- * slot takes, and, where asked, its own `visibility`. The walk goes out through the slot that draws
- * an element and a shadow root's host. The method is looked for on the element, so one a test takes
- * it from reads as jsdom's do, and styles are read through the element's own window, so an element
- * of a frame reads its own, and the element's own style is read once a call. A document with no
- * window draws nothing, so its elements read as out of sight, as an element off the page does. A
- * host is read from a shadow root alone, since a form, image or embed the document names host would
- * answer for it, and what is read off an element or its document is read as `own` reads it, so a
- * form's named controls or a document's named elements never answer.
+ * Whether an element is drawn, by the browser's own check, or where `Element`'s prototype has none,
+ * as under jsdom in a page's unit tests, by what needs no layout: the element on the page,
+ * `display: none` on it or around it, as `hidden`, a closed dialog, React's hidden Activity and,
+ * under a jsdom whose sheet hides one, a closed popover give it, `display: contents` on the element
+ * itself, which gives it no box while its children still draw, `content-visibility: hidden` around
+ * it, as `hidden="until-found"` gives it, a closed details around it past its summary, a host's
+ * child no slot takes, and, where asked, its own `visibility`. The walk goes out through the slot
+ * that draws an element and a shadow root's host. The method is read from `Element`'s prototype, so
+ * a form's control named for it never answers, and a test that takes it from the prototype reads as
+ * jsdom does. Styles are read through the element's own window, so an element of a frame reads its
+ * own, and the element's own style is read once a call. A document with no window draws nothing, so
+ * its elements read as out of sight, as an element off the page does. What is read off an element
+ * or its document is read as `own` reads it, so a form's named controls or a document's named
+ * elements never answer.
  */
 export const isDrawn = (element: Element, visibilityProperty = false): boolean => {
-    if ((element as Partial<Element>).checkVisibility)
-        return element.checkVisibility({ visibilityProperty });
+    const check = checkOf(element);
+    if (check) return check.call(element, { visibilityProperty });
     const view = viewOf(ownerDocumentOf(element));
     if (!isConnectedOf(element) || !view) return false;
     const style = view.getComputedStyle(element);
@@ -202,74 +185,116 @@ const hides = (at: Element, holding: boolean, style: CSSStyleDeclaration | undef
     );
 };
 
+/**
+ * The properties of the DOM's own that `own` reads, by the interface whose prototype the getter is
+ * read from, so a name outside them, or one under an interface that does not have it, fails the
+ * type check.
+ */
+type Guarded = {
+    Node: 'nodeType' | 'isConnected' | 'parentNode' | 'parentElement';
+    Element:
+        | 'ownerDocument'
+        | 'assignedSlot'
+        | 'shadowRoot'
+        | 'nextElementSibling'
+        | 'matches'
+        | 'checkVisibility';
+    Document: 'defaultView';
+};
+
 /** The interfaces of the DOM's own that a property is read through. */
-type Dom = 'Node' | 'Element' | 'Document';
+type Dom = keyof Guarded;
+
+/** A node of the interface named, as the page's own types have it. */
+type DomNode<D extends Dom> = (typeof globalThis)[D]['prototype'];
 
 /**
- * The prototype of the DOM's own that a property is read through, the node's unless another is
- * named, or none where there is no DOM, as in plain Node, where a node is read as it is. It is read
- * at each call, not as the module loads, since the kit's modules also load where there is no DOM,
- * as React renders on a server.
+ * The prototype of the DOM's own that a property is read through, or none where there is no DOM, as
+ * in plain Node, where a node is read as it is. It is read at each call, not as the module loads,
+ * since the kit's modules also load where there is no DOM, as React renders on a server.
  */
-const domOf = (dom: Dom = 'Node'): object | undefined =>
+const domOf = (dom: Dom): object | undefined =>
     (globalThis as Partial<Record<Dom, { prototype: object }>>)[dom]?.prototype;
 
 /**
- * Reads a property of the DOM's own through the getter on its prototype, so a form's control named
- * for it, which the form gives in place of its own property, or an element a document names so,
- * never answers for it. The getter takes a node of a frame of the page's origin as well as the
- * page's own.
+ * Reads a property of the DOM's own through the getter on the prototype of the interface named, so
+ * a form's control named for it, which the form gives in place of its own property, or an element a
+ * document names so, never answers for it. The getter takes a node of a frame of the page's origin
+ * as well as the page's own.
  */
-const own =
-    <Value>(name: string, dom?: Dom) =>
-    (node: Node): Value =>
-        Reflect.get(domOf(dom) ?? node, name, node) as Value;
+export const own =
+    <D extends Dom, Name extends Guarded[D] & keyof DomNode<D>>(dom: D, name: Name) =>
+    (node: Node): DomNode<D>[Name] =>
+        Reflect.get(domOf(dom) ?? node, name, node);
 
 /** A node's type, read as `own` reads it. */
-const nodeTypeOf = own<number>('nodeType');
+export const nodeTypeOf = own('Node', 'nodeType');
 
 /** The document a node belongs to, read as `own` reads it. */
-const ownerDocumentOf = own<Document>('ownerDocument');
+const ownerDocumentOf = own('Element', 'ownerDocument');
 
 /** Whether a node is on its document's page, read as `own` reads it. */
-const isConnectedOf = own<boolean>('isConnected');
+const isConnectedOf = own('Node', 'isConnected');
 
 /** The window a document shows in, read as `own` reads it. */
-const viewOf = own<Window | null>('defaultView', 'Document');
+const defaultViewOf = own('Document', 'defaultView');
+
+/**
+ * The window a document shows in, or null for anything else the DOM's getter refuses, as the
+ * control or the list of controls a form gives for its `ownerDocument`, where a plain read of
+ * `defaultView` would give nothing rather than throw.
+ */
+export const viewOf = (doc: Node): ReturnType<typeof defaultViewOf> => {
+    try {
+        return defaultViewOf(doc);
+    } catch {
+        return null;
+    }
+};
 
 /** A node's parent, read as `own` reads it. */
-export const parentOf = own<ParentNode | null>('parentNode');
+export const parentOf = own('Node', 'parentNode');
 
 /** A node's parent element, read as `own` reads it. */
-export const parentElementOf = own<Element | null>('parentElement');
+export const parentElementOf: (node: Node) => Element | null = own('Node', 'parentElement');
 
 /** The slot an element is drawn in, read as `own` reads it. */
-export const slotOf = own<HTMLSlotElement | null>('assignedSlot', 'Element');
+export const slotOf = own('Element', 'assignedSlot');
 
 /** The open shadow root an element hosts, read as `own` reads it. */
-export const shadowOf = own<ShadowRoot | null>('shadowRoot', 'Element');
+export const shadowOf = own('Element', 'shadowRoot');
 
 /** The element after an element among its parent's children, read as `own` reads it. */
-export const nextElementOf = own<Element | null>('nextElementSibling', 'Element');
+export const nextElementOf = own('Element', 'nextElementSibling');
+
+/** The browser's own check of whether an element is drawn, or none where it has none, as jsdom. */
+const checkOf = own('Element', 'checkVisibility') as (
+    node: Node
+) => Element['checkVisibility'] | undefined;
+
+/** The DOM's own `matches`, read as `own` reads a property. */
+const matchesFrom = own('Element', 'matches');
 
 /** Whether an element matches a selector, by the DOM's own method, as `own` reads a property. */
 export const matchesOf = (element: Element, selector: string): boolean =>
-    (
-        Reflect.get(domOf('Element') ?? element, 'matches') as (
-            this: Element,
-            selector: string
-        ) => boolean
-    ).call(element, selector);
+    matchesFrom(element).call(element, selector);
+
+/**
+ * The host of a shadow root, read from a node of type 11 alone, so a document, which an element
+ * named host answers for, and a plain fragment, which has no host, give null.
+ */
+export const hostOf = ((node: Node | null | undefined): Element | null => {
+    if (!node || nodeTypeOf(node) !== 11) return null;
+    // eslint-disable-next-line no-restricted-properties -- the one read of a host, from type 11
+    return (node as Partial<ShadowRoot>).host ?? null;
+}) as {
+    (root: ShadowRoot): Element;
+    (node: Node | null | undefined): Element | null;
+};
 
 /** The next element out from one as it is drawn: the slot that draws it, its parent or a host. */
-const outFrom = (at: Element): Element | null => {
-    const parent = parentOf(at);
-    return (
-        slotOf(at) ??
-        parentElementOf(at) ??
-        (parent?.nodeType === 11 ? (parent as ShadowRoot).host : null)
-    );
-};
+export const outFrom = (at: Element): Element | null =>
+    slotOf(at) ?? parentElementOf(at) ?? hostOf(parentOf(at));
 
 /** Whether a control can take focus: enabled, not inert, and in sight. */
 export const takesFocus = (control: Element): control is HTMLElement =>
@@ -326,11 +351,12 @@ export const FOCUSABLE = 'a[*|href], button, input, select, textarea, summary, [
  * where the page can reach that frame.
  */
 const drawnParent = (node: Node): Node | null => {
-    const slot = node.nodeType === 1 ? slotOf(node) : null;
+    const slot = nodeTypeOf(node) === 1 ? slotOf(node) : null;
     if (slot) return slot;
     const parent = parentOf(node);
-    if (parent?.nodeType === 11) return (parent as Partial<ShadowRoot>).host ?? null;
-    if (parent?.nodeType === 9) return frameOf(parent);
+    const type = parent && nodeTypeOf(parent);
+    if (type === 11) return hostOf(parent);
+    if (type === 9) return frameOf(parent);
     return parent;
 };
 
@@ -360,6 +386,6 @@ export const drawnBefore = (one: Node, other: Node): boolean => {
     if (!b) return false;
     const inA = a.getRootNode();
     const inB = b.getRootNode();
-    if (inA !== inB) return (inA as Partial<ShadowRoot>).host === mine[at - 1];
+    if (inA !== inB) return hostOf(inA) === mine[at - 1];
     return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 };

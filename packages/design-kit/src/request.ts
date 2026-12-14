@@ -1,4 +1,4 @@
-import { byIdOutward, isOff } from './find.js';
+import { byIdOutward, isOff, viewOf } from './find.js';
 import {
     deepActive,
     type FocusTarget,
@@ -109,7 +109,7 @@ const isFree = (
  * document its frame has left.
  */
 const comparedOf = ({ from, page }: FocusWas): Element | null =>
-    docIn(from?.ownerDocument.defaultView) === from?.ownerDocument ? from : page;
+    docIn(from && viewOf(from.ownerDocument)) === from?.ownerDocument ? from : page;
 
 /**
  * Whether focus is still free for a request asked with focus where it was and at the time given, as

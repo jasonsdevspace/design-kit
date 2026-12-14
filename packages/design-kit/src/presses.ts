@@ -1,4 +1,4 @@
-import { frameOf, isElement } from './find.js';
+import { frameOf, hostOf, isElement, shadowOf, viewOf } from './find.js';
 import { deepActive as deepFrom } from './focus.js';
 import { hearHeld } from './frames-held.js';
 import { deepActive } from './state.js';
@@ -208,17 +208,13 @@ const heardHosts = new WeakSet<Element>();
 
 /** Hears a submit and a file chosen inside an open shadow root, once for each root. */
 const hearOpenRoot = (node: EventTarget | null | undefined): void => {
-    const root = node as Partial<ShadowRoot> | null | undefined;
-    if (
-        (root as Partial<Node> | null | undefined)?.nodeType !== 11 ||
-        !root?.host ||
-        root.mode !== 'open' ||
-        heardHosts.has(root.host)
-    )
-        return;
-    heardHosts.add(root.host);
-    for (const type of ['submit', 'change'])
-        (root as ShadowRoot).addEventListener(type, heardInRoot, true);
+    // A window on an event's path is no node, so it is told apart before a getter reads it.
+    const host =
+        (node as Partial<Node> | null | undefined)?.nodeType === 11 && hostOf(node as Node);
+    const root = node as ShadowRoot;
+    if (!host || root.mode !== 'open' || heardHosts.has(host)) return;
+    heardHosts.add(host);
+    for (const type of ['submit', 'change']) root.addEventListener(type, heardInRoot, true);
 };
 
 /**
@@ -246,8 +242,9 @@ const hearRoot = (root: ShadowRoot): void => {
         hearOpenRoot(root);
         return;
     }
-    if (heardHosts.has(root.host)) return;
-    heardHosts.add(root.host);
+    const host = hostOf(root);
+    if (heardHosts.has(host)) return;
+    heardHosts.add(host);
     closedHeard = true;
     for (const type of ['keydown', 'click', 'submit', 'change', 'drop'])
         root.addEventListener(type, heardInRoot, true);
@@ -271,7 +268,7 @@ const hear = (doc: Document, on = true) => {
     doc[how]('focusin', hearOpen, true);
     if (doc === document) return;
     doc[how]('focusout', entered, true);
-    doc.defaultView?.[how]('blur', entered);
+    viewOf(doc)?.[how]('blur', entered);
 };
 
 /**
@@ -279,14 +276,14 @@ const hear = (doc: Document, on = true) => {
  * before the document was heard sent no event the kit could hear.
  */
 const hearOpenFocused = (doc: Document) => {
-    for (let at = doc.activeElement; at?.shadowRoot; at = at.shadowRoot.activeElement)
-        hearOpenRoot(at.shadowRoot);
+    for (let at = doc.activeElement, root; at && (root = shadowOf(at)); at = root.activeElement)
+        hearOpenRoot(root);
 };
 
 /** Lets go of each held document whose frame left the page without a takedown. */
 const letGo = () => {
     for (const [doc] of holders)
-        if (!doc.defaultView) {
+        if (!viewOf(doc)) {
             holders.delete(doc);
             hear(doc, false);
         }
@@ -311,7 +308,8 @@ const hearFrom = (first: Document | null | undefined): (() => void) => {
     letGo();
     const docs: Document[] = [];
     let doc = first;
-    for (; doc?.defaultView && doc !== document; doc = frameOf(doc)?.ownerDocument) docs.push(doc);
+    for (; doc && viewOf(doc) && doc !== document; doc = frameOf(doc)?.ownerDocument)
+        docs.push(doc);
     // Read only once a document was found, since a module run with no page has no `document`.
     if (docs[0] && doc !== document) docs.length = 0;
     for (const held of docs) {

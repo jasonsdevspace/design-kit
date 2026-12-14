@@ -33,9 +33,9 @@ let docsWaiting: WeakRef<Document>[] = [];
 /** What lets go of each document heard as the presses loaded, one for each piece holding it. */
 const releases = new WeakMap<Document, (() => void)[]>();
 
-/** The shadow roots read through while the presses have not loaded, each once by its host. */
+/** The shadow roots read through while the presses have not loaded, each once. */
 let rootsWaiting: WeakRef<ShadowRoot>[] = [];
-const hostsWaiting = new WeakSet<Element>();
+const rootsSeen = new WeakSet<ShadowRoot>();
 
 /**
  * Holds the frame a node sits in while a piece holds the node, heard at once where the presses have
@@ -46,6 +46,10 @@ const hostsWaiting = new WeakSet<Element>();
 export const holdFrame = (node: object): (() => void) => {
     const doc = (node as Partial<Node>).ownerDocument;
     if (hearing) return hearing.hold(doc);
+    // The window is read plainly here, since the presses read it again by viewOf as they hear each
+    // document waiting, and a document is held weakly, so one whose element is named defaultView is
+    // listed and costs nothing.
+    // eslint-disable-next-line no-restricted-properties -- the presses read it again by viewOf
     if (!doc?.defaultView || doc === globalThis.document) return () => undefined;
     // Each document listed once, and the list kept to documents that live and are still held.
     if (!counts.has(doc))
@@ -69,8 +73,8 @@ export const holdFrame = (node: object): (() => void) => {
 /** Holds a shadow root the kit reads focus through, heard as the presses have it. */
 export const holdRoot = (root: ShadowRoot): void => {
     if (hearing) hearing.root(root);
-    else if (!hostsWaiting.has(root.host)) {
-        hostsWaiting.add(root.host);
+    else if (!rootsSeen.has(root)) {
+        rootsSeen.add(root);
         // The list kept to roots that live, so a page that never loads the presses keeps no more.
         rootsWaiting = [...rootsWaiting.filter((ref) => ref.deref()), new WeakRef(root)];
     }

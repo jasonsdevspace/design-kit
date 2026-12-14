@@ -1,4 +1,4 @@
-import { readIn } from './find.js';
+import { readIn, shadowOf } from './find.js';
 
 /*
  * The state the parts of the controls share, held once for a page however its bundler splits them:
@@ -51,7 +51,7 @@ const beneath = (
     closed?: ReadonlyMap<Element, ShadowRoot>
 ): Element | null | undefined =>
     // The closed roots are kept by their hosts, never null, so no root is found for no element.
-    (active?.shadowRoot ?? closed?.get(active as Element))?.activeElement ??
+    ((active && shadowOf(active)) ?? closed?.get(active as Element))?.activeElement ??
     docIn((active as Partial<HTMLIFrameElement> | null)?.contentWindow)?.activeElement;
 
 // The one thing the module does as it loads, in a page, so a request made before the page went out

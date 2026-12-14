@@ -4234,20 +4234,20 @@ frame, as the page reads it, since the page cannot reach into the outer frame. A
 hands focus back to the outer frame rather than to the control inside, and a press there is not
 heard.
 
-Where an element has no `checkVisibility`, as under jsdom in a page's unit tests, the controls
-approximate it from what needs no layout: display, visibility, `content-visibility`, closed details
-and the slots of open shadow roots. They read an element as out of sight when it is off the page, or
-in a document with no window, which draws nothing, when it or an element around it has `display:
-none`, which `hidden`, a closed dialog, React's hidden Activity and, under a jsdom whose sheet hides
-one as jsdom 31's does, a closed popover give it, when it has `display: contents` itself, which a
-slot has, though its children still draw, but not when it is the root, which CSS draws as a block,
-when an element around it has `content-visibility: hidden`, which `hidden="until-found"` gives it,
-when it sits in a closed details after its first summary, when it is a child of a host with an open
-shadow root that no slot takes, or a slot's own content where something is slotted into it, or,
-where the browser's check would read it, when its `visibility` is hidden. Around an element means
-through the slot that draws it and out to a shadow root's host. A closed shadow root is not read, so
-a host's child reads as drawn there. A page's unit tests need no shim for it, and a page that needs
-to know exactly what is drawn tests it in a browser.
+Where `Element`'s prototype has no `checkVisibility`, as under jsdom in a page's unit tests, the
+controls approximate it from what needs no layout: display, visibility, `content-visibility`, closed
+details and the slots of open shadow roots. They read an element as out of sight when it is off the
+page, or in a document with no window, which draws nothing, when it or an element around it has
+`display: none`, which `hidden`, a closed dialog, React's hidden Activity and, under a jsdom whose
+sheet hides one as jsdom 31's does, a closed popover give it, when it has `display: contents`
+itself, which a slot has, though its children still draw, but not when it is the root, which CSS
+draws as a block, when an element around it has `content-visibility: hidden`, which
+`hidden="until-found"` gives it, when it sits in a closed details after its first summary, when it
+is a child of a host with an open shadow root that no slot takes, or a slot's own content where
+something is slotted into it, or, where the browser's check would read it, when its `visibility` is
+hidden. Around an element means through the slot that draws it and out to a shadow root's host. A
+closed shadow root is not read, so a host's child reads as drawn there. A page's unit tests need no
+shim for it, and a page that needs to know exactly what is drawn tests it in a browser.
 
 Where the window has no `ResizeObserver`, as in jsdom, the roving group, the toast, the site header,
 the pages list and the contents list attach and work without a stub, and watch no size. Where it has

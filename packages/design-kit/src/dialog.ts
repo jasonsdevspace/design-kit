@@ -1,4 +1,4 @@
-import { FOCUSABLE, isElement } from './find.js';
+import { FOCUSABLE, hostOf, isElement } from './find.js';
 import {
     deepActive,
     framesOf,
@@ -52,16 +52,12 @@ const titleOf = (dialog: HTMLDialogElement): HTMLElement | undefined =>
         (title) => title.closest('dialog') === dialog
     );
 
-/**
- * Whether the page asked for focus where it is, by autofocus on it or a shadow host above it. The
- * host is read from a shadow root alone, since a form, image or embed the document names host would
- * answer for it.
- */
+/** Whether the page asked for focus where it is, by autofocus on it or a shadow host above it. */
 const asked = (at: Element | null): boolean => {
     for (let node = at; node;) {
         if (node.hasAttribute('autofocus')) return true;
         const root = node.getRootNode();
-        node = root.nodeType === 11 ? ((root as Partial<ShadowRoot>).host ?? null) : null;
+        node = hostOf(root);
     }
     return false;
 };

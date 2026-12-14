@@ -30,6 +30,29 @@ const deepReader = {
 };
 
 /*
+ * The DOM's own properties a page's named element can answer for: a form gives its control named
+ * parentNode in place of its own parentNode, and a document its element named defaultView. Each is
+ * read through its getter in find.ts, which no named element answers for, so a walk out through
+ * them always ends and the browser's check is never a form's control. An exception is an inline
+ * disable with its reason, never a later block, since a later block that sets this rule again
+ * replaces the whole list for its files.
+ */
+const guarded = Object.entries({
+    parentNode: 'parentOf',
+    parentElement: 'parentElementOf',
+    assignedSlot: 'slotOf',
+    shadowRoot: 'shadowOf',
+    host: 'hostOf',
+    defaultView: 'viewOf',
+    nextElementSibling: 'nextElementOf',
+    checkVisibility: 'isDrawn',
+}).map(([property, getter]) => ({ property, message: `Read it through ${getter} in find.ts.` }));
+
+/* The observers jsdom has none of, built only in watches.ts, which gives none where none exists. */
+const observers = ['ResizeObserver', 'IntersectionObserver'];
+const watchOnly = 'Watch through sizeWatch or sightWatch in watches.ts.';
+
+/*
  * The house's presets from @jasonsdevspace/config, which every project repository takes, and after
  * them the rules that name this repository's own folders.
  */
@@ -98,6 +121,21 @@ export default defineConfig(
         files: [`${sources}/focus.ts`],
         rules: {
             'no-restricted-syntax': ['error', hostIn],
+        },
+    },
+    {
+        files: [`${sources}/*.ts`, `${sources}/*.tsx`, 'packages/design-kit/lint/*.ts'],
+        ignores: [`${sources}/*.test.ts`, `${sources}/*.test.tsx`, `${sources}/*.testing.tsx`],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                ...guarded,
+                ...observers.map((property) => ({ property, message: watchOnly })),
+            ],
+            'no-restricted-globals': [
+                'error',
+                ...observers.map((name) => ({ name, message: watchOnly })),
+            ],
         },
     },
     ...typed({ tsconfigRootDir: import.meta.dirname }),

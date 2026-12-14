@@ -9,6 +9,7 @@
     "include": [
         "packages/*/src",
         "packages/*/examples",
+        "packages/design-kit/lint",
         "packages/site/vite.config.ts",
         "eslint.config.js",
         "vitest.config.ts",

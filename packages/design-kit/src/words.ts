@@ -1,4 +1,4 @@
-import { byId, CHOICE, fieldOf, idsOf, rootOf } from './find.js';
+import { byId, CHOICE, fieldOf, hostOf, idsOf, rootOf } from './find.js';
 
 /*
  * The kit's words for a failure of the browser's constraints, the dated limits among them, for
@@ -77,8 +77,7 @@ const langOf = (control: Element): string => {
     for (let at: Element | null = control; at;) {
         const named = at.closest('[lang]');
         if (named) return named.getAttribute('lang') ?? '';
-        const root = rootOf(at);
-        at = root.nodeType === 11 ? (root as ShadowRoot).host : null;
+        at = hostOf(rootOf(at));
     }
     return control.ownerDocument.documentElement.lang || document.documentElement.lang;
 };

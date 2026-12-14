@@ -1,5 +1,6 @@
-import { sizeWatch } from './find.js';
+import { viewOf } from './find.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
+import { sizeWatch } from './watches.js';
 
 /*
  * A pinned site header's height, written on the root, where the tokens read it for what scrolls
@@ -30,7 +31,7 @@ export const attachSiteHeader = (header: HTMLElement, options?: AttachOptions): 
     if (options?.signal?.aborted) return idle;
     const down = teardown(options?.signal);
     const document = header.ownerDocument;
-    const view = document.defaultView;
+    const view = viewOf(document);
     const root = document.documentElement;
     // The newest header attached owns the root's height, so an older one, or one taken out of the
     // page, neither writes over it nor takes it away.

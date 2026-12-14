@@ -1,3 +1,4 @@
+import { nextElementOf } from './find.js';
 import { docOf, holds, seenNow } from './focus.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
 import { THEME_CHOICES, THEME_KEY, type ThemeChoice } from './theme.js';
@@ -172,7 +173,7 @@ export const attachThemeSwitch = (element: HTMLElement, options?: AttachOptions)
     // as the widest whatever the choice. Only the chosen word is seen and heard.
     const words = radios.map((radio) => {
         const word = document.createElement('span');
-        word.textContent = radio.nextElementSibling?.textContent ?? '';
+        word.textContent = nextElementOf(radio)?.textContent ?? '';
         return word;
     });
     button?.replaceChildren(...words);

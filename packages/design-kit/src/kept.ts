@@ -1,4 +1,4 @@
-import { isDrawn, parentOf, rootOf } from './find.js';
+import { hostOf, isDrawn, parentOf, rootOf } from './find.js';
 import { type FocusTarget, focusWalk, homeOf, type MoveFocusOptions, seenNow } from './focus.js';
 import { askedNow, freeFor, live, placeOf } from './request.js';
 import { handed, restoring } from './state.js';
@@ -36,17 +36,9 @@ const holdsFocus = (control: Element): boolean =>
     !control.closest('[inert]') &&
     !control.matches(':disabled');
 
-/**
- * Whether the part is the innermost watched part around a node, through any shadow root. The host
- * is read from a shadow root alone, since a form, image or embed the document names host would
- * answer for it.
- */
+/** Whether the part is the innermost watched part around a node, through any shadow root. */
 const innermost = (part: Element, node: Node | null): boolean => {
-    for (
-        let at = node;
-        at;
-        at = parentOf(at) ?? (at.nodeType === 11 ? (at as ShadowRoot).host : null)
-    ) {
+    for (let at = node; at; at = parentOf(at) ?? hostOf(at)) {
         if (at === part) return true;
         if (watched.has(at as Element)) return false;
     }

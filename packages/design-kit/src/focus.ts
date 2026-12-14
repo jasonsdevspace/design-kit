@@ -1,11 +1,15 @@
 import {
     frameOf,
+    hostOf,
     isElement,
     matchesOf,
-    parentElementOf,
+    nodeTypeOf,
+    outFrom,
     parentOf,
     rootOf,
+    shadowOf,
     slotOf,
+    viewOf,
 } from './find.js';
 import { holdRoot } from './frames-held.js';
 import { deepActive as readActive, handed } from './state.js';
@@ -25,11 +29,7 @@ import type { AttachOptions } from './teardown.js';
  */
 const closedAround = (near: Node | null | undefined): ShadowRoot[] => {
     const roots: ShadowRoot[] = [];
-    for (
-        let root = near?.getRootNode();
-        root?.nodeType === 11 && (root as Partial<ShadowRoot>).host;
-        root = (root as ShadowRoot).host.getRootNode()
-    )
+    for (let root = near?.getRootNode(), host; (host = hostOf(root)); root = host.getRootNode())
         roots.push(root as ShadowRoot);
     return roots;
 };
@@ -54,7 +54,7 @@ export const liftedFor = (element: Element | null, near?: Node | null): Element 
     const open = new Set(closedAround(near));
     let lifted = element;
     for (const root of closedAround(element))
-        if (root.mode === 'closed' && !open.has(root)) lifted = root.host;
+        if (root.mode === 'closed' && !open.has(root)) lifted = hostOf(root);
     return lifted;
 };
 
@@ -70,7 +70,7 @@ export const deepActive = (near?: Node | null): Element | null => {
     // A root a piece reads through is held from here on, so the next press inside it counts.
     hearClosed(near);
     const closed = new Map<Element, ShadowRoot>();
-    for (const root of closedAround(near)) closed.set(root.host, root);
+    for (const root of closedAround(near)) closed.set(hostOf(root), root);
     return readActive(closed);
 };
 
@@ -121,7 +121,7 @@ export const seenNow = (doc?: Document, near?: Node | null): Element | null =>
  * has no window, as a template's copy has before the page takes it in.
  */
 export const docOf = (element: Element): Document =>
-    element.ownerDocument.defaultView ? element.ownerDocument : document;
+    viewOf(element.ownerDocument) ? element.ownerDocument : document;
 
 /** Whether focus is on the element given, as a piece in the element's document sees it. */
 export const isFocused = (element: Element): boolean => {
@@ -143,16 +143,15 @@ export const placeNow = (doc: Document, near?: Node | null): Element | null => {
  * Whether a node is the place or inside it, through the shadow trees it holds, the slots a node is
  * drawn in and the frames of the page's own origin it holds, so a control slotted into a piece
  * drawn inside a shadow root counts as in it, and so does focus inside a frame the piece holds. A
- * slot is read from an element alone and a host from a shadow root alone, since a form, image or
- * embed the document names so would answer for it.
+ * slot is read from an element alone.
  */
 export const holds = (place: Element, node: Node | null): boolean => {
     let inside = node;
     while (inside && inside !== place)
         inside =
-            (inside.nodeType === 1 ? slotOf(inside) : null) ??
+            (nodeTypeOf(inside) === 1 ? slotOf(inside) : null) ??
             parentOf(inside) ??
-            (inside.nodeType === 11 ? (inside as Partial<ShadowRoot>).host : null) ??
+            hostOf(inside) ??
             frameOf(inside);
     return !!inside;
 };
@@ -178,7 +177,8 @@ let taken: Element | null = null;
  */
 const tryFocus = (place: Element | null | undefined, still: boolean): boolean | undefined => {
     if (
-        !place?.ownerDocument.defaultView ||
+        !place ||
+        !viewOf(place.ownerDocument) ||
         typeof (place as Partial<HTMLElement>).focus !== 'function' ||
         !place.isConnected ||
         isBlank(place)
@@ -306,13 +306,7 @@ export const homeOf =
         while (at) {
             if (matchesOf(at, '.dk-app')) add(at.querySelector(':scope > .dk-app-body'));
             if (matchesOf(at, 'main')) add(at);
-            // The host is read from a shadow root alone, since a form, image or embed the document
-            // names host would answer for it.
-            const parent = parentOf(at);
-            const up: Element | null =
-                slotOf(at) ??
-                parentElementOf(at) ??
-                (parent?.nodeType === 11 ? (parent as ShadowRoot).host : null);
+            const up = outFrom(at);
             if (!up || rootOf(up) !== rootOf(at)) add(rootOf(at).querySelector('main'));
             at = up;
         }
@@ -349,6 +343,6 @@ export const activeOf = (): Element | null => activeIn(document) ?? null;
 /** What has focus in the document or shadow root given, followed into each shadow root. */
 const activeIn = (root: DocumentOrShadowRoot | null | undefined): Element | null | undefined => {
     let active = root?.activeElement;
-    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    for (let inner; active && (inner = shadowOf(active)?.activeElement);) active = inner;
     return active;
 };
