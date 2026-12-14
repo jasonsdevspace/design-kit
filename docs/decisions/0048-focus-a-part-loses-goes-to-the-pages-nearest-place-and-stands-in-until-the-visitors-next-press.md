@@ -1,6 +1,8 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
-**Status:** accepted, for `keepFocus` and `useKeptFocus`
+**Status:** accepted, for `keepFocus` and `useKeptFocus`, and its late landing kept on 2026-12-13 on
+a walk of the live ShelfLens store in VoiceOver on macOS 26.6.2 with Safari 27.0, with the late move
+untested in VoiceOver on iOS, in TalkBack and in NVDA
 
 ## Context
 
@@ -45,7 +47,8 @@ Within option A, these were turned down:
   limits a press to five seconds for the same reason.
 - **Reading the visitor's last press, as an arrival does for Safari.** It loads the presses'
   listeners on every page that keeps focus, and a control Safari never focused counts for nothing
-  here. The hand check on the phones below decides whether that holds.
+  here. The walks on the phones below did not settle whether a double tap gives the control focus,
+  since the drawer walked opens with focus on its title, where the kit lands too.
 
 ## Decision
 
@@ -105,6 +108,34 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - **The hook reads its latest target and options as the control goes,** through a ref, so a function
   written inline on every render is never attached again. Record 20 says so beside the other hooks.
 
+## Heard in screen readers
+
+A review of the late case doubted it. WCAG counts a focus move as a change of context, and 3.2.2 On
+Input warns of one the visitor did not expect, while a move seconds after the press could pull a
+screen reader's reading cursor away from wherever the visitor had gone since. WCAG's Understanding
+page for 3.2.2 says activating a link or a button is not a change of setting. In the store walked
+below the controls an answer takes away are a category link and Clear all filters, so the move there
+is not a 3.2.2 failure, while a page whose answer takes away a checkbox, a radio button or a select
+answers for 3.2.2 itself. A page that says the answer on its status line already meets 4.1.3 Status
+Messages, whether focus moves or not.
+
+The late case was walked on the live ShelfLens store on December 13, 2026, in VoiceOver in Safari
+27.0 on macOS 26.6.2, with keyboard focus following the VoiceOver cursor and without it. A category
+link that held focus was taken away by an answer held 3 seconds. In neither setting was the reader
+pulled back from where the visitor had read on to during the wait. Where the visitor stayed put,
+VoiceOver said the results heading as focus landed, the next Tab went on into the results toolbar,
+and the status line was heard after the move. The late case stays on that walk. The store differs
+from the page the hand checks below build, with links where that page has buttons and an answer 3
+seconds late where it has 2, so that page's own walk stays a hand check.
+
+The walks on the phones, in VoiceOver in Safari on an iPhone and TalkBack in Chrome on a Pixel, did
+not test the late move. The store's Filters drawer opens with focus on its title, which is also the
+kit's target there, so unless a double tap gives the link focus the kit had nothing to move, and the
+walks cannot tell the two apart. Both phones said "Filters" and neither reader was pulled back,
+which holds either way. The late case on iOS and Android stays a hand check below, settled by a walk
+that reads `document.activeElement` after the double tap or on a page whose target differs from
+where its dialog opens. NVDA has not been walked.
+
 ## Consequences
 
 - A page names where focus goes when a later change takes the focused control away, in plain script
@@ -123,9 +154,9 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - A target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11
   itself.
 - A status said in the same answer reaches a reader about 100ms after it is said, and the move about
-  two frames after the removal. Whether a phone's reader speaks both rests on the hand checks below,
-  so the reference has the target's name carry what changed, as "Results, 12 found" does, and a
-  dropped status loses nothing.
+  two frames after the removal. VoiceOver on macOS spoke both, while the walks on the phones did not
+  record whether a status was heard, so the reference has the target's name carry what changed, as
+  "Results, 12 found" does, and a dropped status loses nothing.
 
 ## How it is tested
 
@@ -151,15 +182,21 @@ The paths are in `packages/design-kit`.
 - size-limit holds "keepFocus alone", "useKeptFocus alone" and the hooks an app's results page
   sends, with `useKeptFocus` among them.
 
-Under [Steps to check by hand](../ACCESSIBILITY.md#a-part-that-keeps-focus), each with what follows
-if it fails:
+Under [Steps to check by hand](../ACCESSIBILITY.md#a-part-that-keeps-focus), each with what the
+walks above heard and what follows:
 
 - **A double tap gives the filter focus,** with TalkBack in Chrome on a Pixel and VoiceOver in
-  Safari on an iPhone. Where it does not, the kit counts a control pressed but never focused, as an
+  Safari on an iPhone. Both phones said "Filters" once the link went, which is where the drawer puts
+  focus as it opens and the kit's target there, so the walks settled neither this nor whether the
+  kit moved focus at all. A walk that reads `document.activeElement` after the double tap settles
+  both. Where a double tap gives no focus, the kit counts a control pressed but never focused, as an
   arrival counts a press, and lands with `preventScroll` forced on, so a sighted tap never scrolls
   the page.
-- **The status and the move both heard,** on both phones. Where the status is dropped, the target's
-  name already carries what changed, so nothing further follows.
-- **The heading said as focus lands,** on both phones. A target a reader cannot hear is the page's
-  naming to fix, so nothing in the kit follows.
+- **The status and the move both heard,** on both phones. The status line was heard after the move
+  on macOS, and the walks on the phones did not record whether a status was heard. Where the status
+  is dropped, the target's name already carries what changed, so nothing further follows.
+- **The heading said as focus lands,** on both phones. Both said "Filters", the drawer's title,
+  after the link went, which shows the title is heard but not that the kit moved to it, and
+  VoiceOver on macOS said the results heading. A target a reader cannot hear is the page's naming to
+  fix, so nothing in the kit follows.
 - NVDA has not been walked. Whether a slow answer pulls its browse mode cursor back is untested.
