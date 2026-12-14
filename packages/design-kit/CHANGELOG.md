@@ -7,6 +7,54 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.14
+
+The code, styles and types of `0.9.14-rc.0`, so a page on that prerelease changes nothing. No public
+token is added or renamed since 0.9.13. The theme script is unchanged since 0.9.13, so
+`themeScriptHash` is the same. size-limit holds the budgets `0.9.14-rc.0` held, and every figure is
+the one it gives.
+
+For a page coming from 0.9.13, the release moves focus, as a part `useKeptFocus` holds unmounts with
+focus inside, to the first place it or a watched part around it names that outlives it, then to the
+homes. A stepper says nothing for a press its page puts back, and a page can refuse a stepper press
+before it changes the value. A live callout can hold detail inside its box that is not read out with
+its message. Wrapped rows of the footer's links sit at least 24 pixels apart on a phone. A page's
+unit tests under jsdom attach the contents list with no `ResizeObserver` or `IntersectionObserver`
+stub. Where an element has no `checkVisibility`, as under jsdom, the controls read it as the browser
+does when its own `display` is `contents` or its document has no window. The controls read the
+DOM's own properties through its getters in more places, so a form's control or a document's
+element named after one of them answers for it in fewer.
+
+- **Upgrading.** A page's unit test under jsdom that gives `checkVisibility` to one element gives it
+  to `Element.prototype` instead, which every element then reads, and deletes it after, since the
+  controls now read the method only there. A footer written by hand adds `dk-footer-links` to its
+  links paragraph. One drawn by `DemoFooter` needs no change, and one left as it was spaces its
+  wrapped rows as before. A page that sets a stepper's value after the press's events, in a
+  transition or by a timer, says the value itself as it sets it, since the stepper no longer says
+  it.
+- **Sheets.** `.dk-callout-detail` after `.dk-callout-body` stacks under a callout's message, and
+  `dk-footer-links` sets the footer's links on lines at least 24 pixels tall.
+- **Controls.** Before a press changes the value, a stepper's field fires `dk-step`, bubbling and
+  cancelable, with `detail.value` and `detail.raise`, and a canceled press changes nothing and says
+  nothing. `StepperStep` types the detail.
+- **React.** `Callout` takes `detail`, drawn under the message and outside the live region.
+  `DemoFooter` writes `dk-footer-links` on its links paragraph.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.13` tag and over this release,
+  gives every function of the controls at 21,588 bytes, up from 21,065, and `attachForm` alone at
+  7,330, up from 7,286. `useFocusAfterDraw` with `moveFocus` is at 2,769 bytes, up from 2,717,
+  `useArrivalFocus` alone at 4,334, up from 4,301, and `focusOnArrival` alone at 3,959, up from
+  3,922. `keepFocus` alone is at 3,241 bytes, up from 2,932, and `useKeptFocus` alone at 3,739, up
+  from 3,178. The presses imported bare from the `./arrival-presses` entry are at 1,892 bytes, up
+  from 1,861. The status hooks with `useFocusAfterDraw` and `moveFocus` are at 4,451 bytes, up from
+  4,402, and the store page's set, those with `useArrivalFocus` and `useKeptFocus`, at 7,711, up
+  from 7,150. `Callout` alone is at 1,046 bytes, up from 1,018, and `components.css` at 54,774, up
+  from 54,595. Every other figure is the one 0.9.13 gives. Since 0.9.13 the limit of `useKeptFocus`
+  alone rose from 3.5 KB to 3.75 KB, and of `Callout` alone from 1 KB to 1.25 KB, each as record 13
+  gives.
+- **Docs.** The package README's links pinned to a tag, and the reference's own link to the
+  accessibility statement, point at the `design-kit-v0.9.14` tag. Record 13 gives the figures as
+  0.9.14 released them.
+
 ## 0.9.14-rc.0
 
 A part `useKeptFocus` holds that unmounts with focus inside moves focus to the first place it or a

@@ -802,6 +802,16 @@ median piece of 183, so the next piece that adds to it will need its limit raise
 alone is 1,312 bytes with 992 to spare, the status hooks alone 2,249 with 55, `tokens.css` 8,749
 with 211 and `base.css` 3,810 with 30, as 0.9.13 released them.
 
+As released in 0.9.14, which holds the code of 0.9.14-rc.0, every figure is as 0.9.14-rc.0 released
+it. Every function of the controls is 21,588 bytes with 1,452 to spare, the status hooks with the
+focus pair 4,451 with 157, the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus`
+7,711 with 225, `useFocusAfterDraw` with `moveFocus` 2,769 with 303, `focusOnArrival` alone 3,959
+with 393, `useArrivalFocus` alone 4,334 with 274, `attachForm` alone 7,330 with 862, `keepFocus`
+alone 3,241 with 87, `useKeptFocus` alone 3,739 with 101, the presses imported bare from the
+`./arrival-presses` entry 1,892 with 156 under 2 KiB, `Callout` alone 1,046 with 234,
+`components.css` 54,774 with 10, `attachTable` alone 1,312 with 992, the status hooks alone 2,249
+with 55, `tokens.css` 8,749 with 211 and `base.css` 3,810 with 30.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
