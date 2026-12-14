@@ -106,8 +106,8 @@ Before the first step:
   names the page walked where it is not the piece's own page under its steps.
 - **The device and the reader's settings.** The block names the device, the system, the reader and
   the browser, each with its version, and the reader's settings that bear on the walk: VoiceOver's
-  "Keyboard focus follows VoiceOver cursor", NVDA's browse or focus mode, the verbosity and the text
-  size.
+  "Keyboard focus follows VoiceOver cursor", NVDA's browse or focus mode and its "Automatically set
+  system focus to focusable elements", the verbosity and the text size.
 - **Nothing left blank.** Every field above is filled before the first step. A walk with a blank
   field is not started.
 - **An end that differs from the start.** A walk about a focus move compares DOM focus, as the focus
@@ -121,7 +121,12 @@ Before the first step:
   own words, or a delay long enough to see on screen, such as links that stay 3 seconds after a
   press.
 - **One action per step,** in the reader's own command, such as VO-Space, a double tap, a swipe
-  right, Tab or the down arrow in NVDA's browse mode, or a wait of a stated length.
+  right, Tab or B for the next button in NVDA's browse mode, or a wait of a stated length. NVDA's
+  down arrow moves by line, so it passes over every control that shares a line with the one it
+  leaves. A label's text or a line break the steps do not name may be passed with one more move of
+  the same command, noted under side effects. Any other item counts as reached, a control, a
+  heading, a status line or anything the steps name among them, so a walk about where the reader
+  stands still fails where the reader lands somewhere else.
 
 What the walk expects, in two parts:
 
@@ -583,19 +588,20 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
     - **After.** DOM focus on the results heading, where it did not start.
 - **The reader not pulled back where the visitor read on.** It answers whether a late move leaves
   the reader where the visitor moved it during the wait. It is walked on macOS with "Keyboard focus
-  follows VoiceOver cursor" off, on both phones and in NVDA's browse mode, where moving the reader
-  leaves DOM focus on Blue.
+  follows VoiceOver cursor" off, on both phones and in NVDA's browse mode with "Automatically set
+  system focus to focusable elements" off, where moving the reader leaves DOM focus on Blue.
     - **Before.** As in the walk above.
     - **Press Blue.** Logged: a `button "Blue"` line, or none where one was logged before the press.
       MUST: `button "Blue"` is the last focus line.
-    - **Move on once,** with VO-Right, a swipe right or the down arrow, before the answer lands.
+    - **Move on once,** with VO-Right, a swipe right or B in NVDA, before the answer lands.
       Logged: the reader's words. MUST: the reader says `Ceramic, button`. The precondition is seen
       in the reader's words, `Ceramic, button` heard before `14 results.`. Where the status came
       first, that try is untestable and is walked again. Where a `button "Ceramic"` line is logged,
       the reader moved DOM focus, and the try belongs to the walk below.
     - **Wait 5 seconds.** Logged: an `h2#results-heading` line about 2 seconds after Blue's. The kit
       moved focus, and the question is whether the reader followed it.
-    - **Move on once more.** Logged: the reader's words. MUST: the reader says `Under $20, button`.
+    - **Move on once more,** with the same command. Logged: the reader's words. MUST: the reader
+      says `Under $20, button`.
     - **After.** DOM focus on the results heading, where it started on Blue or on nothing, and the
       reader on Under $20.
 - **The kit leaves focus alone once it moved on.** It answers whether a late answer leaves DOM focus
@@ -663,8 +669,12 @@ text under the field. It is served from a folder with the kit installed, such as
       words. MUST: the reader says `Search`.
     - **Move on once.** Logged: the reader's words. MUST: the reader says `Find a product` as a
       heading.
-    - **Move on once.** Logged: the reader's words. MUST: the reader says the field by its label,
-      `Name or code`, with `3 products` after it.
+    - **Move on once to the label, where the reader stops on it.** Logged: the reader's words.
+      TalkBack in Chrome, and often VoiceOver on iOS, say the label alone as text, `Name or code`,
+      with no role. A reader that goes straight to the field says the next step's words here, and
+      the walker judges the next step's MUST on them without moving again.
+    - **Move on once.** Logged: the reader's words. MUST: the reader says the field, `Name or code`
+      as its name and a search or text field as its role, with `3 products` after it.
     - **Move on once.** Logged: the reader's words. MUST: the reader says `3 products`, the hidden
       line under the field.
     - **Move on once.** Logged: the reader's words. MUST: the reader says `Clear` as a button, never
