@@ -6,6 +6,7 @@ import { progress } from '../examples/examples.js';
 import { StatusLine } from '../src/react.js';
 import { bundle } from './bundle.js';
 import {
+    capture,
     colorOf,
     forceColors,
     frames,
@@ -100,7 +101,7 @@ const reattach = (page: Page, options: { steps?: number; done?: string }) =>
  */
 const drawnAt = async (page: Page, ...at: number[]) => {
     const bar = page.locator('.dk-progress');
-    const shot = (await bar.screenshot()).toString('base64');
+    const shot = (await capture(bar)).toString('base64');
     return page.evaluate(
         async ([data, fractions]) => {
             const image = new Image();

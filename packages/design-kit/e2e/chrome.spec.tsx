@@ -8,6 +8,7 @@ import { Button, DemoFooter, PortfolioStrip, SkipLink, ThemeSwitch } from '../sr
 import { THEME_KEY } from '../src/theme.js';
 import {
     box,
+    capture,
     colorOf,
     contrast,
     forceColors,
@@ -820,10 +821,10 @@ test('keeps a skip link inside a positioned box out of sight and out of the way 
     const where = await box(skip, 'the skip link');
     const column = await box(page.locator('.column'), 'the column');
     // Out of sight: the pixels where it sits are the same as with no skip link at all.
-    const waiting = await page.screenshot({ clip: where });
+    const waiting = await capture(page, { clip: where });
     await page.addStyleTag({ content: '.hide-skip .dk-skip { visibility: hidden }' });
     await page.evaluate(() => document.body.classList.add('hide-skip'));
-    expect(waiting.equals(await page.screenshot({ clip: where }))).toBe(true);
+    expect(waiting.equals(await capture(page, { clip: where }))).toBe(true);
     await page.evaluate(() => document.body.classList.remove('hide-skip'));
     // Out of the way: nothing at the link's own place is the link, and a click on the bar where a
     // link waiting 10rem above its place would sit reaches the bar.
@@ -840,7 +841,7 @@ test('keeps a skip link inside a positioned box out of sight and out of the way 
     await expect(skip).toBeFocused();
     const shown = await box(skip, 'the focused skip link');
     // In sight once focused, at the top of its box, inset as it is at the top of a page.
-    expect(waiting.equals(await page.screenshot({ clip: shown }))).toBe(false);
+    expect(waiting.equals(await capture(page, { clip: shown }))).toBe(false);
     expect(Math.round(shown.y - column.y)).toBe(8);
     await skip.press('Enter');
     await expect(page.locator('#results')).toBeFocused();
