@@ -32,8 +32,9 @@ alone, with the switch's markup checking System by record 39, for the limits of 
 the controls, of the status hooks with the focus pair, with and without `useArrivalFocus` and
 `useKeptFocus`, of `tokens.css` and of `components.css`, for the size entries of `keepFocus` alone
 and `useKeptFocus` alone, and for those of `useFocusAfterDraw` with `moveFocus` and of
-`focusOnArrival` alone, and by record 51 in 0.9.14, under which a stepper's press asks its page
-before the value changes, by an event of the kit's own name.
+`focusOnArrival` alone, in 0.9.14 for the limits of `useKeptFocus` alone and `Callout` alone, and
+by record 51 in 0.9.14, under which a stepper's press asks its page before the value changes, by
+an event of the kit's own name.
 
 ## Context
 
@@ -774,6 +775,43 @@ alone 2,932 with 396, `useKeptFocus` alone 3,178 with 406, the presses imported 
 8,749 with 211, `attachTable` alone 1,312 with 992, the status hooks alone 2,249 with 55, `Callout`
 alone 1,018 with 6 and `base.css` 3,810 with 30.
 
+In 0.9.14 two limits rose on Jason's call to the first step that holds each, one quarter of a
+kilobyte, each in the pull request that failed it, which gives the size before and after. Moving focus as a part `useKeptFocus` holds unmounts with focus
+inside ([#1285]) took `useKeptFocus` alone from 3,224 bytes before it to 3,739, past 3.5 KiB, so its
+limit rose to 3.75 KiB, and took `keepFocus` alone from 2,971 to 3,241, within the 3.25 KiB that
+0.9.13 kept for it. A live callout's detail ([#1298]) took `Callout` alone from 1,018 bytes to
+1,046, past 1 KiB, so its limit rose to 1.25 KiB, as record 7 gives. A page's own removal of a
+watched part with focus inside ([#1332]) moved to the next batch.
+
+As released in 0.9.14-rc.0, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.13` tag, a part `useKeptFocus` holds moving focus as it unmounts ([#1285]), the
+drawn check's fallback for `display: contents` and a document with no window ([#1309]), the guarded
+reads through the DOM's own getters ([#1308]), a stepper press its page puts back ([#1316]) or
+refuses ([#1321]) and the contents list attached with no observers ([#1315]) take every function of
+the controls from 21,065 bytes to 21,588, with 1,452 to spare, the status hooks with the focus pair
+from 4,402 to 4,451, with 157, the status hooks with the focus pair, `useArrivalFocus` and
+`useKeptFocus` from 7,150 to 7,711, with 225, `useFocusAfterDraw` with `moveFocus` from 2,717 to
+2,769, with 303, `focusOnArrival` alone from 3,922 to 3,959, with 393, `useArrivalFocus` alone from
+4,301 to 4,334, with 274, `attachForm` alone from 7,286 to 7,330, with 862, `keepFocus` alone from
+2,932 to 3,241, with 87, and `useKeptFocus` alone from 3,178 to 3,739, with 101. The guarded reads
+([#1308]) take the presses imported bare from the `./arrival-presses` entry from 1,861 bytes to
+1,892, with 156 under 2 KiB. A live callout's detail ([#1298]) takes `Callout` alone from 1,018
+bytes to 1,046, with 234 to spare. The footer's links spaced on a phone ([#1310]) and the callout's
+detail ([#1298]) take `components.css` from 54,595 bytes to 54,774, with 10 to spare, under the
+median piece of 183, so the next piece that adds to it will need its limit raised. `attachTable`
+alone is 1,312 bytes with 992 to spare, the status hooks alone 2,249 with 55, `tokens.css` 8,749
+with 211 and `base.css` 3,810 with 30, as 0.9.13 released them.
+
+As released in 0.9.14, which holds the code of 0.9.14-rc.0, every figure is as 0.9.14-rc.0 released
+it. Every function of the controls is 21,588 bytes with 1,452 to spare, the status hooks with the
+focus pair 4,451 with 157, the status hooks with the focus pair, `useArrivalFocus` and
+`useKeptFocus` 7,711 with 225, `useFocusAfterDraw` with `moveFocus` 2,769 with 303, `focusOnArrival`
+alone 3,959 with 393, `useArrivalFocus` alone 4,334 with 274, `attachForm` alone 7,330 with 862,
+`keepFocus` alone 3,241 with 87, `useKeptFocus` alone 3,739 with 101, the presses imported bare from
+the `./arrival-presses` entry 1,892 with 156 under 2 KiB, `Callout` alone 1,046 with 234,
+`components.css` 54,774 with 10, `attachTable` alone 1,312 with 992, the status hooks alone 2,249
+with 55, `tokens.css` 8,749 with 211 and `base.css` 3,810 with 30.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -822,6 +860,14 @@ alone 1,018 with 6 and `base.css` 3,810 with 30.
 [#1301]: https://github.com/jasonsdevspace/design-kit/issues/1301
 [#1304]: https://github.com/jasonsdevspace/design-kit/issues/1304
 [#1306]: https://github.com/jasonsdevspace/design-kit/issues/1306
+[#1298]: https://github.com/jasonsdevspace/design-kit/issues/1298
+[#1308]: https://github.com/jasonsdevspace/design-kit/issues/1308
+[#1309]: https://github.com/jasonsdevspace/design-kit/issues/1309
+[#1310]: https://github.com/jasonsdevspace/design-kit/issues/1310
+[#1315]: https://github.com/jasonsdevspace/design-kit/issues/1315
+[#1316]: https://github.com/jasonsdevspace/design-kit/issues/1316
+[#1321]: https://github.com/jasonsdevspace/design-kit/issues/1321
+[#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
 
 ## The sheets beside other systems
 
