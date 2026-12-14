@@ -1,7 +1,15 @@
 import { type VoiceOverPlaywright as Reader, voiceOverTest as test } from '@guidepup/playwright';
 import { expect, type Page } from '@playwright/test';
 
-import { followedIn, following, mark, movedOnce, pastLanding, servePage } from '../e2e/page.js';
+import {
+    type Followed,
+    followedIn,
+    following,
+    mark,
+    movedOnce,
+    pastLanding,
+    servePage,
+} from '../e2e/page.js';
 
 /*
  * The kit's focus and status pages, the pages its hand walks build, heard in VoiceOver in WebKit.
@@ -24,7 +32,8 @@ type FocusPage = { held: () => number; release: () => void };
  * a results heading named by the count. A press on a filter holds an answer until the test releases
  * it, and the answer takes that filter away, names the heading by the new count and says it on the
  * status line, all in one change, as a search answer does. The release is marked in the recorder's
- * record.
+ * record, which keeps where focus left as well. The page without its status words is the same
+ * change with nothing said.
  */
 const FOCUS_BODY = `<main>
 <h1>Mugs</h1>
@@ -38,8 +47,12 @@ const FOCUS_BODY = `<main>
 <div class="dk-visually-hidden screen-status" role="log" aria-relevant="additions"></div>
 </main>`;
 
-const FOCUS_SCRIPT = `import { attachStatus, keepFocus } from './controls.js';
-${following()}const mark = ${mark.toString()};
+const focusScript = ({
+    says,
+}: {
+    says: boolean;
+}) => `import { attachStatus, keepFocus } from './controls.js';
+${following({ leaves: true })}const mark = ${mark.toString()};
 const say = attachStatus(document.querySelector('.screen-status'));
 const heading = document.querySelector('#results-heading');
 const filters = document.querySelector('.filters');
@@ -58,10 +71,13 @@ filters.addEventListener('click', (event) => {
         found -= 1;
         filter.remove();
         heading.textContent = \`Results, \${String(found)} found\`;
-        say(\`\${String(found)} results.\`);
+        ${says ? 'say(`${String(found)} results.`);' : ''}
     });
 });
 window.ready = true;`;
+
+const FOCUS_SCRIPT = focusScript({ says: true });
+const FOCUS_ONLY_SCRIPT = focusScript({ says: false });
 
 /*
  * The page of the walks of two parts on one status line: a screen's status line, a copy button that
@@ -131,23 +147,60 @@ const answer = (page: Page, voiceOver: Reader) =>
         capture: true,
     });
 
-test('says the results heading as a late answer lands focus on it', async ({ page, voiceOver }) => {
-    await open(page, 'Filters', FOCUS_BODY, FOCUS_SCRIPT);
-    await pressBlue(page, voiceOver);
-    const { spokenPhrase, itemText } = await answer(page, voiceOver);
-    const record = await followedIn(page);
-    // Seen before the answer: Blue held focus, so the part had a control to keep.
+/** Sees, before the answer, that Blue held focus, so the part had a control to keep. */
+const keptBlue = (record: readonly Followed[]) => {
     const marked = record.findIndex((entry) => 'mark' in entry);
     const before = record.slice(0, marked === -1 ? record.length : marked);
     expect(before.filter((entry) => 'focus' in entry).at(-1), JSON.stringify(record)).toEqual(
         expect.objectContaining({ focus: 'blue' })
     );
+};
+
+test('says the results heading as a late answer with no status words lands focus on it', async ({
+    page,
+    voiceOver,
+}) => {
+    await open(page, 'Filters', FOCUS_BODY, FOCUS_ONLY_SCRIPT);
+    await pressBlue(page, voiceOver);
+    const { spokenPhrase } = await answer(page, voiceOver);
+    keptBlue(await followedIn(page));
     expect
-        .soft(
-            spokenPhrase,
-            `The answer's window held:\n${spokenPhrase}\nVoiceOver's cursor ended on:\n${itemText}`
-        )
+        .soft(spokenPhrase, `The answer's window held:\n${spokenPhrase}`)
         .toContain('Results, 14 found');
+    await movedOnce(page, { to: 'results-heading', after: 'answer' });
+});
+
+/*
+ * With the status words in the same change, the kit lands focus on the heading about 67 ms before
+ * the words are put on the line, and Guidepup reads only VoiceOver's last phrase, from 50 ms after
+ * the action and one AppleScript round trip a read, so the heading's phrase is current too briefly
+ * to be read. The owner's hand walk heard the heading as focus landed and the status after it, so
+ * here the heading is asserted by where VoiceOver's cursor ends rather than by what it said.
+ */
+test('lands focus once on the heading under the cursor and says the count once as the late answer lands', async ({
+    page,
+    voiceOver,
+}) => {
+    await open(page, 'Filters', FOCUS_BODY, FOCUS_SCRIPT);
+    await pressBlue(page, voiceOver);
+    const { spokenPhrase } = await answer(page, voiceOver);
+    const record = await followedIn(page);
+    keptBlue(record);
+    // Where focus left for nothing after the answer, as where VoiceOver's cursor pushes it off the
+    // heading, the cursor's place is logged beside the record, and nothing is asserted of it.
+    const marked = record.findIndex((entry) => 'mark' in entry);
+    for (const left of record.slice(marked + 1))
+        if ('focusout' in left && left.toNothing) {
+            const description = `${left.focusout} at ${left.at.toFixed(1)}, VoiceOver's cursor on ${await voiceOver.itemText()}`;
+            test.info().annotations.push({ type: 'focus left for nothing', description });
+            console.log(`Focus left for nothing: ${description}`);
+        }
+    await pastLanding(page);
+    const item = await voiceOver.itemText();
+    expect.soft(item, `VoiceOver's cursor ended on:\n${item}`).toContain('Results, 14 found');
+    expect
+        .soft(spokenPhrase.match(/14 results/g) ?? [], `The answer's window held:\n${spokenPhrase}`)
+        .toHaveLength(1);
     await movedOnce(page, { to: 'results-heading', after: 'answer' });
 });
 
