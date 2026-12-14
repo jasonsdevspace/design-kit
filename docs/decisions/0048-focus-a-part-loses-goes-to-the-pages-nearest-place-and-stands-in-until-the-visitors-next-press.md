@@ -1,7 +1,8 @@
 # 48. Focus a part loses goes to the page's nearest place and stands in until the visitor's next press
 
-**Status:** accepted, for `keepFocus` and `useKeptFocus`, and its late landing kept on 2026-12-13,
-once VoiceOver and TalkBack were walked on an answer that lands seconds after the press
+**Status:** accepted, for `keepFocus` and `useKeptFocus`, and its late landing kept on 2026-12-13 on
+a walk in VoiceOver on macOS, with the late move untested in VoiceOver on iOS, in TalkBack and in
+NVDA
 
 ## Context
 
@@ -118,14 +119,20 @@ is not a 3.2.2 failure, while a page whose answer takes away a checkbox, a radio
 answers for 3.2.2 itself. A page that says the answer on its status line already meets 4.1.3 Status
 Messages, whether focus moves or not.
 
-The late case was walked on the live ShelfLens store on December 13, 2026, with every answer held 3
-seconds, in VoiceOver in Safari on macOS, with keyboard focus following the VoiceOver cursor and
-without it, VoiceOver in Safari on an iPhone and TalkBack in Chrome on a Pixel. The versions were
-not recorded. No reader walked was pulled back from where the visitor had read or swiped on to
-during the wait. Where the visitor stayed put, VoiceOver on macOS said the results heading as focus
-landed, and the next Tab went on into the results toolbar. Both phones said the drawer's title,
-"Filters", the place named there and the one the drawer gives focus as it opens. So the late case
-stays. NVDA has not been walked.
+The late case was walked on the live ShelfLens store on December 13, 2026, in VoiceOver in Safari on
+macOS, with keyboard focus following the VoiceOver cursor and without it. A category link that held
+focus was taken away by an answer held 3 seconds. The versions were not recorded. In neither setting
+was the reader pulled back from where the visitor had read on to during the wait. Where the visitor
+stayed put, VoiceOver said the results heading as focus landed, the next Tab went on into the
+results toolbar, and the status line was heard after the move. The late case stays on that walk.
+
+The walks on the phones, in VoiceOver in Safari on an iPhone and TalkBack in Chrome on a Pixel, did
+not test the late move. The store's Filters drawer opens with focus on its title, which is also the
+kit's target there, so unless a double tap gives the link focus the kit had nothing to move, and the
+walks cannot tell the two apart. Both phones said "Filters" and neither reader was pulled back,
+which holds either way. The late case on iOS and Android stays a hand check below, settled by a walk
+that reads `document.activeElement` after the double tap or on a page whose target differs from
+where its dialog opens. NVDA has not been walked.
 
 ## Consequences
 
@@ -178,13 +185,16 @@ walks above heard and what follows:
 
 - **A double tap gives the filter focus,** with TalkBack in Chrome on a Pixel and VoiceOver in
   Safari on an iPhone. Both phones said "Filters" once the link went, which is where the drawer puts
-  focus as it opens and where the kit lands too, so the walks did not settle it. Where a double tap
-  gives no focus, the kit counts a control pressed but never focused, as an arrival counts a press,
-  and lands with `preventScroll` forced on, so a sighted tap never scrolls the page.
+  focus as it opens and the kit's target there, so the walks settled neither this nor whether the
+  kit moved focus at all. A walk that reads `document.activeElement` after the double tap settles
+  both. Where a double tap gives no focus, the kit counts a control pressed but never focused, as an
+  arrival counts a press, and lands with `preventScroll` forced on, so a sighted tap never scrolls
+  the page.
 - **The status and the move both heard,** on both phones. The status line was heard after the move
   on macOS, and the walks on the phones did not record whether a status was heard. Where the status
   is dropped, the target's name already carries what changed, so nothing further follows.
 - **The heading said as focus lands,** on both phones. Both said "Filters", the drawer's title,
-  after the link went, and VoiceOver on macOS said the results heading. A target a reader cannot
-  hear is the page's naming to fix, so nothing in the kit follows.
+  after the link went, which shows the title is heard but not that the kit moved to it, and
+  VoiceOver on macOS said the results heading. A target a reader cannot hear is the page's naming to
+  fix, so nothing in the kit follows.
 - NVDA has not been walked. Whether a slow answer pulls its browse mode cursor back is untested.
