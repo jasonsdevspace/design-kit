@@ -23,10 +23,12 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * ancestor, nested parts, a part in an open shadow root, a target changed as the part goes, a part
  * attached through a ref made afresh on every render, a page's or a dialog's or a view's own move
  * for the same change, a control removed before the part goes, a part hidden by `Activity` or by a
- * Suspense boundary, a plain `keepFocus` part inside a hook's part, and a control blurred by an
- * effect's second run under `StrictMode`. Each scene puts what the spec calls in `act`, drawn at
- * once, and every focus the page sees is listed by id. A page that sets `strict` draws under
- * `StrictMode`.
+ * Suspense boundary, a plain `keepFocus` part inside a hook's part and one around it, a hook's part
+ * a script takes away, and a control blurred by an effect's second run under `StrictMode`. Each
+ * scene puts what the spec calls in `act`, drawn at once, and every focus the page sees is listed
+ * by id. A page that sets `strict` draws under `StrictMode`. The scenes that record the order of a
+ * commit's microtasks list in `order` each delivery of an observer made before the kit's, and each
+ * microtask a ref cleanup placed after the kept part's queues.
  */
 
 export type Unmount = {
@@ -34,10 +36,31 @@ export type Unmount = {
     strict?: boolean;
     act: Record<string, () => void>;
     focused: string[];
+    order: string[];
 };
 const page = window as unknown as Unmount;
 page.act = {};
 page.focused = [];
+page.order = [];
+if (page.scene === 'ordered' || page.scene === 'plainInside')
+    new MutationObserver(() => {
+        page.order.push('delivery');
+    }).observe(document, { childList: true, subtree: true });
+
+/**
+ * A ref whose cleanup queues a microtask that lists itself in `order`, so an element after the kept
+ * part's in a deletion shows where the hook's own microtasks fall.
+ */
+const logged = () => () => {
+    queueMicrotask(() => {
+        page.order.push('cleanup');
+    });
+};
+
+/** A change to the page outside React, which queues the observers' delivery before a commit. */
+const changeFirst = () => {
+    document.body.append(document.createElement('span'));
+};
 document.addEventListener('focusin', (event) => {
     page.focused.push((event.composedPath()[0] as Element).id);
 });
@@ -569,6 +592,7 @@ const Around = ({ control }: { control: boolean }) => {
                     </button>
                 ) : null}
             </div>
+            <span ref={logged} />
         </div>
     );
 };
@@ -579,6 +603,10 @@ const PlainInside = () => {
     const [control, setControl] = useState(true);
     acts({
         unmount: () => {
+            setShown(false);
+        },
+        changeThenUnmount: () => {
+            changeFirst();
             setShown(false);
         },
         remove: () => {
@@ -828,19 +856,30 @@ const Contents = () => {
     );
 };
 
-/** A hook part attached through a merged ref made afresh on every render, inside a wrapper. */
+/**
+ * A hook part attached through a merged ref made afresh on every render, inside a wrapper a render
+ * hides by a class, which no observer sees, or by the `hidden` attribute.
+ */
 const Merged = () => {
     const kept = useKeptFocus<HTMLDivElement>('results-heading');
-    const [hidden, setHidden] = useState(false);
+    const [hidden, setHidden] = useState<'class' | 'attribute' | null>(null);
     acts({
         hide: () => {
-            setHidden(true);
+            setHidden('class');
+        },
+        hideByAttribute: () => {
+            setHidden('attribute');
         },
     });
     return (
         <main>
             <Headings />
-            <section id="wrapper" hidden={hidden}>
+            <style>{'.gone { display: none }'}</style>
+            <section
+                id="wrapper"
+                className={hidden === 'class' ? 'gone' : undefined}
+                hidden={hidden === 'attribute'}
+            >
                 <div
                     id="part"
                     ref={(element) => {
@@ -855,6 +894,123 @@ const Merged = () => {
                     </button>
                 </div>
             </section>
+        </main>
+    );
+};
+
+/** A hook's part with a ref cleanup after its own, unmounted after a change outside React or not. */
+const OrderedPart = () => {
+    const part = useKeptFocus<HTMLDivElement>('inside-heading', { fallbacks: ['results-heading'] });
+    return (
+        <div id="part" ref={part}>
+            <h2 id="inside-heading" tabIndex={-1}>
+                Filters
+            </h2>
+            <button type="button" id="inside">
+                Blue
+            </button>
+            <span ref={logged} />
+        </div>
+    );
+};
+
+const Ordered = () => {
+    const [shown, setShown] = useState(true);
+    acts({
+        unmount: () => {
+            setShown(false);
+        },
+        changeThenUnmount: () => {
+            changeFirst();
+            setShown(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            {shown ? <OrderedPart /> : null}
+        </main>
+    );
+};
+
+/** The signal of the plain part around a hook's part, which the page keeps. */
+const aroundSignal = new AbortController();
+
+/** Watches the wrapper React draws as a plain part, with the signal the page keeps. */
+const watchAround = (element: HTMLDivElement | null) => {
+    if (element)
+        keepFocus(element, 'plain-target', {
+            fallbacks: ['results-heading'],
+            signal: aroundSignal.signal,
+        });
+};
+
+/** A plain part around a hook's part, with a control of its own outside the hook's. */
+const PlainAround = () => {
+    const [shown, setShown] = useState(true);
+    const [control, setControl] = useState(true);
+    acts({
+        remove: () => {
+            setControl(false);
+        },
+        unmount: () => {
+            setShown(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            {shown ? (
+                <div id="plain" ref={watchAround}>
+                    <h2 id="plain-target" tabIndex={-1}>
+                        Plain
+                    </h2>
+                    {control ? (
+                        <button type="button" id="plain-control">
+                            Red
+                        </button>
+                    ) : null}
+                    <Part fallbacks={['other-heading']} />
+                </div>
+            ) : null}
+        </main>
+    );
+};
+
+/**
+ * A hook's part inside an element the component draws, so React removes that element as it
+ * unmounts, and a script may take the part away first.
+ */
+const ScriptedPart = () => {
+    const part = useKeptFocus<HTMLDivElement>('inside-heading', { fallbacks: ['results-heading'] });
+    return (
+        <section id="holder">
+            <div id="part" ref={part}>
+                <h2 id="inside-heading" tabIndex={-1}>
+                    Filters
+                </h2>
+                <button type="button" id="inside">
+                    Blue
+                </button>
+            </div>
+        </section>
+    );
+};
+
+const Scripted = () => {
+    const [shown, setShown] = useState(true);
+    acts({
+        takeAway: () => {
+            document.getElementById('part')?.remove();
+        },
+        unmount: () => {
+            setShown(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            {shown ? <ScriptedPart /> : null}
         </main>
     );
 };
@@ -878,6 +1034,9 @@ const SCENES: Record<string, () => ReactNode> = {
     sharedAlone: SharedAlone,
     contents: Contents,
     merged: Merged,
+    ordered: Ordered,
+    plainAround: PlainAround,
+    scripted: Scripted,
 };
 
 const Scene = SCENES[page.scene] ?? Single;

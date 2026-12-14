@@ -475,8 +475,8 @@ describe('a teardown with several holders', () => {
 });
 
 describe('a part that keeps focus', () => {
-    /** The observers made, each with its callback and whether it was let go. */
-    let observers: { readonly changed: () => void; disconnected: boolean }[];
+    /** The observers made, each with its callback, the roots it observes and whether it was let go. */
+    let observers: { readonly changed: () => void; roots: unknown[]; disconnected: boolean }[];
     /** The frames and timers asked for, by the number each was given. */
     let frames: Map<number, () => void>;
     let timers: Map<number, () => void>;
@@ -490,15 +490,20 @@ describe('a part that keeps focus', () => {
         vi.stubGlobal(
             'MutationObserver',
             class {
-                readonly made: { readonly changed: () => void; disconnected: boolean };
+                readonly made: {
+                    readonly changed: () => void;
+                    roots: unknown[];
+                    disconnected: boolean;
+                };
                 constructor(changed: () => void) {
-                    this.made = { changed, disconnected: false };
+                    this.made = { changed, roots: [], disconnected: false };
                     observers.push(this.made);
                 }
-                observe() {
-                    return undefined;
+                observe(root: unknown) {
+                    this.made.roots.push(root);
                 }
                 disconnect() {
+                    this.made.roots = [];
                     this.made.disconnected = true;
                 }
             }
@@ -517,22 +522,35 @@ describe('a part that keeps focus', () => {
     });
 
     /**
-     * A part on the page, its document holding no window and nothing focused, as a stand-in for an
-     * element.
+     * A part on the page, its document holding no window, no main content and nothing focused, as
+     * a stand-in for an element.
      */
     const partOf = () => {
-        const doc = Object.assign(new EventTarget(), { nodeType: 9, body: null });
+        const doc = Object.assign(new EventTarget(), {
+            nodeType: 9,
+            body: null,
+            querySelector: () => null,
+        });
         return Object.assign(new EventTarget(), {
             isConnected: true,
             ownerDocument: doc,
+            parentNode: null,
             getRootNode: () => doc,
+            matches: () => false,
         }) as unknown as Element;
     };
 
-    /** A control focused inside the part and then taken from the page. */
-    const focusThenRemove = (part: Element) => {
-        const control = { isConnected: true, parentNode: part };
-        class Focused extends Event {
+    /** A control inside the part, on the page. */
+    const controlIn = (part: Element) => ({
+        isConnected: true,
+        parentNode: part,
+        ownerDocument: part.ownerDocument,
+        getRootNode: () => part.ownerDocument,
+    });
+
+    /** Sends the event named from the control given, which reaches the part. */
+    const send = (part: Element, type: string, control: ReturnType<typeof controlIn>) => {
+        class Sent extends Event {
             override get target() {
                 return control as unknown as EventTarget;
             }
@@ -540,7 +558,13 @@ describe('a part that keeps focus', () => {
                 return [control as unknown as EventTarget, part];
             }
         }
-        part.dispatchEvent(new Focused('focusin'));
+        part.dispatchEvent(new Sent(type));
+    };
+
+    /** A control focused inside the part and then taken from the page. */
+    const focusThenRemove = (part: Element) => {
+        const control = controlIn(part);
+        send(part, 'focusin', control);
         control.isConnected = false;
         for (const observer of observers) observer.changed();
     };
@@ -585,6 +609,25 @@ describe('a part that keeps focus', () => {
         stop();
         expect(frames.size).toBe(0);
         expect(observers[0]?.disconnected).toBe(true);
+    });
+
+    it('observes the page only while a control inside the part has focus', async () => {
+        const part = partOf();
+        const stop = keepFocus(part, 'results');
+        expect(observers).toHaveLength(1);
+        expect(observers[0]?.roots).toEqual([]);
+        const control = controlIn(part);
+        send(part, 'focusin', control);
+        expect(observers[0]?.roots).toEqual([part.ownerDocument]);
+        // Focus moved to a control outside, which stays on the page.
+        send(part, 'focusout', control);
+        await Promise.resolve();
+        expect(observers[0]?.roots).toEqual([]);
+        send(part, 'focusin', control);
+        expect(observers[0]?.roots).toEqual([part.ownerDocument]);
+        stop();
+        expect(observers[0]?.roots).toEqual([]);
+        expect(observers).toHaveLength(1);
     });
 
     it('clears a timer still waiting as it is taken down', () => {

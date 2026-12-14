@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { bundle } from './bundle.js';
 import type { Unmount } from './kept-unmount-page.js';
-import { followedIn, following, movedOnce, pastLanding, servePage } from './page.js';
+import { follow, followedIn, following, mark, movedOnce, pastLanding, servePage } from './page.js';
 
 /*
  * Focus moved by `keepFocus` and `useKeptFocus` once a later change takes away the control that had
@@ -517,7 +517,9 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('#new')).toBeFocused();
     });
 
-    test('moves nothing where the page takes the part away in the next frame', async ({ page }) => {
+    test('moves focus to a fallback outside once the page takes the part away the next frame after its control', async ({
+        page,
+    }) => {
         await open(page);
         await page.evaluate(() => {
             const { keepFocus, $ } = window as unknown as Kept;
@@ -528,20 +530,483 @@ test.describe('a part that keeps focus', () => {
                 $('#filters').remove();
             });
         });
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('moves focus once to a fallback outside where the whole part is removed', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(follow, {});
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'filters-heading', { fallbacks: ['results-heading'] });
+            $('#blue').focus();
+        });
+        await page.evaluate(mark, { name: 'removed' });
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#filters').remove();
+        });
+        await movedOnce(page, { to: 'results-heading', after: 'removed' });
+    });
+
+    test('moves focus to a fallback outside where an element around the part is removed', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#inner'), 'filters-heading', { fallbacks: ['results-heading'] });
+            $('#blue').focus();
+            $('#filters').remove();
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    for (const mode of ['open', 'closed'] as const)
+        test(`finds its own heading inside a ${mode} shadow root once the part is removed there`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate((shadow) => {
+                const kept = window as unknown as Kept;
+                const root = kept.$('#host').attachShadow({ mode: shadow });
+                root.innerHTML =
+                    '<h2 id="widget-heading" tabindex="-1">Results</h2>' +
+                    '<div id="part"><button type="button" id="inside">Inside</button></div>';
+                kept.root = root;
+                const part = root.querySelector('#part') as Element;
+                kept.keepFocus(part, 'widget-heading');
+                root.querySelector<HTMLElement>('#inside')?.focus();
+                part.remove();
+            }, mode);
+            await expect.poll(() => focusedId(page)).toBe('widget-heading');
+            // The widget's own heading, not the page's that shares its id.
+            await expect(page.locator('main > #widget-heading')).not.toBeFocused();
+        });
+
+    test("moves focus once to the outer part's fallback as nested parts are removed with every inner place inside both", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(follow, {});
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'ceramic', { fallbacks: ['results-heading'] });
+            keepFocus($('#inner'), 'filters-heading');
+            $('#blue').focus();
+        });
+        await page.evaluate(mark, { name: 'removed' });
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#filters').remove();
+        });
+        await movedOnce(page, { to: 'results-heading', after: 'removed' });
+    });
+
+    for (const how of ['hidden', 'inert'] as const)
+        test(`moves focus to a fallback outside once an element around the part is made ${how}`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate((attribute) => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                keepFocus($('#inner'), 'filters-heading', { fallbacks: ['results-heading'] });
+                $('#blue').focus();
+                $('#filters').setAttribute(attribute, '');
+            }, how);
+            await expect(page.locator('#results-heading')).toBeFocused();
+        });
+
+    test('moves nothing where a move drops focus from the part, then or as the page removes it later, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#inner'), 'filters-heading', { fallbacks: ['results-heading'] });
+            $('#blue').focus();
+            $('#filters').append($('#inner'));
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#inner').remove();
+        });
         await pastLanding(page);
         expect(await focusedId(page)).toBe('body');
     });
 
-    test('moves nothing where the whole part is removed', async ({ page }) => {
+    test("lands on the main content a part was moved into with focus kept, not the app frame's body it left, once removed a task later", async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'Only Chromium moves a node with moveBefore');
+        await open(page);
+        test.skip(
+            !(await page.evaluate(() => 'moveBefore' in Element.prototype)),
+            'This browser has no moveBefore'
+        );
+        const held = await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            // An app frame beside the main content, whose body is the part's first home there.
+            $('main').insertAdjacentHTML(
+                'afterend',
+                '<div class="dk-app"><div class="dk-app-body" id="app-body" tabindex="-1">' +
+                    '<div id="part"><button type="button" id="inside">Inside</button></div>' +
+                    '</div></div>'
+            );
+            const part = $('#part');
+            keepFocus(part, 'missing');
+            $('#inside').focus();
+            $('main').moveBefore(part, null);
+            // A task later, so the move is seen on its own before the removal.
+            await new Promise((done) => setTimeout(done, 0));
+            const kept = document.activeElement?.id === 'inside';
+            part.remove();
+            return kept;
+        });
+        expect(held, 'moveBefore kept focus on the control').toBe(true);
+        await expect(page.locator('#main')).toBeFocused();
+        await pastLanding(page);
+        await expect(page.locator('#main')).toBeFocused();
+    });
+
+    test('lands in the shadow root a part was moved into with no focus inside, once focused and removed', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML = '<h2 id="widget-heading" tabindex="-1">Results</h2>';
+            kept.root = root;
+            const inner = kept.$('#inner');
+            kept.keepFocus(inner, 'widget-heading');
+            root.append(inner);
+            root.querySelector<HTMLElement>('#blue')?.focus();
+            inner.remove();
+        });
+        await expect.poll(() => focusedId(page)).toBe('widget-heading');
+        await expect(page.locator('main > #widget-heading')).not.toBeFocused();
+    });
+
+    const STOPS = {
+        'stopped by its function, then the part removed': 'stop first',
+        'stopped by its signal, then the part removed': 'abort first',
+        'the part removed, then stopped by its function in the same task': 'stop after',
+        'the part removed, then stopped by its signal the next frame': 'abort later',
+    } as const;
+
+    for (const [name, how] of Object.entries(STOPS))
+        test(`moves nothing for a watch ${name}, a guard`, async ({ page }) => {
+            await open(page);
+            await page.evaluate((way) => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                const controller = new AbortController();
+                const stop = keepFocus($('#filters'), 'filters-heading', {
+                    fallbacks: ['results-heading'],
+                    signal: controller.signal,
+                });
+                $('#blue').focus();
+                if (way === 'stop first') stop();
+                if (way === 'abort first') controller.abort();
+                $('#filters').remove();
+                if (way === 'stop after') stop();
+                if (way === 'abort later')
+                    requestAnimationFrame(() => {
+                        controller.abort();
+                    });
+            }, how);
+            await pastLanding(page);
+            expect(await focusedId(page)).toBe('body');
+        });
+
+    for (const when of ['before', 'after'] as const)
+        test(`lets a request the page asks ${when} it removes the part win, with one move, a guard`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate(follow, {});
+            await page.evaluate(() => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                keepFocus($('#filters'), 'filters-heading', { fallbacks: ['results-heading'] });
+                $('#blue').focus();
+            });
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate((order) => {
+                const { moveFocus, $ } = window as unknown as Kept;
+                if (order === 'before') moveFocus('page-heading', { from: null });
+                $('#filters').remove();
+                if (order === 'after') moveFocus('page-heading', { from: null });
+            }, when);
+            await movedOnce(page, { to: 'page-heading', after: 'removed' });
+        });
+
+    test('leaves focus where it is as the part is removed with focus elsewhere, a guard', async ({
+        page,
+    }) => {
         await open(page);
         await page.evaluate(() => {
             const { keepFocus, $ } = window as unknown as Kept;
-            keepFocus($('#filters'), 'results-heading');
-            $('#blue').focus();
+            keepFocus($('#filters'), 'filters-heading', { fallbacks: ['results-heading'] });
+            $('#outside').focus();
             $('#filters').remove();
         });
         await pastLanding(page);
+        await expect(page.locator('#outside')).toBeFocused();
+    });
+
+    test('lands on its target found again where the page puts the part back before the landing', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'filters-heading', { fallbacks: ['results-heading'] });
+            $('#blue').focus();
+            const filters = $('#filters');
+            filters.remove();
+            requestAnimationFrame(() => {
+                $('#results-heading').before(filters);
+            });
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test("lands on the page's fallback where the page puts the part into a shadow root before the landing", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            kept.root = root;
+            kept.keepFocus(kept.$('#filters'), 'filters-heading', {
+                fallbacks: ['results-heading'],
+            });
+            kept.$('#blue').focus();
+            const filters = kept.$('#filters');
+            filters.remove();
+            requestAnimationFrame(() => {
+                root.append(filters);
+            });
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    /** Draws an open shadow root on a host inside the part, holding a button. */
+    const nestRoot = (page: Page) =>
+        page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            kept.$('#ceramic').insertAdjacentHTML('afterend', '<div id="nested"></div>');
+            const root = kept.$('#nested').attachShadow({ mode: 'open' });
+            root.innerHTML = '<button type="button" id="deep">Deep</button>';
+            kept.keepFocus(kept.$('#filters'), 'filters-heading');
+            root.querySelector<HTMLElement>('#deep')?.focus();
+        });
+
+    test('lands on the target once a control in an open shadow root nested in the part is removed there', async ({
+        page,
+    }) => {
+        await open(page);
+        await nestRoot(page);
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#nested').shadowRoot?.querySelector('#deep')?.remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('moves nothing once focus left a control in an open shadow root nested in the part for a control outside, and that control was removed later, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await nestRoot(page);
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#outside').focus();
+        });
+        await page.evaluate(() => {
+            const { $ } = window as unknown as Kept;
+            // Focus left on the body, free for a landing, as the control left behind goes.
+            $('#outside').blur();
+            $('#nested').shadowRoot?.querySelector('#deep')?.remove();
+        });
+        await pastLanding(page);
         expect(await focusedId(page)).toBe('body');
+    });
+
+    test('moves nothing on a later change once a class hides the control with focus inside', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            document.head.insertAdjacentHTML('beforeend', '<style>.gone { display: none }</style>');
+            keepFocus($('#filters'), 'filters-heading');
+            $('#blue').focus();
+            $('#blue').classList.add('gone');
+            await new Promise((done) => {
+                requestAnimationFrame(() => requestAnimationFrame(done));
+            });
+            $('#ceramic').remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test('moves nothing where moveBefore takes the control out of the part, then the part and the control are removed, a guard', async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'Only Chromium moves a node with moveBefore');
+        await open(page);
+        test.skip(
+            !(await page.evaluate(() => 'moveBefore' in Element.prototype)),
+            'This browser has no moveBefore'
+        );
+        const held = await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#inner'), 'missing', { fallbacks: ['results-heading'] });
+            const blue = $('#blue');
+            blue.focus();
+            $('main').moveBefore(blue, $('#outside').nextSibling);
+            await new Promise((done) => setTimeout(done, 0));
+            const kept = document.activeElement === blue;
+            $('#inner').remove();
+            await new Promise((done) => setTimeout(done, 0));
+            blue.remove();
+            return kept;
+        });
+        expect(held, 'moveBefore kept focus on the control').toBe(true);
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test('lands on the target of the watched part moveBefore takes the control into, once removed', async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'Only Chromium moves a node with moveBefore');
+        await open(page);
+        test.skip(
+            !(await page.evaluate(() => 'moveBefore' in Element.prototype)),
+            'This browser has no moveBefore'
+        );
+        const held = await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#outside').outerHTML =
+                '<div id="results-part"><button type="button" id="outside">Outside</button></div>';
+            keepFocus($('#inner'), 'filters-heading');
+            keepFocus($('#results-part'), 'results-heading');
+            const blue = $('#blue');
+            blue.focus();
+            $('#results-part').moveBefore(blue, null);
+            await new Promise((done) => setTimeout(done, 0));
+            const kept = document.activeElement === blue;
+            blue.remove();
+            return kept;
+        });
+        expect(held, 'moveBefore kept focus on the control').toBe(true);
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    /**
+     * Draws a closed shadow root on a host inside `#filters`, holding a watched part with a button
+     * that takes focus, and watches `#filters`, the outer part first or the inner.
+     */
+    const closedInside = (page: Page, first: 'outer' | 'inner') =>
+        page.evaluate((order) => {
+            const kept = window as unknown as Kept;
+            kept.$('#ceramic').insertAdjacentHTML('afterend', '<div id="closed-host"></div>');
+            const root = kept.$('#closed-host').attachShadow({ mode: 'closed' });
+            root.innerHTML =
+                '<div id="widget-part"><button type="button" id="deep">Deep</button></div>';
+            kept.root = root;
+            const outer = () => kept.keepFocus(kept.$('#filters'), 'results-heading');
+            const inner = () =>
+                kept.keepFocus(root.querySelector('#widget-part') as Element, 'missing', {
+                    fallbacks: ['ceramic'],
+                });
+            if (order === 'outer') outer();
+            inner();
+            if (order === 'inner') outer();
+            root.querySelector<HTMLElement>('#deep')?.focus();
+        }, first);
+
+    for (const first of ['outer', 'inner'] as const)
+        test(`moves focus once from the inner part's places then the outer's as both go from a closed shadow root, the ${first} watched first`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate(follow, {});
+            await closedInside(page, first);
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#filters').remove();
+            });
+            await movedOnce(page, { to: 'results-heading', after: 'removed' });
+        });
+
+    test('moves nothing where a custom element stops its inner watch as the page removes the part around it, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            kept.keepFocus(kept.$('#filters'), 'results-heading');
+            customElements.define(
+                'kept-widget',
+                class extends HTMLElement {
+                    readonly root = this.attachShadow({ mode: 'closed' });
+                    controller = new AbortController();
+                    connectedCallback() {
+                        this.root.innerHTML =
+                            '<div id="widget-part"><button type="button" id="deep">Deep</button></div>';
+                        this.controller = new AbortController();
+                        kept.keepFocus(
+                            this.root.querySelector('#widget-part') as Element,
+                            'missing',
+                            {
+                                fallbacks: ['ceramic'],
+                                signal: this.controller.signal,
+                            }
+                        );
+                        this.root.querySelector<HTMLElement>('#deep')?.focus();
+                    }
+                    disconnectedCallback() {
+                        this.controller.abort();
+                    }
+                }
+            );
+            kept.$('#ceramic').insertAdjacentHTML('afterend', '<kept-widget></kept-widget>');
+        });
+        expect(await page.evaluate(() => document.activeElement?.localName)).toBe('kept-widget');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#filters').remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test("lands on the outer part's target where a control lost in it outside the inner part follows a landing the inner part asked, a guard", async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(follow, {});
+        await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#filters'), 'filters-heading');
+            keepFocus($('#inner'), 'results-heading');
+            $('#blue').focus();
+            $('#blue').remove();
+            // A task later, so the removal is seen and the inner part's landing asked.
+            await new Promise((done) => setTimeout(done, 0));
+            $('#ceramic').focus();
+        });
+        await page.evaluate(mark, { name: 'removed' });
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#ceramic').remove();
+        });
+        await movedOnce(page, { to: 'filters-heading', after: 'removed' });
     });
 });
 
@@ -955,6 +1420,103 @@ test.describe('a part React takes away with focus inside', () => {
         await expect(page.locator('#results-heading')).toBeFocused();
     });
 
+    /** Empties the order the page recorded, so what follows is all it holds. */
+    const forgetOrder = (page: Page) =>
+        page.evaluate(() => {
+            (window as unknown as Unmount).order = [];
+        });
+
+    const orderOf = (page: Page) => page.evaluate(() => (window as unknown as Unmount).order);
+
+    test("moves focus once to a plain part's fallback where its control goes and the hook's part around it unmounts before the landing, a guard", async ({
+        page,
+    }) => {
+        await openScene(page, 'plainInside');
+        await expect(page.locator('#inside')).toBeFocused();
+        await forget(page);
+        await page.evaluate(() => {
+            const { act } = window as unknown as Unmount;
+            act['remove']?.();
+            requestAnimationFrame(() => act['unmount']?.());
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await pastLanding(page);
+        expect(await focusedList(page)).toEqual(['results-heading']);
+    });
+
+    test("moves focus once to a plain part's fallback where its control goes and the component holding it and a hook's part inside unmounts before the landing", async ({
+        page,
+    }) => {
+        await openScene(page, 'plainAround');
+        await page.locator('#plain-control').focus();
+        await forget(page);
+        await page.evaluate(() => {
+            const { act } = window as unknown as Unmount;
+            act['remove']?.();
+            requestAnimationFrame(() => act['unmount']?.());
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await pastLanding(page);
+        expect(await focusedList(page)).toEqual(['results-heading']);
+    });
+
+    for (const mode of ['production', 'strict'] as const)
+        for (const first of [true, false])
+            test(`moves focus once as a hook's part unmounts with focus inside, the observers' delivery ${first ? 'before' : 'after'} the hook's microtasks, ${WAYS[mode]}, a guard`, async ({
+                page,
+            }) => {
+                await openScene(page, 'ordered', mode);
+                await page.locator('#inside').focus();
+                await forget(page);
+                await forgetOrder(page);
+                await act(page, first ? 'changeThenUnmount' : 'unmount');
+                await expect(page.locator('#results-heading')).toBeFocused();
+                await pastLanding(page);
+                expect(await orderOf(page)).toEqual(
+                    first ? ['delivery', 'cleanup'] : ['cleanup', 'delivery']
+                );
+                expect(await focusedList(page)).toEqual(['results-heading']);
+            });
+
+    test("moves focus once to a plain part's fallback as the hook's part around it unmounts with the observers' delivery first, a guard", async ({
+        page,
+    }) => {
+        await openScene(page, 'plainInside');
+        await expect(page.locator('#inside')).toBeFocused();
+        await forget(page);
+        await forgetOrder(page);
+        await act(page, 'changeThenUnmount');
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await pastLanding(page);
+        expect(await orderOf(page)).toEqual(['delivery', 'cleanup']);
+        expect(await focusedList(page)).toEqual(['results-heading']);
+    });
+
+    test("lands on the fallback where a script takes a hook's part away while React keeps it mounted", async ({
+        page,
+    }) => {
+        await openScene(page, 'scripted');
+        await page.locator('#inside').focus();
+        await act(page, 'takeAway');
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test("moves focus once to the fallback where a script takes a hook's part away and React unmounts it before the landing", async ({
+        page,
+    }) => {
+        await openScene(page, 'scripted');
+        await page.locator('#inside').focus();
+        await forget(page);
+        await page.evaluate(() => {
+            const { act } = window as unknown as Unmount;
+            act['takeAway']?.();
+            requestAnimationFrame(() => act['unmount']?.());
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await pastLanding(page);
+        expect(await focusedList(page)).toEqual(['results-heading']);
+    });
+
     test("leaves a plain part inside a hook's part its control through StrictMode's second attach", async ({
         page,
     }) => {
@@ -1078,6 +1640,18 @@ test.describe('a part React takes away with focus inside', () => {
         await act(page, 'hide');
         await pastLanding(page);
         expect(await focusedList(page)).toEqual([]);
+    });
+
+    test('moves focus once to the fallback where a render sets hidden on a wrapper around a part on a merged ref made afresh', async ({
+        page,
+    }) => {
+        await openScene(page, 'merged');
+        await page.locator('#inside').focus();
+        await forget(page);
+        await act(page, 'hideByAttribute');
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await pastLanding(page);
+        expect(await focusedList(page)).toEqual(['results-heading']);
     });
 
     test("moves nothing where an effect's second run under StrictMode puts focus on the body", async ({

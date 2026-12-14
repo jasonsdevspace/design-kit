@@ -1,5 +1,12 @@
 import { hostOf, isDrawn, outFrom, parentOf, rootOf, viewOf } from './find.js';
-import { type FocusTarget, focusWalk, homeOf, type MoveFocusOptions, seenNow } from './focus.js';
+import {
+    type FocusTarget,
+    focusWalk,
+    homeOf,
+    isFocused,
+    type MoveFocusOptions,
+    seenNow,
+} from './focus.js';
 import { type Asked, askedNow, freeFor, live, placeOf, STALE } from './request.js';
 import { handed, restoring } from './state.js';
 import { type AttachOptions, join, keep, type Kept, teardown } from './teardown.js';
@@ -40,8 +47,8 @@ const watched = new WeakMap<Element, Kept<() => void, Watch>>();
 type Gate = (asked: Asked) => readonly [HTMLDialogElement, Element][] | null | false;
 
 /**
- * A landing on its way: where it walks, the moment it was asked, the part whose `settle` asked it,
- * where one did, and what stops it.
+ * A landing on its way: where it walks, the moment it was asked, the part whose own observer asked
+ * it, where one did, and what stops it.
  */
 type Landing = {
     readonly context: Context;
@@ -52,11 +59,12 @@ type Landing = {
 
 /**
  * What the kit keeps of each watched part beside its watch: what gives its newest target and
- * options, and the control it keeps.
+ * options, and the one way to set the control it keeps.
  */
 type Entry = {
     readonly read: () => Watch;
-    had: Element | null;
+    /** Keeps the control given, or none, and watches the page around it only while it keeps one. */
+    readonly keep: (control: Element | null) => void;
 };
 
 /** Each watched part's entry, written as its watch starts and dropped by its teardown. */
@@ -69,15 +77,16 @@ const entries = new WeakMap<Element, Entry>();
 let slot: Landing | undefined;
 
 /**
- * The stand-in now, with the part whose `settle` asked the landing that put it down, where one did,
- * so that part's teardown ends it.
+ * The stand-in now, with the part whose own observer asked the landing that put it down, where one
+ * did, so that part's teardown ends it.
  */
 let standing: { readonly end: AbortController; readonly by?: Element | undefined } | undefined;
 
 /**
  * Where a landing walks, read from the page while the part is on it: the part's document and root,
  * the part's entry with each watched part's around it, the innermost first, each with its root,
- * through open and closed shadow hosts, and what gives the homes in the part's root.
+ * through open and closed shadow hosts, and what gives the homes in the part's root, read again
+ * while the part is on the page and else as they were read with the rest.
  */
 type Context = {
     readonly doc: Document;
@@ -105,7 +114,7 @@ const innermost = (part: Element, node: Node | null): boolean => {
     return false;
 };
 
-/** Where a landing from the part walks, read from the part outward. */
+/** Where a landing from the part walks, read from the part outward while it is on the page. */
 const contextOf = (part: Element): Context => {
     const root = rootOf(part);
     const chain: (readonly [Entry, Node])[] = [];
@@ -115,22 +124,24 @@ const contextOf = (part: Element): Context => {
     }
     // The homes in the part's own root alone, so a widget never sends focus out to its host page.
     // Read as focus lands where the part is still on the page then, so a home drawn afresh since
-    // counts.
-    const homes = () => homeOf(part)().filter((home) => rootOf(home) === root);
+    // counts, and else as they were read now, so nothing is read from a part that has gone.
+    const read = () => homeOf(part)().filter((home) => rootOf(home) === root);
+    const kept = read();
+    const homes = () => (part.isConnected ? read() : kept);
     return { doc: part.ownerDocument, root, homes, chain };
 };
 
 /**
- * Gives the focused control to the innermost watched part around it and takes it from every part
- * around that one, so one watch keeps it.
+ * Gives the focused control, read near the node given, to the innermost watched part around it and
+ * takes it from every part around that one, so one watch keeps it.
  */
-const claim = (part: Element) => {
-    const control = seenNow(part.ownerDocument, part);
+const claim = (near: Element) => {
+    const control = seenNow(near.ownerDocument, near);
     let keeps = control;
     for (let at: Node | null = control; at; at = outOf(at)) {
         const entry = entries.get(at as Element);
         if (entry) {
-            entry.had = keeps;
+            entry.keep(keeps);
             keeps = null;
         }
     }
@@ -205,15 +216,17 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
 
 /**
  * Watches a part of the page and, once the control that had focus inside it is removed, hidden,
- * made inert or disabled while the part stays, moves focus to the target, or else its fallbacks,
- * then the target and fallbacks of each watched part around it, then the app frame's body or the
- * main content around the part, by the walk `moveFocus` takes. It lands a task after the second
- * frame, and only where focus is still on the page's body, so a request a page or a view's arrival
- * made for the same change lands first. Focus it lands stands in until the visitor's next key or
- * pointer press, or for a second: a request asked by then still takes it. A control that lost
- * focus while it could still hold it, as the visitor moved on, counts for nothing. The innermost
- * watched part around a control watches it. Returns what takes the watch down, as its `signal`
- * does, and a part watched again joins its watch, as record 23 has it.
+ * made inert or disabled, or the part itself or an element around it is taken away, hidden or made
+ * inert, moves focus to the target, or else its fallbacks, then the target and fallbacks of each
+ * watched part around it, then the app frame's body or the main content around the part, by the
+ * walk `moveFocus` takes, from places read the last time the part was on the page with focus
+ * inside. It lands a task after the second frame, and only where focus is still on the page's
+ * body, so a request a page or a view's arrival made for the same change lands first. Focus it
+ * lands stands in until the visitor's next key or pointer press, or for a second: a request asked
+ * by then still takes it. A control that lost focus while still on the page, as the visitor moved
+ * on, counts for nothing. The innermost watched part around a control watches it, and watches the
+ * page only while it keeps one. Returns what takes the watch down, as its `signal` does, and a part
+ * watched again joins its watch, as record 23 has it.
  */
 export const keepFocus = (
     part: Element,
@@ -231,49 +244,94 @@ export const keepFocus = (
     };
     const { signal } = down;
     const doc = part.ownerDocument;
-    const entry: Entry = { read: () => now.options?.read?.() ?? now, had: null };
+    // The control the watch keeps, set only through `hold`, and where a landing from it walks.
+    let had: Element | null = null;
+    let context: Context | undefined;
+    // When the watch last kept its control, so a landing asked before then is not taken for its own.
+    let keptAt = 0;
+    const hold = (control: Element | null) => {
+        // A watch taken down keeps nothing, so a call after its teardown observes nothing.
+        had = signal.aborted ? null : control;
+        if (had) keptAt = performance.now();
+        watch.disconnect();
+        context = had ? contextOf(part) : undefined;
+        // Each root from the control's own out to its document, through open and closed hosts.
+        for (let at: Node | null = had; at; at = hostOf(at)) {
+            at = rootOf(at);
+            watch.observe(at, {
+                childList: true,
+                subtree: true,
+                attributeFilter: ['hidden', 'inert', 'disabled'],
+            });
+        }
+    };
+    const entry: Entry = { read: () => now.options?.read?.() ?? now, keep: hold };
     entries.set(part, entry);
     part.addEventListener(
         'focusin',
         (event) => {
             // The innermost watched part keeps the control, so an outer one leaves it alone.
             const control = event.composedPath()[0] as Element;
-            entry.had = innermost(part, control) ? control : null;
+            hold(innermost(part, control) ? control : null);
         },
         { signal }
     );
     // Chromium fires focusout as a focused control is removed, and every engine as one is hidden,
-    // made inert or disabled, so focus that left is the visitor's move only where the control could
-    // still hold it.
+    // made inert or disabled, so focus that left is the visitor's move only where the control is
+    // still on the page. Each attribute change reaches the observer before the microtask here. The
+    // control is read in the listener, since the path is empty once the event is done.
     part.addEventListener(
         'focusout',
         (event) => {
-            const left = event.target as Element;
+            const left = event.composedPath()[0] as Element;
             queueMicrotask(() => {
-                if (entry.had === left && holdsFocus(left)) entry.had = null;
+                if (had === left && left.isConnected) hold(null);
             });
         },
         { signal }
     );
-    const settle = () => {
-        const { had } = entry;
-        if (!had || holdsFocus(had) || !part.isConnected) return;
-        entry.had = null;
-        // Asked in the part's own document, so a part inside a frame finds focus free on its body,
-        // and read while the part is on the page. A part the page took away since leaves focus
-        // where the page's change put it.
-        const gate: Gate = (asked) => part.isConnected && live(asked) && freeFor(asked);
-        landFrom(contextOf(part), askedNow(doc.body), gate, part);
+    // Asked in the part's own document, so a part inside a frame finds focus free on its body. A
+    // landing from a part that has gone lands only on a blank body, so it never takes focus the
+    // page or a dialog put down since.
+    const blank: Gate = (asked) => live(asked) && !seenNow(doc) && [];
+    const gate: Gate = (asked) => (part.isConnected ? live(asked) && freeFor(asked) : blank(asked));
+    const look = () => {
+        const control = had;
+        if (!control) return;
+        if (holdsFocus(control)) {
+            if (part.isConnected && innermost(part, control) && isFocused(control)) {
+                hold(control);
+                return;
+            }
+            // Focus dropped by a move, or the control moved out of the part, as `moveBefore`
+            // moves it with focus, so the watched part now innermost around it keeps it.
+            hold(null);
+            if (isFocused(control)) claim(control);
+            return;
+        }
+        // Read now where the part is still on the page, else as the watch last kept its control.
+        const on = part.isConnected;
+        const from = on ? contextOf(part) : context;
+        hold(null);
+        // A landing on its way, asked since this watch kept its control, that already walks this
+        // part's places stands.
+        if (
+            !from ||
+            (slot && slot.asked.at >= keptAt && slot.context.chain.some(([held]) => held === entry))
+        )
+            return;
+        const homes = from.homes();
+        landFrom(
+            on ? from : { ...from, homes: () => homes },
+            askedNow(doc.body),
+            on ? gate : blank,
+            part
+        );
     };
-    const watch = new MutationObserver(settle);
-    watch.observe(part, {
-        childList: true,
-        subtree: true,
-        attributeFilter: ['hidden', 'inert', 'disabled'],
-    });
+    const watch = new MutationObserver(look);
     down.add(() => {
         watch.disconnect();
-        // Only what this part's own `settle` asked, so a landing a hook started as its part went
+        // Only what this part's own observer asked, so a landing a hook started as its part went
         // outlives the watch.
         if (slot?.by === part) slot.stop();
         if (standing?.by === part) standing.end.abort();
@@ -316,8 +374,9 @@ export const letGo = (part: Element, again: () => boolean): void => {
                 asked = askedNow(doc.body);
             }
         }
-    } else if (slot && (!slot.by || slot.by.isConnected)) {
-        // A landing whose asking part has left the page already is no part's to carry on.
+    } else if (slot) {
+        // A landing on its way from a part inside this one becomes the hook's, so a later stop of
+        // that part's watch leaves it, even where the page took that part away already.
         const { chain } = slot.context;
         const at = chain.findIndex(([entry]) => entry === own);
         if (at >= 0) {
@@ -326,16 +385,15 @@ export const letGo = (part: Element, again: () => boolean): void => {
         }
     }
     if (!context || !asked) return;
-    // The homes read now, while the part is on the page.
-    const homes = context.homes();
-    const snapshot: Context = { ...context, homes: () => homes };
+    // The context read now keeps its homes as they are, for a part that has gone by the landing.
+    const snapshot = context;
     const then = asked;
     queueMicrotask(() => {
         // A part whose own display is `contents` draws no box, so it is read through what draws it.
         const drawn =
             viewOf(doc)?.getComputedStyle(part).display === 'contents' ? outFrom(part) : part;
         if (again() || (drawn && isDrawn(drawn))) return;
-        for (const entry of clear) entry.had = null;
+        for (const entry of clear) entry.keep(null);
         landFrom(snapshot, then, (at) => live(at) && !seenNow(doc) && []);
     });
 };

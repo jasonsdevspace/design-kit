@@ -72,7 +72,13 @@ describe('a landing whose frames never come', () => {
     it('ends within ten seconds once the hook lets the part go, and leaves no frame or timer', async () => {
         const part = partOf();
         keepFocus(part as unknown as Element, 'results');
-        const control = { isConnected: true, parentNode: part };
+        // A control in the part's document, whose roots the watch observes while it keeps it.
+        const control = {
+            isConnected: true,
+            parentNode: part,
+            ownerDocument: part.ownerDocument,
+            getRootNode: () => part.ownerDocument,
+        };
         class Focused extends Event {
             override get target() {
                 return control as unknown as EventTarget;
