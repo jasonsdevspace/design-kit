@@ -235,6 +235,12 @@ export default defineConfig({
                 // The kit's sheets and tokens inside a shadow root, by each engine's matching of
                 // the host from a shadow tree's sheet.
                 'design-kit/e2e/widget.spec.ts',
+                // Words a status line takes where each engine leaves it out of the tree, by its
+                // inert, its modal dialog and what it draws.
+                'design-kit/e2e/hear.spec.ts',
+                // A status line inside an open side panel and on the page behind it, each heard
+                // where it is written, where each engine makes the page behind the panel inert.
+                'design-kit/e2e/status-heard.spec.tsx',
                 // The site's install command held whole in its block, by each engine's widths of
                 // its monospace words.
                 'site/e2e/install.spec.ts',
@@ -379,6 +385,12 @@ export default defineConfig({
                 // The kit's sheets and tokens inside a shadow root, by each engine's matching of
                 // the host from a shadow tree's sheet.
                 'design-kit/e2e/widget.spec.ts',
+                // Words a status line takes where each engine leaves it out of the tree, by its
+                // inert, its modal dialog and what it draws.
+                'design-kit/e2e/hear.spec.ts',
+                // A status line inside an open side panel and on the page behind it, each heard
+                // where it is written, where each engine makes the page behind the panel inert.
+                'design-kit/e2e/status-heard.spec.tsx',
             ],
             grepInvert: [/@no-firefox/, quarantine('firefox')],
             use: {

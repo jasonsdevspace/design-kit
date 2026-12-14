@@ -526,19 +526,6 @@ test('says a line inside an open side panel, where the page behind is inert, and
     await expect(page.locator('#filters-button')).toBeFocused();
 });
 
-test("says useSaid's words on an open side panel's own line, under the panel's provider", async ({
-    page,
-}) => {
-    await draw(page);
-    await page.locator('#filters-button').click();
-    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
-    await page.evaluate(() => {
-        (window as unknown as SaidPage).said.panel.words('9 results.');
-    });
-    await expect(page.locator('#filters > [role="log"]')).toHaveText('9 results.');
-    await expect(page.locator('#outer > [role="log"]')).toHaveText('Loaded.');
-});
-
 /** The page of two parts, bundled with React's development build so `StrictMode` runs twice. */
 let parts = '';
 test.beforeAll(async () => {
