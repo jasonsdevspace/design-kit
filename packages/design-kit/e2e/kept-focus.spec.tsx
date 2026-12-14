@@ -12,8 +12,9 @@ import { follow, followedIn, following, mark, movedOnce, pastLanding, servePage 
  * the part first or during the wait stays, a page's own `moveFocus` for the same change wins, a
  * request asked within a second takes the place it landed on while a key press or a second ends
  * that, the innermost of nested parts keeps the control, an open and a closed shadow root find
- * their own heading, a fallback behind a modal dialog is passed over, and a page gone out of sight
- * before the landing, a signal aborted before it and the whole part removed move nothing, and a
+ * their own heading, a fallback behind a modal dialog is passed over, a page gone out of sight
+ * before the landing and a signal aborted before it move nothing, a part the page takes away with
+ * focus inside, or an element around it, lands from places read while it was on the page, and a
  * walk up the page past a form whose controls are named for what it climbs by returns. In WebKit,
  * a click that leaves a button without focus moves nothing. With React, a `useArrivalFocus` view
  * drawn in a transition after the landing still takes focus, and the hook reads a target changed

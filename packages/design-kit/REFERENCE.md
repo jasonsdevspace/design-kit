@@ -4180,7 +4180,8 @@ export const Round = ({ round }: { readonly round: number }) => {
 `keepFocus(part, target, { fallbacks, preventScroll })` from `./controls` moves focus to the target
 once a change no handler asked for takes away the control that had focus inside the part, such as a
 filter that an answer landing late removes from the results. It acts where the focused control is
-removed, or made `hidden`, `inert` or disabled, while the part stays. A control that already has
+removed, or made `hidden`, `inert` or disabled, or the part itself, or an element around it, is
+taken away, hidden or made inert. A control that already has
 focus as the part is watched, by autofocus or a script, counts as one focused later does, and a part
 inside a frame of the page's own origin lands in that frame. Focus then goes to the target,
 or else the first fallback that takes it, then the app frame's body or the main content inside the
@@ -4228,7 +4229,7 @@ place that takes its role in the new layout or the page's heading. A move the pa
 view's arrival makes for the same change lands first, and the part's own then moves nothing. Inside
 a view transition held for fonts or images, a ref made afresh on each render, such as one merged
 inline, is decided by whether the part is still drawn, so a render that hides an element around it
-with focus inside moves focus off the blank body, where a stable ref does not.
+by a class or a style with focus inside moves focus off the blank body, where a stable ref does not.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -4250,17 +4251,27 @@ export const Filters = ({ children }: { readonly children: ReactNode }) => {
 };
 ```
 
+Where the page takes the whole part away with focus inside, or an element around it, focus goes to
+the first of its places, and then of each watched part around it, that outlives the part, read the
+last time focus was inside it while it was on the page. Name a fallback outside the part. A move the
+page or a dialog makes for the same change lands first, and the part's own then moves nothing.
+
 Some changes go unseen. A control a click leaves without focus, as Safari and Firefox on macOS leave
-a button, was never kept, so nothing moves for it. A control hidden by a class or a style is not
-seen, since only the three attributes are watched, so a page that hides a control that way moves
-focus itself. A keyed reorder that moves the focused control drops focus to the body in every
-engine, but the control is still on the page and can hold focus, so nothing moves. Focus inside a
-shadow root nested in the part reads as that root's host, so a removal inside it is seen only where
-the root holds a watched part of its own. Nothing moves where a page takes the whole part away, even
-while a landing waits, or removes a part a hook let go of while it stayed, since the page's own
-change took the part away. Ask `moveFocus` just before the removal, while focus is still inside. It
-tries its place and fallbacks, then the homes around that place, and does not walk the watched parts
-around.
+a button, was never kept, so nothing moves for it. A control, or an element around the part, hidden
+by a class or a style is not seen, since only the three attributes are watched, so a page that hides
+one that way moves focus itself. An `inert` set outside the shadow root the control is in is not
+seen either, nor a change inside a host's shadow tree the part is slotted through. A keyed reorder,
+or any move that takes the focused control or its part out and puts it back, drops focus to the body
+in every engine, but the control is still on the page and can hold focus, so nothing moves, then or
+when the page later removes it. Changes made in one task are seen together, so a part moved and
+removed at once lands from where it was before the move. Focus inside a closed shadow root nested in
+the part reads as that root's host, so a removal inside it is seen only where the root holds a
+watched part of its own. A part inside a frame is watched in the frame's document, so nothing moves
+where the page removes the frame. Once the page stops the watch, nothing moves for the part, even
+where the page took it away just before, so a page whose components stop their watches as they go,
+in a custom element's `disconnectedCallback` or a framework's unmount, asks `moveFocus` just before
+the removal, while focus is still inside. It tries its place and fallbacks, then the homes around
+that place, and does not walk the watched parts around. A React page uses `useKeptFocus`.
 
 ```js
 if (filters.contains(document.activeElement)) moveFocus('results-heading', { from: null });
