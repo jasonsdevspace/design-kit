@@ -1,10 +1,10 @@
 'use client';
 
-import { type RefCallback, useCallback, useEffect, useRef } from 'react';
+import { type RefCallback, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import type { FocusTarget } from './focus.js';
-import { useLiveRef } from './hook-ref.js';
-import { type HeldOptions, holdKept, keepFocus, type KeptFocusOptions, letGo } from './kept.js';
+import { type Held, useLiveRef } from './hook-ref.js';
+import { type HeldOptions, keepFocus, type KeptFocusOptions, letGo } from './kept.js';
 
 /*
  * The hook over `keepFocus`, apart from the others, so only a page that keeps focus in a part sends
@@ -28,15 +28,21 @@ export const useKeptFocus = <Part extends HTMLElement>(
     useEffect(() => {
         latest.current = { target, options };
     });
+    // The elements attached now, which the ref cleanup reads a microtask on to tell whether the
+    // element was attached again.
+    const attached = useRef<ReadonlyMap<Part, Held>>(undefined);
     const attachPart = useCallback((element: Part, signal: AbortSignal) => {
         // The landing reads the target and options through `read`, from the last committed
         // render, while the hook is the newest holder of the part.
         const options: HeldOptions = { signal, read: () => latest.current };
         keepFocus(element, null, options);
-        holdKept(element);
         return () => {
-            letGo(element);
+            letGo(element, () => attached.current?.has(element) ?? false);
         };
     }, []);
-    return useLiveRef(attachPart)[0];
+    const [ref, elements] = useLiveRef(attachPart);
+    useLayoutEffect(() => {
+        attached.current = elements;
+    }, [elements]);
+    return ref;
 };

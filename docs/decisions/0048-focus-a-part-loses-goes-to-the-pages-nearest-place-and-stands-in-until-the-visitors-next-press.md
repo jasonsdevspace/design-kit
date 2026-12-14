@@ -67,14 +67,23 @@ For a part a hook holds that unmounts with focus inside, added in 0.9.14, these 
   moved focus twice, needed a second home rule, and dropped inner requests behind outer ones.
 - **Writing the hook's target during render,** [#1302]. A render React throws away would leave a
   target the page never committed.
-- **Calling a handed-on landing off from the teardown helper or from the options a holder sets.**
-  Those options are also set from the microtask that runs as another holder lets go, so the call-off
-  lives where `keepFocus` joins an attach of the same element.
 - **The innermost part's places alone for nested parts.** Turned down by the owner on 2026-12-13,
   since the outer parts name places that outlive the inner one.
 - **A `focusout` path.** Only Chromium fires it as a control is removed.
 - **Leaving it to each page,** as ShelfLens did by hand. A hook whose job is keeping focus would
   keep dropping it as its own component unmounts.
+- **A landing per part, handed on past the teardown and called off or handed back at the next
+  attach,** the first build of [#1334]. Its state could be combined in more ways than its tests
+  held: `had` cleared for a part that stayed, homes read after the part left, a handed-on landing
+  with no end in a hidden tab, and an inner plain part's landing running beside the hook's.
+- **Acting only where the hook is the watch's last holder.** It needs the teardown helper to show
+  its holders to the watch, still needs a call-off for `StrictMode`, and drops the landing where a
+  page holds the same element.
+- **Deciding by whether the watch's teardown ran.** It drops the same landing, and it rests on the
+  order of two microtasks.
+- **Deciding by whether the part is drawn alone.** A part whose own display is `contents` reads as
+  not drawn, so `StrictMode` and a ref made afresh would clear its kept control, and a render hiding
+  an ancestor would start a landing through a ref made afresh but not through a stable one.
 
 ## Decision
 
@@ -101,8 +110,8 @@ export const useKeptFocus: <Part extends HTMLElement>(
   request, a `useFocusAfterDraw` request and a view's arrival for the same change land first, one
   asked from the effect of a transition's render among them. It lands only where focus is still on
   the body, by the same free-focus check `moveFocus` uses, so a visitor who moved on keeps their
-  place. A landing asked as a part a hook holds unmounts, or one handed on, lands only on a blank
-  body, so a stand-in or a dialog's handback is not free for it.
+  place. A landing started as a part a hook holds goes lands only on a blank body, so a stand-in or
+  a dialog's handback is not free for it.
 - **It goes to the nearest place first.** The target, then each fallback, then the target and
   fallbacks of each watched part around it, outward, then the homes `moveFocus` would try, the app
   frame's body and the main content, but only those in the part's own root, so a widget never sends
@@ -125,7 +134,8 @@ export const useKeptFocus: <Part extends HTMLElement>(
   control from every watched part around it, so one watch holds it.
 - **It asks in the part's own document,** so a part inside a frame of the page's own origin finds
   focus free on that frame's body, and it lands only while the part is still on the page, except a
-  landing asked or handed on as a hook's part unmounts.
+  landing started as a hook's part goes, which reads everything but the places' values at the ref
+  cleanup.
 - **A control that left while it could still hold focus counts for nothing.** `focusout` clears the
   kept control, a microtask later, only where it could still hold focus, since Chromium fires it
   during a removal and every engine fires it once a control is hidden, made inert or disabled.
@@ -134,19 +144,18 @@ export const useKeptFocus: <Part extends HTMLElement>(
 - **It is taken down as every attach is.** By `signal`, as record 22 has it, or by the function it
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
   newest holder's target and options, as record 23 has it. Teardown disconnects the observer,
-  removes the listeners, cancels a frame and a timer still waiting and ends a stand-in's listeners,
-  except a landing handed on. An attach of the same element in the same task calls off a landing
-  asked with focus on a control, and hands one handed on from a blank body back to the watch under
-  its own gate, the part on the page and focus free.
+  removes the listeners, and stops the landing and ends the stand-in its own part asked. A hook's
+  ref cleanup reads where the landing would walk and writes nothing, and a microtask later starts a
+  landing only where the hook has not attached the element again and the part is off the page or no
+  longer drawn. So `StrictMode`, a ref made afresh, a merged inline ref and a hook let go while the
+  element stays start nothing, and a page holding the same element does not keep the hook's landing
+  from starting.
 - **The hook reads its latest target and options as the control goes,** through a ref, so a function
   written inline on every render is never attached again. Record 20 says so beside the other hooks.
-- **A landing asked as a hook lets its part go reads everything but the places' values in the ref
-  cleanup,** while the parts are on the page: whether focus is inside, the chain of watched parts
-  around the part with each one's root, and the homes in the innermost part's root. It reads nothing
-  from the part as it lands. A landing on the plain path reads the homes as it lands, while the part
-  is still on the page, so a main content drawn afresh during the wait counts. A hook holds its part
-  as one more holder, so a later `keepFocus` of the element runs on its own target and options, and
-  once the hook lets go of a part the page still watches, a part around it asks in its place.
+- **The page holds one landing at a time,** and a new one stops the one before, so two watches that
+  see one change move focus once.
+- **A landing ends within ten seconds** whether or not frames come, the limit `live` already sets,
+  so a page out of sight holds nothing of a part past then.
 
 ## Heard in screen readers
 
@@ -191,10 +200,8 @@ where its dialog opens. NVDA has not been walked.
 - Focus inside a shadow root nested in the part, not itself watched, reads as its host, so a removal
   inside it is not seen.
 - Where the whole part is removed, nothing moves, since the page's own change took the part away.
-  That holds for a page without React, and for two shapes with one: a plain part inside an
-  unmounting hook part whose own landing waits, and a plain outer part that unmounts around a hook
-  part while its own landing waits. Each plain part's landing keeps the rule that a part taken away
-  moves nothing, and [#1332] takes both up.
+  That holds for a page without React, and for a part a hook let go of while it stayed, which a page
+  later removes. [#1332] takes up both.
 - A target given `preventScroll` must already be in view, or the page answers for WCAG 2.4.11
   itself.
 - A status said in the same answer reaches a reader about 100ms after it is said, and the move about
@@ -237,12 +244,20 @@ The paths are in `packages/design-kit`.
   run under `StrictMode` puts on the body stays there. A part that goes with the host of its open
   shadow root finds the page's element by its id, a later `keepFocus` of an element a hook holds
   runs on its own target, an outer part asks once the hook lets go of a part the page still watches,
-  and a plain part finds a main content drawn afresh during the wait.
+  and a plain part finds a main content drawn afresh during the wait. A hook let go while its
+  element stays leaves a page's watch of the element keeping the control, on a plain part and on one
+  whose own display is `contents`, which also keeps its autofocused control through `StrictMode`. A
+  part with no place outside that goes before its landing lands on the app frame's body, a hook part
+  a page also watches lands on the newest holder's target as it unmounts or an `Activity` hides it,
+  a plain part inside a hook part that loses its control as an `Activity` hides both moves focus
+  once, and a render hiding a wrapper around a part on a merged ref made afresh moves nothing.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounted with focus inside
   lands and holds nothing past the stand-in's second.
 - `src/teardown.test.ts` holds in Node that a signal already aborted attaches nothing, that two
   signals hold one watch until both abort, and that teardown cancels a waiting frame and timer.
+- `src/kept.test.ts` holds in Node that a landing whose frames never come, with its part let go by
+  its hook and taken from the page, ends within ten seconds and leaves no frame or timer.
 - size-limit holds "keepFocus alone", "useKeptFocus alone" and the hooks an app's results page
   sends, with `useKeptFocus` among them.
 
@@ -267,4 +282,5 @@ walks above heard and what follows:
 
 [#1293]: https://github.com/jasonsdevspace/design-kit/pull/1293
 [#1302]: https://github.com/jasonsdevspace/design-kit/pull/1302
+[#1334]: https://github.com/jasonsdevspace/design-kit/pull/1334
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332

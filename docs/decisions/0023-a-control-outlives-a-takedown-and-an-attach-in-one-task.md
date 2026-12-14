@@ -8,7 +8,8 @@ microtask after a null call, and amended in 0.9.4 for a stepper that hands focus
 buttons as it is taken down, and by record 29 in 0.9.4, under which a toast attached inside a frame
 of the page's own origin hears F8 in the frame's document and reads focus from the page down, as the
 dialog and the panels do, and in 0.9.6 for a frame of the page's origin a control's element sits in,
-heard while the control is held
+heard while the control is held, and in 0.9.14 for a kept part's hook, which decides a microtask
+after its ref cleanup whether its part is going
 
 ## Context
 
@@ -265,6 +266,14 @@ every signal it has ever held.
   screen reader announces any group named by its label in the way ARIA17 describes. A box the kit
   hands focus to as the stepper is taken down keeps its tabindex of -1, and a page that writes a
   stepper by hand gives its label an id and its box `role="group"` with `aria-labelledby`.
+- A kept part's hook reads at its ref cleanup and decides a microtask later, by whether it attached
+  the element again and, where it did not, whether the part is still drawn, not by whether its
+  teardown ran. React runs cleanup and removal in one call, and an attach again in the same commit,
+  which a view transition held for fonts or images can move past the microtask. Outside such a
+  transition an attach in the same commit keeps the part and starts no landing, whatever the render
+  did to its drawing. Inside one, a ref made afresh is decided by the drawn read alone, so a render
+  that hides an ancestor starts a landing a stable ref does not, which moves focus only from a blank
+  body. Another holder of the same element does not keep the hook's landing from starting.
 - Records 13, 15, 19, 20 and 22 say what this record changes, and the reference's section on taking
   a control down says when a takedown lands and when the kit hands focus back.
 

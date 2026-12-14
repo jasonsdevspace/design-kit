@@ -985,6 +985,92 @@ test.describe('a part React takes away with focus inside', () => {
         await expect.poll(() => deepFocus(page)).toBe('results-heading in the page');
     });
 
+    test("keeps a page's watch of the element keeping the control once the hook lets go of it", async ({
+        page,
+    }) => {
+        await openScene(page, 'shared');
+        await act(page, 'watch');
+        await page.locator('#inside').focus();
+        await act(page, 'unhook');
+        await pastLanding(page);
+        await expect(page.locator('#inside')).toBeFocused();
+        await act(page, 'remove');
+        await expect(page.locator('#other-heading')).toBeFocused();
+    });
+
+    test("lands on the app frame's body as a part with no place outside goes before its landing", async ({
+        page,
+    }) => {
+        await openScene(page, 'appFrame');
+        await page.locator('#inside').focus();
+        await page.evaluate(() => {
+            const { act } = window as unknown as Unmount;
+            act['remove']?.();
+            requestAnimationFrame(() => act['unmount']?.());
+        });
+        await expect(page.locator('#app-body')).toBeFocused();
+    });
+
+    test('moves focus once where a plain part loses its control and an Activity hides both before the landing', async ({
+        page,
+    }) => {
+        await openScene(page, 'plainInsideHidden');
+        await expect(page.locator('#inside')).toBeFocused();
+        await forget(page);
+        await page.evaluate(() => {
+            const { act } = window as unknown as Unmount;
+            act['remove']?.();
+            requestAnimationFrame(() => act['hide']?.());
+        });
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await pastLanding(page);
+        expect(await focusedList(page)).toEqual(['results-heading']);
+    });
+
+    for (const how of ['unmount', 'hide'] as const)
+        test(`lands on the newest holder's target as a hook part a page also watches goes by ${how}`, async ({
+            page,
+        }) => {
+            await openScene(page, 'sharedAlone');
+            await act(page, 'watch');
+            await page.locator('#inside').focus();
+            await act(page, how);
+            await expect(page.locator('#other-heading')).toBeFocused();
+        });
+
+    test("keeps a page's watch of a part whose display is contents once the hook lets go of it", async ({
+        page,
+    }) => {
+        await openScene(page, 'contents');
+        await act(page, 'watch');
+        await page.locator('#inside').focus();
+        await act(page, 'unhook');
+        await pastLanding(page);
+        await expect(page.locator('#inside')).toBeFocused();
+        await act(page, 'remove');
+        await expect(page.locator('#other-heading')).toBeFocused();
+    });
+
+    test("keeps an autofocused control in a part whose display is contents through StrictMode's second attach", async ({
+        page,
+    }) => {
+        await openScene(page, 'contents', 'strict');
+        await expect(page.locator('#inside')).toBeFocused();
+        await act(page, 'remove');
+        await expect(page.locator('#results-heading')).toBeFocused();
+    });
+
+    test('moves nothing where a render hides a wrapper around a part on a merged ref made afresh', async ({
+        page,
+    }) => {
+        await openScene(page, 'merged');
+        await page.locator('#inside').focus();
+        await forget(page);
+        await act(page, 'hide');
+        await pastLanding(page);
+        expect(await focusedList(page)).toEqual([]);
+    });
+
     test("moves nothing where an effect's second run under StrictMode puts focus on the body", async ({
         page,
     }) => {

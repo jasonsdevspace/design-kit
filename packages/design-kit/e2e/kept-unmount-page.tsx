@@ -692,6 +692,166 @@ const HostGone = () => {
     );
 };
 
+/** A hook part with no place outside it. */
+const AppPart = ({ shown }: { shown: boolean }) => {
+    const kept = useKeptFocus<HTMLDivElement>('inside-heading');
+    return (
+        <div id="part" ref={kept}>
+            <h2 id="inside-heading" tabIndex={-1}>
+                Filters
+            </h2>
+            {shown ? (
+                <button type="button" id="inside">
+                    Blue
+                </button>
+            ) : null}
+        </div>
+    );
+};
+
+/** The part inside an app frame whose body is the only home, with no main content. */
+const AppFrame = () => {
+    const [part, setPart] = useState(true);
+    const [control, setControl] = useState(true);
+    acts({
+        remove: () => {
+            setControl(false);
+        },
+        unmount: () => {
+            setPart(false);
+        },
+    });
+    return (
+        <div className="dk-app">
+            <div className="dk-app-body" id="app-body" tabIndex={-1}>
+                {part ? <AppPart shown={control} /> : null}
+            </div>
+        </div>
+    );
+};
+
+/** The plain part inside a hook's part, inside an `Activity` the page may hide. */
+const PlainInsideHidden = () => {
+    const [mode, setMode] = useState<'visible' | 'hidden'>('visible');
+    const [control, setControl] = useState(true);
+    acts({
+        remove: () => {
+            setControl(false);
+        },
+        hide: () => {
+            setMode('hidden');
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <Activity mode={mode}>
+                <Around control={control} />
+            </Activity>
+        </main>
+    );
+};
+
+/** The signal of the page's own watch on the one part a hook holds, which the page keeps. */
+const aloneSignal = new AbortController();
+
+/** One hook part the page may watch too, unmounted or hidden in an `Activity`. */
+const SharedAlone = () => {
+    const [shown, setShown] = useState(true);
+    const [mode, setMode] = useState<'visible' | 'hidden'>('visible');
+    acts({
+        watch: () => {
+            const part = document.getElementById('part');
+            if (part) keepFocus(part, 'other-heading', { signal: aloneSignal.signal });
+        },
+        unmount: () => {
+            setShown(false);
+        },
+        hide: () => {
+            setMode('hidden');
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <Activity mode={mode}>
+                {shown ? <Part fallbacks={['results-heading']} /> : null}
+            </Activity>
+        </main>
+    );
+};
+
+/** The signal of the page's own watch on the part whose display is `contents`. */
+const contentsSignal = new AbortController();
+
+/** A part whose own display is `contents`, which the hook holds while `hooked`. */
+const ContentsPart = ({ hooked, control }: { hooked: boolean; control: boolean }) => {
+    const kept = useKeptFocus<HTMLDivElement>('results-heading');
+    return (
+        <div id="part" style={{ display: 'contents' }} ref={hooked ? kept : undefined}>
+            {control ? (
+                <button type="button" id="inside" autoFocus>
+                    Blue
+                </button>
+            ) : null}
+        </div>
+    );
+};
+
+const Contents = () => {
+    const [hooked, setHooked] = useState(true);
+    const [control, setControl] = useState(true);
+    acts({
+        watch: () => {
+            const part = document.getElementById('part');
+            if (part) keepFocus(part, 'other-heading', { signal: contentsSignal.signal });
+        },
+        unhook: () => {
+            setHooked(false);
+        },
+        remove: () => {
+            setControl(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <ContentsPart hooked={hooked} control={control} />
+        </main>
+    );
+};
+
+/** A hook part attached through a merged ref made afresh on every render, inside a wrapper. */
+const Merged = () => {
+    const kept = useKeptFocus<HTMLDivElement>('results-heading');
+    const [hidden, setHidden] = useState(false);
+    acts({
+        hide: () => {
+            setHidden(true);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <section id="wrapper" hidden={hidden}>
+                <div
+                    id="part"
+                    ref={(element) => {
+                        const cleanup = kept(element);
+                        return () => {
+                            if (typeof cleanup === 'function') cleanup();
+                        };
+                    }}
+                >
+                    <button type="button" id="inside">
+                        Blue
+                    </button>
+                </div>
+            </section>
+        </main>
+    );
+};
+
 const SCENES: Record<string, () => ReactNode> = {
     single: Single,
     nested: Nested,
@@ -706,6 +866,11 @@ const SCENES: Record<string, () => ReactNode> = {
     blurred: Blurred,
     shared: Shared,
     hostGone: HostGone,
+    appFrame: AppFrame,
+    plainInsideHidden: PlainInsideHidden,
+    sharedAlone: SharedAlone,
+    contents: Contents,
+    merged: Merged,
 };
 
 const Scene = SCENES[page.scene] ?? Single;
