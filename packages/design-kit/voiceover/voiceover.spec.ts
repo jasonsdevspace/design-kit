@@ -15,8 +15,9 @@ import {
  * The kit's focus and status pages, the pages its hand walks build, heard in VoiceOver in WebKit.
  * A late answer is held in a promise the test releases inside a reader command's capture window, so
  * it lands while VoiceOver is listening, as a real late answer does, where an answer on a timer
- * between commands would be heard only by chance. Guidepup keeps what VoiceOver says in each
- * command's window, and the focus recorder ties a heading heard to a move the page made.
+ * between commands would be heard only by chance. Guidepup keeps each phrase it polls from
+ * VoiceOver in a command's window, and the focus recorder ties a heading heard to a move the page
+ * made.
  */
 
 test.skip(
@@ -141,7 +142,10 @@ const pressBlue = async (page: Page, voiceOver: Reader) => {
     await expect.poll(() => page.evaluate(() => (window as unknown as FocusPage).held())).toBe(1);
 };
 
-/** Releases the held answer inside a command whose window keeps every phrase until speech rests. */
+/**
+ * Releases the held answer inside a command whose window polls VoiceOver's last phrase until speech
+ * rests.
+ */
 const answer = (page: Page, voiceOver: Reader) =>
     voiceOver.capture(() => page.evaluate(() => (window as unknown as FocusPage).release()), {
         capture: true,
@@ -173,12 +177,12 @@ test('says the results heading as a late answer with no status words lands focus
 /*
  * With the status words in the same change, the kit lands focus on the heading about 67 ms before
  * the words are put on the line, and Guidepup reads only VoiceOver's single last phrase, so the two
- * phrases cannot both be logged and either may be the one read. The owner decided this page asserts
- * no speech: focus moved once to the heading and VoiceOver's cursor ends on it. The heading heard
- * is asserted on the page with no status words, the count heard once on the status page, and both
- * heard together stay a hand walk.
+ * phrases cannot both be logged and either may be the one read. This page therefore asserts no
+ * speech, only that focus moved once to the heading and VoiceOver's cursor ends on it. The heading
+ * heard is asserted on the page with no status words and the count heard once on the status page,
+ * and hearing both together stays a hand walk.
  */
-test('lands focus once on the heading under the cursor as a late answer with status words lands', async ({
+test('moves focus once to the heading under the cursor as a late answer with status words lands', async ({
     page,
     voiceOver,
 }) => {
@@ -187,8 +191,9 @@ test('lands focus once on the heading under the cursor as a late answer with sta
     await answer(page, voiceOver);
     const record = await followedIn(page);
     keptBlue(record);
-    // Where focus left for nothing after the answer, as where VoiceOver's cursor pushes it off the
-    // heading, the cursor's place is logged beside the record, and nothing is asserted of it.
+    // `movedOnce` also requires focus to rest on the heading after the landing, so a run where
+    // VoiceOver's cursor pushes focus off it fails here. Where focus left for nothing after the
+    // answer, the cursor's place is logged beside the failure so the cause shows.
     const marked = record.findIndex((entry) => 'mark' in entry);
     for (const left of record.slice(marked + 1))
         if ('focusout' in left && left.toNothing) {
@@ -226,7 +231,9 @@ test("says a count put on the status line once, beside the copy button's word", 
 }) => {
     await open(page, 'Two parts', STATUS_BODY, STATUS_SCRIPT);
     await reach(voiceOver, 'Sort');
-    // VO-Space, with a window that keeps every phrase until speech rests, past the settled count.
+    // VO-Space, in a window that polls the last phrase until speech rests, past the settled count.
+    // A repeat said back to back is logged once, since Guidepup keeps a phrase only when it differs
+    // from the last, so the browser tests that record what the page says are what catch it.
     await voiceOver.act({ capture: true });
     const said = await spoken(voiceOver);
     expect(said.match(/26 results/g) ?? [], `VoiceOver said:\n${said}`).toHaveLength(1);

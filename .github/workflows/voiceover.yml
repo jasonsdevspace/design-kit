@@ -1,8 +1,9 @@
 name: VoiceOver
 
 # The kit's focus and status pages heard in VoiceOver through Guidepup, on each push to main as the
-# quarantined tests run, since a pull request's run already waits for the account's Mac runners.
-# A run by hand checks a branch that moves a Guidepup version, the only way one moves.
+# quarantined tests run, since a pull request's runs already queue for the account's Mac runners. A
+# branch that moves Guidepup's version is checked with a run by hand, since no pull request starts
+# this job.
 on:
     push:
         branches: [main]
@@ -11,8 +12,8 @@ on:
 permissions:
     contents: read
 
-# The job reads the cache of installed dependencies as CI's do, and the dependencies workflow alone
-# writes it.
+# The job reads the cache of installed dependencies as the CI jobs do, and the dependencies workflow
+# alone writes it.
 cache-mode: read
 
 # One run at a time in a group of its own, since each takes over VoiceOver on its runner. One that
@@ -24,7 +25,7 @@ concurrency:
 
 jobs:
     # A trial that reports and never blocks: a failure marks its check, but the run passes, nothing
-    # waits on it, and it is no required check.
+    # waits on it, and no ruleset requires it.
     voiceover:
         name: The focus and status pages heard in VoiceOver
         runs-on: macos-26
@@ -47,8 +48,8 @@ jobs:
                   node -e "require('@playwright/test').webkit.launch({ timeout: 30_000 }).then((b) => b.close())"
 
             # Lets AppleScript drive VoiceOver and stops what would talk over it, the setup Guidepup
-            # asks of a machine once. The install skips every dependency's scripts, so it is run here
-            # by name.
+            # asks of a machine once. The install skips every dependency's scripts, so it is run
+            # here by name.
             - name: Set up the runner for VoiceOver
               timeout-minutes: 5
               run: npx --no-install guidepup setup --ci

@@ -78,11 +78,14 @@ A piece's file is made with its first walk, so a piece below that links to no fi
 
 A trial job, the VoiceOver workflow, hears two of the pages below in VoiceOver in WebKit on a Mac
 runner through Guidepup, on each push to main, and reports without blocking. It asserts the results
-heading said on the focus page with no status words, the count said once on the status page, and,
-on the focus page with its status words, only that focus moved once to the heading and VoiceOver's
-cursor ends on it. Guidepup reads only VoiceOver's single last phrase, and there the heading's phrase
-and the status words come about 67 ms apart, so both cannot be logged. The owner decided that page
-asserts no speech, and hearing both together stays a hand walk.
+heading said on the focus page with no status words and the count said once on the status page. On
+the focus page with its status words it asserts no speech, as the kit's owner decided, only that
+focus moved once to the heading and VoiceOver's cursor ends on it, or stays where the reader moved
+it before the answer. Guidepup reads only VoiceOver's last phrase, and there the heading's phrase
+and the status words come about 67 ms apart, so the two cannot both be logged. A count said twice
+back to back is logged once, since Guidepup keeps a phrase only when it differs from the last, so a
+repeat is caught by the browser tests that record what the page says. Hearing both together stays a
+hand walk.
 
 ## How a hand walk is written
 

@@ -6,7 +6,7 @@
 
 /**
  * One entry of what `follow` keeps: a place focus moved to, a mark the page or a test put in, or,
- * where asked, a place focus left and whether it left for nothing, its related target null.
+ * where asked, a place focus left and whether its related target was null.
  */
 export type Followed =
     | { readonly focus: string; readonly at: number }
@@ -34,8 +34,8 @@ export type Following = {
  * `addInitScript`, or written into a page's own script by `following`, and throws where a record
  * is kept under the name already, so two recorders never share one. Given `leaves`, it also keeps
  * each `focusout` the root hears, by the element focus left and whether its related target is null,
- * as where a screen reader's cursor takes focus to nothing a page can focus. A control removed while
- * focused fires none in Firefox and WebKit.
+ * as when a screen reader's cursor moves to something the page cannot focus. A control removed
+ * while focused fires no `focusout` in Firefox and WebKit.
  */
 export const follow = ({
     into = 'followed',

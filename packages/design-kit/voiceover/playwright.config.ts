@@ -16,7 +16,7 @@ export default defineConfig(
         forbidOnly: true,
         retries: 0,
         // VoiceOver starts inside each test, and reaching the page's content through its item
-        // chooser takes a while on a runner, so each test has the time Guidepup's own examples give.
+        // chooser takes a while on a runner, so each test has the time Guidepup's examples give.
         timeout: 5 * 60_000,
         reporter: [
             ['list'],
