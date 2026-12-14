@@ -606,6 +606,92 @@ const Blurred = () => {
     );
 };
 
+/** The signal of the page's own watch on a part a hook holds too, which the page keeps. */
+const sharedSignal = new AbortController();
+
+/** An outer part around an inner one that a hook holds while `hooked` and the page may watch too. */
+const SharedParts = ({ hooked, control }: { hooked: boolean; control: boolean }) => {
+    const outer = useKeptFocus<HTMLDivElement>('missing', { fallbacks: ['page-heading'] });
+    const inner = useKeptFocus<HTMLDivElement>('results-heading');
+    return (
+        <div id="outer" ref={outer}>
+            <div id="inner" ref={hooked ? inner : undefined}>
+                {control ? (
+                    <button type="button" id="inside">
+                        Blue
+                    </button>
+                ) : null}
+            </div>
+        </div>
+    );
+};
+
+const Shared = () => {
+    const [shown, setShown] = useState(true);
+    const [hooked, setHooked] = useState(true);
+    const [control, setControl] = useState(true);
+    acts({
+        watch: () => {
+            const inner = document.getElementById('inner');
+            if (inner) keepFocus(inner, 'other-heading', { signal: sharedSignal.signal });
+        },
+        unhook: () => {
+            setHooked(false);
+        },
+        unmount: () => {
+            setShown(false);
+        },
+        remove: () => {
+            setControl(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            {shown ? <SharedParts hooked={hooked} control={control} /> : null}
+        </main>
+    );
+};
+
+/**
+ * A part in an open shadow root whose heading the page's script wrote there, so it stays in the root
+ * as the host goes, inside an outer part.
+ */
+const HostGone = () => {
+    const outer = useKeptFocus<HTMLDivElement>('missing', { fallbacks: ['outer-fallback'] });
+    const [slot, setSlot] = useState<Element | null>(null);
+    const [host, setHost] = useState(true);
+    acts({
+        unmount: () => {
+            setHost(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            <h2 id="outer-fallback" tabIndex={-1}>
+                Outer fallback
+            </h2>
+            <div id="outer" ref={outer}>
+                {host ? (
+                    <div
+                        id="host"
+                        ref={(element) => {
+                            if (!element || element.shadowRoot) return;
+                            const root = element.attachShadow({ mode: 'open' });
+                            root.innerHTML =
+                                '<h2 id="results-heading" tabindex="-1">The widget’s own results</h2>' +
+                                '<div id="slot"></div>';
+                            setSlot(root.querySelector('#slot'));
+                        }}
+                    />
+                ) : null}
+            </div>
+            {host && slot ? createPortal(<InnerPart />, slot) : null}
+        </main>
+    );
+};
+
 const SCENES: Record<string, () => ReactNode> = {
     single: Single,
     nested: Nested,
@@ -618,6 +704,8 @@ const SCENES: Record<string, () => ReactNode> = {
     hidden: Hidden,
     plainInside: PlainInside,
     blurred: Blurred,
+    shared: Shared,
+    hostGone: HostGone,
 };
 
 const Scene = SCENES[page.scene] ?? Single;

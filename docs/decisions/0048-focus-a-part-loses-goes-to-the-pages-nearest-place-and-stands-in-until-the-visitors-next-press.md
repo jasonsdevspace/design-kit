@@ -140,9 +140,13 @@ export const useKeptFocus: <Part extends HTMLElement>(
   its own gate, the part on the page and focus free.
 - **The hook reads its latest target and options as the control goes,** through a ref, so a function
   written inline on every render is never attached again. Record 20 says so beside the other hooks.
-- **Everything but the places' values is read in the ref cleanup,** while the parts are on the page:
-  whether focus is inside, the chain of watched parts around the part with each one's root, and the
-  homes in the innermost part's root. The landing reads nothing from the part.
+- **A landing asked as a hook lets its part go reads everything but the places' values in the ref
+  cleanup,** while the parts are on the page: whether focus is inside, the chain of watched parts
+  around the part with each one's root, and the homes in the innermost part's root. It reads nothing
+  from the part as it lands. A landing on the plain path reads the homes as it lands, while the part
+  is still on the page, so a main content drawn afresh during the wait counts. A hook holds its part
+  as one more holder, so a later `keepFocus` of the element runs on its own target and options, and
+  once the hook lets go of a part the page still watches, a part around it asks in its place.
 
 ## Heard in screen readers
 
@@ -230,7 +234,10 @@ The paths are in `packages/design-kit`.
   A hook part around a plain part lands on the plain part's fallback, and under `StrictMode` the
   plain part keeps its control. A ref made afresh on every render keeps the control through a render
   and lands where one commit removes the control and attaches it again, and focus an effect's second
-  run under `StrictMode` puts on the body stays there.
+  run under `StrictMode` puts on the body stays there. A part that goes with the host of its open
+  shadow root finds the page's element by its id, a later `keepFocus` of an element a hook holds
+  runs on its own target, an outer part asks once the hook lets go of a part the page still watches,
+  and a plain part finds a main content drawn afresh during the wait.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounted with focus inside
   lands and holds nothing past the stand-in's second.

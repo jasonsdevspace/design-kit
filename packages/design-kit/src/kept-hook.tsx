@@ -4,7 +4,7 @@ import { type RefCallback, useCallback, useEffect, useRef } from 'react';
 
 import type { FocusTarget } from './focus.js';
 import { useLiveRef } from './hook-ref.js';
-import { holdKept, keepFocus, type KeptFocusOptions, letGo } from './kept.js';
+import { type HeldOptions, holdKept, keepFocus, type KeptFocusOptions, letGo } from './kept.js';
 
 /*
  * The hook over `keepFocus`, apart from the others, so only a page that keeps focus in a part sends
@@ -29,9 +29,11 @@ export const useKeptFocus = <Part extends HTMLElement>(
         latest.current = { target, options };
     });
     const attachPart = useCallback((element: Part, signal: AbortSignal) => {
-        // The landing reads the target and options through the hook, so the watch is given none.
-        keepFocus(element, null, { signal });
-        holdKept(element, () => latest.current);
+        // The landing reads the target and options through `read`, from the last committed
+        // render, while the hook is the newest holder of the part.
+        const options: HeldOptions = { signal, read: () => latest.current };
+        keepFocus(element, null, options);
+        holdKept(element);
         return () => {
             letGo(element);
         };

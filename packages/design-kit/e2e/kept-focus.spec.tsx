@@ -494,6 +494,29 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('#results-heading')).toBeFocused();
     });
 
+    test('finds a main content the page drew in place of the old one during the wait', async ({
+        page,
+    }) => {
+        await servePage(page, {
+            title: 'Kept focus',
+            body:
+                '<section id="part"><button type="button" id="blue">Blue</button></section>' +
+                '<main id="old" tabindex="-1"><h1>Mugs</h1></main>',
+            script: SCRIPT,
+        });
+        await page.waitForFunction(() => 'ready' in window);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            keepFocus($('#part'), 'missing');
+            $('#blue').focus();
+            $('#blue').remove();
+            requestAnimationFrame(() => {
+                $('#old').outerHTML = '<main id="new" tabindex="-1"><h1>Mugs</h1></main>';
+            });
+        });
+        await expect(page.locator('#new')).toBeFocused();
+    });
+
     test('moves nothing where the page takes the part away in the next frame', async ({ page }) => {
         await open(page);
         await page.evaluate(() => {
@@ -930,6 +953,36 @@ test.describe('a part React takes away with focus inside', () => {
         await expect(page.locator('#inside')).toBeFocused();
         await act(page, 'remove');
         await expect(page.locator('#plain-target')).toBeFocused();
+    });
+
+    test('runs on a later keepFocus of the element a hook holds, as the newest holder', async ({
+        page,
+    }) => {
+        await openScene(page, 'shared');
+        await act(page, 'watch');
+        await page.locator('#inside').focus();
+        await act(page, 'remove');
+        await expect(page.locator('#other-heading')).toBeFocused();
+    });
+
+    test('lets an outer part ask for a part the page still watches once the hook lets it go', async ({
+        page,
+    }) => {
+        await openScene(page, 'shared');
+        await act(page, 'watch');
+        await act(page, 'unhook');
+        await page.locator('#inside').focus();
+        await act(page, 'unmount');
+        await expect(page.locator('#other-heading')).toBeFocused();
+    });
+
+    test("lands on the page's element as a part goes with the host of its open shadow root", async ({
+        page,
+    }) => {
+        await openScene(page, 'hostGone');
+        await page.locator('#part #inside').focus();
+        await act(page, 'unmount');
+        await expect.poll(() => deepFocus(page)).toBe('results-heading in the page');
     });
 
     test("moves nothing where an effect's second run under StrictMode puts focus on the body", async ({

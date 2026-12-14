@@ -16,12 +16,16 @@ export type KeptFocusOptions = AttachOptions &
 
 /**
  * A holder's target and its options, kept as the page gave them and read as focus lands, rather
- * than once as the part is watched.
+ * than once as the part is watched. A hook's options carry `read`, which gives its target and
+ * options from its last committed render.
  */
 type Watch = AttachOptions & {
     readonly target?: FocusTarget;
-    readonly options?: KeptFocusOptions;
+    readonly options?: HeldOptions;
 };
+
+/** The options a hook holds a part by, which no entry of the package names. */
+export type HeldOptions = KeptFocusOptions & { readonly read?: () => Watch };
 
 /** How long focus the watch put on its place stays free for a later request, in milliseconds. */
 const STAND_IN = 1000;
@@ -51,12 +55,12 @@ type Landing = {
 
 /**
  * What the kit keeps of each watched part beside its watch: what gives the watch's newest target
- * and options, the control it keeps, whether a hook holds it, and its landing.
+ * and options, the control it keeps, how many hooks hold it, and its landing.
  */
 type Entry = {
-    read: () => Watch;
+    readonly read: () => Watch;
     had: Element | null;
-    held?: boolean;
+    held: number;
     waiting?: Landing | undefined;
 };
 
@@ -65,13 +69,13 @@ const entries = new WeakMap<Element, Entry>();
 
 /**
  * Where a landing walks, read from the page while the part is on it: the part's document and root,
- * the homes in that root, and the part's entry with each watched part's around it, the innermost
- * first, each with its root, through open and closed shadow hosts.
+ * the part's entry with each watched part's around it, the innermost first, each with its root,
+ * through open and closed shadow hosts, and what gives the homes in the part's root.
  */
 type Context = {
     readonly doc: Document;
     readonly root: Node;
-    readonly homes: readonly Element[];
+    readonly homes: () => readonly Element[];
     readonly chain: readonly (readonly [Entry, Node])[];
 };
 
@@ -103,7 +107,9 @@ const contextOf = (part: Element): Context => {
         if (entry) chain.push([entry, rootOf(at)]);
     }
     // The homes in the part's own root alone, so a widget never sends focus out to its host page.
-    const homes = homeOf(part)().filter((home) => rootOf(home) === root);
+    // Read as focus lands where the part is still on the page then, so a home drawn afresh since
+    // counts.
+    const homes = () => homeOf(part)().filter((home) => rootOf(home) === root);
     return { doc: part.ownerDocument, root, homes, chain };
 };
 
@@ -163,7 +169,7 @@ const landFrom = ({ doc, root, homes, chain }: Context, asked: Asked, gate: Gate
                         still = preventScroll === 'fallbacks' ? 1 : preventScroll ? 0 : Infinity;
                     for (const place of [target, ...fallbacks]) places.push(placeOf(place, at));
                 }
-                if (!focusWalk([...places, ...homes], still)) return;
+                if (!focusWalk([...places, homes], still)) return;
                 for (const [dialog] of restored) restoring.delete(dialog);
                 const place = seenNow(doc, root);
                 handed.to = place;
@@ -222,7 +228,7 @@ export const keepFocus = (
     };
     const { signal } = down;
     const doc = part.ownerDocument;
-    const entry: Entry = { read: () => now, had: null };
+    const entry: Entry = { read: () => now.options?.read?.() ?? now, had: null, held: 0 };
     entries.set(part, entry);
     part.addEventListener(
         'focusin',
@@ -277,15 +283,12 @@ export const keepFocus = (
 };
 
 /**
- * Lets a hook hold the watch of a part: the landing reads its target and options through `read`,
- * and the part asks for focus as the hook lets it go.
+ * Counts a hook holding the watch of a part, until it lets the part go, so the part asks for focus
+ * as the hook lets it go and no part around it asks in its place.
  */
-export const holdKept = (part: Element, read: () => Watch): void => {
+export const holdKept = (part: Element): void => {
     const entry = entries.get(part);
-    if (entry) {
-        entry.read = read;
-        entry.held = true;
-    }
+    if (entry) entry.held += 1;
 };
 
 /**
@@ -298,6 +301,7 @@ export const holdKept = (part: Element, read: () => Watch): void => {
 export const letGo = (part: Element): void => {
     const own = entries.get(part);
     if (!own) return;
+    own.held -= 1;
     const doc = part.ownerDocument;
     const blank: Gate = (asked) => live(asked) && !seenNow(doc) && [];
     const control = seenNow(doc, part);
@@ -316,11 +320,13 @@ export const letGo = (part: Element): void => {
             const context = contextOf(inner ?? part);
             for (const [each] of context.chain) each.had = null;
             waiting?.stop();
-            own.waiting = landFrom(context, askedNow(doc.body), blank);
+            // The homes read now, since the part leaves the page before the landing.
+            const homes = context.homes();
+            own.waiting = landFrom({ ...context, homes: () => homes }, askedNow(doc.body), blank);
             own.waiting.on = true;
             return;
         }
-        // A part a hook holds inside this one asks for itself.
+        // A part a hook still holds inside this one asks for itself.
         if (entry?.held) return;
         if (entry) inner ??= at as Element;
     }

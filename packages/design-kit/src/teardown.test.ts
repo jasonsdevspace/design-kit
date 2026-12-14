@@ -517,20 +517,15 @@ describe('a part that keeps focus', () => {
     });
 
     /**
-     * A part on the page, its document holding no window, no main content and nothing focused, as a
-     * stand-in for an element that matches no selector.
+     * A part on the page, its document holding no window and nothing focused, as a stand-in for an
+     * element.
      */
     const partOf = () => {
-        const doc = Object.assign(new EventTarget(), {
-            nodeType: 9,
-            body: null,
-            querySelector: () => null,
-        });
+        const doc = Object.assign(new EventTarget(), { nodeType: 9, body: null });
         return Object.assign(new EventTarget(), {
             isConnected: true,
             ownerDocument: doc,
             getRootNode: () => doc,
-            matches: () => false,
         }) as unknown as Element;
     };
 
