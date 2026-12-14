@@ -171,19 +171,31 @@ export const movedOnce = async (
 
 /**
  * The words `hear` kept apart under the name given, `heard` where none is given, as written where a
- * screen reader could not hear them, or nothing where no `hear` keeps a record under that name.
+ * screen reader could not hear them, once every read `hear` queued has run, or nothing where no
+ * `hear` keeps a record under that name.
  */
-export const unheardIn = (page: Page | Frame, into = 'heard'): Promise<Unheard[] | undefined> =>
-    page.evaluate(
-        (name) => (window as unknown as Record<string, Unheard[] | undefined>)[`${name}Unheard`],
-        into
-    );
+export const unheardIn = async (
+    page: Page | Frame,
+    into = 'heard'
+): Promise<Unheard[] | undefined> => {
+    /** The record, and how many reads of it are still to come. */
+    const read = () =>
+        page.evaluate((name) => {
+            const kept = window as unknown as Record<string, unknown>;
+            const unheard = kept[`${name}Unheard`] as Unheard[] | undefined;
+            const judging = kept[`${name}Judging`] as { count: number } | undefined;
+            return { unheard, judging: judging?.count ?? 0 };
+        }, into);
+    await expect.poll(async () => (await read()).judging).toBe(0);
+    return (await read()).unheard;
+};
 
 /**
  * Passes only where every set of words `hear` kept under the name given was written where a screen
- * reader could hear it. Each write is judged as it lands, so this reads once, after the spec's own
- * read of the words. Its failure names each write's words and the reasons it went unheard, and it
- * fails where no record is kept under the name, so a name written wrong never passes.
+ * reader could hear it. Each write is judged in a task `hear` queues after it, so this waits for
+ * those reads, then reads once, after the spec's own read of the words. Its failure names each
+ * write's words and the reasons it went unheard, or the error a read threw, and it fails where no
+ * record is kept under the name, so a name written wrong never passes.
  */
 export const heardWhereWritten = async (page: Page | Frame, into = 'heard'): Promise<void> => {
     const unheard = await unheardIn(page, into);
@@ -192,7 +204,11 @@ export const heardWhereWritten = async (page: Page | Frame, into = 'heard'): Pro
         throw new Error(
             `Words under ${into} were written where a screen reader cannot hear them:\n` +
                 unheard
-                    .map(({ words, reasons }) => `${JSON.stringify(words)}: ${reasons.join(', ')}`)
+                    .map(
+                        ({ words, reasons, unread }) =>
+                            `${JSON.stringify(words)}: ` +
+                            (unread === undefined ? reasons.join(', ') : `not read, ${unread}`)
+                    )
                     .join('\n')
         );
 };

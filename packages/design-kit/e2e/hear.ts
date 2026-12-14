@@ -19,7 +19,12 @@ export type Hearing = {
 export type Reason = 'inert' | 'aria-hidden' | 'behind a modal dialog' | 'not drawn';
 
 /** Words `hear` kept that a screen reader could not hear where they were written, and why. */
-export type Unheard = { readonly words: string; readonly reasons: readonly Reason[] };
+export type Unheard = {
+    readonly words: string;
+    readonly reasons: readonly Reason[];
+    /** The error the read of the reasons threw, where it threw, so the words are never passed. */
+    readonly unread?: string;
+};
 
 /**
  * Keeps every set of words put in a status line from here on, in order, as an array on the window
@@ -33,31 +38,41 @@ export type Unheard = { readonly words: string; readonly reasons: readonly Reaso
  * page's own script by `hearing`.
  *
  * Words written where a screen reader cannot hear them are kept apart as well, with their reasons,
- * under the same name with `Unheard` added, and still kept under the name itself. Each write is read
- * in the observer's callback, after the task that wrote it and before the browser's next tree
- * update, so a dialog closed in that same task is not seen, as a reader builds its tree after the
- * close too, and a dialog closed a task later cannot hide it. It is read from the element that holds
- * each run of its text, inside an element added or a line that arrives holding words as well, up
- * through the flat tree and out of shadow roots through their hosts. Words go unheard where that
- * walk meets `inert` or `aria-hidden="true"`, where an open `dialog:modal` in the line's document or
- * an open shadow root in it does not hold them, `:modal` alone matching a fullscreen element too,
- * and where `checkVisibility` with `visibilityProperty` finds them not drawn. An element drawn as
- * `display: contents` has no box of its own, so the nearest box around it is read, with the
- * element's own visibility. The base call takes `content-visibility: hidden` with no option.
- * `opacityProperty` and
- * `contentVisibilityAuto` stay off, since a line at no opacity, or under `content-visibility: auto`
- * out of view, is still heard. In a frame of the page's origin, the frame element is read the same
- * way in its own document. It reads what the tree is built from, not the tree, and not whether a
- * reader speaks. It does not read CSS `interactivity: inert`, a modal dialog or a slot inside a
- * closed shadow root, a dialog still drawn as it closes by an overlay transition, or
- * `aria-modal="true"`, which leaves the page out of the tree in Chromium and WebKit and keeps it in
- * Firefox, and a modal dialog opened over another it is not inside reads as behind the lower one,
- * since the order of modal dialogs cannot be read.
+ * under the same name with `Unheard` added, and still kept under the name itself, and the count of
+ * reads still to come under `Judging` added. The callback keeps the words and the elements holding
+ * them alone, reading no style, so no spec's page is drawn at a moment it would not be. Their
+ * reasons are read in a task the callback queues, after the task that wrote them, so a dialog
+ * closed or opened in any microtask of that task is seen as the next tree update sees it, and a
+ * dialog closed by a task queued after the read cannot hide them. A read that throws is kept as
+ * unread and never touches the words kept. Each element that holds a run of text with more than
+ * white space is judged, inside an element added or a line that arrives holding words as well, up
+ * through the flat tree and out of shadow roots through their hosts, and the words are heard where
+ * any such run is heard, so a hidden mark beside them leaves them heard. A run goes unheard where
+ * that walk meets `inert` or `aria-hidden="true"`, where an open `dialog:modal` in the line's
+ * document or an open shadow root in it does not hold it, `:modal` alone matching a fullscreen
+ * element too, and where `checkVisibility` with `visibilityProperty` finds it not drawn. An element
+ * drawn as `display: contents` has no box of its own, so the nearest box around it is read, with
+ * the element's own visibility. The base call takes `content-visibility: hidden` with no option.
+ * `opacityProperty` and `contentVisibilityAuto` stay off, since a line at no opacity, or under
+ * `content-visibility: auto` out of view, is still heard. In a frame of the page's origin, the
+ * frame element is read the same way in its own document. It reads what the tree is built from, not
+ * the tree, and not whether a reader speaks. It does not read CSS `interactivity: inert`, a modal
+ * dialog or a slot inside a closed shadow root, a dialog still drawn as it closes by an overlay
+ * transition, or `aria-modal="true"`, which leaves the page out of the tree in Chromium and WebKit
+ * and keeps it in Firefox. A modal dialog opened over another it is not inside reads as behind the
+ * lower one, since the order of modal dialogs cannot be read. A dialog closed by a task the writing
+ * task queued runs before the read and is seen closed, and words taken out before the read are read
+ * as not drawn.
  */
 export const hear = ({ line, into = 'heard', empties = false, root = document }: Hearing): void => {
     const heard: string[] = [];
     const unheard: Unheard[] = [];
-    Object.assign(window, { [into]: heard, [`${into}Unheard`]: unheard });
+    const judging = { count: 0 };
+    Object.assign(window, {
+        [into]: heard,
+        [`${into}Unheard`]: unheard,
+        [`${into}Judging`]: judging,
+    });
     /** The line a change lands in, by the selector. */
     const landedIn = (target: Node): Element | null | undefined =>
         (target instanceof Element ? target : target.parentElement)?.closest(line);
@@ -68,12 +83,13 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
             : [];
     /** The words the nodes hold, together. */
     const wordsOf = (nodes: NodeList) => [...nodes].map((node) => node.textContent).join('');
-    /** The elements that hold the words an element holds: the parent of each run of its text. */
+    /** The elements that hold the words an element holds, each run of text past white space. */
     const holdersIn = (element: Element): Element[] => {
         const texts = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         const holders = new Set<Element>();
         for (let text = texts.nextNode(); text; text = texts.nextNode())
-            if (text.textContent !== '' && text.parentElement) holders.add(text.parentElement);
+            if (/\S/.test(text.textContent ?? '') && text.parentElement)
+                holders.add(text.parentElement);
         return [...holders];
     };
     /** The parent in the flat tree: the slot a node is given to, its parent, or its shadow host. */
@@ -123,12 +139,25 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
         if (frame) for (const reason of reasonsFor(frame)) reasons.add(reason);
         return [...reasons];
     };
-    /** Keeps words, and keeps them apart as well where any element holding them is unheard. */
+    /**
+     * Keeps words, and reads in a task of its own whether any element holding them is heard,
+     * keeping them apart where none is.
+     */
     const keep = (words: string, holders: readonly Element[]) => {
         heard.push(words);
-        if (words === '') return;
-        const reasons = new Set(holders.flatMap(reasonsFor));
-        if (reasons.size > 0) unheard.push({ words, reasons: [...reasons] });
+        if (words === '' || holders.length === 0) return;
+        judging.count += 1;
+        setTimeout(() => {
+            try {
+                const each = holders.map(reasonsFor);
+                if (each.every((reasons) => reasons.length > 0))
+                    unheard.push({ words, reasons: [...new Set(each.flat())] });
+            } catch (error) {
+                unheard.push({ words, reasons: [], unread: String(error) });
+            } finally {
+                judging.count -= 1;
+            }
+        });
     };
     /** What a change to a line says: each node added with words, or text set anew. */
     const wordsIn = (
@@ -139,7 +168,9 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
         // and an element added from each run of text inside it.
         const holder = target.parentElement ?? (target as Element);
         if (type === 'characterData')
-            return target.textContent === oldValue ? [] : [[target.textContent ?? '', [holder]]];
+            return target.textContent === oldValue
+                ? []
+                : [[target.textContent ?? '', /\S/.test(target.textContent ?? '') ? [holder] : []]];
         // Words that take the place of the same words change nothing a screen reader hears.
         if (removedNodes.length > 0 && wordsOf(removedNodes) === wordsOf(addedNodes)) return [];
         const words = [...addedNodes]
@@ -147,7 +178,9 @@ export const hear = ({ line, into = 'heard', empties = false, root = document }:
                 added.textContent ?? '',
                 added.nodeType === Node.ELEMENT_NODE
                     ? holdersIn(added as Element)
-                    : [target as Element],
+                    : /\S/.test(added.textContent ?? '')
+                      ? [target as Element]
+                      : [],
             ])
             .filter(([said]) => said !== '');
         const emptied = empties && removedNodes.length > 0 && found.textContent === '';

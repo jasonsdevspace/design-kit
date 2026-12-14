@@ -103,6 +103,8 @@ type Written = {
     readonly write?: string;
     /** Whether the line sits in the page's frame, heard and written there. */
     readonly framed?: boolean;
+    /** The words the write says, `Saved.` where none are given. */
+    readonly said?: string;
 };
 
 /** A page whose words go unheard, and every reason the record gives, as printed. */
@@ -131,9 +133,7 @@ const write = async (page: Page, row: Written) => {
     await scope.evaluate(row.write ?? addSpan(row.root ?? 'document', row.into ?? '.line'));
     await expect
         .poll(() => scope.evaluate(() => (window as unknown as { heard: string[] }).heard))
-        .toEqual(['Saved.']);
-    // A dialog closed a task after the write, or anything else the write set going, has settled.
-    await scope.evaluate(() => new Promise((done) => setTimeout(done, 50)));
+        .toEqual([row.said ?? 'Saved.']);
     return scope;
 };
 
@@ -178,10 +178,19 @@ const UNHEARD: readonly Unheard[] = [
         reasons: 'behind a modal dialog',
     },
     {
-        name: 'a line written while a modal dialog is open, the dialog closed a task later',
+        name: 'a line written while a modal dialog is open, the dialog closed by a task queued after the read',
         body: `${LINE}<dialog id="ask"><p>Save the notes?</p></dialog>`,
         setup: `document.querySelector('#ask').showModal();`,
-        write: `${addSpan('document', '.line')} setTimeout(() => document.querySelector('#ask').close());`,
+        // The write's task queues a task that queues the close, so the read queued from the
+        // callback in between runs while the dialog is still open.
+        write: `${addSpan('document', '.line')} setTimeout(() => setTimeout(() => document.querySelector('#ask').close()));`,
+        reasons: 'behind a modal dialog',
+    },
+    {
+        name: 'a line written in a task that opens a modal dialog in a later microtask',
+        body: `${LINE}<dialog id="ask"><p>Save the notes?</p></dialog>`,
+        // Queued after the write, so it runs after the observer's callback.
+        write: `${addSpan('document', '.line')} queueMicrotask(() => document.querySelector('#ask').showModal());`,
         reasons: 'behind a modal dialog',
     },
     {
@@ -232,6 +241,13 @@ const UNHEARD: readonly Unheard[] = [
         reasons: 'aria-hidden',
     },
     {
+        name: 'an element added to the line whose every run of words is hidden',
+        body: LINE,
+        write: `document.querySelector('.line').insertAdjacentHTML('beforeend', '<span><span aria-hidden="true">✓</span> <span hidden>Saved.</span></span>');`,
+        said: '✓ Saved.',
+        reasons: 'aria-hidden, not drawn',
+    },
+    {
         name: 'an element added to the line whose words sit in a hidden span inside it',
         body: LINE,
         write: `document.querySelector('.line').insertAdjacentHTML('beforeend', '<span><span hidden>Saved.</span></span>');`,
@@ -247,7 +263,7 @@ for (const row of UNHEARD)
         await expect(heardWhereWritten(scope)).rejects.toThrow(
             whole(
                 'Words under heard were written where a screen reader cannot hear them:\n' +
-                    `"Saved.": ${row.reasons}`
+                    `${JSON.stringify(row.said ?? 'Saved.')}: ${row.reasons}`
             )
         );
     });
@@ -262,6 +278,18 @@ const HEARD: readonly Written[] = [
         name: 'a run of text added to a line that already holds a hidden span',
         body: '<div class="line" role="log"><span hidden>Earlier.</span></div>',
         write: `document.querySelector('.line').append('Saved.');`,
+    },
+    {
+        name: 'a line behind a modal dialog closed in a later microtask of the task that writes it',
+        body: `${LINE}<dialog id="ask"><p>Save the notes?</p></dialog>`,
+        setup: `document.querySelector('#ask').showModal();`,
+        write: `${addSpan('document', '.line')} queueMicrotask(() => document.querySelector('#ask').close());`,
+    },
+    {
+        name: 'an element added to the line with a hidden mark beside its words',
+        body: LINE,
+        write: `document.querySelector('.line').insertAdjacentHTML('beforeend', '<span><span aria-hidden="true">✓</span> Saved.</span>');`,
+        said: '✓ Saved.',
     },
     {
         name: 'a line behind a modal dialog closed in the task that writes it',
@@ -319,13 +347,13 @@ test('passes a line outside an element shown full screen', async ({ page }) => {
     );
     await page.evaluate(() => {
         document.querySelector('#go')?.addEventListener('click', () => {
-            void document.querySelector('#stage')?.requestFullscreen();
+            Object.assign(window, { shown: document.querySelector('#stage')?.requestFullscreen() });
         });
     });
     await page.locator('#go').click();
-    await expect
-        .poll(() => page.evaluate(() => document.querySelector(':modal')?.id))
-        .toBe('stage');
+    // A refusal rejects here with the browser's own error.
+    await page.evaluate(() => (window as unknown as { shown: Promise<void> }).shown);
+    expect(await page.evaluate(() => document.querySelector(':modal')?.id)).toBe('stage');
     await page.evaluate(hearing('.line'));
     await page.evaluate(addSpan('document', '.line'));
     await expect.poll(() => heard(page)).toEqual(['Saved.']);
