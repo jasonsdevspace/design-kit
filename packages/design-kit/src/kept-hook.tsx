@@ -16,9 +16,9 @@ import { type HeldOptions, keepFocus, type KeptFocusOptions, letGo } from './kep
  * an answer redraws, which moves focus to the target, as `keepFocus` does. The target and the
  * options are read as focus lands, from the last render React committed, so a function written
  * inline on every render is never set again. As the component unmounts with focus inside the part,
- * or a Suspense boundary or a hidden `Activity` hides it, focus goes to the first of those places,
- * then those of each watched part around it, that outlives the part. The part is taken down as the
- * component unmounts.
+ * or a Suspense boundary or a hidden `Activity` hides it, focus goes to the first place that
+ * outlives the part, its target and fallbacks, then those of each watched part around it, then the
+ * homes. The part is taken down as the component unmounts.
  */
 export const useKeptFocus = <Part extends HTMLElement>(
     target: FocusTarget,
@@ -28,7 +28,7 @@ export const useKeptFocus = <Part extends HTMLElement>(
     useEffect(() => {
         latest.current = { target, options };
     });
-    // The elements attached now, which the ref cleanup reads a microtask on to tell whether the
+    // The elements attached now, which the ref cleanup reads a microtask later to tell whether the
     // element was attached again.
     const attached = useRef<ReadonlyMap<Part, Held>>(undefined);
     const attachPart = useCallback((element: Part, signal: AbortSignal) => {

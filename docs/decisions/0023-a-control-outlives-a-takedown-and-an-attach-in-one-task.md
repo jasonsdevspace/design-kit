@@ -268,12 +268,12 @@ every signal it has ever held.
   stepper by hand gives its label an id and its box `role="group"` with `aria-labelledby`.
 - A kept part's hook reads at its ref cleanup and decides a microtask later, by whether it attached
   the element again and, where it did not, whether the part is still drawn, not by whether its
-  teardown ran. React runs cleanup and removal in one call, and an attach again in the same commit,
-  which a view transition held for fonts or images can move past the microtask. Outside such a
-  transition an attach in the same commit keeps the part and starts no landing, whatever the render
-  did to its drawing. Inside one, a ref made afresh is decided by the drawn read alone, so a render
-  that hides an ancestor starts a landing a stable ref does not, which moves focus only from a blank
-  body. Another holder of the same element does not keep the hook's landing from starting.
+  teardown ran. React runs the cleanup and the removal in one call and the attach again later in the
+  same commit, which a view transition held for fonts or images can push past the microtask. Outside
+  such a transition an attach in the same commit keeps the part and starts no landing, whatever the
+  render did to its drawing. Inside one, a ref made afresh is decided by the drawn read alone, so a
+  render that hides an ancestor starts a landing a stable ref does not, which moves focus only from
+  a blank body. Another holder of the same element does not keep the hook's landing from starting.
 - Records 13, 15, 19, 20 and 22 say what this record changes, and the reference's section on taking
   a control down says when a takedown lands and when the kit hands focus back.
 

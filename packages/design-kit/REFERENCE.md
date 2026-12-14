@@ -4220,12 +4220,15 @@ keepFocus(filters, 'filters-heading', { fallbacks: ['results-heading'] });
 ```
 
 In React, `useKeptFocus(target, options)` returns a ref for the part, reads its target and options
-as the control goes, so a function written inline on every render is never attached again, and takes
-the part down as it unmounts. As its component unmounts with focus inside the part, or a Suspense
-boundary or a hidden `Activity` hides it, focus goes to the first of those places that outlives the
-part, read as focus lands. Name a fallback outside the part, such as the place that takes its role
-in the new layout or the page's heading. A move the page, a dialog or a view's arrival makes for the
-same change lands first, and the part's own then moves nothing.
+from its last committed render as focus lands, so a function written inline on every render is never
+attached again, and takes the part down as it unmounts. As its component unmounts with focus inside
+the part, or a Suspense boundary or a hidden `Activity` hides it, focus goes to the first of those
+places that outlives the part, read as focus lands. Name a fallback outside the part, such as the
+place that takes its role in the new layout or the page's heading. A move the page, a dialog or a
+view's arrival makes for the same change lands first, and the part's own then moves nothing. Inside
+a view transition held for fonts or images, a ref made afresh on each render, such as one merged
+inline, is decided by whether the part is still drawn, so a render that hides an element around it
+with focus inside moves focus off the blank body, where a stable ref does not.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -4253,10 +4256,11 @@ seen, since only the three attributes are watched, so a page that hides a contro
 focus itself. A keyed reorder that moves the focused control drops focus to the body in every
 engine, but the control is still on the page and can hold focus, so nothing moves. Focus inside a
 shadow root nested in the part reads as that root's host, so a removal inside it is seen only where
-the root holds a watched part of its own. Where a page takes the whole part away, nothing moves,
-since the page's own change took the part away. Ask `moveFocus` just before it, while focus is still
-inside, which lands as near as a page can: it takes its homes from the place it lands on and does
-not walk the parts around.
+the root holds a watched part of its own. Nothing moves where a page takes the whole part away, even
+while a landing waits, or removes a part a hook let go of while it stayed, since the page's own
+change took the part away. Ask `moveFocus` just before the removal, while focus is still inside. It
+tries its place and fallbacks, then the homes around that place, and does not walk the watched parts
+around.
 
 ```js
 if (filters.contains(document.activeElement)) moveFocus('results-heading', { from: null });
