@@ -2,14 +2,16 @@ import { startTransition, StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { useArrivalFocus, useKeptFocus } from '../src/react.js';
+import { mark } from './follow.js';
 
 /*
  * The page kept-focus.spec.tsx draws with React: results a kept part watches, holding a filter whose
  * press takes it away in a transition and draws a loaded view in another a moment later, as an
  * answer that lands late does, with a heading that asks for focus on arrival. The page can change
  * the kept part's target and fallback and take the filter away, open a drawer whose button React
- * focuses as it draws and take that button away, and every focus the page sees is listed by id. A
- * page that sets `strict` before this script runs draws under `StrictMode`.
+ * focuses as it draws and take that button away. It marks the moment the late answer is released
+ * in the record the spec's recorder keeps, which runs before this script. A page that sets `strict`
+ * before this script runs draws under `StrictMode`.
  */
 
 type KeptPage = {
@@ -18,14 +20,9 @@ type KeptPage = {
     clear: () => void;
     openDrawer: () => void;
     apply: () => void;
-    focused: string[];
     strict?: boolean;
 };
 const page = window as unknown as KeptPage;
-page.focused = [];
-document.addEventListener('focusin', (event) => {
-    page.focused.push((event.target as Element).id);
-});
 
 const Loaded = () => {
     const heading = useArrivalFocus<HTMLHeadingElement>('loaded');
@@ -74,6 +71,7 @@ const App = () => {
                                 setFilter(false);
                             });
                             setTimeout(() => {
+                                mark({ name: 'answer' });
                                 startTransition(() => {
                                     setLoaded(true);
                                 });

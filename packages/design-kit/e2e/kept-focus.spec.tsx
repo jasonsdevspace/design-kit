@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { bundle } from './bundle.js';
-import { servePage } from './page.js';
+import { followedIn, following, movedOnce, pastLanding, servePage } from './page.js';
 
 /*
  * Focus moved by `keepFocus` and `useKeptFocus` once a later change takes away the control that had
@@ -71,27 +71,6 @@ const open = async (page: Page) => {
     await servePage(page, { title: 'Kept focus', body: BODY, script: SCRIPT });
     await page.waitForFunction(() => 'ready' in window);
 };
-
-/**
- * Waits past the moment a kept part lands, a task after the second frame after the change, with a
- * frame and a task to spare, on the page's own frames rather than a fixed time.
- */
-const pastLanding = (page: Page) =>
-    page.evaluate(
-        () =>
-            new Promise<void>((resolve) => {
-                const frame = (then: () => void) => requestAnimationFrame(() => then());
-                frame(() => {
-                    frame(() => {
-                        frame(() => {
-                            setTimeout(() => {
-                                setTimeout(resolve);
-                            });
-                        });
-                    });
-                });
-            })
-    );
 
 /** The id of what has focus, followed into the shadow root the page keeps, open or closed. */
 const focusedId = (page: Page) =>
@@ -532,8 +511,8 @@ test.describe('a part React keeps focus in', () => {
 
     test.beforeAll(async () => {
         test.setTimeout(120_000);
-        apps.production = await bundle('kept-focus-page.tsx');
-        apps.strict = await bundle('kept-focus-page.tsx', { development: true });
+        apps.production = following() + (await bundle('kept-focus-page.tsx'));
+        apps.strict = following() + (await bundle('kept-focus-page.tsx', { development: true }));
     });
 
     /** Counts each time an observer starts watching the results, so a new attach shows. */
@@ -564,11 +543,14 @@ MutationObserver.prototype.observe = function (target, options) {
         await page.locator('#filter').focus();
         await page.keyboard.press('Enter');
         await expect(page.locator('#loaded')).toBeFocused();
-        const focused = await page.evaluate(
-            () => (window as unknown as { focused: string[] }).focused
+        // The view's heading took focus once the answer was released, and from the kept part,
+        // which had landed before it.
+        await movedOnce(page, { to: 'loaded', after: 'answer' });
+        const record = await followedIn(page);
+        const answered = record.findIndex((entry) => 'mark' in entry && entry.mark === 'answer');
+        expect(record.slice(0, answered).at(-1)).toEqual(
+            expect.objectContaining({ focus: 'results-heading' })
         );
-        // The kept part landed first, and the view's heading took its place.
-        expect(focused.slice(-2)).toEqual(['results-heading', 'loaded']);
     });
 
     test('reads a target changed since without attaching again', async ({ page }) => {
