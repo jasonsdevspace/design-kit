@@ -14,7 +14,9 @@ import {
 import ts from 'typescript';
 
 import { contrast as ratio } from '../examples/palette.js';
+import type { Followed } from './follow.js';
 
+export { follow, type Followed, type Following, following, mark } from './follow.js';
 export { hear, type Hearing, hearing } from './hear.js';
 
 /*
@@ -71,6 +73,99 @@ export const framesIn = (count: number): Promise<void> =>
  * frames by the clock instead.
  */
 export const frames = (page: Page, count = 2): Promise<void> => page.evaluate(framesIn, count);
+
+/**
+ * Waits past the moment a kept part lands, a task after the second frame after the change, with a
+ * frame and a task to spare, on the page's own frames rather than a fixed time.
+ */
+export const pastLanding = (page: Page): Promise<void> =>
+    page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                const frame = (then: () => void) => requestAnimationFrame(() => then());
+                frame(() => {
+                    frame(() => {
+                        frame(() => {
+                            setTimeout(() => {
+                                setTimeout(resolve);
+                            });
+                        });
+                    });
+                });
+            })
+    );
+
+/** The record `follow` keeps under the name given, `followed` where none is given. */
+export const followedIn = (page: Page, into = 'followed'): Promise<Followed[]> =>
+    page.evaluate((name) => (window as unknown as Record<string, Followed[]>)[name] ?? [], into);
+
+/** The record as lines, one an entry, its time, then where focus moved or the mark's name. */
+const printed = (record: readonly Followed[]): string =>
+    record
+        .map((entry) =>
+            'mark' in entry
+                ? `${entry.at.toFixed(1)} mark ${entry.mark}`
+                : `${entry.at.toFixed(1)} focus ${entry.focus}`
+        )
+        .join('\n');
+
+/** The places focus moved to after the mark named, none where the mark is not in the record. */
+const movesAfter = (record: readonly Followed[], after: string): string[] => {
+    const marked = record.findIndex((entry) => 'mark' in entry && entry.mark === after);
+    return marked === -1
+        ? []
+        : record.slice(marked + 1).flatMap((entry) => ('focus' in entry ? [entry.focus] : []));
+};
+
+/**
+ * Passes only where focus moved exactly once after the mark named, to the id named, and is there
+ * still, read into open shadow roots and frames of the page's own origin. It waits for a first
+ * move after the mark, then past the moment a kept part lands, so a second move the kit schedules
+ * is in the record before it is read. A move a page's own timer makes later is not waited for. Its
+ * failure says what went wrong and prints the whole record.
+ */
+export const movedOnce = async (
+    page: Page,
+    { to, after, into = 'followed' }: { to: string; after: string; into?: string }
+): Promise<void> => {
+    const fail = (what: string, record: readonly Followed[]): never => {
+        throw new Error(`${what}\nThe record under ${into}:\n${printed(record)}`);
+    };
+    try {
+        await expect
+            .poll(async () => movesAfter(await followedIn(page, into), after).length)
+            .toBeGreaterThan(0);
+    } catch {
+        // The poll's own message is fixed as it starts, so the failure is said again with the
+        // record as it stands now.
+        fail(`Focus did not move after the mark ${after}.`, await followedIn(page, into));
+    }
+    await pastLanding(page);
+    const record = await followedIn(page, into);
+    const marks = record.filter((entry) => 'mark' in entry && entry.mark === after).length;
+    if (marks !== 1) fail(`The mark ${after} is in the record ${String(marks)} times.`, record);
+    const moves = movesAfter(record, after);
+    if (moves.length !== 1 || moves[0] !== to)
+        fail(
+            `Focus moved to ${moves.join(', ')} after the mark ${after}, not once to ${to}.`,
+            record
+        );
+    const active = await page.evaluate(() => {
+        let element = document.activeElement;
+        for (;;) {
+            const inner =
+                element?.shadowRoot?.activeElement ??
+                (element?.localName === 'iframe'
+                    ? (element as HTMLIFrameElement).contentDocument?.activeElement
+                    : null);
+            if (!inner) break;
+            element = inner;
+        }
+        return !element || element.id === '' ? (element?.localName ?? '') : element.id;
+    });
+    if (active !== to)
+        fail(`Focus moved to ${to} after the mark ${after}, then to ${active}.`, record);
+};
 
 /** A module of the kit's, as a browser loads it, built from the source with its imports kept. */
 export const js = (file: string): string =>
