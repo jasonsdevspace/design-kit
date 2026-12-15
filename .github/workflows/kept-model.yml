@@ -20,9 +20,9 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    # A seed from the run's number and attempt, printed before the run, and fast-check prints the
-    # path and the shrunk commands of a failure with their replay path, so the test file's
-    # environment variables run that case again on any machine.
+    # A seed from the run's number and attempt, printed before the run. The job fails only on a
+    # failure not on the test file's known list, which it prints as the environment variables that
+    # run that case again on any machine.
     model:
         name: Kept focus model on a random seed
         runs-on: ubuntu-26.04

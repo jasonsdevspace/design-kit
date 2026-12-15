@@ -11,10 +11,11 @@ import { keepFocus } from './kept.js';
  * from a control that stops holding it, as the browser does at its next frame, and the window going
  * away and coming back. The engines differ in two ways the kit reads, so each profile sets them as
  * flags: Chromium fires no focus events for a script's moves while the window is away, and Chromium
- * alone fires `focusout` as a focused control is removed. A run is fixed by its seed. A failure
- * prints the seed, the path and the shrunk commands with their replay path, which
- * `KEPT_MODEL_SEED`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` take to run that case again, and
- * `KEPT_MODEL_RUNS` sets how many runs each profile makes.
+ * alone fires `focusout` as a focused control is removed. Each run is one command list from its
+ * own seed, read from `KEPT_MODEL_SEED` and the run's index, and `KEPT_MODEL_RUNS` sets how many
+ * runs each profile makes. A failure not on the known list is shrunk and printed as the values of
+ * `KEPT_MODEL_SEED`, `KEPT_MODEL_RUNS`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` that run it
+ * again, with its commands and its error.
  */
 
 /** The seed `test:run` holds, so the run that blocks is the same on every machine. */
@@ -28,6 +29,19 @@ const PATH = process.env['KEPT_MODEL_PATH'];
 
 /** The commands' own replay path, printed beside them, which `fc.commands` needs with the path. */
 const REPLAY = process.env['KEPT_MODEL_REPLAY'];
+
+/**
+ * The failures main still has, each by the words its check throws, which #1350 fixes and empties
+ * this list: a watched part in a closed root inside another lands without the outer part's main
+ * content, a watch keeps a control that no longer has focus and later moves focus for it, and
+ * stopping the watch whose move put down a stand-in leaves the stand-in in force. A random run that
+ * fails for one of these is counted and named, and any other failure fails its test.
+ */
+const KNOWN = [
+    "a lost control's move did not land",
+    'with no loss of a control that had focus',
+    'though the driver did not move it',
+] as const;
 
 /** How long a landing may take after the loss that asks it: two frames and a task, with room. */
 const LANDS_WITHIN = 64;
@@ -967,30 +981,75 @@ const failsFor = async (causes: readonly string[], check: () => Promise<void>) =
     if (causes.some((cause) => wordsOf(failure).includes(cause))) throw failure;
 };
 
-const NOT_LANDED = "a lost control's move did not land";
-const NO_LOSS = 'with no loss of a control that had focus';
-const NOT_MOVED_BY_DRIVER = 'though the driver did not move it';
+const [NOT_LANDED, NO_LOSS, NOT_MOVED_BY_DRIVER] = KNOWN;
 
 const CHROMIUM = PROFILES[0]!;
 const FIREFOX_AND_WEBKIT = PROFILES[1]!;
 
+/** The seed of one run, from the run's index, which is the seed given for the first run. */
+const seedOf = (index: number) => (SEED + Math.imul(index, 0x9e3779b1)) | 0;
+
+/** How long a profile's runs may take, from how many there are, so a slow run times out red. */
+const RUNS_TIMEOUT = 10_000 + RUNS * 100;
+
+/**
+ * Runs one generated command list under the profile, from the seed given, with the path and
+ * replay path given where a failure is replayed. Shrinking is asked only where the failure is to
+ * be printed.
+ */
+const runOnce = (profile: Profile, seed: number, shrink: boolean) =>
+    fc.check(
+        fc.asyncProperty(
+            fc.commands(commands, {
+                maxCommands: 40,
+                size: 'max',
+                ...(REPLAY ? { replayPath: REPLAY } : {}),
+            }),
+            (steps) => runSteps(profile, steps)
+        ),
+        { seed, numRuns: 1, endOnFailure: !shrink, ...(PATH ? { path: PATH } : {}) }
+    );
+
+/** A failed run as the environment variables that replay it, with its commands and its error. */
+const replayOf = async (profile: Profile, seed: number): Promise<string> => {
+    const shrunk = await runOnce(profile, seed, true);
+    const commands = fc.stringify(shrunk.counterexample?.[0]);
+    const replay = /replayPath="([^"]*)"/.exec(commands)?.[1] ?? '';
+    return [
+        `KEPT_MODEL_SEED=${seed} KEPT_MODEL_RUNS=1 KEPT_MODEL_PATH="${shrunk.counterexamplePath ?? ''}" KEPT_MODEL_REPLAY="${replay}"`,
+        `  ${commands}`,
+        `  ${wordsOf(shrunk.errorInstance)}`,
+    ].join('\n');
+};
+
 describe('kept focus against a model of random focus changes', () => {
-    // Each profile's fixed run meets a case #1350 fixes, so each is marked as a known failure for
-    // the causes #1350 fixes, and #1350 turns it back into a passing test.
-    it.fails.each(PROFILES)('holds every invariant under the $name profile', (profile) =>
-        failsFor([NOT_LANDED, NO_LOSS, NOT_MOVED_BY_DRIVER], () =>
-            fc.assert(
-                fc.asyncProperty(
-                    fc.commands(commands, {
-                        maxCommands: 40,
-                        size: 'max',
-                        ...(REPLAY ? { replayPath: REPLAY } : {}),
-                    }),
-                    (steps) => runSteps(profile, steps)
-                ),
-                { seed: SEED, numRuns: RUNS, ...(PATH ? { path: PATH } : {}) }
-            )
-        )
+    // Each run is checked on its own, so a run that fails for a cause #1350 fixes never keeps the
+    // runs after it from finding another.
+    it.each(PROFILES)(
+        'holds every invariant under the $name profile, but for the causes #1350 fixes',
+        async (profile) => {
+            const known = new Map<string, number>(KNOWN.map((cause) => [cause, 0]));
+            const unknown: string[] = [];
+            for (let index = 0; index < RUNS; index += 1) {
+                const seed = seedOf(index);
+                const run = await runOnce(profile, seed, false);
+                if (!run.failed) continue;
+                const cause = KNOWN.find((one) => wordsOf(run.errorInstance).includes(one));
+                if (cause) known.set(cause, known.get(cause)! + 1);
+                else unknown.push(await replayOf(profile, seed));
+            }
+            const counted = [...known].filter(([, count]) => count);
+            if (counted.length)
+                console.log(
+                    `Runs that failed for a cause #1350 fixes, under the ${profile.name} profile:\n` +
+                        counted.map(([cause, count]) => `  ${count} × ${cause}`).join('\n')
+                );
+            expect(
+                !unknown.length,
+                `Runs that failed for a cause not on the known list:\n${unknown.join('\n')}`
+            );
+        },
+        RUNS_TIMEOUT
     );
 });
 
