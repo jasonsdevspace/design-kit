@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type PlaywrightWorkerArgs, test } from '@playwright/test';
 
 import { bundle } from './bundle.js';
 import type { Unmount } from './kept-unmount-page.js';
@@ -31,7 +31,9 @@ import {
  *
  * A browser run headless cannot be sent out of sight, so the test that needs it sets what
  * `document.hidden` and `document.visibilityState` read and sends the event itself, as the focus
- * spec does.
+ * spec does. Playwright keeps a page's window focused in WebKit, Firefox and Chromium's headless
+ * shell, so the tests of a window losing focus send its `focusout` themselves, and tests in
+ * Chromium's own build blur a real window.
  */
 
 const BODY =
@@ -104,6 +106,66 @@ const focusThenRemove = (page: Page, selector: string) =>
         button.focus();
         button.remove();
     }, selector);
+
+/** Watches `#inner` with a target inside `#filters` and a fallback outside, and focuses Blue. */
+const watchInner = (page: Page) =>
+    page.evaluate(() => {
+        const { keepFocus, $ } = window as unknown as Kept;
+        keepFocus($('#inner'), 'filters-heading', { fallbacks: ['results-heading'] });
+        $('#blue').focus();
+    });
+
+/**
+ * Sends the `focusout` a window losing focus gives, from the focused control, read through the
+ * open shadow roots it sits in, and leaves focus on it as the window does. Gives the id of what has
+ * focus after, read the same way, so a test finds the control still focused.
+ */
+const blurWindow = (page: Page) =>
+    page.evaluate(() => {
+        const deepest = () => {
+            let active = document.activeElement;
+            while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+            return active;
+        };
+        deepest()?.dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true }));
+        return deepest()?.id;
+    });
+
+/**
+ * Opens the page in Chromium's own build, run headless the new way, watches `#inner` with Blue
+ * focused, and blurs the window for real: focus emulation off and another page brought to front,
+ * which its headless shell does not honor. Runs the steps given with the page and what brings its
+ * window back, then closes the browser.
+ */
+const whileBlurred = async (
+    playwright: PlaywrightWorkerArgs['playwright'],
+    steps: (page: Page, back: () => Promise<void>) => Promise<void>
+) => {
+    const browser = await playwright.chromium.launch({ channel: 'chromium' });
+    try {
+        const context = await browser.newContext();
+        const page = await context.newPage();
+        await open(page);
+        await page.evaluate(follow, {});
+        await watchInner(page);
+        const session = await context.newCDPSession(page);
+        await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+        const other = await context.newPage();
+        await other.bringToFront();
+        await expect
+            .poll(() => page.evaluate(() => document.hasFocus()), 'the window blurred')
+            .toBe(false);
+        expect(await focusedId(page)).toBe('blue');
+        await steps(page, async () => {
+            await page.bringToFront();
+            await expect
+                .poll(() => page.evaluate(() => document.hasFocus()), 'the window back')
+                .toBe(true);
+        });
+    } finally {
+        await browser.close();
+    }
+};
 
 test.describe('a part that keeps focus', () => {
     test('moves focus to the target once the focused control is removed', async ({ page }) => {
@@ -498,6 +560,41 @@ test.describe('a part that keeps focus', () => {
         await expect(page.frameLocator('iframe').locator('#frame-heading')).toBeFocused();
     });
 
+    test('moves nothing where focus moves from a part inside a frame of the page’s own origin to a field in the host page and the part is removed later, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(async () => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#outside').insertAdjacentHTML('afterend', '<input id="field" aria-label="Field">');
+            const frame = document.createElement('iframe');
+            frame.srcdoc =
+                '<main><h2 id="frame-heading" tabindex="-1">Results</h2><div id="part">' +
+                '<button type="button" id="inside">Inside</button></div></main>';
+            const loaded = new Promise((resolve) => {
+                frame.addEventListener('load', resolve, { once: true });
+            });
+            document.body.append(frame);
+            await loaded;
+            const inner = frame.contentDocument as Document;
+            keepFocus(inner.querySelector('#part') as Element, 'frame-heading');
+            inner.querySelector<HTMLElement>('#inside')?.focus();
+        });
+        await expect(page.frameLocator('iframe').locator('#inside')).toBeFocused();
+        await page.click('#field');
+        await expect(page.locator('#field')).toBeFocused();
+        await page.evaluate(() => {
+            document.querySelector('iframe')?.contentDocument?.querySelector('#part')?.remove();
+        });
+        await pastLanding(page);
+        await expect(page.locator('#field')).toBeFocused();
+        expect(
+            await page.evaluate(
+                () => document.querySelector('iframe')?.contentDocument?.activeElement?.localName
+            )
+        ).toBe('body');
+    });
+
     test("walks out to an outer part's target before the homes where the inner part's places are gone", async ({
         page,
     }) => {
@@ -882,6 +979,79 @@ test.describe('a part that keeps focus', () => {
             // Focus left on the body, free for a landing, as the control left behind goes.
             $('#outside').blur();
             $('#nested').shadowRoot?.querySelector('#deep')?.remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test('lands on the fallback where the part is removed after a window blur leaves focus on its control', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(follow, {});
+        await watchInner(page);
+        expect(await blurWindow(page)).toBe('blue');
+        await page.evaluate(mark, { name: 'removed' });
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#filters').remove();
+        });
+        await movedOnce(page, { to: 'results-heading', after: 'removed' });
+    });
+
+    test('lands on the target where the control is removed after a window blur leaves focus on it', async ({
+        page,
+    }) => {
+        await open(page);
+        await watchInner(page);
+        expect(await blurWindow(page)).toBe('blue');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#blue').remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('lands on the target where a control in an open shadow root nested in the part is removed after a window blur', async ({
+        page,
+    }) => {
+        await open(page);
+        await nestRoot(page);
+        expect(await blurWindow(page)).toBe('deep');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#nested').shadowRoot?.querySelector('#deep')?.remove();
+        });
+        await expect(page.locator('#filters-heading')).toBeFocused();
+    });
+
+    test('moves nothing where focus left the part for a control outside after a window blur, which blurs as the part is removed, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await watchInner(page);
+        expect(await blurWindow(page)).toBe('blue');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#outside').focus();
+        });
+        await page.evaluate(() => {
+            const { $ } = window as unknown as Kept;
+            // Focus left on the body, free for a landing, as the part goes.
+            $('#outside').blur();
+            $('#filters').remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test('moves nothing where a script blurs the control after a window blur and the part is removed later, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await watchInner(page);
+        expect(await blurWindow(page)).toBe('blue');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#blue').blur();
+        });
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#filters').remove();
         });
         await pastLanding(page);
         expect(await focusedId(page)).toBe('body');
@@ -1643,6 +1813,56 @@ test.describe('a part that keeps focus', () => {
         expect(await focusedId(page)).toBe('body');
         expect(errors).toEqual([]);
     });
+
+    test('lands on the fallback where the part is removed while the window is blurred', async ({
+        browserName,
+        playwright,
+    }) => {
+        test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
+        await whileBlurred(playwright, async (page, back) => {
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#filters').remove();
+            });
+            await pastLanding(page);
+            expect(await focusedId(page)).toBe('results-heading');
+            await back();
+            await expect(page.locator('#results-heading')).toBeFocused();
+            await movedOnce(page, { to: 'results-heading', after: 'removed' });
+        });
+    });
+
+    for (const [how, moved, still] of [
+        ['moves focus to a control outside', '#outside', 'outside'],
+        ['blurs the control', '#blue', 'body'],
+    ] as const)
+        test(`moves nothing where a script ${how} while the window is blurred, and the part is removed after the window comes back and a click on a blank area`, async ({
+            browserName,
+            playwright,
+        }) => {
+            test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
+            await whileBlurred(playwright, async (page, back) => {
+                // Chromium fires no focusout for a move a script makes while the window is away.
+                await page.evaluate(
+                    ([selector, outside]) => {
+                        const element = (window as unknown as Kept).$(selector);
+                        if (outside) element.focus();
+                        else element.blur();
+                    },
+                    [moved, still !== 'body'] as const
+                );
+                await back();
+                expect(await focusedId(page)).toBe(still);
+                // A click on a blank area below the page's content leaves focus on the body.
+                await page.mouse.click(640, 700);
+                expect(await focusedId(page)).toBe('body');
+                await page.evaluate(() => {
+                    (window as unknown as Kept).$('#filters').remove();
+                });
+                await pastLanding(page);
+                expect(await focusedId(page)).toBe('body');
+            });
+        });
 });
 
 test.describe('a part React keeps focus in', () => {
