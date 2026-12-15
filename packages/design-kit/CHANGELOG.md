@@ -7,6 +7,68 @@ the hash from the installed package rather than keeping a copy. An entry that as
 page opens with **Upgrading.** Each version from `0.1.0-next.1` on has a release on GitHub with its
 entry as the notes.
 
+## 0.9.15
+
+A part `keepFocus` watches that a page takes away with focus inside moves focus to the first place
+its parts name that outlives it. `keepFocus` keeps the control through a window losing focus, so a
+part taken away while the visitor is in another window still lands. A piece that follows a section
+on a content page or a band stands a section's step from it. The reference leads its kept focus
+limits with the two a page most often meets, and names a case where a watch does not read focus
+again as the window comes back. The reference and the README name everything the package exports,
+as 0.9.15 ships it. Upgrading names what changes for a piece after a section. No public token is
+added or renamed, and the public API is unchanged. The theme script is unchanged since 0.9.14, so
+`themeScriptHash` is the same. size-limit holds the budgets 0.9.14 held but for four entries, whose
+limits rise a quarter of a kilobyte each as record 13 gives, and adds none.
+
+- **Upgrading.** The first piece in sight after a section on a content page or a band, such as a row
+  of page numbers after the last section, stands lower than before, a section's step from it. A
+  page that added its own room above such a piece can drop its rule, since the kit now keeps that
+  step there.
+- **Sheets.** The first piece in sight after a section or a group of sections in a `dk-page` or a
+  `dk-band`, such as a `dk-actions` row of page numbers after the last section, takes
+  `--dk-space-7` above it where it took the flow's step, so it no longer reads as the end of that
+  section. Pieces out of sight and a script, style, template or link between them are passed over,
+  and a band on a content page keeps its own room.
+- **Controls.** `keepFocus` lands focus where the page removes the part, or an element around it, or
+  hides one with `hidden` or `inert`, with focus inside. A landing waiting as the page takes the
+  part away still lands. A control removed inside an open shadow root nested in the part is seen. A
+  control hidden by a class or a style no longer leaves the watch to move focus on a later change.
+  The watch observes only the focused control and the elements around it, and only while a control
+  inside the part has focus. A child change near the control that leaves it on the page leaves it
+  held without a style read, so one that stops it being drawn, as a slot reassigned or a new first
+  summary putting it into a closed `details` element's content, goes unseen until the next focus
+  move. A focused part moved into a shadow root by `moveBefore` is untested, since Chromium crashes
+  the page on that move with or without the kit. A window that loses focus fires `focusout` from the
+  focused control but leaves focus on it, so the watch keeps the control and lands focus where the
+  page then removes the part or the control. The watch reads focus again as the window comes back,
+  so a control a script moved focus off while the window was away is let go. A control focus left
+  while it stayed on the page still counts for nothing.
+- **Package.** size-limit, run over a build at the `design-kit-v0.9.14` tag and over this release,
+  gives every function of the controls at 21,884 bytes, up from 21,588. `keepFocus` alone is at
+  3,570 bytes, up from 3,241, and `useKeptFocus` alone at 4,038, up from 3,739. The store page's
+  set, the status hooks with `useFocusAfterDraw`, `moveFocus`, `useArrivalFocus` and `useKeptFocus`,
+  is at 8,010 bytes, up from 7,711, and `components.css` at 54,930, up from 54,774. Every other
+  figure is the one 0.9.14 gives. Since 0.9.14 the limit of `keepFocus` alone rose from 3.25 KB to
+  3.5 KB, of `useKeptFocus` alone from 3.75 KB to 4 KB, of the store page's set from 7.75 KB to 8 KB
+  and of `components.css` from 53.5 KB to 53.75 KB, each as record 13 gives.
+- **Docs.** The reference and record 48 say where focus lands as a page takes a watched part away
+  with focus inside, and as a window loses focus, with a hand walk for a filter taken away while the
+  visitor is in another window. The reference's limits on `keepFocus` open with a control hidden by
+  a class or a style and a stopped watch with its recipe of asking `moveFocus` before the removal,
+  and list the rarer cases after them. What each limit says is unchanged. The reference and record
+  48 say that a watch attached around a control that already has focus, or one given a focused
+  control that `moveBefore` moved into its part, while the window lacks focus does not read focus
+  again as the window comes back. So a script that moves focus off that control while the window is
+  away leaves it kept, and its removal after the window comes back still lands where focus is free
+  for it. The reference says the first piece after a section on a content page or a band stands the
+  section's step from it. The reference names the `StepperStep` type among the controls' exports,
+  everything `base.css` sets, from links and code blocks to tables, ticked boxes and a summary's
+  height, and points to its contents for the classes `components.css` holds. The README names the
+  `./arrival-presses` entry in its exports table, and says which components' props the reference
+  gives together and where the rest sit. The package README's links pinned to a tag, and the
+  reference's own link to the accessibility statement, point at the `design-kit-v0.9.15` tag.
+  Record 13 gives the figures as 0.9.15 released them.
+
 ## 0.9.14
 
 The code, styles and types of `0.9.14-rc.0`, so a page on that prerelease changes nothing. No public

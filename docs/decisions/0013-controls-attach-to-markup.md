@@ -828,6 +828,17 @@ first piece in sight after a section on a content page or a band a section's ste
 `components.css` from 54,774 bytes to 54,930, past 53.5 KiB, so its limit rose to 53.75 KiB, with
 110 to spare.
 
+As released in 0.9.15, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.14` tag, every function of the controls is 21,884 bytes with 1,156 to spare, up from
+21,588, `keepFocus` alone 3,570 with 14, up from 3,241, `useKeptFocus` alone 4,038 with 58, up from
+3,739, the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus` 8,010 with 182, up
+from 7,711, and `components.css` 54,930 with 110, up from 54,774. The status hooks with the focus
+pair are 4,451 bytes with 157 to spare, `useFocusAfterDraw` with `moveFocus` 2,769 with 303,
+`focusOnArrival` alone 3,959 with 393, `useArrivalFocus` alone 4,334 with 274, `attachForm` alone
+7,330 with 862, the presses imported bare from the `./arrival-presses` entry 1,892 with 156 under 2
+KiB, `Callout` alone 1,046 with 234, `attachTable` alone 1,312 with 992, the status hooks alone
+2,249 with 55, `tokens.css` 8,749 with 211 and `base.css` 3,810 with 30, as 0.9.14 released them.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
