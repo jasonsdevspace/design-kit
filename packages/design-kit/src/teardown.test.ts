@@ -674,6 +674,85 @@ describe('a part that keeps focus', () => {
         expect(observers).toHaveLength(1);
     });
 
+    it('keeps the control through a focusout that leaves focus on it, as a window blur does', async () => {
+        const part = partOf();
+        keepFocus(part, 'results');
+        const [observer] = observers;
+        const control = controlIn(part);
+        send(part, 'focusin', control);
+        // The window lost focus, which leaves the document's focused element on the control.
+        vi.stubGlobal('document', { hidden: false, activeElement: control });
+        send(part, 'focusout', control);
+        await Promise.resolve();
+        expect(nodesOf(observer)).toEqual([control, part, part.ownerDocument]);
+    });
+
+    it('lets the control go where a focusout leaves focus on the body, as a blur by script does', async () => {
+        const part = partOf();
+        keepFocus(part, 'results');
+        const [observer] = observers;
+        const control = controlIn(part);
+        send(part, 'focusin', control);
+        const body = { nodeType: 1, localName: 'body' };
+        vi.stubGlobal('document', { hidden: false, activeElement: body, body });
+        send(part, 'focusout', control);
+        await Promise.resolve();
+        expect(nodesOf(observer)).toEqual([]);
+    });
+
+    /** A part watched in a document with a window, and a control inside it focused. */
+    const inWindow = () => {
+        const part = partOf();
+        const view = new EventTarget();
+        const doc = Object.assign(part.ownerDocument, { defaultView: view });
+        const stop = keepFocus(part, 'results');
+        const control = controlIn(part);
+        send(part, 'focusin', control);
+        return { part, view, doc, stop, control, observer: observers[0] };
+    };
+
+    /** Puts focus on the element given, as the page reads it. */
+    const focusOn = (element: unknown) => {
+        vi.stubGlobal('document', { hidden: false, activeElement: element });
+    };
+
+    it('reads focus again as the window comes back, and lets the control go where it has left', async () => {
+        const { part, view, doc, control, observer } = inWindow();
+        focusOn(control);
+        send(part, 'focusout', control);
+        await Promise.resolve();
+        expect(nodesOf(observer)).toEqual([control, part, doc]);
+        // A script moved focus off the control while the window was away, with no focusout.
+        focusOn({ nodeType: 1, localName: 'body' });
+        view.dispatchEvent(new Event('focus'));
+        expect(nodesOf(observer)).toEqual([]);
+    });
+
+    it("takes the window's focus listener down with the watch", async () => {
+        const { part, view, stop, control } = inWindow();
+        const listen = vi.spyOn(view, 'addEventListener');
+        focusOn(control);
+        send(part, 'focusout', control);
+        await Promise.resolve();
+        expect(listen).toHaveBeenCalledTimes(1);
+        const [type, , options] = listen.mock.calls[0] ?? [];
+        expect(type).toBe('focus');
+        const { signal } = options as AddEventListenerOptions;
+        expect(signal?.aborted).toBe(false);
+        stop();
+        expect(signal?.aborted).toBe(true);
+    });
+
+    it('adds no window listener on a focusout that lets the control go', async () => {
+        const { part, view, control, observer } = inWindow();
+        const listen = vi.spyOn(view, 'addEventListener');
+        focusOn({ nodeType: 1, localName: 'body' });
+        send(part, 'focusout', control);
+        await Promise.resolve();
+        expect(nodesOf(observer)).toEqual([]);
+        expect(listen).not.toHaveBeenCalled();
+    });
+
     it('observes nothing again where a delivery of child changes alone leaves the line as it was', () => {
         const part = partOf();
         keepFocus(part, 'results');

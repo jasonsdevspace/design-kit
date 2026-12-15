@@ -628,6 +628,25 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
     - **Wait 5 seconds.** Logged: the `log "14 results."` line and the reader's words. MUST: no
       `h2#results-heading` line follows the `button "Ceramic"` line.
     - **After.** DOM focus on Ceramic, where it started on Blue or on nothing.
+- **A filter taken away while the visitor is in another window.** It answers whether focus lands
+  where a late answer takes the focused filter away while the browser window lacks focus. It is
+  walked with a keyboard and no reader in Chrome, Firefox and Safari on macOS, with another app's
+  window, such as Notes, beside the browser window so the page stays partly in view. A window
+  covered whole may count as out of sight, and then nothing lands, as for a page out of sight.
+  Phones are left out, since a phone browser has no second window beside the page.
+    - **Before.** The page loaded again with the focus logger pasted, and Blue focused by Tab.
+      Logged: a `button "Blue"` line.
+    - **Press Blue** with Enter, then within the two seconds the answer waits, click the other
+      window. Logged: nothing new.
+    - **Wait 5 seconds,** then click the browser window's title bar to come back. MUST: the heading
+      reads `Results, 14 found` and DOM focus is on it, as the log's last focus line shows, an
+      `h2#results-heading` line. Press Shift-Tab. MUST: focus goes to Under $20, the control before
+      the heading.
+    - **With no answer pending,** the page loaded again and Ceramic focused by Tab, click the other
+      window, wait 5 seconds, then click the browser window's title bar. MUST: DOM focus is on
+      Ceramic. Press Enter and wait 5 seconds. MUST: the last focus line is an `h2#results-heading`
+      line.
+    - **After.** DOM focus on the results heading in each browser.
 
 ### A widget in a shadow root
 
