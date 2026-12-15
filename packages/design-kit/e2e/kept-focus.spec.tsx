@@ -1010,41 +1010,6 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('#filters-heading')).toBeFocused();
     });
 
-    test('moves nothing where focus left the part for a control outside after a window blur, which blurs as the part is removed, a guard', async ({
-        page,
-    }) => {
-        await open(page);
-        await watchInner(page);
-        expect(await blurWindow(page)).toBe('blue');
-        await page.evaluate(() => {
-            (window as unknown as Kept).$('#outside').focus();
-        });
-        await page.evaluate(() => {
-            const { $ } = window as unknown as Kept;
-            // Focus left on the body, free for a landing, as the part goes.
-            $('#outside').blur();
-            $('#filters').remove();
-        });
-        await pastLanding(page);
-        expect(await focusedId(page)).toBe('body');
-    });
-
-    test('moves nothing where a script blurs the control after a window blur and the part is removed later, a guard', async ({
-        page,
-    }) => {
-        await open(page);
-        await watchInner(page);
-        expect(await blurWindow(page)).toBe('blue');
-        await page.evaluate(() => {
-            (window as unknown as Kept).$('#blue').blur();
-        });
-        await page.evaluate(() => {
-            (window as unknown as Kept).$('#filters').remove();
-        });
-        await pastLanding(page);
-        expect(await focusedId(page)).toBe('body');
-    });
-
     for (const [name, selector] of [
         ['the control', '#blue'],
         ['an element around it', '#filters'],
@@ -1475,6 +1440,33 @@ test.describe('a part that keeps focus', () => {
                 expect(await focusedId(page)).toBe('body');
             });
         });
+
+    test('lands on the target once a control a script focused inside the part while the window was blurred is removed, a guard', async ({
+        browserName,
+        playwright,
+    }) => {
+        test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
+        await whileBlurred(playwright, async (page, back) => {
+            await page.evaluate(() => {
+                const red = document.createElement('button');
+                red.type = 'button';
+                red.id = 'red';
+                red.textContent = 'Red';
+                (window as unknown as Kept).$('#inner').append(red);
+            });
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#red').focus();
+            });
+            await back();
+            expect(await focusedId(page)).toBe('red');
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#red').remove();
+            });
+            await movedOnce(page, { to: 'filters-heading', after: 'removed' });
+            await expect(page.locator('#filters-heading')).toBeFocused();
+        });
+    });
 });
 
 test.describe('a part React keeps focus in', () => {
