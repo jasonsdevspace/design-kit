@@ -628,12 +628,12 @@ Its walks are kept in [its file](hand-checks/a-part-that-keeps-focus.md).
     - **Wait 5 seconds.** Logged: the `log "14 results."` line and the reader's words. MUST: no
       `h2#results-heading` line follows the `button "Ceramic"` line.
     - **After.** DOM focus on Ceramic, where it started on Blue or on nothing.
-- **A part taken away while the visitor is in another window.** It answers whether a late answer
-  lands while the browser window lacks focus. It is walked with a keyboard and no reader in Chrome,
-  Firefox and Safari on macOS, with another app's window, such as Notes, beside the browser window
-  so the page stays partly in view. A window covered whole may count as out of sight, and then
-  nothing lands, as for a page out of sight. Phones are left out, since a phone browser has no
-  second window beside the page.
+- **A filter taken away while the visitor is in another window.** It answers whether focus lands
+  where a late answer takes the focused filter away while the browser window lacks focus. It is
+  walked with a keyboard and no reader in Chrome, Firefox and Safari on macOS, with another app's
+  window, such as Notes, beside the browser window so the page stays partly in view. A window
+  covered whole may count as out of sight, and then nothing lands, as for a page out of sight.
+  Phones are left out, since a phone browser has no second window beside the page.
     - **Before.** The page loaded again with the focus logger pasted, and Blue focused by Tab.
       Logged: a `button "Blue"` line.
     - **Press Blue** with Enter, then within the two seconds the answer waits, click the other

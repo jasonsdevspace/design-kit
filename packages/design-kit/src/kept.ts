@@ -255,10 +255,11 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
  * second frame, and only where focus is still on the page's body, so a request a page or a view's
  * arrival made for the same change lands first. Focus it lands stands in until the visitor's next
  * key or pointer press, or for a second: a request asked by then still takes it. A control focus
- * left while it stayed on the page, as the visitor moved on, counts for nothing, but a window
- * losing focus moves none. The innermost watched part around a control watches it, and watches the
- * page only while it keeps one. Returns what takes the watch down, as its `signal` does, and a part
- * watched again joins its watch, as record 23 has it.
+ * left while it stayed on the page, as the visitor moved on, counts for nothing. A window losing
+ * focus leaves focus on the control, so the watch keeps it, and reads focus again as the window
+ * comes back. The innermost watched part around a control watches it, and watches the page only
+ * while it keeps one. Returns what takes the watch down, as its `signal` does, and a part watched
+ * again joins its watch, as record 23 has it.
  */
 export const keepFocus = (
     part: Element,
@@ -320,17 +321,29 @@ export const keepFocus = (
         { signal }
     );
     // Chromium fires focusout as a focused control is removed, and every engine as one is hidden,
-    // made inert or disabled, or as the window loses focus. So focus left as the visitor moved on
-    // only where the control is still on the page and focus is no longer on it. A window blur
-    // leaves focus on it, so the control stays kept until the window comes back. Each attribute
-    // change reaches the observer before the microtask here. The control is read in the listener,
-    // since the path is empty once the event is done.
+    // made inert or disabled, or as the window loses focus. So focus leaving is the visitor's move
+    // only where the control is still on the page and no longer has focus. A window blur leaves
+    // focus on the control, so it stays kept while the window is away, and focus is read again as
+    // the window comes back, since Chromium fires no focusout for a move a script makes meanwhile.
+    // Each attribute change reaches the observer before the microtask here. The control is read in
+    // the listener, since the path is empty once the event is done.
     part.addEventListener(
         'focusout',
         (event) => {
             const left = event.composedPath()[0] as Element;
             queueMicrotask(() => {
-                if (had === left && left.isConnected && !isFocused(left)) hold(null);
+                if (had !== left || !left.isConnected) return;
+                if (!isFocused(left)) {
+                    hold(null);
+                    return;
+                }
+                viewOf(doc)?.addEventListener(
+                    'focus',
+                    () => {
+                        if (had === left && !isFocused(left)) hold(null);
+                    },
+                    { once: true, signal }
+                );
             });
         },
         { signal }
