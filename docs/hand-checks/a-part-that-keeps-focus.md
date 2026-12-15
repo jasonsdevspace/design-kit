@@ -321,8 +321,8 @@ its verdicts read against that walk's assertions.
 
 ## A filter taken away while the visitor is in another window
 
-Firefox, which the walk also names, was not walked on December 15, 2026, with no Firefox on that
-Mac.
+Firefox was not walked for 0.9.15, on the owner's call of December 15, 2026, and its browser tests
+dispatch the blur's `focusout`.
 
 ### 2026-12-15, no reader, Chrome on macOS
 

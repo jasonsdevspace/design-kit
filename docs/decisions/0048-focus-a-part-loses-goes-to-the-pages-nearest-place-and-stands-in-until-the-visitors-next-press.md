@@ -511,8 +511,9 @@ walks above heard and what follows:
 - **A filter taken away while the visitor is in another window,** in Chrome, Firefox and Safari on
   macOS, with an answer pending and with none, which blurs a real window where the browser tests
   dispatch the blur's `focusout` in WebKit and Firefox. Walked on December 15, 2026, before 0.9.15,
-  in Chrome and Safari, with Firefox not walked, where the browser tests still dispatch the blur's
-  `focusout`. With an answer pending, the results heading read `Results, 14 found` and had focus
+  in Chrome and Safari. Firefox was not walked for 0.9.15, on the owner's call of December 15, 2026,
+  and its browser tests dispatch the blur's `focusout`. Its walk waits for the next release in
+  [#1351]. With an answer pending, the results heading read `Results, 14 found` and had focus
   when the window came back, and Shift-Tab went to Under $20. With none, focus stayed on Ceramic,
   and pressing Enter landed it on the heading.
 - NVDA has not been walked, so whether a slow answer pulls its browse mode cursor back is untested.
@@ -522,3 +523,4 @@ walks above heard and what follows:
 [#1334]: https://github.com/jasonsdevspace/design-kit/pull/1334
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
 [#1336]: https://github.com/jasonsdevspace/design-kit/issues/1336
+[#1351]: https://github.com/jasonsdevspace/design-kit/issues/1351
