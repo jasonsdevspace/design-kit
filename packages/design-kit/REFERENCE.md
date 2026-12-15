@@ -4254,7 +4254,8 @@ Where the page takes the whole part away with focus inside, or an element around
 the first place that outlives the part, from its target and fallbacks and then those of each watched
 part around it, as they were read the last time focus was inside the part on the page, and then to
 the main content as it is when focus moves. Name a fallback outside the part. A move the page or a
-dialog makes for the same change lands first, and the part's own then moves nothing.
+dialog makes for the same change lands first, and the part's own then moves nothing. That holds
+while the visitor is in another window, where the page is still in sight.
 
 Some changes go unseen. A control a click leaves without focus, as Safari and Firefox on macOS leave
 a button, was never kept, so nothing moves for it. A control, or an element around the part, hidden
@@ -4275,7 +4276,10 @@ together, so a part moved and removed at once lands from where it was before the
 a closed shadow root nested in the part reads as that root's host, so a removal inside it, or one of
 the three attributes set inside it, is seen only where the root holds a watched part of its own. A
 part inside a frame is watched in the frame's document, so nothing moves where the page removes the
-frame. A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and
+frame. While the window lacks focus, a class or a style that hides the control lets it go only
+where the engine fires `focusout` for it, and else the next change on its line lands on the target,
+and a script that moves focus off the control in Chromium leaves it kept, so a later removal lands
+only where focus is free for it. A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and
 Chrome 158 crash the page on that move with or without the kit on it, which looks like a browser
 bug, and it stays untested until Chromium fixes it. Once the page stops the watch, nothing moves for
 the part, even where the page took it away just before, so a page whose components stop their

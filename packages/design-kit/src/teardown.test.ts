@@ -674,6 +674,32 @@ describe('a part that keeps focus', () => {
         expect(observers).toHaveLength(1);
     });
 
+    it('keeps the control through a focusout that leaves focus on it, as a window blur does', async () => {
+        const part = partOf();
+        keepFocus(part, 'results');
+        const [observer] = observers;
+        const control = controlIn(part);
+        send(part, 'focusin', control);
+        // The window lost focus, which leaves the document's focused element on the control.
+        vi.stubGlobal('document', { hidden: false, activeElement: control });
+        send(part, 'focusout', control);
+        await Promise.resolve();
+        expect(nodesOf(observer)).toEqual([control, part, part.ownerDocument]);
+    });
+
+    it('lets the control go where focus is on the body as the microtask runs, as a frame losing focus to its host page leaves it', async () => {
+        const part = partOf();
+        keepFocus(part, 'results');
+        const [observer] = observers;
+        const control = controlIn(part);
+        send(part, 'focusin', control);
+        const body = { nodeType: 1, localName: 'body' };
+        vi.stubGlobal('document', { hidden: false, activeElement: body, body });
+        send(part, 'focusout', control);
+        await Promise.resolve();
+        expect(nodesOf(observer)).toEqual([]);
+    });
+
     it('observes nothing again where a delivery of child changes alone leaves the line as it was', () => {
         const part = partOf();
         keepFocus(part, 'results');
