@@ -35,7 +35,7 @@ git ls-files -z --cached --others --exclude-standard | COPYFILE_DISABLE=1 tar --
         mkdir /work && cd /work && tar --no-same-owner -xf -
         git init -q && git -c user.name=local -c user.email=local@localhost commit -q --allow-empty -m local
         npm ci --ignore-scripts --no-audit --no-fund
-        npx playwright test packages/design-kit --project chromium --project firefox --workers 4'
+        npx playwright test packages/design-kit --project chromium --project firefox --workers 2'
 ```
 
 It needs Docker running. The files git tracks, and new ones it does not ignore, are copied into the
@@ -81,23 +81,26 @@ test or a look can check. A bug says what happens, what should happen and how to
 ## Pull requests
 
 A pull request follows the template. Pull requests are squashed, so the title becomes the commit on
-main, and the title and the body both pass the commit message check. The body says what changed and
-why, with no counts, no checklist and no notes to the reviewer, and ends with "Closes #N", or "Part
-of #N" when the issue has more to do. A pull request that changes what the package gives a page, its
-tokens, sheets, controls, React components, theme script, Vite entry, reference, README or package
-metadata, writes its changelog text in a file of its own under `packages/design-kit/changes`, as the
-README there says, rather than in `CHANGELOG.md`. One that changes only tests, CI, the site or the
-repository's own docs writes none. Every check in CI passes before a pull request is merged, the
-browser tests and the Lighthouse audit among them.
+main, and the title and the body both pass the commit message check. The body opens with "Closes
+#N", or "Part of #N" when the issue has more to do, then says what changed and why in a sentence and
+a What changed list, with no counts, no checklist and no notes to the reviewer. A pull request that
+changes what the package gives a page, its tokens, sheets, controls, React components, theme script,
+Vite entry, reference, README or package metadata, writes its changelog text in a file of its own
+under `packages/design-kit/changes`, as the README there says, rather than in `CHANGELOG.md`. One
+that changes only tests, CI, the site or the repository's own docs writes none. Every check in CI
+passes before a pull request is merged, the browser tests and the Lighthouse audit among them.
 
 ## Releasing
 
 [Dev setup](../README.md#dev-setup) in the README says how a release reaches npm, under "How a
 release reaches npm". Around it, a maintainer:
 
-- releases `VERSION-rc.0` first, by these same steps, when the release changes code a person
-  checks by hand on a device, and walks those checks on the site once its pin moves to the
-  prerelease, so a bug they find is fixed before the stable version ships. The stable version's
+- releases `VERSION-rc.0` first, by these same steps, when the release changes code a person checks
+  by hand on a device, walks the [steps to check by
+  hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each piece the release changes with [the
+  readers each release walks](../docs/ACCESSIBILITY.md#which-readers-walk), keeps each walk in
+  `docs/hand-checks`, and walks those pieces on the site on both phones once the site's pin moves to
+  the prerelease, so a bug found is fixed before the stable version ships. The stable version's
   entry then names the prerelease that holds its code, as `0.1.0` does. A prerelease takes `-rc.N`,
   which replaces the `-next.N` of the versions before `0.1.0`
 - bumps the version in `packages/design-kit/package.json`, runs `npm install --package-lock-only`

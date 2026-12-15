@@ -9,8 +9,8 @@ kept no more than each block shows.
 
 ### 2026-11-16, NVDA 2026.3 in Firefox on Windows
 
-- **Page.** The site at design-kit.dev, its toast, copy button, stepper, status line, dialog and
-  sheet, tabs, field with a button and tiles
+- **Page.** The site at jasonsdevspace.com/design-kit/, its toast, copy button, stepper, status
+  line, dialog and sheet, tabs, field with a button and tiles
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** A Windows computer, its model not recorded
@@ -27,8 +27,8 @@ kept no more than each block shows.
 
 ### 2026-11-16, NVDA 2026.3 in Chrome on Windows
 
-- **Page.** The site at design-kit.dev, its toast, copy button, stepper, status line, dialog and
-  sheet, tabs, field with a button and tiles
+- **Page.** The site at jasonsdevspace.com/design-kit/, its toast, copy button, stepper, status
+  line, dialog and sheet, tabs, field with a button and tiles
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** A Windows computer, its model not recorded
@@ -45,8 +45,8 @@ kept no more than each block shows.
 
 ### 2026-11-16, VoiceOver on macOS
 
-- **Page.** The site at design-kit.dev, its toast, copy button, stepper, status line, dialog and
-  sheet, tabs, field with a button and tiles
+- **Page.** The site at jasonsdevspace.com/design-kit/, its toast, copy button, stepper, status
+  line, dialog and sheet, tabs, field with a button and tiles
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** A Mac, its model not recorded
@@ -62,8 +62,8 @@ kept no more than each block shows.
 
 ### 2026-11-16, VoiceOver on an iPhone 18 Pro
 
-- **Page.** The site at design-kit.dev, its toast, copy button, stepper, status line, dialog and
-  sheet, tabs, field with a button and tiles
+- **Page.** The site at jasonsdevspace.com/design-kit/, its toast, copy button, stepper, status
+  line, dialog and sheet, tabs, field with a button and tiles
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** An iPhone 18 Pro
@@ -79,8 +79,8 @@ kept no more than each block shows.
 
 ### 2026-11-16, VoiceOver on a 14-inch iPad Pro
 
-- **Page.** The site at design-kit.dev, its toast, copy button, stepper, status line, dialog and
-  sheet, tabs, field with a button and tiles
+- **Page.** The site at jasonsdevspace.com/design-kit/, its toast, copy button, stepper, status
+  line, dialog and sheet, tabs, field with a button and tiles
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** A 14-inch iPad Pro
@@ -96,8 +96,8 @@ kept no more than each block shows.
 
 ### 2026-11-16, TalkBack on a Pixel 10
 
-- **Page.** The site at design-kit.dev, its toast, copy button, stepper, status line, dialog and
-  sheet, tabs, field with a button and tiles
+- **Page.** The site at jasonsdevspace.com/design-kit/, its toast, copy button, stepper, status
+  line, dialog and sheet, tabs, field with a button and tiles
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** A Pixel 10
@@ -115,7 +115,7 @@ kept no more than each block shows.
 
 ### 2026-11-16, no reader, an iPhone 18 Pro
 
-- **Page.** The site at design-kit.dev
+- **Page.** The site at jasonsdevspace.com/design-kit/
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** An iPhone 18 Pro
@@ -132,7 +132,7 @@ kept no more than each block shows.
 
 ### 2026-11-16, no reader, a Pixel 10
 
-- **Page.** The site at design-kit.dev
+- **Page.** The site at jasonsdevspace.com/design-kit/
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** A Pixel 10
@@ -151,7 +151,7 @@ kept no more than each block shows.
 
 ### 2026-11-16, no reader, Windows
 
-- **Page.** The site at design-kit.dev
+- **Page.** The site at jasonsdevspace.com/design-kit/
 - **Kit.** Not recorded
 - **Commit.** Not recorded
 - **Device.** A Windows computer, its model not recorded
@@ -169,7 +169,7 @@ kept no more than each block shows.
 
 ### 2026-11-25, VoiceOver on an iPhone
 
-- **Page.** The site at design-kit.dev
+- **Page.** The site at jasonsdevspace.com/design-kit/
 - **Kit.** 0.9.4
 - **Commit.** `cb3b2c01`, the tag of 0.9.4
 - **Device.** An iPhone, its model not recorded
@@ -185,7 +185,7 @@ kept no more than each block shows.
 
 ### 2026-11-25, TalkBack on a Pixel
 
-- **Page.** The site at design-kit.dev
+- **Page.** The site at jasonsdevspace.com/design-kit/
 - **Kit.** 0.9.4
 - **Commit.** `cb3b2c01`, the tag of 0.9.4
 - **Device.** A Pixel, its model not recorded
