@@ -7,14 +7,14 @@ import { keepFocus } from './kept.js';
 /*
  * Kept focus against a small model of where focus truly is, driven by random runs of focus changes
  * on one fixed page and checked after every step. jsdom stands in for the browser, with what it
- * leaves out added by the driver: focus refused to an element hidden, inert or disabled through
- * every shadow host around it, focus dropped from a control that stops holding it, as the browser
- * does at its next frame, and the window going away and coming back. The engines differ in two ways
- * the kit reads, so each profile sets them as flags: Chromium fires no focus events for a script's
- * moves while the window is away, and Chromium alone fires `focusout` as a focused control is
- * removed. A run is fixed by its seed. A failure prints the seed, the path and the shrunk commands
- * with their replay path, which `KEPT_MODEL_SEED`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` take
- * to run that case again, and `KEPT_MODEL_RUNS` sets how many runs each profile makes.
+ * leaves out added by the driver: focus refused to an element inside an inert one, focus dropped
+ * from a control that stops holding it, as the browser does at its next frame, and the window going
+ * away and coming back. The engines differ in two ways the kit reads, so each profile sets them as
+ * flags: Chromium fires no focus events for a script's moves while the window is away, and Chromium
+ * alone fires `focusout` as a focused control is removed. A run is fixed by its seed. A failure
+ * prints the seed, the path and the shrunk commands with their replay path, which
+ * `KEPT_MODEL_SEED`, `KEPT_MODEL_PATH` and `KEPT_MODEL_REPLAY` take to run that case again, and
+ * `KEPT_MODEL_RUNS` sets how many runs each profile makes.
  */
 
 /** The seed `test:run` holds, so the run that blocks is the same on every machine. */
@@ -118,8 +118,8 @@ const canHold = (element: Element): boolean => {
 
 /**
  * Whether a kept node can no longer hold focus as the kit is written to see it: gone, hidden
- * through every host, made inert inside its own root, or disabled. An `inert` set outside the node's
- * root lets the control go without a move, as record 48 writes as a limit.
+ * through every host, made inert inside its own root, or disabled. An `inert` set outside the
+ * node's root lets the control go without a move, as record 48 writes as a limit.
  */
 const lostForKit = (node: Element): boolean => {
     if (!node.isConnected || node.matches(':disabled') || node.closest('[inert]')) return true;
@@ -158,7 +158,7 @@ type Real = {
         { readonly parent: Node; readonly after: readonly string[] }
     >;
     readonly stops: Map<Part, { readonly abort: AbortController; readonly stop: () => void }>;
-    /** Where focus truly is, read from the page down into both shadow roots, or null on the body. */
+    /** Where focus truly is, read from the page down into both shadow roots, else null. */
     readonly deep: () => Element | null;
     away: boolean;
     /** Whether the kit heard the focus move that put focus where it is. */
@@ -208,7 +208,7 @@ const focus = methodOf<(this: HTMLElement, options?: FocusOptions) => void>(
     'focus'
 );
 
-/** Lets every microtask the kit queues run, the observer's deliveries and `focusout`'s among them. */
+/** Lets every microtask the kit queues run, the observer's and `focusout`'s among them. */
 const settled = async () => {
     for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
 };
@@ -284,8 +284,7 @@ const counted = (to: Add, from: Remove, fixed?: EventTarget): [Add, Remove] => [
 ];
 
 beforeAll(() => {
-    // The browser refuses focus to an element hidden or inert through a shadow host, which jsdom
-    // does not read.
+    // The browser refuses focus to an element inside an inert one, which jsdom does not.
     HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
         if (canHold(this)) focus.call(this, options);
     };
@@ -885,8 +884,8 @@ describe('kept focus against a model of random focus changes', () => {
                     ...(REPLAY ? { replayPath: REPLAY } : {}),
                 }),
                 async (steps) => {
-                    // Only what the kit asks of the clock, since jsdom's focus sets immediates of its
-                    // own that a count of the kit's timers would take for a leak.
+                    // Only what the kit asks of the clock, since jsdom's focus sets immediates of
+                    // its own that a count of the kit's timers would take for a leak.
                     vi.useFakeTimers({
                         toFake: [
                             'setTimeout',
