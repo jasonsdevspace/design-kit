@@ -2,6 +2,7 @@ import {
     Activity,
     Component,
     type ReactNode,
+    type RefObject,
     startTransition,
     StrictMode,
     Suspense,
@@ -23,8 +24,9 @@ import { useArrivalFocus, useKeptFocus } from '../src/react.js';
  * ancestor, nested parts, a part in an open shadow root, a target changed as the part goes, a part
  * attached through a ref made afresh on every render, a page's or a dialog's or a view's own move
  * for the same change, a control removed before the part goes, a part hidden by `Activity` or by a
- * Suspense boundary, a plain `keepFocus` part inside a hook's part and one around it, a hook's part
- * a script takes away, and a control blurred by an effect's second run under `StrictMode`. Each
+ * Suspense boundary, a plain `keepFocus` part inside a hook's part and one around it, a plain part
+ * a component watches in an effect and stops in its cleanup inside a hook's part, a hook's part a
+ * script takes away, and a control blurred by an effect's second run under `StrictMode`. Each
  * scene puts what the spec calls in `act`, drawn at once, and every focus the page sees is listed
  * by id. A page that sets `strict` draws under `StrictMode`. The scenes that record the order of a
  * commit's microtasks list in `order` each delivery of an observer made before the kit's, and each
@@ -1021,6 +1023,132 @@ const Scripted = () => {
     );
 };
 
+/**
+ * Watches the element given as a plain part, with a target that is missing, until the effect is
+ * cleaned up, which stops the watch.
+ */
+const watchUntilCleanup = (wrapper: RefObject<HTMLDivElement | null>) => {
+    const controller = new AbortController();
+    if (wrapper.current) keepFocus(wrapper.current, 'missing', { signal: controller.signal });
+    return () => {
+        controller.abort();
+    };
+};
+
+/** The plain part a component watches, whose button unmounts it as it is clicked. */
+const StoppedPart = ({
+    at,
+    leave,
+}: {
+    at: RefObject<HTMLDivElement | null>;
+    leave: () => void;
+}) => (
+    <div id="stopped-part" ref={at}>
+        <button type="button" id="stopped" onClick={leave}>
+            Blue
+        </button>
+    </div>
+);
+
+/** A plain part watched in a passive effect and stopped in its cleanup. */
+const InEffect = ({ leave }: { leave: () => void }) => {
+    const wrapper = useRef<HTMLDivElement>(null);
+    useEffect(() => watchUntilCleanup(wrapper), []);
+    return <StoppedPart at={wrapper} leave={leave} />;
+};
+
+/** A plain part watched in a layout effect and stopped in its cleanup. */
+const InLayoutEffect = ({ leave }: { leave: () => void }) => {
+    const wrapper = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => watchUntilCleanup(wrapper), []);
+    return <StoppedPart at={wrapper} leave={leave} />;
+};
+
+/** A hook's part whose target is outside it. */
+const KeptAround = ({ children }: { children: ReactNode }) => {
+    const kept = useKeptFocus<HTMLDivElement>('results-heading');
+    return (
+        <div id="kept-around" ref={kept}>
+            {children}
+        </div>
+    );
+};
+
+/**
+ * A hook's part that stays, around a plain part watched in an effect of the kind given, which a
+ * click on its button or a timer unmounts, and the hook's own component, which an action unmounts.
+ */
+const StoppedInside = ({ layout }: { layout: boolean }) => {
+    const [hooked, setHooked] = useState(true);
+    const [plain, setPlain] = useState(true);
+    const leave = () => {
+        setPlain(false);
+    };
+    acts({
+        later: () => {
+            setTimeout(leave);
+        },
+        unmountHook: () => {
+            setHooked(false);
+        },
+    });
+    const Watched = layout ? InLayoutEffect : InEffect;
+    return (
+        <main>
+            <Headings />
+            {hooked ? <KeptAround>{plain ? <Watched leave={leave} /> : null}</KeptAround> : null}
+        </main>
+    );
+};
+
+/**
+ * A hook's part around a plain part its own component watches in a layout effect and stops in
+ * its cleanup, the two unmounted together.
+ */
+const AroundStopped = () => {
+    const around = useKeptFocus<HTMLDivElement>('missing', { fallbacks: ['other-heading'] });
+    const plain = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const controller = new AbortController();
+        if (plain.current)
+            keepFocus(plain.current, 'plain-target', {
+                fallbacks: ['results-heading'],
+                signal: controller.signal,
+            });
+        return () => {
+            controller.abort();
+        };
+    }, []);
+    return (
+        <div id="around" ref={around}>
+            <h2 id="plain-target" tabIndex={-1}>
+                Plain
+            </h2>
+            <div id="plain" ref={plain}>
+                <button type="button" id="inside">
+                    Blue
+                </button>
+            </div>
+        </div>
+    );
+};
+
+/** The hook's part and the plain part inside it that stops in a layout cleanup, unmounted. */
+const PlainStopped = () => {
+    const [shown, setShown] = useState(true);
+    acts({
+        unmount: () => {
+            setShown(false);
+        },
+    });
+    return (
+        <main>
+            <Headings />
+            {shown ? <AroundStopped /> : null}
+        </main>
+    );
+};
+
 const SCENES: Record<string, () => ReactNode> = {
     single: Single,
     nested: Nested,
@@ -1043,6 +1171,9 @@ const SCENES: Record<string, () => ReactNode> = {
     ordered: Ordered,
     plainAround: PlainAround,
     scripted: Scripted,
+    stoppedInEffect: () => <StoppedInside layout={false} />,
+    stoppedInLayoutEffect: () => <StoppedInside layout />,
+    plainStopped: PlainStopped,
 };
 
 const Scene = SCENES[page.scene] ?? Single;

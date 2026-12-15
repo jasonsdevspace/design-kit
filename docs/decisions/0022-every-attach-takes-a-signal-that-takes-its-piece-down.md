@@ -5,8 +5,10 @@ element holds its control, taken down a microtask after the last of them aborts 
 is attached again by then, and the control runs on its newest holder's options, by record 27 in
 0.9.4, for the mark a toast's takedown takes off its app's frame, in 0.9.4 for markup missing a
 part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for
-`focusOnArrival`, which reads the signal its options name, and in 0.9.14 for a kept part's landing
-started as its hook lets go, which the teardown leaves running
+`focusOnArrival`, which reads the signal its options name, in 0.9.14 for a kept part's landing
+started as its hook lets go, which the teardown leaves running, and in 0.9.15 for a kept part's
+landing or control its teardown hands to the watched part around it, which that part's own teardown
+stops
 
 ## Context
 
@@ -107,7 +109,10 @@ Option E.
   that asks for focus on the next one as it is deleted moves focus there, as record 20 already has a
   request made after unmount. A kept part's landing started as its hook lets go is such a request.
   The watch's teardown leaves it running. It waits at most ten seconds, the limit every request has,
-  and its stand-in's two document listeners and its timer then clear themselves within a second.
+  and its stand-in's two document listeners and its timer then clear themselves within a second. A
+  kept part's teardown may also start a landing owned by the watched part around it, or hand that
+  part its control, and that part's own teardown stops the landing or hands it on in turn, so no
+  waiting work is left without an undo.
 - **`Symbol.dispose` waits for a stable Safari** and for the kit's floor to reach it, and then
   only on the attaches that return a detach.
 - **Return shapes stay as they are,** so the signal is added beside what each attach takes now and

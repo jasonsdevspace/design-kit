@@ -4277,10 +4277,17 @@ the three attributes set inside it, is seen only where the root holds a watched 
 part inside a frame is watched in the frame's document, so nothing moves where the page removes the
 frame. A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and
 Chrome 158 crash the page on that move with or without the kit on it, which looks like a browser
-bug, and it stays untested until Chromium fixes it. Once the page stops the watch, nothing moves for
-the part, even where the page took it away just before, so a page whose components stop their
-watches as they go, in a custom element's `disconnectedCallback` or a framework's unmount, asks
-`moveFocus` just before the removal, while focus is still inside. It tries its place and fallbacks,
+bug, and it stays untested until Chromium fixes it. A watch the page stops moves nothing by its own
+target and fallbacks. Where a watched part around it still has a running watch, that part takes
+over what the stopped watch leaves, the control it kept or the move it owed, and walks its own
+places and those around it. A move it takes over then tries the homes read for the stopped watch's
+part, so a part in a shadow root with no main content of its own never reaches the page's main
+content that way. A watched part around it attached afresh since the control was kept is passed
+over, and an attribute or a class set on the control in the task that stops its watch moves
+nothing. Where no watch around it runs, nothing moves, even where the page took the part away just
+before, so a page whose components stop their watches as they go, in a custom element's
+`disconnectedCallback` or a framework's unmount, with no watched part around them, asks `moveFocus`
+just before the removal, while focus is still inside. It tries its place and fallbacks,
 then the homes around that place, and does not walk the watched parts around. A React page uses
 `useKeptFocus`.
 

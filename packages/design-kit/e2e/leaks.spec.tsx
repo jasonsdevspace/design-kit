@@ -156,6 +156,44 @@ test("leaves nothing running past the stand-in's second once a watched part is r
     await expectBack(page, before, { what: 'the watch taken down' });
 });
 
+test('leaves the landing an inner watch hands on waiting once it is stopped, and nothing once the watch around it is stopped too', async ({
+    page,
+}) => {
+    await opened(page);
+    const before = await leaksOf(page);
+    await page.evaluate(`(() => {
+        $('#kept-part').insertAdjacentHTML(
+            'afterend',
+            '<section id="outer-part"><div id="inner-part"><button type="button" id="inner-control">Clear</button></div></section>'
+        );
+        window.outerWatch = new AbortController();
+        window.innerWatch = new AbortController();
+        kit.keepFocus($('#outer-part'), 'kept-heading', { signal: outerWatch.signal });
+        kit.keepFocus($('#inner-part'), 'missing', { signal: innerWatch.signal });
+        $('#inner-control').focus();
+        $('#inner-control').remove();
+    })()`);
+    // The inner part's landing waits, as the clock stands still, and no watch keeps a control.
+    const waiting = await leaksOf(page);
+    expect(waiting.frames).toBe(before.frames + 1);
+    expect(waiting.timers).toBe(before.timers + 1);
+    expect(waiting.mutationObservers).toBe(before.mutationObservers);
+    await page.evaluate('innerWatch.abort()');
+    // The landing handed on to the outer part waits in its place.
+    await expect
+        .poll(async () => {
+            const { frames, timers, mutationObservers } = await leaksOf(page);
+            return { frames, timers, mutationObservers };
+        })
+        .toEqual({
+            frames: before.frames + 1,
+            timers: before.timers + 1,
+            mutationObservers: before.mutationObservers,
+        });
+    await page.evaluate('outerWatch.abort()');
+    await expectBack(page, before, { what: 'both watches taken down' });
+});
+
 test('adds no listener to the document as a stepper is attached', async ({ page }) => {
     await opened(page);
     const before = await leaksOf(page);

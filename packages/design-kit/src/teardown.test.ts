@@ -708,6 +708,99 @@ describe('a part that keeps focus', () => {
         expect(nodesOf(around)).toEqual([]);
     });
 
+    /**
+     * A control focused inside the innermost of the nested parts given, the innermost first, as
+     * each part hears it, then taken from the page and seen by every observer.
+     */
+    const focusThenRemoveIn = (parts: readonly Element[]) => {
+        const [innermost] = parts;
+        if (!innermost) throw new Error('no part given');
+        const control = controlIn(innermost);
+        for (const part of parts) send(part, 'focusin', control, parts);
+        control.isConnected = false;
+        for (const observer of observers) observer.changed();
+    };
+
+    it('starts a landing the inner watch stops again from the watch around it', () => {
+        const outer = partOf();
+        const inner = partOf(outer);
+        const stopOuter = keepFocus(outer, 'results');
+        const stopInner = keepFocus(inner, 'filters');
+        focusThenRemoveIn([inner, outer]);
+        expect(frames.size).toBe(1);
+        stopInner();
+        expect(frames.size).toBe(1);
+        expect(timers.size).toBe(1);
+        stopOuter();
+        expect(frames.size).toBe(0);
+        expect(timers.size).toBe(0);
+    });
+
+    it('starts nothing again where the watch around the inner one was stopped first, a guard', () => {
+        const outer = partOf();
+        const inner = partOf(outer);
+        const stopOuter = keepFocus(outer, 'results');
+        const stopInner = keepFocus(inner, 'filters');
+        focusThenRemoveIn([inner, outer]);
+        stopOuter();
+        expect(frames.size).toBe(1);
+        stopInner();
+        expect(frames.size).toBe(0);
+        expect(timers.size).toBe(0);
+    });
+
+    it('hands a landing on again from each watch stopped in turn, out to the last that runs', () => {
+        const outer = partOf();
+        const middle = partOf(outer);
+        const inner = partOf(middle);
+        const stopOuter = keepFocus(outer, 'results');
+        const stopMiddle = keepFocus(middle, 'filters');
+        const stopInner = keepFocus(inner, 'colors');
+        focusThenRemoveIn([inner, middle, outer]);
+        stopInner();
+        expect(frames.size).toBe(1);
+        stopMiddle();
+        expect(frames.size).toBe(1);
+        stopOuter();
+        expect(frames.size).toBe(0);
+        expect(timers.size).toBe(0);
+    });
+
+    it('leaves the outer watch its own landing for a control it kept after the handed-on one was asked, a guard', () => {
+        const outer = partOf();
+        const inner = partOf(outer);
+        keepFocus(outer, 'results');
+        const stopInner = keepFocus(inner, 'filters');
+        focusThenRemoveIn([inner, outer]);
+        // A control in the outer part, outside the inner one, which the outer part keeps.
+        const own = controlIn(outer);
+        send(outer, 'focusin', own);
+        stopInner();
+        const removed = next;
+        own.isConnected = false;
+        for (const observer of observers) observer.changed();
+        expect(frames.size).toBe(1);
+        // The frame waiting is one asked after the removal, by the outer part's own look.
+        expect([...frames.keys()].every((frame) => frame > removed)).toBe(true);
+    });
+
+    it('replaces the landing it hands on with one for a newer loss in the stopped watch', () => {
+        const outer = partOf();
+        const inner = partOf(outer);
+        keepFocus(outer, 'results');
+        const stopInner = keepFocus(inner, 'filters');
+        focusThenRemoveIn([inner, outer]);
+        // A second control kept in the inner part, then taken from the page before any delivery.
+        const second = controlIn(inner);
+        send(inner, 'focusin', second, [inner, outer]);
+        send(outer, 'focusin', second, [inner, outer]);
+        second.isConnected = false;
+        const ask = vi.spyOn(window, 'requestAnimationFrame');
+        stopInner();
+        expect(ask).toHaveBeenCalledTimes(2);
+        expect([...frames.keys()]).toEqual([ask.mock.results[1]?.value]);
+    });
+
     it('clears a timer still waiting as it is taken down', () => {
         const part = partOf();
         const stop = keepFocus(part, 'results');

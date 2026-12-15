@@ -2,7 +2,16 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { bundle } from './bundle.js';
 import type { Unmount } from './kept-unmount-page.js';
-import { follow, followedIn, following, mark, movedOnce, pastLanding, servePage } from './page.js';
+import {
+    follow,
+    followedIn,
+    following,
+    frames,
+    mark,
+    movedOnce,
+    pastLanding,
+    servePage,
+} from './page.js';
 
 /*
  * Focus moved by `keepFocus` and `useKeptFocus` once a later change takes away the control that had
@@ -67,6 +76,9 @@ type Kept = {
     outOfSight: (hidden: boolean) => void;
     inSight: () => void;
     root?: ShadowRoot;
+    held?: Record<string, { readonly stop: () => void; readonly abort: () => void }>;
+    /** What stops the watch `watchNested` kept of the part named by its id. */
+    heldOf?: (id: string) => { readonly stop: () => void; readonly abort: () => void };
 };
 
 const open = async (page: Page) => {
@@ -1032,45 +1044,389 @@ test.describe('a part that keeps focus', () => {
             await movedOnce(page, { to: 'outside', after: 'removed' });
         });
 
-    test('moves nothing where a custom element stops its inner watch as the page removes the part around it, a guard', async ({
-        page,
-    }) => {
-        await open(page);
-        await page.evaluate(() => {
-            const kept = window as unknown as Kept;
-            kept.keepFocus(kept.$('#filters'), 'results-heading');
-            customElements.define(
-                'kept-widget',
-                class extends HTMLElement {
-                    readonly root = this.attachShadow({ mode: 'closed' });
-                    controller = new AbortController();
-                    connectedCallback() {
-                        this.root.innerHTML =
-                            '<div id="widget-part"><button type="button" id="deep">Deep</button></div>';
-                        this.controller = new AbortController();
-                        kept.keepFocus(
-                            this.root.querySelector('#widget-part') as Element,
-                            'missing',
-                            {
-                                fallbacks: ['outside'],
-                                signal: this.controller.signal,
+    test.describe('with an inner watch the page stops', () => {
+        /**
+         * Watches `#filters` with the target given, the part or the widget first, and draws a custom
+         * element after `#ceramic` whose closed shadow root holds a part with no main content of its
+         * own, which the element watches with a missing target and the fallbacks given from
+         * `connectedCallback`, focusing the button inside, and stops in `disconnectedCallback`.
+         */
+        const widgetInside = (
+            page: Page,
+            {
+                first,
+                target,
+                fallbacks,
+            }: { first: 'outer' | 'inner'; target: string; fallbacks: string[] }
+        ) =>
+            page.evaluate(
+                ({ order, outerTarget, innerFallbacks }) => {
+                    const kept = window as unknown as Kept;
+                    customElements.define(
+                        'kept-widget',
+                        class extends HTMLElement {
+                            readonly root = this.attachShadow({ mode: 'closed' });
+                            controller = new AbortController();
+                            connectedCallback() {
+                                this.root.innerHTML =
+                                    '<div id="widget-part"><button type="button" id="deep">Deep</button></div>';
+                                this.controller = new AbortController();
+                                kept.keepFocus(
+                                    this.root.querySelector('#widget-part') as Element,
+                                    'missing',
+                                    { fallbacks: innerFallbacks, signal: this.controller.signal }
+                                );
+                                this.root.querySelector<HTMLElement>('#deep')?.focus();
                             }
-                        );
-                        this.root.querySelector<HTMLElement>('#deep')?.focus();
-                    }
-                    disconnectedCallback() {
-                        this.controller.abort();
-                    }
-                }
+                            disconnectedCallback() {
+                                this.controller.abort();
+                            }
+                        }
+                    );
+                    if (order === 'outer') kept.keepFocus(kept.$('#filters'), outerTarget);
+                    kept.$('#ceramic').insertAdjacentHTML(
+                        'afterend',
+                        '<kept-widget></kept-widget>'
+                    );
+                    if (order === 'inner') kept.keepFocus(kept.$('#filters'), outerTarget);
+                },
+                { order: first, outerTarget: target, innerFallbacks: fallbacks }
             );
-            kept.$('#ceramic').insertAdjacentHTML('afterend', '<kept-widget></kept-widget>');
+
+        for (const first of ['outer', 'inner'] as const)
+            test(`moves focus once to the outer part's target where a custom element stops its inner watch as the page removes the part around it, the ${first} watched first${first === 'inner' ? ', a guard' : ''}`, async ({
+                page,
+            }) => {
+                await open(page);
+                await page.evaluate(follow, {});
+                await widgetInside(page, {
+                    first,
+                    target: 'results-heading',
+                    fallbacks: ['outside'],
+                });
+                expect(await page.evaluate(() => document.activeElement?.localName)).toBe(
+                    'kept-widget'
+                );
+                await page.evaluate(mark, { name: 'removed' });
+                await page.evaluate(() => {
+                    (window as unknown as Kept).$('#filters').remove();
+                });
+                await movedOnce(page, { to: 'results-heading', after: 'removed' });
+            });
+
+        test("moves nothing out to the page's main content where a custom element with no main of its own stops its inner watch as the page removes the part around it, a guard", async ({
+            page,
+        }) => {
+            await open(page);
+            await widgetInside(page, { first: 'outer', target: 'missing', fallbacks: [] });
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#filters').remove();
+            });
+            await pastLanding(page);
+            expect(await focusedId(page)).toBe('body');
         });
-        expect(await page.evaluate(() => document.activeElement?.localName)).toBe('kept-widget');
-        await page.evaluate(() => {
-            (window as unknown as Kept).$('#filters').remove();
+
+        /**
+         * Watches each part named by its id with the target given, the outermost first, each with a
+         * controller of its own, keeps on the page what stops each by its function and by its signal,
+         * and focuses `#blue`.
+         */
+        const watchNested = (page: Page, parts: readonly (readonly [string, string])[]) =>
+            page.evaluate((list) => {
+                const kept = window as unknown as Kept;
+                const held: NonNullable<Kept['held']> = {};
+                for (const [id, target] of list) {
+                    const controller = new AbortController();
+                    const stop = kept.keepFocus(kept.$(`#${id}`), target, {
+                        signal: controller.signal,
+                    });
+                    held[id] = {
+                        stop,
+                        abort: () => {
+                            controller.abort();
+                        },
+                    };
+                }
+                kept.held = held;
+                kept.heldOf = (id) => {
+                    const watch = held[id];
+                    if (!watch) throw new Error(`no watch of ${id} is kept`);
+                    return watch;
+                };
+                kept.$('#blue').focus();
+            }, parts);
+
+        /** Puts a wrapper, `#middle`, around `#inner`. */
+        const wrapInner = (page: Page) =>
+            page.evaluate(() => {
+                const { $ } = window as unknown as Kept;
+                const middle = document.createElement('div');
+                middle.id = 'middle';
+                $('#inner').before(middle);
+                middle.append($('#inner'));
+            });
+
+        const INNER_STOPS = {
+            'stopped by its signal, then removed': 'abort first',
+            'removed, then stopped by its signal': 'abort after',
+            'removed, then stopped by its function': 'stop after',
+            'stopped by its function, then removed': 'stop first',
+        } as const;
+
+        for (const gone of ['#inner', '#filters'] as const)
+            for (const [name, how] of Object.entries(INNER_STOPS))
+                test(`moves focus once to the outer part's target where an inner part is ${name} in one task${gone === '#filters' ? ', the outer part removed with it' : ''}`, async ({
+                    page,
+                }) => {
+                    await open(page);
+                    await page.evaluate(follow, {});
+                    await watchNested(page, [
+                        ['filters', 'results-heading'],
+                        ['inner', 'filters-heading'],
+                    ]);
+                    await page.evaluate(mark, { name: 'removed' });
+                    await page.evaluate(
+                        ({ way, removed }) => {
+                            const { $, heldOf } = window as unknown as Kept;
+                            if (!heldOf) throw new Error('no watches are kept');
+                            const inner = heldOf('inner');
+                            if (way === 'abort first') inner.abort();
+                            if (way === 'stop first') inner.stop();
+                            $(removed).remove();
+                            if (way === 'abort after') inner.abort();
+                            if (way === 'stop after') inner.stop();
+                        },
+                        { way: how, removed: gone }
+                    );
+                    await movedOnce(page, { to: 'results-heading', after: 'removed' });
+                });
+
+        /** Calls `stop` or `abort` on the watch of each part named by its id, in order, in one task. */
+        const stopIn = (page: Page, ...steps: readonly (readonly [string, 'stop' | 'abort'])[]) =>
+            page.evaluate((list) => {
+                const { heldOf } = window as unknown as Kept;
+                if (!heldOf) throw new Error('no watches are kept');
+                for (const [id, how] of list) heldOf(id)[how]();
+            }, steps);
+
+        /** Waits a task in the page, so what the last task changed is seen. */
+        const aTask = (page: Page) =>
+            page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
+
+        test("lands on the outer part's target once the control goes a task after the page stopped the inner watch with focus inside", async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate(follow, {});
+            await watchNested(page, [
+                ['filters', 'results-heading'],
+                ['inner', 'filters-heading'],
+            ]);
+            await stopIn(page, ['inner', 'stop']);
+            await aTask(page);
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#blue').remove();
+            });
+            await movedOnce(page, { to: 'results-heading', after: 'removed' });
         });
-        await pastLanding(page);
-        expect(await focusedId(page)).toBe('body');
+
+        test('moves nothing where focus left for a control outside after the page stopped the inner watch, and that control blurs as the kept one goes, a guard', async ({
+            page,
+        }) => {
+            await open(page);
+            await watchNested(page, [
+                ['filters', 'results-heading'],
+                ['inner', 'filters-heading'],
+            ]);
+            await stopIn(page, ['inner', 'stop']);
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#outside').focus();
+            });
+            await aTask(page);
+            await page.evaluate(() => {
+                const { $ } = window as unknown as Kept;
+                // Focus left on the body, free for a landing, as the control goes.
+                $('#outside').blur();
+                $('#blue').remove();
+            });
+            await pastLanding(page);
+            expect(await focusedId(page)).toBe('body');
+        });
+
+        for (const first of ['outer', 'inner'] as const)
+            test(`moves nothing where one signal stops every watch around the part before the page removes it, the ${first} watched first, a guard`, async ({
+                page,
+            }) => {
+                await open(page);
+                await page.evaluate((order) => {
+                    const { keepFocus, $ } = window as unknown as Kept;
+                    const controller = new AbortController();
+                    const { signal } = controller;
+                    const outer = () => keepFocus($('#filters'), 'results-heading', { signal });
+                    if (order === 'outer') outer();
+                    keepFocus($('#inner'), 'filters-heading', { signal });
+                    if (order === 'inner') outer();
+                    $('#blue').focus();
+                    controller.abort();
+                    $('#filters').remove();
+                }, first);
+                await pastLanding(page);
+                expect(await focusedId(page)).toBe('body');
+            });
+
+        for (const first of ['outer', 'inner'] as const)
+            test(`moves nothing where one signal stops every watch around the part the frame after the page removes it, the ${first} watched first, a guard`, async ({
+                page,
+            }) => {
+                await open(page);
+                await page.evaluate(
+                    (order) =>
+                        new Promise<void>((stopped) => {
+                            const { keepFocus, $ } = window as unknown as Kept;
+                            const controller = new AbortController();
+                            const { signal } = controller;
+                            const outer = () =>
+                                keepFocus($('#filters'), 'results-heading', { signal });
+                            if (order === 'outer') outer();
+                            keepFocus($('#inner'), 'filters-heading', { signal });
+                            if (order === 'inner') outer();
+                            $('#blue').focus();
+                            $('#filters').remove();
+                            requestAnimationFrame(() => {
+                                controller.abort();
+                                stopped();
+                            });
+                        }),
+                    first
+                );
+                await pastLanding(page);
+                expect(await focusedId(page)).toBe('body');
+            });
+
+        test("passes over a middle watch stopped earlier for the outer part's target as the inner part is stopped and removed", async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate(follow, {});
+            await wrapInner(page);
+            await watchNested(page, [
+                ['filters', 'results-heading'],
+                ['middle', 'filters-heading'],
+                ['inner', 'missing'],
+            ]);
+            await stopIn(page, ['middle', 'stop']);
+            await aTask(page);
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate(() => {
+                const { $, heldOf } = window as unknown as Kept;
+                heldOf?.('inner').abort();
+                $('#inner').remove();
+            });
+            await movedOnce(page, { to: 'results-heading', after: 'removed' });
+        });
+
+        test('moves nothing where the inner part is removed, then the inner and outer watches stopped in one task, a middle watch stopped earlier, a guard', async ({
+            page,
+        }) => {
+            await open(page);
+            await wrapInner(page);
+            await watchNested(page, [
+                ['filters', 'results-heading'],
+                ['middle', 'filters-heading'],
+                ['inner', 'missing'],
+            ]);
+            await stopIn(page, ['middle', 'stop']);
+            await aTask(page);
+            await page.evaluate(() => {
+                const { $, heldOf } = window as unknown as Kept;
+                if (!heldOf) throw new Error('no watches are kept');
+                $('#inner').remove();
+                heldOf('inner').stop();
+                heldOf('filters').stop();
+            });
+            await pastLanding(page);
+            expect(await focusedId(page)).toBe('body');
+        });
+
+        for (const [name, middleTarget, to] of [
+            ['target', 'filters-heading', 'filters-heading'],
+            ['missing target', 'missing', 'results-heading'],
+        ] as const)
+            test(`walks a running middle watch's ${name} first as the inner part is stopped and removed`, async ({
+                page,
+            }) => {
+                await open(page);
+                await page.evaluate(follow, {});
+                await wrapInner(page);
+                await watchNested(page, [
+                    ['filters', 'results-heading'],
+                    ['middle', middleTarget],
+                    ['inner', 'missing'],
+                ]);
+                await page.evaluate(mark, { name: 'removed' });
+                await page.evaluate(() => {
+                    const { $, heldOf } = window as unknown as Kept;
+                    heldOf?.('inner').abort();
+                    $('#inner').remove();
+                });
+                await movedOnce(page, { to, after: 'removed' });
+            });
+
+        test('moves nothing where a class hides the control in the task that stops its watch, a guard', async ({
+            page,
+        }) => {
+            await open(page);
+            await watchNested(page, [
+                ['filters', 'results-heading'],
+                ['inner', 'filters-heading'],
+            ]);
+            await page.evaluate(() => {
+                const { $, heldOf } = window as unknown as Kept;
+                document.head.insertAdjacentHTML(
+                    'beforeend',
+                    '<style>.gone { display: none; }</style>'
+                );
+                $('#blue').classList.add('gone');
+                heldOf?.('inner').stop();
+            });
+            await frames(page, 2);
+            // A change on the line from the control to the page, which a watch keeping it would see.
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#filters').append(document.createElement('span'));
+            });
+            await pastLanding(page);
+            expect(await focusedId(page)).toBe('body');
+        });
+
+        test('moves focus once for a newer loss in a stopped inner watch, which replaces the landing it hands on', async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate(follow, {});
+            await page.evaluate(() => {
+                const { $ } = window as unknown as Kept;
+                $('#inner').append($('#ceramic'));
+            });
+            await watchNested(page, [
+                ['filters', 'results-heading'],
+                ['inner', 'missing'],
+            ]);
+            await page.evaluate(async () => {
+                const { $ } = window as unknown as Kept;
+                $('#blue').remove();
+                // A task later, so the removal is seen and the inner part's landing asked.
+                await new Promise((done) => setTimeout(done, 0));
+                $('#ceramic').focus();
+            });
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate(() => {
+                const { $, heldOf } = window as unknown as Kept;
+                heldOf?.('inner').abort();
+                $('#ceramic').remove();
+            });
+            await movedOnce(page, { to: 'results-heading', after: 'removed' });
+        });
     });
 
     test("lands on the outer part's target where a control lost in it outside the inner part follows a landing the inner part asked, a guard", async ({
@@ -1746,6 +2102,58 @@ test.describe('a part React takes away with focus inside', () => {
         expect(await orderOf(page)).toEqual(['delivery', 'cleanup']);
         expect(await focusedList(page)).toEqual(['results-heading']);
     });
+
+    test("moves focus once to a plain part's fallback as the hook's part around it unmounts with the plain watch stopped in a layout cleanup, a guard", async ({
+        page,
+    }) => {
+        await openScene(page, 'plainStopped');
+        await page.locator('#inside').focus();
+        await forget(page);
+        await act(page, 'unmount');
+        await expect(page.locator('#results-heading')).toBeFocused();
+        await pastLanding(page);
+        expect(await focusedList(page)).toEqual(['results-heading']);
+    });
+
+    const STOPPED_IN = {
+        stoppedInEffect: 'useEffect',
+        stoppedInLayoutEffect: 'useLayoutEffect',
+    } as const;
+
+    for (const [scene, effect] of Object.entries(STOPPED_IN))
+        for (const by of ['click', 'timer'] as const)
+            test(`moves focus once to the hook part's target as a plain part inside it, stopped in a ${effect} cleanup, unmounts from a ${by} with focus inside`, async ({
+                page,
+            }) => {
+                await openScene(page, scene);
+                await page.locator('#stopped').focus();
+                await forget(page);
+                if (by === 'click')
+                    await page.evaluate(() => {
+                        document.getElementById('stopped')?.click();
+                    });
+                else await act(page, 'later');
+                await expect(page.locator('#results-heading')).toBeFocused();
+                await pastLanding(page);
+                expect(await focusedList(page)).toEqual(['results-heading']);
+            });
+
+    for (const [scene, effect] of Object.entries(STOPPED_IN))
+        test(`moves focus once to the hook part's target where the hook's part unmounts the frame after a plain part inside it, stopped in a ${effect} cleanup, unmounts with focus inside`, async ({
+            page,
+        }) => {
+            await openScene(page, scene);
+            await page.locator('#stopped').focus();
+            await forget(page);
+            await page.evaluate(() => {
+                const { act } = window as unknown as Unmount;
+                document.getElementById('stopped')?.click();
+                requestAnimationFrame(() => act['unmountHook']?.());
+            });
+            await expect(page.locator('#results-heading')).toBeFocused();
+            await pastLanding(page);
+            expect(await focusedList(page)).toEqual(['results-heading']);
+        });
 
     test("lands on the fallback where a script takes a hook's part away while React keeps it mounted", async ({
         page,
