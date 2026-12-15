@@ -10,28 +10,28 @@ Each scene runs 40 pairs, one run of main and one of the change, the build that 
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-14 | `9bada554` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-14 | `9597b2de` | Apple M2 Max, 12 cores | v24.22.2 |
 
-Measured in Chromium 159.0.8154.6, against `origin/main` at `af02d7b8`.
+Measured in Chromium 159.0.8154.6, against `origin/main` at `7e78b039`.
 
 | Scene                                                                | Deliveries per key, main | Deliveries per key, change | Cost per key | Interquartile range    | 90 percent interval    | Raw difference | Raw 90 percent interval | Without forced style, 90 percent interval |
 | -------------------------------------------------------------------- | ------------------------ | -------------------------- | ------------ | ---------------------- | ---------------------- | -------------- | ----------------------- | ----------------------------------------- |
 | A, the field inside a kept part, the rows outside                    | 0                        | 0                          | +0.000 ms    | +0.000 ms to +0.000 ms | +0.000 ms to +0.000 ms | +0.000 ms      | +0.000 ms to +0.000 ms  | +0.000 ms to +0.000 ms                    |
-| A2, the same, the rows in a wrapper keyed afresh in the main content | 0                        | 1                          | +2.540 ms    | +2.515 ms to +2.599 ms | +2.530 ms to +2.559 ms | +2.540 ms      | +2.530 ms to +2.559 ms  | +0.098 ms to +0.112 ms                    |
-| B, the rows held by a kept part, the field outside                   | 1                        | 0                          | -0.009 ms    | -0.012 ms to -0.005 ms | -0.010 ms to -0.007 ms | -0.009 ms      | -0.010 ms to -0.007 ms  | -0.010 ms to -0.007 ms                    |
+| A2, the same, the rows in a wrapper keyed afresh in the main content | 0                        | 1                          | +0.105 ms    | +0.090 ms to +0.119 ms | +0.096 ms to +0.111 ms | +0.105 ms      | +0.096 ms to +0.111 ms  | +0.096 ms to +0.111 ms                    |
+| B, the rows held by a kept part, the field outside                   | 1                        | 0                          | -0.007 ms    | -0.012 ms to -0.005 ms | -0.010 ms to -0.006 ms | -0.007 ms      | -0.010 ms to -0.006 ms  | -0.010 ms to -0.006 ms                    |
 | C, no kept part                                                      | 0                        | 0                          | +0.000 ms    | +0.000 ms to +0.000 ms | +0.000 ms to +0.000 ms | +0.000 ms      | +0.000 ms to +0.000 ms  | +0.000 ms to +0.000 ms                    |
-| D1, the rows in a list beside the field inside the part              | 1                        | 0                          | -2.565 ms    | -2.631 ms to -2.530 ms | -2.590 ms to -2.555 ms | -2.565 ms      | -2.590 ms to -2.555 ms  | -0.034 ms to -0.025 ms                    |
-| D2, the rows as children of the part around the field                | 1                        | 1                          | +0.140 ms    | +0.104 ms to +0.165 ms | +0.116 ms to +0.152 ms | +0.140 ms      | +0.116 ms to +0.152 ms  | +0.103 ms to +0.117 ms                    |
-| Tab, through twenty fields nested deep in a kept part                | 0                        | 0                          | +0.065 ms    | +0.057 ms to +0.074 ms | +0.063 ms to +0.069 ms | +0.065 ms      | +0.063 ms to +0.069 ms  | +0.073 ms to +0.082 ms                    |
+| D1, the rows in a list beside the field inside the part              | 1                        | 0                          | -2.607 ms    | -2.675 ms to -2.548 ms | -2.648 ms to -2.556 ms | -2.607 ms      | -2.648 ms to -2.556 ms  | -0.035 ms to -0.026 ms                    |
+| D2, the rows as children of the part around the field                | 1                        | 1                          | -2.259 ms    | -2.352 ms to -2.238 ms | -2.317 ms to -2.246 ms | -2.259 ms      | -2.317 ms to -2.246 ms  | +0.245 ms to +0.260 ms                    |
+| Tab, through twenty fields nested deep in a kept part                | 0                        | 0                          | +0.066 ms    | +0.055 ms to +0.082 ms | +0.060 ms to +0.075 ms | +0.066 ms      | +0.060 ms to +0.075 ms  | +0.074 ms to +0.086 ms                    |
 
 The kit's own time per key, the part of it in style and layout its calls force, and the whole task time per key, at the median of each build's runs:
 
 | Scene                                                                | Kit, main | Kit, change | Forced, main | Forced, change | Tasks, main | Tasks, change |
 | -------------------------------------------------------------------- | --------- | ----------- | ------------ | -------------- | ----------- | ------------- |
-| A, the field inside a kept part, the rows outside                    | 0.000 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 61.06 ms    | 61.30 ms      |
-| A2, the same, the rows in a wrapper keyed afresh in the main content | 0.000 ms  | 2.540 ms    | 0.000 ms     | 2.440 ms       | 52.34 ms    | 52.57 ms      |
-| B, the rows held by a kept part, the field outside                   | 0.009 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 62.82 ms    | 61.15 ms      |
-| C, no kept part                                                      | 0.000 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 60.99 ms    | 61.12 ms      |
-| D1, the rows in a list beside the field inside the part              | 2.565 ms  | 0.000 ms    | 2.543 ms     | 0.000 ms       | 63.04 ms    | 61.68 ms      |
-| D2, the rows as children of the part around the field                | 2.535 ms  | 2.675 ms    | 2.507 ms     | 2.520 ms       | 63.90 ms    | 63.53 ms      |
-| Tab, through twenty fields nested deep in a kept part                | 0.072 ms  | 0.138 ms    | 0.012 ms     | 0.000 ms       | 0.56 ms     | 0.62 ms       |
+| A, the field inside a kept part, the rows outside                    | 0.000 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 61.69 ms    | 61.84 ms      |
+| A2, the same, the rows in a wrapper keyed afresh in the main content | 0.000 ms  | 0.105 ms    | 0.000 ms     | 0.000 ms       | 53.19 ms    | 53.23 ms      |
+| B, the rows held by a kept part, the field outside                   | 0.007 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 63.36 ms    | 61.63 ms      |
+| C, no kept part                                                      | 0.000 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 61.66 ms    | 61.78 ms      |
+| D1, the rows in a list beside the field inside the part              | 2.607 ms  | 0.000 ms    | 2.574 ms     | 0.000 ms       | 63.74 ms    | 62.39 ms      |
+| D2, the rows as children of the part around the field                | 2.547 ms  | 0.283 ms    | 2.519 ms     | 0.000 ms       | 64.50 ms    | 64.38 ms      |
+| Tab, through twenty fields nested deep in a kept part                | 0.070 ms  | 0.139 ms    | 0.013 ms     | 0.000 ms       | 0.56 ms     | 0.65 ms       |
