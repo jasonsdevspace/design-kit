@@ -4265,14 +4265,20 @@ moves then or on a later change, and a page that hides one that way moves focus 
 set outside the shadow root the control is in lets the control go without moving focus, so a later
 removal moves nothing either. A change inside a host's shadow tree the part is slotted through is
 not seen, nor a `slot` attribute set on the control or an element around it, nor a shadow root
-attached to an element around it. A keyed reorder, or any move that takes the focused control or
+attached to an element around it. A child added or taken away near the control, with the control
+still on the page, leaves it held without reading its style, so a child change that stops the
+control being drawn without taking it away, as a slot's assigned nodes changing or a closed
+`details` element's content, goes unseen until the next focus move. A keyed reorder, or any move that takes the focused control or
 its part out and puts it back, drops focus to the body in every engine, but the control is still on
 the page and can hold focus, so nothing moves, then or when the page later removes it. Changes made
 in one task are seen together, so a part moved and removed at once lands from where it was before
 the move. Focus inside a closed shadow root nested in the part reads as that root's host, so a
 removal inside it, or one of the three attributes set inside it, is seen only where the root holds a
 watched part of its own. A part inside a frame is watched in the frame's document, so nothing moves
-where the page removes the frame. Once the page stops the watch, nothing moves for the part, even
+where the page removes the frame. A focused part moved into a shadow root by `moveBefore` is
+untested, since Chromium 159 and Chrome 158 crash the page on that move with or without the kit
+on it, which looks like a browser bug, and it stays untested until Chromium fixes it. Once the page
+stops the watch, nothing moves for the part, even
 where the page took it away just before, so a page whose components stop their watches as they go,
 in a custom element's `disconnectedCallback` or a framework's unmount, asks `moveFocus` just before
 the removal, while focus is still inside. It tries its place and fallbacks, then the homes around

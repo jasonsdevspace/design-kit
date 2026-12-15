@@ -321,10 +321,16 @@ export const keepFocus = (
     // page or a dialog put down since.
     const blank: Gate = (asked) => live(asked) && !seenNow(doc) && [];
     const gate: Gate = (asked) => (part.isConnected ? live(asked) && freeFor(asked) : blank(asked));
-    const look = () => {
+    const look = (records: readonly MutationRecord[]) => {
         const control = had;
         if (!control) return;
-        if (holdsFocus(control)) {
+        // Children added or taken away with the control still on the page leave it held, read
+        // without its style, which would work out the page's new style a frame early. A child
+        // change that stops it being drawn without taking it away goes unseen until focus moves.
+        if (
+            (control.isConnected && records.every(({ type }) => type === 'childList')) ||
+            holdsFocus(control)
+        ) {
             // The control is on the page here, so a part found around it is on the page too.
             if (innermost(part, control) && isFocused(control)) {
                 hold(control);

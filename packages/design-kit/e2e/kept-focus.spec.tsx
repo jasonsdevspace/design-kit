@@ -651,6 +651,9 @@ test.describe('a part that keeps focus', () => {
         expect(await focusedId(page)).toBe('body');
     });
 
+    // The move stays within one root. Moving a focused part into a shadow root with moveBefore
+    // crashes Chromium's page with or without the kit on it, which looks like a browser bug, so that
+    // case is left untested until Chromium fixes it.
     test("lands on the main content a part was moved into with focus kept, not the app frame's body it left, once removed a task later", async ({
         page,
         browserName,
@@ -881,6 +884,43 @@ test.describe('a part that keeps focus', () => {
             await pastLanding(page);
             expect(await focusedId(page)).toBe('body');
         });
+
+    test('moves nothing where a child added on the line stops drawing the control without taking it away, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(follow, {});
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            $('#inner').innerHTML =
+                '<details id="details"><summary id="first">' +
+                '<button type="button" id="blue">Blue</button></summary></details>';
+            keepFocus($('#inner'), 'filters-heading', { fallbacks: ['results-heading'] });
+            $('#blue').focus();
+        });
+        await page.evaluate(mark, { name: 'hidden' });
+        await page.evaluate(() => {
+            const { $ } = window as unknown as Kept;
+            // A new first summary, so the one holding the control becomes the closed details'
+            // content, which is not drawn, by a child change on the details, a node on the line.
+            const summary = document.createElement('summary');
+            summary.textContent = 'More';
+            $('#details').prepend(summary);
+        });
+        await pastLanding(page);
+        expect(await page.evaluate(() => (window as unknown as Kept).$('#blue').isConnected)).toBe(
+            true
+        );
+        const record = await followedIn(page);
+        const at = record.findIndex((entry) => 'mark' in entry && entry.mark === 'hidden');
+        const moves = record.slice(at + 1).filter((entry) => 'focus' in entry);
+        expect(moves.map((entry) => ('focus' in entry ? entry.focus : ''))).not.toContain(
+            'results-heading'
+        );
+        expect(moves.map((entry) => ('focus' in entry ? entry.focus : ''))).not.toContain(
+            'filters-heading'
+        );
+    });
 
     test('moves nothing where moveBefore takes the control out of the part, then the part and the control are removed, a guard', async ({
         page,

@@ -190,7 +190,10 @@ export const useKeptFocus: <Part extends HTMLElement>(
   one of those nodes or one of the attributes set on one, so it sees the part's removal and an
   element around it removed, hidden or made inert, and a page that draws rows off that line
   delivers nothing to it. It replaces the part's own subtree observer, connects as the watch keeps a
-  control and disconnects as it lets one go.
+  control and disconnects as it lets one go. A delivery of child changes alone, with the control
+  still on the page, leaves the control held without the read of its style, which would work out
+  the page's new style a frame early, 2.5 ms per key as React drew a thousand rows, on every
+  change of a child near the control.
 - **A home off the line is read as the landing runs.** A landing from a part that has gone walks
   the homes read at the last look, then the main content of the part's root, read from that root as
   it lands. Every other home is on the line or a child of a node on it, so a change to one brings a
@@ -275,8 +278,13 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   removal inside it, or one of the three attributes set inside it, is not seen. An open one is on
   the control's line, so it is watched.
 - A focused part moved into a shadow root by `moveBefore` is untested. Chromium 159 and Chrome 158
-  crash the page on that move with no kit and no observer on the page, in every run, so the fault is
-  the browser's.
+  crash the page on that move, with or without the kit on it, which looks like a browser bug, so
+  the kit leaves the case untested until Chromium fixes it.
+- A child added or taken away on the control's line with the control still on the page leaves the
+  control held, without a read of its style, which would work out the page's new style a frame
+  early on every such change. So a child change that stops the control being drawn without taking
+  it away, as a slot's assigned nodes changing or a new first summary turning the control's summary
+  into a closed `details` element's content, goes unseen until the next focus move.
 - Once the page stops the watch, by its function or its signal, nothing moves for the part, even
   where the page took it away just before. So a page whose lifecycle stops the watch as the part
   goes, a custom element's `disconnectedCallback`, a framework's unmount or a React effect's
@@ -331,7 +339,8 @@ The paths are in `packages/design-kit`.
   either order of attach. Guards hold that a move that drops focus, a keyed reorder, a stopped watch
   in each order, a page's own `moveFocus`, focus moved off the part, focus moved out of a nested open
   root and a custom element that stops its inner watch move nothing more, that a part in a shadow
-  root with no main content of its own never lands on the page's, that a control focused after
+  root with no main content of its own never lands on the page's, that a child change that stops
+  drawing the control without taking it away moves nothing, that a control focused after
   another inside the part lands on the target, and that a control lost in the outer part after an
   inner landing was asked lands on the outer part's target. In Chromium, where `moveBefore` is, a
   part moved with focus kept lands from where it went, a control moved within the part lands on the
@@ -381,7 +390,8 @@ The paths are in `packages/design-kit`.
   after `focusout` from a control still on the page or after the teardown, and that the outer of two
   nested parts observes nothing while the inner keeps the control.
 - [The kept focus benchmark](../benchmarks/kept-focus.md), run by `npm run bench:kept`, records the
-  cost per key, less the drift of a page with no kept part, and the deliveries to the kit's
+  time per key of the kit's own calls, read from a performance trace with the style and layout they
+  force counted, less the drift of a page with no kept part, and the deliveries to the kit's
   observers per key, on main and on the change in one run, as a visitor types in a field inside a
   kept part with the rows React draws again outside it, with a wrapper keyed afresh in the main
   content, in a list beside the field and as children of the part, in a field outside a kept part
