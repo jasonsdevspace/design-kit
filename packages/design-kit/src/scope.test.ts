@@ -1390,8 +1390,6 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
         PASSES,
     ':is(:is(.dk-explainer, .dk-page, .dk-band, .dk-stack) > h1, .dk-table-title, :not(.dk-code-head) > .dk-code-title, .dk-code-head):not(HIDDEN) + :not(dialog)':
         PASSES,
-    ':is(section, .dk-sections):not(HIDDEN) + :is(HIDDEN)': PASSES,
-    ':is(section, .dk-sections):not(HIDDEN) + :not(section, .dk-sections):not(dialog)': PASSES,
     ':is(h2, h3):not(HIDDEN) + :is(HIDDEN)': PASSES,
     ':is(h2, h3):not(HIDDEN) + .dk-sections': PASSES,
     ':is(h2, h3):not(HIDDEN) + section': PASSES,
@@ -1408,7 +1406,6 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':is(.dk-eyebrow, .dk-breadcrumb):not(HIDDEN) + :is(h1, h2, h3, h4, h5, h6, :is(header, .dk-split, .dk-stack):not(.dk-panel, .dk-band):has(> :is(h1, h2, h3, h4, h5, h6):nth-child(1 of :not(HIDDEN))))':
         PASSES,
     ':is(HIDDEN) + :not(dialog)': PASSES,
-    ':is(HIDDEN) + :not(section, .dk-sections):not(dialog)': PASSES,
     ':is(HIDDEN) + .dk-sections': PASSES,
     ':is(HIDDEN) + section': PASSES,
     ':is(HIDDEN) + .dk-field': PASSES,
@@ -1465,6 +1462,9 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ .dk-close': ANYTHING,
     ':has(~ nav': ANYTHING,
     '.dk-tabs ~ .dk-copy': ANYTHING,
+    // The room a content page's section keeps under it while any piece in sight follows, which
+    // folds into the next piece's own step, so the nearest piece in sight takes it.
+    ':has(~ :not(HIDDEN):not(script, style, template, link)': ANYTHING,
     // A link back after a page's list, in a section or in the page, which the test below holds to
     // the link back alone.
     '.dk-contents ~ *': ANYTHING,

@@ -4634,14 +4634,15 @@ title, its lead, its one action and its sections, spaced by the kit with no rule
 
 `dk-page` spaces what it holds by `--dk-flow-step`, `--dk-space-4`, as an explainer does, with
 `--dk-space-6` above its first child under the header's rule and nothing added by a child out of
-sight, and stands its sections `--dk-space-7` apart, with no rule between them. The first piece
-after a section, such as a row of page numbers after the last one, stands the same step from it, so
-it reads as the page's own and not as the end of that section. It ends on a band's
-room before the footer, `--dk-band-room`, `--dk-space-7` until a page sets it, as a margin of that
-room and the footer's step under its last piece in sight, which the footer's own step and a step out
-of sight fold into, so with no footer after it a content page ends a footer's step further down than
-a band. A band last in the page keeps its own room and takes no more. A page in a `dk-picture`, or
-one that is the picture, has no footer after it, so it ends at its last piece. In a [footer
+sight, and stands its sections `--dk-space-7` apart, with no rule between them. The first piece in
+sight after a section or a group of sections, such as a row of page numbers after the last one,
+stands the same step from it, so it reads as the page's own and not as the end of that section. A
+band in a content page keeps its own room in place of that step. It ends on a band's room before the
+footer, `--dk-band-room`, `--dk-space-7` until a page sets it, as a margin of that room and the
+footer's step under its last piece in sight, which the footer's own step and a step out of sight
+fold into, so with no footer after it a content page ends a footer's step further down than a band.
+A band last in the page keeps its own room and takes no more. A page in a `dk-picture`, or one that
+is the picture, has no footer after it, so it ends at its last piece. In a [footer
 page](#a-footer-at-the-foot-of-a-short-page), as its `main` or inside it, the column keeps the
 margin from folding, so its last piece keeps the band's room alone and the footer's own step stands
 under it, and the page ends the same. An explainer that is a page's `main`, or the last piece in
@@ -4813,8 +4814,9 @@ step of what holds it. `dk-sections` sets its sections as many to a row as fit a
 apart, each with its heading, an `h2` under a page's `h1` or an `h3` under a band's `h2`, at the
 title size and `--dk-space-3` over its text, and its prose held to the measure. A group stands a
 section's step from what comes before it, or the flow's step under the heading that names it, so a
-group and a section under it read as one page. A heading out of sight adds no step, so a group under
-one starts where a group with no heading does.
+group and a section under it read as one page. The first piece in sight after a group or a band's
+section stands the same step from it, so a row that follows reads as the band's own. A heading out
+of sight adds no step, so a group under one starts where a group with no heading does.
 
 A band a visitor would jump to, such as Install it, takes `aria-labelledby` naming its heading, so
 it is a region landmark named as its heading is. The hero takes no name, since it opens the main

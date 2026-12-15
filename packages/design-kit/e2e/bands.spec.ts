@@ -617,30 +617,88 @@ test("keeps a content page's section a section's step under the page's own headi
     );
 });
 
+/** A section of a release, with its id, as a releases page writes one. */
+const release = (id: string) =>
+    `<section id="${id}" aria-labelledby="${id}-title"><h2 id="${id}-title">${id}</h2><p>What changed in it.</p></section>`;
+
+/** A row of page numbers, as a releases page writes one after its last section. */
+const PAGES = `<nav class="dk-actions" id="after" aria-label="Release pages"><a class="dk-button" href="#one" aria-label="Page 1">1</a><a class="dk-button" href="#two" aria-label="Page 2" aria-current="page">2</a></nav>`;
+
 for (const where of ['content page', 'band'] as const)
-    test(`stands a piece after a ${where}'s last section a section's step from it`, async ({
-        page,
-    }) => {
-        const holder = where === 'band' ? 'section class="dk-band"' : 'main class="dk-page"';
-        const close = where === 'band' ? 'section' : 'main';
-        await writePage(page, {
-            width: 1280,
-            title: 'Pages',
-            body: `<${holder} aria-label="Releases"><h1>Releases</h1>
-<section aria-labelledby="first"><h2 id="first">0.9.14</h2><p>The code of its prerelease.</p></section>
-<section aria-labelledby="second"><h2 id="second">0.9.13</h2><p>A part keeps focus.</p></section>
-<span class="dk-visually-hidden">Pages follow.</span>
-<nav class="dk-actions" id="after" aria-label="Release pages"><a class="dk-button" href="#one" aria-label="Page 1">1</a><a class="dk-button" href="#two" aria-label="Page 2" aria-current="page">2</a></nav>
-<p id="then">Older versions are on GitHub.</p>
-</${close}>`,
+    for (const [between, pieces] of [
+        ['nothing', ''],
+        ['a piece out of sight', '<span class="dk-visually-hidden">Pages follow.</span>'],
+        [
+            'a run of pieces out of sight',
+            '<span class="dk-visually-hidden">Pages follow.</span><dialog aria-label="Notes"><p>Notes.</p></dialog>',
+        ],
+        ['a script', '<script type="application/json">{}</script>'],
+    ] as const)
+        test(`stands a piece after a ${where}'s last section a section's step from it, with ${between} between`, async ({
+            page,
+        }) => {
+            const [open, close] =
+                where === 'band'
+                    ? ['<section class="dk-band" aria-label="Releases">', '</section>']
+                    : ['<main class="dk-page">', '</main>'];
+            await writePage(page, {
+                width: 1280,
+                title: 'Pages',
+                body: `${open}<h1>Releases</h1>${release('first')}${release('second')}${pieces}${PAGES}<p id="then">Older versions are on GitHub.</p>${close}`,
+            });
+            expect(await gapOf(page, '#second', '#after')).toBe(
+                Math.round(await lengthOf(page, 'var(--dk-space-7)'))
+            );
+            // Only the piece right after the section takes it, and the flow goes on by its own step.
+            expect(await gapOf(page, '#after', '#then')).toBe(
+                Math.round(await lengthOf(page, 'var(--dk-space-4)'))
+            );
         });
-        const section = await lengthOf(page, 'var(--dk-space-7)');
-        expect(await read(page.locator('#after'), 'margin-top')).toBe(section);
-        // Only the piece right after the section takes it, and the flow goes on by its own step.
-        expect(await read(page.locator('#then'), 'margin-top')).toBe(
-            await lengthOf(page, 'var(--dk-space-4)')
-        );
+
+test("keeps a content page's flow between its sections at the flow's step past the first piece after one", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Pages',
+        body: `<main class="dk-page"><h1>Releases</h1>${release('first')}<p id="one">The first line.</p><p id="two">The second line.</p>${release('second')}${PAGES}</main>`,
     });
+    const section = Math.round(await lengthOf(page, 'var(--dk-space-7)'));
+    const flow = Math.round(await lengthOf(page, 'var(--dk-space-4)'));
+    expect(await gapOf(page, '#first', '#one')).toBe(section);
+    expect(await gapOf(page, '#one', '#two')).toBe(flow);
+    expect(await gapOf(page, '#two', '#second')).toBe(section);
+    expect(await gapOf(page, '#second', '#after')).toBe(section);
+});
+
+test("stands a piece after a footer page's last section a section's step from it, the column keeping its own margins", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Pages',
+        body: `<main class="dk-page"><h1>Releases</h1>${release('first')}${release('second')}<span class="dk-visually-hidden">Pages follow.</span>${PAGES}</main><footer class="dk-footer"><p>The design kit</p></footer>`,
+    });
+    await page.evaluate(() => {
+        document.body.className = 'dk-footer-page';
+    });
+    expect(await gapOf(page, '#second', '#after')).toBe(
+        Math.round(await lengthOf(page, 'var(--dk-space-7)'))
+    );
+});
+
+test("keeps the flow's step after a band on a content page, whose own room stands for the section's", async ({
+    page,
+}) => {
+    await writePage(page, {
+        width: 1280,
+        title: 'Pages',
+        body: `<main class="dk-page"><h1>About</h1><section class="dk-band" id="band" aria-label="Install"><h2>Install it</h2><p>Put it on your home screen.</p></section><p id="then">It works offline too.</p></main>`,
+    });
+    expect(await gapOf(page, '#band', '#then')).toBe(
+        Math.round(await lengthOf(page, 'var(--dk-space-4)'))
+    );
+});
 
 test("reaches a row and a switch past a band's column by their ring, as on a content page", async ({
     page,
