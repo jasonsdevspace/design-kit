@@ -989,13 +989,22 @@ const FIREFOX_AND_WEBKIT = PROFILES[1]!;
 /** The seed of one run, from the run's index, which is the seed given for the first run. */
 const seedOf = (index: number) => (SEED + Math.imul(index, 0x9e3779b1)) | 0;
 
-/** How long a profile's runs may take, from how many there are, so a slow run times out red. */
-const RUNS_TIMEOUT = 10_000 + RUNS * 100;
+/** How long the shrinking of one failure may take before it stops and prints its best so far. */
+const SHRINK_LIMIT = 10_000;
+
+/** How many failures off the known list are shrunk, each within the limit, the rest as found. */
+const SHRUNK_AT_MOST = 3;
+
+/**
+ * How long a profile's runs may take, so a slow run times out red: twenty milliseconds a run, five
+ * times what a run costs on CI's runner, the shrinking it may ask, and ten seconds to spare.
+ */
+const RUNS_TIMEOUT = 10_000 + RUNS * 20 + SHRUNK_AT_MOST * SHRINK_LIMIT;
 
 /**
  * Runs one generated command list under the profile, from the seed given, with the path and
- * replay path given where a failure is replayed. Shrinking is asked only where the failure is to
- * be printed.
+ * replay path given where a failure is replayed. A failure is shrunk only where asked, and then
+ * only for the time the limit allows.
  */
 const runOnce = (profile: Profile, seed: number, shrink: boolean) =>
     fc.check(
@@ -1007,19 +1016,52 @@ const runOnce = (profile: Profile, seed: number, shrink: boolean) =>
             }),
             (steps) => runSteps(profile, steps)
         ),
-        { seed, numRuns: 1, endOnFailure: !shrink, ...(PATH ? { path: PATH } : {}) }
+        {
+            seed,
+            numRuns: 1,
+            ...(shrink
+                ? { interruptAfterTimeLimit: SHRINK_LIMIT, markInterruptAsFailure: true }
+                : { endOnFailure: true }),
+            ...(PATH ? { path: PATH } : {}),
+        }
     );
 
+/** What one check of a command list gives. */
+type Run = Awaited<ReturnType<typeof runOnce>>;
+
 /** A failed run as the environment variables that replay it, with its commands and its error. */
-const replayOf = async (profile: Profile, seed: number): Promise<string> => {
-    const shrunk = await runOnce(profile, seed, true);
-    const commands = fc.stringify(shrunk.counterexample?.[0]);
+const replayLine = (seed: number, run: Run, label: string): string => {
+    const commands = fc.stringify(run.counterexample?.[0]);
     const replay = /replayPath="([^"]*)"/.exec(commands)?.[1] ?? '';
     return [
-        `KEPT_MODEL_SEED=${seed} KEPT_MODEL_RUNS=1 KEPT_MODEL_PATH="${shrunk.counterexamplePath ?? ''}" KEPT_MODEL_REPLAY="${replay}"`,
+        `${label}: KEPT_MODEL_SEED=${seed} KEPT_MODEL_RUNS=1 KEPT_MODEL_PATH="${run.counterexamplePath ?? ''}" KEPT_MODEL_REPLAY="${replay}"`,
         `  ${commands}`,
-        `  ${wordsOf(shrunk.errorInstance)}`,
+        `  ${wordsOf(run.errorInstance)}`,
     ].join('\n');
+};
+
+/**
+ * A failure not on the known list, printed as found the moment it fails, so a timeout never loses
+ * it, then shrunk within the limit where few have been, and printed again as it shrank.
+ */
+const reportUnknown = async (
+    profile: (typeof PROFILES)[number],
+    seed: number,
+    found: Run,
+    shrink: boolean
+): Promise<string> => {
+    const lines = [replayLine(seed, found, 'Found')];
+    console.log(`A failure not on the known list, under the ${profile.name} profile:\n${lines[0]}`);
+    if (!shrink) return lines[0]!;
+    const shrunk = await runOnce(profile, seed, true);
+    const line = replayLine(
+        seed,
+        shrunk,
+        shrunk.interrupted ? 'Shrunk until the time limit' : 'Shrunk'
+    );
+    console.log(line);
+    lines.push(line);
+    return lines.join('\n');
 };
 
 describe('kept focus against a model of random focus changes', () => {
@@ -1036,7 +1078,10 @@ describe('kept focus against a model of random focus changes', () => {
                 if (!run.failed) continue;
                 const cause = KNOWN.find((one) => wordsOf(run.errorInstance).includes(one));
                 if (cause) known.set(cause, known.get(cause)! + 1);
-                else unknown.push(await replayOf(profile, seed));
+                else
+                    unknown.push(
+                        await reportUnknown(profile, seed, run, unknown.length < SHRUNK_AT_MOST)
+                    );
             }
             const counted = [...known].filter(([, count]) => count);
             if (counted.length)

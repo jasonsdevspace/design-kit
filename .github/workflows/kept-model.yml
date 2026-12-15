@@ -26,6 +26,9 @@ jobs:
     model:
         name: Kept focus model on a random seed
         runs-on: ubuntu-26.04
+        # A run costs about four milliseconds on this runner, so 2000 runs take about eight seconds
+        # a profile. Each profile's own limit at 2000 runs is eighty seconds, shrinking included,
+        # so the four come to under six minutes, which leaves room for the setup within ten.
         timeout-minutes: 10
         steps:
             - name: Checkout
