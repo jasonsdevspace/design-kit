@@ -1462,6 +1462,9 @@ const NEIGHBORS: Readonly<Record<string, string>> = {
     ':has(~ .dk-close': ANYTHING,
     ':has(~ nav': ANYTHING,
     '.dk-tabs ~ .dk-copy': ANYTHING,
+    // The room a content page's section keeps under it while any piece in sight follows, which
+    // folds into the next piece's own step, so the nearest piece in sight takes it.
+    ':has(~ :not(HIDDEN):not(script, style, template, link)': ANYTHING,
     // A link back after a page's list, in a section or in the page, which the test below holds to
     // the link back alone.
     '.dk-contents ~ *': ANYTHING,

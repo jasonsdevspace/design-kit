@@ -2033,8 +2033,8 @@
 
     /*
      * Nothing in what holds a column of pieces keeps room under itself, so the step above the next
-     * one is the whole space between them. It comes before the rules that keep an app's last line
-     * clear of a toast, which set the room under that one.
+     * one is the whole space between them, but for a page's section, as below. It comes before the
+     * rules that keep an app's last line clear of a toast, which set the room under that one.
      */
     :where(
         :is(
@@ -6221,6 +6221,11 @@
         margin-block-start: var(--dk-space-6);
     }
 
+    /*
+     * A content page's or a band's sections stand a section's step from what comes before them,
+     * and keep that step under them for the next piece in sight, which its own step folds into,
+     * passing over pieces out of sight and a script, style, template or link. A band keeps its room.
+     */
     :where(
         :is(.dk-page, .dk-band)
             > :not(
@@ -6235,6 +6240,23 @@
             ~ :is(section, .dk-sections)
     ) {
         margin-block-start: var(--dk-space-7);
+    }
+
+    :where(
+        :is(.dk-page, .dk-band)
+            > :is(section:not(.dk-band), .dk-sections):has(
+                ~ :not(
+                        .dk-visually-hidden,
+                        .dk-hidden-until-focus:not(:focus-within),
+                        [hidden]:not([hidden='until-found' i]),
+                        .dk-callout[data-empty],
+                        :root[data-theme='dark'] .dk-only-light,
+                        :root[data-theme='light'] .dk-only-dark,
+                        dialog:not(.dk-picture[inert] *)
+                    ):not(script, style, template, link)
+            )
+    ) {
+        margin-block-end: var(--dk-space-7);
     }
 
     /*
