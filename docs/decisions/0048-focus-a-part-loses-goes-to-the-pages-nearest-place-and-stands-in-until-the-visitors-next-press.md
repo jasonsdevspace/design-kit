@@ -240,8 +240,11 @@ export const useKeptFocus: <Part extends HTMLElement>(
   control, it adds a listener for the window's next `focus`, once, under the watch's signal, which
   lets the control go where focus is no longer on it. So a script that moved focus off the control
   while the window was away, which fires no `focusout` in Chromium, leaves nothing kept once the
-  window is back. It reads focus once per return of the window and nothing per key or per Tab, and
-  a listener left waiting after the control went reads that and does nothing.
+  window is back. A watch handed a still focused control while its document has no focus, as a
+  teardown hands one to the watch around it while the window is away, adds the same listener, so a
+  control handed on is read again as the window comes back too. It reads focus once per return of
+  the window and nothing per key or per Tab, and a listener left waiting after the control went
+  reads that and does nothing.
 - **Four rules keep it from deciding anything from a tree that has left the page.** The context,
   which is the chain and a list of the homes, is read only while the part is on the page: as the
   watch keeps a control, on `focusin`, at an attach, at each look of the observer that finds the
@@ -476,7 +479,9 @@ The paths are in `packages/design-kit`.
   a part removed then lands on its fallback before the window comes back and keeps it after. There,
   a script that moves focus to a control outside, or blurs the control, while the window is away
   leaves the part's removal after the window comes back and a click on a blank area moving
-  nothing. A guard holds that a part in a frame of the page's own origin moves nothing where focus
+  nothing. So does an inner watch the page stops while the window is away, with the control blurred
+  by script before the window comes back and removed after a click on a blank area, where the outer
+  watch it was handed to lets it go as the window comes back. A guard holds that a part in a frame of the page's own origin moves nothing where focus
   moves to a field in the host page and the part is removed later.
 - `e2e/kept-focus.spec.tsx` with React: a part a hook holds lands on its fallback as its component
   unmounts with focus inside, in production and under `StrictMode`, and as an ancestor unmounts, and
@@ -527,7 +532,9 @@ The paths are in `packages/design-kit`.
   after `focusout` from a control still on the page that leaves focus on the body or after the
   teardown, but still the control's line after one that leaves focus on the control, as a window
   blur does, until the window's `focus` finds focus gone from it, that the window's listener is
-  added only where the control is kept and goes with the teardown, that a delivery of child changes
+  added only where the control is kept and goes with the teardown, that a control handed to the
+  outer watch as the inner one stops is read again as the window comes back where the document has
+  no focus, with no window listener added where it has focus, that a delivery of child changes
   alone that leaves the line as it was observes nothing again, and that the outer of two nested
   parts observes nothing while the inner keeps the control. A landing an inner watch stops is
   started again from the watch around it and stopped by that watch's teardown, out through three

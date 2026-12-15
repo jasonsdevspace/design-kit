@@ -753,6 +753,32 @@ describe('a part that keeps focus', () => {
         expect(listen).not.toHaveBeenCalled();
     });
 
+    for (const away of [true, false])
+        it(`reads focus again as the window comes back for a control handed to the outer watch ${away ? 'while the window is away' : 'and adds no window listener where the window has focus'}`, () => {
+            const outer = partOf();
+            const view = new EventTarget();
+            const doc = Object.assign(outer.ownerDocument, {
+                defaultView: view,
+                hasFocus: () => !away,
+            });
+            const inner = partOf(outer);
+            keepFocus(outer, 'results');
+            const stopInner = keepFocus(inner, 'filters');
+            const [around] = observers;
+            const control = controlIn(inner);
+            send(inner, 'focusin', control, [inner, outer]);
+            send(outer, 'focusin', control, [inner, outer]);
+            focusOn(control);
+            const listen = vi.spyOn(view, 'addEventListener');
+            stopInner();
+            expect(nodesOf(around)).toEqual([control, inner, outer, doc]);
+            expect(listen).toHaveBeenCalledTimes(away ? 1 : 0);
+            // A script moved focus off the control while the window was away, with no focusout.
+            focusOn({ nodeType: 1, localName: 'body' });
+            view.dispatchEvent(new Event('focus'));
+            expect(nodesOf(around)).toEqual(away ? [] : [control, inner, outer, doc]);
+        });
+
     it('observes nothing again where a delivery of child changes alone leaves the line as it was', () => {
         const part = partOf();
         keepFocus(part, 'results');

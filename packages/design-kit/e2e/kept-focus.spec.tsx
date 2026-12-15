@@ -132,14 +132,15 @@ const blurWindow = (page: Page) =>
     });
 
 /**
- * Opens the page in Chromium's own build, run headless the new way, watches `#inner` with Blue
- * focused, and blurs the window for real: focus emulation off and another page brought to front,
- * which its headless shell does not honor. Runs the steps given with the page and what brings its
- * window back, then closes the browser.
+ * Opens the page in Chromium's own build, run headless the new way, watches `#inner`, or the parts
+ * the watch given names, with Blue focused, and blurs the window for real: focus emulation off and
+ * another page brought to front, which its headless shell does not honor. Runs the steps given with
+ * the page and what brings its window back, then closes the browser.
  */
 const whileBlurred = async (
     playwright: PlaywrightWorkerArgs['playwright'],
-    steps: (page: Page, back: () => Promise<void>) => Promise<void>
+    steps: (page: Page, back: () => Promise<void>) => Promise<void>,
+    watch: (page: Page) => Promise<unknown> = watchInner
 ) => {
     const browser = await playwright.chromium.launch({ channel: 'chromium' });
     try {
@@ -147,7 +148,7 @@ const whileBlurred = async (
         const page = await context.newPage();
         await open(page);
         await page.evaluate(follow, {});
-        await watchInner(page);
+        await watch(page);
         const session = await context.newCDPSession(page);
         await session.send('Emulation.setFocusEmulationEnabled', { enabled: false });
         const other = await context.newPage();
@@ -1419,6 +1420,37 @@ test.describe('a part that keeps focus', () => {
                 (window as unknown as Kept).$('#blue').remove();
             });
             await movedOnce(page, { to: 'results-heading', after: 'removed' });
+        });
+
+        test('moves nothing where the page stopped the inner watch while the window was blurred, then a script blurred the control before the window came back', async ({
+            browserName,
+            playwright,
+        }) => {
+            test.skip(browserName !== 'chromium', 'Only Chromium blurs a window under a test');
+            await whileBlurred(
+                playwright,
+                async (page, back) => {
+                    await stopIn(page, ['inner', 'stop']);
+                    // Chromium fires no focusout for a blur a script gives while the window is away.
+                    await page.evaluate(() => {
+                        (window as unknown as Kept).$('#blue').blur();
+                    });
+                    await back();
+                    expect(await focusedId(page)).toBe('body');
+                    // A click on a blank area below the page's content leaves focus on the body.
+                    await page.mouse.click(640, 700);
+                    await page.evaluate(() => {
+                        (window as unknown as Kept).$('#blue').remove();
+                    });
+                    await pastLanding(page);
+                    expect(await focusedId(page)).toBe('body');
+                },
+                (page) =>
+                    watchNested(page, [
+                        ['filters', 'results-heading'],
+                        ['inner', 'filters-heading'],
+                    ])
+            );
         });
 
         test('moves nothing where focus left for a control outside after the page stopped the inner watch, and that control blurs as the kept one goes, a guard', async ({

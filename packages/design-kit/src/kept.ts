@@ -335,7 +335,25 @@ export const keepFocus = (
                 attributeFilter: ['hidden', 'inert', 'disabled'],
             });
     };
-    const entry: Entry = { read: () => now.options?.read?.() ?? now, keep: hold };
+    // Lets the control go as the window comes back where focus has left it meanwhile.
+    const back = (left: Element) => {
+        viewOf(doc)?.addEventListener(
+            'focus',
+            () => {
+                if (had === left && !isFocused(left)) hold(null);
+            },
+            { once: true, signal }
+        );
+    };
+    // A control handed to this watch while the window is away is read again as it comes back, as
+    // one kept through a window blur is.
+    const entry: Entry = {
+        read: () => now.options?.read?.() ?? now,
+        keep: (control) => {
+            hold(control);
+            if (had && !doc.hasFocus()) back(had);
+        },
+    };
     entries.set(part, entry);
     running.add(entry);
     part.addEventListener(
@@ -360,17 +378,8 @@ export const keepFocus = (
             const left = event.composedPath()[0] as Element;
             queueMicrotask(() => {
                 if (had !== left || !left.isConnected) return;
-                if (!isFocused(left)) {
-                    hold(null);
-                    return;
-                }
-                viewOf(doc)?.addEventListener(
-                    'focus',
-                    () => {
-                        if (had === left && !isFocused(left)) hold(null);
-                    },
-                    { once: true, signal }
-                );
+                if (isFocused(left)) back(left);
+                else hold(null);
             });
         },
         { signal }
