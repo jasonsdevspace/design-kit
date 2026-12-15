@@ -2,34 +2,36 @@
 
 Run `npm run bench:kept` to reproduce it. The raw results are in [kept-focus.json](kept-focus.json).
 
-What a part `useKeptFocus` holds costs a page as a visitor types into a search field and React draws a thousand result rows afresh on each key, or as a visitor presses Tab through fields nested deep in a kept part, measured on the kit's sources at `origin/main` and on the commit below in one run. Chromium runs headless with its processor slowed 4 times, as Lighthouse slows a phone. Each run presses 200 keys, each waited to its next frame, after 10 keys that are not counted, in a fresh browser context, and takes the time the page spent in all its tasks from the browser's own counters, divided by the keys, and the deliveries to the kit's observers per key.
+What the kit's own work costs a page per key as a visitor types into a search field and React draws a thousand result rows afresh on each key, or as a visitor presses Tab through fields nested deep in a kept part, measured on the kit's sources at `origin/main` and on the commit below in one run.
 
-Each scene runs 15 pairs, one run of main and one of the change, the build that goes first taking turns from pair to pair, and the scenes run in a shuffled order in each round. A pair's difference is the change's task time less main's. A scene's cost is that difference less the difference of scene C, which holds no kept part, in the same round, so the drift between two runs of the same code is taken out. For scene C the table gives that drift itself. The table gives the median cost, its interquartile range and a bootstrap 90 percent interval of the median, from 10,000 resamples of the pairs drawn with seed 1332. The bar is 0.1 ms per key, met where the whole interval sits under it.
+Chromium runs headless with its processor slowed 4 times, as Lighthouse slows a phone. The page is bundled with the kit's code in a script of its own. Each run presses 200 keys, each waited to its next frame, after 10 keys that are not counted, in a fresh browser context, under a Chromium performance trace of the `devtools.timeline` category. A run's cost per key is the time of every call the trace records from the browser into the kit's script or into the page's counter that calls each observer callback, the kit's listeners and its observer deliveries, with a call inside another counted once, divided by the keys. React calling the kit from its own code is no such call, so React's redraw and the browser's own work after it drop out. The style and layout a kit call forces inside it, as a read of a computed style does, count as the kit's, and are also given apart, since a frame would work them out anyway. The page's counter also gives the deliveries to the kit's observers per key.
+
+Each scene runs 40 pairs, one run of main and one of the change, the build that goes first taking turns from pair to pair, and the scenes run in a shuffled order in each round. A pair's raw difference is the change's cost less main's. A scene's cost is that raw difference less the raw difference of scene C, which holds no kept part, in the same round. For scene C the cost is that drift itself, and the raw columns give the difference before the drift is taken out. Each figure is a median, with its interquartile range and a bootstrap 90 percent interval of the median, from 10,000 resamples of the pairs drawn with seed 1332. The bar is 0.1 ms per key, judged on the cost with the forced style and layout counted and the drift taken out, and met where the whole interval sits under it.
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-14 | `aa87ca74` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-14 | `9bada554` | Apple M2 Max, 12 cores | v24.22.2 |
 
-Measured in Chromium 159.0.8154.6, against `origin/main` at `2cdd798f`.
+Measured in Chromium 159.0.8154.6, against `origin/main` at `af02d7b8`.
 
-| Scene                                                                | Deliveries per key, main | Deliveries per key, change | Cost per key, median | Interquartile range    | 90 percent interval    |
-| -------------------------------------------------------------------- | ------------------------ | -------------------------- | -------------------- | ---------------------- | ---------------------- |
-| A, the field inside a kept part, the rows outside                    | 0                        | 0                          | -0.397 ms            | -0.621 ms to -0.052 ms | -0.522 ms to -0.171 ms |
-| A2, the same, the rows in a wrapper keyed afresh in the main content | 0                        | 1                          | -0.032 ms            | -1.203 ms to +0.445 ms | -0.718 ms to +0.434 ms |
-| B, the rows held by a kept part, the field outside                   | 1                        | 0                          | -1.951 ms            | -2.885 ms to -1.322 ms | -2.833 ms to -1.404 ms |
-| C, no kept part                                                      | 0                        | 0                          | +0.436 ms            | +0.042 ms to +1.194 ms | +0.055 ms to +1.154 ms |
-| D1, the rows in a list beside the field inside the part              | 1                        | 0                          | -2.466 ms            | -3.162 ms to -1.357 ms | -3.077 ms to -1.387 ms |
-| D2, the rows as children of the part around the field                | 1                        | 1                          | -0.752 ms            | -1.615 ms to +0.885 ms | -1.329 ms to +0.828 ms |
-| Tab, through twenty fields nested deep in a kept part                | 0                        | 0                          | -0.292 ms            | -1.069 ms to +0.063 ms | -0.994 ms to +0.056 ms |
+| Scene                                                                | Deliveries per key, main | Deliveries per key, change | Cost per key | Interquartile range    | 90 percent interval    | Raw difference | Raw 90 percent interval | Without forced style, 90 percent interval |
+| -------------------------------------------------------------------- | ------------------------ | -------------------------- | ------------ | ---------------------- | ---------------------- | -------------- | ----------------------- | ----------------------------------------- |
+| A, the field inside a kept part, the rows outside                    | 0                        | 0                          | +0.000 ms    | +0.000 ms to +0.000 ms | +0.000 ms to +0.000 ms | +0.000 ms      | +0.000 ms to +0.000 ms  | +0.000 ms to +0.000 ms                    |
+| A2, the same, the rows in a wrapper keyed afresh in the main content | 0                        | 1                          | +2.540 ms    | +2.515 ms to +2.599 ms | +2.530 ms to +2.559 ms | +2.540 ms      | +2.530 ms to +2.559 ms  | +0.098 ms to +0.112 ms                    |
+| B, the rows held by a kept part, the field outside                   | 1                        | 0                          | -0.009 ms    | -0.012 ms to -0.005 ms | -0.010 ms to -0.007 ms | -0.009 ms      | -0.010 ms to -0.007 ms  | -0.010 ms to -0.007 ms                    |
+| C, no kept part                                                      | 0                        | 0                          | +0.000 ms    | +0.000 ms to +0.000 ms | +0.000 ms to +0.000 ms | +0.000 ms      | +0.000 ms to +0.000 ms  | +0.000 ms to +0.000 ms                    |
+| D1, the rows in a list beside the field inside the part              | 1                        | 0                          | -2.565 ms    | -2.631 ms to -2.530 ms | -2.590 ms to -2.555 ms | -2.565 ms      | -2.590 ms to -2.555 ms  | -0.034 ms to -0.025 ms                    |
+| D2, the rows as children of the part around the field                | 1                        | 1                          | +0.140 ms    | +0.104 ms to +0.165 ms | +0.116 ms to +0.152 ms | +0.140 ms      | +0.116 ms to +0.152 ms  | +0.103 ms to +0.117 ms                    |
+| Tab, through twenty fields nested deep in a kept part                | 0                        | 0                          | +0.065 ms    | +0.057 ms to +0.074 ms | +0.063 ms to +0.069 ms | +0.065 ms      | +0.063 ms to +0.069 ms  | +0.073 ms to +0.082 ms                    |
 
-Task time per key at the median of each build's runs:
+The kit's own time per key, the part of it in style and layout its calls force, and the whole task time per key, at the median of each build's runs:
 
-| Scene                                                                | Main     | Change   |
-| -------------------------------------------------------------------- | -------- | -------- |
-| A, the field inside a kept part, the rows outside                    | 64.44 ms | 64.74 ms |
-| A2, the same, the rows in a wrapper keyed afresh in the main content | 55.18 ms | 55.20 ms |
-| B, the rows held by a kept part, the field outside                   | 66.18 ms | 64.60 ms |
-| C, no kept part                                                      | 64.07 ms | 64.44 ms |
-| D1, the rows in a list beside the field inside the part              | 66.11 ms | 64.33 ms |
-| D2, the rows as children of the part around the field                | 68.07 ms | 68.14 ms |
-| Tab, through twenty fields nested deep in a kept part                | 0.45 ms  | 0.55 ms  |
+| Scene                                                                | Kit, main | Kit, change | Forced, main | Forced, change | Tasks, main | Tasks, change |
+| -------------------------------------------------------------------- | --------- | ----------- | ------------ | -------------- | ----------- | ------------- |
+| A, the field inside a kept part, the rows outside                    | 0.000 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 61.06 ms    | 61.30 ms      |
+| A2, the same, the rows in a wrapper keyed afresh in the main content | 0.000 ms  | 2.540 ms    | 0.000 ms     | 2.440 ms       | 52.34 ms    | 52.57 ms      |
+| B, the rows held by a kept part, the field outside                   | 0.009 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 62.82 ms    | 61.15 ms      |
+| C, no kept part                                                      | 0.000 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 60.99 ms    | 61.12 ms      |
+| D1, the rows in a list beside the field inside the part              | 2.565 ms  | 0.000 ms    | 2.543 ms     | 0.000 ms       | 63.04 ms    | 61.68 ms      |
+| D2, the rows as children of the part around the field                | 2.535 ms  | 2.675 ms    | 2.507 ms     | 2.520 ms       | 63.90 ms    | 63.53 ms      |
+| Tab, through twenty fields nested deep in a kept part                | 0.072 ms  | 0.138 ms    | 0.012 ms     | 0.000 ms       | 0.56 ms     | 0.62 ms       |
