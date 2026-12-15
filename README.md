@@ -10,8 +10,10 @@
 It draws the portfolio at [jasonsdevspace.com](https://jasonsdevspace.com), and ShelfLens and Game
 Table Tally are built on it. You get colors and type, a light and dark theme that follows the
 visitor's choice, and ready-made pieces such as buttons, form fields, callouts, dialogs, a tab bar
-and page layouts. Each piece is built to work by keyboard and screen reader. It ships on npm as
-`@jasonsdevspace/design-kit`.
+and page layouts. It also carries behavior a page attaches by a plain function or a React hook: a
+form refused with the kit's errors, a status line several parts share, focus moved after a change or
+kept when the focused control is taken away, and arrow keys through a grid. Each piece is built to
+work by keyboard, screen reader and forced colors. It ships on npm as `@jasonsdevspace/design-kit`.
 
 **[See every piece live](https://design-kit.dev/)** ·
 [Read how it works](https://design-kit.dev/how-it-works/) ·
@@ -56,8 +58,8 @@ visitor is. A browser that sends Global Privacy Control is not counted.
   bar, grids, rows and tables of a phone app.
 - **[Layouts](https://design-kit.dev/layouts/)** shows the content page, bands with a
   hero, groups of sections, stacks and split rows a page is laid out with.
-- **[Page chrome](https://design-kit.dev/page-chrome/)** shows the skip link, strip
-  and footer around a demo.
+- **[Page chrome](https://design-kit.dev/page-chrome/)** shows the skip link, strip, site header and
+  footer around a demo.
 - **[Explainer pieces](https://design-kit.dev/explainer-pieces/)** shows the layout,
   steps, panels, tables and code blocks of a page that explains how a demo works.
 - **[How it works](https://design-kit.dev/how-it-works/)** is that kind of page,
@@ -234,15 +236,16 @@ under `packages/design-kit/`.
 <details>
 <summary>The controls and hooks in the browser</summary>
 
-| Gotcha                                                                                                      | Where it is tested                                                         |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| A form that fails its constraints is refused before the page's handler, with the kit's errors and no bubble | [`e2e/checked.spec.tsx`](packages/design-kit/e2e/checked.spec.tsx)         |
-| Words a visitor must hear are not lost on a shared status line                                              | [`e2e/shared-line.spec.tsx`](packages/design-kit/e2e/shared-line.spec.tsx) |
-| A view's heading takes focus only for a recent press, never for Tab or typing                               | [`e2e/focus.spec.tsx`](packages/design-kit/e2e/focus.spec.tsx)             |
-| A grid and a tab row are one Tab stop moved by the arrows                                                   | [`e2e/roving.spec.tsx`](packages/design-kit/e2e/roving.spec.tsx)           |
-| A busy button saves once however often it is pressed                                                        | [`e2e/busy.spec.tsx`](packages/design-kit/e2e/busy.spec.tsx)               |
-| Each hook attaches a swapped element and sets nothing again on a redraw                                     | [`e2e/hooks.spec.tsx`](packages/design-kit/e2e/hooks.spec.tsx)             |
-| A piece taken down leaves no listener, observer, timer or animation frame running                           | [`e2e/leaks.spec.tsx`](packages/design-kit/e2e/leaks.spec.tsx)             |
+| Gotcha                                                                                                                                           | Where it is tested                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| A form that fails its constraints is refused before the page's handler, with the kit's errors and no bubble                                      | [`e2e/checked.spec.tsx`](packages/design-kit/e2e/checked.spec.tsx)         |
+| Words a visitor must hear are not lost on a shared status line                                                                                   | [`e2e/shared-line.spec.tsx`](packages/design-kit/e2e/shared-line.spec.tsx) |
+| A view's heading takes focus only for a recent press, never for Tab or typing                                                                    | [`e2e/focus.spec.tsx`](packages/design-kit/e2e/focus.spec.tsx)             |
+| A grid and a tab row are one Tab stop moved by the arrows                                                                                        | [`e2e/roving.spec.tsx`](packages/design-kit/e2e/roving.spec.tsx)           |
+| A busy button saves once however often it is pressed                                                                                             | [`e2e/busy.spec.tsx`](packages/design-kit/e2e/busy.spec.tsx)               |
+| Each hook attaches a swapped element and sets nothing again on a redraw                                                                          | [`e2e/hooks.spec.tsx`](packages/design-kit/e2e/hooks.spec.tsx)             |
+| A piece taken down leaves no listener, observer, timer or animation frame running                                                                | [`e2e/leaks.spec.tsx`](packages/design-kit/e2e/leaks.spec.tsx)             |
+| A focused control taken away lands focus where the page names, even while the window lacks focus, and moves nothing once focus has left the part | [`e2e/kept-focus.spec.tsx`](packages/design-kit/e2e/kept-focus.spec.tsx)   |
 
 </details>
 
@@ -321,12 +324,12 @@ loads. [The record](docs/benchmarks/package-size.md) lists every file, raw and g
 sheet without its comments.
 
 **The site's pages.** On a first visit as Lighthouse makes one, a phone on a slow network with its
-processor slowed, every page scores 100 for accessibility and at least 99 for performance. Each
-shows its main content in under a second with nothing jumping as it loads, and downloads 36.9 to
-55.7 KB in four or five requests. CI fails any page that scores under 100 for accessibility or 90
-for performance, takes longer than 2.5 seconds to show its main content, shifts its layout by more
-than 0.1, or sends script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`.
-[The record](docs/benchmarks/site-pages.md) gives each page.
+processor slowed, every page scores 100 for accessibility and for performance. Each shows its main
+content in under a second with nothing jumping as it loads, and downloads 36.9 to 55.7 KB in four or
+five requests. CI fails any page that scores under 100 for accessibility or 90 for performance,
+takes longer than 2.5 seconds to show its main content, shifts its layout by more than 0.1, or sends
+script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
+record](docs/benchmarks/site-pages.md) gives each page.
 
 ## Decisions
 
@@ -347,9 +350,10 @@ load the kit.
   What a visitor sees and what a screen reader hears come from one attribute, and an off button
   keeps its focus, at the cost of a click handler a page without React has to write itself.
 - [The kit's controls ship their behavior as a module a page attaches to their markup](docs/decisions/0013-controls-attach-to-markup.md).
-  The theme switch, the copy button, the stepper, the toast and the dialog work the same on a page
-  with React and one without, from one copy of their behavior, at the cost of a second script in
-  the browser, held to a budget.
+  The theme switch, the copy button, the stepper, the toast, the dialog, the panel and the table,
+  and the behaviors added since, a refused form, a busy button, progress, a shared status line and
+  moving focus, work the same on a page with React and one without, from one copy of their behavior,
+  at the cost of a second script in the browser, held to a budget.
 
 [The index of decisions](docs/decisions/README.md) lists every record.
 
@@ -372,7 +376,8 @@ npm run verify
 - `npm run verify` runs the type-check, lint, the format, prose, Node and install checks, the unit
   tests, the build and the size limits.
 - `npm run e2e` runs the browser tests in Chromium, and in WebKit and Firefox the specs each
-  engine's project in `playwright.config.ts` lists, each with the reason it runs there.
+  engine's project in `playwright.config.ts` lists, each with the reason it runs there, and each
+  engine's quarantined tests in a project of their own.
 - `npm run lighthouse` builds the site and audits every page against the gates CI holds it to.
 - `npm run build` compiles the theme module, the controls, the plugin and the components into the
   package's `dist`, beside a copy of each sheet, and builds the site.
@@ -407,10 +412,11 @@ the theme switch.
 <details>
 <summary>What CI checks on every pull request</summary>
 
-CI runs the checks `npm run verify` runs, a check that the lockfile matches the manifests, and the
-build in one job. Another packs the package, checks its manifest with publint, and installs it into
-an empty project on the lowest Node its engines field admits, with install scripts off and no Vite,
-where each sheet must resolve and each module load by the name a demo imports it by, then
+CI audits the workflows, then runs the checks `npm run verify` runs, the build among them, a check
+that the lockfile matches the manifests and an offline check of every link and heading anchor in the
+Markdown, in one job. Another packs the package, checks its manifest with publint, and installs it
+into an empty project on the lowest Node its engines field admits, with install scripts off and no
+Vite, where each sheet must resolve and each module load by the name a demo imports it by, then
 type-checks a page's use of it as Node and as a bundler resolve it. The kit's browser tests run in
 Chromium in jobs that split them, and the site's tests run over the pinned kit in a job of their
 own. The browser tests run in WebKit, on a Mac, and in Firefox in more jobs that split them, as many
@@ -419,12 +425,13 @@ job, so a change that would break the site fails before it is released. A gate n
 the check the ruleset requires, passes only where every engine's jobs and both runs of the site's
 tests all passed. A test tagged for an engine's quarantine while it is flaky there is left out of
 that engine's jobs and runs on each push to main in a quarantine workflow of its own, which reports
-and does not block. The Lighthouse audit runs in a job of its own. A push to main runs the same
-checks from a deploy workflow of its own, and once every job passes, a job with read access alone
-builds the site, and a job that runs only GitHub's Pages actions deploys it, so a release that runs
-CI grants its checks read access alone. Each job runs on a named image, Ubuntu but for the WebKit
-jobs, within a time limit. Playwright's own reporter marks each failed browser test on the run's
-page on GitHub, and the package's size and the Lighthouse scores go to its summary from
+and does not block. A trial job hears two pages in VoiceOver on a Mac on each push to main, and
+reports without blocking. The Lighthouse audit runs in a job of its own. A push to main runs the
+same checks from a deploy workflow of its own, and once every job passes, a job with read access
+alone builds the site, and a job that runs only GitHub's Pages actions deploys it, so a release that
+runs CI grants its checks read access alone. Each job runs on a named image, Ubuntu but for the
+WebKit jobs, within a time limit. Playwright's own reporter marks each failed browser test on the
+run's page on GitHub, and the package's size and the Lighthouse scores go to its summary from
 `scripts/summary.mjs`.
 
 </details>
@@ -452,11 +459,12 @@ The steps a maintainer takes around a release are in
 
 `npm run bench:package` records what the package weighs, and `npm run bench:pages` records how each
 page scores through the same audit `npm run lighthouse` runs, writing only when every page passes.
-Each record sits in `docs/benchmarks` beside its raw results, with the date, commit, machine and
-Node it ran on, and a recording run refuses a working tree with uncommitted changes, so the commit
-it names is the code it measured. Each is run by hand when a snapshot is wanted, and no workflow
-writes them. To measure a change before it ships, run `npm run lighthouse`, which audits the same
-pages and writes no record.
+`npm run bench:kept` measures what kept focus costs a page per key, the working tree against
+`origin/main`, so it is run on a change's branch. Each record sits in `docs/benchmarks` beside its
+raw results, with the date, commit, machine and Node it ran on, and a recording run refuses a
+working tree with uncommitted changes, so the commit it names is the code it measured. Each is run
+by hand when a snapshot is wanted, and no workflow writes them. To measure a change before it ships,
+run `npm run lighthouse`, which audits the same pages and writes no record.
 
 ```bash
 npm run bench:package
@@ -476,13 +484,16 @@ npm run bench:pages
     - `examples/` holds the markup the reference prints and the site shows, and its tests.
     - `e2e/` holds the browser tests.
     - `smoke/` installs the packed package as a page would install it.
+    - `changes/` holds each pull request's changelog text until a release folds it in.
+    - `bench/` measures what kept focus costs a page per key.
+    - `voiceover/` holds the trial that hears two pages in VoiceOver.
 - `packages/site/` holds the site at design-kit.dev, its browser tests and audit.
-- `scripts/` holds the Node check, the site's kit check, the run summaries, the benchmark writer
-  and the tests that read the whole repository.
+- `scripts/` holds the writer of each GitHub release, the run summaries, the benchmark writer, the
+  build of the controls in parts their tests read, and the tests that read the whole repository.
 - `docs/` holds the accessibility statement in `ACCESSIBILITY.md`, the hand walks it keeps in
   `hand-checks/`, a file for each piece walked and one for the whole site, the benchmarks in
-  `benchmarks/`, which say what the package weighs and how the site's pages score, and the decision
-  records in `decisions/`.
+  `benchmarks/`, which say what the package weighs, how the site's pages score and what kept focus
+  costs a page per key, and the decision records in `decisions/`.
 - `.github/` holds the contributing guide, the security policy, the templates, Dependabot and the
   workflows.
 

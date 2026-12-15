@@ -3,7 +3,8 @@
 **Status:** accepted, amended in 0.8.4 for a landing page in bands, a stack in a grid's cell and a
 group of sections, in 0.9.4 for a field, a row of fields and a callout beside them, held to the
 measure as the prose beside them is, and in 0.9.12 for the gutter a page takes from 64rem for its
-contents, as record 42 has it
+contents, as record 42 has it, and in 0.9.15 to stand the first piece in sight after a section or a
+group of sections a section's step from it
 
 ## Context
 
@@ -62,10 +63,13 @@ title, and its sections by `--dk-space-7`, with `--dk-space-6` above its first c
 explainer has, so its title clears the header's rule, sets its `h1` at the display size and a
 section's `h2` at the title size, starts its text at the strip's inset by the band insets, and holds
 its prose to the measure, and its fields as below, while a table or a grid of tiles keeps the
-column's width. The spacing is set between its children, never on their own margins, so a reader's
-own sheet that adds room under a paragraph adds the room it asks for and breaks nothing. Nothing it
-sets reorders what it holds, so focus and reading follow the markup. `dk-lead` is the explainer's
-lead under a name of its own, held to the measure wherever it sits.
+column's width. The first piece in sight after a section or a group of sections, in a page or a
+band, stands the sections' `--dk-space-7` from it, so it reads as the page's own and not as the end
+of that section, while a band in a page keeps its own room. The spacing is set between its children,
+never on their own margins, so a reader's own sheet that adds room under a paragraph adds the room
+it asks for and breaks nothing. Nothing it sets reorders what it holds, so focus and reading follow
+the markup. `dk-lead` is the explainer's lead under a name of its own, held to the measure wherever
+it sits.
 
 For a landing page in bands, option E. A band's own prose, a stack's and a section's are held to the
 measure as a content page's are. A group, or a section in a band, right under the heading that names

@@ -4310,8 +4310,7 @@ The rest are rarer:
   while the window is away leaves it kept, as Chromium fires no `focusout` for that move, and its
   removal after the window comes back still lands where focus is free for it.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
-  158 crash the page on that move with or without the kit on it, which looks like a browser bug. It
-  stays untested until Chromium fixes it.
+  158 crash the page on that move with or without the kit on it.
 
 ### Where focus can be
 
@@ -7572,22 +7571,14 @@ tool that reads that format, with light and dark as the theme's two contexts.
 
 ### `@jasonsdevspace/design-kit/base.css`
 
-Type, colors, the selection, the focus ring, `.dk-visually-hidden`, `.dk-hidden-until-focus`, inline
-code and the reduced-motion rule.
+Type, colors, a part in `dk-look`, the selection, inline code, pictures and videos held to their
+column, a summary's pointer and height, the focus ring, `.dk-visually-hidden`,
+`.dk-hidden-until-focus` and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
 
-The page chrome and a site header, pinned or not, buttons and a row of them, a quiet button, a
-button marked as the current place, fields and a field with a button, a file field and a drop zone,
-callouts, pills, tabs and a tab row on its container's rule, the eyebrow, an icon, the theme switch,
-the copy button and a code block's head, a content page and its lead, a band, a stack and a group of
-sections, the explainer page and its tables, a pinned first column among them, panels and a raised
-panel, rows, with a picture at a row's start or a group of buttons at its end, as tiles and as tiles
-in columns, and an app's frame, tab bar, toast, grid of buttons, stepper and dialog, a dialog that
-comes in from the side, a dock row for a compact action beside the main one, a busy button, a
-loading line, a field's required or optional mark, read-only fields and a read-only value of words,
-a row of fields set side by side, the stack's steps, a split row, a note and a large numeral, a hero
-beside its picture, an empty state, progress and the mark for a page's own padded column.
+The classes every piece in this reference is drawn with, from the page chrome to the dialog, each
+under its own heading in [the contents](#contents).
 
 ### `@jasonsdevspace/design-kit/theme`
 
@@ -7605,13 +7596,13 @@ it inside a part, `attachRoving()`, which moves among a group's cells by the arr
 checks a form against the browser's constraints on submit, draws the errors and refuses it,
 `attachBusy()`, which says a busy button's wait, `attachProgress()`, which says progress at its
 steps, `attachSitePages()`, which closes a site header's pages when focus leaves the button and the
-list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which
-keeps what scrolls into view clear of a pinned site header, and the types `AttachOptions`, which
-carries the `signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
-`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `Say`, `SayOptions`,
-`FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`, `RovingOptions`,
-`RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`, `Refuse`,
-`BusyOptions` and `ProgressOptions`.
+list, the button goes out of sight or a page is picked, `attachSiteHeader()`, which keeps what
+scrolls into view clear of a pinned site header, and the types `AttachOptions`, which carries the
+`signal` that holds a control, `CopyOptions`, `ShowToast`, `ToastAction`, `OpenDialog`,
+`DialogOpener`, `DialogOptions`, `PanelControl`, `SetPanel`, `StepperOptions`, `StepperStep`, `Say`,
+`SayOptions`, `FocusTarget`, `MoveFocusOptions`, `KeptFocusOptions`, `ArrivalOptions`,
+`RovingOptions`, `RovingOrientation`, `FormOptions`, `Failure`, `FailureWords`, `FieldFailure`,
+`Refuse`, `BusyOptions` and `ProgressOptions`.
 
 ### `@jasonsdevspace/design-kit/react`
 
@@ -7620,10 +7611,9 @@ It holds `SkipLink`, `PortfolioStrip`, `DemoFooter`, `Button`, `InputField`, `Se
 `ThemeSwitch`, `CopyButton`, `StatusLine`, which `CopyStatus` also names, `Progress`, `Toast` and
 `StatusProvider`, a props type for each named after it, such as `ButtonProps`, the hooks
 `useStatus()`, `useSaid()`, `useFocusAfterDraw()`, `useArrivalFocus()`, `useKeptFocus()`,
-`useRoving()`,
-`useFormRefusal()`, `useBusy()` and `useProgress()`, the `FocusAfterDraw` and `ArrivalKey` types
-they use, the `Choice` and `CalloutTone` types a page writes a choice or a tone with, the
-`DemoFooterLink` type it writes a footer's own link with, and the portfolio's addresses,
+`useRoving()`, `useFormRefusal()`, `useBusy()` and `useProgress()`, the `FocusAfterDraw` and
+`ArrivalKey` types they use, the `Choice` and `CalloutTone` types a page writes a choice or a tone
+with, the `DemoFooterLink` type it writes a footer's own link with, and the portfolio's addresses,
 `PORTFOLIO_URL`, which the strip links, `PORTFOLIO_WORK_URL` and `GITHUB_PROFILE_URL`, which the
 chrome does not link and a page can link itself.
 

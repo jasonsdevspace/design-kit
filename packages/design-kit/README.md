@@ -217,6 +217,7 @@ extra specificity.
 | `controls`             | Plain JavaScript functions that make the pieces work and move focus                              |
 | `react`                | The components, a props type for each, and the hooks                                             |
 | `vite`                 | The plugin that writes the theme script into the head, the script's hash, and the browser floors |
+| `arrival-presses`      | No values. Imported bare, it starts hearing the presses that focus on arrival answers            |
 
 Import each entry by the package name and the entry's own, such as
 `@jasonsdevspace/design-kit/controls`. [What the package
@@ -280,7 +281,8 @@ limitations](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.1
   for what the theme script sets for each saved value.
 - [React
   components](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.14/packages/design-kit/REFERENCE.md#react-components),
-  for each component's props.
+  for the props of the buttons, fields and callouts and how a hook attaches its control. Each other
+  component's props sit with its piece.
 - [A refused form](https://design-kit.dev/behavior/#a-refused-form) works on the
   site, and [its
   reference](https://github.com/jasonsdevspace/design-kit/blob/design-kit-v0.9.14/packages/design-kit/REFERENCE.md#a-refused-form)
