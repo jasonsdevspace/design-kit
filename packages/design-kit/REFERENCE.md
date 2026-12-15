@@ -4634,7 +4634,9 @@ title, its lead, its one action and its sections, spaced by the kit with no rule
 
 `dk-page` spaces what it holds by `--dk-flow-step`, `--dk-space-4`, as an explainer does, with
 `--dk-space-6` above its first child under the header's rule and nothing added by a child out of
-sight, and stands its sections `--dk-space-7` apart, with no rule between them. It ends on a band's
+sight, and stands its sections `--dk-space-7` apart, with no rule between them. The first piece
+after a section, such as a row of page numbers after the last one, stands the same step from it, so
+it reads as the page's own and not as the end of that section. It ends on a band's
 room before the footer, `--dk-band-room`, `--dk-space-7` until a page sets it, as a margin of that
 room and the footer's step under its last piece in sight, which the footer's own step and a step out
 of sight fold into, so with no footer after it a content page ends a footer's step further down than

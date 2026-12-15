@@ -820,6 +820,11 @@ past 3.75 KiB, so its limit rose to 4 KiB, its second step since 0.9.13. It took
 with the focus pair, `useArrivalFocus` and `useKeptFocus` from 7,711 to 7,987, past 7.75 KiB, so
 that limit rose to 8 KiB.
 
+On 2026-12-15 the limit of `components.css` rose on Jason's call to the first step that holds it, one
+quarter of a kilobyte, in the pull request that failed it, which closes [#1355]. A piece that follows
+a section on a content page or a band standing a section's step from it took `components.css` from
+54,774 bytes to 54,902, past 53.5 KiB, so its limit rose to 53.75 KiB, with 138 to spare.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -876,6 +881,7 @@ that limit rose to 8 KiB.
 [#1316]: https://github.com/jasonsdevspace/design-kit/issues/1316
 [#1321]: https://github.com/jasonsdevspace/design-kit/issues/1321
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
+[#1355]: https://github.com/jasonsdevspace/design-kit/issues/1355
 
 ## The sheets beside other systems
 

@@ -617,6 +617,31 @@ test("keeps a content page's section a section's step under the page's own headi
     );
 });
 
+for (const where of ['content page', 'band'] as const)
+    test(`stands a piece after a ${where}'s last section a section's step from it`, async ({
+        page,
+    }) => {
+        const holder = where === 'band' ? 'section class="dk-band"' : 'main class="dk-page"';
+        const close = where === 'band' ? 'section' : 'main';
+        await writePage(page, {
+            width: 1280,
+            title: 'Pages',
+            body: `<${holder} aria-label="Releases"><h1>Releases</h1>
+<section aria-labelledby="first"><h2 id="first">0.9.14</h2><p>The code of its prerelease.</p></section>
+<section aria-labelledby="second"><h2 id="second">0.9.13</h2><p>A part keeps focus.</p></section>
+<span class="dk-visually-hidden">Pages follow.</span>
+<nav class="dk-actions" id="after" aria-label="Release pages"><a class="dk-button" href="#one" aria-label="Page 1">1</a><a class="dk-button" href="#two" aria-label="Page 2" aria-current="page">2</a></nav>
+<p id="then">Older versions are on GitHub.</p>
+</${close}>`,
+        });
+        const section = await lengthOf(page, 'var(--dk-space-7)');
+        expect(await read(page.locator('#after'), 'margin-top')).toBe(section);
+        // Only the piece right after the section takes it, and the flow goes on by its own step.
+        expect(await read(page.locator('#then'), 'margin-top')).toBe(
+            await lengthOf(page, 'var(--dk-space-4)')
+        );
+    });
+
 test("reaches a row and a switch past a band's column by their ring, as on a content page", async ({
     page,
 }) => {

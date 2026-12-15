@@ -6221,6 +6221,11 @@
         margin-block-start: var(--dk-space-6);
     }
 
+    /*
+     * A content page's or a band's sections stand a section's step from what comes before them,
+     * and the first piece after a section stands the same step from it, so a row that follows the
+     * last section reads as the page's own and not as the end of that section.
+     */
     :where(
         :is(.dk-page, .dk-band)
             > :not(
@@ -6232,7 +6237,38 @@
                 :root[data-theme='light'] .dk-only-dark,
                 dialog:not(.dk-picture[inert] *)
             )
-            ~ :is(section, .dk-sections)
+            ~ :is(section, .dk-sections),
+        :is(.dk-page, .dk-band)
+            > :is(section, .dk-sections):not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog:not(.dk-picture[inert] *)
+            )
+            + :is(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog:not(.dk-picture[inert] *)
+            )
+            + :not(section, .dk-sections):not(dialog),
+        :is(.dk-page, .dk-band)
+            > :is(section, .dk-sections):not(
+                .dk-visually-hidden,
+                .dk-hidden-until-focus:not(:focus-within),
+                [hidden]:not([hidden='until-found' i]),
+                .dk-callout[data-empty],
+                :root[data-theme='dark'] .dk-only-light,
+                :root[data-theme='light'] .dk-only-dark,
+                dialog:not(.dk-picture[inert] *)
+            )
+            + :not(section, .dk-sections):not(dialog)
     ) {
         margin-block-start: var(--dk-space-7);
     }
