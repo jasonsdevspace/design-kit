@@ -480,7 +480,7 @@ describe('a part that keeps focus', () => {
      * order, and whether it was let go.
      */
     let observers: {
-        readonly changed: () => void;
+        readonly changed: (records?: readonly { readonly type: string }[]) => void;
         observed: (readonly [unknown, MutationObserverInit])[];
         disconnected: boolean;
     }[];
@@ -672,6 +672,27 @@ describe('a part that keeps focus', () => {
         stop();
         expect(nodesOf(observer)).toEqual([]);
         expect(observers).toHaveLength(1);
+    });
+
+    it('observes nothing again where a delivery of child changes alone leaves the line as it was', () => {
+        const part = partOf();
+        keepFocus(part, 'results');
+        const [observer] = observers;
+        const control = controlIn(part);
+        // The control has focus, as the page reads it.
+        vi.stubGlobal('document', { hidden: false, activeElement: control });
+        send(part, 'focusin', control);
+        const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+        const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+        observer?.changed([{ type: 'childList' }]);
+        expect(observe).not.toHaveBeenCalled();
+        expect(disconnect).not.toHaveBeenCalled();
+        expect(nodesOf(observer)).toEqual([control, part, part.ownerDocument]);
+        // A control moved to another line is observed afresh.
+        const inner = Object.assign(new EventTarget(), { parentNode: part }) as unknown as Element;
+        control.parentNode = inner;
+        observer?.changed([{ type: 'childList' }]);
+        expect(nodesOf(observer)).toEqual([control, inner, part, part.ownerDocument]);
     });
 
     it('observes nothing for the outer of two nested parts while the inner keeps the control', () => {

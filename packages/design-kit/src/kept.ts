@@ -274,18 +274,26 @@ export const keepFocus = (
     // The turn the watch last kept its control in, so a landing asked before then is not taken for
     // its own.
     let keptAt = 0;
+    // The nodes the observer observes now, from the kept control out to its document.
+    let line: readonly Node[] = [];
     const hold = (control: Element | null) => {
         // A watch taken down keeps nothing, so a call after its teardown observes nothing.
         had = signal.aborted ? null : control;
         if (had) keptAt = turns += 1;
-        watch.disconnect();
         context = had ? contextOf(part) : undefined;
         // The control and each node from it out to its document, through open and closed hosts,
         // with no subtree. A loss is a child taken from one of the nodes out from the control, or
         // one of these attributes on any of them, and a page that draws rows off this line
         // delivers nothing here. The control's own children never stop it holding focus, so they
         // are not observed.
-        for (let at: Node | null = had; at; at = outOf(at))
+        const next: Node[] = [];
+        for (let at: Node | null = had; at; at = outOf(at)) next.push(at);
+        // The same line, read again as a look keeps the control, is observed already.
+        if (had && next.length === line.length && next.every((at, index) => at === line[index]))
+            return;
+        watch.disconnect();
+        line = next;
+        for (const at of next)
             watch.observe(at, {
                 childList: at !== had,
                 attributeFilter: ['hidden', 'inert', 'disabled'],
