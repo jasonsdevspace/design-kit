@@ -828,6 +828,20 @@ first piece in sight after a section on a content page or a band a section's ste
 `components.css` from 54,774 bytes to 54,930, past 53.5 KiB, so its limit rose to 53.75 KiB, with
 110 to spare.
 
+As released in 0.9.15, measured by size-limit over its build and over a build at the
+`design-kit-v0.9.14` tag, a page's own removal of a watched part with focus inside ([#1332]) and a
+control kept through a window losing focus ([#1336]) take every function of the controls from
+21,588 bytes to 21,884, with 1,156 to spare, `keepFocus` alone from 3,241 to 3,570, with 14,
+`useKeptFocus` alone from 3,739 to 4,038, with 58, and the status hooks with the focus pair,
+`useArrivalFocus` and `useKeptFocus` from 7,711 to 8,010, with 182. Standing the first piece in
+sight after a section a section's step from it ([#1355]) takes `components.css` from 54,774 bytes
+to 54,930, with 110 to spare. The status hooks with the focus pair are 4,451 bytes with 157 to
+spare, `useFocusAfterDraw` with `moveFocus` 2,769 with 303, `focusOnArrival` alone 3,959 with 393,
+`useArrivalFocus` alone 4,334 with 274, `attachForm` alone 7,330 with 862, the presses imported
+bare from the `./arrival-presses` entry 1,892 with 156 under 2 KiB, `Callout` alone 1,046 with
+234, `attachTable` alone 1,312 with 992, the status hooks alone 2,249 with 55, `tokens.css` 8,749
+with 211 and `base.css` 3,810 with 30, as 0.9.14 released them.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120
@@ -884,6 +898,7 @@ first piece in sight after a section on a content page or a band a section's ste
 [#1316]: https://github.com/jasonsdevspace/design-kit/issues/1316
 [#1321]: https://github.com/jasonsdevspace/design-kit/issues/1321
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
+[#1336]: https://github.com/jasonsdevspace/design-kit/issues/1336
 [#1355]: https://github.com/jasonsdevspace/design-kit/issues/1355
 
 ## The sheets beside other systems
