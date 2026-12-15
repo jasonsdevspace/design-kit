@@ -8,13 +8,13 @@ Chromium runs headless with its processor slowed 4 times, as Lighthouse slows a 
 
 Each scene runs 40 pairs, one run of main and one of the change, the build that goes first taking turns from pair to pair, and the scenes run in a shuffled order in each round. A pair's raw difference is the change's cost less main's. A scene's cost is that raw difference less the raw difference of scene C, which holds no kept part, in the same round. For scene C the cost is that drift itself, and the raw columns give the difference before the drift is taken out. Each figure is a median, with its interquartile range and a bootstrap 90 percent interval of the median, from 10,000 resamples of the pairs drawn with seed 1332. The bar is 0.1 ms per key, judged on the cost with the forced style and layout counted and the drift taken out, and met where the whole interval sits under it.
 
-This record combines runs. Tab ran at `03043071`, the commit in the table below. A, A2, B, C, D1 and D2 are kept from the run at `9597b2de` and `04c87d9e` as that run's record gave them. Scene C runs no kit code, so where a run leaves it out, the cost of the scenes it ran is their raw difference.
+This record combines three runs, and each scene's row names the commit it ran at. Only Tab was rerun, at `1d342495`, the commit in the table below, against `origin/main` at `cfd46afb`, since the change adds a read to the `focusout` microtask and only Tab moves focus per key. A2 and D2 are kept from the run at `04c87d9e`, and A, B, C and D1 from the run at `9597b2de`, as those runs' records gave them, both measured against `origin/main` at `7e78b039`. All three ran in the same Chromium on the same machine. Scene C runs no kit code, so its drift is none by construction, and the cost of A2, D2 and Tab is their raw difference.
 
 | Recorded   | Commit     | Machine                | Node     |
 | ---------- | ---------- | ---------------------- | -------- |
-| 2026-12-15 | `03043071` | Apple M2 Max, 12 cores | v24.22.2 |
+| 2026-12-15 | `1d342495` | Apple M2 Max, 12 cores | v24.22.2 |
 
-Measured in Chromium 159.0.8154.6, against `origin/main` at `cfd46afb`.
+Measured in Chromium 159.0.8154.6, the Tab scene against `origin/main` at `cfd46afb` and the others against `7e78b039`.
 
 | Scene                                                                | Commit     | Deliveries per key, main | Deliveries per key, change | Cost per key | Interquartile range    | 90 percent interval    | Raw difference | Raw 90 percent interval | Without forced style, 90 percent interval |
 | -------------------------------------------------------------------- | ---------- | ------------------------ | -------------------------- | ------------ | ---------------------- | ---------------------- | -------------- | ----------------------- | ----------------------------------------- |
@@ -24,7 +24,7 @@ Measured in Chromium 159.0.8154.6, against `origin/main` at `cfd46afb`.
 | C, no kept part                                                      | `9597b2de` | 0                        | 0                          | +0.000 ms    | +0.000 ms to +0.000 ms | +0.000 ms to +0.000 ms | +0.000 ms      | +0.000 ms to +0.000 ms  | +0.000 ms to +0.000 ms                    |
 | D1, the rows in a list beside the field inside the part              | `9597b2de` | 1                        | 0                          | -2.607 ms    | -2.675 ms to -2.548 ms | -2.648 ms to -2.556 ms | -2.607 ms      | -2.648 ms to -2.556 ms  | -0.035 ms to -0.026 ms                    |
 | D2, the rows as children of the part around the field                | `04c87d9e` | 1                        | 1                          | -2.256 ms    | -2.282 ms to -2.223 ms | -2.267 ms to -2.242 ms | -2.256 ms      | -2.267 ms to -2.242 ms  | +0.218 ms to +0.236 ms                    |
-| Tab, through twenty fields nested deep in a kept part                | `03043071` | 0                        | 0                          | -0.027 ms    | -0.048 ms to -0.015 ms | -0.038 ms to -0.021 ms | -0.027 ms      | -0.038 ms to -0.021 ms  | -0.038 ms to -0.021 ms                    |
+| Tab, through twenty fields nested deep in a kept part                | `1d342495` | 0                        | 0                          | -0.035 ms    | -0.047 ms to -0.021 ms | -0.040 ms to -0.029 ms | -0.035 ms      | -0.040 ms to -0.029 ms  | -0.040 ms to -0.029 ms                    |
 
 The kit's own time per key, the part of it in style and layout its calls force, and the whole task time per key, at the median of each build's runs:
 
@@ -36,4 +36,4 @@ The kit's own time per key, the part of it in style and layout its calls force, 
 | C, no kept part                                                      | 0.000 ms  | 0.000 ms    | 0.000 ms     | 0.000 ms       | 61.66 ms    | 61.78 ms      |
 | D1, the rows in a list beside the field inside the part              | 2.607 ms  | 0.000 ms    | 2.574 ms     | 0.000 ms       | 63.74 ms    | 62.39 ms      |
 | D2, the rows as children of the part around the field                | 2.504 ms  | 0.250 ms    | 2.479 ms     | 0.000 ms       | 63.44 ms    | 63.46 ms      |
-| Tab, through twenty fields nested deep in a kept part                | 0.174 ms  | 0.146 ms    | 0.000 ms     | 0.000 ms       | 0.70 ms     | 0.67 ms       |
+| Tab, through twenty fields nested deep in a kept part                | 0.177 ms  | 0.142 ms    | 0.000 ms     | 0.000 ms       | 0.70 ms     | 0.66 ms       |
