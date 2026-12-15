@@ -11,7 +11,7 @@
         "packages/*"
     ],
     "scripts": {
-        "type-check": "tsc --noEmit && tsc -p scripts && tsc -p packages/design-kit/e2e && tsc -p packages/design-kit/voiceover && tsc -p packages/design-kit/smoke && tsc -p packages/site/e2e && tsc -p packages/site/bench",
+        "type-check": "tsc --noEmit && tsc -p scripts && tsc -p packages/design-kit/e2e && tsc -p packages/design-kit/voiceover && tsc -p packages/design-kit/smoke && tsc -p packages/site/e2e && tsc -p packages/site/bench && tsc -p packages/design-kit/bench",
         "build": "npm run build --workspaces --if-present",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
@@ -27,6 +27,7 @@
         "size": "size-limit",
         "lighthouse": "node packages/site/bench/lighthouse.ts",
         "bench:package": "node scripts/record.mjs && prettier --write docs/benchmarks",
+        "bench:kept": "node packages/design-kit/bench/kept-focus.ts && prettier --write docs/benchmarks",
         "bench:pages": "node packages/site/bench/lighthouse.ts --record && prettier --write docs/benchmarks",
         "examples": "vitest run packages/design-kit/examples --update",
         "verify": "npm run type-check && npm run lint && npm run format:check && npm run prose && npm run node-check && npm run installs && npm run test:run && npm run build && npm run size",

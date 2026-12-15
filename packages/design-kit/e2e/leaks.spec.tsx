@@ -124,6 +124,38 @@ for (const name of PIECES) {
     });
 }
 
+test("leaves nothing running past the stand-in's second once a watched part is removed with focus inside, and nothing at all after its teardown", async ({
+    page,
+}) => {
+    await opened(page);
+    const before = await leaksOf(page);
+    await page.evaluate(`(() => {
+        $('#kept-part').insertAdjacentHTML(
+            'afterend',
+            '<section id="removed-part"><button type="button" id="removed-control">Clear</button></section>'
+        );
+        window.removedWatch = new AbortController();
+        kit.keepFocus($('#removed-part'), 'missing', {
+            fallbacks: ['kept-heading'],
+            signal: removedWatch.signal,
+        });
+    })()`);
+    // The watch started with focus outside the part, which observes nothing.
+    const watching = await leaksOf(page);
+    expect(watching.mutationObservers).toBe(before.mutationObservers);
+    await page.evaluate(`$('#removed-control').focus()`);
+    // Focus inside, so the watch observes the control's line to the page.
+    expect((await leaksOf(page)).mutationObservers).toBe(watching.mutationObservers + 1);
+    await page.evaluate(`$('#removed-part').remove()`);
+    // Far enough for the landing's frames and its task, and short of the stand-in's second.
+    await page.clock.runFor(150);
+    await expect(page.locator('#kept-heading')).toBeFocused();
+    await page.clock.runFor(10_000);
+    await expectBack(page, watching, { what: 'the part gone' });
+    await page.evaluate('removedWatch.abort()');
+    await expectBack(page, before, { what: 'the watch taken down' });
+});
+
 test('adds no listener to the document as a stepper is attached', async ({ page }) => {
     await opened(page);
     const before = await leaksOf(page);
