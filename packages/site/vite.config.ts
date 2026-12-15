@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import kit from 'design-kit-release/package.json' with { type: 'json' };
 import * as components from 'design-kit-release/react';
 import { browserFloor, themeScriptPlugin } from 'design-kit-release/vite';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -17,9 +18,10 @@ import { CONTROLS } from '../design-kit/examples/states.js';
 import { behaviorKey, BEHAVIORS } from './src/behavior.js';
 import { escaped } from './src/escaped.js';
 import { OWN_PIECES } from './src/own-palette.js';
-import { type Build, codeKey, PAGES } from './src/pages.js';
+import { type Build, codeKey, PAGES, Releases } from './src/pages.js';
 import { policyFor, SITE_ORIGIN } from './src/policy.js';
-import { BASE, ROUTES } from './src/routes.js';
+import { readChangelog, releasePages } from './src/releases.js';
+import { BASE, RELEASES, ROUTES } from './src/routes.js';
 import { PAGE_ADDRESSES, robotsTxt, SITEMAP, sitemapXml } from './src/sitemap.js';
 
 const SITE = fileURLToPath(new URL('.', import.meta.url));
@@ -119,9 +121,23 @@ const released = (name: string): string =>
     readFileSync(createRequire(import.meta.url).resolve(`design-kit-release/${name}`), 'utf8');
 
 /**
+ * The pages of releases, from the kit's changelog at this commit, from the version the site pins
+ * down. The build reads them before it starts, since the pages after the first are entries of
+ * their own.
+ */
+const RELEASE_PAGES = releasePages(readChangelog(), kit.version, RELEASES);
+
+/** The pages of releases after the first, which no file of the site's holds. */
+const LATER_RELEASES = RELEASE_PAGES.slice(1);
+
+/** The file every page of releases is built from. */
+const RELEASES_FILE = 'releases/index.html';
+
+/**
  * The version of the kit the site installed from npm, its tokens sheet and its three sheets
  * together, the sheet the own palette page sets its palette and column in, the commit the site is
- * built at, and each state's and each behavior's markup, read once, when the first page is built.
+ * built at, each state's and each behavior's markup, and the pages of releases, read once, when the
+ * first page is built.
  */
 let built: Promise<Build> | undefined;
 const build = (): Promise<Build> =>
@@ -134,6 +150,7 @@ const build = (): Promise<Build> =>
         commit:
             process.env['GITHUB_SHA'] ??
             execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+        releases: RELEASE_PAGES,
     })));
 
 /**
@@ -149,23 +166,43 @@ const POLICY = policyFor(originOf(process.env['SITE_ORIGIN'] ?? SITE_ORIGIN));
 
 const isPage = (file: string): file is keyof typeof PAGES => Object.hasOwn(PAGES, file);
 
+/** A page of releases after the first, by the path of the file it is built to. */
+const laterRelease = (id: string) =>
+    LATER_RELEASES.find(({ file }) => fileURLToPath(new URL(file, import.meta.url)) === id);
+
 /**
  * Draws each page's body with React's static render, by the HTML file it is built from, and
  * writes its title, its description and its policy, as the page is built. The pages carry no
  * script of React's, so what a visitor gets is the markup and the kit's sheets. The dev server's
  * own script and styles are not the site's, so a page it serves carries no policy, and the preview
- * the tests open serves the build.
+ * the tests open serves the build. Each page of releases after the first is an entry whose file
+ * exists on no disk, which this plugin loads from the first page's file, so a release that adds a
+ * page adds no file to the site, and every page of releases carries the head of the first but for
+ * its title and description, which are each page's own.
  */
 const pagesPlugin = (): Plugin => ({
     name: 'design-kit-site-pages',
+    enforce: 'pre',
+    resolveId(id) {
+        return laterRelease(id) === undefined ? null : id;
+    },
+    load(id) {
+        return laterRelease(id) === undefined
+            ? null
+            : readFileSync(new URL(RELEASES_FILE, import.meta.url), 'utf8');
+    },
     transformIndexHtml: {
         order: 'pre',
         handler: async (html, context) => {
             const file = relative(SITE, context.filename).split('\\').join('/');
-            const route = ROUTES.find((each) => each.file === file);
-            if (route === undefined || !isPage(file)) {
+            const later = LATER_RELEASES.find((each) => each.file === file);
+            const route = ROUTES.find(
+                (each) => each.file === (later === undefined ? file : RELEASES_FILE)
+            );
+            if (route === undefined || !isPage(route.file)) {
                 throw new Error(`the site has no page drawn from ${file}`);
             }
+            const listing = RELEASE_PAGES.find((each) => each.file === file);
             if (
                 ![PAGE, TITLE, DESCRIPTION, ICONS, THEME_COLORS].every((place) =>
                     html.includes(place)
@@ -175,15 +212,21 @@ const pagesPlugin = (): Plugin => ({
                 throw new Error(`${file} needs a place for each part of its page`);
             }
             const made = await build();
-            const body = withoutImageHints(renderToStaticMarkup(PAGES[file](made)));
+            const body = withoutImageHints(
+                renderToStaticMarkup(
+                    later === undefined
+                        ? PAGES[route.file](made)
+                        : createElement(Releases, { build: made, number: later.number })
+                )
+            );
             const policy =
                 context.server === undefined
                     ? `<meta http-equiv="Content-Security-Policy" content="${POLICY}" />`
                     : '';
             return html
                 .replace(POLICY_META, () => policy)
-                .replace(TITLE, () => escaped(route.title))
-                .replace(DESCRIPTION, () => escaped(route.description))
+                .replace(TITLE, () => escaped(listing?.title ?? route.title))
+                .replace(DESCRIPTION, () => escaped(listing?.description ?? route.description))
                 .replace(ICONS, () => ICON_LINKS)
                 .replace(THEME_COLORS, () => (metas ??= themeColorMetas(made.sheets)))
                 .replace(PAGE, () => body);
@@ -225,7 +268,10 @@ export default defineConfig({
         target: browserFloor(),
         rollupOptions: {
             input: Object.fromEntries(
-                ROUTES.map(({ file }) => [file, fileURLToPath(new URL(file, import.meta.url))])
+                [...ROUTES, ...LATER_RELEASES].map(({ file }) => [
+                    file,
+                    fileURLToPath(new URL(file, import.meta.url)),
+                ])
             ),
         },
     },

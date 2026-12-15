@@ -20,6 +20,11 @@ A row can hold a picture at its start, with tiles flowing into columns.
 - **Sheets.** `dk-row-picture` as a row's first child sits at its start in a column of its own.
 ```
 
+The opening holds plain words and code spans alone, with no emphasis, link or list, since the
+site's Releases page shows the first sentence of each version's opening as text, and its build fails
+on any other markdown there. A sentence ends at a full stop followed by a space, so a version number
+such as 0.9.13 inside one does not end it.
+
 The pull request that bumps the version folds every file here into the version's entry, its opening
 into the entry's opening paragraph and each bullet into the bullet with the same lead-in, and
 deletes the files. The release workflow stops while anything but this file is left, a link included,

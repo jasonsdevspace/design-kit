@@ -5,8 +5,11 @@
  * on the landing page gives it, or its row in the list under the tiles, for a page that has one, and
  * the description a search result shows for it. The navigation leaves out the landing page, which
  * the brand leads to, the explainer, which the landing page and the footer lead to, the privacy
- * page, which the footer leads to, and the pages that show the pieces at work, which the landing
- * page's rows and the pages beside them lead to.
+ * page and the first page of releases, which the footer leads to, and the pages that show the
+ * pieces at work, which the landing page's rows and the pages beside them lead to. The releases
+ * after the first page are not routes: the build writes them from the same file, as many as the
+ * kit's changelog fills. Every page of releases takes its title and description from its place
+ * among them, and the ones written here name the list as a whole.
  * The build, the browser tests and the Lighthouse audit all read this one list.
  */
 export const BASE = '/';
@@ -16,6 +19,9 @@ export const ABOUT = `${BASE}how-it-works/`;
 
 /** What the site counts of a visit, which the footer on every page leads to. */
 export const PRIVACY = `${BASE}privacy/`;
+
+/** The first page of the kit's releases, which the footer on every page leads to. */
+export const RELEASES = `${BASE}releases/`;
 
 /** The kit's repository, which the footer links as the site's source. */
 export const SOURCE = 'https://github.com/jasonsdevspace/design-kit';
@@ -134,6 +140,14 @@ export const ROUTES = [
         nav: null,
         description:
             'What design-kit.dev counts when you visit, using Plausible without a cookie. It never counts a browser that sends Global Privacy Control.',
+    },
+    {
+        file: 'releases/index.html',
+        path: RELEASES,
+        title: 'Releases · The design kit',
+        nav: null,
+        description:
+            'The first line of what changed in each version of the design kit, with a link to its full notes on GitHub, newest first.',
     },
 ] as const;
 

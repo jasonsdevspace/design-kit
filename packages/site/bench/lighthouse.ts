@@ -18,7 +18,8 @@ import {
 } from '../../../scripts/record.mjs';
 import { lighthouseSummary, writeSummary } from '../../../scripts/summary.mjs';
 import { type Budget, budgetOf, downloadsOf, kb, weighed } from '../src/budgets.ts';
-import { BASE, ROUTES } from '../src/routes.ts';
+import { readChangelog, releasePages } from '../src/releases.ts';
+import { BASE, RELEASES, ROUTES } from '../src/routes.ts';
 
 /**
  * Lighthouse over the built site, held to the gates ShelfLens is held to.
@@ -26,13 +27,13 @@ import { BASE, ROUTES } from '../src/routes.ts';
  *   npm run lighthouse
  *
  * Builds the site first. Every page in the site's routes is audited, so a page added to them is
- * held to the same gates. Accessibility must score a hundred, and on a first visit as a phone on a
- * slow network makes it, performance at least ninety, the largest paint within the time a visit
- * counts as good, and no more layout shift than a good visit has. One trace on a shared machine
- * can be slow for reasons of its own, so a page that misses on its first is measured twice more
- * and judged on the middle of the three. Each page's script and its sheets are held to the budgets
- * in `src/budgets.ts` too, measured over the files the build wrote, gzipped, so a page that grows
- * past one fails here whatever a trace makes of it.
+ * held to the same gates, and the last page of releases with them. Accessibility must score a
+ * hundred, and on a first visit as a phone on a slow network makes it, performance at least ninety,
+ * the largest paint within the time a visit counts as good, and no more layout shift than a good
+ * visit has. One trace on a shared machine can be slow for reasons of its own, so a page that
+ * misses on its first is measured twice more and judged on the middle of the three. Each page's
+ * script and its sheets are held to the budgets in `src/budgets.ts` too, measured over the files
+ * the build wrote, gzipped, so a page that grows past one fails here whatever a trace makes of it.
  *
  *   npm run bench:pages
  *
@@ -107,6 +108,16 @@ const findingsOf = (report: Report): readonly string[] =>
         const audit = report.audits[ref.id];
         return audit?.score !== null && audit !== undefined && audit.score < 1 ? [audit.id] : [];
     });
+
+/**
+ * The pages audited: every route, the first page of releases among them, and the last page of
+ * releases, which stands for the pages after the first, since they share its file and its head.
+ */
+const LAST_RELEASES = releasePages(readChangelog(), kit.version, RELEASES).at(-1);
+const AUDITED = [
+    ...ROUTES,
+    ...(LAST_RELEASES === undefined || LAST_RELEASES.number === 1 ? [] : [LAST_RELEASES]),
+];
 
 /** The built site, whose files the byte budgets are measured over. */
 const DIST = new URL('../dist/', import.meta.url);
@@ -221,7 +232,7 @@ const main = async () => {
     const measured: Recorded[] = [];
     let tools: Tools | undefined;
     try {
-        for (const { path, file } of ROUTES) {
+        for (const { path, file } of AUDITED) {
             const url = `${origin}${path}`;
             const heavy = pastItsBudget(path, file);
             failures.push(...heavy.map((each) => `${path} (${each})`));

@@ -19,7 +19,8 @@ import {
 import { APP, CHROME, EXPLAINER, LAYOUTS, SKIP_LINK } from '../../design-kit/examples/pieces.js';
 import { CONTROLS } from '../../design-kit/examples/states.js';
 import { listedIn, SECTIONS } from '../src/classes.js';
-import { ABOUT, BASE, PRIVACY, ROUTES, SOURCE } from '../src/routes.js';
+import { readChangelog, releasePages } from '../src/releases.js';
+import { ABOUT, BASE, PRIVACY, RELEASES, ROUTES, SOURCE } from '../src/routes.js';
 import { rolesIn } from '../src/tokens.js';
 
 /**
@@ -71,6 +72,13 @@ const BUILT_AT =
 
 /** Each page, as the path a visitor asks for. */
 const PAGES = ROUTES.map(({ path }) => path);
+
+/**
+ * The pages of releases, from the kit's changelog, paged as the build pages them, and the ones after
+ * the first, which are not routes.
+ */
+const RELEASE_PAGES = releasePages(readChangelog(), PINNED, RELEASES);
+const LATER_RELEASES = RELEASE_PAGES.slice(1).map(({ path }) => path);
 
 /** The page that stacks the newer pieces together. */
 const TOGETHER = ROUTES.find(({ file }) => file === 'together/index.html')?.path ?? BASE;
@@ -371,7 +379,7 @@ for (const path of PAGES) {
         // A line of links first, with nothing between them but the dots a screen reader passes.
         const links = footer.locator('> p').first();
         await expect(links).toHaveText(
-            'How it works · Source on GitHub · MIT license · Package on npm'
+            'How it works · Source on GitHub · MIT license · Package on npm · Releases'
         );
         await expect(links.locator(':scope > :not(a, [aria-hidden="true"])')).toHaveCount(0);
         await expect(footer.getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute(
@@ -851,10 +859,11 @@ test.describe('the landing page', () => {
             .locator(':is(.site-pages, .site-pages ~ ul.dk-rows) > li > a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
         // The landing page is where a reader stands, the explainer is the hero's own action, as it
-        // is the footer's on every page, and the privacy page is the footer's alone.
-        const pages = ROUTES.filter(({ path }) => ![BASE, ABOUT, PRIVACY].includes(path)).map(
-            ({ path }) => path
-        );
+        // is the footer's on every page, and the privacy page and the releases are the footer's
+        // alone.
+        const pages = ROUTES.filter(
+            ({ path }) => ![BASE, ABOUT, PRIVACY, RELEASES].includes(path)
+        ).map(({ path }) => path);
         expect(reached).toEqual(pages);
     });
 
@@ -2877,11 +2886,11 @@ test.describe('the controls page', () => {
             states
         );
         // The alert, the busy button and the part that is loading are pictures in both themes,
-        // so nothing is read out or held busy as the page loads, the links among pages and in a
-        // row, so the page holds no navigation but its own, and the drop zones, which need a
-        // script the page does not attach.
+        // so nothing is read out or held busy as the page loads, the page numbers beside the links
+        // among pages and in a row, so the page holds no navigation but its own, and the drop
+        // zones, which need a script the page does not attach.
         const pictured = page.locator('.site-state-pictured');
-        await expect(pictured).toHaveCount(7);
+        await expect(pictured).toHaveCount(8);
         await expect(pictured.locator('.site-copy:not([inert])')).toHaveCount(0);
         const acting = await page
             .locator('[role="alert"], [data-busy], [aria-busy="true"]')
@@ -2948,6 +2957,46 @@ test.describe('the controls page', () => {
                     ).length
             );
         expect(tabs).toBe(1);
+    });
+
+    test('pictures the page numbers among the buttons, and leads to the live row on the releases', async ({
+        page,
+    }) => {
+        await page.goto('/controls/');
+        const buttons = page.locator('section:has(> h2#buttons)');
+        const names = await buttons.locator('.site-state-name').allTextContents();
+        expect(names.indexOf('Page numbers, one the current page')).toBe(
+            names.indexOf('A button that is unavailable') - 1
+        );
+        const state = buttons.locator('.site-state').filter({
+            has: page.getByRole('heading', { name: 'Page numbers, one the current page' }),
+        });
+        await expect(state).toHaveClass(/\bsite-state-pictured\b/);
+        await expect(state.locator('.site-copy')).toHaveCount(2);
+        await expect(state.locator('.site-copy:not([inert])')).toHaveCount(0);
+        await expect(state.locator('.site-copy nav[aria-label="Article pages"]')).toHaveCount(2);
+        await expect(state.locator('.site-state-says')).toHaveText(
+            'A screen reader finds a navigation named “Article pages” with links to Page 1, Page 2 and Page 3. Page 2 is marked as the current page.'
+        );
+        // The note leads to a page whose row of page numbers is live navigation, its own number
+        // marked as the current page.
+        await buttons
+            .locator('h2 + p')
+            .getByRole('link', { name: 'Releases', exact: true })
+            .click();
+        await expect(page).toHaveURL(RELEASES);
+        const live = await page
+            .getByRole('main')
+            .getByRole('navigation')
+            .evaluateAll((all) =>
+                all
+                    .filter((each) => each.closest('[inert]') === null)
+                    .map((each) => ({
+                        name: each.getAttribute('aria-label'),
+                        current: each.querySelectorAll('a.dk-button[aria-current="page"]').length,
+                    }))
+            );
+        expect(live).toEqual([{ name: 'Release pages', current: 1 }]);
     });
 
     test('leads each link in a copy to an id in that same copy', async ({ page }) => {
@@ -4330,10 +4379,11 @@ test('every link within the site leads to one of its pages, and to an id on it',
     page,
 }) => {
     // Every link outside the inert copies, gathered from every page first, so each page a link
-    // leads to is loaded once.
+    // leads to is loaded once. The pages of releases after the first are the site's pages too.
+    const pages: readonly string[] = [...PAGES, ...LATER_RELEASES];
     const targets = new Map<string, Set<string>>();
     const broken: string[] = [];
-    for (const path of PAGES) {
+    for (const path of pages) {
         await page.goto(path);
         const own = new URL(page.url()).origin;
         const links = await page
@@ -4346,7 +4396,7 @@ test('every link within the site leads to one of its pages, and to an id on it',
         for (const href of links) {
             const url = new URL(href);
             if (url.origin !== own) continue;
-            if (!(PAGES as readonly string[]).includes(url.pathname)) {
+            if (!pages.includes(url.pathname)) {
                 broken.push(`${path}: ${href}`);
                 continue;
             }
@@ -4369,6 +4419,205 @@ test('every link within the site leads to one of its pages, and to an id on it',
         broken.push(...missing.map((id) => `${path}#${id}`));
     }
     expect(broken).toEqual([]);
+});
+
+test.describe('the pages of releases', () => {
+    /** A page's sentence as it reads, its code spans' backticks dropped. */
+    const read = (sentence: string) => sentence.replaceAll('`', '');
+
+    test('are paged from the pinned version down, more than one page of them', () => {
+        expect(RELEASE_PAGES[0]?.releases[0]?.version).toBe(PINNED);
+        expect(RELEASE_PAGES.length).toBeGreaterThan(1);
+    });
+
+    for (const release of RELEASE_PAGES) {
+        test(`${release.path} lists its versions, each with its sentence and its notes, and a row of every page`, async ({
+            page,
+        }) => {
+            await page.goto(release.path);
+            await expect(page).toHaveTitle(release.title);
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText(release.heading);
+            expect(release.heading).toBe(
+                `Releases, page ${String(release.number)} of ${String(release.total)}`
+            );
+            const first = release.releases[0]?.version ?? '';
+            const last = release.releases.at(-1)?.version ?? '';
+            await expect(page.locator('main > .dk-lead')).toHaveText(
+                `The first line of what changed in each version of the design kit, from its changelog, with a link to its full notes on GitHub. ${first === last ? `Version ${first}` : `Versions ${first} to ${last}`}, newest first.`
+            );
+            const sections = page.locator('main > section');
+            await expect(sections).toHaveCount(release.releases.length);
+            for (const [index, { version, tag, sentence }] of release.releases.entries()) {
+                const section = sections.nth(index);
+                await expect(section.getByRole('heading', { level: 2 })).toHaveText(version);
+                await expect(section.getByRole('heading', { level: 2 })).toHaveId(tag);
+                await expect(section.locator('> p').first()).toHaveText(read(sentence));
+                await expect(
+                    section.getByRole('link', {
+                        name: `The notes for ${version} on GitHub`,
+                        exact: true,
+                    })
+                ).toHaveAttribute('href', `${SOURCE}/releases/tag/${tag}`);
+            }
+            // The row is the main's one navigation, after the last version.
+            const navigations = page.getByRole('main').getByRole('navigation');
+            await expect(navigations).toHaveCount(1);
+            const row = page.getByRole('navigation', { name: 'Release pages', exact: true });
+            await expect(page.locator('main > :last-child')).toHaveAttribute(
+                'aria-label',
+                'Release pages'
+            );
+            const numbers = row.getByRole('link');
+            await expect(numbers).toHaveCount(release.total);
+            for (const each of RELEASE_PAGES) {
+                const link = numbers.nth(each.number - 1);
+                await expect(link).toHaveAccessibleName(`Page ${String(each.number)}`);
+                await expect(link).toHaveText(String(each.number));
+                await expect(link).toHaveAttribute('href', each.path);
+                await expect(link).toHaveClass('dk-button');
+                if (each.number === release.number)
+                    await expect(link).toHaveAttribute('aria-current', 'page');
+                else await expect(link).not.toHaveAttribute('aria-current');
+            }
+        });
+    }
+
+    test('lists every version once across the pages, in the order the changelog holds them', async ({
+        page,
+    }) => {
+        const shown: string[] = [];
+        for (const { path } of RELEASE_PAGES) {
+            await page.goto(path);
+            shown.push(...(await page.locator('main > section > h2').allTextContents()));
+        }
+        expect(shown).toEqual(
+            RELEASE_PAGES.flatMap(({ releases }) => releases.map(({ version }) => version))
+        );
+        expect(new Set(shown).size).toBe(shown.length);
+    });
+
+    test('gives page 2 and the last page the head of the first but for their title and description', async ({
+        request,
+    }) => {
+        /** A page's head as the server sends it, its title and description taken out. */
+        const headOf = async (path: string) => {
+            const html = await (await request.get(path)).text();
+            const head = /<head>([\s\S]*)<\/head>/.exec(html)?.[1] ?? '';
+            expect(head, path).toContain('Content-Security-Policy');
+            return head
+                .replace(/<title>[^<]*<\/title>/, '')
+                .replace(/<meta name="description" content="[^"]*" \/>/, '');
+        };
+        const first = await headOf(RELEASES);
+        for (const path of [RELEASE_PAGES[1]?.path, RELEASE_PAGES.at(-1)?.path]) {
+            expect(await headOf(path ?? ''), path).toBe(first);
+        }
+    });
+
+    test('follows a number to its page by the keyboard', async ({ page }) => {
+        await page.goto(RELEASE_PAGES[1]?.path ?? '');
+        await page.getByRole('link', { name: 'Page 3', exact: true }).focus();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(RELEASE_PAGES[2]?.path ?? '');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+            RELEASE_PAGES[2]?.heading ?? ''
+        );
+    });
+
+    test.describe(() => {
+        test.use({ javaScriptEnabled: false });
+
+        test('leads from page to page with no script', async ({ page }) => {
+            await page.goto(RELEASES);
+            await page.getByRole('link', { name: 'Page 2', exact: true }).click();
+            await expect(page).toHaveURL(RELEASE_PAGES[1]?.path ?? '');
+            await expect(page.getByRole('link', { name: 'Page 2', exact: true })).toHaveAttribute(
+                'aria-current',
+                'page'
+            );
+            await page.getByRole('link', { name: 'Page 1', exact: true }).click();
+            await expect(page).toHaveURL(RELEASES);
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+                RELEASE_PAGES[0]?.heading ?? ''
+            );
+        });
+    });
+
+    // Each theme and width is a test of its own, so each audit has its own time. The first page
+    // is audited with every route.
+    for (const colorScheme of ['light', 'dark'] as const) {
+        for (const width of [390, 1280]) {
+            test(`the last page has no audit findings, in the ${colorScheme} theme at ${String(width)} wide`, async ({
+                page,
+            }) => {
+                await page.emulateMedia({ colorScheme });
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto(RELEASE_PAGES.at(-1)?.path ?? '');
+                await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+                const results = await new AxeBuilder({ page }).analyze();
+                expect(results.violations.map((violation) => violation.id)).toEqual([]);
+            });
+        }
+    }
+
+    test('wraps the row inside the column, a section’s step under the last version, at 320 wide and twice the text size', async ({
+        page,
+    }) => {
+        await textSize(page, 2);
+        await page.setViewportSize({ width: 320, height: 900 });
+        for (const { path } of RELEASE_PAGES) {
+            await page.goto(path);
+            expect(await sideways(page), path).toBe(0);
+            const drawn = await page.evaluate(() => {
+                const main = document.querySelector('main');
+                const row = document.querySelector('main > nav[aria-label="Release pages"]');
+                const section = row?.previousElementSibling;
+                if (!main || !row || section?.localName !== 'section') throw new Error('no row');
+                const probe = main.appendChild(document.createElement('div'));
+                probe.style.height = 'var(--dk-space-7)';
+                const step = probe.getBoundingClientRect().height;
+                probe.remove();
+                const column = main.getBoundingClientRect();
+                const style = getComputedStyle(main);
+                const box = row.getBoundingClientRect();
+                const lines = new Set(
+                    [...row.querySelectorAll('a')].map((link) =>
+                        Math.round(link.getBoundingClientRect().top)
+                    )
+                );
+                return {
+                    step,
+                    gap: box.top - section.getBoundingClientRect().bottom,
+                    left: box.left - (column.left + Number.parseFloat(style.paddingLeft)),
+                    right: column.right - Number.parseFloat(style.paddingRight) - box.right,
+                    overflow: row.scrollWidth - row.clientWidth,
+                    lines: lines.size,
+                };
+            });
+            expect(drawn.step, path).toBeGreaterThan(0);
+            expect(drawn.gap, path).toBeCloseTo(drawn.step, 0);
+            expect(drawn.left, path).toBeGreaterThanOrEqual(-0.5);
+            expect(drawn.right, path).toBeGreaterThanOrEqual(-0.5);
+            expect(drawn.overflow, path).toBe(0);
+            expect(drawn.lines, path).toBeLessThanOrEqual(3);
+        }
+    });
+
+    test('is led to by Releases in the footer, marked as the page on the first page alone', async ({
+        page,
+    }) => {
+        for (const path of [RELEASES, RELEASE_PAGES[1]?.path ?? '', PRIVACY, BASE]) {
+            await page.goto(path);
+            const links = page.locator('body > .dk-footer > p').first().getByRole('link');
+            await expect(links.nth(-2), path).toHaveText('Package on npm');
+            const releases = links.last();
+            await expect(releases, path).toHaveText('Releases');
+            await expect(releases, path).toHaveAttribute('href', RELEASES);
+            if (path === RELEASES)
+                await expect(releases, path).toHaveAttribute('aria-current', 'page');
+            else await expect(releases, path).not.toHaveAttribute('aria-current');
+        }
+    });
 });
 
 test.describe('the explainer', () => {

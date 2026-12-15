@@ -18,7 +18,18 @@ import { HowItWorks } from './explainer.js';
 import { FAINT, TILES } from './mark.js';
 import { OWN_PIECES } from './own-palette.js';
 import { PRIVACY_LEAD, PrivacyPolicy } from './privacy.js';
-import { ABOUT, BASE, licenseAt, NPM, PRIVACY, type Route, ROUTES, SOURCE } from './routes.js';
+import type { ReleasePage } from './releases.js';
+import {
+    ABOUT,
+    BASE,
+    licenseAt,
+    NPM,
+    PRIVACY,
+    RELEASES,
+    type Route,
+    ROUTES,
+    SOURCE,
+} from './routes.js';
 import { Colors, Contrast, Scale, SCALE_GROUPS, Spaces, Table, TypeScale } from './tokens.js';
 
 const { SkipLink } = kit;
@@ -37,6 +48,8 @@ export interface Build {
     readonly commit: string;
     /** Each state's markup by `codeKey`, and each behavior's by `behaviorKey`, laid out. */
     readonly markup: Readonly<Record<string, string>>;
+    /** The pages of releases, from the kit's changelog, from the pinned version down. */
+    readonly releases: readonly ReleasePage[];
 }
 
 /** The key a state's markup is found by: its control's name and its own. */
@@ -142,25 +155,31 @@ const THEME_NOTE = 'Your choice is saved for every page on design-kit.dev.';
 
 /**
  * The site's own footer, the kit's footer as a site of its own draws one rather than a demo's: a
- * line of links to how it works, its source, its license and its package on npm, with no
- * portfolio, so the site reads as the kit's own, then one line on what the site counts of a visit,
- * which leads to the privacy page that says it in full. The build line under them names the version
- * of the kit the page is drawn from, linked to its release on GitHub, which says what that version
- * changed.
+ * line of links to how it works, its source, its license, its package on npm and its releases,
+ * with no portfolio, so the site reads as the kit's own, then one line on what the site counts of a
+ * visit, which leads to the privacy page that says it in full. The build line under them names the
+ * version of the kit the page is drawn from, linked to its release on GitHub, which says what that
+ * version changed. Releases is marked as the page on its first page alone, the page it leads to.
  */
 const SiteFooter = ({
     build,
     current,
 }: {
     readonly build: Build;
-    /** The page the footer sits on, whose link in the footer, if it has one, is marked as the page. */
-    readonly current: Route['file'];
+    /**
+     * The page the footer sits on, whose link in the footer, if it has one, is marked as the page,
+     * or none for a page of releases after the first.
+     */
+    readonly current: Route['file'] | undefined;
 }) => (
     <kit.DemoFooter
         about={ABOUT}
         source={SOURCE}
         license={licenseAt(build.commit)}
-        links={[{ href: NPM, children: 'Package on npm' }]}
+        links={[
+            { href: NPM, children: 'Package on npm' },
+            { href: RELEASES, children: 'Releases', current: current === 'releases/index.html' },
+        ]}
         privacy={PRIVACY}
         notice="The site counts visits with Plausible, without a cookie, and never counts a browser that sends Global Privacy Control."
         current={
@@ -195,7 +214,7 @@ const SiteFooter = ({
  * The nav starts with the kit's Pages button, which shows the pills as its popover in their place
  * on a phone with the text set larger, and the site's script closes them as focus leaves them.
  */
-const SiteNav = ({ current }: { readonly current: Route['file'] }) => (
+const SiteNav = ({ current }: { readonly current: Route['file'] | undefined }) => (
     <header className="dk-site-header">
         <a
             className="dk-site-brand"
@@ -343,7 +362,8 @@ const Page = ({
     children,
 }: {
     readonly build: Build;
-    readonly current: Route['file'];
+    /** The route the page is, or none for a page of releases after the first. */
+    readonly current: Route['file'] | undefined;
     readonly title?: string;
     readonly lead?: ReactNode;
     readonly intro?: ReactNode;
@@ -1061,8 +1081,10 @@ const Shown = ({
 const pictureNoteWords = (version: string): Readonly<Record<string, ReactNode>> => ({
     Buttons: (
         <>
-            The busy button is a picture here. To see one work, press Save the round on the Behavior
-            page, under <a href={`${BEHAVIOR_PAGE}#a-busy-button`}>A busy button</a>.
+            The page numbers are a picture here. The row at the foot of{' '}
+            <a href={RELEASES}>Releases</a> is a live one. The busy button is a picture here. To see
+            one work, press Save the round on the Behavior page, under{' '}
+            <a href={`${BEHAVIOR_PAGE}#a-busy-button`}>A busy button</a>.
         </>
     ),
     Callouts: (
@@ -2247,6 +2269,71 @@ const Privacy = ({ build }: { readonly build: Build }) => (
     </Page>
 );
 
+/**
+ * A sentence from the changelog, each code span between backticks drawn as code and every other
+ * character as text.
+ */
+const Sentence = ({ of }: { readonly of: string }) =>
+    of
+        .split('`')
+        .map((part, index) =>
+            index % 2 === 1 ? (
+                <code key={index}>{part}</code>
+            ) : (
+                <Fragment key={index}>{part}</Fragment>
+            )
+        );
+
+/**
+ * A page of the kit's releases, by its number: each version on it under a heading that is its
+ * number, with the first sentence of its changelog entry's opening and a link to its notes on
+ * GitHub, then a row of every page's number, each a link drawn as the kit's button, the page's own
+ * marked as the current page, as the reference's page numbers are written. A list that fits on one
+ * page draws no row, since one number leads nowhere. Each version's id is its tag, as its release
+ * is named.
+ */
+export const Releases = ({ build, number }: { readonly build: Build; readonly number: number }) => {
+    const page = build.releases[number - 1];
+    if (page === undefined) throw new Error(`the releases have no page ${String(number)}`);
+    return (
+        <Page
+            build={build}
+            current={number === 1 ? 'releases/index.html' : undefined}
+            title={page.heading}
+            lead={page.lead}
+        >
+            {page.releases.map(({ version, tag, sentence }) => (
+                <section key={tag}>
+                    <h2 id={tag}>{version}</h2>
+                    <p>
+                        <Sentence of={sentence} />
+                    </p>
+                    <p>
+                        <a href={`${SOURCE}/releases/tag/${tag}`}>
+                            The notes for {version} on GitHub
+                        </a>
+                    </p>
+                </section>
+            ))}
+            {page.total === 1 ? null : (
+                <nav className="dk-actions" aria-label="Release pages">
+                    {build.releases.map((each) => (
+                        <a
+                            key={each.number}
+                            className="dk-button"
+                            href={each.path}
+                            aria-label={`Page ${String(each.number)}`}
+                            aria-current={each.number === number ? 'page' : undefined}
+                        >
+                            {each.number}
+                        </a>
+                    ))}
+                </nav>
+            )}
+        </Page>
+    );
+};
+
 /** What each page draws, by the HTML file it is built from. */
 export const PAGES: Readonly<Record<Route['file'], (build: Build) => ReactElement>> = {
     'index.html': (build) => <Landing build={build} />,
@@ -2261,4 +2348,5 @@ export const PAGES: Readonly<Record<Route['file'], (build: Build) => ReactElemen
     'own-palette/index.html': (build) => <OwnPalette build={build} />,
     'how-it-works/index.html': (build) => <Explainer build={build} />,
     'privacy/index.html': (build) => <Privacy build={build} />,
+    'releases/index.html': (build) => <Releases build={build} number={1} />,
 };

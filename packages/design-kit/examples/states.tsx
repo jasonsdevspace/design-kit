@@ -269,6 +269,41 @@ export const CONTROLS: readonly Control[] = [
                 ),
             },
             {
+                name: 'Page numbers, one the current page',
+                attribute: 'aria-current="page"',
+                pictured: true,
+                says: 'A screen reader finds a navigation named “Article pages” with links to Page 1, Page 2 and Page 3. Page 2 is marked as the current page.',
+                react: `<nav className="dk-actions" aria-label="Article pages">
+    <a className="dk-button" href="/articles/" aria-label="Page 1">
+        1
+    </a>
+    <a className="dk-button" href="/articles/2/" aria-label="Page 2" aria-current="page">
+        2
+    </a>
+    <a className="dk-button" href="/articles/3/" aria-label="Page 3">
+        3
+    </a>
+</nav>`,
+                draw: () => (
+                    <nav className="dk-actions" aria-label="Article pages">
+                        <a className="dk-button" href="/articles/" aria-label="Page 1">
+                            1
+                        </a>
+                        <a
+                            className="dk-button"
+                            href="/articles/2/"
+                            aria-label="Page 2"
+                            aria-current="page"
+                        >
+                            2
+                        </a>
+                        <a className="dk-button" href="/articles/3/" aria-label="Page 3">
+                            3
+                        </a>
+                    </nav>
+                ),
+            },
+            {
                 name: 'A button that is unavailable',
                 attribute: 'aria-disabled="true"',
                 react: `<>

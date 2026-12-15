@@ -79,14 +79,18 @@ export const busyButton: ReactElement = (
     </Button>
 );
 
-/** A row of page numbers, the open one current. */
+/** A row of page numbers, each a link drawn as a button, the open one current. */
 export const currentButton: ReactElement = (
-    <nav className="dk-actions" aria-label="Pages">
-        <Button aria-label="Page 1">1</Button>
-        <Button aria-label="Page 2" current="page">
+    <nav className="dk-actions" aria-label="Article pages">
+        <a className="dk-button" href="/articles/" aria-label="Page 1">
+            1
+        </a>
+        <a className="dk-button" href="/articles/2/" aria-label="Page 2" aria-current="page">
             2
-        </Button>
-        <Button aria-label="Page 3">3</Button>
+        </a>
+        <a className="dk-button" href="/articles/3/" aria-label="Page 3">
+            3
+        </a>
     </nav>
 );
 
