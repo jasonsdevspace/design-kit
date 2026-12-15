@@ -4443,7 +4443,7 @@ test.describe('the pages of releases', () => {
             const first = release.releases[0]?.version ?? '';
             const last = release.releases.at(-1)?.version ?? '';
             await expect(page.locator('main > .dk-lead')).toHaveText(
-                `The first line of what changed in each version of the design kit, from its changelog, with a link to its full notes on GitHub. ${first === last ? `Version ${first}` : `Versions ${first} to ${last}`}, newest first.`
+                `The first sentence of what changed in each version of the design kit, from its changelog, with a link to its full notes on GitHub. ${first === last ? `Version ${first}` : `Versions ${first} to ${last}`}, newest first.`
             );
             const sections = page.locator('main > section');
             await expect(sections).toHaveCount(release.releases.length);

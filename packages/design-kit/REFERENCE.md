@@ -1169,16 +1169,17 @@ a press shows the errors rather than doing nothing.
 
 A button for the place the visitor is in, such as the open page in a row of page numbers, carries
 `aria-current`, `"page"` or the kind of place it is. Page numbers that each lead to an address are
-links drawn as buttons, as above, their words written bare as this reference's other links drawn as
-buttons write them, and the open page's number stays a link. `Button` writes the same attribute with
-`current`, for a row a page's own script pages in place. A current button is drawn as a place rather
-than as a toggle, as a tab marks the chosen one: the page's text at the strong weight on the
-highlight, over an accent line at its foot in place of its edge there, and as tall as any other
-button. `aria-current="false"` or an empty value draws a plain button. A current text button keeps
-its link look, in the page's text at the strong weight, a current accent button is drawn without its
-fill, as a current place, and an off one draws its line in the line color. A current button is never
-a toggle and never the accent, so a place and a setting never look alike. In forced colors it stands
-on the system's `Highlight` with its foot line in `HighlightText`.
+links drawn as buttons, as above, each number written in its link with no `dk-button-label`, as
+this reference's other links drawn as buttons are, and the open page's number stays a link.
+`Button` writes the same attribute with `current`, for a row a page's own script pages in place. A
+current button is drawn as a place rather than as a toggle, as a tab marks the chosen one: the
+page's text at the strong weight on the highlight, over an accent line at its foot in place of its
+edge there, and as tall as any other button. `aria-current="false"` or an empty value draws a plain
+button. A current text button keeps its link look, in the page's text at the strong weight, a
+current accent button is drawn without its fill, as a current place, and an off one draws its line
+in the line color. A current button is never a toggle and never the accent, so a place and a
+setting never look alike. In forced colors it stands on the system's `Highlight` with its foot line
+in `HighlightText`.
 
 A current button marked `aria-current="page"` or `"step"`, a link drawn as one included, shows the
 default arrow under a pointer and drops the cues of a press, as an off one does, since the place the

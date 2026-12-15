@@ -1,7 +1,7 @@
 # 11. The site is built with Vite and React's static render, with no script of React's
 
-**Status:** accepted, amended with the site on 0.9.15 for the Releases pages, whose pages after the
-first the build writes from one file
+**Status:** accepted, amended with the site on 0.9.15 for the Releases pages, read from the kit's
+changelog
 
 ## Context
 
@@ -50,19 +50,20 @@ element and no form posts. The footer names only the version of the kit a page i
 to its release on GitHub, so it never names a version npm cannot give. The strip's and the footer's
 link to how the kit works leads to the site's own explainer, drawn in the kit's explainer layout as
 a demo's is. The site's navigation leaves it out, as a demo's pages leave out theirs. The explainer
-links the README and the decision records at the commit the site was built at.
-
-The Releases pages list the kit's versions from the pinned one down, ten to a page, each with the
-first sentence of its entry in the kit's `CHANGELOG.md`, read as text at the commit the site is built
-at, and a link to its release on GitHub. The first page is a route like any other. The pages after
-it are entries of the build that no file holds: the site's plugin resolves each, such as
-`releases/2/index.html`, and loads it from the first page's file, so each page carries the first
-page's head but for its own title and description, and a release that fills a new page adds no file
-to the site. One function pages the versions, and the build, the tests and the audit all read the
-pages from it. The pages after the first stay out of the sitemap, which lists the routes, and a
-crawler reaches them by the row of page numbers on each. A deploy workflow of
+links the README and the decision records at the commit the site was built at. A deploy workflow of
 its own runs CI on each push to main, builds and uploads the site from a job with read access alone
 once every check has passed, and a job that runs only GitHub's Pages actions deploys it.
+
+The Releases pages list the kit's versions from the pinned one down to `0.1.0-next.1`, ten to a
+page, each with the first sentence of its entry's opening in the kit's `CHANGELOG.md` and a link to
+its release on GitHub. The package ships no changelog, so the site reads the workspace's, as text,
+at the commit it is built at. The first page is a route like any other. The pages after it have no
+file of their own: the site's plugin resolves each, such as `releases/2/index.html`, and loads it
+from the first page's file, so each carries the first page's head but for its own title and
+description, and a release that fills a new page adds no file to the site's source. One function,
+`releasePages`, pages the versions, and the build, the tests and the audit all read the pages from
+it. The pages after the first stay out of the sitemap, which lists the routes, and a crawler
+reaches them by the row of page numbers on each.
 
 ## Consequences
 
@@ -81,9 +82,11 @@ once every check has passed, and a job that runs only GitHub's Pages actions dep
   page added to it is built, tested and audited alike. The Releases pages after the first are the
   paging function's, beside that list, so their number grows with the changelog and no list names
   them.
-- The site reads one file of the kit's workspace that is not a module, its `CHANGELOG.md`, as text.
-  A version heading above the pin is left out, so the pages never name a version npm cannot give,
-  and an opening that holds markdown other than code spans fails the build by its version.
+- The site reaches the kit's workspace for one file beside the example modules, its `CHANGELOG.md`,
+  read as text, since the package ships none. `src/published.test.ts` lets that file through and
+  still refuses the workspace's others. A version heading above the pin is left out, so the pages
+  never name a version npm cannot give, and an opening that holds markdown other than code spans
+  fails the build by its version.
 - Lighthouse is a dependency of the repository's own, for development alone, and the package gains
   nothing.
 - The build's CSS target is the kit's own browser floor. With Vite's wider default, the minifier

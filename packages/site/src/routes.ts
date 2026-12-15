@@ -147,7 +147,7 @@ export const ROUTES = [
         title: 'Releases · The design kit',
         nav: null,
         description:
-            'The first line of what changed in each version of the design kit, with a link to its full notes on GitHub, newest first.',
+            'The first sentence of what changed in each version of the design kit, with a link to its full notes on GitHub, newest first.',
     },
 ] as const;
 

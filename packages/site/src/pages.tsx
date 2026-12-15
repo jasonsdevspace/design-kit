@@ -1081,9 +1081,9 @@ const Shown = ({
 const pictureNoteWords = (version: string): Readonly<Record<string, ReactNode>> => ({
     Buttons: (
         <>
-            The page numbers are a picture here. The row at the foot of{' '}
-            <a href={RELEASES}>Releases</a> is a live one. The busy button is a picture here. To see
-            one work, press Save the round on the Behavior page, under{' '}
+            The page numbers and the busy button are pictures here. The row at the foot of{' '}
+            <a href={RELEASES}>Releases</a> is a live one, and to see a busy button work, press Save
+            the round on the Behavior page, under{' '}
             <a href={`${BEHAVIOR_PAGE}#a-busy-button`}>A busy button</a>.
         </>
     ),
