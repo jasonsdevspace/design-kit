@@ -812,6 +812,14 @@ the `./arrival-presses` entry 1,892 with 156 under 2 KiB, `Callout` alone 1,046 
 `components.css` 54,774 with 10, `attachTable` alone 1,312 with 992, the status hooks alone 2,249
 with 55, `tokens.css` 8,749 with 211 and `base.css` 3,810 with 30.
 
+In 0.9.15 three limits rose on Jason's call to the first step that holds each, one quarter of a
+kilobyte, in the pull request for a page's own removal of a watched part with focus inside
+([#1332]), which gives the size before and after. It took `keepFocus` alone from 3,241 bytes to
+3,514, past 3.25 KiB, so its limit rose to 3.5 KiB, and `useKeptFocus` alone from 3,739 to 3,980,
+past 3.75 KiB, so its limit rose to 4 KiB, its second step in 0.9.15. It took the status hooks
+with the focus pair, `useArrivalFocus` and `useKeptFocus` from 7,711 to 7,961, past 7.75 KiB, so
+that limit rose to 8 KiB, which also holds the pieces planned after it in the same batch.
+
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
 [#1120]: https://github.com/jasonsdevspace/design-kit/issues/1120

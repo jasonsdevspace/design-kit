@@ -95,7 +95,7 @@
         },
         "gzip": true,
         "ignore": ["react"],
-        "limit": "7.75 KiB"
+        "limit": "8 KiB"
     },
     {
         "name": "Callout alone",

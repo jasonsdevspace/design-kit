@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ import { type Browser, chromium } from '@playwright/test';
 import { build } from 'vite';
 
 import {
+    BENCHMARKS,
     recorded,
     recordedTable,
     requireCommitted,
@@ -79,6 +80,19 @@ const SCENES: Record<
     Tab: { name: 'Tab, through twenty fields nested deep in a kept part', change: 0, main: 0 },
 };
 const ORDER = Object.keys(SCENES) as Scene[];
+
+/**
+ * The scenes this run measures, all of them unless `KEPT_SCENES` names some, as `A2,D2,Tab`. The
+ * record keeps the other scenes as the record before it gave them, each with the commit it was
+ * measured at.
+ */
+const CHOSEN: readonly Scene[] = (() => {
+    const named = process.env['KEPT_SCENES']?.split(',').map((name) => name.trim());
+    if (!named) return ORDER;
+    const unknown = named.filter((name) => !ORDER.includes(name as Scene));
+    if (unknown.length > 0) throw new Error(`no scene ${unknown.join(', ')}`);
+    return ORDER.filter((scene) => named.includes(scene));
+})();
 
 const BUILDS = ['main', 'change'] as const;
 type Build = (typeof BUILDS)[number];
@@ -351,12 +365,15 @@ const measure = async (
     random: () => number
 ): Promise<Record<Scene, Record<Build, PerKey[]>>> => {
     const runs = Object.fromEntries(
-        ORDER.map((scene) => [scene, { main: [], change: [] }])
+        CHOSEN.map((scene) => [scene, { main: [], change: [] }])
     ) as unknown as Record<Scene, Record<Build, PerKey[]>>;
     for (let round = 0; round < RUNS; round += 1)
-        for (const scene of shuffled(ORDER, random))
+        for (const scene of shuffled(CHOSEN, random)) {
             for (const which of round % 2 === 0 ? BUILDS : [...BUILDS].reverse())
                 runs[scene][which].push(await run(browser, scripts[which], scene));
+            // A line as each pair ends, so a long run can be followed.
+            console.log(`Pair ${String(round + 1)} of ${String(RUNS)}, scene ${scene}, done`);
+        }
     return runs;
 };
 
@@ -403,14 +420,17 @@ const main = async () => {
                 runs[scene].change.map(
                     (change, pair) => change.kit - (runs[scene].main[pair]?.kit ?? NaN)
                 );
-            const drift = differences('C');
+            // Scene C runs no kit code, so where this run leaves it out its drift is taken as none.
+            const drift = CHOSEN.includes('C')
+                ? differences('C')
+                : Array.from({ length: RUNS }, () => 0);
             /** The median, the interquartile range and the 90 percent interval of the values. */
             const summary = (values: readonly number[]) => ({
                 median: median(values),
                 quartiles: [quantile(values, 0.25), quantile(values, 0.75)] as const,
                 interval: interval(values, random),
             });
-            const scenes = ORDER.map((scene) => {
+            const measured = CHOSEN.map((scene) => {
                 const raw = differences(scene);
                 const adjusted = summary(raw.map((value, pair) => value - (drift[pair] ?? NaN)));
                 const deliveries = {
@@ -421,6 +441,7 @@ const main = async () => {
                 return {
                     scene,
                     name: SCENES[scene].name,
+                    commit: at.commit,
                     ...adjusted,
                     raw: summary(raw),
                     // The cost with the style and layout the kit's calls force taken out, which a
@@ -444,6 +465,33 @@ const main = async () => {
                     change: runs[scene].change,
                 };
             });
+            // The scenes this run left out, as the record before it gave them.
+            const before = new URL('kept-focus.json', BENCHMARKS);
+            const kept: typeof measured =
+                CHOSEN.length < ORDER.length && existsSync(before)
+                    ? (() => {
+                          const record = JSON.parse(readFileSync(before, 'utf8')) as {
+                              readonly recorded: { readonly commit: string };
+                              readonly scenes: (Omit<(typeof measured)[number], 'commit'> & {
+                                  readonly commit?: string;
+                              })[];
+                          };
+                          return record.scenes
+                              .filter((one) => !CHOSEN.includes(one.scene))
+                              .map((one) => ({
+                                  ...one,
+                                  commit: one.commit ?? record.recorded.commit,
+                              }));
+                      })()
+                    : [];
+            const scenes = [...measured, ...kept].sort(
+                (a, b) => ORDER.indexOf(a.scene) - ORDER.indexOf(b.scene)
+            );
+            const earlier = [...new Set(kept.map((one) => one.commit))];
+            const combined =
+                kept.length === 0
+                    ? ''
+                    : `\n\nThis record combines runs. ${CHOSEN.join(', ')} ran at \`${at.commit}\` in the run the table below names, and the other scenes are kept from the run at ${earlier.map((one) => `\`${one}\``).join(' and ')}, as its record gave them, each scene with the commit it ran at. Scene C runs no kit code, so where a run leaves it out, its scenes' cost is their raw difference.`;
             const range = ([low, high]: readonly [number, number]) =>
                 `${signed(low)} to ${signed(high)}`;
             const markdown = `# Kept focus
@@ -454,7 +502,7 @@ What the kit's own work costs a page per key as a visitor types into a search fi
 
 Chromium runs headless with its processor slowed ${String(THROTTLE)} times, as Lighthouse slows a phone. The page is bundled with the kit's code in a script of its own. Each run presses ${String(KEYS)} keys, each waited to its next frame, after ${String(WARM)} keys that are not counted, in a fresh browser context, under a Chromium performance trace of the \`devtools.timeline\` category. A run's cost per key is the time of every call the trace records from the browser into the kit's script or into the page's counter that calls each observer callback, the kit's listeners and its observer deliveries, with a call inside another counted once, divided by the keys. React calling the kit from its own code is no such call, so React's redraw and the browser's own work after it drop out. The style and layout a kit call forces inside it, as a read of a computed style does, count as the kit's, and are also given apart, since a frame would work them out anyway. The page's counter also gives the deliveries to the kit's observers per key.
 
-Each scene runs ${String(RUNS)} pairs, one run of main and one of the change, the build that goes first taking turns from pair to pair, and the scenes run in a shuffled order in each round. A pair's raw difference is the change's cost less main's. A scene's cost is that raw difference less the raw difference of scene C, which holds no kept part, in the same round. For scene C the cost is that drift itself, and the raw columns give the difference before the drift is taken out. Each figure is a median, with its interquartile range and a bootstrap 90 percent interval of the median, from ${RESAMPLES.toLocaleString('en-US')} resamples of the pairs drawn with seed ${String(SEED)}. The bar is ${String(BAR)} ms per key, judged on the cost with the forced style and layout counted and the drift taken out, and met where the whole interval sits under it.
+Each scene runs ${String(RUNS)} pairs, one run of main and one of the change, the build that goes first taking turns from pair to pair, and the scenes run in a shuffled order in each round. A pair's raw difference is the change's cost less main's. A scene's cost is that raw difference less the raw difference of scene C, which holds no kept part, in the same round. For scene C the cost is that drift itself, and the raw columns give the difference before the drift is taken out. Each figure is a median, with its interquartile range and a bootstrap 90 percent interval of the median, from ${RESAMPLES.toLocaleString('en-US')} resamples of the pairs drawn with seed ${String(SEED)}. The bar is ${String(BAR)} ms per key, judged on the cost with the forced style and layout counted and the drift taken out, and met where the whole interval sits under it.${combined}
 
 ${recordedTable(at)}
 Measured in Chromium ${chrome}, against \`origin/main\` at \`${against}\`.
@@ -462,6 +510,7 @@ Measured in Chromium ${chrome}, against \`origin/main\` at \`${against}\`.
 ${table(
     [
         'Scene',
+        'Commit',
         'Deliveries per key, main',
         'Deliveries per key, change',
         'Cost per key',
@@ -473,6 +522,7 @@ ${table(
     ],
     scenes.map((one) => [
         one.name,
+        `\`${one.commit}\``,
         one.deliveries.main,
         one.deliveries.change,
         signed(one.median),
