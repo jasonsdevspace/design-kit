@@ -34,9 +34,9 @@ the controls, of the status hooks with the focus pair, with and without `useArri
 and `useKeptFocus` alone, and for those of `useFocusAfterDraw` with `moveFocus` and of
 `focusOnArrival` alone, in 0.9.14 for the limits of `useKeptFocus` alone and `Callout` alone, by
 record 51 in 0.9.14, under which a stepper's press asks its page before the value changes, by an
-event of the kit's own name, and in 0.9.15 for the limits of `keepFocus` alone, `useKeptFocus`
-alone, the status hooks with the focus pair, `useArrivalFocus` and `useKeptFocus`, and
-`components.css`.
+event of the kit's own name, and in 0.9.15 for the limits of `keepFocus` alone, of `useKeptFocus`
+alone, of `components.css` and of the status hooks with the focus pair, `useArrivalFocus` and
+`useKeptFocus`.
 
 ## Context
 

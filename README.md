@@ -10,10 +10,11 @@
 It draws the portfolio at [jasonsdevspace.com](https://jasonsdevspace.com), and ShelfLens and Game
 Table Tally are built on it. You get colors and type, a light and dark theme that follows the
 visitor's choice, and ready-made pieces such as buttons, form fields, callouts, dialogs, a tab bar
-and page layouts. It also carries behavior a page attaches by a plain function or a React hook: a
-form refused with the kit's errors, a status line several parts share, focus moved after a change or
-kept when the focused control is taken away, and arrow keys through a grid. Each piece is built to
-work by keyboard, screen reader and forced colors. It ships on npm as `@jasonsdevspace/design-kit`.
+and page layouts. It also carries behavior a page attaches with a plain function or a React hook,
+such as checking a form before it sends and showing the kit's errors, a status line several parts
+share, focus moved after a change or kept when the focused control is removed, and arrow keys
+through a grid. Each piece is built to work by keyboard and screen reader, and in forced colors. It
+ships on npm as `@jasonsdevspace/design-kit`.
 
 **[See every piece live](https://design-kit.dev/)** ·
 [Read how it works](https://design-kit.dev/how-it-works/) ·
@@ -236,16 +237,16 @@ under `packages/design-kit/`.
 <details>
 <summary>The controls and hooks in the browser</summary>
 
-| Gotcha                                                                                                                                           | Where it is tested                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| A form that fails its constraints is refused before the page's handler, with the kit's errors and no bubble                                      | [`e2e/checked.spec.tsx`](packages/design-kit/e2e/checked.spec.tsx)         |
-| Words a visitor must hear are not lost on a shared status line                                                                                   | [`e2e/shared-line.spec.tsx`](packages/design-kit/e2e/shared-line.spec.tsx) |
-| A view's heading takes focus only for a recent press, never for Tab or typing                                                                    | [`e2e/focus.spec.tsx`](packages/design-kit/e2e/focus.spec.tsx)             |
-| A grid and a tab row are one Tab stop moved by the arrows                                                                                        | [`e2e/roving.spec.tsx`](packages/design-kit/e2e/roving.spec.tsx)           |
-| A busy button saves once however often it is pressed                                                                                             | [`e2e/busy.spec.tsx`](packages/design-kit/e2e/busy.spec.tsx)               |
-| Each hook attaches a swapped element and sets nothing again on a redraw                                                                          | [`e2e/hooks.spec.tsx`](packages/design-kit/e2e/hooks.spec.tsx)             |
-| A piece taken down leaves no listener, observer, timer or animation frame running                                                                | [`e2e/leaks.spec.tsx`](packages/design-kit/e2e/leaks.spec.tsx)             |
-| A focused control taken away lands focus where the page names, even while the window lacks focus, and moves nothing once focus has left the part | [`e2e/kept-focus.spec.tsx`](packages/design-kit/e2e/kept-focus.spec.tsx)   |
+| Gotcha                                                                                                                                                              | Where it is tested                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| A form that fails its constraints is refused before the page's handler, with the kit's errors and no bubble                                                         | [`e2e/checked.spec.tsx`](packages/design-kit/e2e/checked.spec.tsx)         |
+| Words a visitor must hear are not lost on a shared status line                                                                                                      | [`e2e/shared-line.spec.tsx`](packages/design-kit/e2e/shared-line.spec.tsx) |
+| A view's heading takes focus only for a recent press, never for Tab or typing                                                                                       | [`e2e/focus.spec.tsx`](packages/design-kit/e2e/focus.spec.tsx)             |
+| A grid and a tab row are one Tab stop moved by the arrows                                                                                                           | [`e2e/roving.spec.tsx`](packages/design-kit/e2e/roving.spec.tsx)           |
+| A busy button saves once however often it is pressed                                                                                                                | [`e2e/busy.spec.tsx`](packages/design-kit/e2e/busy.spec.tsx)               |
+| Each hook attaches a swapped element and sets nothing again on a redraw                                                                                             | [`e2e/hooks.spec.tsx`](packages/design-kit/e2e/hooks.spec.tsx)             |
+| A piece taken down leaves no listener, observer, timer or animation frame running                                                                                   | [`e2e/leaks.spec.tsx`](packages/design-kit/e2e/leaks.spec.tsx)             |
+| When the page removes the focused control, focus lands where the page names, even with the window in the background, and nothing moves once focus has left the part | [`e2e/kept-focus.spec.tsx`](packages/design-kit/e2e/kept-focus.spec.tsx)   |
 
 </details>
 
@@ -331,6 +332,12 @@ takes longer than 2.5 seconds to show its main content, shifts its layout by mor
 script or sheets, gzipped, over the budgets in `packages/site/src/budgets.ts`. [The
 record](docs/benchmarks/site-pages.md) gives each page.
 
+**What kept focus costs a page.** In Chromium with its processor slowed as Lighthouse slows a phone,
+a part that keeps focus costs a page at most 0.250 ms of the kit's own time per key as React draws a
+thousand result rows afresh on each key, and 0.142 ms per Tab through twenty fields nested deep in a
+kept part. [The record](docs/benchmarks/kept-focus.md) gives each scene beside the kit before the
+change.
+
 ## Decisions
 
 Each choice with a real alternative is a record in [docs/decisions](docs/decisions), with the
@@ -350,10 +357,10 @@ load the kit.
   What a visitor sees and what a screen reader hears come from one attribute, and an off button
   keeps its focus, at the cost of a click handler a page without React has to write itself.
 - [The kit's controls ship their behavior as a module a page attaches to their markup](docs/decisions/0013-controls-attach-to-markup.md).
-  The theme switch, the copy button, the stepper, the toast, the dialog, the panel and the table,
-  and the behaviors added since, a refused form, a busy button, progress, a shared status line and
-  moving focus, work the same on a page with React and one without, from one copy of their behavior,
-  at the cost of a second script in the browser, held to a budget.
+  The controls, from the theme switch to the table, and the behaviors added since, a refused form, a
+  busy button, progress, moving focus and a group's keys, work the same on a page with React and one
+  without, from one copy of their behavior, at the cost of a second script in the browser, held to a
+  budget.
 
 [The index of decisions](docs/decisions/README.md) lists every record.
 
@@ -413,26 +420,26 @@ the theme switch.
 <summary>What CI checks on every pull request</summary>
 
 CI audits the workflows, then runs the checks `npm run verify` runs, the build among them, a check
-that the lockfile matches the manifests and an offline check of every link and heading anchor in the
-Markdown, in one job. Another packs the package, checks its manifest with publint, and installs it
-into an empty project on the lowest Node its engines field admits, with install scripts off and no
-Vite, where each sheet must resolve and each module load by the name a demo imports it by, then
-type-checks a page's use of it as Node and as a bundler resolve it. The kit's browser tests run in
-Chromium in jobs that split them, and the site's tests run over the pinned kit in a job of their
-own. The browser tests run in WebKit, on a Mac, and in Firefox in more jobs that split them, as many
-as each job's matrix lists. The site's tests run again over each commit's own packed kit in another
-job, so a change that would break the site fails before it is released. A gate named Browser tests,
-the check the ruleset requires, passes only where every engine's jobs and both runs of the site's
-tests all passed. A test tagged for an engine's quarantine while it is flaky there is left out of
-that engine's jobs and runs on each push to main in a quarantine workflow of its own, which reports
-and does not block. A trial job hears two pages in VoiceOver on a Mac on each push to main, and
-reports without blocking. The Lighthouse audit runs in a job of its own. A push to main runs the
-same checks from a deploy workflow of its own, and once every job passes, a job with read access
-alone builds the site, and a job that runs only GitHub's Pages actions deploys it, so a release that
-runs CI grants its checks read access alone. Each job runs on a named image, Ubuntu but for the
-WebKit jobs, within a time limit. Playwright's own reporter marks each failed browser test on the
-run's page on GitHub, and the package's size and the Lighthouse scores go to its summary from
-`scripts/summary.mjs`.
+that the lockfile matches the manifests and an offline check of the links between the repository's
+files and every heading anchor in the Markdown, in one job. Another packs the package, checks its
+manifest with publint, and installs it into an empty project on the lowest Node its engines field
+admits, with install scripts off and no Vite, where each sheet must resolve and each module load by
+the name a demo imports it by, then type-checks a page's use of it as Node and as a bundler resolve
+it. The kit's browser tests run in Chromium in jobs that split them, and the site's tests run over
+the pinned kit in a job of their own. The browser tests run in WebKit, on a Mac, and in Firefox in
+more jobs that split them, as many as each job's matrix lists. The site's tests run again over each
+commit's own packed kit in another job, so a change that would break the site fails before it is
+released. A gate named Browser tests, the check the ruleset requires, passes only where every
+engine's jobs and both runs of the site's tests all passed. A test tagged for an engine's quarantine
+while it is flaky there is left out of that engine's jobs and runs on each push to main in a
+quarantine workflow of its own, which reports and does not block. A VoiceOver workflow of its own
+hears two pages in VoiceOver on a Mac on each push to main, and reports without blocking. The
+Lighthouse audit runs in a job of its own. A push to main runs the same checks from a deploy
+workflow of its own, and once every job passes, a job with read access alone builds the site, and a
+job that runs only GitHub's Pages actions deploys it, so a release that runs CI grants its checks
+read access alone. Each job runs on a named image, Ubuntu but for the WebKit jobs, within a time
+limit. Playwright's own reporter marks each failed browser test on the run's page on GitHub, and the
+package's size and the Lighthouse scores go to its summary from `scripts/summary.mjs`.
 
 </details>
 
@@ -463,8 +470,8 @@ page scores through the same audit `npm run lighthouse` runs, writing only when 
 `origin/main`, so it is run on a change's branch. Each record sits in `docs/benchmarks` beside its
 raw results, with the date, commit, machine and Node it ran on, and a recording run refuses a
 working tree with uncommitted changes, so the commit it names is the code it measured. Each is run
-by hand when a snapshot is wanted, and no workflow writes them. To measure a change before it ships,
-run `npm run lighthouse`, which audits the same pages and writes no record.
+by hand, and no workflow writes them. To measure a change before it ships, run `npm run lighthouse`,
+which audits the same pages and writes no record.
 
 ```bash
 npm run bench:package

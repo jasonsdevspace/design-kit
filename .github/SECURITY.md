@@ -13,10 +13,11 @@ prereleases are not patched, so upgrade to pick up a fix.
 
 ## What is in scope
 
-This is a package of stylesheets, a theme script, the controls' scripts and React components, not a
-deployed service. Reports about the code are welcome, especially a saved value that reaches the page
-as anything but one of the two themes, a script that could end its own element once it is inline, or
-a hash that would let a policy admit a script other than the one the plugin writes.
+This is a package of stylesheets, a theme script and the Vite plugin that writes it into a page, the
+controls' module and React components, not a deployed service. Reports about the code are welcome,
+especially a saved value that reaches the page as anything but one of the two themes, a script that
+could end its own element once it is inline, or a hash that would let a policy admit a script other
+than the one the plugin writes.
 
 ## Dependencies and licenses
 

@@ -64,10 +64,10 @@ Each of these runs in CI on every pull request, and a finding fails the pull req
 ## Checked by hand
 
 The browser tests run no screen reader, real phone or Windows contrast theme, and the VoiceOver
-trial below hears two pages and never blocks, so these are walked by hand to [the
-checklist](#the-checklist). Each walk is kept as a block in its piece's file, with the versions, the
-reader's settings and what the reader said, so a walk is compared with the one before it, and one
-that could not be set up is kept as untestable rather than read as a pass.
+workflow below hears two pages on each push to main and never blocks, so these are walked by hand to
+[the checklist](#the-checklist). Each walk is kept as a block in its piece's file, with the
+versions, the reader's settings and what the reader said, so a walk is compared with the one before
+it, and one that could not be set up is kept as untestable rather than read as a pass.
 
 - [A part named by its loading line](hand-checks/a-part-named-by-its-loading-line.md)
 - [A part that keeps focus](hand-checks/a-part-that-keeps-focus.md)
@@ -826,9 +826,9 @@ README shows.
   its documented support rather than from a test here.
 - No blocking test runs a screen reader. What one would announce is checked through the names, roles
   and states the browser gives it, and a status line through each message added to it, the same
-  words said twice put in twice. A trial job hears two pages in VoiceOver on a Mac and reports
-  without blocking, and the screen readers themselves are walked by hand, as [Checked by
-  hand](#checked-by-hand) records.
+  words said twice put in twice. A VoiceOver workflow of its own hears two pages on a Mac on each
+  push to main and reports without blocking, and the screen readers themselves are walked by hand,
+  as [Checked by hand](#checked-by-hand) records.
 - The criteria a tool cannot judge, such as whether a heading describes its section or a link's
   words say where it leads, are held by no test here.
 - A page that sets its own palette answers for the contrast of its own pairings.

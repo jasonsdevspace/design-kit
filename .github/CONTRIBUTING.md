@@ -96,13 +96,13 @@ passes before a pull request is merged, the browser tests and the Lighthouse aud
 release reaches npm". Around it, a maintainer:
 
 - releases `VERSION-rc.0` first, by these same steps, when the release changes code a person checks
-  by hand on a device. The [steps to check by hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand)
-  of each piece the release changes are walked by [the readers each release
-  walks](../docs/ACCESSIBILITY.md#which-readers-walk) and kept in `docs/hand-checks`, and the site's
-  pieces are walked on the phones once the site's pin moves to the prerelease, so a bug found is
-  fixed before the stable version ships. The stable version's entry then names the prerelease that
-  holds its code, as `0.1.0` does. A prerelease takes `-rc.N`, which replaces the `-next.N` of the
-  versions before `0.1.0`
+  by hand on a device, walks the [steps to check by
+  hand](../docs/ACCESSIBILITY.md#steps-to-check-by-hand) of each piece the release changes with [the
+  readers each release walks](../docs/ACCESSIBILITY.md#which-readers-walk), keeps each walk in
+  `docs/hand-checks`, and walks those pieces on the site on both phones once the site's pin moves to
+  the prerelease, so a bug found is fixed before the stable version ships. The stable version's
+  entry then names the prerelease that holds its code, as `0.1.0` does. A prerelease takes `-rc.N`,
+  which replaces the `-next.N` of the versions before `0.1.0`
 - bumps the version in `packages/design-kit/package.json`, runs `npm install --package-lock-only`
   so the lockfile carries it, turns the `## Unreleased` heading in its `CHANGELOG.md` into
   `## VERSION`, or adds that heading where there is none, and points every link in the package

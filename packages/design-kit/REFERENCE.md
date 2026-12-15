@@ -7571,8 +7571,9 @@ tool that reads that format, with light and dark as the theme's two contexts.
 
 ### `@jasonsdevspace/design-kit/base.css`
 
-Type, colors, a part in `dk-look`, the selection, inline code, pictures and videos held to their
-column, a summary's pointer and height, the focus ring, `.dk-visually-hidden`,
+Type, colors, links, a part in `dk-look`, the selection, inline code and code blocks, pictures and
+videos held to their column, form controls in the page's type, tables, ticked boxes and dots in the
+accent, a pointer on what takes a click, a summary's height, the focus ring, `.dk-visually-hidden`,
 `.dk-hidden-until-focus` and the reduced-motion rule.
 
 ### `@jasonsdevspace/design-kit/components.css`
