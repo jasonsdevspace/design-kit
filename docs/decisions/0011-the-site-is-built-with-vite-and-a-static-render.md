@@ -1,6 +1,7 @@
 # 11. The site is built with Vite and React's static render, with no script of React's
 
-**Status:** accepted
+**Status:** accepted, amended with the site on 0.9.15 for the Releases pages, read from the kit's
+changelog
 
 ## Context
 
@@ -53,6 +54,17 @@ links the README and the decision records at the commit the site was built at. A
 its own runs CI on each push to main, builds and uploads the site from a job with read access alone
 once every check has passed, and a job that runs only GitHub's Pages actions deploys it.
 
+The Releases pages list the kit's versions from the pinned one down to `0.1.0-next.1`, ten to a
+page, each with the first sentence of its entry's opening in the kit's `CHANGELOG.md` and a link to
+its release on GitHub. The package ships no changelog, so the site reads the workspace's, as text,
+at the commit it is built at. The first page is a route like any other. The pages after it have no
+file of their own: the site's plugin resolves each, such as `releases/2/index.html`, and loads it
+from the first page's file, so each carries the first page's head but for its own title and
+description, and a release that fills a new page adds no file to the site's source. One function,
+`releasePages`, pages the versions, and the build, the tests and the audit all read the pages from
+it. The pages after the first stay out of the sitemap, which lists the routes, and a crawler
+reaches them by the row of page numbers on each.
+
 ## Consequences
 
 - A change to the kit reaches the site only once it is released and a pull request moves the pin,
@@ -67,7 +79,14 @@ once every check has passed, and a job that runs only GitHub's Pages actions dep
 - An inline script the site adds is refused until the policy names it, and the browser tests fail
   on anything the policy refuses.
 - The build, the browser tests and the Lighthouse audit read one list of the site's pages, so a
-  page added to it is built, tested and audited alike.
+  page added to it is built, tested and audited alike. The Releases pages after the first are the
+  paging function's, beside that list, so their number grows with the changelog and no list names
+  them.
+- The site reaches the kit's workspace for one file beside the example modules, its `CHANGELOG.md`,
+  read as text, since the package ships none. `src/published.test.ts` lets that file through and
+  still refuses the workspace's others. A version heading above the pin is left out, so the pages
+  never name a version npm cannot give, and an opening that holds markdown other than code spans
+  fails the build by its version.
 - Lighthouse is a dependency of the repository's own, for development alone, and the package gains
   nothing.
 - The build's CSS target is the kit's own browser floor. With Vite's wider default, the minifier
@@ -113,9 +132,16 @@ The paths are in `packages/site`.
   in CI's lint, test and build job, finds a workflow or a job granted `write-all`.
 - `src/published.test.ts` finds the kit pinned to one exact version of the npm package, installed
   from the registry, and no file the site is built, tested or audited from naming the kit by any
-  other name or path. The kit's examples and the test helper the site may import bring in the kit's
-  source or its package by `import type` or `export type` alone.
-- `bench/lighthouse.ts` audits every page in the site's routes, held to the gates ShelfLens is held
-  to: accessibility at a hundred, and on a first visit, performance at ninety or more, the largest
-  paint within two and a half seconds and a layout shift of no more than a tenth. It holds each
-  page's script and its sheets, gzipped, to the byte budgets in `src/budgets.ts` too.
+  other name or path, but for the changelog, read as text. The kit's examples and the test helper
+  the site may import bring in the kit's source or its package by `import type` or `export type`
+  alone.
+- `src/releases.test.tsx` finds the versions read from the pin down, the first sentence of each
+  opening, every opening plain words and code spans alone, and the versions paged ten to a page
+  with every one on one page. `e2e/site.spec.ts` opens every page of releases by its address and
+  finds its versions, its row with its own number current, and its head the first page's but for
+  its title and description.
+- `bench/lighthouse.ts` audits every page in the site's routes and the last page of releases, held
+  to the gates ShelfLens is held to: accessibility at a hundred, and on a first visit, performance
+  at ninety or more, the largest paint within two and a half seconds and a layout shift of no more
+  than a tenth. It holds each page's script and its sheets, gzipped, to the byte budgets in
+  `src/budgets.ts` too.

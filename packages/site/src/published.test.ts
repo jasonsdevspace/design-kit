@@ -11,7 +11,8 @@ import { ROUTES } from './routes.js';
  * ships. Before a stable version the site may pin its prerelease, staged under npm's `next` tag,
  * while it is checked by hand on devices, and then a demo on `latest` draws the version before it.
  * Nothing in the site reaches the kit by any other name or path: not the package's own
- * name, which npm links to the workspace beside it, and not the workspace's files.
+ * name, which npm links to the workspace beside it, and not the workspace's files, but for the
+ * modules and the changelog named below.
  */
 
 const SITE = new URL('../', import.meta.url);
@@ -32,10 +33,11 @@ const sources = [
  * The kit by its own name, or a path into the workspace's copy of it, other than the modules of the
  * examples and the helper the site may import: the states and the pieces, the palette, the
  * formatter, the reader of the React each state shows, the list of the tests that hold each group,
- * and the recorder the browser tests share to hear a status line.
+ * and the recorder the browser tests share to hear a status line, and other than the changelog,
+ * which the Releases pages read as text and which runs nothing.
  */
 const OTHER_WAY =
-    /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/(examples\/(states|pieces|palette|format|elements|held)|e2e\/hear)\.js')(?=['"/])|design-kit\/(src|dist)\//;
+    /@jasonsdevspace\/design-kit\/|\.\.\/design-kit(?!\/((examples\/(states|pieces|palette|format|elements|held)|e2e\/hear)\.js|CHANGELOG\.md)')(?=['"/])|design-kit\/(src|dist)\//;
 
 /** The kit's modules the site may reach, as paths in its workspace without their extensions. */
 const EXAMPLES = ['states', 'pieces', 'palette', 'format', 'elements', 'held'].map(
@@ -94,6 +96,18 @@ describe('the site', () => {
             expect(OTHER_WAY.test(`'../design-kit/${path}.js'`), path).toBe(false);
         for (const path of ['examples/examples', 'examples/games', 'e2e/page', 'smoke/floor'])
             expect(OTHER_WAY.test(`'../design-kit/${path}.js'`), path).toBe(true);
+    });
+
+    it('lets through the changelog alone of the files that are read as text', () => {
+        expect(OTHER_WAY.test(`'../../design-kit/CHANGELOG.md'`)).toBe(false);
+        for (const path of [
+            'README.md',
+            'REFERENCE.md',
+            'package.json',
+            'CHANGELOG.md.js',
+            'src/CHANGELOG.md',
+        ])
+            expect(OTHER_WAY.test(`'../design-kit/${path}'`), path).toBe(true);
     });
 
     // The modules the site may import from the kit's workspace run there, so one that took the
