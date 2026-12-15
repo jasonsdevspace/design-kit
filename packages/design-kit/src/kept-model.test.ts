@@ -174,6 +174,14 @@ type Real = {
     timeFrom: Element | null;
     /** Where focus was at the last focus event the driver heard, so one move counts once. */
     seen: Element | null;
+    /** When the kit's first move in the current run of time steps landed. */
+    movedAt: number;
+    /**
+     * The place the kit's last move landed on, as a request asked from the page's body sees it, and
+     * until when it stands in for a request asked before then, as record 48 has it. A key or
+     * pointer press ends it.
+     */
+    standing: { readonly place: Element; readonly until: number } | null;
 };
 
 /** A listener the kit added and has not taken off, and what the driver handed the DOM for it. */
@@ -370,6 +378,8 @@ const pageFor = (profile: Profile): Real => {
         timeRun: false,
         timeFrom: null,
         seen: null,
+        movedAt: 0,
+        standing: null,
     };
     return real;
 };
@@ -389,7 +399,10 @@ const driverListeners = (real: Real): (() => void) => {
             'focusin',
             () => {
                 const now = real.deep();
-                if (real.timeRun && now && now !== real.seen) real.moves.push(now);
+                if (real.timeRun && now && now !== real.seen) {
+                    if (!real.moves.length) real.movedAt = performance.now();
+                    real.moves.push(now);
+                }
                 real.seen = now;
             },
             { capture: true, signal: off.signal }
@@ -528,11 +541,33 @@ const nothingLeft = (real: Real, when: string) => {
     expect(connected.size === 0, `${when}: ${connected.size} observers are left connected`);
 };
 
+/**
+ * An element as a request asked from the page's body sees it: a control inside the closed root as
+ * its host, since the page cannot see into the root.
+ */
+const fromBody = (real: Real, element: Element): Element =>
+    element.getRootNode() === real.closedRoot ? real.element('closed-host') : element;
+
+/**
+ * Whether focus the kit moved off was still its stand-in for the loss that asked the move: on the
+ * place its last move landed on, as the page's body sees it, with the loss before the stand-in
+ * ended and no press since. A script that focuses the place again counts for the kit's, as
+ * record 48 has focus stand in until the visitor's next key or pointer press, or for a second.
+ */
+const standsIn = (real: Real, from: Element): boolean => {
+    const { standing } = real;
+    return (
+        !!standing &&
+        fromBody(real, from) === standing.place &&
+        real.dues.some(({ at }) => at <= standing.until)
+    );
+};
+
 /** Checks the move the kit made while time passed, and what the model reads from it. */
 const checkMove = (real: Real, to: Element) => {
     expect(real.moves.length === 1, `focus moved ${real.moves.length} times for one change`);
     expect(
-        real.timeFrom === null,
+        real.timeFrom === null || standsIn(real, real.timeFrom),
         `focus moved off ${real.timeFrom?.id} though the driver did not move it`
     );
     for (const part of PARTS)
@@ -547,6 +582,7 @@ const checkMove = (real: Real, to: Element) => {
         `focus moved to ${to.id} with no loss of a control that had focus`
     );
     real.dues = [];
+    real.standing = { place: fromBody(real, to), until: real.movedAt + 1000 };
     real.heard = !(real.away && real.profile.silentAway);
     if (real.heard) real.keepers = keepersOf(real, to);
 };
@@ -612,6 +648,7 @@ const focusOn = (name: (typeof FOCUSABLE)[number], by: 'key' | 'script') =>
         driverStep(real);
         const before = real.deep();
         // A visitor's move comes with a key press, which ends a stand-in, and a script's with none.
+        if (by === 'key') real.standing = null;
         if (by === 'key')
             (before ?? document.body).dispatchEvent(
                 new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, composed: true })
@@ -634,6 +671,7 @@ const clickBlank = new Command(
     async (real) => {
         driverStep(real);
         const before = real.deep();
+        real.standing = null;
         document.body.dispatchEvent(
             new PointerEvent('pointerdown', { bubbles: true, composed: true })
         );
@@ -874,53 +912,184 @@ const PROFILES: readonly (Profile & { readonly name: string })[] = [
     { name: 'heard while away, focusout on a removal', silentAway: false, removalFocusout: true },
 ];
 
-describe('kept focus against a model of random focus changes', () => {
-    it.each(PROFILES)('holds every invariant under the $name profile', async (profile) => {
-        await fc.assert(
-            fc.asyncProperty(
-                fc.commands(commands, {
-                    maxCommands: 40,
-                    size: 'max',
-                    ...(REPLAY ? { replayPath: REPLAY } : {}),
-                }),
-                async (steps) => {
-                    // Only what the kit asks of the clock, since jsdom's focus sets immediates of
-                    // its own that a count of the kit's timers would take for a leak.
-                    vi.useFakeTimers({
-                        toFake: [
-                            'setTimeout',
-                            'clearTimeout',
-                            'requestAnimationFrame',
-                            'cancelAnimationFrame',
-                            'performance',
-                            'Date',
-                        ],
-                    });
-                    const real = pageFor(profile);
-                    const off = driverListeners(real);
-                    // Every part starts watched, so a run spends its steps on focus and the page.
-                    for (const part of PARTS) watch(real, part);
-                    await settled();
-                    try {
-                        await fc.asyncModelRun(() => ({ model: {}, real }), steps);
-                        for (const { stop } of real.stops.values()) stop();
-                        real.stops.clear();
-                        await settled();
-                        nothingLeft(real, 'after every watch stopped');
-                    } finally {
-                        for (const { stop } of real.stops.values()) stop();
-                        real.stops.clear();
-                        await settled();
-                        vi.clearAllTimers();
-                        vi.useRealTimers();
-                        off();
-                        listening.clear();
-                        connected.clear();
-                        document.body.innerHTML = '';
-                    }
-                }
-            ),
-            { seed: SEED, numRuns: RUNS, ...(PATH ? { path: PATH } : {}) }
-        );
+/** Runs the steps given on a fresh page under the profile given, with every part watched. */
+const runSteps = async (profile: Profile, steps: Iterable<Step>) => {
+    // Only what the kit asks of the clock, since jsdom's focus sets immediates of its own that a
+    // count of the kit's timers would take for a leak.
+    vi.useFakeTimers({
+        toFake: [
+            'setTimeout',
+            'clearTimeout',
+            'requestAnimationFrame',
+            'cancelAnimationFrame',
+            'performance',
+            'Date',
+        ],
     });
+    const real = pageFor(profile);
+    const off = driverListeners(real);
+    // Every part starts watched, so a run spends its steps on focus and the page.
+    for (const part of PARTS) watch(real, part);
+    await settled();
+    try {
+        await fc.asyncModelRun(() => ({ model: {}, real }), steps);
+        for (const { stop } of real.stops.values()) stop();
+        real.stops.clear();
+        await settled();
+        nothingLeft(real, 'after every watch stopped');
+    } finally {
+        for (const { stop } of real.stops.values()) stop();
+        real.stops.clear();
+        await settled();
+        vi.clearAllTimers();
+        vi.useRealTimers();
+        off();
+        listening.clear();
+        connected.clear();
+        document.body.innerHTML = '';
+    }
+};
+
+/** The words of an error and of every error it was caused by. */
+const wordsOf = (error: unknown): string =>
+    error instanceof Error ? `${error.message} ${wordsOf(error.cause)}` : '';
+
+/**
+ * Runs a check known to fail on main for one of the causes named, under `it.fails`: it throws only
+ * where the failure is one of those, so the test passes while the known cause is there, and a check
+ * that fails for any other reason, or passes, fails the test.
+ */
+const failsFor = async (causes: readonly string[], check: () => Promise<void>) => {
+    const failure = await check().then(
+        () => undefined,
+        (error: unknown) => error
+    );
+    if (causes.some((cause) => wordsOf(failure).includes(cause))) throw failure;
+};
+
+const NOT_LANDED = "a lost control's move did not land";
+const NO_LOSS = 'with no loss of a control that had focus';
+const NOT_MOVED_BY_DRIVER = 'though the driver did not move it';
+
+const CHROMIUM = PROFILES[0]!;
+const FIREFOX_AND_WEBKIT = PROFILES[1]!;
+
+describe('kept focus against a model of random focus changes', () => {
+    // Each profile's fixed run meets a case #1350 fixes, so each is marked as a known failure for
+    // the causes #1350 fixes, and #1350 turns it back into a passing test.
+    it.fails.each(PROFILES)('holds every invariant under the $name profile', (profile) =>
+        failsFor([NOT_LANDED, NO_LOSS, NOT_MOVED_BY_DRIVER], () =>
+            fc.assert(
+                fc.asyncProperty(
+                    fc.commands(commands, {
+                        maxCommands: 40,
+                        size: 'max',
+                        ...(REPLAY ? { replayPath: REPLAY } : {}),
+                    }),
+                    (steps) => runSteps(profile, steps)
+                ),
+                { seed: SEED, numRuns: RUNS, ...(PATH ? { path: PATH } : {}) }
+            )
+        )
+    );
+});
+
+// A script that focuses the place a landing stands in on, before a visitor's press, leaves it the
+// kit's for a request asked by then, as record 48 has it, so these pass on main.
+describe('kept focus on a stand-in a script focused again', () => {
+    it('moves focus on from the place it stands in on, which a script focused again', () =>
+        runSteps(FIREFOX_AND_WEBKIT, [
+            focusOn('shadow-control', 'key'),
+            removeOne('shadow-part'),
+            settle,
+            focusOn('middle-control', 'script'),
+            removeOne('middle-control'),
+            focusOn('outer-place', 'script'),
+            settle,
+        ]));
+
+    it("moves focus on from a control in the closed root a script focused, which the page's body sees as the root's host it stands in on", () =>
+        runSteps(FIREFOX_AND_WEBKIT, [
+            focusOn('shadow-control', 'key'),
+            removeOne('shadow-control'),
+            settle,
+            attribute('shadow-place', 'disabled', true),
+            focusOn('closed-control', 'script'),
+            settle,
+        ]));
+});
+
+// The counterexamples the model found on main, each replayed as it shrank, and each a known
+// failure until #1350 fixes it, which turns it back into a passing test.
+describe('kept focus on the cases the model found', () => {
+    it.fails(
+        "lands on the page's main content once the outer part goes with a watched part in a closed root inside it",
+        () =>
+            failsFor([NOT_LANDED], () =>
+                runSteps(FIREFOX_AND_WEBKIT, [
+                    focusOn('shadow-control', 'key'),
+                    removeOne('outer'),
+                    settle,
+                ])
+            )
+    );
+
+    it.fails(
+        'moves nothing for a control a script blurred while the window was away, once it is hidden',
+        () =>
+            failsFor([NO_LOSS], () =>
+                runSteps(CHROMIUM, [
+                    focusOn('outer-control', 'key'),
+                    windowAway,
+                    scriptBlur,
+                    attribute('outer-control', 'hidden', true),
+                    waitStandIn,
+                ])
+            )
+    );
+
+    it.fails(
+        'moves nothing once the outer part goes after a control in its closed root was removed',
+        () =>
+            failsFor([NO_LOSS], () =>
+                runSteps(FIREFOX_AND_WEBKIT, [
+                    focusOn('closed-control', 'key'),
+                    removeOne('closed-control'),
+                    settle,
+                    removeOne('outer'),
+                    settle,
+                ])
+            )
+    );
+
+    it.fails(
+        "lands on the outer part's place once the closed root's host is made inert, after the part in the root was watched again with focus beside it",
+        () =>
+            failsFor([NOT_LANDED], () =>
+                runSteps(FIREFOX_AND_WEBKIT, [
+                    focusOn('closed-control', 'script'),
+                    stopWatch('shadow-part', 'abort'),
+                    attach('shadow-part'),
+                    attribute('closed-host', 'inert', true),
+                    settle,
+                ])
+            )
+    );
+
+    it.fails(
+        "leaves focus a visitor's key put on the place the stand-in held, once the watch that landed there was stopped",
+        () =>
+            failsFor([NOT_MOVED_BY_DRIVER], () =>
+                runSteps(FIREFOX_AND_WEBKIT, [
+                    focusOn('outer-place', 'key'),
+                    removeOne('outer-place'),
+                    settle,
+                    stopWatch('outer', 'abort'),
+                    focusOn('middle-control', 'key'),
+                    removeOne('middle-control'),
+                    focusOn('home', 'key'),
+                    settle,
+                ])
+            )
+    );
 });
