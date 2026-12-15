@@ -99,10 +99,7 @@ its verdicts read against that walk's assertions.
   reader says `Results, 14 found` as focus lands: pass. SHOULD the reader says `14 results.` once,
   after the heading: pass.
 - **Side effects.** Not recorded
-- **Against the last block.** `Changed` from the block of December 13: the kit's page in place of
-  the ShelfLens store, a pack of 0.9.15's code in place of 0.9.13, the setting on where it was not
-  recorded, and a focus log kept. The press's MUST went from untestable to pass and the SHOULD from
-  not recorded to pass, and the reader still said the target as focus landed.
+- **Against the last block.** `First block`
 
 ### 2026-12-15, VoiceOver in Safari on iOS
 
@@ -115,17 +112,13 @@ its verdicts read against that walk's assertions.
 - **Browser.** Safari 27.2
 - **Settings.** Not recorded
 - **Precondition seen.** Not recorded
-- **Logged.** The focus log and the reader's words as the steps expect them, their lines not
-  recorded.
+- **Logged.** The focus log's lines and the reader's words not recorded. The walker found both as
+  the steps give them.
 - **Verdicts.** MUST `button "Blue"` is the last focus line before the heading's: pass. MUST the
   reader says `Results, 14 found` as focus lands: pass. SHOULD the reader says `14 results.` once,
   after the heading: pass.
 - **Side effects.** Not recorded
-- **Against the last block.** `Changed` from the block of December 13: the kit's page in place of
-  the ShelfLens store's drawer, a pack of 0.9.15's code in place of 0.9.13, Safari's version
-  recorded and a focus log kept. The target is the results heading, where the drawer's title was
-  both where focus starts and the target, so the MUST for the reader's words went from untestable to
-  pass. The press's MUST went from untestable to pass and the SHOULD from not recorded to pass.
+- **Against the last block.** `First block`
 
 ### 2026-12-15, TalkBack in Chrome on Android
 
@@ -138,18 +131,13 @@ its verdicts read against that walk's assertions.
 - **Browser.** Chrome 159.0.8154.58
 - **Settings.** Not recorded
 - **Precondition seen.** Not recorded
-- **Logged.** The focus log and the reader's words as the steps expect them, their lines not
-  recorded.
+- **Logged.** The focus log's lines and the reader's words not recorded. The walker found both as
+  the steps give them.
 - **Verdicts.** MUST `button "Blue"` is the last focus line before the heading's: pass. MUST the
   reader says `Results, 14 found` as focus lands: pass. SHOULD the reader says `14 results.` once,
   after the heading: pass.
 - **Side effects.** Not recorded
-- **Against the last block.** `Changed` from the block of December 13: the kit's page in place of
-  the ShelfLens store's drawer, a pack of 0.9.15's code in place of 0.9.13, the Pixel's model,
-  Android's and Chrome's versions recorded and a focus log kept. The target is the results heading,
-  where the drawer's title was both where focus starts and the target, so the MUST for the reader's
-  words went from untestable to pass. The press's MUST went from untestable to pass and the SHOULD
-  from not recorded to pass.
+- **Against the last block.** `First block`
 
 ## The reader not pulled back where the visitor read on
 
@@ -226,15 +214,14 @@ its verdicts read against that walk's assertions.
 - **Reader.** VoiceOver, as macOS 26.6.2 ships it
 - **Browser.** Safari 27.0
 - **Settings.** "Keyboard focus follows VoiceOver cursor" off, verbosity and text size not recorded
-- **Precondition seen.** Whether `Ceramic, button` was heard before `14 results.` was not recorded.
+- **Precondition seen.** `Ceramic, button` before `14 results.`, as the walker confirmed, the
+  steps given having said to walk a try again where the status came first.
 - **Logged.** `Ceramic, button`, then `Under $20, button` in the reader's words. The focus log's
   lines not recorded.
-- **Verdicts.** MUST `button "Blue"` is the last focus line: pass. MUST the reader says
+- **Verdicts.** MUST `button "Blue"` is the last focus line: not recorded. MUST the reader says
   `Ceramic, button`: pass. MUST the reader says `Under $20, button`: pass.
 - **Side effects.** Not recorded
-- **Against the last block.** `Changed` from the block of December 13: the kit's page in place of
-  the ShelfLens store and a pack of 0.9.15's code in place of 0.9.13. Every MUST went from
-  untestable or not recorded to pass, and the reader was still not pulled back.
+- **Against the last block.** `First block`
 
 ### 2026-12-15, VoiceOver in Safari on iOS
 
@@ -246,15 +233,13 @@ its verdicts read against that walk's assertions.
 - **Reader.** VoiceOver, its version not recorded
 - **Browser.** Safari 27.2
 - **Settings.** Not recorded
-- **Precondition seen.** Not recorded
+- **Precondition seen.** `Ceramic, button` before `14 results.`, as the walker confirmed, the
+  steps given having said to walk a try again where the status came first.
 - **Logged.** Not recorded
 - **Verdicts.** MUST `button "Blue"` is the last focus line: not recorded. MUST the reader says
   `Ceramic, button`: pass. MUST the reader says `Under $20, button`: pass.
 - **Side effects.** Not recorded
-- **Against the last block.** `Changed` from the block of December 13: the kit's page in place of
-  the ShelfLens store's drawer, a pack of 0.9.15's code in place of 0.9.13 and Safari's version
-  recorded. The MUSTs for the reader's words went from not recorded and untestable to pass, and the
-  press's MUST from untestable to not recorded.
+- **Against the last block.** `First block`
 
 ### 2026-12-15, TalkBack in Chrome on Android
 
@@ -266,15 +251,13 @@ its verdicts read against that walk's assertions.
 - **Reader.** TalkBack, its version not recorded
 - **Browser.** Chrome 159.0.8154.58
 - **Settings.** Not recorded
-- **Precondition seen.** Not recorded
+- **Precondition seen.** `Ceramic, button` before `14 results.`, as the walker confirmed, the
+  steps given having said to walk a try again where the status came first.
 - **Logged.** Not recorded
 - **Verdicts.** MUST `button "Blue"` is the last focus line: not recorded. MUST the reader says
   `Ceramic, button`: pass. MUST the reader says `Under $20, button`: pass.
 - **Side effects.** Not recorded
-- **Against the last block.** `Changed` from the block of December 13: the kit's page in place of
-  the ShelfLens store's drawer, a pack of 0.9.15's code in place of 0.9.13, and the Pixel's model,
-  Android's and Chrome's versions recorded. The MUSTs for the reader's words went from not recorded
-  and untestable to pass, and the press's MUST from untestable to not recorded.
+- **Against the last block.** `First block`
 
 ## The kit leaves focus alone once it moved on
 
@@ -314,15 +297,13 @@ its verdicts read against that walk's assertions.
 - **Verdicts.** MUST `button "Blue"` is the last focus line: not recorded. MUST no
   `h2#results-heading` line follows the `button "Ceramic"` line: pass.
 - **Side effects.** Not recorded
-- **Against the last block.** `Changed` from the block of December 13: the kit's page in place of
-  the ShelfLens store, a pack of 0.9.15's code in place of 0.9.13, and a focus log kept. The MUST
-  that no heading line follows went from untestable to pass, and the press's MUST from untestable to
-  not recorded.
+- **Against the last block.** `First block`
 
 ## A filter taken away while the visitor is in another window
 
-Firefox was not walked for 0.9.15, on the owner's call of December 15, 2026, and its browser tests
-dispatch the blur's `focusout`.
+Firefox was not walked for 0.9.15, on the owner's call of December 15, 2026. There only the
+browser tests hold this walk, and they dispatch the blur's `focusout` rather than blur a real
+window.
 
 ### 2026-12-15, no reader, Chrome on macOS
 
