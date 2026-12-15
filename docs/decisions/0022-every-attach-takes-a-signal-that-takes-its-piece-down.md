@@ -7,8 +7,8 @@ is attached again by then, and the control runs on its newest holder's options, 
 part, which throws at the first attach even under a signal already aborted, and in 0.9.4 for
 `focusOnArrival`, which reads the signal its options name, in 0.9.14 for a kept part's landing
 started as its hook lets go, which the teardown leaves running, and in 0.9.15 for a kept part's
-landing or control its teardown hands to the watched part around it, which that part's own teardown
-stops
+landing or control its teardown hands to the watched part around it, whose own teardown stops that
+landing or hands it on
 
 ## Context
 

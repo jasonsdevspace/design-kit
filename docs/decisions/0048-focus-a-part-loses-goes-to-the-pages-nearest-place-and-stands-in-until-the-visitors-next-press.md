@@ -127,18 +127,19 @@ down:
   stood aside.
 - **Both watches keeping the control.** Two observers would run on every delivery while focus is
   inside nested parts.
-- **Changing the landing's chain and owner in place.** A landing that changes after it starts, and a
-  second path past the one that starts every landing, to save two frames nobody sees.
+- **Changing the landing's chain and owner in place.** It would make a landing that changes after it
+  starts, and a second path beside the one that starts every landing, to save two frames nobody
+  sees.
 - **A new turn for a landing started again.** The next part out would read it as newer than a
   control it kept since, and stand aside for it, so a later loss of its own would walk the stopped
   watch's places.
 - **A teardown landing for any control that cannot hold focus.** A class or an attribute set in the
   task that stops the watch would land, where a stop in the same change moves nothing.
-- **Handing the outer watch's own homes across.** Bytes on an entry at its budget, for a difference
-  that shows only where every outer place fails and the inner part sits in a shadow root. The owner
-  kept the inner part's homes on 2026-12-14.
-- **Filtering the chain by the watches still running as a hook's landing runs.** Still turned down.
-  Whether a watch runs is read once, as the move is handed on.
+- **Handing the outer watch's own homes across.** It costs bytes on an entry at its budget, for a
+  difference that shows only where every outer place fails and the inner part sits in a shadow root.
+  The owner kept the inner part's homes on 2026-12-14.
+- **Filtering a hook's landing by the watches still running.** Turned down above for the same
+  reason. A hook's landing is never handed on, so an inner teardown leaves its chain as it was read.
 - **Handing on a landing a hook started or took over.** It outlives the watch by design, and handing
   it on would move focus twice as nested hook parts unmount.
 - **Handing the stand-in on.** It answers a request that came after the landing, and the page that
@@ -209,17 +210,17 @@ export const useKeptFocus: <Part extends HTMLElement>(
   watch keeps a control, on `focusin`, at an attach, at each look of the observer that finds the
   control still focused inside the part, at the look that finds it lost while the part is still on
   the page, and as a teardown hands a still focused control to the watch around it, which reads its
-  own. The observer's callback reads the kept control, live focus on it, whether the part is
-  on the page and whether it is the innermost watched part around the control, and never a record's
-  nodes, a path or the part's position. A part moved with focus inside moves nothing: a move that
-  drops focus lets the control go, and one that keeps it, as `moveBefore` does, keeps the control
-  and the next look reads the part where it is now. A watch the page stops moves nothing by its own
-  target and fallbacks, and a landing it hands on still walks the homes read for its part. What it
-  leaves, a landing its observer started, a control off the page before its look, or the control it
-  keeps with focus, goes to the next watch out whose teardown has not run, with the chain from that
-  part, and that watch's teardown stops it or hands it on in turn. Where none runs, nothing moves. A
-  landing a hook starts or takes over as its part goes outlives the watch's teardown and is never
-  handed on.
+  own. The observer's callback reads the kept control, live focus on it, whether the part is on the
+  page and whether it is the innermost watched part around the control, and never a record's nodes,
+  a path or the part's position. A part moved with focus inside moves nothing: a move that drops
+  focus lets the control go, and one that keeps it, as `moveBefore` does, keeps the control and the
+  next look reads the part where it is now. A watch the page stops moves nothing by its own target
+  and fallbacks, and a landing it hands on still walks the homes read for its part. What it leaves,
+  a landing its observer started or it was handed, a control off the page before its look, or the
+  control it keeps with focus, goes to the next watch out whose teardown has not run, with the chain
+  from that part, and that watch's teardown stops it or hands it on in turn. Where none runs,
+  nothing moves. A landing a hook starts or takes over as its part goes outlives the watch's
+  teardown and is never handed on.
 - **The watch's one observer runs only while focus is inside, on the kept control's line to the
   page.** It observes the control for the `hidden`, `inert` and `disabled` attributes, and each node
   from it out to its document, through open and closed hosts, for its children and the same
@@ -243,16 +244,15 @@ export const useKeptFocus: <Part extends HTMLElement>(
   fallbacks and `preventScroll` a later render changes apply.
 - **It is taken down as every attach is.** By `signal`, as record 22 has it, or by the function it
   returns. The part is kept by its element, so a part watched again joins its watch and runs on the
-  newest holder's target and options, as record 23 has it. Teardown ends the stand-in its own
-  part's landing put down, then hands the landing its part asked or was handed, and a control it
-  still keeps, to the next watch out that runs, before it disconnects the observer and removes the
-  listeners. A landing started again keeps the moment it was asked and its turn, so a control the
-  next watch kept since reads as newer. A hook's
-  ref cleanup reads where the landing would walk and writes nothing, and a microtask later starts a
-  landing only where the hook has not attached the element again and the part is off the page or no
-  longer drawn. So `StrictMode`, a ref made afresh, a merged inline ref and a hook let go while the
-  element stays start nothing, and a page holding the same element does not keep the hook's landing
-  from starting.
+  newest holder's target and options, as record 23 has it. Teardown removes the listeners, ends the
+  stand-in its own part's landing put down, hands the landing its part asked or was handed to the
+  next watch out that runs, then disconnects the observer and hands a control it still keeps on the
+  same way. A landing started again keeps the moment it was asked and its turn, so a control the
+  next watch kept since reads as newer. A hook's ref cleanup reads where the landing would walk and
+  writes nothing, and a microtask later starts a landing only where the hook has not attached the
+  element again and the part is off the page or no longer drawn. So `StrictMode`, a ref made afresh,
+  a merged inline ref and a hook let go while the element stays start nothing, and a page holding
+  the same element does not keep the hook's landing from starting.
 - **The hook reads its latest committed target and options as focus lands,** through a ref, so a
   function written inline on every render is never attached again. Record 20 says so beside the
   other hooks.
@@ -336,10 +336,12 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   fails, though the outer part's own landing would have reached the page's main content. The owner
   kept this on 2026-12-14.
 - A control made hidden, inert or disabled, or hidden by a class or a style, in the task that stops
-  its watch is still on the page, so nothing is handed on and nothing moves, as a stop in the same
-  change moves nothing.
-- A watched part around it attached afresh since the inner watch kept its control is passed over,
-  since the chain was read before and the entry it holds for that part is the stopped one.
+  its watch is still on the page. It is handed on while it still has focus, and the focusout as the
+  browser blurs it lets it go, so nothing moves, as a stop in the same change moves nothing.
+- A watched part around it attached since the inner watch kept its control is passed over where its
+  attach cannot reach that control, as from outside a closed shadow root or once the control has
+  gone, since the inner watch read its chain before. From outside a closed root the outer part keeps
+  the root's host as its control and lands on its own loss.
 - A stand-in ends with the watch whose landing put it down, and is not handed on.
 - Changes made in one task are seen together, so a part moved and removed at once lands from where
   it was before the move, and a part put back before its landing lands from what was read before
@@ -388,33 +390,34 @@ The paths are in `packages/design-kit`.
   whose outer watch stopped before the page removed an element around it passes over the outer
   part's target. A watched part in a closed shadow root inside another lands once on the inner
   part's places, in either order of attach. Guards hold that a move that drops focus, a keyed
-  reorder, a stopped watch in each order, a page's own `moveFocus`, focus moved off the part and focus
-  moved out of a nested open root move nothing more,
-  that an `inert` set outside the shadow root the control is in, and a frame the page removes with
-  focus in a part inside it, move nothing, that a part in a shadow root with no main content of its
-  own never lands on the page's, that a child change that stops drawing the control without taking
-  it away moves nothing, that a control focused after another inside the part lands on the target,
-  and that a control lost in the outer part after an inner landing was asked lands on the outer
-  part's target. In Chromium, where `moveBefore` is, a part moved with focus kept lands from where
-  it went, a control moved within the part lands on the target, a control moved out of the part
-  moves nothing, and one moved into another watched part lands on that part's target.
+  reorder, a stopped watch in each order, a page's own `moveFocus`, focus moved off the part and
+  focus moved out of a nested open root move nothing more, that an `inert` set outside the shadow
+  root the control is in, and a frame the page removes with focus in a part inside it, move nothing,
+  that a part in a shadow root with no main content of its own never lands on the page's, that a
+  child change that stops drawing the control without taking it away moves nothing, that a control
+  focused after another inside the part lands on the target, and that a control lost in the outer
+  part after an inner landing was asked lands on the outer part's target. In Chromium, where
+  `moveBefore` is, a part moved with focus kept lands from where it went, a control moved within the
+  part lands on the target, a control moved out of the part moves nothing, and one moved into
+  another watched part lands on that part's target.
 - `e2e/kept-focus.spec.tsx`, for an inner watch the page stops, in all three engines: a custom
   element that stops its inner watch in `disconnectedCallback` as the page removes the part around
   it lands once on the outer part's target with the outer part watched first. With the inner part
-  watched first it lands there too, by the outer part's own landing, as the limit on a part watched
-  around afresh has it, so that order is a guard. An inner part stopped by
-  its signal or its function before or after its removal in one task lands once there too, as it
-  does where the outer part goes with it. An inner watch stopped while its part stays with focus
-  inside hands its control on, so a removal a task later lands on the outer part's target. A middle
-  watch stopped earlier is passed over, a middle one still running takes the move, and a newer loss
-  in the stopped watch replaces the landing it hands on. Guards hold that focus moved out after the
-  stop, every watch stopped by one signal before the removal or the frame after it, in either order
-  of attach, and a class hiding the control in the task that stops its watch move nothing, that a
-  custom element with no main content of its own never hands focus to the page's, and that an inner
-  part removed, then its watch and the outer one stopped in one task, with a middle watch stopped
-  earlier, moves nothing. That last guard fails on a build that hands the move to the next watch out
-  without reading whether it runs, where the stopped middle watch would own a landing no teardown
-  stops.
+  watched first, the outer part keeps the closed root's host as its control and lands there by its
+  own loss, as the limit on a part attached around since has it, so that order is a guard. An inner
+  part stopped by its signal or its function before or after its removal in one task lands once
+  there too, as it does where the outer part goes with it. An inner watch stopped while its part
+  stays with focus inside hands its control on, so a removal a task later lands on the outer part's
+  target. An outer part watched around the inner one in an open tree after the inner watch kept its
+  control takes the move. A middle watch stopped earlier is passed over, a middle one still running
+  takes the move, and a newer loss in the stopped watch replaces the landing it hands on. Guards
+  hold that focus moved out after the stop, every watch stopped by one signal before the removal or
+  the frame after it, in either order of attach, and a class hiding the control in the task that
+  stops its watch move nothing, that a custom element with no main content of its own never hands
+  focus to the page's, and that an inner part removed, then its watch and the outer one stopped in
+  one task, with a middle watch stopped earlier, moves nothing. That last guard fails on a build
+  that hands the move to the next watch out without reading whether it runs, where the stopped
+  middle watch would own a landing no teardown stops.
 - `e2e/kept-focus.spec.tsx` with React: a part a hook holds lands on its fallback as its component
   unmounts with focus inside, in production and under `StrictMode`, and as an ancestor unmounts, and
   leaves focus on the body where no place outside is named. Nested parts that unmount together land
@@ -446,10 +449,10 @@ The paths are in `packages/design-kit`.
   changed since attaches nothing again. A plain part inside a hook's part lands on the plain part's
   fallback as the hook's part unmounts with focus inside, a hook part a script takes away lands, and
   lands once where React unmounts it before the landing, and a hook part unmounting with the
-  observer's delivery before or after the hook's microtasks, each order recorded, lands once. A plain
-  part inside a hook part that stays, stopped in a `useEffect` or a `useLayoutEffect` cleanup as it
-  unmounts from a click or a timer, lands once on the hook part's target, and so it does where the
-  hook part unmounts the frame after. A plain part stopped in a layout cleanup as the hook part
+  observer's delivery before or after the hook's microtasks, each order recorded, lands once. A
+  plain part inside a hook part that stays, stopped in a `useEffect` or a `useLayoutEffect` cleanup
+  as it unmounts from a click or a timer, lands once on the hook part's target, and so it does where
+  the hook part unmounts the frame after. A plain part stopped in a layout cleanup as the hook part
   around it unmounts moves focus once, by the hook's landing.
 - `e2e/teardown.spec.tsx` and `e2e/leaks.spec.tsx` hold the watch to records 22 and 23 with every
   other attach, and `e2e/leaks-page.tsx` uses the hook, whose part unmounted with focus inside

@@ -424,9 +424,10 @@ export const keepFocus = (
             start(was);
         }
         // Lets the control go with the observer, so nothing kept outlives the watch. A control
-        // still focused goes to the next watch out, and one off the page starts the landing its
-        // look would have, from what the watch kept, so a class or an attribute set in the task
-        // that stops the watch moves nothing.
+        // still focused goes to the next watch out, whose focusout lets it go where the page hid it
+        // in this task, and only one off the page starts the landing its look would have, from what
+        // the watch kept, so a class or an attribute set in the task that stops the watch moves
+        // nothing.
         const control = had;
         const from = context;
         hold(null);

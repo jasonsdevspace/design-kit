@@ -1046,10 +1046,11 @@ test.describe('a part that keeps focus', () => {
 
     test.describe('with an inner watch the page stops', () => {
         /**
-         * Watches `#filters` with the target given, the part or the widget first, and draws a custom
-         * element after `#ceramic` whose closed shadow root holds a part with no main content of its
-         * own, which the element watches with a missing target and the fallbacks given from
-         * `connectedCallback`, focusing the button inside, and stops in `disconnectedCallback`.
+         * Watches `#filters` with the target given, the outer part or the widget watched first, as
+         * `first` says, and draws a custom element after `#ceramic` whose closed shadow root holds a
+         * part with no main content of its own, which the element watches with a missing target and
+         * the fallbacks given from `connectedCallback`, focusing the button inside, and stops in
+         * `disconnectedCallback`.
          */
         const widgetInside = (
             page: Page,
@@ -1094,7 +1095,7 @@ test.describe('a part that keeps focus', () => {
             );
 
         for (const first of ['outer', 'inner'] as const)
-            test(`moves focus once to the outer part's target where a custom element stops its inner watch as the page removes the part around it, the ${first} watched first${first === 'inner' ? ', a guard' : ''}`, async ({
+            test(`moves focus once to the outer part's target where a custom element stops its inner watch as the page removes the part around it, the ${first} part watched first${first === 'inner' ? ', a guard' : ''}`, async ({
                 page,
             }) => {
                 await open(page);
@@ -1114,7 +1115,7 @@ test.describe('a part that keeps focus', () => {
                 await movedOnce(page, { to: 'results-heading', after: 'removed' });
             });
 
-        test("moves nothing out to the page's main content where a custom element with no main of its own stops its inner watch as the page removes the part around it, a guard", async ({
+        test("moves nothing out to the page's main content where a custom element with no main content of its own stops its inner watch as the page removes the part around it, a guard", async ({
             page,
         }) => {
             await open(page);
@@ -1304,7 +1305,7 @@ test.describe('a part that keeps focus', () => {
                 expect(await focusedId(page)).toBe('body');
             });
 
-        test("passes over a middle watch stopped earlier for the outer part's target as the inner part is stopped and removed", async ({
+        test("passes over a middle watch stopped earlier and lands on the outer part's target as the inner part is stopped and removed", async ({
             page,
         }) => {
             await open(page);
@@ -1321,6 +1322,37 @@ test.describe('a part that keeps focus', () => {
             await page.evaluate(() => {
                 const { $, heldOf } = window as unknown as Kept;
                 heldOf?.('inner').abort();
+                $('#inner').remove();
+            });
+            await movedOnce(page, { to: 'results-heading', after: 'removed' });
+        });
+
+        test("lands on the outer part's target where it is watched around the inner part in an open tree after the inner watch kept its control, then the inner part is stopped and removed", async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate(follow, {});
+            await page.evaluate(() => {
+                const kept = window as unknown as Kept;
+                const controller = new AbortController();
+                const stop = kept.keepFocus(kept.$('#inner'), 'missing', {
+                    signal: controller.signal,
+                });
+                kept.held = {
+                    inner: {
+                        stop,
+                        abort: () => {
+                            controller.abort();
+                        },
+                    },
+                };
+                kept.$('#blue').focus();
+                kept.keepFocus(kept.$('#filters'), 'results-heading');
+            });
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate(() => {
+                const { $, held } = window as unknown as Kept;
+                held?.['inner']?.stop();
                 $('#inner').remove();
             });
             await movedOnce(page, { to: 'results-heading', after: 'removed' });

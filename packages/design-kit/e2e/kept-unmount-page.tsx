@@ -1024,8 +1024,8 @@ const Scripted = () => {
 };
 
 /**
- * Watches the element given as a plain part, with a target that is missing, until the effect is
- * cleaned up, which stops the watch.
+ * Watches the element the ref given holds as a plain part, with a target that is missing, until
+ * the effect is cleaned up, which stops the watch.
  */
 const watchUntilCleanup = (wrapper: RefObject<HTMLDivElement | null>) => {
     const controller = new AbortController();
@@ -1075,8 +1075,9 @@ const KeptAround = ({ children }: { children: ReactNode }) => {
 };
 
 /**
- * A hook's part that stays, around a plain part watched in an effect of the kind given, which a
- * click on its button or a timer unmounts, and the hook's own component, which an action unmounts.
+ * A hook's part around a plain part watched in an effect of the kind given. A click on the plain
+ * part's button or a timer unmounts the plain part while the hook's part stays, and `unmountHook`
+ * unmounts the hook's part.
  */
 const StoppedInside = ({ layout }: { layout: boolean }) => {
     const [hooked, setHooked] = useState(true);
@@ -1133,7 +1134,10 @@ const AroundStopped = () => {
     );
 };
 
-/** The hook's part and the plain part inside it that stops in a layout cleanup, unmounted. */
+/**
+ * The hook's part and the plain part inside it that stops in a layout cleanup, which `unmount`
+ * unmounts together.
+ */
 const PlainStopped = () => {
     const [shown, setShown] = useState(true);
     acts({

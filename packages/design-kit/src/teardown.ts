@@ -25,8 +25,8 @@ export type AttachOptions = { readonly signal?: AbortSignal | undefined };
  * longer than one task, a timer or a frame, is cleared by an undo rather than left to check, with
  * two exceptions. A kept part's landing started as its hook lets go, which the teardown leaves
  * running, waits at most ten seconds, and its stand-in's listeners and timer then clear themselves
- * within a second. A kept part's landing or control its teardown hands to the watched part around
- * it is stopped by that part's own teardown in turn.
+ * within a second. A kept part's teardown may hand its landing or its control to the watched part
+ * around it, whose own teardown stops that landing or hands it on in turn.
  */
 export type Teardown<Options = AttachOptions> = {
     /** Given to every listener the attach adds, and aborted as the teardown runs. */
