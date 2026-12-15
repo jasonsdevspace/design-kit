@@ -507,9 +507,6 @@ walks above heard and what follows:
   in all three. With an answer pending, the results heading read `Results, 14 found` and had focus
   when the window came back, and Shift-Tab went to Under $20. With none, focus stayed on Ceramic,
   and pressing Enter landed it on the heading.
-- **The walks 0.9.15 ships without.** 0.9.15 ships without the walks of "A part that keeps
-  focus" in VoiceOver on an iPhone, TalkBack and VoiceOver on macOS that each release walks. The
-  kit's owner waived them on December 15, 2026, and [#1351] walks the phones in 0.9.16.
 - NVDA has not been walked, so whether a slow answer pulls its browse mode cursor back is untested.
 
 [#1293]: https://github.com/jasonsdevspace/design-kit/pull/1293
@@ -517,4 +514,3 @@ walks above heard and what follows:
 [#1334]: https://github.com/jasonsdevspace/design-kit/pull/1334
 [#1332]: https://github.com/jasonsdevspace/design-kit/issues/1332
 [#1336]: https://github.com/jasonsdevspace/design-kit/issues/1336
-[#1351]: https://github.com/jasonsdevspace/design-kit/issues/1351
