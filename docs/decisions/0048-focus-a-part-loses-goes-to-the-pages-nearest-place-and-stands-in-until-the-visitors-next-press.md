@@ -491,20 +491,28 @@ walks above heard and what follows:
   focus, the kit counts a control pressed but never focused, as an arrival counts a press, and lands
   with `preventScroll` forced on, so a sighted tap never scrolls the page. VoiceOver on macOS said
   the results heading as focus landed and the status line after it, and the phones did not record
-  whether a status was heard. Where the status is dropped,
-  the target's name already carries what changed, and a target a reader cannot hear is the page's
-  naming to fix, so nothing in the kit follows either.
+  whether a status was heard. Walked on December 15, 2026, before 0.9.15, on a pack of the release's
+  code, with VoiceOver in Safari on macOS and on an iPhone and TalkBack in Chrome on a Pixel, the
+  press's line came last before the heading's, and each reader said the results heading as focus
+  landed and the status line once after it. Where the status is dropped, the target's name already
+  carries what changed, and a target a reader cannot hear is the page's naming to fix, so nothing in
+  the kit follows either.
 - **The reader not pulled back where the visitor read on,** on macOS with focus not following the
   VoiceOver cursor, on both phones and in NVDA's browse mode. VoiceOver on macOS was not pulled
   back. On the phones the readers stayed where they were swiped to, which holds whether or not the
-  kit moved. Where a reader is pulled back, the late case is weighed again, as the review above
-  weighed it.
+  kit moved. Walked on December 15, 2026, before 0.9.15, on a pack of the release's code, with
+  VoiceOver on macOS and on an iPhone and TalkBack on a Pixel, each reader said Ceramic and then
+  Under $20 and was not pulled back. Where a reader is pulled back, the late case is weighed again,
+  as the review above weighed it.
 - **The kit leaves focus alone once it moved on,** on macOS with focus following the VoiceOver
-  cursor, where VoiceOver went on where it was moved.
+  cursor, where VoiceOver went on where it was moved. Walked on December 15, 2026, before 0.9.15, on
+  a pack of the release's code, with VoiceOver on macOS, the focus log showed no heading line after
+  Ceramic's, so the kit left focus where VoiceOver moved it.
 - **A filter taken away while the visitor is in another window,** in Chrome, Firefox and Safari on
   macOS, with an answer pending and with none, which blurs a real window where the browser tests
   dispatch the blur's `focusout` in WebKit and Firefox. Walked on December 15, 2026, before 0.9.15,
-  in all three. With an answer pending, the results heading read `Results, 14 found` and had focus
+  in Chrome and Safari, with Firefox not walked, where the browser tests still dispatch the blur's
+  `focusout`. With an answer pending, the results heading read `Results, 14 found` and had focus
   when the window came back, and Shift-Tab went to Under $20. With none, focus stayed on Ceramic,
   and pressing Enter landed it on the heading.
 - NVDA has not been walked, so whether a slow answer pulls its browse mode cursor back is untested.
