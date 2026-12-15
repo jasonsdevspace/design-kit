@@ -1010,6 +1010,45 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('#filters-heading')).toBeFocused();
     });
 
+    // The real focusout from the move lets the control go here. The Chromium tests under a real
+    // window blur hold the case where the move fires no focusout.
+    test('moves nothing where a dispatched window blur is followed by focus moved to a control outside and the part is removed, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await watchInner(page);
+        expect(await blurWindow(page)).toBe('blue');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#outside').focus();
+        });
+        await page.evaluate(() => {
+            const { $ } = window as unknown as Kept;
+            // Focus left on the body, free for a landing, as the part goes.
+            $('#outside').blur();
+            $('#filters').remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    // The real focusout from the blur lets the control go here. The Chromium tests under a real
+    // window blur hold the case where the blur fires no focusout.
+    test('moves nothing where a dispatched window blur is followed by a script blur of the control and a later removal, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await watchInner(page);
+        expect(await blurWindow(page)).toBe('blue');
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#blue').blur();
+        });
+        await page.evaluate(() => {
+            (window as unknown as Kept).$('#filters').remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
     for (const [name, selector] of [
         ['the control', '#blue'],
         ['an element around it', '#filters'],

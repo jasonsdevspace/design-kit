@@ -348,11 +348,12 @@ with what it did not record, in [the piece's file](../hand-checks/a-part-that-ke
   Chromium, as a probe under the real window blur showed, so the control stays kept while the window
   is away and is let go as it comes back. A removal while it is away lands only where its gate finds
   focus free, a blank body for a part that has gone, so focus the script put elsewhere stays.
-- A watch attached around a focused control while the window lacks focus, or one that keeps a
-  control a `moveBefore` moved to it while the window lacks focus, keeps it with no `focusout`, so
-  it does not read focus again as the window comes back. A script that moves focus off that control
-  while the window is away fires no `focusout` in Chromium, so the control stays kept once the
-  window is back, and a later removal lands where its gate finds focus free.
+- A watch attached around a control that already has focus while the window lacks focus, or one
+  given a focused control that `moveBefore` moved into its part while the window lacks focus, keeps
+  that control with no `focusout`, so it does not read focus again as the window comes back. A
+  script that moves focus off that control while the window is away fires no `focusout` in
+  Chromium, so the control stays kept once the window is back, and a later removal lands where its
+  gate finds focus free.
 - Inside a view transition held for fonts or images, a hook on a ref made afresh on each render is
   decided by whether its part is drawn alone, as record 23 has it, so a render that hides an element
   around the part by a class or a style with focus inside lands focus from the blank body, where a
@@ -408,16 +409,19 @@ The paths are in `packages/design-kit`.
   `focusout` a window blur gives, dispatched on the focused control with focus left on it, the part
   removed lands on its fallback with one move, the control removed lands on the target, and a
   control in an open shadow root nested in the part removed there lands on the target. Each test
-  first finds the control still focused after the dispatch. Playwright keeps a page's window focused
+  first finds the control still focused after the dispatch. Guards hold that a dispatched window
+  blur followed by focus moved to a control outside and the part removed, and a dispatched window
+  blur followed by a script blur of the control and a later removal, move nothing, since the real
+  `focusout` from the move or the blur lets the control go. Playwright keeps a page's window focused
   in WebKit, Firefox and Chromium's headless shell, so those tests dispatch the event. In Chromium's
   own build, run headless the new way, focus emulation turned off and a second page brought to front
   blur the window for real, and a part removed then lands on its fallback before the window comes
   back and keeps it after. There, a script that moves focus to a control outside, or blurs the
   control, while the window is away leaves the part's removal after the window comes back and a
-  click on a blank area moving nothing, and a guard holds that a control a script focuses inside the
-  part while the window is away, removed after the window comes back, lands on the target. A guard
-  holds that a part in a frame of the page's own origin moves nothing where focus moves to a field
-  in the host page and the part is removed later.
+  click on a blank area moving nothing. There too, a guard holds that a control a script focuses
+  inside the part while the window is away, removed after the window comes back, lands on the
+  target. A guard holds that a part in a frame of the page's own origin moves nothing where focus
+  moves to a field in the host page and the part is removed later.
 - `e2e/kept-focus.spec.tsx` with React: a part a hook holds lands on its fallback as its component
   unmounts with focus inside, in production and under `StrictMode`, and as an ancestor unmounts, and
   leaves focus on the body where no place outside is named. Nested parts that unmount together land

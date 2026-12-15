@@ -4280,18 +4280,19 @@ frame. While the window lacks focus, a class or a style that hides the control l
 the engine fires `focusout` for it, and where it fires none, the next change on the control's line
 lands on the target. In Chromium, a script that moves focus off the control then leaves it kept
 until the window comes back, when the watch reads focus again and lets it go, so a removal while the
-window is away lands only where focus is free for it. A watch attached around a focused control
-while the window lacks focus, or one that keeps a control a `moveBefore` moved to it while the
-window lacks focus, does not read focus again as the window comes back. So a script that moves focus
-off that control while the window is away leaves it kept, as Chromium fires no `focusout` for that
-move, and a later removal can land. A focused part moved into a shadow root by `moveBefore` is
-untested, since Chromium 159 and Chrome 158 crash the page on that move with or without the kit on
-it, which looks like a browser bug, and it stays untested until Chromium fixes it. Once the page
-stops the watch, nothing moves for the part, even where the page took it away just before, so a page
-whose components stop their watches as they go, in a custom element's `disconnectedCallback` or a
-framework's unmount, asks `moveFocus` just before the removal, while focus is still inside. It tries
-its place and fallbacks, then the homes around that place, and does not walk the watched parts
-around. A React page uses `useKeptFocus`.
+window is away lands only where focus is free for it. A watch attached around a control that already
+has focus while the window lacks focus, or one given a focused control that `moveBefore` moved into
+its part while the window lacks focus, does not read focus again as the window comes back. So a
+script that moves focus off that control while the window is away leaves it kept, as Chromium fires
+no `focusout` for that move, and its removal after the window comes back still lands where focus is
+free for it. A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159
+and Chrome 158 crash the page on that move with or without the kit on it, which looks like a browser
+bug, and it stays untested until Chromium fixes it. Once the page stops the watch, nothing moves for
+the part, even where the page took it away just before, so a page whose components stop their
+watches as they go, in a custom element's `disconnectedCallback` or a framework's unmount, asks
+`moveFocus` just before the removal, while focus is still inside. It tries its place and fallbacks,
+then the homes around that place, and does not walk the watched parts around. A React page uses
+`useKeptFocus`.
 
 ```js
 if (filters.contains(document.activeElement)) moveFocus('results-heading', { from: null });
