@@ -4257,12 +4257,12 @@ the main content as it is when focus moves. Name a fallback outside the part. A 
 dialog makes for the same change lands first, and the part's own then moves nothing. The part
 lands this way while the visitor is in another window too, where the page is still in sight.
 
-Some changes go unseen. Two of them are the ones a page most often meets.
+Some changes go unseen. A page most often meets two of them.
 
-A control, or an element around the part, hidden by a class or a style is not seen, since only the
-three attributes are watched. Every engine drops focus from such a control to the body as it stops
-being drawn, and the watch lets it go, so nothing moves then or on a later change. A page that hides
-one that way moves focus itself.
+A control, or an element around the part, hidden by a class or a style is not seen, since only
+`hidden`, `inert` and `disabled` are watched. Every engine drops focus from such a control to the
+body as it stops being drawn, and the watch lets it go, so nothing moves then or on a later change.
+A page that hides one that way moves focus itself, with `moveFocus` as below.
 
 Once the page stops the watch, nothing moves for the part, even where the page took it away just
 before. So a page whose components stop their watches as they go, in a custom element's
@@ -4289,8 +4289,8 @@ The rest are rarer:
   away, as a slot's assigned nodes changing or a new first summary putting the control into a
   closed `details` element's content, goes unseen until the next focus move.
 - A keyed reorder, or any move that takes the focused control or its part out and puts it back,
-  drops focus to the body in every engine. The control is still on the page and can hold focus, so
-  nothing moves, then or when the page later removes it.
+  drops focus to the body in every engine, but the control is still on the page and can hold
+  focus, so nothing moves, then or when the page later removes it.
 - Changes made in one task are seen together, so a part moved and removed at once lands from where
   it was before the move.
 - Focus inside a closed shadow root nested in the part reads as that root's host, so a removal
