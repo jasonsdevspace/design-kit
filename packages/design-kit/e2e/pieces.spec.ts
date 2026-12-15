@@ -15,6 +15,7 @@ import { THEME_KEY } from '../src/theme.js';
 import {
     backplateUnderWords,
     box,
+    capture,
     colorOf,
     contrast,
     forceColors,
@@ -752,7 +753,7 @@ const holdsOnRule = async (
 
 /** A shot of the one pixel at a point, to hold against another. */
 const pixelAt = (page: Page, x: number, y: number) =>
-    page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+    capture(page, { clip: { x, y, width: 1, height: 1 } });
 
 test(
     'stands every tab on a line when the row wraps, in both themes and forced colors',

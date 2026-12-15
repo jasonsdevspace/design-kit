@@ -1,6 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { follow, followedIn, following, mark, movedOnce, servePage } from './page.js';
+import {
+    follow,
+    type Followed,
+    followedIn,
+    following,
+    mark,
+    movedOnce,
+    servePage,
+} from './page.js';
 
 /*
  * The recorder the specs share to follow focus: each move kept in order with its time, a mark in
@@ -50,11 +58,40 @@ window.mark({ name: 'page' });`,
     await expect.poll(async () => (await followedIn(page)).length).toBe(2);
     await page.evaluate(mark, { name: 'test' });
     const record = await followedIn(page);
-    expect(record.map((entry) => ('mark' in entry ? `mark ${entry.mark}` : entry.focus))).toEqual([
-        'place',
-        'mark page',
-        'mark test',
+    expect(
+        record.map((entry) =>
+            'mark' in entry ? `mark ${entry.mark}` : 'focus' in entry ? entry.focus : ''
+        )
+    ).toEqual(['place', 'mark page', 'mark test']);
+});
+
+test('keeps where focus left only where asked, and whether it left for nothing', async ({
+    page,
+}) => {
+    await page.setContent(BODY);
+    await page.evaluate(follow, {});
+    await page.evaluate(follow, { into: 'left', leaves: true });
+    await page.evaluate(() => {
+        document.querySelector<HTMLElement>('#place')?.focus();
+        document.querySelector<HTMLElement>('#other')?.focus();
+        document.querySelector<HTMLElement>('#other')?.blur();
+    });
+    const named = (entry: Followed) =>
+        'focus' in entry
+            ? `focus ${entry.focus}`
+            : 'focusout' in entry
+              ? `focusout ${entry.focusout}${entry.toNothing ? ' to nothing' : ''}`
+              : `mark ${entry.mark}`;
+    expect((await followedIn(page)).map(named)).toEqual(['focus place', 'focus other']);
+    const left = await followedIn(page, 'left');
+    expect(left.map(named)).toEqual([
+        'focus place',
+        'focusout place',
+        'focus other',
+        'focusout other to nothing',
     ]);
+    const times = left.map((entry) => entry.at);
+    expect(times).toEqual(times.toSorted((first, second) => first - second));
 });
 
 test('refuses a second record under one name, and a mark with no record', async ({ page }) => {

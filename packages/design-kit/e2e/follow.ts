@@ -4,10 +4,14 @@
  * spec can import its `mark` as well.
  */
 
-/** One entry of what `follow` keeps: a place focus moved to, or a mark the page or a test put in. */
+/**
+ * One entry of what `follow` keeps: a place focus moved to, a mark the page or a test put in, or,
+ * where asked, a place focus left and whether its related target was null.
+ */
 export type Followed =
     | { readonly focus: string; readonly at: number }
-    | { readonly mark: string; readonly at: number };
+    | { readonly mark: string; readonly at: number }
+    | { readonly focusout: string; readonly toNothing: boolean; readonly at: number };
 
 /** What `follow` keeps, and from where. */
 export type Following = {
@@ -15,6 +19,8 @@ export type Following = {
     readonly into?: string;
     /** The document, the frame's document or the shadow root watched, the document by default. */
     readonly root?: Node;
+    /** Whether each `focusout` is kept as well, off by default. */
+    readonly leaves?: boolean;
 };
 
 /**
@@ -26,23 +32,41 @@ export type Following = {
  * of its own, and a closed shadow root reads as its host. Focus taken away, by a blur or by the
  * focused element's removal, is no move. It runs in the browser, by `page.evaluate` or
  * `addInitScript`, or written into a page's own script by `following`, and throws where a record
- * is kept under the name already, so two recorders never share one.
+ * is kept under the name already, so two recorders never share one. Given `leaves`, it also keeps
+ * each `focusout` the root hears, by the element focus left and whether its related target is null,
+ * as when a screen reader's cursor moves to something the page cannot focus. A control removed
+ * while focused fires no `focusout` in Firefox and WebKit.
  */
-export const follow = ({ into = 'followed', root = document }: Following = {}): void => {
+export const follow = ({
+    into = 'followed',
+    root = document,
+    leaves = false,
+}: Following = {}): void => {
     if (into in window) throw new Error(`A record is kept under ${into} already.`);
     const followed: Followed[] = [];
     Object.assign(window, { [into]: followed });
+    // The first node of the path is the element inside an open shadow root, where the event's own
+    // target is its host.
+    const nameOf = (event: Event) => {
+        const [element] = event.composedPath() as Element[];
+        return !element || element.id === '' ? (element?.localName ?? '') : element.id;
+    };
     root.addEventListener(
         'focusin',
         (event) => {
-            // The first node of the path is the element inside an open shadow root, where the
-            // event's own target is its host.
-            const [element] = event.composedPath() as Element[];
-            const name = !element || element.id === '' ? (element?.localName ?? '') : element.id;
-            followed.push({ focus: name, at: performance.now() });
+            followed.push({ focus: nameOf(event), at: performance.now() });
         },
         true
     );
+    if (leaves)
+        root.addEventListener(
+            'focusout',
+            (event) => {
+                const toNothing = (event as FocusEvent).relatedTarget === null;
+                followed.push({ focusout: nameOf(event), toNothing, at: performance.now() });
+            },
+            true
+        );
 };
 
 /**
@@ -50,8 +74,9 @@ export const follow = ({ into = 'followed', root = document }: Following = {}): 
  * the page is followed from before its first move. The root is an expression in that script, such
  * as the name of a shadow root it holds.
  */
-export const following = ({ into = 'followed', root = 'document' } = {}): string =>
-    `(${follow.toString()})({ into: ${JSON.stringify(into)}, root: ${root} });\n`;
+export const following = ({ into = 'followed', root = 'document', leaves = false } = {}): string =>
+    `(${follow.toString()})({ into: ${JSON.stringify(into)}, root: ${root}, ` +
+    `leaves: ${String(leaves)} });\n`;
 
 /**
  * Puts a named mark in the record kept under the name given, such as the moment a held answer is

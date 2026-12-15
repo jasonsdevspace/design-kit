@@ -1,0 +1,72 @@
+name: VoiceOver
+
+# The kit's focus and status pages heard in VoiceOver through Guidepup, on each push to main as the
+# quarantined tests run, since a pull request's runs already queue for the account's Mac runners. A
+# branch that moves Guidepup's version is checked with a run by hand, since no pull request starts
+# this job.
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+# The job reads the cache of installed dependencies as the CI jobs do, and the dependencies workflow
+# alone writes it.
+cache-mode: read
+
+# One run at a time in a group of its own, since each takes over VoiceOver on its runner. One that
+# has started finishes, so the commit it runs on keeps its result, and a newer push replaces a run
+# still waiting its turn.
+concurrency:
+    group: voiceover
+    cancel-in-progress: false
+
+jobs:
+    # A trial that reports and never blocks: a failure marks its check, but the run passes, nothing
+    # waits on it, and no ruleset requires it.
+    voiceover:
+        name: The focus and status pages heard in VoiceOver
+        runs-on: macos-26
+        timeout-minutes: 20
+        continue-on-error: true
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node and the dependencies
+              uses: $/.github/actions/setup
+
+            # Started once, so a browser that cannot start fails this step rather than a test.
+            - name: Install WebKit
+              timeout-minutes: 3
+              run: |
+                  npx --no-install playwright install webkit
+                  node -e "require('@playwright/test').webkit.launch({ timeout: 30_000 }).then((b) => b.close())"
+
+            # Lets AppleScript drive VoiceOver and stops what would talk over it, the setup Guidepup
+            # asks of a machine once. The install skips every dependency's scripts, so it is run
+            # here by name.
+            - name: Set up the runner for VoiceOver
+              timeout-minutes: 5
+              run: npx --no-install guidepup setup --ci
+
+            # The VoiceOver preferences the pinned Guidepup names for this system, checked against
+            # the checksum it lists.
+            - name: Install VoiceOver's preferences
+              timeout-minutes: 3
+              run: npx --no-install guidepup install voiceover
+
+            - name: The pages heard in VoiceOver
+              run: npx --no-install playwright test --config packages/design-kit/voiceover
+
+            - name: Keep the report of a failed run
+              if: failure()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: playwright-report-voiceover
+                  path: playwright-report
+                  retention-days: 7

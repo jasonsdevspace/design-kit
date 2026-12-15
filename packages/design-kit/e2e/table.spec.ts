@@ -1,6 +1,6 @@
 import { expect, type Frame, type Locator, type Page, test } from '@playwright/test';
 
-import { box, forceColors, ringByKeyboard, servePage, tabKey } from './page.js';
+import { box, capture, forceColors, ringByKeyboard, servePage, tabKey } from './page.js';
 import { doubled } from './text-size.js';
 
 /*
@@ -557,7 +557,7 @@ const drawnAt = async (
     line: { readonly x: number; readonly y: number; readonly width: number },
     at: readonly number[]
 ): Promise<number[][]> => {
-    const shot = await page.screenshot({ clip: { ...line, height: 1 }, scale: 'css' });
+    const shot = await capture(page, { clip: { ...line, height: 1 }, scale: 'css' });
     return page.evaluate(
         async ([png, points]) => {
             const image = new Image();
