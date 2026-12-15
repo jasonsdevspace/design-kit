@@ -453,16 +453,17 @@ The paths are in `packages/design-kit`.
   part stopped by its signal or its function before or after its removal in one task lands once
   there too, as it does where the outer part goes with it. An inner watch stopped while its part
   stays with focus inside hands its control on, so a removal a task later lands on the outer part's
-  target. An outer part watched around the inner one in an open tree after the inner watch kept its
-  control takes the move. A middle watch stopped earlier is passed over, a middle one still running
-  takes the move, and a newer loss in the stopped watch replaces the landing it hands on. Guards
-  hold that focus moved out after the stop, every watch stopped by one signal before the removal or
-  the frame after it, in either order of attach, and a class hiding the control in the task that
-  stops its watch move nothing, that a custom element with no main content of its own never hands
-  focus to the page's, and that an inner part removed, then its watch and the outer one stopped in
-  one task, with a middle watch stopped earlier, moves nothing. That last guard fails on a build
-  that hands the move to the next watch out without reading whether it runs, where the stopped
-  middle watch would own a landing no teardown stops.
+  target, and so it does after a window blur left focus on the control. An outer part watched around
+  the inner one in an open tree after the inner watch kept its control takes the move. A middle
+  watch stopped earlier is passed over, a middle one still running takes the move, and a newer loss
+  in the stopped watch replaces the landing it hands on. Guards hold that focus moved out after the
+  stop, every watch stopped by one signal before the removal or the frame after it, in either order
+  of attach, and a class hiding the control in the task that stops its watch move nothing, that a
+  custom element with no main content of its own never hands focus to the page's, and that an inner
+  part removed, then its watch and the outer one stopped in one task, with a middle watch stopped
+  earlier, moves nothing. That last guard fails on a build that hands the move to the next watch out
+  without reading whether it runs, where the stopped middle watch would own a landing no teardown
+  stops.
 - `e2e/kept-focus.spec.tsx`, for a window that loses focus, in all three engines: after the
   `focusout` a window blur gives, dispatched on the focused control with focus left on it, the part
   removed lands on its fallback with one move, the control removed lands on the target, and a

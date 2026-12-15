@@ -1402,6 +1402,25 @@ test.describe('a part that keeps focus', () => {
             await movedOnce(page, { to: 'results-heading', after: 'removed' });
         });
 
+        test("lands on the outer part's target once the control goes a task after the page stopped the inner watch, after a window blur left focus on the control", async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate(follow, {});
+            await watchNested(page, [
+                ['filters', 'results-heading'],
+                ['inner', 'filters-heading'],
+            ]);
+            expect(await blurWindow(page)).toBe('blue');
+            await stopIn(page, ['inner', 'stop']);
+            await aTask(page);
+            await page.evaluate(mark, { name: 'removed' });
+            await page.evaluate(() => {
+                (window as unknown as Kept).$('#blue').remove();
+            });
+            await movedOnce(page, { to: 'results-heading', after: 'removed' });
+        });
+
         test('moves nothing where focus left for a control outside after the page stopped the inner watch, and that control blurs as the kept one goes, a guard', async ({
             page,
         }) => {

@@ -822,11 +822,11 @@ that limit rose to 8 KiB.
 
 Two more limits rose in 0.9.15, each one quarter of a kilobyte, in the pull request where a watch
 the page stops hands its due move or its control to the watched part around it, which closes [#1337]
-and gives the size before and after. It took `keepFocus` alone from 3,544 bytes to 3,656, past
+and gives the size before and after. It took `keepFocus` alone from 3,570 bytes to 3,681, past
 3.5 KiB, so its limit rose to 3.75 KiB under Jason's approval of 2026-12-14, and `useKeptFocus`
-alone from 4,011 to 4,115, past 4 KiB, so its limit rose to 4.25 KiB, its third step since 0.9.13,
-under Jason's approval of 2026-12-15. It took the status hooks with the focus pair, `useArrivalFocus` and
-`useKeptFocus` from 7,987 to 8,097, which stays under 8 KiB.
+alone from 4,038 to 4,144, past 4 KiB, so its limit rose to 4.25 KiB, its third step since 0.9.13,
+under Jason's approval of 2026-12-15. It took the status hooks with the focus pair,
+`useArrivalFocus` and `useKeptFocus` from 8,010 to 8,123, which stays under 8 KiB.
 
 [#1116]: https://github.com/jasonsdevspace/design-kit/issues/1116
 [#1117]: https://github.com/jasonsdevspace/design-kit/issues/1117
