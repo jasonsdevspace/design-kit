@@ -252,13 +252,14 @@ costs, and the test behind it.
     removed, hidden, made inert or disabled, the hook landing focus as its part unmounts or React
     hides it, and a part the page takes away, hides or makes inert with focus inside landing from
     places read while it was on the page, through one observer on the kept control's line held only
-    while focus is inside, landing a task after the second frame only where focus is still on the body, on
-    the target, its fallbacks, those of each watched part around it or a home in the part's own
-    root, one landing for the page, standing in for a later request until the visitor's next press
-    or for one second, the walk in VoiceOver on macOS of the live ShelfLens store that kept its late
-    landing, with the phones and NVDA untested for it, and why a hook alone, `focusout` alone, one
-    frame, ten seconds, the visitor's last press, an observer over a detached part, a `moveFocusOut`
-    helper, a landing at every teardown and an observer on the document were turned down.
+    while focus is inside, landing a task after the second frame only where focus is still on the
+    body, on the target, its fallbacks, those of each watched part around it or a home in the part's
+    own root, one landing for the page, standing in for a later request until the visitor's next
+    press or for one second, the walk in VoiceOver on macOS of the live ShelfLens store that kept
+    its late landing, with the phones and NVDA untested for it, and why a hook alone, `focusout`
+    alone, one frame, ten seconds, the visitor's last press, an observer over a detached part, a
+    `moveFocusOut` helper, a landing at every teardown and an observer on the document were turned
+    down.
 49. [The tokens are set on a shadow root's host and on a widget's
     container](0049-the-tokens-are-set-on-a-shadow-roots-host-and-on-a-widgets-container.md): the
     tokens on `:host` and `dk-widget` beside the root, the scheme on the root alone, every property

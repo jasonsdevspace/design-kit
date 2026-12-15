@@ -77,6 +77,9 @@ type Entry = {
 /** Each watched part's entry, written as its watch starts and dropped by its teardown. */
 const entries = new WeakMap<Element, Entry>();
 
+/** The entries of the watches still running, so a landing passes over one stopped since. */
+const running = new WeakSet<Entry>();
+
 /**
  * The landing on its way, one for the page, since only one control has focus. A landing put here
  * stops the one before.
@@ -202,7 +205,11 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
                 if (!restored) return;
                 const places: (Element | null)[] = [];
                 let still = Infinity;
+                // A landing a part's own observer asked walks only the watches still running, so an
+                // outer watch stopped after the context was read sends nothing to its places. A
+                // hook's landing counts every part it read, as outer hooks let go before it lands.
                 for (const [entry, at] of chain) {
+                    if (by && !running.has(entry)) continue;
                     const { target, options: { fallbacks = [], preventScroll } = {} } =
                         entry.read();
                     // The innermost part's own choice, so every place after its target counts as
@@ -243,14 +250,15 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
  * made inert or disabled, or the part itself or an element around it is taken away, hidden or made
  * inert, moves focus to the target, or else its fallbacks, then the target and fallbacks of each
  * watched part around it, then the app frame's body or the main content around the part, by the
- * walk `moveFocus` takes, from places read the last time the part was on the page with focus
- * inside. It lands a task after the second frame, and only where focus is still on the page's
- * body, so a request a page or a view's arrival made for the same change lands first. Focus it
- * lands stands in until the visitor's next key or pointer press, or for a second: a request asked
- * by then still takes it. A control that lost focus while still on the page, as the visitor moved
- * on, counts for nothing. The innermost watched part around a control watches it, and watches the
- * page only while it keeps one. Returns what takes the watch down, as its `signal` does, and a part
- * watched again joins its watch, as record 23 has it.
+ * walk `moveFocus` takes, from places read as the loss is seen where the part is still on the page,
+ * and else from those read the last time focus was inside it there. It lands a task after the
+ * second frame, and only where focus is still on the page's body, so a request a page or a view's
+ * arrival made for the same change lands first. Focus it lands stands in until the visitor's next
+ * key or pointer press, or for a second: a request asked by then still takes it. A control that
+ * lost focus while still on the page, as the visitor moved on, counts for nothing. The innermost
+ * watched part around a control watches it, and watches the page only while it keeps one. Returns
+ * what takes the watch down, as its `signal` does, and a part watched again joins its watch, as
+ * record 23 has it.
  */
 export const keepFocus = (
     part: Element,
@@ -301,6 +309,7 @@ export const keepFocus = (
     };
     const entry: Entry = { read: () => now.options?.read?.() ?? now, keep: hold };
     entries.set(part, entry);
+    running.add(entry);
     part.addEventListener(
         'focusin',
         (event) => {
@@ -332,9 +341,10 @@ export const keepFocus = (
     const look = (records: readonly MutationRecord[]) => {
         const control = had;
         if (!control) return;
-        // Children added or taken away with the control still on the page leave it held, read
-        // without its style, which would work out the page's new style a frame early. A child
-        // change that stops it being drawn without taking it away goes unseen until focus moves.
+        // Children added or taken away with the control still on the page leave it held without a
+        // read of its style, since that read would work out the page's new style a frame early. A
+        // child change that stops it being drawn without taking it away goes unseen until focus
+        // moves.
         if (
             (control.isConnected && records.every(({ type }) => type === 'childList')) ||
             holdsFocus(control)
@@ -344,8 +354,8 @@ export const keepFocus = (
                 hold(control);
                 return;
             }
-            // Focus dropped by a move, or the control moved out of the part, as `moveBefore`
-            // moves it with focus, so the watched part now innermost around it keeps it.
+            // Focus dropped by a move lets the control go, and a control `moveBefore` moved out of
+            // the part with focus goes to the watched part now innermost around it.
             hold(null);
             if (isFocused(control)) claim(control);
             return;
@@ -354,8 +364,8 @@ export const keepFocus = (
         const on = part.isConnected;
         const from = on ? contextOf(part) : context;
         hold(null);
-        // A landing on its way, asked since this watch kept its control, that already walks this
-        // part's places stands.
+        // A landing on its way that was asked since this watch kept its control, and already walks
+        // this part's places, is left to land alone.
         if (
             !from ||
             (slot && slot.turn > keptAt && slot.context.chain.some(([held]) => held === entry))
@@ -377,6 +387,7 @@ export const keepFocus = (
         if (slot?.by === part) slot.stop();
         if (standing?.by === part) standing.end.abort();
         entries.delete(part);
+        running.delete(entry);
     });
     const handle = keep(watched, part, down, down.stop);
     // A control that has focus inside the part as it is watched, as autofocus or a script gives

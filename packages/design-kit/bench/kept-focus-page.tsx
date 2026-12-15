@@ -15,7 +15,7 @@ import { useKeptFocus } from '../src/react.js';
  * - `C`, no kept part at all.
  * - `D1`, the field inside a kept part, the rows in a list beside it inside the same part.
  * - `D2`, the field inside a kept part, the rows drawn as children of the part around it.
- * - `Tab`, twenty fields inside a kept part nested about twenty five elements deep.
+ * - `Tab`, twenty fields inside a kept part nested about twenty-five elements deep.
  */
 
 export type Bench = {

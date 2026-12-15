@@ -501,6 +501,23 @@ test.describe('a part that keeps focus', () => {
         await expect(page.locator('#results-heading')).toBeFocused();
     });
 
+    test('passes over the target of an outer part whose watch stopped before the page removed an element around the inner part', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const { keepFocus, $ } = window as unknown as Kept;
+            const controller = new AbortController();
+            keepFocus($('#filters'), 'results-heading', { signal: controller.signal });
+            keepFocus($('#inner'), 'missing');
+            $('#blue').focus();
+            controller.abort();
+            $('#filters').remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('main');
+    });
+
     test('finds a main content the page drew in place of the old one during the wait', async ({
         page,
     }) => {
@@ -1186,6 +1203,57 @@ test.describe('a part that keeps focus', () => {
             $('#filters').remove();
         });
         await expect(page.locator('#results-heading')).toBeFocused();
+    });
+    test('moves nothing where an inert set outside the shadow root the control is in lets the control go, then or as the page removes the part, a guard', async ({
+        page,
+    }) => {
+        await open(page);
+        await page.evaluate(() => {
+            const kept = window as unknown as Kept;
+            const root = kept.$('#host').attachShadow({ mode: 'open' });
+            root.innerHTML =
+                '<div id="part"><button type="button" id="inside">Inside</button></div>';
+            kept.root = root;
+            kept.keepFocus(root.querySelector('#part') as Element, 'missing', {
+                fallbacks: ['outside'],
+            });
+            root.querySelector<HTMLElement>('#inside')?.focus();
+            kept.$('#host').inert = true;
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+        await page.evaluate(() => {
+            (window as unknown as Kept).root?.querySelector('#part')?.remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+    });
+
+    test('moves nothing where the page removes a frame with focus in a part inside it, a guard', async ({
+        page,
+    }) => {
+        const errors: Error[] = [];
+        page.on('pageerror', (error) => errors.push(error));
+        await open(page);
+        await page.evaluate(async () => {
+            const { keepFocus } = window as unknown as Kept;
+            const frame = document.createElement('iframe');
+            frame.srcdoc =
+                '<main><h2 id="frame-heading" tabindex="-1">Results</h2><div id="part">' +
+                '<button type="button" id="inside">Inside</button></div></main>';
+            const loaded = new Promise((resolve) => {
+                frame.addEventListener('load', resolve, { once: true });
+            });
+            document.body.append(frame);
+            await loaded;
+            const inner = frame.contentDocument as Document;
+            keepFocus(inner.querySelector('#part') as Element, 'frame-heading');
+            inner.querySelector<HTMLElement>('#inside')?.focus();
+            frame.remove();
+        });
+        await pastLanding(page);
+        expect(await focusedId(page)).toBe('body');
+        expect(errors).toEqual([]);
     });
 });
 

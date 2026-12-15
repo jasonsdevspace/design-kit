@@ -488,17 +488,21 @@ const main = async () => {
                 (a, b) => ORDER.indexOf(a.scene) - ORDER.indexOf(b.scene)
             );
             const earlier = [...new Set(kept.map((one) => one.commit))];
+            const listed = (names: readonly string[]) =>
+                names.length < 2
+                    ? names.join('')
+                    : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
             const combined =
                 kept.length === 0
                     ? ''
-                    : `\n\nThis record combines runs. ${CHOSEN.join(', ')} ran at \`${at.commit}\` in the run the table below names, and the other scenes are kept from the run at ${earlier.map((one) => `\`${one}\``).join(' and ')}, as its record gave them, each scene with the commit it ran at. Scene C runs no kit code, so where a run leaves it out, its scenes' cost is their raw difference.`;
+                    : `\n\nThis record combines runs. ${listed(CHOSEN)} ran at \`${at.commit}\`, the commit in the table below. ${listed(kept.map((one) => one.scene))} are kept from the run at ${earlier.map((one) => `\`${one}\``).join(' and ')} as that run's record gave them. Scene C runs no kit code, so where a run leaves it out, the cost of the scenes it ran is their raw difference.`;
             const range = ([low, high]: readonly [number, number]) =>
                 `${signed(low)} to ${signed(high)}`;
             const markdown = `# Kept focus
 
 Run \`npm run bench:kept\` to reproduce it. The raw results are in [kept-focus.json](kept-focus.json).
 
-What the kit's own work costs a page per key as a visitor types into a search field and React draws a thousand result rows afresh on each key, or as a visitor presses Tab through fields nested deep in a kept part, measured on the kit's sources at \`origin/main\` and on the commit below in one run.
+What the kit's own work costs a page per key as a visitor types into a search field and React draws a thousand result rows afresh on each key, or as a visitor presses Tab through fields nested deep in a kept part, measured on the kit's sources at \`origin/main\` and on the commit each scene names, main and the change running side by side in the same run for each scene.
 
 Chromium runs headless with its processor slowed ${String(THROTTLE)} times, as Lighthouse slows a phone. The page is bundled with the kit's code in a script of its own. Each run presses ${String(KEYS)} keys, each waited to its next frame, after ${String(WARM)} keys that are not counted, in a fresh browser context, under a Chromium performance trace of the \`devtools.timeline\` category. A run's cost per key is the time of every call the trace records from the browser into the kit's script or into the page's counter that calls each observer callback, the kit's listeners and its observer deliveries, with a call inside another counted once, divided by the keys. React calling the kit from its own code is no such call, so React's redraw and the browser's own work after it drop out. The style and layout a kit call forces inside it, as a read of a computed style does, count as the kit's, and are also given apart, since a frame would work them out anyway. The page's counter also gives the deliveries to the kit's observers per key.
 
