@@ -344,12 +344,12 @@ const landOut = (doc: Document, from: Context, start: number) => {
         {
             ...from,
             chain,
-            // The root of the innermost part that sees each lost node, so an outer part that sees
-            // only the same node as the part inside it adds no homes of its own.
+            // The root of the innermost running part that sees each lost node, so an outer part
+            // that sees only the same node as the running part inside it adds no homes of its own.
             roots: chain
+                .filter(([entry]) => running(entry))
                 .filter(
-                    ([entry, , lost], index) =>
-                        running(entry) && lost !== chain[index - 1]?.[2] && !holdsFocus(lost)
+                    ([, , lost], index, live) => lost !== live[index - 1]?.[2] && !holdsFocus(lost)
                 )
                 .map(([, root]) => root),
         },
