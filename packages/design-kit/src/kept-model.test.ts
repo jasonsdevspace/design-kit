@@ -23,9 +23,11 @@ import { keepFocus } from './kept.js';
  * again, with its commands and its error.
  *
  * Each run first plays its command list against main's `kept.ts`, read from git at
- * `KEPT_MODEL_MAIN`, `origin/main` unless set, and notes where each step lands focus there. A step
- * where main lands and the kit under test moves nothing, from the same focus, fails the run, unless
- * a written limit on the list below names the loss behind main's move.
+ * `KEPT_MODEL_MAIN`, `origin/main` unless set, and notes where each step lands focus there. Where
+ * main lands focus a change left on the body, and the kit under test, from the same focus, has
+ * still moved nothing once a landing's time has passed since the loss, the run fails, unless a
+ * written limit on the list below names the loss. Run `git fetch origin main` first on a machine
+ * of your own, since a stale `origin/main` is a stale baseline.
  */
 
 /** The seed `test:run` holds, so the run that blocks is the same on every machine. */
@@ -67,7 +69,8 @@ const RECORD_48 =
  * The written limits under which main may land where the kit under test moves nothing, each with
  * the record that writes it and the words there that name the case. A loss main lands for counts
  * as owed unless every loss behind the move is one the kit is not held to land for, each for a
- * reason on this list. A test below holds that each record still says its words.
+ * reason on this list, read from the page, the window and the driver's own steps. A test below
+ * holds that each record still says its words.
  */
 const LIMITS = {
     'inert outside the root': {
@@ -77,6 +80,10 @@ const LIMITS = {
     'closed root read as its host': {
         record: RECORD_48,
         says: 'Focus inside a closed shadow root nested in the part, not itself watched, reads as its host, so a removal inside it, or one of the three attributes set inside it, is not seen.',
+    },
+    'stopped in the same task': {
+        record: RECORD_48,
+        says: 'Once the page stops the watch, by its function or its signal, nothing moves for the part, even where the page took it away just before.',
     },
     'unheard while the window is away': {
         record: RECORD_48,
@@ -203,16 +210,17 @@ type Due = {
     readonly owed?: { readonly parts: ReadonlySet<Part>; readonly main: boolean };
     /** Whether the driver has changed the page or focus since, so the owed move is not checked. */
     disturbed: boolean;
-    /** Where no move is owed, the written limits that say why, empty where none does. */
-    readonly limits: ReadonlySet<Limit>;
 };
 
 /** What one step did on one page: where focus was before it, and where the kit's move landed. */
 type Played = {
     readonly from: string | null;
     readonly to: string | null;
-    /** Whether a check of the model refused the kit's move, read in a run against main alone. */
-    readonly refused: boolean;
+    /**
+     * Whether the kit's move took focus off the body after a change left it there, a control that
+     * had focus inside a running watch taken away, read from the page alone.
+     */
+    readonly rescued: boolean;
     /** The written limits behind every loss the kit's move answered, empty where one was owed. */
     readonly limits: ReadonlySet<Limit>;
 };
@@ -230,13 +238,31 @@ type Real = {
     /** Whether this run and the run against main still had focus in the same place. */
     together: boolean;
     readonly steps: Played[];
-    /** The checks that failed, noted in the run against main alone, which reads them per move. */
-    readonly faults: string[];
-    /** Where the kit's move in the current step landed, and what the model read of it. */
+    /** Where the kit's move in the current step landed, and what the page said of it. */
     landing: {
         readonly to: Element;
-        readonly refused: boolean;
-        readonly limits: Set<Limit>;
+        readonly rescued: boolean;
+        readonly limits: ReadonlySet<Limit>;
+    } | null;
+    /**
+     * Whether a change took away the control that had focus inside a part whose watch runs after
+     * it, with nothing focused since and no move of the kit, read from the page and the driver's
+     * steps and never from the model.
+     */
+    lostToBody: boolean;
+    /** When the last such loss was. */
+    lostAt: number;
+    /** The written limits behind every such loss since the last move, empty where one was owed. */
+    lossLimits: ReadonlySet<Limit>;
+    /**
+     * A landing main made that this run has until the time given to make: where main landed, the
+     * step that landed there, and the failure's words.
+     */
+    pending: {
+        readonly by: number;
+        readonly place: string;
+        readonly at: string;
+        readonly what: string;
     } | null;
     readonly element: (name: Name) => Element;
     readonly part: (name: Part) => Element;
@@ -456,8 +482,11 @@ const pageFor = (profile: Profile, kit: typeof keepFocus, main?: readonly Played
         ...(main ? { main } : {}),
         together: true,
         steps: [],
-        faults: [],
         landing: null,
+        lostToBody: false,
+        lostAt: 0,
+        lossLimits: new Set(),
+        pending: null,
         element,
         part: (name) => element(name),
         roots: [openRoot, closedRoot, unwatchedRoot],
@@ -570,14 +599,13 @@ let current: Real | undefined;
 
 /**
  * Throws where the model and the page disagree, so the run shrinks to the steps that show it, with
- * what each step that picks its element as it runs took. The run against main notes the failure
- * for its step instead, since main is held to nothing and only read.
+ * what each step that picks its element as it runs took. The run against main throws nothing,
+ * since main is held to nothing and only read.
  */
 const expect = (held: boolean, what: string) => {
-    if (held) return;
+    if (held || (current && !current.main)) return;
     const trail = current?.trail.length ? ` (took ${current.trail.join(', ')})` : '';
-    if (current && !current.main) current.faults.push(`${what}${trail}`);
-    else throw new Error(`${what}${trail}`);
+    throw new Error(`${what}${trail}`);
 };
 
 /** Reads focus after a step the driver took, so the model follows where it truly is. */
@@ -587,6 +615,7 @@ const followFocus = (real: Real, before: Element | null) => {
     real.heard = !(real.away && real.profile.silentAway);
     if (real.heard) real.keepers = keepersOf(real, now);
     if (now) for (const due of real.dues) due.disturbed = true;
+    if (now) real.lostToBody = false;
 };
 
 /**
@@ -633,28 +662,95 @@ const owedFrom = (chains: readonly Chain[]): Due['owed'] => {
     return parts.size || main ? { parts, main } : undefined;
 };
 
+/** Whether an element or one around it, out through every shadow root, has the attribute. */
+const onPath = (element: Element, attr: string): boolean => {
+    for (let at: Node | null = element; at; at = outward(at))
+        if (at.nodeType === 1 && (at as Element).hasAttribute(attr)) return true;
+    return false;
+};
+
 /**
- * The written limits that name a loss of a control that had focus, read from the page and the
- * window and never from what the model has the watches keep, so a model bent to match the kit
- * cannot name a limit: the control focused while the window was away and unheard, the control
- * taken away inside a closed root where no running watched part around it sits, with the root's
- * host still on the page, and the control kept from focus only by an `inert` outside its root.
+ * Whether only an `inert` outside the control's own root keeps it from focus, as record 48 writes
+ * it: the control on the page, not disabled, with no `hidden` on it or any host around it and no
+ * `inert` in its own root, and an `inert` element on its line out through the hosts. A closed root
+ * reads as its host, as record 48 writes too, so each closed root's host on the line is held to
+ * the same, with no `inert` in the host's own root.
  */
-const limitsOf = (real: Real, control: Element): Set<Limit> => {
+const inertOutside = (control: Element): boolean => {
+    if (!control.isConnected || control.matches(':disabled') || onPath(control, 'hidden'))
+        return false;
+    for (let at: Element | undefined = control; at; at = closedRootOf(at)?.host)
+        if (at.closest('[inert]')) return false;
+    return onPath(control, 'inert');
+};
+
+/** What the page held before a change, which the limits of its loss are read from. */
+type Before = {
+    /** The closed root the control sat in, read before a removal takes it out of the root. */
+    readonly root: ShadowRoot | null;
+    /** Whether a running watched part around the control sat in that root. */
+    readonly watchedIn: boolean;
+    /** The parts around the control whose watch ran before the change. */
+    readonly running: readonly Part[];
+};
+
+/** Reads what the limits of a loss need from the page before a change. */
+const beforeChange = (real: Real, control: Element): Before => {
+    const root = closedRootOf(control);
+    const running = PARTS.filter(
+        (part) => real.stops.has(part) && around(real.part(part), control)
+    );
+    return {
+        root,
+        watchedIn: !!root && running.some((part) => real.part(part).getRootNode() === root),
+        running,
+    };
+};
+
+/**
+ * The written limits that name a loss of a control that had focus, read from the page, the window
+ * and the driver's steps and never from what the model has the watches keep, so a model bent to
+ * match the kit cannot name a limit: the control focused while the window was away and unheard,
+ * the control taken away inside a closed root where no running watched part around it sat, with
+ * the root's host still able to hold focus, a watch around the control stopped in the same task,
+ * and the control kept from focus only by an `inert` outside its root.
+ */
+const limitsOf = (real: Real, control: Element, before: Before): Set<Limit> => {
     const limits = new Set<Limit>();
     if (!real.heard) limits.add('unheard while the window is away');
-    const root = closedRootOf(control);
-    const watchedIn =
-        !!root &&
-        PARTS.some(
-            (part) =>
-                running(real, part) &&
-                real.part(part).getRootNode() === root &&
-                around(real.part(part), control)
-        );
-    if (root && !watchedIn && !lostForKit(root.host)) limits.add('closed root read as its host');
-    if (!lostForKit(control) && !canHold(control)) limits.add('inert outside the root');
+    if (before.root && !before.watchedIn && canHold(before.root.host))
+        limits.add('closed root read as its host');
+    if (before.running.some((part) => !running(real, part))) limits.add('stopped in the same task');
+    if (inertOutside(control)) limits.add('inert outside the root');
     return limits;
+};
+
+/**
+ * The running watches any of which may land for a loss: none of those around a watch stopped in
+ * the task that kept the control, and those attached in it among the rest.
+ */
+const lossBy = (
+    holders: ReadonlySet<Part>,
+    chains: readonly Chain[],
+    kept: readonly Chain[],
+    attached: readonly Part[]
+): Set<Part> =>
+    kept.length < chains.length
+        ? new Set(kept.flatMap(({ parts }) => [...parts]))
+        : new Set([...holders, ...attached]);
+
+/**
+ * Notes a loss to the body with the written limits behind it, which stay only while every loss
+ * since the last move has one.
+ */
+const noteLoss = (real: Real, control: Element, before: Before) => {
+    const limits = limitsOf(real, control, before);
+    const all = !real.lostToBody || (real.lossLimits.size > 0 && limits.size > 0);
+    real.lossLimits = all
+        ? new Set([...(real.lostToBody ? real.lossLimits : []), ...limits])
+        : new Set();
+    real.lostToBody = true;
+    real.lostAt = performance.now();
 };
 
 /**
@@ -663,18 +759,22 @@ const limitsOf = (real: Real, control: Element): Set<Limit> => {
  * it, by the reference, sees it lost. A change may share its task with a second step, which the
  * act runs too. A watch stopped in that task moves nothing for the control it kept, even where the
  * page took it away just before, as record 48 has it, nor does a watch around it. A watch attached
- * in that task leaves the loss unchecked, since the records do not say whether it lands for it.
+ * in that task may land for the loss, and the model leaves that loss unchecked, since the records
+ * do not say whether it lands, so the replay against main alone holds it. Apart from the model, it
+ * notes a loss to the body wherever a part around the control runs after the change.
  */
 const change = async (real: Real, act: () => void, attached = false) => {
     const control = real.deep();
     const holders = control ? holding(real, control) : new Set<Part>();
     const chains = chainsOf(real);
+    const before = control && beforeChange(real, control);
+    const aroundIt = control ? PARTS.filter((part) => around(real.part(part), control)) : [];
     for (const due of real.dues) due.disturbed = true;
     act();
     await settled();
     const kept = chains.filter(({ keeper }) => running(real, keeper));
-    const by =
-        kept.length < chains.length ? new Set(kept.flatMap(({ parts }) => [...parts])) : holders;
+    const after = aroundIt.filter((part) => running(real, part));
+    const by = lossBy(holders, chains, kept, attached ? after : []);
     if (control && by.size && !canHold(control)) {
         const owed = owedFrom(kept);
         real.dues.push({
@@ -682,9 +782,9 @@ const change = async (real: Real, act: () => void, attached = false) => {
             by,
             ...(owed ? { owed } : {}),
             disturbed: attached,
-            limits: owed ? new Set() : limitsOf(real, control),
         });
     }
+    if (control && before && after.length && !canHold(control)) noteLoss(real, control, before);
     await fixup(real);
     followFocus(real, control);
 };
@@ -727,15 +827,21 @@ const standsIn = (real: Real, from: Element): boolean => {
     );
 };
 
+/** How many watched parts sit around a part, so the innermost sorts first. */
+const depthOf = (real: Real, part: Part): number =>
+    PARTS.filter((other) => other !== part && around(real.part(other), real.part(part))).length;
+
 /**
- * The written limits behind every loss a move answers, the losses of a control that had focus in a
- * running watch, and none where any of them is owed.
+ * The places a loss lands on, in record 48's order: the target of the innermost running part that
+ * kept the control, then each running part around it outward, then the page's main content. A loss
+ * the model owes no move for is read from the running parts that held the control.
  */
-const limitsAt = (real: Real): Set<Limit> => {
-    const answered = real.dues.filter(({ by }) => [...by].some((part) => running(real, part)));
-    if (answered.some(({ limits }) => !limits.size)) return new Set();
-    return new Set(answered.flatMap(({ limits }) => [...limits]));
-};
+const orderFor = (real: Real, { by, owed }: Due): Element[] =>
+    [...(owed?.parts ?? by)]
+        .filter((part) => running(real, part))
+        .sort((one, other) => depthOf(real, other) - depthOf(real, one))
+        .map((part) => real.element(PLACE[part]))
+        .concat(real.element('home'));
 
 /** Checks the move the kit made while time passed, and what the model reads from it. */
 const checkMove = (real: Real, to: Element) => {
@@ -751,9 +857,12 @@ const checkMove = (real: Real, to: Element) => {
         to.id === 'home' || PARTS.some((part) => running(real, part) && to.id === PLACE[part]),
         `focus landed on ${to.id}, no running watch's place or home`
     );
+    const answered = real.dues.filter(({ by }) => [...by].some((part) => running(real, part)));
+    expect(answered.length > 0, `focus moved to ${to.id} with no loss of a control that had focus`);
+    const firsts = answered.map((due) => orderFor(real, due).find((place) => canHold(place)));
     expect(
-        real.dues.some(({ by }) => [...by].some((part) => running(real, part))),
-        `focus moved to ${to.id} with no loss of a control that had focus`
+        !answered.length || firsts.includes(to),
+        `focus landed on ${to.id}, though ${firsts.map((one) => one?.id).join(' or ')} came first and takes focus`
     );
     real.dues = [];
     real.standing = { place: fromBody(to), until: real.movedAt + 1000 };
@@ -788,14 +897,16 @@ const pass = async (real: Real, ms: number) => {
         real.seen = real.timeFrom;
     }
     const seen = real.moves.length;
+    // Read before the time passes: whether a move in it takes focus off a body a loss left it on.
+    const rescued = real.lostToBody && real.deep() === null;
+    const limits = real.lossLimits;
     await vi.advanceTimersByTimeAsync(ms);
     await settled();
     const to = real.moves[seen];
     if (to) {
-        const faults = real.faults.length;
-        const limits = limitsAt(real);
+        real.landing ??= { to, rescued, limits };
+        real.lostToBody = false;
         checkMove(real, to);
-        real.landing ??= { to, refused: real.faults.length > faults, limits };
     }
     checkOwed(real);
 };
@@ -806,47 +917,76 @@ type Step = fc.AsyncCommand<Model, Real>;
 /** Where focus is as a step's record names it: the focused element's id, or null for the body. */
 const idOf = (element: Element | null): string | null => element?.id ?? null;
 
+/** The failure's words where this run lands somewhere other than main did. */
+const elsewhere = (to: string, place: string, at: string) =>
+    `this kit landed on ${to} where main landed on ${place}, ${at}`;
+
 /**
  * Holds a step of the run under test to the same step of the run against main: where both began
- * with focus in the same place, and main's move landed, the model took it and no written limit
- * names every loss behind it, this run's must land too. Once the two runs end a step with focus in
- * different places, the pages differ, so the steps after it are not compared.
+ * with focus in the same place, and main's move took focus off a body a loss left it on, with no
+ * written limit naming every loss behind it, this run must land on the same place, by the time a
+ * landing's time has passed since its own loss. A landing owed that way is carried over the time
+ * steps after it, so a move a frame later than main's passes, and given the rest of its time
+ * before the next step of the driver, which changes the page. Once the two runs end a step with
+ * focus in different places, the pages differ, so the steps after it are not compared.
  */
 const holdToMain = (real: Real, played: Played, label: string) => {
-    const main = real.main?.[real.steps.length - 1];
+    const step = real.steps.length;
+    const { pending } = real;
+    if (pending && played.to) {
+        real.pending = null;
+        expect(played.to === pending.place, elsewhere(played.to, pending.place, pending.at));
+    } else if (pending) expect(performance.now() < pending.by, pending.what);
+    const main = real.main?.[step - 1];
     if (!main || !real.together) return;
     real.together = main.from === played.from && main.to === played.to;
-    if (main.from !== played.from || !main.to || main.refused || played.to) return;
-    if (main.limits.size) return;
-    expect(
-        false,
-        `main's kept.ts landed focus on ${main.to} at step ${real.steps.length}, ${label}, where this one moved nothing`
-    );
+    if (main.from !== played.from || !main.to || !main.rescued || main.limits.size) return;
+    const at = `at step ${step}, ${label}`;
+    if (played.to) {
+        expect(played.to === main.to, elsewhere(played.to, main.to, at));
+        return;
+    }
+    const what = `main's kept.ts landed focus on ${main.to} ${at}, where this one moved nothing`;
+    expect(performance.now() < real.lostAt + LANDS_WITHIN, what);
+    real.pending = { by: real.lostAt + LANDS_WITHIN, place: main.to, at, what };
 };
 
 class Command implements Step {
     constructor(
         public readonly label: string,
         private readonly act: (real: Real) => Promise<void>,
-        private readonly can: (real: Real) => boolean = () => true
+        private readonly can: (real: Real) => boolean = () => true,
+        /** Whether the step only lets time pass. */
+        private readonly time = false
     ) {}
     check() {
         return true;
     }
     async run(_model: Model, real: Real) {
+        // A step of the driver changes the page, so a landing still owed has its time first.
+        if (!this.time) await runOutPending(real);
         const from = idOf(real.deep());
         real.landing = null;
-        if (this.can(real)) await this.act(real);
+        // In the run under test, a step that fails the model is still held to main, and a failure
+        // of the replay wins, so a known failure on main never hides one.
+        let failure: { readonly error: unknown } | undefined;
+        try {
+            if (this.can(real)) await this.act(real);
+        } catch (error) {
+            if (!real.main) throw error;
+            failure = { error };
+        }
         // The act sets it as time passes, which the narrowing above does not see.
         const landing = real.landing as Real['landing'];
         const played: Played = {
             from,
             to: idOf(landing?.to ?? null),
-            refused: !!landing?.refused,
+            rescued: !!landing?.rescued,
             limits: landing?.limits ?? new Set(),
         };
         real.steps.push(played);
         holdToMain(real, played, this.label);
+        if (failure) throw failure.error;
     }
     toString() {
         return this.label;
@@ -1089,7 +1229,11 @@ const stopWatch = (part: Part, how: 'abort' | 'function') =>
  * A second step a page change shares its task with: an attach, a stop, a script's focus or a
  * second change, with what the model reads once the task has settled.
  */
-type Beside = PageChange & { readonly attaches?: true; readonly after?: (real: Real) => void };
+type Beside = PageChange & {
+    readonly attaches?: true;
+    readonly focuses?: true;
+    readonly after?: (real: Real) => void;
+};
 
 const besideAttach = (part: Part): Beside => ({
     label: `watch ${part}`,
@@ -1110,6 +1254,7 @@ const besideFocus = (name: (typeof FOCUSABLE)[number]): Beside => ({
     label: `focus ${name} by script`,
     can: () => true,
     apply: (real) => (real.element(name) as HTMLElement).focus(),
+    focuses: true,
 });
 
 /**
@@ -1122,6 +1267,15 @@ const sameTask = (first: PageChange, second: Beside, secondFirst: boolean) => {
         `${one.label}, then ${two.label}, in one task`,
         async (real) => {
             driverStep(real);
+            // A script's focus first moves focus before the change reads it, still in the task,
+            // so the loss is charged to the control the script focused.
+            if (second.focuses && secondFirst) {
+                const before = real.deep();
+                second.apply(real);
+                followFocus(real, before);
+                await change(real, () => first.apply(real));
+                return;
+            }
             await change(
                 real,
                 () => {
@@ -1136,12 +1290,17 @@ const sameTask = (first: PageChange, second: Beside, secondFirst: boolean) => {
     );
 };
 
-const frame = new Command('run a frame', (real) => pass(real, 16));
-const settle = new Command('settle', (real) => pass(real, 100));
-const waitStandIn = new Command('wait out the stand-in', async (real) => {
-    await pass(real, STAND_IN);
-    nothingLeft(real, 'after the stand-in');
-});
+const frame = new Command('run a frame', (real) => pass(real, 16), undefined, true);
+const settle = new Command('settle', (real) => pass(real, 100), undefined, true);
+const waitStandIn = new Command(
+    'wait out the stand-in',
+    async (real) => {
+        await pass(real, STAND_IN);
+        nothingLeft(real, 'after the stand-in');
+    },
+    undefined,
+    true
+);
 
 /** A page change for a step that shares its task: mostly one that takes the focused control. */
 const pageChange: fc.Arbitrary<PageChange> = fc.oneof(
@@ -1314,7 +1473,12 @@ let previous: Promise<void> = Promise.resolve();
  * against main's `kept.ts`, read and held to nothing, then against the kit under test, held to the
  * model and to every landing main made.
  */
-const runSteps = async (profile: Profile, steps: Iterable<Step>) => {
+const runSteps = async (
+    profile: Profile,
+    steps: Iterable<Step>,
+    kit = keepFocus,
+    replay = true
+) => {
     const before = previous;
     let done = () => {};
     previous = new Promise((resolve) => {
@@ -1322,11 +1486,37 @@ const runSteps = async (profile: Profile, steps: Iterable<Step>) => {
     });
     await before;
     try {
-        const main = await runAlone(profile, steps, mainKit!);
-        await runAlone(profile, steps, keepFocus, main);
+        const main = replay ? await runAlone(profile, steps, mainKit!) : [];
+        await runAlone(profile, steps, kit, main);
     } finally {
         done();
     }
+};
+
+/**
+ * Lets a landing main made and this run still owes have the rest of its time where the steps ran
+ * out first, so a run that ends inside a landing's time is held to it too. A failure of the
+ * replay wins over one of the model.
+ */
+const runOutPending = async (real: Real) => {
+    const { pending } = real;
+    if (!pending) return;
+    real.pending = null;
+    real.landing = null;
+    let failure: { readonly error: unknown } | undefined;
+    try {
+        await pass(real, Math.max(0, pending.by - performance.now()));
+    } catch (error) {
+        failure = { error };
+    }
+    const landing = real.landing as Real['landing'];
+    if (landing)
+        expect(
+            landing.to.id === pending.place,
+            elsewhere(landing.to.id, pending.place, pending.at)
+        );
+    else expect(false, pending.what);
+    if (failure) throw failure.error;
 };
 
 /**
@@ -1359,6 +1549,7 @@ const runAlone = async (
     await settled();
     try {
         await fc.asyncModelRun(() => ({ model: {}, real }), steps);
+        await runOutPending(real);
         for (const { stop } of real.stops.values()) stop();
         real.stops.clear();
         await settled();
@@ -1370,6 +1561,10 @@ const runAlone = async (
         vi.clearAllTimers();
         vi.useRealTimers();
         off();
+        // Whatever a failed run left on is taken off, so the next run starts on a quiet page.
+        for (const { target, type, called, capture } of listening)
+            (target === view ? viewRemove : remove).call(target, type, called, capture);
+        for (const observer of [...connected]) observer.disconnect();
         listening.clear();
         connected.clear();
         document.body.innerHTML = '';
@@ -1528,6 +1723,78 @@ describe('the written limits the replay against main allows', () => {
 
 // A script that focuses the place a landing stands in on, before a visitor's press, leaves it the
 // kit's for a request asked by then, as record 48 has it, so these pass on main.
+/** A kit that keeps nothing and never moves focus, which the replay against main has to fail. */
+const stillKit: typeof keepFocus = () => () => {};
+
+/** A kit that sends every landing to the page's main content, past the place a part names. */
+const homeKit: typeof keepFocus = (part, _target, options) => mainKit!(part, 'home', options);
+
+/** A kit that gives the inner part the outer part's place, so the outer place wins. */
+const outerKit: typeof keepFocus = (part, target, options) =>
+    mainKit!(part, part.id === 'inner' ? PLACE.outer : target, options);
+
+/**
+ * The words a run of the steps given fails with, under the profile and kit given, else nothing,
+ * held to main where asked and else to the model alone.
+ */
+const failureOf = (
+    profile: Profile,
+    steps: readonly Step[],
+    kit: typeof keepFocus,
+    replay = true
+) =>
+    runSteps(profile, steps, kit, replay).then(
+        () => '',
+        (error: unknown) => wordsOf(error)
+    );
+
+describe('the replay against main', () => {
+    it('fails a run where main lands and a kit that never moves does not', async () => {
+        const words = await failureOf(
+            CHROMIUM,
+            [focusOn('inner-a', 'key'), loseFocused('remove', 0), settle],
+            stillKit
+        );
+        expect(words.includes("main's kept.ts landed focus"), `the run failed with: ${words}`);
+    });
+
+    it('fails a run where the kit lands somewhere other than main', async () => {
+        const words = await failureOf(
+            CHROMIUM,
+            [focusOn('inner-a', 'key'), loseFocused('remove', 0), settle],
+            homeKit
+        );
+        expect(
+            words.includes('this kit landed on home where main landed on inner-place'),
+            `the run failed with: ${words}`
+        );
+    });
+
+    it('passes a run where the only loss is inert outside the root', async () => {
+        const words = await failureOf(
+            CHROMIUM,
+            [focusOn('open-control', 'key'), attribute('middle', 'inert', true), settle],
+            stillKit
+        );
+        expect(!words, `the run failed with: ${words}`);
+    });
+});
+
+describe('kept focus in the order record 48 writes', () => {
+    it("fails a run where an outer part's place wins while the inner part's could take focus", async () => {
+        const words = await failureOf(
+            CHROMIUM,
+            [focusOn('inner-a', 'key'), loseFocused('remove', 0), settle],
+            outerKit,
+            false
+        );
+        expect(
+            words.includes('focus landed on outer-place, though inner-place came first'),
+            `the run failed with: ${words}`
+        );
+    });
+});
+
 describe('kept focus on a stand-in a script focused again', () => {
     it('moves focus on from the place it stands in on, which a script focused again', () =>
         runSteps(FIREFOX_AND_WEBKIT, [

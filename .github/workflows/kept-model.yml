@@ -28,10 +28,11 @@ jobs:
         name: Kept focus model on a random seed
         runs-on: ubuntu-26.04
         # A run and its replay against main cost from six milliseconds in the first profile to
-        # thirty in the last on this runner, since each profile runs slower than the one before, so
-        # 2000 runs take from twelve seconds to a minute a profile. Each profile's own limit at
-        # 2000 runs is under three minutes, shrinking included, so the four come to under eleven,
-        # which leaves room for the setup within fifteen.
+        # thirty in the last on this runner. Why each profile runs slower than the one before is
+        # not yet known, and #1408 looks into it. So 2000 runs take from twelve seconds to a
+        # minute a profile. Each profile's own limit at 2000 runs is under three minutes,
+        # shrinking included, so the four come to under eleven, which leaves room for the setup
+        # within fifteen.
         timeout-minutes: 15
         steps:
             - name: Checkout
