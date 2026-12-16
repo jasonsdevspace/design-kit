@@ -31,8 +31,8 @@ unlayered rules.
 **C. A prefix, dk layers, and `:where()` inside them.** Every name prefixed, every rule in a layer
 of the kit's, and every selector but the kit's own classes one `:where()`, followed at most by a
 focus pseudo-class, by a pseudo-element in the base, or in the components by a number field's spin
-buttons or a dialog's `::backdrop` or a progress bar's track and fill, or a busy button's
-`::after`.
+buttons or a dialog's `::backdrop` or a progress bar's track and fill, or a mark a component draws
+in its `::after` or `::before`.
 
 ## Decision
 
@@ -50,13 +50,18 @@ names apart. Each is a part of a browser's own element that only a pseudo-elemen
 
 Every pseudo-element allowed until 0.9.4 is such a part. The one exception is a mark a component
 draws of its own state, which bends that rule. A component may draw such a mark in its own `::after`
-only where three things hold:
+or `::before` only where three things hold:
 
 - The mark holds no words, with `content: ''`, so no name changes.
 - It takes no place in the row, being absolutely placed, so the piece keeps its size.
 - No element of the kit's markup could carry it without a page writing one more by hand.
 
-A busy button's dots of work are the one such mark. Each selector that draws one is named in the
+Such marks are a busy button's dots of work, the focus ring of a quiet Close that ends a row and the
+press area of a link that covers a card, each in its `::after`, and the slash between two items of
+a breadcrumb in its `::before`. Two more hold a character with an empty alternative, so no name
+changes either: the strut of a choice that marks its words, a space of no width in its `::before`,
+and the ellipsis of a gap in a row of page numbers, in its `::before`. A choice's grid also places
+its `::after`, for a mark a page draws after its words. Each selector that draws one is named in the
 scope test, and no other pseudo-element follows a component's `:where()`. So only the kit's
 classes, the focus rules and those pseudo-elements carry any weight, and that weight counts for
 nothing against a page's own rule outside a layer.
@@ -116,10 +121,12 @@ The paths are in `packages/design-kit`.
   tokens and nowhere else, every block to the layer its sheet is named for, every selector to the
   kit's own class or one `:where()` followed at most by a focus pseudo-class, or in the base by a
   pseudo-element, or in the components by a number field's spin buttons or a dialog's `::backdrop`
-  or a progress bar's track and fill, or a busy button's `::after`, with no pseudo-element inside a
+  or a progress bar's track and fill, or a mark named below, with no pseudo-element inside a
   `:where()`, and custom properties to the tokens. It finds each mark named as drawn in a
-  component's `::after` in the components sheet, holding `content: ''` and `position: absolute`
-  wherever it is drawn, and setting only its colors and its wait in forced colors.
+  component's `::after` or `::before` in the components sheet, holding `content: ''` and
+  `position: absolute` wherever it is drawn, and setting only its colors and its wait in forced
+  colors. It holds the strut's rule and the gap's rule whole, and the choice's placed `::after` to
+  its one selector.
 - `e2e/busy.spec.tsx` finds a busy button's dots in Chromium, WebKit and Firefox, with the button's
   name unchanged and neither its box nor its neighbor's changed by them.
 - `src/tokens.test.ts` holds every custom property to the `--dk-` prefix, or `--_dk-` for the kit's

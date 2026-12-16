@@ -18,6 +18,7 @@ const LAID_OUT: ReadonlySet<ExampleName> = new Set([
     'buttons',
     'busyButton',
     'currentButton',
+    'pageNumbers',
     'fields',
     'readOnlyFields',
     'fieldAction',
