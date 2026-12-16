@@ -1,8 +1,8 @@
 # Every piece, walked by hand
 
-The walks of the whole site, kept as [Keeping a walk](../ACCESSIBILITY.md#keeping-a-walk) says,
+The walks of the whole site, kept as [Keeping a walk](README.md#keeping-a-walk) says,
 oldest first. Those of November 2026 were made before the
-[checklist](../ACCESSIBILITY.md#the-checklist) and before the pieces had steps of their own, and
+[checklist](README.md#the-checklist) and before the pieces had steps of their own, and
 kept no more than each block shows.
 
 ## Screen readers through the site's pieces

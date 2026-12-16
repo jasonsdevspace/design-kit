@@ -91,6 +91,6 @@ The paths are in `packages/design-kit`.
   the kit's sheets empty until its own wait, as on a page.
 - `src/tokens.test.ts` holds the reset on `dk-widget` to every property a page sets, read from the
   three sheets, and `--_dk-app-page`.
-- [A widget in a shadow root](../ACCESSIBILITY.md#a-widget-in-a-shadow-root) is the hand check of a
-  widget's search box, whose walk reads the widget as a page is read, by the readers each release
-  walks.
+- [A widget in a shadow root](../hand-checks/README.md#a-widget-in-a-shadow-root) is the hand check
+  of a widget's search box, whose walk reads the widget as a page is read, by the readers each
+  release walks.
