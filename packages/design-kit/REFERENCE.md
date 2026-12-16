@@ -4263,10 +4263,11 @@ body as it stops being drawn, and the watch lets it go, so nothing moves then or
 A page that hides one that way moves focus itself, with `moveFocus` as below.
 
 Once the page stops the watch, nothing moves for the part, even where the page took it away just
-before. So a page whose components stop their watches as they go, in a custom element's
-`disconnectedCallback` or a framework's unmount, asks `moveFocus` just before the removal, while
-focus is still inside. It tries its place and fallbacks, then the homes around that place, and does
-not walk the watched parts around. A React page uses `useKeptFocus`.
+before in the same task. A watched part around it keeps the control from the next task on, so a
+later loss lands on that part's places. So a page whose components stop their watches as they go, in
+a custom element's `disconnectedCallback` or a framework's unmount, asks `moveFocus` just before the
+removal, while focus is still inside. It tries its place and fallbacks, then the homes around that
+place, and does not walk the watched parts around. A React page uses `useKeptFocus`.
 
 ```js
 if (filters.contains(document.activeElement)) moveFocus('results-heading', { from: null });
@@ -4292,8 +4293,8 @@ The rest are rarer:
 - Changes made in one task are seen together, so a part moved and removed at once lands from where
   it was before the move.
 - Focus inside a closed shadow root nested in the part reads as that root's host, so a removal
-  inside it, or one of the three attributes set inside it, is seen only where the root holds a
-  watched part of its own.
+  inside it, or one of the three attributes set inside it, is seen only where the root holds, or
+  has held, a watched part of its own.
 - A part inside a frame is watched in the frame's document, so nothing moves where the page removes
   the frame.
 - While the window lacks focus, a class or a style that hides the control lets it go only where the
@@ -4301,12 +4302,8 @@ The rest are rarer:
   on the target.
 - While the window lacks focus in Chromium, a script that moves focus off the control leaves it
   kept until the window comes back, when the watch reads focus again and lets it go. So a removal
-  while the window is away lands only where focus is free for it.
-- A watch attached around a control that already has focus while the window lacks focus, or one
-  given a focused control that `moveBefore` moved into its part while the window lacks focus, does
-  not read focus again as the window comes back. So a script that moves focus off that control
-  while the window is away leaves it kept, as Chromium fires no `focusout` for that move, and its
-  removal after the window comes back still lands where focus is free for it.
+  while the window is away, or `hidden`, `inert` or `disabled` set then, lands only where focus is
+  free for it.
 - A focused part moved into a shadow root by `moveBefore` is untested, since Chromium 159 and Chrome
   158 crash the page on that move with or without the kit on it.
 
