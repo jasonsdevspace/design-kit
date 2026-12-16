@@ -78,32 +78,36 @@ Option D, in `src/kept.ts`.
   outside, and keeps the control where one is around it, and else nothing. It connects the innermost
   part's observer to that line, leaves the observer alone where the line and the observer are as
   they were, and puts the window listener on where it keeps a control while the document lacks
-  focus. Every check calls it with focus as that check reads it. A `focusin` gives the event's first
-  path node, read into the closed root the kit holds where that node is the root's host. The
-  microtask after a `focusout` and the window's `focus` give where focus is now, read from the kept
-  control while it is on the page. An attach gives where focus is inside the part, read as the host
-  of any closed root inside it, and reads the context afresh, so a watch started around a part that
-  holds focus joins the chain though the line is the same. The look gives focus as it read it, where
-  nothing was lost. A keeper's teardown gives the kept control a microtask after the stop, kept only
-  where it is on the page, can hold focus and has it. `letGo` gives nothing, where the record's
-  innermost part is the hook's part or inside it.
+  focus. Every check calls it with focus as that check reads it. Before it changes anything, it
+  hands the look the changes the connected observer has queued and not yet delivered, so a check in
+  the same task as a loss, such as an attach after a removal, never throws that loss away by
+  disconnecting or replacing the observer. The look's own check finds nothing left queued. A
+  `focusin` gives the event's first path node, read into the closed root the kit holds where that
+  node is the root's host. The microtask after a `focusout` and the window's `focus` give where
+  focus is now, read from the kept control while it is on the page. An attach gives where focus is
+  inside the part, read as the host of any closed root inside it, and reads the context afresh, so a
+  watch started around a part that holds focus joins the chain though the line is the same. The look
+  gives focus as it read it, where nothing was lost. A keeper's teardown gives the kept control a
+  microtask after the stop, kept only where it is on the page, can hold focus and has it. `letGo`
+  gives nothing, where the record's innermost part is the hook's part or inside it.
 - **The look reads focus before any style,** so no engine has yet moved focus off a control made
-  hidden, inert or disabled, as Firefox and WebKit do at the next frame. Then it finds the innermost
-  part in the chain whose node can no longer hold focus. Where none is, or the delivery holds child
-  changes alone with the control still on the page, it reads again where focus is, which follows a
-  `moveBefore` out of the part. Where no `focusout` was heard since the record was read and that
-  node is off the line of where focus is now, with focus on another element, or with the node still
-  on the page and the document holding focus, focus had left it before the change, so nothing moves
-  and the record follows focus. A control taken away leaves focus on the body in every engine, so
-  focus on another element after a removal shows the control had lost it first, as after a script's
-  move nobody heard while the window was away. Otherwise the record lets go, and a landing starts
-  from that part outward, with the homes of each root whose part sees its own node lost. The chain
-  is read again from the innermost part where it is still on the page, and the part that lost focus
-  is found in it by its watch, so a watch stopped since the record was read sends nothing, and where
-  that was the part that lost focus, nothing moves. A stopped watch names no homes and is passed
-  over when each lost node is compared with the one inside it, so it keeps no running part outside
-  it from naming its root's homes. A removed control cannot be asked where focus was, so with focus
-  on the body the record is trusted, which is why every other check keeps it current.
+  hidden, inert or disabled, as Firefox and WebKit do at the next frame. Before it looks for the
+  loss, it drops from the chain each watch stopped since the record was read, so no loss is read in
+  a stopped watch's part, which names no homes and keeps no running part outside it that sees the
+  same node from naming its root's homes. Then it finds the innermost part in the chain whose node
+  can no longer hold focus. Where none is, or the delivery holds child changes alone with the
+  control still on the page, it reads again where focus is, which follows a `moveBefore` out of the
+  part. Where no `focusout` was heard since the record was read and that node is off the line of
+  where focus is now, with focus on another element, or with the node still on the page and the
+  document holding focus, focus had left it before the change, so nothing moves and the record
+  follows focus. A control taken away leaves focus on the body in every engine, so focus on another
+  element after a removal shows the control had lost it first, as after a script's move nobody heard
+  while the window was away. Otherwise the record lets go, and a landing starts from that part
+  outward, with the homes of each root whose part sees its own node lost. The chain is read again
+  from the innermost running part where it is still on the page, and the part that lost focus is
+  found in it by its watch, so where that watch is no longer on it, nothing moves. A removed control
+  cannot be asked where focus was, so with focus on the body the record is trusted, which is why
+  every other check keeps it current.
 - **Each `focusin` is read once,** by the first watch to hear it, which is the innermost. The event
   is kept in a `WeakSet`, which holds no subtree the page removes, and the outer listeners on the
   same event return.
@@ -163,8 +167,9 @@ Option D, in `src/kept.ts`.
   while the window is away with focus on the body, so a focused control taken away then still lands,
   while focus a script put on another element lets it go with nothing moved. Record 48 writes this
   beside its other limits.
-- A page holds one connected observer at most, the innermost keeper's, however many parts are
-  nested around the control.
+- A page holds one connected observer at most, the innermost keeper's, however many parts are nested
+  around the control. So a check that connects another or none first hands the look what the old one
+  has queued, and a stopped watch's observer, disconnected at once, drops its own.
 - A closed root the kit has read through is read on each `focusin` for the life of its host, so a
   control in it is read there after its part has gone, where a page that never watched a part in it
   sees the host.
@@ -207,23 +212,25 @@ The paths are in `packages/design-kit`.
   loss the kit sees while the window is away, with focus a script put on another element, moves
   nothing under every profile, and the page's later removal of that element, `hidden` set on it or a
   script's blur moves nothing either.
-- `e2e/kept-focus.spec.tsx`, in its new blocks: a watched part in a closed root inside another
-  lands on the page's main content as the outer part goes, a control beside it in the root removed
-  and then the outer part moves nothing, the root's host made inert with focus beside the part lands
-  on the outer part's target, also after that part was watched again, and a visitor's key on the
-  place a stopped watch's landing stood in on keeps focus there, beside a loss under a second after
-  the landing that moves focus on. A page's `focusin` handler between two parts that moves focus on,
-  with the first control removed in the same task, moves nothing, beside a handler that moves
-  nothing, where the removal lands on the inner part's target. Under Chromium's real window blur, a
-  watch attached around a focused control while the window is away, or given it by `moveBefore`
-  then, lands on its target once the window is back and the control removed, and moves nothing where
-  a script moved focus, the window came back and a blank area was clicked first. There too a control
-  hidden while the window is away lands on its target whether it had focus or a script blurred it
-  first, and so does one a script blurred and the page removed then, each case of a script's blur
-  titled as the limit, while one removed after a script focused a control outside moves nothing. An
-  inner watch stopped by its function or by its signal, with focus inside and the outer part's watch
-  running, passes the control on: a control removed or hidden a task after the stop lands on the
-  outer part's target, and one removed or hidden in the same task as the stop moves nothing.
+- `e2e/kept-focus.spec.tsx`, in its new blocks: a watched part in a closed root inside another lands
+  on the page's main content as the outer part goes, a control beside it in the root removed and
+  then the outer part moves nothing, the root's host made inert with focus beside the part lands on
+  the outer part's target, also after that part was watched again, and a visitor's key on the place
+  a stopped watch's landing stood in on keeps focus there, beside a loss under a second after the
+  landing that moves focus on. A control removed, hidden, made inert or disabled, with another part
+  watched in the same task, lands on its own part's target. A page's `focusin` handler between two
+  parts that moves focus on, with the first control removed in the same task, moves nothing, beside
+  a handler that moves nothing, where the removal lands on the inner part's target. Under Chromium's
+  real window blur, a watch attached around a focused control while the window is away, or given it
+  by `moveBefore` then, lands on its target once the window is back and the control removed, and
+  moves nothing where a script moved focus, the window came back and a blank area was clicked first.
+  There too a control hidden while the window is away lands on its target whether it had focus or a
+  script blurred it first, and so does one a script blurred and the page removed then, each case of
+  a script's blur titled as the limit, while one removed after a script focused a control outside
+  moves nothing. An inner watch stopped by its function or by its signal, with focus inside and the
+  outer part's watch running, passes the control on: a control removed or hidden a task after the
+  stop lands on the outer part's target, and one removed or hidden in the same task as the stop
+  moves nothing.
 - Every test of kept focus before 0.9.16 in `e2e/kept-focus.spec.tsx`, `e2e/leaks.spec.tsx` and
   `src/teardown.test.ts` holds the record unchanged.
 

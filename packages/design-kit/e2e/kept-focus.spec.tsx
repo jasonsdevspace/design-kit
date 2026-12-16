@@ -2201,6 +2201,27 @@ test.describe('a part React takes away with focus inside', () => {
 });
 
 test.describe('a part that keeps focus in one record for its page', () => {
+    for (const change of ['removed', 'hidden', 'inert', 'disabled'] as const)
+        test(`lands on the target once the control is ${change === 'removed' ? 'removed' : `made ${change}`} and another part is watched in the same task`, async ({
+            page,
+        }) => {
+            await open(page);
+            await page.evaluate(() => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                keepFocus($('#filters'), 'filters-heading');
+                $('#blue').focus();
+            });
+            await page.evaluate((how) => {
+                const { keepFocus, $ } = window as unknown as Kept;
+                const blue = $('#blue') as HTMLButtonElement;
+                if (how === 'removed') blue.remove();
+                else if (how === 'disabled') blue.disabled = true;
+                else blue.toggleAttribute(how, true);
+                keepFocus($('#host'), 'missing');
+            }, change);
+            await expect(page.locator('#filters-heading')).toBeFocused();
+        });
+
     /**
      * Draws a closed shadow root on a host inside `#filters`, holding a watched part with a button
      * and a button beside the part, keeps the root where the page reads it, and watches `#filters`

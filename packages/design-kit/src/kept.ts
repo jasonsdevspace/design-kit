@@ -190,15 +190,29 @@ const SURE = 1;
 const FRESH = 2;
 
 /**
+ * Hands the look the changes the connected observer has queued and not yet delivered, while the
+ * record still holds what they were seen against, so a check in the same task as a loss, such as an
+ * attach after a removal, never throws that loss away by disconnecting or replacing the observer.
+ * The look checks again, and that check finds nothing queued, since `takeRecords` empties the queue
+ * first. The unit tests' stub observers have no `takeRecords`, so it is called only where present.
+ */
+const flush = (doc: Document, one: Held) => {
+    const queued = (one.observer as Partial<MutationObserver> | undefined)?.takeRecords?.();
+    if (queued?.length) look(doc, queued);
+};
+
+/**
  * The one read of who keeps what, run at every check with where focus is as that check reads it:
  * the record keeps the control given where a running watched part is around it, with the innermost
- * part's observer on its line, and else keeps nothing. Asked to be sure, it keeps no control that
- * cannot hold focus or has lost it. Where the line and its observer are as they were, nothing is
- * observed again and the context is read again only where asked. While the document lacks focus,
- * the record reads focus again as the window comes back.
+ * part's observer on its line, and else keeps nothing. It first hands the look what the connected
+ * observer has queued. Asked to be sure, it keeps no control that cannot hold focus or has lost it.
+ * Where the line and its observer are as they were, nothing is observed again and the context is
+ * read again only where asked. While the document lacks focus, the record reads focus again as the
+ * window comes back.
  */
 const check = (doc: Document, control: Element | null | undefined, how?: number) => {
     const one = held.get(doc)!;
+    flush(doc, one);
     one.out = false;
     let [line, chain] = lineOf(control);
     if (!chain.length || (how === SURE && !holdsNow(control!))) line = chain = [];
@@ -334,7 +348,8 @@ const landFrom = (context: Context, asked: Asked, gate: Gate, by?: Element) => {
 
 /**
  * Lands from the part at the index given in the context's chain outward, with the homes of each
- * root whose part sees its own node lost. Nothing lands for an index that names no part.
+ * root whose part sees its own node lost. Its one caller, the look, hands it a chain of running
+ * watches alone. Nothing lands for an index that names no part.
  */
 const landOut = (doc: Document, from: Context, start: number) => {
     if (start < 0) return;
@@ -344,13 +359,10 @@ const landOut = (doc: Document, from: Context, start: number) => {
         {
             ...from,
             chain,
-            // The root of the innermost running part that sees each lost node, so an outer part
-            // that sees only the same node as the running part inside it adds no homes of its own.
+            // The root of the innermost part that sees each lost node, so an outer part that sees
+            // only the same node as the part inside it adds no homes of its own.
             roots: chain
-                .filter(([entry]) => running(entry))
-                .filter(
-                    ([, , lost], index, live) => lost !== live[index - 1]?.[2] && !holdsFocus(lost)
-                )
+                .filter(([, , lost], index) => lost !== chain[index - 1]?.[2] && !holdsFocus(lost))
                 .map(([, root]) => root),
         },
         askedNow(doc.body),
@@ -362,10 +374,10 @@ const landOut = (doc: Document, from: Context, start: number) => {
 /**
  * The observer's callback. It reads where focus is before any style, as Firefox and WebKit keep
  * focus on a control made hidden, inert or disabled until the next frame, then finds the innermost
- * part whose node it sees focused can no longer hold focus. Where none is, or that node had lost
- * focus before the change, nothing moves and the record follows focus. Else the record lets go and
- * a landing starts from that part outward, with the homes of each root whose part sees its own node
- * lost.
+ * running part whose node it sees focused can no longer hold focus. Where none is, or that node had
+ * lost focus before the change, nothing moves and the record follows focus. Else the record lets go
+ * and a landing starts from that part outward, with the homes of each root whose part sees its own
+ * node lost.
  */
 const look = (doc: Document, records: readonly MutationRecord[]) => {
     const one = held.get(doc)!;
@@ -373,14 +385,17 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
     if (!control || !context) return;
     const on = control.isConnected;
     const now = seenNow(doc, on ? control : null);
+    // The chain less the watches stopped since the record was read, filtered once here, so no loss
+    // is read in a stopped watch's part and none names homes, and `landOut` takes a running chain.
+    const chain = context.chain.filter(([entry]) => running(entry));
     // Children added or taken away with the control still on the page leave it held without a
     // read of its style, since that read would work out the page's new style a frame early. A
     // child change that stops it being drawn without taking it away goes unseen until focus moves.
     const at =
         on && records.every(({ type }) => type === 'childList')
             ? -1
-            : context.chain.findIndex(([entry, , node]) => running(entry) && !holdsFocus(node));
-    const node = context.chain[at]?.[2];
+            : chain.findIndex(([, , node]) => !holdsFocus(node));
+    const node = chain[at]?.[2];
     // A node had lost focus before the change where focus is elsewhere now and no `focusout` was
     // heard since the record was read, while focus is on something else, or the node is still on
     // the page and the document has focus. A removal leaves focus on the body in every engine, so
@@ -397,16 +412,17 @@ const look = (doc: Document, records: readonly MutationRecord[]) => {
         check(doc, now, FRESH);
         return;
     }
-    // Read afresh where the innermost part is still on the page, else as last read there.
-    const [[{ part }, , seen]] = context.chain as [Link];
-    const from = part.isConnected ? contextOf(lineOf(part, seen)[1]) : context;
+    // Read afresh where the innermost running part is still on the page, else as last read, less
+    // the stopped watches.
+    const [[{ part }, , seen]] = chain as [Link];
+    const from = part.isConnected ? contextOf(lineOf(part, seen)[1]) : { ...context, chain };
     check(doc, null);
-    // From the part that lost it, found by its watch, so a watch stopped since the last read is
-    // left out and one stopped in the part that lost it moves nothing.
+    // From the part that lost it, found by its watch in the chain read again, so nothing lands
+    // where that watch is no longer on it.
     landOut(
         doc,
         from,
-        from.chain.findIndex(([entry]) => entry === context.chain[at]![0])
+        from.chain.findIndex(([entry]) => entry === chain[at]![0])
     );
 };
 
